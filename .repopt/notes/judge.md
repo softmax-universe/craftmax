@@ -5,13 +5,7 @@
 - CB-7: four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation, consumed-approval rejection. Authored judgments=fixed-case regression.
 - Fabric: verify published proxy digest, explicit 26.4 (778), no auto-detect fallback; native full-suite proof required.
 - Fabric live: `demo/fabric-server.md#one-command-creative-deck-loop`; native gaze/HUD, distant chat admission, fill receipt+client blocks, reconnect. Status fixture≠LLM grounding.
-- Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
-- Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
-- Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
 - Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
-- CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
-- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
-- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ: `evals/build-quality/README.md`; scan-only, raw receipts + halo. Scans≠Paper proof. Catalog routes use only ground-layer path voxels.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions` (all active).
 

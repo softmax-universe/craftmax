@@ -1,20 +1,10 @@
 # Worker notes
-- Recovery: intentional teardown preserves class; unexpected failure retires owner (`test/native-product-observation-recovery.test.mjs`).
-- Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
-- Boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml`: restart+Paper.
-- Stale WAL: fresh deployment; keep state.
-- Deck: optional body; owned routes, fenced voice/HUD (`test/{native-helper-selection,multi-helper,owner-services}.test.mjs`).
-- Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
-- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`: pre-bind, floats/epochs, no replay. Reserve mutations until terminal/Stop/body.gone; Follow60s. Lost transport retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD: exact shown; validate IDs early.
-- BQ: `evals/build-quality/{PAPER,README}.md`; restart keeps WAL/custody. Pending≠terminal; owner: ended protocol; RCON owns port/reporter. Catalog preloads network guard.
-- Fabric claims OFF; fixtures `enforce-claims=true`; Creative protected. Bubbles owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system chat.
+- Recovery: teardown keeps class; failure retires (`test/native-product-observation-recovery.test.mjs`).
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`.
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
-- Stale WAL: deploy fresh; retain state. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
+- Stale WAL: deploy fresh; keep state. Boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
 - Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: bad_args retry once/same socket; pose opt-in.
@@ -28,11 +18,6 @@
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
 - Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `--suite optional`; recheck after probes/before move (`AreaApproachWorkTest`); loaded clearAir is no dig authority, recheck mid-flight. Sparse absence≠air; ≤32 exact receipts.
-
-- Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`: metering/replies/replay, Docker allowlist/writable `/usage`.
-- Census: review AST/import/calls; refresh via `driver/test-support/review-send-site-census.mjs`.
-- HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`: cap48, successful writes, reconnect/turn fences; Node≠Paper.
-
 - Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
 - Census: review AST/import/call deltas; refresh changed modules with `driver/test-support/review-send-site-census.mjs`.
 - HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`; cap48, successful-write events, reconnect/turn fences; Node≠Paper.

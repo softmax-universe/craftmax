@@ -19,7 +19,6 @@ const MAX_ARGS_BYTES: usize = 4096;
 pub const MAX_BATCH: usize = 8;
 /// Receipts at the end of the list that keep full detail in the prompt.
 pub const FULL_RECEIPTS: usize = 3;
-
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
@@ -370,12 +369,9 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     }
     Ok(())
 }
-/// Reconciled single-mission progress. `mission` is the owner request's
-/// correlation id, so one request is exactly one mission. Terminal statuses
-/// (`done`, `failed`) are never followed by another report for that mission.
-/// `status`/`rounds`/`receipts` stay for the existing trace readers. Progress
-/// counts only exact adapter receipts (`done`) against model rounds requested;
-/// it is not a block count and not proof of physical completion.
+/// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
+/// terminal statuses (`done`, `failed`) are never followed by another report. Progress counts
+/// exact adapter receipts (`done`) against rounds requested; not proof of physical completion.
 pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     match status {
         "planning" => ("working", "planning"),
@@ -389,15 +385,13 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
 fn receipt_done(row: &Value) -> bool {
     row["outcome"]["source"] == "adapter" && row["outcome"]["result"]["status"] == "done"
 }
-/// A composite (`fill_area`, `clear_area`, ...) that skipped cells left part of the request
-/// unconfirmed: the receipt is `done`, but the mission is not complete.
+/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 fn receipt_complete(row: &Value) -> bool {
     let truncated = row["outcome"]["truncated"] == true;
     let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
     receipt_done(row)
         && match skipped {
-            // A truncated projection keeps only a prefix of the skipped list (a wholly dropped list
-            // is omitted), so only an empty retained list proves nothing was skipped.
+            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
             Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
@@ -416,11 +410,8 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
     };
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
-        // Done is always spoken: a silent reply is never a completion, even when
-        // receipts succeeded (a read-only query receipt is not an answer).
-        // A retried action (same op and args) is judged by its latest receipt, so an
-        // earlier refusal that was later satisfied does not block completion; an
-        // unretried failure still does.
+        // Done is always spoken (a silent reply is never a completion). A retried action
+        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
         Some(Disposition::Done) => !reply.trim().is_empty() && {
             let mut latest: Vec<(String, bool)> = Vec::new();
             for row in receipts() {
@@ -433,8 +424,7 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
             }
             latest.iter().all(|(_, ok)| *ok)
         },
-        // Completion is a structured planner claim. A reply without one is
-        // never inferred done from earlier receipts: the owner can ask for help.
+        // Completion is a structured planner claim, never inferred from receipts.
         None => false,
     };
     if done { "answered" } else { "needs_help" }
@@ -449,8 +439,7 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
         .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .filter(receipt_done)
         .count();
-    // A finished mission has nothing left to do: the final answer round is the last step, so a
-    // terminal `done` reads as complete instead of "0/1 steps" for an answer-only mission.
+    // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
     let total = job.rounds.max(job.receipts.len() as u64);
     let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
     emit(
