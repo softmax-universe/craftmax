@@ -1,5 +1,4 @@
 # Worker notes
-- Architecture: `coglets/minecraft-product/src/architecture.rs` and Deck README. Brief/site/refinement are local advisory skills, not mc.* operations; retain them when filtering advertised capabilities in guest and host schemas. Include every product module in companion source-tree hashing. Recorded decisions prove wiring, not live-model/Paper quality.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
