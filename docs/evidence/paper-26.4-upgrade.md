@@ -1,9 +1,10 @@
-# Paper 26.4 upgrade — incomplete qualification
+# Paper 26.4 upgrade — qualification evidence
 
-This is WIP evidence, not a release or a passing physical qualification.
-Do not merge the migration until the test-owner compatibility prerequisite and
-all required CI checks are satisfied. Existing user runbooks still describe the
-previous fully qualified fixture; their migration remains pending.
+Migration of the reference fixture from Paper 1.21.8 to published Paper 26.4
+(ALPHA build 53) on Java 25. Exact-head hosted CI results, including the four
+required contexts (adapter-unit, paper-smoke, regression-gate,
+regression-gate-physical), are recorded on the PR. Existing user runbooks and
+README/demo docs describe the 26.4 fixture and the loopback owner bridge below.
 
 ## Required invariants
 
@@ -16,7 +17,7 @@ previous fully qualified fixture; their migration remains pending.
   regression-gate-physical and the repository's other required contexts, followed
   by independent exact-head review and normal PR landing.
 
-## Verified locally on 2026-12-09
+## Verified locally on 2026-12-09 (adapter/gate proofs)
 
 - PaperMC v3 builds API lists 26.4 ALPHA builds 50–53:
   https://fill.papermc.io/v3/projects/paper/versions/26.4/builds
@@ -41,7 +42,7 @@ previous fully qualified fixture; their migration remains pending.
 ViaVersion 26.4 (protocol 778) and ViaProxy v3.5.0 are now published. Mineflayer
 4.39.0 still speaks 1.21.8, so `demo/server.sh` pins ViaProxy 3.5.0 (SHA256
 `41ca52f09358684ba4d32d91cf8e18ff336e0888085f3aac22f453eb17c27ce3`, verified on
-download and on every launch) as a loopback owner bridge at `MC_PORT`; Paper 26.4
+download, before the jar is published to the cache) as a loopback owner bridge at `MC_PORT`; Paper 26.4
 listens natively on `MC_PORT+1` for vanilla 26.4 players. Owners send tick_end
 (`endClientTicks` now defaults true) because 26.x servers reject clients that
 omit it. Local live run against paper-26.4-53: real owner join and hold, then
