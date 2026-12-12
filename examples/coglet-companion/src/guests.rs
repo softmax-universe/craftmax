@@ -217,7 +217,10 @@ pub fn initialize(root: &Path) -> Result<()> {
         if matches!(name, "face" | "memory" | "coworld") {
             inbox.provision(&root, name, true)?;
             let (kind, payload) = if name == "coworld" {
-                ("memory.command", json!({"method":"memory.query","coworld":"craftmax","query":{"kind":"safety"}}))
+                (
+                    "memory.command",
+                    json!({"method":"memory.query","coworld":"craftmax","query":{"kind":"safety"}}),
+                )
             } else if name == "memory" {
                 (
                     "memory.command",

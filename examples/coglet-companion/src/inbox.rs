@@ -329,13 +329,18 @@ impl Host {
         // The inbox row id is derived from the complete admitted event.
         let memory_reply = if name == "coworld" {
             let encoded = journal["output_files"]["/data/coworld-memory.json"]
-                .as_str().ok_or("coworld committed state absent")?;
+                .as_str()
+                .ok_or("coworld committed state absent")?;
             let bytes = hex::decode(encoded).map_err(|e| e.to_string())?;
             let state: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-            state["replies"].as_array().and_then(|rows| rows.iter()
-                .find(|row| row["inbox_id"] == &identity[..32])).cloned()
+            state["replies"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|row| row["inbox_id"] == &identity[..32]))
+                .cloned()
                 .ok_or("coworld terminal reply absent")?
-        } else { Value::Null };
+        } else {
+            Value::Null
+        };
         Ok(
             json!({"guest":name,"revision":REVISION,"replayed":replay,"memory_reply":memory_reply,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":if replay { json!([]) } else { journal["actions"].clone() },"timers":if replay { json!([]) } else { journal["timers"].clone() },"llm_requests":if replay { json!([]) } else { journal["llm_requests"].clone() },"usage":journal["usage"]}}}),
         )
