@@ -2,7 +2,16 @@
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { nativeModelPortFromConfig } from './native-product.mjs';
-import { validateModelIdentifier } from './model-settings.mjs';
+import { sanitize } from './diagnostic-sanitize.mjs';
+export function validateModelIdentifier(value, label, maxLength = 512, env = process.env) {
+  if (typeof value !== 'string' || !value.isWellFormed() || !value.trim() ||
+      value.length > maxLength || /[\x00-\x1f\x7f]/.test(value))
+    throw Error('Expected nonempty well-formed ' + label + ' (at most ' + maxLength + ' characters)');
+  const model = value.trim();
+  if (sanitize(model) !== model || (env !== process.env && sanitize(model, env) !== model))
+    throw Error('Model identifiers must not contain credentials or credential-like text');
+  return model;
+}
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.

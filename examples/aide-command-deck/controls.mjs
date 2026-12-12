@@ -5,7 +5,7 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/capability-catalog.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 
-export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
+export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,getBody=()=>initialBody}) {
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
   let submissionGeneration=0;
@@ -55,8 +55,6 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===getBody())projectState();});
   return {
     projectState,
-    getSettings:()=>settings.get(),
-    applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
       const generation=submissionGeneration, body=addressedHelper(text, roster()) ?? getBody(), bodyGeneration=bodyGenerations.get(body);
       live(body);
