@@ -290,6 +290,15 @@ See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
 
+## Memory navigation and search
+
+Click any `memory/*` graph node to open its compact view and focus Memory Search.
+The shared search bar filters collapsed entry text immediately; choose Active coglet
+or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
+Counts show matching entries, not occurrences. Clear restores the current scope.
+Minecraft KB renders the curated Java 1.21.8 mechanics pages from `docs/knowledge`;
+references and remembered context remain advisory, never action authority.
+
 ## Optional push-to-talk and spoken replies
 
 Required invariants: provider credentials stay on this Node server, never in the

@@ -1,4 +1,5 @@
 # Worker notes
+- Memory graph clicks focus the shared compact panel/search (no second inspector). Search is local text-only across active/all six sections; count rendered entries including gaze/receipts. Curated Minecraft reference comes from docs/knowledge, not private world data. Guards: test/ui-memory-search.test.mjs (both pages), scripts/smoke-coglet/memory-ui.mjs (Chromium); full Deck tests and repopt doctor.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
