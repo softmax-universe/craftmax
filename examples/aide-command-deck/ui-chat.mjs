@@ -24,16 +24,24 @@ export const markdownScript = String.raw`  // Tiny deliberately non-HTML Markdow
   function inlineMarkdown(target, source) { const pattern = /(\*\*([^*\n]+)\*\*|\x60([^\x60\n]+)\x60|\bmc\.[a-z_][a-z0-9_.]*)/gi; let start = 0;
   for (const match of source.matchAll(pattern)) { if (match.index > start) target.append(document.createTextNode(source.slice(start, match.index))); const token = match[2] ? make('strong', match[2]) : match[3] ? make('code', match[3]) : make('span', match[0], 'mc-chip');
   target.append(token); start = match.index + match[0].length; } if (start < source.length) target.append(document.createTextNode(source.slice(start)));
-  } function markdown(value) { const root = make('div', undefined, 'markdown');
+  } function markdown(value) {
+  if (value && typeof value === 'object') return inspection(value);
+  try { const parsed = JSON.parse(value); if (parsed && typeof parsed === 'object') return inspection(parsed); } catch (_) {}
+  const root = make('div', undefined, 'markdown');
+  const finishCode = (fence,code) => {
+    const source = code.join('\n');
+    try { const value = JSON.parse(source); if (value && typeof value === 'object') return inspection(value); } catch (_) {}
+    fence.append(make('code',source)); return fence;
+  };
   let fence = null, code = [], group = null; for (const line of text(value).split('\n')) { if (/^\s*\x60{3}/.test(line)) {
-  if (fence) { fence.append(make('code', code.join('\n'))); root.append(fence); fence = null; code = []; } else { fence = make('pre'); group = null; } continue;
+  if (fence) { root.append(finishCode(fence,code)); fence = null; code = []; } else { fence = make('pre'); group = null; } continue;
   } if (fence) { code.push(line); continue; } const bullet = line.match(/^\s*(?:[-*+] |\d+\. )(.*)$/);
   if (bullet) { if (!group) { group = make('ul'); root.append(group); } const item = make('li'); inlineMarkdown(item, bullet[1]); group.append(item);
-  } else { group = null; const p = make('p'); inlineMarkdown(p, line); root.append(p); } } if (fence) { fence.append(make('code', code.join('\n'))); root.append(fence); }
+  } else { group = null; const p = make('p'); inlineMarkdown(p, line); root.append(p); } } if (fence) { root.append(finishCode(fence,code)); }
   return root; } `;
 
 export const chatScript = String.raw`
-  const layers = {ops:false,tools:false,hud:false,scope:false};
+  const layers = {ops:false,tools:false,thought:false,hud:false,scope:false};
   for (const key of Object.keys(layers)) $('filter-' + key).addEventListener('click', () => {
     layers[key] = !layers[key];
     const button = $('filter-' + key);
@@ -103,25 +111,30 @@ export const chatScript = String.raw`
   }
   function actionTitle(action) {
     return [action.op, action.status ?? 'pending', action.code,
-      Number.isFinite(action.latency_ms) ? action.latency_ms + 'ms' : null].filter(value => value != null).join(' · ');
+      Number.isFinite(action.latency_ms) ? milliseconds(action.latency_ms) : null].filter(value => value != null).join(' · ');
   }
   function actionChip(action) {
     const node = details(actionTitle(action),action,'action:' + action.id);
     node.className = 'receipt' + (failedStatus(action.status) ? ' bad' : '');
+    node.dataset.tone = statusTone(action.status);
+    node.firstChild.insertBefore(feedMark(actionLayer(action) === 'ops' ? '◆' : '⚙','Operation'),node.firstChild.firstChild);
+    node.firstChild.append(make('span','●','status-dot'));
     return node;
   }
   function bubble(message) {
-    const user = message.role === 'user';
-    const node = make('article',undefined,'bubble ' + (user ? 'user' : 'cogent'));
-    const label = message.receipt === true || message.role === 'shown' ? 'Minecraft shown receipt' :
-      message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' : 'Helper';
+    const user = message.role === 'user', thought = message.role === 'thought' || message.type === 'chat.thought';
+    const node = make('article',undefined,'bubble ' + (thought ? 'thought' : user ? 'user' : 'cogent'));
+    const label = thought ? '💭 Thinking' : message.receipt === true || message.role === 'shown' ? '✓' :
+      message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' : selectedBody().name ?? 'Helper';
     const header = make('header');
-    header.append(make('strong',label),make('small',time(message.time ?? message.at)));
+    node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
+    header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    if (label === '✓') header.setAttribute('aria-label','Shown receipt');
     node.append(header,markdown(message.text ?? message.title ?? message.task));
     return node;
   }
   function chatRows() {
-    const rows = list(overview.chat).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
+    const rows = list(overview.chat).filter(message => layers.thought || (message.role !== 'thought' && message.type !== 'chat.thought')).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
       value:message, kind:'chat', time:stamp(message), order:message.seq ?? index}));
     if (layers.ops || layers.tools) for (const action of timelineActions()) {
       const body = action.body ?? action.args?.body;
@@ -135,10 +148,11 @@ export const chatScript = String.raw`
         if (!layers.scope && (body == null || body !== selectedId())) continue;
         const milestone = entry.type === 'presence.update' && data.milestoneText;
         if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
-        const label = milestone || data.text || 'clear';
+        const label = milestone || data.text;
+        if (!label || label.trim().toLowerCase() === 'clear') continue;
         if (!milestone && previous.get(body) === label) continue;
         if (!milestone) previous.set(body,label);
-        rows.push({key:'hud:' + (entry.id ?? rows.length),value:milestone ? label : 'HUD · ' + label,
+        rows.push({key:'hud:' + (entry.id ?? rows.length),value:{label,mood:data.mood ?? (milestone ? 'done' : 'working')},
           kind:'hud',time:stamp(entry),order:Number(entry.id) || 0});
       }
     }
@@ -186,7 +200,10 @@ export const chatScript = String.raw`
             ' refused) · latest: ' + actionTitle(steps.at(-1)),undefined,row.key);
           node.replaceChildren(node.firstChild,...steps.filter(step => !failedStatus(step.status)).map(actionChip));
           node.className = 'receipt burst';
-        } else node = make('p',row.value,row.kind === 'hud' ? 'hud-chip' : 'empty');
+        } else if (row.kind === 'hud') {
+          node = make('p',undefined,'hud-chip'); node.dataset.tone = statusTone(row.value.mood);
+          node.append(feedMark('●',row.value.mood),make('span',row.value.label));
+        } else node = make('p',row.value,'empty');
         if (old) {
           if (cursor === old) cursor = old.nextSibling;
           old.remove();

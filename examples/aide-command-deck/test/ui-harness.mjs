@@ -17,7 +17,7 @@ export const wait = () => new Promise(resolve => setImmediate(resolve));
 export const walk = node => [node,...node.children.flatMap(walk)];
 
 export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new Map()}={}) {
-  const nodes = new Map(), calls = [], streams = new Map(), documentEvents = new Map(), timers = [], frames = [];
+  const nodes = new Map(), calls = [], streams = new Map(), documentEvents = new Map(), timers = [], frames = [], timeouts = [];
   let document, serial = 1000;
   class Node {
     constructor(tag='div') {
@@ -116,7 +116,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
       navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
     Date:class extends Date { static now() { return now; } },
-    setTimeout:() => 1,clearTimeout(){},setInterval:fn => timers.push(fn),
+    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),
     fetch:async (path,options={}) => {
       const request = {path,method:options.method ?? 'GET',body:options.body ? JSON.parse(options.body) : undefined};
       calls.push(request);
@@ -128,7 +128,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
   if (holdFrames) context.requestAnimationFrame = fn => frames.push(fn);
   vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],context,{timeout:1000});
   return {
-    $:id => nodes.get(id), calls, document, storage, frames,
+    $:id => nodes.get(id), calls, document, storage, frames, timeouts,
     tick(){ for (const fn of timers) fn(); },
     flush(){ for (const fn of frames.splice(0)) fn(); },
     key(event){ return fire(documentEvents,'keydown',event); },

@@ -102,7 +102,7 @@ test('three Memory interfaces are visible in Bus and expose section copies, prof
     assert(topology.some(n => n.getAttribute('aria-label') === name));
   }
   await topology.find(n => n.getAttribute('aria-label') === 'memory/profile').fire('click');
-  const inspect = walk(h.$('coglet-inspector')).find(n => n.tagName === 'BUTTON');
+  const inspect = walk(h.$('coglet-inspector')).find(n => n.tagName === 'BUTTON' && /^Inspect/.test(n.textContent));
   await inspect.fire('click');
   assert.equal(h.$('memory-body').hidden,false);
   assert.match(h.$('memory-profile').textContent,/Palette.*Oak.*Ask before demolition/);
