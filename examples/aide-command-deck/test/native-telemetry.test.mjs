@@ -73,7 +73,8 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
   telemetry.ready();
   telemetry.observation('h_pip', stateWire);
   telemetry.goal('h_pip', 'come here', corr);
-  telemetry.plannerRequest('h_pip', 'PROMPT');
+  telemetry.plannerRequest('h_pip', JSON.stringify({ instruction: 'Use receipts', catalog: [{ id: 'come' }],
+    owner_request: 'come here', observation_wire_json: stateWire, adapter_receipts_json: [] }));
   telemetry.planned('h_pip', JSON.stringify({ reply: 'On my way', action: { skill: 'come', args_json: '{}' } }), 812.4);
   telemetry.actionStart('h_pip', { id: actionId, op: 'mc.goto', args: { x: 1 } });
   let { fast_loop: fast, slow_loop: slow } = sidecar.view.native;
@@ -84,7 +85,12 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
   assert.equal(slow.active_goal.title, 'come here');
   assert.equal(slow.plan.action.skill, 'come');
   assert.equal(slow.plan.model_ms, 812);
-  assert.deepEqual(slow.prompt_xray.layers.map(layer => [layer.id, layer.available]), [['L1', true], ['L3', false]]);
+  assert.deepEqual(slow.prompt_xray.layers.map(layer => [layer.id, layer.available]),
+    [['L1', true], ['L2', true], ['L3', true], ['L4', true], ['L5', true]]);
+  assert.equal(slow.prompt_xray.source, 'native planner input');
+  assert.match(slow.prompt_xray.layers[0].content, /Use receipts/);
+  assert.equal(slow.prompt_xray.layers[2].content, 'come here');
+  assert.ok(slow.prompt_xray.layers.every(layer => layer.size_est > 0));
   assert.match(slow.observations[0].summary, /hp 18/);
   assert.equal(coglet(sidecar, 'fast').internal.context.active_op, 'mc.goto');
   now += 50;

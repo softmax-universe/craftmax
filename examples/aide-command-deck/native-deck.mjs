@@ -13,6 +13,8 @@ import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
+import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
+import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
@@ -23,6 +25,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
+  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;

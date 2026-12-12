@@ -6,141 +6,9 @@ import { sidecarHTML as html, nativeSidecarHTML } from '../ui.mjs';
 import { Sidecar, observeController } from '../sidecar.mjs';
 import { observeTraceConnector } from '../trace.mjs';
 
+import {harness,fixture,response,wait,walk,now,setNow} from './ui-harness.mjs';
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-let now = 1797000000000;
-const iso = ms => new Date(now + ms).toISOString();
-const fixture = () => ({
-  status:{body:'h_a',connected:true,mode:'aide2',adapter:'Fabric',speaker_model:'model/speaker'},
-  bodies:[{body:'h_a',name:'Oak',verb:'Building'},{body:'h_b',name:'Pip'}],
-  state:{bodies:[{body:'h_a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}}]},
-  chat:[], recent_events:[], goals:[], tasks:[]
-});
-const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
-const response = (value,ok=true) => ({ok,text:async () => JSON.stringify(value)});
-const wait = () => new Promise(resolve => setImmediate(resolve));
-const walk = node => [node,...node.children.flatMap(walk)];
-
-function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new Map()}={}) {
-  const nodes = new Map(), calls = [], streams = new Map(), documentEvents = new Map(), timers = [], frames = [];
-  let document, serial = 1000;
-  class Node {
-    constructor(tag='div') {
-      this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {};
-      this.events = new Map(); this.style = {setProperty:(key,value) => { this.style[key] = value; }};
-      this.value = ''; this.disabled = false; this.hidden = false; this.checked = false; this.open = false;
-      this._text = ''; this.className = ''; this.scrollTop = 0; this.clientHeight = 100; this.scrollHeight = 400;
-      this.width = 640; this.height = 300; this.canvasCalls = [];
-    }
-    set id(value) { this._id=value; nodes.set(value,this); }
-    get id() { return this._id; }
-    set selected(value) { this._selected=value; if(value && this.parent?.tagName==='SELECT') this.parent.value=this.value; }
-    get selected() { return this._selected; }
-    get firstChild() { return this.children[0] ?? null; }
-    get nextSibling() {
-      const siblings = this.parent?.children ?? [];
-      return siblings[siblings.indexOf(this) + 1] ?? null;
-    }
-    set textContent(value) { this.replaceChildren(); this._text = String(value); }
-    get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
-    insertBefore(node,before) {
-      if (node === before) return;
-      node.remove();
-      this.children.splice(before ? this.children.indexOf(before) : this.children.length,0,node);
-      node.parent = this;
-      if(this.tagName==='SELECT' && (node.selected || this.children.length===1))this.value=node.value;
-    }
-    append(...items) { for (const node of items) this.insertBefore(node,null); }
-    remove() {
-      if (!this.parent) return;
-      const siblings = this.parent.children;
-      siblings.splice(siblings.indexOf(this),1); this.parent = null;
-    }
-    replaceChildren(...items) {
-      for (const child of [...this.children]) child.remove();
-      this._text = ''; this.append(...items);
-      this.replacements = (this.replacements ?? 0) + 1;
-    }
-    setAttribute(key,value) { this.attrs[key] = String(value); }
-    getAttribute(key) { return this.attrs[key] ?? null; }
-    addEventListener(name,fn) {
-      if (!this.events.has(name)) this.events.set(name,[]);
-      this.events.get(name).push(fn);
-    }
-    focus() { document.activeElement = this; }
-    getBoundingClientRect() { return {left:0,top:0,width:this.width,height:this.height}; }
-    setPointerCapture(id) { this.captured = id; }
-    getContext() {
-      return new Proxy({}, {get:(target,key) => target[key] ?? ((...args) => {
-        this.canvasCalls.push([key,...args,...(key === 'fill' ? [target.fillStyle,target.globalAlpha] : [])]);
-      })});
-    }
-    querySelectorAll(selector) {
-      assert.equal(selector,'details[data-key]');
-      return walk(this).slice(1).filter(node => node.tagName === 'DETAILS' && node.dataset.key !== undefined);
-    }
-    fire(type,extra={}) { return fire(this.events,type,extra); }
-    requestSubmit() { return nodes.get('chat-form').fire('submit'); }
-  }
-  async function fire(events,type,extra) {
-    let prevented = false;
-    const event = {preventDefault(){ prevented = true; },...extra};
-    await Promise.all((events.get(type) ?? []).map(fn => fn(event)));
-    return prevented;
-  }
-  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1],attr[2]);
-    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
-    node.checked = /(?:^|\s)checked(?:\s|$)/.test(match[2]);
-    nodes.set(match[3],node);
-  }
-  nodes.get('voice-mode').value = 'off';
-  document = {
-    activeElement:null, getElementById:id => nodes.get(id) ?? null,
-    createElement:tag => new Node(tag), createElementNS:(_,tag) => new Node(tag),
-    createTextNode:value => { const node = new Node('#text'); node.textContent = value; return node; },
-    addEventListener(name,fn) {
-      if (!documentEvents.has(name)) documentEvents.set(name,[]);
-      documentEvents.get(name).push(fn);
-    }
-  };
-  if (boot !== null) {
-    const node = new Node('script'); node.type = 'application/json';
-    node.textContent = typeof boot === 'string' ? boot : JSON.stringify(boot);
-    nodes.set('cm-boot-snapshot',node);
-  }
-  class EventSource {
-    static CLOSED = 2;
-    constructor(path) { assert.equal(path,'/api/stream'); this.readyState = 0; }
-    addEventListener(name,fn) { streams.set(name,fn); }
-    close() { this.readyState = 2; }
-  }
-  const context = {
-    document, EventSource, AbortSignal, navigator:{clipboard},
-    window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
-      navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
-    Date:class extends Date { static now() { return now; } },
-    setTimeout:() => 1,clearTimeout(){},setInterval:fn => timers.push(fn),
-    fetch:async (path,options={}) => {
-      const request = {path,method:options.method ?? 'GET',body:options.body ? JSON.parse(options.body) : undefined};
-      calls.push(request);
-      if (path === '/api/build-plan' || path === '/api/introspect/slow-loop')
-        return await fetcher?.(request) ?? response({},false);
-      return await fetcher?.(request) ?? response({accepted:true});
-    }
-  };
-  if (holdFrames) context.requestAnimationFrame = fn => frames.push(fn);
-  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],context,{timeout:1000});
-  return {
-    $:id => nodes.get(id), calls, document, storage, frames,
-    tick(){ for (const fn of timers) fn(); },
-    flush(){ for (const fn of frames.splice(0)) fn(); },
-    key(event){ return fire(documentEvents,'keydown',event); },
-    raw(type,data){ streams.get(type)({data:JSON.stringify(data)}); },
-    event(type,data,id=++serial,ms=Number(id) || 0){ streams.get(type)({data:JSON.stringify(packet(type,data,id,ms))}); }
-  };
-}
-
+const iso = ms => new Date(1797000000000 + ms).toISOString();
 test('keyboard and pointer splitter updates persist, and rack actions retain independent disclosures',async () => {
   const h = harness();
   assert.equal(h.$('build-body').hidden,true);
@@ -555,7 +423,7 @@ test('Work & Factory renders live Fast/Slow loop context, Factory task list and 
     fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
       tick_budget:{deadline_ms:10000,state:'running'},receipts:[{op:'mc.goto',status:'done',ms:812}]},
     slow_loop:{active_goal:{title:'come here',status:'active'},plan:{action:{skill:'come',args:'{}'},model_ms:500},
-      prompt_xray:{layers:[{id:'L1',size_est:300},{id:'L3',available:false}]},observations:[{summary:'hp 18'}]},
+      prompt_xray:{layers:[{id:'L1',title:'Standing policy',size_est:300,content:'Use exact receipt evidence <b>safely</b>'},{id:'L3',title:'Owner request',available:false}]},observations:[{summary:'hp 18'}]},
     factory:{counts:{queued:1,running:1,done:1,failed:0},tasks:[{id:'t1',title:'Add mc.sleep',status:'running',progress:{percent:66}},
       {id:'t2',title:'Add capability mc.dance',status:'queued',progress:{percent:0},capability_gap:{op:'mc.dance'}}],
     results:[{kind:'verifier',outcome:'passed',summary:'Add mc.sleep'},{kind:'capability_gap',outcome:'requested',summary:'Add capability mc.dance',op:'mc.dance',code:'not_advertised'}]}});
@@ -564,6 +432,9 @@ test('Work & Factory renders live Fast/Slow loop context, Factory task list and 
   assert.match(fast,/Active op.*mc\.goto/s);assert.match(fast,/Position.*1,64,3/s);assert.match(fast,/Tick budget.*running.*10000ms/s);
   assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
   assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
+  assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
+  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
   assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
   assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
   assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
@@ -714,6 +585,6 @@ test('macos-ptt voice.hud partials mirror in the composer preview without becomi
   send({state:'partial',turn:'t2',text:'again',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
   h.event('chat.message',{id:'u1',role:'user',text:'again'});assert.equal(h.$('voice-mirror').hidden,true);
   send({state:'partial',turn:'t3',text:'stale',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
-  const savedNow = now; now += 10_000;h.tick();now = savedNow;assert.equal(h.$('voice-mirror').hidden,true);
+  const savedNow = now; setNow(now + 10_000);h.tick();setNow(savedNow);assert.equal(h.$('voice-mirror').hidden,true);
   send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
 });

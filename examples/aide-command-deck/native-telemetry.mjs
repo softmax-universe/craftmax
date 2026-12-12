@@ -122,7 +122,20 @@ export class NativeTelemetry {
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
-    try { ctx.xray = this.xrayLayers(); } catch { ctx.xray = null; }
+    // Inspect the actual native planner input, not the optional legacy Speaker workspace.
+    // Native product policy serializes these five sections in its llm.complete prompt.
+    let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    const sections = [
+      ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
+      ['L2', 'Installed skill catalog', input?.catalog],
+      ['L3', 'Owner request', input?.owner_request],
+      ['L4', 'World observation', input?.observation_wire_json],
+      ['L5', 'Adapter receipts', input?.adapter_receipts_json],
+    ];
+    ctx.xray = { source: 'native planner input', total_est: Math.ceil(bytes / 4), layers: sections.map(([id, title, content]) => ({
+      id, title, available: content !== undefined, size_est: content === undefined ? null : Math.ceil(Buffer.byteLength(JSON.stringify(content)) / 4),
+      content: content === undefined ? null : clip(content, 1200),
+    })) };
     this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
   }
   xrayLayers() {

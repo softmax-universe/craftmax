@@ -280,6 +280,9 @@ export class NativeProduct {
             correlation_id: request.correlation_id, ok: !reply.payload?.error, error: 'model_failure' });
           await this.flushObservation(request.correlation_id);
           this.check(epoch);
+          const selection = reply.payload?.reply?.action?.skill;
+          if (!reply.payload?.error && typeof selection === 'string' && skills.includes(selection))
+            this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:request.correlation_id});
           const payload = { request_id: request.id, ...(reply.payload?.error
             ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply ?? null) }) };
           await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);

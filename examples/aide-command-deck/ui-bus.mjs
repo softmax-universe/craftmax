@@ -146,6 +146,11 @@ export const busScript = String.raw`
       rows('State',internal.state); messages('Inbox',internal.inbox,'from');
       messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
       inspector.replaceChildren(...sections);
+      if (item.name.startsWith('memory/')) {
+        const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
+        open.addEventListener('click',() => { setDisclosure('memory',true); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        inspector.append(open);
+      }
     }
   }
   const topologyButtons = new Map();

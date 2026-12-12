@@ -1,4 +1,6 @@
+import {memoryHTML} from './ui-memory.mjs';
 const panels = [
+  ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
@@ -29,8 +31,8 @@ export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['build','work','slow','bus'];
-  const panelNames = ['Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelIds = ['memory','build','work','slow','bus'];
+  const panelNames = ['Memory','Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
   const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
   function setDisclosure(id,open,persist = true) {
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
@@ -62,7 +64,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus();
+    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
@@ -161,7 +163,13 @@ export const rackScript = String.raw`
       ['Plan model time',plan.model_ms == null ? undefined : plan.model_ms + 'ms'],
       ['Prompt X-ray',list(prompt.layers).length ? list(prompt.layers).map(layer => layer.id + (layer.available === false ? ' (n/a)' : layer.size_est == null ? '' : ' ~' + layer.size_est + 'tok')).join(' · ') : undefined],
       ['Recent observations',list(slow.observations).slice(0,3).map(item => item.summary).join(' | ') || undefined]],true);
-    $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows);
+    const xray = make('div',undefined,'native-xray');
+    for (const layer of list(prompt.layers)) {
+      const section = make('details'), title = layer.id + ' · ' + layer.title;
+      section.append(make('summary',title),make('p',layer.available === false ? 'Not observed in native planner input' : layer.content ?? 'No content reported'));
+      xray.append(section);
+    }
+    $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);
     const counts = object(factory.counts), taskList = make('ul',undefined,'factory-list');
     for (const task of list(factory.tasks)) taskList.append(make('li',[task.status,task.title,Number.isFinite(task.progress?.percent) ? task.progress.percent + '%' : null,
       task.capability_gap ? 'gap ' + task.capability_gap.op : null].filter(Boolean).join(' · ')));
