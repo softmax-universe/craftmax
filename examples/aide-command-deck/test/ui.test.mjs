@@ -195,7 +195,7 @@ test('JSON tool output and JSON chat code fences use structured rendering, not s
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const iso = ms => new Date(1797000000000 + ms).toISOString();
 const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
-test('keyboard and pointer splitter updates persist, and rack actions retain independent disclosures',async () => {
+test('keyboard and pointer splitter updates persist, and panel disclosures remain independent',async () => {
   const h = harness();
   assert.equal(h.$('build-body').hidden,true);
   assert.equal(h.$('work-body').hidden,false);
@@ -205,8 +205,8 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
-  await h.$('rack-expand').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
+  for (const id of ['memory','build','slow','bus']) await h.$(id+'-toggle').fire('click');
+  for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
   for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
   for (const id of ['build','work','bus']) await h.$(id+'-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
@@ -215,8 +215,9 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   assert.equal(reloaded.$('slow-toggle').getAttribute('aria-expanded'),'true');
   assert.equal(reloaded.$('work-body').hidden,true);
   assert.equal(reloaded.$('vitals').hidden,false);
-  await reloaded.$('rack-minimize').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(reloaded.$(id+'-body').hidden,true);
+  await reloaded.$('slow-toggle').fire('click');
+  assert.equal(reloaded.$('slow-body').hidden,true);
+  assert.equal(reloaded.$('memory-body').hidden,false);
 });
 
 test('roster shortcut targets the owner body and unified Stop always attempts cancel plus scoped actions',async () => {
@@ -337,20 +338,20 @@ test('composer preserves Shift+Enter, submits with Enter, and discloses live voi
   assert.equal(input.value,'');
 });
 
-test('vitals dispatch real reflexes and discard inventory when the target changes',async () => {
-  const h = harness({fetcher:request => request.body?.op === 'mc.query'
-    ? response({source:'adapter',result:{status:'done',inventory:[{item:'stone',count:12}]}}) : undefined});
+for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(name + ' vitals are read-only and track the selected helper inventory',async () => {
+  const boot = fixture();
+  boot.state.bodies[0].data.inventory = [{item:'stone',count:12}];
+  const h = harness({boot,page});
+  for (const id of ['rack-expand','rack-minimize','action-follow','action-goto','action-inventory','action-notice'])
+    assert.equal(h.$(id),undefined,id);
   await h.$('vitals-toggle').fire('click');
   assert.match(h.$('vitals-toggle').textContent,/18 HP · 5.0m/);
-  await h.$('action-follow').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.follow',args:{player:'David',dist:3,seconds:60}});
-  await h.$('action-goto').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.goto',args:{x:3,y:64,z:4}});
-  await h.$('action-inventory').fire('click');
   assert.match(h.$('inventory').textContent,/stone/);
+  assert.equal(h.$('inventory-status').textContent,'Inventory · live state');
   h.event('state.update',{status:{body:'h_b'}});
   assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-  assert.equal(h.$('action-follow').disabled,true);
+  assert.equal(h.$('inventory-status').textContent,'Inventory unavailable');
+  assert.equal(h.calls.some(call => call.path === '/api/action'),false);
 });
 
 test('voxel deltas open a new build, retain manual collapse, and render receipt-aware canvases and parts',async () => {
