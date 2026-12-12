@@ -33,6 +33,8 @@ export CRAFTMAX_STATE="$RUN/server" CRAFTMAX_STATE_ROOT="$RUN/deck"
 export CRAFTMAX_INIT=1 COMMAND_DECK_PORT="${COMMAND_DECK_PORT:-25800}"
 export COGLET_BIN="${COGLET_BIN:-$ROOT/examples/coglet-companion/target/release/craftmax-coglet-companion}"
 export BIND=127.0.0.1 CRAFTMAX_FABRIC_PROFILE=creative-sandbox
+# Several helpers per player by default (Pip, Dot, ...); an explicit CRAFTMAX_MAX_HELPERS_PER_OWNER wins (e.g. =1).
+export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-8}"
 export CRAFTMAX_CREATIVE_HELPER=true CRAFTMAX_FILL_AREA=true CRAFTMAX_CLEAR_AREA=true
 export JAVA_HOME="$(demo/jdk.sh --major "$MAJOR" home)"
 export JAVA="$JAVA_HOME/bin/java"
