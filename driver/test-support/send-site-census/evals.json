@@ -10051,9 +10051,9 @@
   },
   "evals/stories/walk-waypoints.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2a75fa56eb32ce99b4b2420e27b25f1f5d10c577a0aeab63c6ba73764bd28e95",
-    "callsSignature": "914884ed530e0423cec9fb791f4462ba658965a7dd1299410c39f7feaf2268ca",
-    "callCount": 11,
+    "executableSignature": "b7f900e3265622b991eff4ddbcbe95d0a461b0352f29182307fdb897ba5c5e6a",
+    "callsSignature": "f60f855fe7555ddc5740b03f9527f270becaf93c93c1ed351e90209d70912288",
+    "callCount": 12,
     "sendSites": [],
     "imports": []
   },

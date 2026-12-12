@@ -18,3 +18,21 @@ test('physics ticks turn before slow observation resumes; cleanup removes steeri
  stop();assert.equal(bot.listenerCount('physicsTick'),0);const count=looks.length;bot.emit('physicsTick');assert.equal(looks.length,count);
  assert.deepEqual(controls,[['forward',true],['clear']]);
 });
+for(const phase of ['initial','tick'])for(const mode of ['throw','reject'])test(`${phase} steering ${mode} clears controls and removes listener`,async()=>{
+ const bot=new EventEmitter(),controls=[];let calls=0;
+ bot.entity={position:new Vec(0,78,0),height:1.8};
+ bot.lookAt=()=>{
+  calls++;
+  if(phase==='tick'&&calls===1)return Promise.resolve();
+  if(mode==='throw')throw Error('look failure');
+  return Promise.reject(Error('look failure'));
+ };
+ bot.setControlState=(...x)=>controls.push(x);bot.clearControlStates=()=>controls.push(['clear']);
+ const stop=walkWaypoints(bot,[{x:5,z:0},{x:5,z:5}]);
+ if(phase==='tick')bot.emit('physicsTick');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(bot.listenerCount('physicsTick'),0);
+ assert.deepEqual(controls.at(-1),['clear']);
+ const before=controls.length;stop();assert.equal(controls.length,before,'idempotent cleanup');
+ const count=calls;bot.emit('physicsTick');assert.equal(calls,count);
+});
