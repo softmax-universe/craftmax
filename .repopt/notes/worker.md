@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
+- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 # Worker notes
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
@@ -13,7 +13,7 @@
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
 - BQ: `evals/build-quality/{PAPER,README}.md`; restart retains named WAL/custody. Pending≠terminal; owner uses ended protocol; RCON test owns port/reporter. Catalog tests preload network guard.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: PTT only—cursor/partials/final 2s/blank; no helper status.
-- FD-1: multi-helper mc_reply; hello owns routes; mc_heard owns speaker. Spawn fixtures: hello nonce + selected-owner presence epoch (Deck README).
+- FD-1: mc_reply multi-helper; hello owns routes; mc_heard owns speaker. Spawn fixtures pin nonce/presence (Deck README).
 - Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
 
