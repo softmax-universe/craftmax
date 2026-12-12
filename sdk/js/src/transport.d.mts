@@ -1,6 +1,5 @@
 import tls from 'node:tls';
 import { EventEmitter } from 'node:events';
-import { WebSocket } from 'ws';
 export declare const PING = "{\"jsonrpc\":\"2.0\",\"method\":\"transport.ping\",\"params\":{}}";
 export declare const PONG = "{\"jsonrpc\":\"2.0\",\"method\":\"transport.pong\",\"params\":{}}";
 export declare function tlsOptions(config?: {}): {};
@@ -15,7 +14,7 @@ export declare class TlsSocket extends EventEmitter {
     /** @type {Map<Function, (...args: any[]) => void>} */
     listenersMap: Map<Function, (...args: any[]) => void>;
     constructor(url: any, options?: {});
-    send(data: any): void;
+    send(data: any, callback: any): void;
     ping(): void;
     pong(): void;
     close(code?: number): void;
@@ -23,4 +22,5 @@ export declare class TlsSocket extends EventEmitter {
     addEventListener(name: any, callback: any, options?: {}): void;
     removeEventListener(name: any, callback: any): void;
 }
-export declare function networkSocket(url: any, options?: {}): TlsSocket | WebSocket;
+/** @returns {any} */
+export declare function networkSocket(url: any, options?: {}): any;

@@ -93,6 +93,8 @@ export class TlsSocket extends EventEmitter {
   }
   removeEventListener(name, callback) { this.off(name, this.listenersMap?.get(callback) ?? callback); }
 }
+// Keep the injectable framing boundary independent of optional ws type packages.
+/** @returns {any} */
 export function networkSocket(url, options = {}) {
   return url.startsWith('tls:') ? new TlsSocket(url, options) : new WebSocket(url, { ...options, rejectUnauthorized: true });
 }
