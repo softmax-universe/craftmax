@@ -7,7 +7,8 @@ import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
-  let submissionGeneration=0;
+  let submissionGeneration=0, turnBody;
+  const bodyGenerations=new Map();
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   const addressedBody=text=>{
     const matches=roster().filter(b=>{
@@ -56,17 +57,26 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
-      const generation=submissionGeneration, body=addressedBody(text);
+      const generation=submissionGeneration, body=addressedBody(text), bodyGeneration=bodyGenerations.get(body);
       live(body);
       const target=bridge.commandTarget?.(body) ?? bridge;
-      const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});
+      const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration && bodyGenerations.get(body)===bodyGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
+      return command.send(context=>{
+        const receipt=admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body);
+        turnBody=body;return receipt;
+      });
     },
-    cancel:()=>{
-      const admission=admit('chat.cancel',{});
-      submissionGeneration++; // Only an admitted Cancel fences pending submissions.
-      for(const b of roster())bridge.cancelGrounding?.(b.body);
+    cancel:({body,fleet=false}={})=>{
+      if(body!==undefined)live(body);
+      const target=body ?? getBody();
+      const active=sidecar.lastCommand?.context?.body ?? turnBody;
+      // The shared Speaker turn can only be cancelled for its admitted body.
+      const admission=fleet || body===undefined || active===target
+        ? admit('chat.cancel',{},target) : {accepted:true,skipped:true};
+      if(fleet || body===undefined)submissionGeneration++;
+      else bodyGenerations.set(target,(bodyGenerations.get(target) ?? 0)+1);
+      for(const b of fleet || body===undefined ? roster() : [{body:target}])bridge.cancelGrounding?.(b.body);
       return admission;
     },
     prewarm() {

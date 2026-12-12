@@ -166,10 +166,10 @@ test('roster shortcut targets the owner body and unified Stop always attempts ca
   assert.equal(h.$('roster').children[1].getAttribute('aria-pressed'),'true');
   await h.$('stop').fire('click');
   assert.deepEqual(h.calls.filter(call => call.method === 'POST').slice(-2).map(call => [call.path,call.body]),[
-    ['/api/cancel',{}],['/api/action',{body:'h_b',op:'mc.stop',args:{}}]
+    ['/api/cancel',{body:'h_b'}],['/api/action',{body:'h_b',op:'mc.stop',args:{}}]
   ]);
   await h.$('stop').fire('click',{shiftKey:true});
-  assert.deepEqual(h.calls.slice(-3).map(call => call.body),[{},
+  assert.deepEqual(h.calls.slice(-3).map(call => call.body),[{fleet:true},
     {body:'h_a',op:'mc.stop',args:{}},{body:'h_b',op:'mc.stop',args:{}}]);
   assert.match(h.$('chat-notice').textContent,/Cancel refused/);
 });

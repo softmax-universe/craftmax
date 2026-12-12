@@ -182,6 +182,33 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
   await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
+test('FD-5 scoped Stop cancels only its admitted helper and fleet Stop clears all',async()=>{
+  const store=new Sidecar();store.pinThread('thread');
+  const chat=[],cancelled=[];
+  const bridge={ready:true,bodies:new Map(['a','b'].map(body=>[body,{body,name:body,owner:{player:'p'}}])),states:new Map(),cancelGrounding:body=>cancelled.push(body)};
+  const connector={routes:new Map(['a','b'].map(body=>[body,{}])),act:()=>Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}})};
+  const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
+  const controls=deckControls({sidecar:store,relay,connector,bridge,body:'a',owner:'p'});
+  await controls.chat('b, hello');
+  assert.equal(controls.cancel({body:'a'}).skipped,true);
+  assert.deepEqual(chat.map(c=>c[0]),['chat.send']);assert.deepEqual(cancelled,['a']);
+  controls.cancel({body:'b'});assert.equal(chat.at(-1)[0],'chat.cancel');
+  controls.cancel({fleet:true});assert.deepEqual(cancelled.slice(-2),['a','b']);
+});
+test('FD-5 observed threadless admission pins gaze, rejection does not overwrite it',()=>{
+  const store=new Sidecar();store.pinThread('thread');const observe=observeController(store);
+  const send=(accepted,x)=>observe({kind:'call.result',name:'speaker',latency_ms:x,event:{type:'chat.send',params:{context:{body:'a',owner_snapshot:{looking_at:{x}}}}},reply:{result:{accepted}}});
+  send(true,1);send(false,99);
+  assert.equal(store.lastCommand.thread,'thread');assert.equal(store.lastCommand.context.owner_snapshot.looking_at.x,1);
+  assert.equal(store.view.status.bus_p95_ms,99);
+});
+test('FD-5 local failure ends anonymous build activity without forging world receipts',()=>{
+  const store=new Sidecar(),d={id:'x',body:'a',op:'mc.place',args:{x:1,y:64,z:1,block:'minecraft:stone'}};
+  store.emit('action.start',d);assert.equal(store.buildSnapshot('a').job_status,'running');
+  store.emit('action.result',{...d,receipt:{error:{code:'busy',message:'busy'}}});
+  const plan=store.buildSnapshot('a');assert.equal(plan.job_status,'done');assert.equal(plan.done,0);
+  assert.equal(plan.voxels[0].receipt,undefined);
+});
 test('chat awaits fresh pose but not pending turns; direct action admission stays nonblocking',async t=>{
   const store=new Sidecar();store.pinThread('thread');
   const calls=[],chat=[];

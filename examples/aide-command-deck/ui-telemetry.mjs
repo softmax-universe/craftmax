@@ -68,7 +68,7 @@ export const shellScript = String.raw`
       : target == null ? [] : [target];
     voice.interrupt();
     button.disabled = true;
-    const requests = [post('/api/cancel',{})];
+    const requests = [post('/api/cancel',event.shiftKey ? {fleet:true} : {body:target})];
     for (const body of bodies) requests.push(post('/api/action',{op:'mc.stop',body,args:{}}).then(checkReceipt));
     const results = await Promise.allSettled(requests);
     button.disabled = false;

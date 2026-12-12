@@ -169,7 +169,7 @@ export class Sidecar {
     const view=this.buildViews.get(plan.body);
     if(!view)return plan;
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
-    return {...plan,revision:view.revision,...(life?{job_id:life.id,job_status:life.status}:{})};
+    return {...plan,revision:view.revision,...(life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;
@@ -212,11 +212,17 @@ export class Sidecar {
       }
     }
     const delta=this.buildPlan.consume(type,d);
-    if(!delta && !id)return;
+    const direct=/^mc\.(place|dig|fill_area|clear_area|blueprint)$/.test(op);
+    if(!delta && !id && !(direct && existing))return;
     const plan=delta ?? this.buildPlan.snapshot(d.body);
     if(!plan || (!existing && !delta && !partsDelta))return;
     const view=existing ?? {revision:0};
     this.buildViews.set(plan.body,view);
+    if(direct) {
+      view.pending ??= new Set();
+      if(type==='action.start')view.pending.add(d.id);
+      else if(type==='action.result' && actionOutcome(d.receipt).status!=='running')view.pending.delete(d.id);
+    }
     const previous=view.job;
     if(id && plan.job_id===id && !(previous?.id===id && previous.ended)) {
       const status=outcome.status==='unknown' ? outcome.controller_status : outcome.status;
@@ -232,7 +238,7 @@ export class Sidecar {
       const cells=new Map([...partsDelta.upserts,...delta.upserts].map(cell=>[key(cell),cell]));
       this.publishBuild({...delta,reset:true,upserts:[...cells.values()]},view);
     } else if(partsDelta || delta)this.publishBuild(partsDelta ?? delta,view);
-    else if(view.job?.status!==previous?.status) {
+    else if(direct || view.job?.status!==previous?.status) {
       const {voxels,...summary}=plan;
       this.publishBuild({...summary,reset:false,upserts:[]},view);
     }
@@ -433,7 +439,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
           if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
           if(!prewarm)json(503,{error:'Prewarm not configured'});
           else json(202,prewarm());
-        } else if (path === '/api/cancel') json(200,await cancel());
+        } else if (path === '/api/cancel') {
+          if(p.body!==undefined && (typeof p.body!=='string' || !sidecar.view.bodies.some(b=>b.body===p.body)))throw Error('Invalid Stop target');
+          json(200,await cancel({body:p.body,fleet:p.fleet===true}));
+        }
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') {
           // Host controls revalidate live ownership at dispatch without changing
@@ -459,19 +468,25 @@ export function failure(value) {
   return null;
 }
 export function observeController(sidecar) {
-  const seen = new Set(), metrics = new Map(), actions = new Map();
+  const seen = new Set(), metrics = new Map(), actions = new Map(), busSamples=[];
   return observation => {
     const {kind,name,event,reply,call_id,latency_ms} = observation;
     // Capture only acknowledged public hello and admitted command metadata.
     // These are observations, never a reconstructed or fabricated prompt.
     if(kind==='call.result' && !reply?.error && reply?.result && event) {
       if(event.type==='hello' && event.params?.app?.id==='craftmax')sidecar.registration=sanitize(event.params);
-      if(event.type==='chat.send' && event.params?.thread===sidecar.thread)
-        sidecar.lastCommand=sanitize(event.params);
+      if(event.type==='chat.send' && reply.result.accepted===true && sidecar.thread &&
+          (event.params?.thread==null || event.params.thread===sidecar.thread))
+        sidecar.lastCommand=sanitize({...event.params,thread:sidecar.thread});
     }
     if (kind === 'diagnostic') {sidecar.error({name,message:observation.message});return;}
     if (kind === 'coglet.status') {sidecar.emit(kind,observation);return;}
     if (kind === 'call.result') {
+      if(Number.isFinite(latency_ms) && latency_ms>=0) {
+        busSamples.push(latency_ms);if(busSamples.length>200)busSamples.shift();
+        const ordered=[...busSamples].sort((a,b)=>a-b);
+        sidecar.emit('state.update',{status:{bus_p95_ms:ordered[Math.ceil(ordered.length*.95)-1]}});
+      }
       const m = metrics.get(name) ?? {calls:0,samples:[]};m.calls++;m.samples.push(latency_ms);m.samples=m.samples.slice(-200);metrics.set(name,m);
       const sorted=[...m.samples].sort((a,b)=>a-b);
       sidecar.emit('coglet.status',{name,health:sidecar.view.coglets.find(c=>c.name===name)?.health ?? 'running',calls:m.calls,p50_ms:sorted[Math.ceil(sorted.length*.5)-1],p95_ms:sorted[Math.ceil(sorted.length*.95)-1]});
