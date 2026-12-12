@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
+export const COGLET_REVISION = '8a92adc514f135e0b30c9f396c7b01043074292f';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -118,7 +118,7 @@ export class CogletHost {
     if (!this.ready) throw Error('native host not booted');
     // Serialize before awaiting: callers cannot mutate admitted request identity.
     const input = structuredClone(event);
-    if (!['fast', 'slow', 'face', 'memory', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+    if (!['fast', 'slow', 'face', 'memory', 'coworld', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
         !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
         (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
     // One admitted event owns delivery until all outputs settle. Refuse rather

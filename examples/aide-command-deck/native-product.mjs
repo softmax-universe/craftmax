@@ -12,6 +12,8 @@ import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 import { WORLD_INSTRUCTION } from './build-registry.mjs';
 import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
+import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
+import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { generateSkill, hash } from './factory-skills.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
@@ -177,6 +179,12 @@ export class NativeProduct {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push({ ...structuredClone(output), goal: this.emittingGoal });
     } });
+    this.coworldMemory = new CoworldMemoryBridge({ coworld: 'craftmax', source: NATIVE_PRODUCT_SOURCES.user,
+      bodyId: body, deliver: async event => {
+        const result = await this.native('coworld', event.source, event.kind, event.payload, event.correlation_id);
+        if (!result?.memory_reply) throw Error('coworld reply absent');
+        return result.memory_reply;
+      } });
     this.notification = ({ server: from, message }) => {
       if (this.closed || from !== server || message?.params?.body !== body) return;
       const data = message.params.data;
@@ -184,6 +192,8 @@ export class NativeProduct {
       // It is read-only memory and never changes custody, so it runs before the fences below.
       if (message.method === 'mc.state' && data?.owner?.player === owner) {
         try { this.timeline?.observeState(body, data); } catch { /* memory is best effort */ }
+        // Coalesce rather than queue every Paper tick while the native host is busy.
+        this.memoryState = structuredClone(message.params);
       }
       if (message.method === 'body.appeared') {
         this.presenceRevoked = false;
@@ -246,6 +256,7 @@ export class NativeProduct {
     this.timeline?.gaze?.clear();
     this.stoppedEpoch = undefined;
     this.observation = undefined;
+    this.memoryState = undefined;
     this.committedObservation = undefined;
     this.presenceRevoked = false;
     this.live = false;
@@ -264,7 +275,43 @@ export class NativeProduct {
   check(epoch, stopFence) {
     if (this.closed || (epoch !== undefined && !this.current(epoch, stopFence))) throw Error('native product custody revoked');
   }
-  async boot() { this.check(); return this.host.boot(); }
+  async boot() {
+    this.check();
+    const result = await this.host.boot();
+    this.hasCoworldMemory = result?.coworld === true;
+    if (!this.hasCoworldMemory) return result; // Custom hosts must opt in to the coworld transport.
+    // Query first: reopen never assumes revision zero or overwrites set-aside state.
+    const reply = await this.native('coworld', NATIVE_PRODUCT_SOURCES.user, 'memory.command',
+      { method: 'memory.query', coworld: 'craftmax', query: { kind: 'safety' } }, id());
+    if (!Number.isSafeInteger(reply?.memory_reply?.revision) || reply.memory_reply.error)
+      throw Error('coworld memory unavailable; initialize a new scoped state root');
+    this.coworldMemory.restoreSafety(reply.memory_reply.value);
+    const records = craftmaxMemoryCatalog(ops);
+    await this.coworldMemory.indexSkills(records);
+    return result;
+  }
+  async flushMemory() {
+    if (!this.hasCoworldMemory) return;
+    const state = this.memoryState;
+    this.memoryState = undefined;
+    if (state) await this.coworldMemory.observeState(state);
+  }
+  async rememberReceipt(op, args, receipt) {
+    if (!this.hasCoworldMemory) return;
+    // Connector supplies its original action identity and result; local/refused
+    // outcomes can retire a skill, but can never become verified world writes.
+    if (receipt?.source === 'adapter')
+      await this.coworldMemory.recordReceipt({ id: receipt.id, op, result: receipt.result });
+    const skill = op.slice(3);
+    if (receipt?.result?.code === 'stall_detected') await this.coworldMemory.onOutcome(skill, receipt);
+    else if (['mc.place', 'mc.dig', 'mc.blueprint', 'mc.fill_area'].includes(op))
+      await this.coworldMemory.noteProgress(skill, !!receipt?.result?.evidence?.changed?.length);
+    if (op === 'mc.blueprint' && receipt?.source === 'adapter' && receipt.result?.status === 'done') {
+      const cells = (receipt.result.evidence?.changed ?? []).filter(c => c.to && c.to !== 'minecraft:air')
+        .map(c => ({ x: c.pos.x - args.x, y: c.pos.y - args.y, z: c.pos.z - args.z, block: c.to }));
+      if (cells.length) await this.coworldMemory.indexSkills([blueprintSkill('built-' + args.shape + '-' + id(), { cells })]);
+    }
+  }
   event(source, kind, payload, correlation_id) {
     if (!Number.isSafeInteger(++this.seq)) throw Error('native product identity exhausted');
     return { source, kind, payload, correlation_id, seq: this.seq, logical_time: this.seq };
@@ -469,7 +516,15 @@ export class NativeProduct {
           const request = output.request;
           if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
           const guided = this.guidePrompt(request.input.prompt);
-          const prompt = this.recallPrompt(guided);
+          await this.flushMemory();
+          const recall = this.hasCoworldMemory ? await this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps) : { skills: [] };
+          // Stop can revoke custody while advisory memory is awaiting I/O.
+          this.check(epoch);
+          let prompt = this.recallPrompt(guided);
+          if (this.hasCoworldMemory) {
+            try { prompt = JSON.stringify({ ...JSON.parse(prompt), skill_memory: recall.skills.map(s =>
+              ({ id: s.id, description: s.description, requires: s.requires, data: s.data })) }); } catch { /* custom non-JSON guest */ }
+          }
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
@@ -480,7 +535,7 @@ export class NativeProduct {
           try {
             reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
               payload: { purpose: 'native-minecraft-plan', prompt,
-                schema: decisionSchema(this.advertisedOps, this.requestMemory?.snapshot().skills) } }, { signal: abort.signal })]);
+                schema: decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills) } }, { signal: abort.signal })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
             throw error;
@@ -560,6 +615,8 @@ export class NativeProduct {
             }, output.action.correlation_id);
             continue;
           }
+          if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
+            throw Error('native skill set aside: ' + op);
           this.lease ??= this.bodyBinding.acquire('slow');
           this.observeAction('action.start', { id: output.action.id, op, args });
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
@@ -602,6 +659,7 @@ export class NativeProduct {
           await this.flushSteering(epoch);
           this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: performance.now() - actStarted });
           this.check(epoch);
+          await this.rememberReceipt(op, args, outcome);
           this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
           this.observeBuild({ op, args, receipt: outcome, turn: output.action.correlation_id });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
@@ -742,6 +800,7 @@ export class NativeProduct {
           this.check(epoch);
           this.needsCancel = false;
         }
+        await this.flushMemory();
         await this.flushObservation(correlation_id, { force: true });
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);

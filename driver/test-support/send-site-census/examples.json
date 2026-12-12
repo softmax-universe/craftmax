@@ -93,8 +93,8 @@
   },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b29ea1341aa42a485006f07a48a7270e30fa4b1043a74a99772765d6d3329326",
-    "callsSignature": "4b2af5e137523ad918c7de82eeb4de5efb710c33b6ce493b71a15604b743fe7e",
+    "executableSignature": "1dac4064a90f6c591950e923be0dc2ba011420164f5365c1bbc4aea9789ed38c",
+    "callsSignature": "532af3f5f71d760b23f65c46c7cc5c8a1c207a59d1037a8911e98853f1e36909",
     "callCount": 136,
     "sendSites": [
       {
@@ -232,6 +232,91 @@
         "specifier": "../../connector/owner-grounding.mjs",
         "target": "connector/owner-grounding.mjs",
         "signature": "ce32cfaa375535a355477895663c0dc45224287739ea4854475528ab76c68733"
+      }
+    ]
+  },
+  "examples/aide-command-deck/coworld-catalog.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a436c7d304d2c524361573f6dc6b01e7c9bf5442914ca71dc61f63db720056e4",
+    "callsSignature": "b7a41e33ca81455411e78f6f4fcbe78b1b82c0487bc099f3d79593b50ffc4e00",
+    "callCount": 14,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "f597f6f7893f4da11b59886e3326fd205c631ea64856038e7af1df3e377e398c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/core/build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "b99b7d44efc7583fbcaad604b871ff6fcb8aec293aadeafb4d7d496327c617a0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coworld-memory.mjs",
+        "target": "examples/aide-command-deck/coworld-memory.mjs",
+        "signature": "9571b2980710d793644ab4803c14a32eb16be78ab4f3b81f1e2f39ff2b73fcf4"
+      }
+    ]
+  },
+  "examples/aide-command-deck/coworld-memory.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0f2a065f9227150153f7bcf796a82912d79eb929b38b7cb740cdef2146afcddb",
+    "callsSignature": "7fccca1ec1299d2df5e4a12a304a45fa4ca1e9c76fec9224de4e05f492148ded",
+    "callCount": 255,
+    "sendSites": [
+      {
+        "context": "<module>/CoworldMemoryBridge/#write/reply",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "b63c3ffd42bc0bb797675769626fe39bb86572f5c75e638b30ea7b56a114e6d2"
+      },
+      {
+        "context": "<module>/CoworldMemoryBridge/#query/reply",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "b63c3ffd42bc0bb797675769626fe39bb86572f5c75e638b30ea7b56a114e6d2"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c28386e901ba181bffde0d6cd6bd19a3bb4665b8fdefd89ed9047194b3e2a2b2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coglet-host.mjs",
+        "target": "examples/aide-command-deck/coglet-host.mjs",
+        "signature": "d30c9b1e7b77394f7b7728493c4fa62c3079d66eff14e148fbff5cf9fc0a3edc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "48d036554beb1ebfd96139cb76dade6842d30eb1069dc1389e271881c4242631"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "a4a5e8682884fe113a9816b759ed5bdb396b99ad21e649de0b9b343842f57d59"
       }
     ]
   },
@@ -628,9 +713,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0a2d7343664c1c6d4a86900e0ffbb2d6d44803f3e5bd0d2edbb72749d888a61e",
-    "callsSignature": "e535d7c146283e0b46666c8c6627798aaa670517605c9c8e0a2227a931af1076",
-    "callCount": 773,
+    "executableSignature": "5eb29f229a1696a59338d2b8e47f2b372fb7db5338eb7d91ce7cead8cbc6885a",
+    "callsSignature": "bc2c0a6289d1d6ad08e1b0476e647e20767edc1316eaff39844b8abc515a2acf",
+    "callCount": 779,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -716,7 +801,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "8fab10c5f6d3e4868874dd22b47b14722d75c1abe16b1dfc54c1a98a6db4a20e"
+        "signature": "1a0318d70db3a43f52bb08ae5e800812eaec219e3d74f5aef001e5b520f0575b"
       },
       {
         "kind": "ImportDeclaration",
@@ -973,9 +1058,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a555f9da9df67e5a19a323e0e70f67157e73183fa8c1c1d4e1b79a758977edbc",
-    "callsSignature": "b5172bfcb96d54e544dd3dbd0b15163bf012f9c1a825f63981b7c43dae688bd7",
-    "callCount": 484,
+    "executableSignature": "0a0c02f350dee3bde1baa761c292600325b8fcd6ec984dfdc54caa3ff384dd53",
+    "callsSignature": "eb40b4436cddbd17894d203f6c61cc4c627d6ceef5b38104cb3c1c1117ca8204",
+    "callCount": 521,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1005,7 +1090,7 @@
         "context": "<module>/NativeProduct/run",
         "callee": "this.modelPort.dispatch",
         "type": "CallExpression",
-        "signature": "7229e0edc8f50d2cd3decff471f4b07827fa3d3f4d04a204f0ee5330d631faf6"
+        "signature": "aa91d0f012f2a7857bad53d0128943c98a5273b01c8e4adfc85af7ab41edfbb0"
       },
       {
         "context": "<module>/NativeProduct/run/act",
@@ -1104,6 +1189,18 @@
         "specifier": "./minecraft-kb.mjs",
         "target": "examples/aide-command-deck/minecraft-kb.mjs",
         "signature": "e840dca355f43206e8f9687a902745635056def388b50a8579ff34bdcd0b9da2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coworld-memory.mjs",
+        "target": "examples/aide-command-deck/coworld-memory.mjs",
+        "signature": "22e5af16c62abc5801b3738ebe046b1b7c2fd6424e0f9bed750cc4fdb72c9ff0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coworld-catalog.mjs",
+        "target": "examples/aide-command-deck/coworld-catalog.mjs",
+        "signature": "c2c1f39b301ca1953a03061efb48b3da6090f637682edfbb976b2ea597483a57"
       },
       {
         "kind": "ImportDeclaration",

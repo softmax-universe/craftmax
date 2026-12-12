@@ -3,7 +3,14 @@
 mod normalize;
 fn main() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".build");
-    for name in ["fast-loop", "fast-loop-work", "face", "memory", "factory"] {
+    for name in [
+        "fast-loop",
+        "fast-loop-work",
+        "face",
+        "memory",
+        "coworld",
+        "factory",
+    ] {
         let raw = std::fs::read(root.join(format!("{name}.wasm"))).unwrap();
         let code = normalize::canonicalize(&raw).unwrap();
         let mut operations = 0;

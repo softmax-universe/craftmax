@@ -16,7 +16,7 @@ mod guests;
 mod inbox;
 mod normalize;
 mod provision;
-const REVISION: &str = "ec14f14f32c92c58e2412e94c305baea4963e6d8";
+const REVISION: &str = "8a92adc514f135e0b30c9f396c7b01043074292f";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -218,11 +218,10 @@ fn run(root: PathBuf) -> Result<()> {
                 // Keep validation inside the result boundary: an invalid inbox
                 // kind/source must drop the owner just like a native step error.
                 let result = (|| {
-                    if matches!(guest.as_str(), "face" | "memory") {
+                    if matches!(guest.as_str(), "face" | "memory" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
-                            ("face", Some("face.say")) | ("memory", Some("memory.command")) => {
-                                guests::USER
-                            }
+                            ("face", Some("face.say"))
+                            | ("memory" | "coworld", Some("memory.command")) => guests::USER,
                             _ => return Err("unbound guest inbox kind".into()),
                         };
                         if event["source"] != expected {
@@ -244,21 +243,21 @@ fn run(root: PathBuf) -> Result<()> {
                 }
                 companion = Some(Companion::open(&root)?);
                 Ok(
-                    json!({"revision":REVISION,"state":"ready", "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
                 )
             }
             Request::ResetProduct { _id: _ } => {
                 let owner = companion.as_mut().ok_or("not booted")?;
                 owner.event_host.reset_product(&root)?;
                 Ok(
-                    json!({"revision":REVISION,"state":"ready", "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
                 )
             }
             Request::Reopen { _id: _ } => {
                 companion.take();
                 companion = Some(Companion::open(&root)?);
                 Ok(
-                    json!({"revision":REVISION,"state":"ready", "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
                 )
             }
             Request::Command {

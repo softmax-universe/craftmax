@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -200,7 +201,8 @@ test('authoritative removal retires listeners and waits for journal owner before
   const directory = mkdtempSync(join(tmpdir(), 'native-remove-'));
   const connector = new EventEmitter(), calls = [], guestEvents = [];
   const closing = Promise.withResolvers(), stopped = Promise.withResolvers();
-  const stateRoot = join(directory, pip), journal = join(stateRoot, 'journal');
+  const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner })).digest('hex');
+  const stateRoot = join(directory, 'coworld', scope, pip), journal = join(stateRoot, 'journal');
   connector.routes = new Map([[pip, { server: 'paper', generation: 1 }]]);
   connector.act = async (op, body, _args, options) => {
     assert.equal(options.admit()(), true);
@@ -225,7 +227,7 @@ test('authoritative removal retires listeners and waits for journal owner before
   const send = (method, seq, data) => connector.emit('notification', { server: 'paper',
     message: { method, params: { body: pip, seq, data } } });
   send('body.appeared', 1, { owner: presence });
-  mkdirSync(stateRoot);
+  mkdirSync(stateRoot, { recursive: true });
   writeFileSync(journal, 'retained journal');
   connector.routes.delete(pip);
   send('body.gone', 2, { reason: 'removed' });

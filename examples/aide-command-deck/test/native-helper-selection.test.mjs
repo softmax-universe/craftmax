@@ -1,6 +1,7 @@
 // Pure Node lifecycle composition; not Paper or native guest execution proof.
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -87,7 +88,8 @@ test('native discovery and named chat keep the helper lock and voice custody ind
   assert.deepEqual(view.bodies.map(b => b.body), [pip, dot]);
   assert.equal((await deck.controls.chat('Dot, hello')).accepted, true);
   await new Promise(setImmediate);
-  assert.deepEqual(requests, [[join(directory, dot), 'Dot, hello']]);
+  const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner: 'p_owner' })).digest('hex');
+  assert.deepEqual(requests, [[join(directory, 'coworld', scope, dot), 'Dot, hello']]);
   assert.equal(view.status.body, pip);
 
   const voice = deck.controls.captureVoiceChat();
