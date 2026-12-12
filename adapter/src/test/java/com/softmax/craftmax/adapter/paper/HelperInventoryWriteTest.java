@@ -21,6 +21,9 @@ class HelperInventoryWriteTest {
     private final World world=mock(World.class);
     private final HelperInventory inventory;
     HelperInventoryWriteTest() {
+        org.bukkit.configuration.file.FileConfiguration config=mock(org.bukkit.configuration.file.FileConfiguration.class);
+        when(config.getInt(anyString(),anyInt())).thenAnswer(i->i.getArgument(1));
+        when(plugin.getConfig()).thenReturn(config);
         when(plugin.getName()).thenReturn("CraftmaxAdapter");
         when(plugin.namespace()).thenReturn("craftmaxadapter");
         when(body.getEquipment()).thenReturn(equipment);
@@ -53,7 +56,7 @@ class HelperInventoryWriteTest {
         inventory.commitNative(prepared);
         verify(equipment).setItemInMainHand(same(copiedHand));
         verify(pdc).set(eq(new NamespacedKey(plugin,"inventory_1")),eq(PersistentDataType.BYTE_ARRAY),aryEq(new byte[]{1,2,3}));
-        verify(pdc,times(7)).remove(any());
+        verify(pdc,times(7)).remove(any(org.bukkit.NamespacedKey.class));
         verifyNoInteractions(body,hand,reserve,copiedHand,copiedReserve,world);
     }
     @Test void lateSerializationFailureHasNoNativePartialEffects() {
@@ -90,15 +93,15 @@ class HelperInventoryWriteTest {
         var prepared=inventory.prepare(new ItemStack[9]);
         inventory.commitNative(prepared);
         assertThrows(IllegalStateException.class,()->inventory.commitNative(prepared));
-        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any());
+        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any(org.bukkit.NamespacedKey.class));
     }
     @Test void proposalCannotBeReplayedAfterNativeFailure() {
         var prepared=inventory.prepare(new ItemStack[9]);
         RuntimeException failure=new IllegalStateException("native failure");
-        doThrow(failure).when(pdc).remove(any());
+        doThrow(failure).when(pdc).remove(any(org.bukkit.NamespacedKey.class));
         assertSame(failure,assertThrows(IllegalStateException.class,()->inventory.commitNative(prepared)));
         assertThrows(IllegalStateException.class,()->inventory.commitNative(prepared));
-        verify(equipment).setItemInMainHand(null); verify(pdc).remove(any());
+        verify(equipment).setItemInMainHand(null); verify(pdc).remove(any(org.bukkit.NamespacedKey.class));
         verifyNoInteractions(world);
     }
     @Test void nativeSetterCannotReenterTheSameProposal() {
@@ -108,7 +111,7 @@ class HelperInventoryWriteTest {
             return null;
         }).when(equipment).setItemInMainHand(null);
         inventory.commitNative(prepared);
-        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any());
+        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any(org.bukkit.NamespacedKey.class));
     }
     @Test void anotherHelperCannotConsumeOrPoisonTheProposal() {
         HelperInventory other=new HelperInventory(plugin,body);
@@ -127,7 +130,7 @@ class HelperInventoryWriteTest {
         clearInvocations(body);
         inventory.commitNative(prepared);
         verifyNoInteractions(body,replacement,replacementPdc);
-        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any());
+        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any(org.bukkit.NamespacedKey.class));
         // A future binder must reject replaced ancestry; no re-resolution here
         // can disguise it as a new equal-value destination.
     }
@@ -140,7 +143,7 @@ class HelperInventoryWriteTest {
         inventory.write(new ItemStack[9]);
         var order=inOrder(equipment,pdc,world,nearby);
         order.verify(equipment).setItemInMainHand(null);
-        order.verify(pdc,times(8)).remove(any());
+        order.verify(pdc,times(8)).remove(any(org.bukkit.NamespacedKey.class));
         order.verify(world).getPlayers();
         order.verify(nearby).sendEquipmentChange(eq(body),eq(EquipmentSlot.HAND),any());
         verify(distant,never()).sendEquipmentChange(any(LivingEntity.class),any(EquipmentSlot.class),any());
@@ -190,7 +193,7 @@ class HelperInventoryWriteTest {
         when(zero.getAmount()).thenReturn(0); when(negative.getAmount()).thenReturn(-1);
         ItemStack[] slots=new ItemStack[9]; slots[0]=air; slots[1]=zero; slots[2]=negative;
         inventory.commitNative(inventory.prepare(slots));
-        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any());
+        verify(equipment).setItemInMainHand(null); verify(pdc,times(8)).remove(any(org.bukkit.NamespacedKey.class));
         for(ItemStack empty:List.of(air,zero,negative)) { verify(empty,never()).clone(); verify(empty,never()).serializeAsBytes(); }
     }
     @Test void allayHasOnlyTheHandSlot() {

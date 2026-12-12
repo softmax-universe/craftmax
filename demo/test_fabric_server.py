@@ -17,6 +17,37 @@ spec.loader.exec_module(fixture)
 
 
 class FixtureTests(unittest.TestCase):
+    def test_darwin_preflight_does_not_require_linux_pidfds(self):
+        with patch.object(fixture.sys, 'platform', 'darwin'):
+            fixture.require_pidfds()
+
+    def test_darwin_owned_child_stops_before_record_removal(self):
+        # Exercises the portable path on a real child, even on Linux CI.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)), \
+             patch.object(fixture.sys, 'platform', 'darwin'):
+            child = fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+            try:
+                fixture.stop()
+                child.wait(timeout=5)
+                self.assertEqual(child.returncode, -fixture.signal.SIGTERM)
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=5)
+
+    def test_darwin_refuses_replaced_identity_before_signal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'alive', return_value=True), \
+                 patch.object(fixture, 'identity', return_value='replacement'), \
+                 patch.object(fixture.os, 'kill') as kill:
+                with self.assertRaisesRegex(RuntimeError, 'custody lost'):
+                    fixture.stop_darwin('fabric', 1234)
+                kill.assert_not_called()
+            self.assertTrue(record.exists())
+
     def test_default_ports_are_distinct(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(len(set(fixture.ports().values())), 4)
@@ -90,12 +121,21 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / adapter.name).read_bytes(), b'adapter')
             self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
+            self.assertIn('max-tick-time=-1\n', (state / 'fabric/server.properties').read_text())
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
+            self.assertIn('enforce-claims=true\n', properties)
             self.assertIn('demo-overlapping-claims=true\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]
-            self.assertEqual(proxy_command[proxy_command.index('--compression-threshold') + 1], '-1',
-                             'loopback owner bridge must avoid ViaProxy compression/login auto-read race')
+            self.assertEqual(proxy_command[proxy_command.index('--backend-version') + 1], '"26.4"',
+                             'ViaProxy parses CLI values as YAML; preserve the version as a string')
+            self.assertIn('--backend-address', proxy_command)
+            self.assertEqual(proxy_command[proxy_command.index('--frontend-online-mode') + 1], 'false')
+            self.assertNotIn('--target-version', proxy_command)
+            self.assertNotIn('--target-address', proxy_command)
+            self.assertNotIn('--proxy-online-mode', proxy_command)
+            self.assertIn('--compression-threshold=-1', proxy_command,
+                          'ViaProxy requires equals syntax for negative values; avoid compression/login auto-read race')
             for name in ['adapter.token', 'rcon.secret']:
                 self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
                 self.assertNotIn((state / name).read_text(), output.getvalue())
@@ -148,6 +188,45 @@ class FixtureTests(unittest.TestCase):
                 if child.poll() is None:
                     child.kill()
                 child.wait(timeout=5)
+
+    def test_supervisor_allows_both_resistant_fixtures_to_escalate(self):
+        import time
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            children = []
+            other = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(180)'])
+            try:
+                for name in ['proxy', 'fabric']:
+                    ready = Path(tmp) / (name + '.ready')
+                    source = ('import signal,time; from pathlib import Path; '
+                              'signal.signal(signal.SIGTERM, signal.SIG_IGN); '
+                              f'Path({str(ready)!r}).touch(); time.sleep(180)')
+                    children.append(fixture.launch(name, [sys.executable, '-c', source], tmp))
+                    deadline = time.monotonic() + 5
+                    while not ready.exists() and time.monotonic() < deadline:
+                        time.sleep(.01)
+                    self.assertTrue(ready.exists())
+                shutdown = ('import importlib.util; from pathlib import Path; '
+                            f's=importlib.util.spec_from_file_location("fixture", {str(root / "demo/fabric-server.py")!r}); '
+                            'm=importlib.util.module_from_spec(s); s.loader.exec_module(m); '
+                            f'm.STATE=Path({tmp!r}); m.stop()')
+                config = {'worker': {'file': 'node', 'args': ['-e', 'process.exit(0)']},
+                          'shutdown': {'file': sys.executable, 'args': ['-c', shutdown]}, 'grace': 10}
+                program = (f'import {{supervise}} from {json.dumps((root / "demo/verify-supervisor.mjs").as_uri())}; '
+                           f'await supervise({json.dumps(config)});')
+                result = subprocess.run(['node', '--input-type=module', '-e', program],
+                                        capture_output=True, text=True, timeout=125)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for child in children:
+                    child.wait(timeout=5)
+                    self.assertEqual(child.returncode, -fixture.signal.SIGKILL)
+                self.assertIsNone(other.poll(), 'unrelated fixture must survive')
+                self.assertFalse(list(Path(tmp).glob('*.pid')))
+            finally:
+                for child in children + [other]:
+                    if child.poll() is None:
+                        child.kill()
+                    child.wait(timeout=5)
 
     def test_pid_reuse_after_term_never_signals_replacement(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):

@@ -59,11 +59,12 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 
 **Observations.** Positions are integer blocks; the helper's position is the block containing its body's centre. Visible means clear line of sight from its eye within the negotiated scan radius (demo maximum 16), excluding blocks behind others. State fields and push timing remain as specified in [What a helper knows](#what-a-helper-knows); the strict reference shapes are:
 
-- `inventory`: an array of `{item,count}`, empty or one stack for the allay.
+- `inventory`: an array of `{item,count}`, empty or one stack for the allay (up to its advertised `inventory_stacks` where the host configures more).
 - `owner`: `{player?,online,pos?,away_work?,delegates?,delegation_epoch?,snapshot?}`. `player` is the authoritative owning player ID (also available while offline); legacy `pos` is an integer cell, only when visible. Optional `snapshot` is the adapter-captured owner context below, never a nearby player's gaze.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
 - Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, nullable `ground` for `ground`, or `owner_snapshot` for `owner`. World answers use the visibility-bounded scan, not a separate event or cursor. Ground is the first visible solid block in the same X/Z column within 16 cells below the helper feet voxel, loaded and claimed only; it is local support (possibly a roof), not natural-terrain classification.
+- `nearest_blocks` accepts optional boolean `include_state`. Omitted or false returns `{pos, block}` rows. With true, Paper can add a canonical `state` string for visible blocks with properties. Other query kinds reject the argument. Fabric and the client adapter return plain rows and reject `mc.place` with `state` as `unsupported`.
 
 Owner context extension (snapshot version 1, additive within the reference profile):
 
@@ -78,6 +79,7 @@ Owner context extension (snapshot version 1, additive within the reference profi
 - Unit-vector length and entity-before-block occlusion are native producer guarantees, not cross-field constraints enforced by JSON Schema. Schema validation bounds each numeric component; it does not establish physical truth or authorize a caller-supplied snapshot.
 - Owner commands capture context on the adapter's server thread as the command is handled, not from a previous state packet. `mc.query {what:"owner"}` returns fresh `evidence: {what:"owner",owner_snapshot}` without occupying or stopping a running task. A successful query returns null if the owner is unavailable; normal host work policy may instead refuse (for example `owner_away` when away work is off). It never returns a stale saved pose. Frontends cannot supply a pose in the query. State snapshots are observations, not command-time evidence.
 - Only the helper's own owner is sampled. Other players' gaze is not added to entity observations. Delegate utterances do not include the owner's snapshot. Delegated owner queries never disclose pose: ordinary safety, away-work and owner-priority admission may refuse first (for example `busy` during owner work); otherwise they refuse with `authority_revoked`. Owner pose is not a delegated capability. All targets remain subject to ordinary capability, claim, reach and protection checks.
+- Command frontends can request `mc.query {what:"owner"}` before forwarding owner text. The adapter captures this snapshot; browser-supplied pose fields do not establish authority. Failed capture or changed owner/session routing must not reuse a cached pose. A null snapshot means unavailable; absence from a legacy command is unknown, never permission to reuse another player's gaze.
 
 Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of the account ID, never account IDs or player names. The adapter checks that an action's player target is the helper's owner.
 
@@ -139,7 +141,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
 | `mc.preview` | `op`: show/begin/append/commit/status/consume/check/cancel; bounded world cells, source/revision, staged upload ID/offset; exact approval/lease IDs | Optional non-mutating ghost draft, owner-authenticated confirmation and revocable exact-design lease. Staged uploads reserve count at begin and render only on complete commit. The server chooses its owner UI and count/lifetime limits; unsupported servers do not promise this capability. |
-| `mc.interact` | `x,y,z`, `open` boolean | Optional stationary player fence-gate open/close; no general block interaction |
+| `mc.interact` | `x,y,z`, optional `action`: toggle/pulse/ignite; legacy player `open` boolean (never both) | Optional stationary block interaction with before/after state; creative ignite only pulses observers, never fire/TNT. Legacy player selector remains gate-only. |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior, `axis` x/z | Optional stationary flint-and-steel lighting of a validated 2x3-interior obsidian portal; no generic fire or traversal |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |
 | `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |
@@ -201,7 +203,7 @@ When a helper appears, the adapter says what it can do. Softmax's skills check t
 | --- | --- | --- |
 | Actions | The list of actions it accepts, including any optional ones | The same |
 | Moves | Flies | Walks |
-| Inventory | 1 stack | Set by the host server |
+| Inventory | 1 stack unless the host server sets more | Set by the host server |
 | Talk | `mc.reply` to its owner | `mc.reply` to its owner |
 | Works while its owner is away | The owner's setting (see [A helper's life](#a-helpers-life)) | The same |
 | Handoff events | Yes | Yes |

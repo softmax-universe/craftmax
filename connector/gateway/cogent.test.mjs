@@ -1,3 +1,4 @@
+import {companionReplyGuide} from '../capability-catalog.mjs';
 // CogentLink against stand-ins for the AIDE SDK's client, craftmax's
 // definitions and its Connector: what is registered, what an act and a
 // reading do, and which chat goes which way.
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 import { CogentLink } from './cogent.mjs'
-import { registration } from '../aide2.mjs'
+import { registration } from '../capability-catalog.mjs'
 import { queryRecipe } from '../recipes.mjs'
 
 class AideError extends Error {
@@ -114,6 +115,23 @@ test('the SDK is given the address, the credential, and craftmax\'s sensors and 
   assert.equal(aide.options.signal.aborted, true)
 })
 
+test('model Stop rejects trusted epoch in flat and nested envelopes before connector dispatch',async()=>{
+  const {aide,connector,link,craftmax}=fixture();
+  craftmax.opNames().push('mc.stop');
+  link.start();connector.appear('h_1','p_ada');
+  try {
+    const stop=aide.actuators.get('mc_stop');
+    for(const value of ['epoch-1',undefined,null])for(const input of [
+      {body:'h_1',owner_stop_epoch:value},
+      {body:'h_1',args:{owner_stop_epoch:value}},
+    ])await assert.rejects(stop.run(input),{kind:'invalid'});
+    assert.deepEqual(connector.acts,[]);
+    await stop.run({body:'h_1'});
+    await stop.run({body:'h_1',args:{}});
+    assert.deepEqual(connector.acts.map(a=>a.args),[{},{}]);
+  } finally {link.stop();}
+});
+
 test('an act is checked, run on the connector, and refused by name', async () => {
   const { aide, connector, link } = fixture()
   link.start()
@@ -155,7 +173,7 @@ test('the owner\'s words go to the cogent, and the cogent\'s recent words to the
   connector.hear('h_1', 'p_ada', 'Pip, build a hut')
   connector.hear('h_1', 'p_eve', 'Pip, dig')
   connector.hear('h_2', 'p_ada', 'other helper')
-  assert.deepEqual(aide.sent, [{ text: 'Pip, build a hut', context: { body: 'h_1', server: 'mc', at: 't1' } }])
+  assert.deepEqual(aide.sent, [{ text: 'Pip, build a hut', context: { body: 'h_1', server: 'mc', at: 't1', reply_guidance:companionReplyGuide } }])
 
   aide.say({ seq: 1, role: 'user', text: 'Pip, build a hut', at: '2026-12-08T11:59:59Z' })
   aide.say({ seq: 2, role: 'cogent', text: 'An old answer', at: '2026-12-08T11:00:00Z' })

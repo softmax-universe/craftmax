@@ -31,6 +31,10 @@ import { chmodSync, realpathSync, readFileSync, renameSync, writeFileSync } from
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { CogentLink } from './cogent.mjs'
+import { archiveWireLog, recoverArchivedWireLogs } from './wire-log-recovery.mjs'
+import { createAdapterServiceTokenProvider, readLegacyTokenFile } from '../adapter-transport.mjs'
+import { WireLog } from '../wire-log.mjs'
+import { WireLogTracesShipper } from '../traces-shipper.mjs'
 
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/
 const WORKSPACE_ID = /^[A-Za-z0-9_-]{1,128}$/
@@ -141,7 +145,7 @@ class OwnerView extends EventEmitter {
     return new Map([...this.hub.connector.routes].filter(([body]) => this.hub.owners.get(body) === this.owner))
   }
   act(op, body, args, options) {
-    if (this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
+    if (!this.listening || this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
     return this.hub.connector.act(op, body, args, options)
   }
   start() {
@@ -252,6 +256,7 @@ export class Gateway {
     // How a reply to the player ended, never what it said.
     bridge.on('chat-result', (outcome) => this.log(`${link.player}: reply to the player: ${outcome?.source} ${outcome?.result?.status} ${outcome?.result?.code}`))
     this.views.set(owner, view)
+    view.bridge = bridge
     this.bridges.set(player, { bridge, view, owner, body, token: link.token, workspace: link.workspace, undelivered: 0, undeliveredCode: null })
     this.log(`${link.player}: connecting their helper to workspace ${link.workspace}`)
     bridge.start()
@@ -263,6 +268,16 @@ export class Gateway {
     if (this.views.get(running.owner) === running.view) this.views.delete(running.owner)
     running.bridge.stop()
     this.log(`${player}: disconnected from their workspace`)
+  }
+  notificationEpisode({ method, params }, taskEpisode) {
+    // The adapter can reannounce a body under a different owner.
+    if (method === 'body.appeared' || method === 'body.gone') return null
+    const owner = this.owners.get(params.body)
+    const declaredOwner = params.data?.owner?.player
+    if (!owner || (declaredOwner && declaredOwner !== owner)) return null
+    if (method === 'mc.heard' && params.data?.player !== owner) return null
+    if (method === 'mc.state' && params.data.task) return taskEpisode
+    return this.views.get(owner)?.bridge.episode
   }
   /** `adult` or `minor`, for the linked player with this owner id. Anyone else is a minor. */
   playerClass(owner) {
@@ -417,21 +432,47 @@ async function main() {
   const { Connector } = await import('../index.mjs')
   // The connection to each cogent is the AIDE SDK's. From craftmax's own
   // relay code only the list of what a helper offers is used.
-  const { registration, aideName } = await import('../aide2.mjs')
+  const { registration, aideName } = await import('../capability-catalog.mjs')
   const { opNames, validateParams } = await import('../../driver/src/schema.mjs')
   const sdk = await import('@softmax-universe/aide')
   const craftmax = { registration, aideName, opNames, validateParams }
+
+  const adapterSocket = env('CRAFTMAX_ADAPTER_SOCKET', '')
+  const adapterUrl = env('CRAFTMAX_ADAPTER_URL', 'ws://127.0.0.1:25680')
+  const serverName = env('CRAFTMAX_SERVER_NAME', 'minecraft-api')
+  let serverConfig
+  if (adapterSocket) {
+    serverConfig = { id: serverName, socketPath: adapterSocket }
+  } else {
+    const serviceCredential = createAdapterServiceTokenProvider(process.env, {
+      resource: env('ADAPTER_SERVICE_RESOURCE', new URL(adapterUrl.replace(/^ws/, 'http')).origin),
+    })
+    if (serviceCredential) {
+      serverConfig = { id: serverName, url: adapterUrl, credential: serviceCredential }
+    } else {
+      const legacyToken = await readLegacyTokenFile(path.join(adapterDir, 'adapter.token'), { label: 'craftmax-gateway adapter.token' })
+      serverConfig = { id: serverName, url: adapterUrl, token: legacyToken }
+    }
+  }
+  const wireLogPath = env('CRAFTMAX_WIRE_LOG', '')
+  let wireLog
+  let tracesShipper = null
+  const reportTracesFailure = (error, phase = 'poll') => {
+    console.error('CraftMax traces shipping failed', { phase, code: error.code, status: error.status, retryable: error.retryable })
+  }
+  if (wireLogPath) {
+    archiveWireLog(wireLogPath)
+    wireLog = new WireLog(wireLogPath, { recordEpisodes: true })
+    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env, onError: reportTracesFailure })
+  }
 
   let gateway
   const connector = new Connector({
     // Text for a player (a cogent's chat reply) goes through CraftMax's filter,
     // which keeps a ledger of what it has refused in this folder.
     textSafety: { root: env('CRAFTMAX_TEXT_LEDGER', path.join(here, 'text-ledger')), context: (body) => gateway.textContext(body) },
-    servers: [{
-      id: env('CRAFTMAX_SERVER_NAME', 'minecraft-api'),
-      url: env('CRAFTMAX_ADAPTER_URL', 'ws://127.0.0.1:25680'),
-      token: readFileSync(path.join(adapterDir, 'adapter.token'), 'utf8').split('\n')[0].trim(),
-    }],
+    ...(wireLog ? { wireLog, notificationEpisode: (message, taskEpisode) => gateway.notificationEpisode(message, taskEpisode) } : {}),
+    servers: [serverConfig],
   })
   const links = new Links(env('CRAFTMAX_LINKS', path.join(here, 'links.json')))
   gateway = new Gateway({
@@ -445,11 +486,32 @@ async function main() {
       new CogentLink({ sdk, craftmax, connector, url: relayUrl(api, workspace), token, chatBody, chatOwner }),
   })
   gateway.start()
+  tracesShipper?.start()
+  const recovery = new AbortController()
+  const archiveRecovery = tracesShipper?.enabled
+    ? recoverArchivedWireLogs({
+      wireLogPath,
+      createShipper: archivePath => new WireLogTracesShipper({ wireLogPath: archivePath, config: tracesShipper.config }),
+      onError: reportTracesFailure,
+      signal: recovery.signal,
+    }).catch(error => reportTracesFailure(error, 'archive discovery'))
+    : undefined
 
   const [host, port] = env('CRAFTMAX_LISTEN', '0.0.0.0:25681').split(':')
   const server = httpServer({ gateway, links, account: (token) => softmaxAccount(api, token) })
   server.listen(Number(port), host, () => console.log(`Linking on http://${host}:${port}; Softmax API ${api}`))
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.close(); gateway.stop(); process.exit(0) })
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+    server.close()
+    gateway.stop()
+    recovery.abort()
+    Promise.all([
+      tracesShipper?.stop().catch(error => reportTracesFailure(error, 'shutdown')),
+      archiveRecovery,
+    ]).finally(() => {
+      wireLog?.close()
+      process.exit(0)
+    })
+  })
 }
 
 // npm bin entry points are symlinks; stdin/eval entry points need not be files.

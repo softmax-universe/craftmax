@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 class HelperTaskCustodyTest {
     final Mob helper=mock(Mob.class);
     final EntityEquipment equipment=mock(EntityEquipment.class);
-    final HelperInventory inventory=new HelperInventory(null,helper);
+    final HelperInventory inventory=NullPluginInventory.of(helper);
     final List<Result> results=new ArrayList<>();
     long now;
     int moves,commits;

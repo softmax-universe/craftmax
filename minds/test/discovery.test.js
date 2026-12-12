@@ -22,6 +22,27 @@ function harness({budget={},claim={min:p(-8,-8,56),max:p(8,8,72)},waypoints=[p(1
 }
 const ore=pos=>({pos,block:'minecraft:coal_ore'});
 
+test('discovery: plain and bounded stateful rows preserve fresh-target dig handling',()=>{
+  for(const fields of [{},{state:'x'},{state:'x'.repeat(512)}]) {
+    const h=harness({waypoints:[]}),target={...ore(p(1)),...fields};
+    h.inv();h.world([target]);h.inv();h.world([target]);
+    assert.equal(h.m.inFlight.kind,'mc.dig');assert.deepEqual(h.m.job.target,target);
+    assert.deepEqual(h.m.inFlight.payload,{...p(1),expectedBlock:'minecraft:coal_ore'});
+  }
+});
+test('discovery: invalid state and unknown row keys stop without a dig',()=>{
+  for(const fields of [{state:''},{state:'x'.repeat(513)},{state:null},{state:1},{state:false},{state:{}},{state:[]},{extra:true},{state:'x',extra:true}]) {
+    const h=harness();h.inv();h.world([{...ore(p(1)),...fields}]);
+    assert.equal(h.m.job.blocker.code,'visibility_unconfirmed');assert.equal(h.m.job.status,'needs-help');
+    assert.deepEqual(h.actions.map(a=>a.kind),['mc.stop']);
+  }
+});
+test('discovery: stateful return supports remain protected',()=>{
+  const h=harness();h.inv();h.world([{...ore(p(0,0,63)),state:'x'}]);
+  assert.equal(h.m.job.blocker.code,'return_support_protected');
+  assert.deepEqual(h.actions.map(a=>a.kind),['mc.stop']);
+});
+
 test('origin anchored circular/vertical caps and claim intersection stop before dispatch',()=>{
   for(const options of [
     {budget:{horizontalRadius:1},waypoints:[p(1),p(2)]},

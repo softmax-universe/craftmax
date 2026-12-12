@@ -71,7 +71,7 @@ class ContainerCustodyTest {
         items.when(()->HelperInventory.remove(any(),eq(item),eq(1))).thenAnswer(i->{
             ItemStack[] slots=i.getArgument(0); slots[0]=null; return 1;
         });
-        inventory=new HelperInventory(null,body);
+        inventory=NullPluginInventory.of(body);
         port=new ContainerWorld(body,inventory,()->owner,l->true);
     }
     void bind() {

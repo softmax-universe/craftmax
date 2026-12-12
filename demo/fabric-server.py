@@ -27,10 +27,10 @@ PINS = {
                   '61e035bf7bf70153e127440ce34de47c9036f0a2d0c65d1529454bd35ceefe4f'),
     'loader': ('https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar',
                'd0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad'),
-    'api': ('https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar',
-            'd8d7182b2228979ba75efcbcb5610112d95a2035d0f682394b2d5ac0cfccee0b'),
-    'proxy': ('https://github.com/ViaVersion/ViaProxy/releases/download/v3.4.14/ViaProxy-3.4.14.jar',
-              '2894bbfb2f4342f8fde887af6c689313efd5b0e46a8006775eea0e21e2948ab5'),
+    'api': ('https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3+26.4/fabric-api-0.169.3+26.4.jar',
+            '53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926'),
+    'proxy': ('https://github.com/ViaVersion/ViaProxy/releases/download/v3.5.0/ViaProxy-3.5.0.jar',
+              '41ca52f09358684ba4d32d91cf8e18ff336e0888085f3aac22f453eb17c27ce3'),
 }
 
 
@@ -73,6 +73,10 @@ def alive(pid):
     try:
         os.kill(pid, 0)
         # A zombie cannot own ports and must not consume the shutdown budget.
+        if sys.platform == 'darwin':
+            status = subprocess.run(['ps', '-p', str(pid), '-o', 'stat='],
+                                    capture_output=True, text=True, check=False)
+            return status.returncode == 0 and bool(status.stdout.strip()) and not status.stdout.strip().startswith('Z')
         proc = Path(f'/proc/{pid}/stat')
         return not (proc.exists() and proc.read_text().split(')')[-1].split()[0] == 'Z')
     except ProcessLookupError:
@@ -98,13 +102,50 @@ def identity(pid):
 
 
 def require_pidfds():
+    # Darwin has no pidfds. This is a trusted-local fixture protected by the
+    # state flock; use the existing process birth/command identity there.
+    if sys.platform == 'darwin':
+        return
     if not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal'):
-        raise RuntimeError('Linux with Python pidfd support is required for race-free process custody')
+        raise RuntimeError('Linux pidfds or macOS required for local process custody')
+
+
+def stop_darwin(name, pid):
+    record = json.loads((STATE / (name + '.pid')).read_text())
+    def owned():
+        if not alive(pid):
+            return False
+        try:
+            same = identity(pid) == record['identity']
+        except subprocess.CalledProcessError:
+            return False
+        if not same:
+            if not alive(pid):
+                return False
+            raise RuntimeError(f'{name} PID custody lost; retaining record')
+        return True
+    for sig, budget in [(signal.SIGTERM, 45), (signal.SIGKILL, 10)]:
+        if not owned():
+            return
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            return
+        deadline = time.monotonic() + budget
+        while time.monotonic() < deadline:
+            if not owned():
+                return
+            time.sleep(.1)
+    raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
 
 
 def stop():
     for name in ['proxy', 'fabric']:
         pid = process(name)
+        if pid and sys.platform == 'darwin':
+            stop_darwin(name, pid)
+            (STATE / (name + '.pid')).unlink(missing_ok=True)
+            continue
         if pid:
             require_pidfds()
             try:
@@ -165,6 +206,10 @@ def up():
     require_pidfds()
     if os.environ.get('BIND', '127.0.0.1') != '127.0.0.1':
         raise RuntimeError('Fabric fixture is offline-mode and loopback-only; BIND must be 127.0.0.1')
+    profile = os.environ.get('CRAFTMAX_FABRIC_PROFILE', 'conformance')
+    if profile not in ('conformance', 'creative-sandbox'):
+        raise RuntimeError('invalid CRAFTMAX_FABRIC_PROFILE')
+    creative = profile == 'creative-sandbox'
     p = ports()
     if any(process(n) and alive(process(n)) for n in ['fabric', 'proxy']):
         raise RuntimeError('fixture already running (or partially running); use down before up')
@@ -180,7 +225,7 @@ def up():
     # Installer pins the complete vanilla server and loader library graph. Verify
     # our independently pinned loader even on an already-installed fixture.
     with (STATE / 'install.log').open('wb') as log:
-        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.3',
+        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.4',
                         '-loader', '0.20.1', '-downloadMinecraft'], cwd=SERVER,
                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
     loader = SERVER / 'libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar'
@@ -205,9 +250,10 @@ def up():
              'white-list': 'false', 'enforce-whitelist': 'false', 'pause-when-empty-seconds': 0,
              'enable-rcon': 'true', 'rcon.port': p['RCON_PORT'], 'rcon.password': (STATE / 'rcon.secret').read_text(),
              'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
-             'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'survival',
+             'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'creative' if creative else 'survival',
              'pvp': 'false', 'level-type': 'minecraft\\:flat', 'level-seed': 1,
-             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20}
+             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20,
+             'max-tick-time': -1}
     properties = SERVER / 'server.properties'
     properties.write_text(''.join(f'{key}={value}\n' for key, value in props.items()))
     properties.chmod(0o600)
@@ -215,7 +261,9 @@ def up():
     # operator directory names containing backslashes or spaces.
     shutil.copyfile(STATE / 'adapter.token', config / 'token')
     (config / 'token').chmod(0o600)
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\ndemo-overlapping-claims=true\n')
+    claims = 'false' if creative else 'true'
+    helper = 'true' if creative else 'false'
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\noptional-area-acts={helper}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),
@@ -229,19 +277,19 @@ def up():
             time.sleep(.5)
         else:
             raise RuntimeError('Fabric readiness timed out')
-        # ViaProxy 3.4.14 compression and login callbacks race while restoring
+        # ViaProxy 3.4.14 compression and login callbacks raced while restoring
         # backend auto-read, occasionally stranding owners in CONFIGURATION.
         # This bridge is loopback-only: omit frontend compression, not checks/retries.
         proxy = launch('proxy', [java, '-Xms128M', '-Xmx512M', '-jar', str(artifacts['proxy']), 'cli',
-                                '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--target-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
-                                '--target-version', '26.3', '--auth-method', 'NONE', '--proxy-online-mode', 'false',
-                                '--chat-signing', 'false', '--compression-threshold', '-1'], PROXY)
+                                '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--backend-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
+                                '--backend-version', '"26.4"', '--auth-method', 'NONE', '--frontend-online-mode', 'false',
+                                '--chat-signing', 'false', '--compression-threshold=-1'], PROXY)
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             if proxy.poll() is not None:
                 raise RuntimeError('ViaProxy exited; see ' + str(STATE / 'proxy.log'))
             if listening(p['MC_PORT']):
-                print(f'up: Fabric 26.3 on 127.0.0.1:{p["FABRIC_MC_PORT"]}; test-owner proxy {p["MC_PORT"]}; state {STATE}')
+                print(f'up: Fabric 26.4 on 127.0.0.1:{p["FABRIC_MC_PORT"]}; test-owner proxy {p["MC_PORT"]}; state {STATE}')
                 return
             time.sleep(.5)
         raise RuntimeError('ViaProxy readiness timed out')

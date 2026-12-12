@@ -22,14 +22,14 @@ class JdkBootstrapTest {
         Process p=b.start(); assertTrue(p.waitFor(15,java.util.concurrent.TimeUnit.SECONDS));
         return new Run(p.exitValue(),new String(p.getInputStream().readAllBytes()));
     }
-    @Test void defaultIs21AndExplicit25UsesOnlyMatchingJava() throws Exception {
+    @Test void defaultIs25AndExplicit21UsesOnlyMatchingJava() throws Exception {
         Path java=executable("java","printf '    java.specification.version = %s\\n' \"$FIXTURE_MAJOR\" >&2");
         executable("javac","printf 'javac %s.0.1\\n' \"$FIXTURE_MAJOR\"");
-        for(String major:List.of("21","25")) {
+        for(String major:List.of("25","21")) {
             Map<String,String> env=Map.of("JAVA",java.toString(),"FIXTURE_MAJOR",major);
-            Run r=major.equals("21")?run(env):run(env,"--major","25");
+            Run r=major.equals("25")?run(env):run(env,"--major","21");
             assertEquals(0,r.status(),r.output()); assertEquals(java.toRealPath(),Path.of(r.output().strip()).toRealPath());
-            Run home=major.equals("21")?run(env,"home"):run(env,"--major","25","home");
+            Run home=major.equals("25")?run(env,"home"):run(env,"--major","21","home");
             assertEquals(0,home.status(),home.output()); assertEquals(dir.getParent().toRealPath(),Path.of(home.output().strip()).toRealPath());
         }
     }

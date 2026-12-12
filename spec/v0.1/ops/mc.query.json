@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "title": "mc.query params",
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -29,12 +29,62 @@
             "entities",
             "clear_path",
             "ground",
-            "owner"
+            "owner",
+            "structure"
           ]
+        },
+        "include_state": {
+          "type": "boolean",
+          "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows."
+        },
+        "seed": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
+        "floor_y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2048,
+          "description": "Structure only: exclude all cells at or below this confirmed floor before reading."
         }
       },
       "required": [
         "what"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "what": {
+              "const": "structure"
+            },
+            "include_state": false
+          }
+        },
+        {
+          "properties": {
+            "what": {
+              "const": "nearest_blocks"
+            },
+            "seed": false,
+            "floor_y": false
+          }
+        },
+        {
+          "properties": {
+            "what": {
+              "enum": [
+                "inventory",
+                "entities",
+                "clear_path",
+                "ground",
+                "owner"
+              ]
+            },
+            "seed": false,
+            "floor_y": false,
+            "include_state": false
+          }
+        }
       ]
     },
     "delegation": {
@@ -74,7 +124,8 @@
                 "entities",
                 "clear_path",
                 "ground",
-                "owner"
+                "owner",
+                "structure"
               ]
             },
             "blocks": {
@@ -92,6 +143,12 @@
                   },
                   "block": {
                     "$ref": "../defs.json#/$defs/resource_id"
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "description": "Canonical Bukkit block-data string for Paper include_state queries when this observed block has properties. block remains the plain resource ID."
                   }
                 }
               },
@@ -165,6 +222,68 @@
                   "type": "null"
                 }
               ]
+            },
+            "found": {
+              "type": "boolean"
+            },
+            "bounds": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "max": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  }
+                }
+              ]
+            },
+            "block_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "materials": {
+              "type": "array",
+              "maxItems": 8192,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "block",
+                  "count"
+                ],
+                "properties": {
+                  "block": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8192
+                  }
+                }
+              }
+            },
+            "roof_y": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           },
           "required": [
@@ -176,330 +295,202 @@
                 "what": {
                   "const": "nearest_blocks"
                 },
-                "blocks": {}
+                "blocks": {},
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "blocks"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "inventory"
-                    ],
-                    "properties": {
-                      "inventory": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "entities"
-                    ],
-                    "properties": {
-                      "entities": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "clear"
-                    ],
-                    "properties": {
-                      "clear": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "ground"
-                    ],
-                    "properties": {
-                      "ground": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "owner_snapshot"
-                    ],
-                    "properties": {
-                      "owner_snapshot": {}
-                    }
-                  }
-                ]
-              }
+              ]
             },
             {
               "properties": {
                 "what": {
                   "const": "inventory"
                 },
-                "inventory": {}
+                "inventory": {},
+                "blocks": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "inventory"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "blocks"
-                    ],
-                    "properties": {
-                      "blocks": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "entities"
-                    ],
-                    "properties": {
-                      "entities": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "clear"
-                    ],
-                    "properties": {
-                      "clear": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "ground"
-                    ],
-                    "properties": {
-                      "ground": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "owner_snapshot"
-                    ],
-                    "properties": {
-                      "owner_snapshot": {}
-                    }
-                  }
-                ]
-              }
+              ]
             },
             {
               "properties": {
                 "what": {
                   "const": "entities"
                 },
-                "entities": {}
+                "entities": {},
+                "blocks": false,
+                "inventory": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "entities"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "blocks"
-                    ],
-                    "properties": {
-                      "blocks": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "inventory"
-                    ],
-                    "properties": {
-                      "inventory": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "clear"
-                    ],
-                    "properties": {
-                      "clear": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "ground"
-                    ],
-                    "properties": {
-                      "ground": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "owner_snapshot"
-                    ],
-                    "properties": {
-                      "owner_snapshot": {}
-                    }
-                  }
-                ]
-              }
+              ]
             },
             {
               "properties": {
                 "what": {
                   "const": "clear_path"
                 },
-                "clear": {}
+                "clear": {},
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "clear"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "blocks"
-                    ],
-                    "properties": {
-                      "blocks": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "inventory"
-                    ],
-                    "properties": {
-                      "inventory": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "entities"
-                    ],
-                    "properties": {
-                      "entities": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "ground"
-                    ],
-                    "properties": {
-                      "ground": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "owner_snapshot"
-                    ],
-                    "properties": {
-                      "owner_snapshot": {}
-                    }
-                  }
-                ]
-              }
+              ]
             },
             {
               "properties": {
                 "what": {
                   "const": "ground"
                 },
-                "ground": {}
+                "ground": {},
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "ground"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "blocks"
-                    ],
-                    "properties": {
-                      "blocks": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "inventory"
-                    ],
-                    "properties": {
-                      "inventory": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "entities"
-                    ],
-                    "properties": {
-                      "entities": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "clear"
-                    ],
-                    "properties": {
-                      "clear": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "owner_snapshot"
-                    ],
-                    "properties": {
-                      "owner_snapshot": {}
-                    }
-                  }
-                ]
-              }
+              ]
             },
             {
               "properties": {
                 "what": {
                   "const": "owner"
                 },
-                "owner_snapshot": {}
+                "owner_snapshot": {},
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false
               },
               "required": [
                 "owner_snapshot"
+              ]
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "structure"
+                },
+                "found": {},
+                "bounds": {},
+                "block_count": {},
+                "truncated": {},
+                "materials": {},
+                "roof_y": {},
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false
+              },
+              "required": [
+                "found",
+                "bounds",
+                "block_count",
+                "truncated",
+                "materials",
+                "roof_y"
               ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "blocks"
-                    ],
-                    "properties": {
-                      "blocks": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "inventory"
-                    ],
-                    "properties": {
-                      "inventory": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "entities"
-                    ],
-                    "properties": {
-                      "entities": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "clear"
-                    ],
-                    "properties": {
-                      "clear": {}
-                    }
-                  },
-                  {
-                    "required": [
-                      "ground"
-                    ],
-                    "properties": {
-                      "ground": {}
+              "oneOf": [
+                {
+                  "properties": {
+                    "found": {
+                      "const": false
+                    },
+                    "bounds": {
+                      "type": "null"
+                    },
+                    "block_count": {
+                      "const": 0
+                    },
+                    "materials": {
+                      "maxItems": 0,
+                      "type": "array"
+                    },
+                    "roof_y": {
+                      "type": "null"
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "properties": {
+                    "found": {
+                      "const": true
+                    },
+                    "bounds": {
+                      "type": "object"
+                    },
+                    "block_count": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "materials": {
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "roof_y": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
             }
           ]
         }

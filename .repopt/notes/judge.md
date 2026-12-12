@@ -1,16 +1,24 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 - Custody name/enchantment census and omissions: `adapter/custody/README.md`. TEST observations never qualify production; require original-source execution, not refreshed hashes.
 - Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear and cross-request admission/gesture fencing (including late listening). Pure Node proof is not live Paper HUD delivery.
+- Native boot Stop evidence needs dispatch before boot resolves, a single dispatch for repeated requests, stale-route rejection, and guest cancellation before new work. Factory CI checks release restart against loopback and physical Deck behavior against owned Paper.
+- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
+- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
+- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
+- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Scans≠Paper proof.
+- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
-## Rendered critique
+- Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
 
-- CB-4: run `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js` with the no-network guard. Verify exact four PNG inputs, hostile replies, capped revisions and late-reply cancellation; reviewed/exhausted outputs remain drafts. Recorded geometry improvement is not live vision, owner approval or Paper execution proof.
+- Required rendered-critique review instructions: `docs/runbooks/build-quality-note-continuity.md#rendered-critique`; relocated instructions remain active.
+- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
+- Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
 
 ## Review gotchas
 
-- Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
+- Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
-- Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
 - Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.
@@ -57,7 +65,7 @@
 
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
-- **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
+- Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
 - Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
@@ -67,6 +75,7 @@
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Require `repopt doctor . --run-probes --quiz` with zero errors/warnings: ideas index/frontmatter, notes<=4,000 tokens, dead-end rationales. One-PR leaves use6–10 runs; unavoidable rollups16–20. Queued merges use native `merge_queue` waits with>=3h backstop, never short timer polls. Close on main merge, independently of live deployment.
+- Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
 ## Packaging and replay
@@ -77,17 +86,20 @@
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
 - Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Use the in-repo `skills/cogent/` pack; historical source pins are labelled in EVIDENCE.md.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
-- Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
+- Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
 - Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
-- Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.
+- Creative: Paper smoke needs native properties and stock checks in both modes. `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
+- CB-3 tamper/bounds/SHA-256/receipt/late-Stop tests: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 - Custody qualification: `adapter/custody/README.md`; grants OFF. Require original receipts, retained-alias/equal-write denial, atomic native admission and instruction-generation fences; modeled≠Paper/resume.
 ## Required owner delivery
 
-- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).
-- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
+- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.

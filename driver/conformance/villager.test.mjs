@@ -38,7 +38,7 @@ function say(f,c,text,options={}) {
 async function noEvent(f) {await assert.rejects(f.c.next(m=>m.method==='villager.clicked'||m.method==='mc.heard',{timeoutMs:400}),/no matching message/);}
 async function views(f) {
   assert.match(await f.r.run(`data get entity ${f.ve.uuid} NoAI`),/1b/);
-  assert.match(await f.r.run(`data get entity ${f.ve.uuid} Offers`),/Recipes: \[\]|Found no elements matching Offers/);
+  assert.match(await f.r.run(`data get entity ${f.ve.uuid} Offers`),/Recipes: \[\]|Found no elements matching Offers|entity data: \{\}$/);
   const pos=await f.r.run(`data get entity ${f.ve.uuid} Pos`); assert.match(pos,/\[2.0d, 78.0d, 2.0d\]/);
   assert.equal(f.o.entityByUuid(f.ve.uuid).position.x,2);
   assert.deepEqual(f.c.violations,[]); await agree(f,await serverPos(f),.15);

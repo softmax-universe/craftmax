@@ -1681,39 +1681,104 @@ Kind: task. Done code: `ignited`. Source: `spec/v0.1/ops/mc.ignite.json`.
 
 ### mc.interact
 
-Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.
+Stationary block interaction, no navigation. Modern action is toggle (default), pulse, or ignite. Creative ignite is a safe observer pulse, never fire or TNT. Legacy open retains the optional player ordinary-fence-gate idempotent state-set contract; do not combine open and action. Only use an advertised capability.
 
 Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
 
 ```json
 {
   "$defs": {
+    "block_state": {
+      "additionalProperties": false,
+      "description": "Authoritative block state snapshot. state is BlockData.getAsString(), not a material name or synthesized boolean summary.",
+      "properties": {
+        "block": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "powered": {
+          "type": "boolean"
+        },
+        "state": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "block",
+        "state"
+      ],
+      "type": "object"
+    },
     "done": {
       "properties": {
         "code": {
           "const": "interacted"
         },
         "evidence": {
-          "additionalProperties": false,
-          "properties": {
-            "changed": {
-              "maximum": 1,
-              "minimum": 0,
-              "type": "integer"
+          "description": "Legacy player gate evidence remains accepted unchanged; modern interaction includes authoritative before/after snapshots.",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "changed": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "open": {
+                  "type": "boolean"
+                },
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "pos",
+                "open",
+                "changed"
+              ],
+              "type": "object"
             },
-            "open": {
-              "type": "boolean"
-            },
-            "pos": {
-              "$ref": "../defs.json#/$defs/pos"
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "description": "Actual requested or defaulted action, including ignite even when implemented as a safe observer pulse.",
+                  "enum": [
+                    "toggle",
+                    "pulse",
+                    "ignite"
+                  ],
+                  "type": "string"
+                },
+                "after": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "before": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "changed": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "pos",
+                "action",
+                "before",
+                "after",
+                "changed"
+              ],
+              "type": "object"
             }
-          },
-          "required": [
-            "pos",
-            "open",
-            "changed"
-          ],
-          "type": "object"
+          ]
         },
         "status": {
           "const": "done"
@@ -1730,12 +1795,52 @@ Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.interact.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.",
+  "description": "Stationary block interaction, no navigation. Modern action is toggle (default), pulse, or ignite. Creative ignite is a safe observer pulse, never fire or TNT. Legacy open retains the optional player ordinary-fence-gate idempotent state-set contract; do not combine open and action. Only use an advertised capability.",
   "properties": {
     "args": {
+      "$comment": "Single properties map supports flat tool catalogs. Disjoint branches preserve open/action exclusion in generated TypeScript.",
       "additionalProperties": false,
+      "oneOf": [
+        {
+          "not": {
+            "properties": {
+              "action": {}
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "properties": {
+            "open": {}
+          },
+          "required": [
+            "open"
+          ]
+        },
+        {
+          "not": {
+            "properties": {
+              "open": {}
+            },
+            "required": [
+              "open"
+            ]
+          }
+        }
+      ],
       "properties": {
+        "action": {
+          "default": "toggle",
+          "description": "Modern action; omitted means toggle. Creative ignite safely pulses an observer; evidence.action remains ignite.",
+          "enum": [
+            "toggle",
+            "pulse",
+            "ignite"
+          ],
+          "type": "string"
+        },
         "open": {
+          "description": "Legacy optional player fence-gate state set; mutually exclusive with action.",
           "type": "boolean"
         },
         "x": {
@@ -1757,8 +1862,7 @@ Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
       "required": [
         "x",
         "y",
-        "z",
-        "open"
+        "z"
       ],
       "type": "object"
     },
@@ -1922,6 +2026,12 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
             "west",
             "side"
           ],
+          "type": "string"
+        },
+        "state": {
+          "description": "Paper-only Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Fabric and the client adapter reject it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "maxLength": 512,
+          "minLength": 1,
           "type": "string"
         },
         "x": {
@@ -2192,7 +2302,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                   "type": "integer"
                 },
                 "revision": {
-                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
                   "type": "string"
                 },
                 "source": {
@@ -2467,7 +2577,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "type": "array"
         },
         "revision": {
-          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
           "type": "string"
         },
         "source": {
@@ -2526,7 +2636,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -2543,52 +2653,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
           "additionalProperties": false,
           "oneOf": [
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "inventory": {}
-                    },
-                    "required": [
-                      "inventory"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "entities": {}
-                    },
-                    "required": [
-                      "entities"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "clear": {}
-                    },
-                    "required": [
-                      "clear"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "ground": {}
-                    },
-                    "required": [
-                      "ground"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "owner_snapshot": {}
-                    },
-                    "required": [
-                      "owner_snapshot"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
                 "blocks": {},
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "inventory": false,
+                "materials": false,
+                "owner_snapshot": false,
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "nearest_blocks"
                 }
@@ -2598,52 +2675,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "blocks": {}
-                    },
-                    "required": [
-                      "blocks"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "entities": {}
-                    },
-                    "required": [
-                      "entities"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "clear": {}
-                    },
-                    "required": [
-                      "clear"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "ground": {}
-                    },
-                    "required": [
-                      "ground"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "owner_snapshot": {}
-                    },
-                    "required": [
-                      "owner_snapshot"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
                 "inventory": {},
+                "materials": false,
+                "owner_snapshot": false,
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "inventory"
                 }
@@ -2653,52 +2697,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "blocks": {}
-                    },
-                    "required": [
-                      "blocks"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "inventory": {}
-                    },
-                    "required": [
-                      "inventory"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "clear": {}
-                    },
-                    "required": [
-                      "clear"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "ground": {}
-                    },
-                    "required": [
-                      "ground"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "owner_snapshot": {}
-                    },
-                    "required": [
-                      "owner_snapshot"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
                 "entities": {},
+                "found": false,
+                "ground": false,
+                "inventory": false,
+                "materials": false,
+                "owner_snapshot": false,
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "entities"
                 }
@@ -2708,52 +2719,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "blocks": {}
-                    },
-                    "required": [
-                      "blocks"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "inventory": {}
-                    },
-                    "required": [
-                      "inventory"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "entities": {}
-                    },
-                    "required": [
-                      "entities"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "ground": {}
-                    },
-                    "required": [
-                      "ground"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "owner_snapshot": {}
-                    },
-                    "required": [
-                      "owner_snapshot"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
                 "clear": {},
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "inventory": false,
+                "materials": false,
+                "owner_snapshot": false,
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "clear_path"
                 }
@@ -2763,52 +2741,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "blocks": {}
-                    },
-                    "required": [
-                      "blocks"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "inventory": {}
-                    },
-                    "required": [
-                      "inventory"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "entities": {}
-                    },
-                    "required": [
-                      "entities"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "clear": {}
-                    },
-                    "required": [
-                      "clear"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "owner_snapshot": {}
-                    },
-                    "required": [
-                      "owner_snapshot"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
                 "ground": {},
+                "inventory": false,
+                "materials": false,
+                "owner_snapshot": false,
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "ground"
                 }
@@ -2818,52 +2763,19 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
-              "not": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "blocks": {}
-                    },
-                    "required": [
-                      "blocks"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "inventory": {}
-                    },
-                    "required": [
-                      "inventory"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "entities": {}
-                    },
-                    "required": [
-                      "entities"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "clear": {}
-                    },
-                    "required": [
-                      "clear"
-                    ]
-                  },
-                  {
-                    "properties": {
-                      "ground": {}
-                    },
-                    "required": [
-                      "ground"
-                    ]
-                  }
-                ]
-              },
               "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "inventory": false,
+                "materials": false,
                 "owner_snapshot": {},
+                "roof_y": false,
+                "truncated": false,
                 "what": {
                   "const": "owner"
                 }
@@ -2871,9 +2783,84 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "required": [
                 "owner_snapshot"
               ]
+            },
+            {
+              "oneOf": [
+                {
+                  "properties": {
+                    "block_count": {
+                      "const": 0
+                    },
+                    "bounds": {
+                      "type": "null"
+                    },
+                    "found": {
+                      "const": false
+                    },
+                    "materials": {
+                      "maxItems": 0,
+                      "type": "array"
+                    },
+                    "roof_y": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "block_count": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "bounds": {
+                      "type": "object"
+                    },
+                    "found": {
+                      "const": true
+                    },
+                    "materials": {
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "roof_y": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "block_count": {},
+                "blocks": false,
+                "bounds": {},
+                "clear": false,
+                "entities": false,
+                "found": {},
+                "ground": false,
+                "inventory": false,
+                "materials": {},
+                "owner_snapshot": false,
+                "roof_y": {},
+                "truncated": {},
+                "what": {
+                  "const": "structure"
+                }
+              },
+              "required": [
+                "found",
+                "bounds",
+                "block_count",
+                "truncated",
+                "materials",
+                "roof_y"
+              ]
             }
           ],
           "properties": {
+            "block_count": {
+              "maximum": 8192,
+              "minimum": 0,
+              "type": "integer"
+            },
             "blocks": {
               "items": {
                 "additionalProperties": false,
@@ -2883,6 +2870,12 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                   },
                   "pos": {
                     "$ref": "../defs.json#/$defs/pos"
+                  },
+                  "state": {
+                    "description": "Canonical Bukkit block-data string for Paper include_state queries when this observed block has properties. block remains the plain resource ID.",
+                    "maxLength": 512,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -2893,6 +2886,29 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "maxItems": 4096,
               "type": "array"
+            },
+            "bounds": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "max": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "min": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "type": "object"
+                }
+              ]
             },
             "clear": {
               "type": "boolean"
@@ -2922,6 +2938,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "maxItems": 256,
               "type": "array"
+            },
+            "found": {
+              "type": "boolean"
             },
             "ground": {
               "anyOf": [
@@ -2953,6 +2972,28 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "type": "array"
             },
+            "materials": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "block": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  },
+                  "count": {
+                    "maximum": 8192,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "block",
+                  "count"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8192,
+              "type": "array"
+            },
             "owner_snapshot": {
               "oneOf": [
                 {
@@ -2963,6 +3004,15 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 }
               ]
             },
+            "roof_y": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            },
             "what": {
               "enum": [
                 "nearest_blocks",
@@ -2970,7 +3020,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities",
                 "clear_path",
                 "ground",
-                "owner"
+                "owner",
+                "structure"
               ],
               "type": "string"
             }
@@ -2995,11 +3046,60 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
   "properties": {
     "args": {
       "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "include_state": false,
+            "what": {
+              "const": "structure"
+            }
+          }
+        },
+        {
+          "properties": {
+            "floor_y": false,
+            "seed": false,
+            "what": {
+              "const": "nearest_blocks"
+            }
+          }
+        },
+        {
+          "properties": {
+            "floor_y": false,
+            "include_state": false,
+            "seed": false,
+            "what": {
+              "enum": [
+                "inventory",
+                "entities",
+                "clear_path",
+                "ground",
+                "owner"
+              ]
+            }
+          }
+        }
+      ],
       "properties": {
+        "floor_y": {
+          "description": "Structure only: exclude all cells at or below this confirmed floor before reading.",
+          "maximum": 2048,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "include_state": {
+          "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows.",
+          "type": "boolean"
+        },
+        "seed": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
         "what": {
           "enum": [
             "nearest_blocks",
@@ -3007,7 +3107,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "entities",
             "clear_path",
             "ground",
-            "owner"
+            "owner",
+            "structure"
           ],
           "type": "string"
         }
@@ -3407,7 +3508,14 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
   "properties": {
     "args": {
       "additionalProperties": false,
-      "properties": {},
+      "properties": {
+        "owner_stop_epoch": {
+          "description": "Optional restrictive fence from the adapter owner snapshot. Refuses before any cancellation or menu/preview mutation if native owner Stop or body replacement changed the epoch. Omit for explicit emergency Stop. Grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "body": {
@@ -4853,6 +4961,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "none_found"
     ],
     "rejected": [
+      "bad_args",
       "unknown_body",
       "not_here",
       "killed",
@@ -5380,7 +5489,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "$ref": "#/$defs/resource_id"
         },
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },
@@ -5424,7 +5533,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "properties": {
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },
@@ -5572,6 +5681,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
             },
+            "presence_epoch": {
+              "description": "Opaque owner-presence custody epoch when supplied. Matches mc.state and changes on owner connection loss, independently of Stop.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
             "stop_epoch": {
               "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",
               "maxLength": 36,
@@ -5697,6 +5812,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "properties": {
         "code": {
           "enum": [
+            "bad_args",
             "unknown_body",
             "not_here",
             "killed",
@@ -5796,6 +5912,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "description": "Any of the known evidence fields; on done the op's schema says which are required.",
       "properties": {
+        "action": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/action"
+        },
+        "after": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
+        },
         "animal": {
           "enum": [
             "cow",
@@ -5806,6 +5928,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "attempted": {
+          "const": 1,
+          "description": "A bounded interaction write was admitted; completion is not confirmed.",
+          "type": "integer"
+        },
         "axis": {
           "enum": [
             "x",
@@ -5813,8 +5940,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "before": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/before"
+        },
+        "block_count": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"
+        },
         "blocks": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
+        },
+        "bounds": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"
         },
         "cancelled": {
           "$ref": "defs.json#/$defs/action_id_or_null"
@@ -5882,6 +6018,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "lit": {
           "const": true
         },
+        "materials": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/materials"
+        },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
         },
@@ -5923,6 +6062,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "minimum": 1,
           "type": "integer"
         },
+        "roof_y": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/roof_y"
+        },
         "seed": {
           "$ref": "defs.json#/$defs/resource_id"
         },
@@ -5945,6 +6087,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "slots": {
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
+        },
+        "truncated": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"
         },
         "what": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/what"

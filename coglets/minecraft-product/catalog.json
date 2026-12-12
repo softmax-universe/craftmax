@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "skills": [
+    {"id":"come","version":1,"op":"mc.goto","description":"Move to the visible body owner. args_json must be {}."},
+    {"id":"goto","version":1,"op":"mc.goto","description":"Move to known integer block coordinates. args_json: {x,y,z,r?}; r 1..8."},
+    {"id":"query","version":1,"op":"mc.query","description":"Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, or owner."},
+    {"id":"dig","version":1,"op":"mc.dig","description":"Dig one visible, claimed block within reach. args_json: {x,y,z,expectedBlock?}. Query first if the block is unknown."},
+    {"id":"place","version":1,"op":"mc.place","description":"Place one block on support within reach. Use carried stock or the enabled creative palette. args_json: {x,y,z,block,face?}; face top,bottom,north,south,east,west,side. Never invent stock."},
+    {"id":"fill_area","version":1,"op":"mc.fill_area","description":"Fill empty cells in an inclusive box of at most 96 cells. args_json: {x,y,z,x2,y2,z2,block,hollow?}; hollow is boolean and includes the roof and floor. Use namespaced block IDs and check stock when required by the play profile."},
+    {"id":"clear_area","version":1,"op":"mc.clear_area","description":"Clear an observed box top-down, at most 96 cells. args_json: {x,y,z,x2,y2,z2,blocks?,floor_y}; blocks is a list of 1..16 distinct namespaced block IDs. Set floor_y to confirmed support Y and start above it."},
+    {"id":"blueprint","version":1,"op":"mc.blueprint","description":"Build a bounded shape from its minimum corner. args_json: {x,y,z,shape,block,size:{x,y,z}}. Shape floor needs size.y=1, wall size.z=1, pillar size.x=size.z=1, and hut includes roof and floor. Dimensions are positive integers with product <=96."},
+    {"id":"follow","version":1,"op":"mc.follow","description":"Follow the implicit body owner. args_json: {dist,seconds}; dist is an integer 2..8 and seconds is an integer 1..60. Omit player."},
+    {"id":"give","version":1,"op":"mc.give","description":"Give held items to the implicit owner. args_json: {count}; integer 1..64."},
+    {"id":"stop","version":1,"op":"mc.stop","description":"Stop current body activity. args_json must be {}."}
+  ]
+}

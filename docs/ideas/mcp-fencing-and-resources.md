@@ -34,5 +34,16 @@ created: 2026-12-09
 - [ ] `node --test driver/test/mcp-http.test.mjs` against a stand-in adapter: no bearer → 401; generation 2 admitted, then generation 1 → 409 `stale_generation` with zero wire frames.
 - [ ] Same test: one `mc_dig` sent twice with the same operation ID yields one wire `mc.dig` and two identical results. The same ID with different args → `operation_conflict`.
 - [ ] Paper takeover test (`demo/server.sh up`): client A starts a long `mc_goto`; client B connects with a higher generation; A's action ends `cancelled`; B's `mc_goto` completes. RCON shows one final position.
-- [ ] `resources/read craftmax://manual` lists exactly the tool names `tools/list` returns (unit test). `craftmax://state` matches `helpers` output.
+- [x] `resources/read craftmax://manual` lists exactly the tool names `tools/list` returns (unit test). `craftmax://state` matches `helpers` output.
 - [ ] Existing stdio tests (`npm --prefix driver test`) pass unchanged.
+
+## Resource subset (MR-1)
+
+The [frozen routed spec](../specs/active/2026-12-10-mcp-readonly-resources.md)
+implements only read-only stdio manual/state resources. Manual JSON reuses the
+current model-facing tool list; state JSON reuses the guarded helpers projection.
+`driver/test/mcp-resources.test.mjs` checks SDK discovery/read, exact tool/schema
+parity, lifecycle/privacy and zero action/query/pull/reconnect effects. In-memory
+checks do not prove Paper execution or model quality. HTTP, generation fencing,
+idempotency and takeover remain unchecked; this does not ship the whole idea or
+close issue #135.

@@ -1,0 +1,7 @@
+{
+  "name": "craftmax-smoke-coglet",
+  "private": true,
+  "type": "module",
+  "description": "Flightdeck boot-up smoke: headless Chromium driver only; everything else reuses the repo.",
+  "dependencies": { "playwright-core": "1.52.0" }
+}

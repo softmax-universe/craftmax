@@ -381,9 +381,9 @@
   },
   "client-adapter/session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "245e41d92ccdb2f5d6dd62f30ca561d9ba3006cfd674d0a8da46d85e69c3b964",
-    "callsSignature": "ef8ac6ebd17a05557d265947cb3d66a31f708b9e7ce9f902c35aef58f4dccb23",
-    "callCount": 748,
+    "executableSignature": "7e4eb7ddcac28e73d62f08673a71288012f4b5e0e838ddfd148797f459c82ff1",
+    "callsSignature": "074a7f88064d08071454b1bd4568d34ef6f1ec0ce6f30a8557461a4d8234d027",
+    "callCount": 752,
     "sendSites": [],
     "imports": [
       {
@@ -644,9 +644,9 @@
   },
   "client-adapter/survival-interact.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "833b69220ff9d49a08f300a4a22555e75f25bd565f9d0bf67ef48f1f1f088eac",
-    "callsSignature": "cfefb8ba3ff5de343d0ef77e5d4abdbd73ff58e5cc2fd472623afd1e9ddf76c0",
-    "callCount": 238,
+    "executableSignature": "4feb4f8af25c271ee5d3c56ff4e7d32e269f845790742a1a74b7bd565307a81d",
+    "callsSignature": "b4993a3fc2624801c85d95ea28efbf58f6f57b32cdf1d2c34ec5fa0b1bdb5ac9",
+    "callCount": 240,
     "sendSites": [
       {
         "context": "<module>/installInteractFence",

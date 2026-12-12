@@ -38,3 +38,36 @@ const state = await session.events({op:'mc.state'});
 state.events[0]?.params.data.pos;
 // @ts-expect-error event-specific state payload has no click
 state.events[0]?.params.data.click;
+
+// Modern actions and legacy player gate arguments are exclusive.
+c.act('mc.interact','body',{x:2,y:77,z:0});
+c.act('mc.interact','body',{x:2,y:77,z:0,action:'toggle'});
+c.act('mc.interact','body',{x:2,y:77,z:0,action:'pulse'});
+c.act('mc.interact','body',{x:2,y:77,z:0,action:'ignite'});
+c.act('mc.interact','body',{x:2,y:77,z:0,open:false});
+// @ts-expect-error open and action must not be combined
+c.act('mc.interact','body',{x:2,y:77,z:0,open:true,action:'toggle'});
+const mixedInteraction = {x:2,y:77,z:0,open:false,action:'ignite' as const};
+// @ts-expect-error exclusion rejects variables too
+c.act('mc.interact','body',mixedInteraction);
+// @ts-expect-error unknown action
+c.act('mc.interact','body',{x:2,y:77,z:0,action:'use'});
+// @ts-expect-error position remains mandatory
+c.act('mc.interact','body',{action:'pulse'});
+const interaction = await c.act('mc.interact','body',{x:2,y:77,z:0,action:'ignite'});
+if(interaction.result?.status==='done') {
+  const evidence=interaction.result.evidence;
+  if('action' in evidence) {
+    const action:'toggle'|'pulse'|'ignite'=evidence.action;
+    const authoritativeState:string=evidence.after.state;
+    const powered:boolean|undefined=evidence.before.powered;
+    console.log(action,authoritativeState,powered);
+    // @ts-expect-error modern receipt has no legacy top-level open
+    evidence.open;
+  } else {
+    const open:boolean=evidence.open;
+    console.log(open);
+    // @ts-expect-error legacy receipt has no modern snapshots
+    evidence.before;
+  }
+}

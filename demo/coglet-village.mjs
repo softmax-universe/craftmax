@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Owned demo only: six real independent WASM guests, one Paper connection.
+// Owned demo only: six real independent WASM guests, one server adapter connection.
 // Physical helper work uses the same authenticated connection as the villagers.
 import {writeFile,appendFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
@@ -22,6 +22,10 @@ const recorded=process.argv.includes('--recorded');
 const voice=process.argv.includes('--voice');
 if(voice&&(!process.env.OPENAI_API_KEY||!/^\w{1,16}$/.test(process.env.CRAFTMAX_VOICE_ADULT_PLAYER??'')))throw Error('--voice requires server OPENAI_API_KEY and explicit CRAFTMAX_VOICE_ADULT_PLAYER');
 if(!recorded&&!process.env.CRAFTMAX_MODEL_MODULE)throw Error('Select --recorded explicitly or CRAFTMAX_MODEL_MODULE (trusted local model capability)');
+const adapter=process.env.CRAFTMAX_SERVER_ADAPTER??'fabric';
+const target=`owned-${adapter}`;
+// Fabric currently supports one helper per owner; do not wait for a refused second spawn.
+const helperNames=voice&&adapter==='paper'?['[AI] Pip','[AI] Dot']:['[AI] Pip'];
 const models=new Map();
 const model=recorded?async({alias})=>{
   // Explicit deterministic MODEL FIXTURE; only each WASM guest chooses actions.
@@ -68,16 +72,15 @@ try {
     wasm:join(guest,'target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm'),
     sourceArchive:join(state,'villager-source.tar'),recipe:join(state,'recipe'),policy:join(state,'policy'),
     stateDirectory:join(state,'villagers'),textRoot:join(state,'text'),endpoint:endpointConfig(),route:recorded?'recorded-demo':'installed-model',
-    villagers:roster.villagers.map(v=>({alias:v.name.toLowerCase(),body:v.id,target:'owned-paper',persona:join(guest,`personas/${v.name.toLowerCase()}.json`)})),observations:source,model});
+    villagers:roster.villagers.map(v=>({alias:v.name.toLowerCase(),body:v.id,target,persona:join(guest,`personas/${v.name.toLowerCase()}.json`)})),observations:source,model});
   if(signalled)throw Error('demo startup interrupted');
   // Spawn only after the ONE shared village/action connection is installed.
   if(!voice)await command('/helper spawn Pip','spawned');
-  else console.log('Join 127.0.0.1:'+process.env.MC_PORT+', /helper claim, /helper spawn Pip, then /helper spawn Dot golem. Both are enrolled for this run. Staff must classify this player adult before browser consent.');
+  else console.log('Join 127.0.0.1:'+(adapter==='paper'?process.env.PAPER_MC_PORT:process.env.MC_PORT)+', /helper claim, /helper spawn Pip'+(adapter==='paper'?', then /helper spawn Dot golem. Both are enrolled for this run.':'. Pip is enrolled for this Fabric run.')+' Staff must classify this player adult before browser consent.');
   let appeared;
   for(let i=0;i<(voice?12000:100);i++) {
     appeared=source.helperByName('[AI] Pip');
-    if(voice)appeared??=source.helperByName('[AI] Dot');
-    if(appeared&&(!voice||source.helperByName('[AI] Dot')?.owner===appeared.owner&&source.helperByName('[AI] Pip')?.owner===appeared.owner))break;
+    if(appeared&&helperNames.every(name=>source.helperByName(name)?.owner===appeared.owner))break;
     if(voice)appeared=null;
     if(!supervisor.active)throw supervisor.fault??Error('village lost during helper discovery');
     await sleep(50);
@@ -89,9 +92,9 @@ try {
     if(!people.some(p=>p.id===player&&p.name===process.env.CRAFTMAX_VOICE_ADULT_PLAYER))throw Error('helper owner is not the declared voice player; stand near a villager');
     await r.run(`helper class ${process.env.CRAFTMAX_VOICE_ADULT_PLAYER} adult`);
   }
-  const enrolled=voice?['[AI] Pip','[AI] Dot'].map(name=>source.helperByName(name)):[appeared];
-  if(enrolled.some(h=>!h||h.owner!==player))throw Error('both helpers must belong to the same current owner');
-  const helperRoster={player,bodies:enrolled.map(h=>({body:h.body,target:'owned-paper',class:h.class}))};
+  const enrolled=helperNames.map(name=>source.helperByName(name));
+  if(enrolled.some(h=>!h||h.owner!==player))throw Error('enrolled helpers must belong to the same current owner');
+  const helperRoster={player,bodies:enrolled.map(h=>({body:h.body,target,class:h.class}))};
   await writeFile(join(state,'helper-roster.json'),JSON.stringify(helperRoster),{mode:0o600});
   helper=await OwnerHelper.start({binary:join(guest,'host/target/debug/serve-helper'),args:[
     join(root,'coglets/minecraft-helper/target/wasm32-wasip1/release/minecraft_helper.wasm'),
@@ -129,7 +132,7 @@ try {
   }
   const result={ready:true,guests:6,villagers:supervisor.identities,owner_helper:{physical_actuation:true,
     supported_commands:['menu','follow','stop','status','come here'],menu_report:menu.report.status,status_report:status.report.status,smoke_stop_report:smokeStop},
-    model:recorded?'recorded-fixture':'installed-module',paper:'1.21.8',max_helpers_per_owner:3};
+    model:recorded?'recorded-fixture':'installed-module',adapter,minecraft:'26.4',max_helpers_per_owner:adapter==='fabric'?1:3};
   await writeFile(join(state,'ready.json'),JSON.stringify(result),{mode:0o600});
   console.log('Six real WASM guests ready. Pip: follow, stop, status, come here, menu (addressed owner chat or whisper). Model: '+result.model);
   const check=setInterval(()=>{if(!supervisor.active){failure??=supervisor.fault??Error('village stopped');stop();}},100);

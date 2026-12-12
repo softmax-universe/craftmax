@@ -18,7 +18,15 @@
     "body": {"type": ["string", "null"], "maxLength": 128},
     "direction": {"enum": ["to_adapter", "to_runtime", "local"]},
     "generation": {"type": "integer", "minimum": 0},
-    "payload": {"type": "object"}
+    "payload": {"type": "object"},
+    "episode": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["appId", "traceId"],
+      "properties": {
+        "appId": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,64}$"},
+        "traceId": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+        "otelTraceId": {"type": "string", "pattern": "^[0-9a-f]{32}$", "not": {"const": "00000000000000000000000000000000"}}
+      }
+    }
   },
   "$defs": {
     "message": {

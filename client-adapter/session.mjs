@@ -606,7 +606,8 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined');
       if (request.params.body !== bodyId) return Promise.resolve(result(op, 'rejected', 'unknown_body'));
       const args = request.params.args;
-      if (!sessionOps.includes(op) || (op === 'mc.query' && ['clear_path','owner'].includes(args.what))) return Promise.resolve(result(op, 'rejected', 'unsupported'));
+      if (!sessionOps.includes(op) || (op === 'mc.query' && ['clear_path','owner','structure'].includes(args.what))) return Promise.resolve(result(op, 'rejected', 'unsupported'));
+      if (op === 'mc.place' && args.state !== undefined) return Promise.resolve(result(op, 'rejected', 'unsupported'));
       if (op === 'mc.reply') {
         // Trusted private moderation+delivery service, not an LLM or public chat.
         // It must honor signal before dispatch and settle after all delivery I/O.
@@ -642,6 +643,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
         const data = what === 'inventory' ? inventory(o) : what === 'entities' ? entities(o, owner) : nearest(o);
         return Promise.resolve(result(op, 'done', 'queried', { what, [key]: data }));
       }
+      if (op === 'mc.stop' && args.owner_stop_epoch !== undefined) return Promise.resolve(result(op, 'rejected', 'authority_revoked'));
       if (op === 'mc.stop') return (async () => {
         const o = observe();
         if (closed) return result(op, 'cancelled', 'disconnected');

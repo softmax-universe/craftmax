@@ -1,0 +1,32 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.interact",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "interact-ignite",
+    "result": {
+      "status": "done",
+      "code": "interacted",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 2,
+          "y": 77,
+          "z": 0
+        },
+        "action": "ignite",
+        "before": {
+          "block": "minecraft:observer",
+          "state": "minecraft:observer[facing=north,powered=false]",
+          "powered": false
+        },
+        "after": {
+          "block": "minecraft:observer",
+          "powered": true
+        },
+        "changed": 1
+      }
+    }
+  }
+}

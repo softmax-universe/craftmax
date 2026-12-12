@@ -88,12 +88,20 @@ public final class TaskRunner {
             done.accept(new Result("done", "queried", "", evidence)); return;
         }
         if (a.op().equals("mc.query") && body.blocks() != null) {
-            done.accept(new Result("done", "queried", "", body.blocks().query((String)a.args().get("what")))); return;
+            Map<String,Object> args = a.args();
+            if ("structure".equals(args.get("what")) && !args.containsKey("seed") && a.delegation().isEmpty()) {
+                var snapshot = body.ownerSnapshot();
+                if (snapshot != null && snapshot.get("looking_at") instanceof Map<?,?> target) {
+                    args = new LinkedHashMap<>(args);
+                    args.put("seed", StructureQuery.cell(target).wire());
+                }
+            }
+            done.accept(new Result("done", "queried", "", body.blocks().query((String)args.get("what"), args))); return;
         }
         boolean blockAction = a.op().equals("mc.dig") || a.op().equals("mc.place");
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
         boolean containerAction = ContainerWork.supports(a.op()) && body.containers() != null;
-        boolean survivalAction = SurvivalWork.OPS.contains(a.op()) && body.survival() != null;
+        boolean survivalAction = SurvivalWork.supports(a.op()) && body.survival() != null;
         boolean recipeAction = RecipeWork.OPS.contains(a.op()) && body.recipes() != null;
         if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;

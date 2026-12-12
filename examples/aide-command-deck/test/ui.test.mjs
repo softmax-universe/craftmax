@@ -1,346 +1,788 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {readFileSync,readdirSync} from 'node:fs';
-import {sidecarHTML as html} from '../ui.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { sidecarHTML as html, nativeSidecarHTML } from '../ui.mjs';
+import { Sidecar, observeController } from '../sidecar.mjs';
+import { observeTraceConnector } from '../trace.mjs';
+import {harness,fixture,response,wait,walk,now,setNow} from './ui-harness.mjs';
+async function expandStructured(root) {
+  const visited = new Set();
+  for (;;) {
+    const node = walk(root).find(node => node.tagName === 'DETAILS' && !visited.has(node));
+    if (!node) return;
+    visited.add(node); node.open = true; await node.fire('toggle');
+  }
+}
+test('reply labels follow message attribution, never the selected helper', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'h_a',name:'Oak'},{body:'h_b',name:'Pip'}];
+  boot.status.body = {body:'h_a',name:'Oak'};
+  boot.chat = [
+    {id:'reply-b',body:'h_b',role:'cogent',text:'Sibling reply'},
+    {id:'unknown',body:'missing',role:'cogent',text:'Unknown helper'},
+    {id:'unattributed',role:'cogent',text:'No attribution'},
+  ];
+  const h = harness({boot});
+  const labels = walk(h.$('chat-list')).filter(node => node.tagName === 'STRONG').map(node => node.textContent);
+  assert.deepEqual(labels,['Pip','Helper','Helper']);
+});
+
+const copyPill = root => walk(root).find(node => node.className === 'copy-json');
+const noJSONDump = root => {
+  assert.equal(walk(root).some(node => node.tagName === 'PRE'),false);
+  assert.doesNotMatch(root.textContent,/"(?:status|evidence|blocks|x)"\s*:/);
+};
+
+test('expanded receipts use grids, grouped block evidence and lossless Copy JSON with feedback',async () => {
+  const copied = [], h = harness({clipboard:{writeText:async value => copied.push(value)}});
+  const blocks = [{block:'minecraft:stone',x:1,y:64,z:2},{block:'minecraft:stone',x:2,y:64,z:2},
+    {block:'minecraft:dirt',pos:{x:3,y:64,z:2},note:'<img src=x>'}];
+  const receipt = {source:'adapter',result:{status:'done',code:'queried',evidence:{blocks},
+    other:[null,false,{latency_ms:5.5565829999881357,empty:[],nested:{value:'safe'}}]}};
+  h.event('action.result',{id:'evidence',body:'h_a',op:'mc.query',latency_ms:5.5565829999881357,receipt});
+  await h.$('filter-tools').fire('click');
+  const chip = h.$('chat-list').firstChild;
+  await expandStructured(chip);
+  noJSONDump(chip);
+  assert.match(chip.textContent,/minecraft:stone × 2/);
+  assert.match(chip.textContent,/minecraft:dirt × 1/);
+  assert.match(chip.textContent,/1 \/ 64 \/ 2/);
+  assert.match(chip.textContent,/6ms/);
+  assert.doesNotMatch(chip.textContent,/5\.55658/);
+  assert.equal(walk(chip).some(node => node.tagName === 'IMG'),false);
+  assert.ok(walk(chip).some(node => node.tagName === 'DL'));
+  const copy = copyPill(chip); await copy.fire('click');
+  assert.equal(copy.textContent,'Copied');
+  assert.deepEqual(JSON.parse(copied.at(-1)).receipt,receipt);
+  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
+});
+
+test('clipboard denial stays a compact retryable pill and never exposes a raw fallback',async () => {
+  const h = harness();
+  h.event('action.result',{id:'a',body:'h_a',op:'mc.place',receipt:{status:'done'}});
+  await h.$('filter-ops').fire('click');
+  const root = h.$('chat-list'), copy = copyPill(root);
+  await copy.fire('click'); assert.equal(copy.textContent,'Copy failed'); noJSONDump(root);
+  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
+});
+
+test('latencies round consistently in connection, op, bus summary and coglet inspector',async () => {
+  const boot = fixture(); boot.status.latency_ms = 5.5565829999881357;
+  boot.coglets = [{name:'adapter',health:'healthy',p95_ms:0.25}];
+  const h = harness({boot});
+  assert.match(h.$('connection').textContent,/6ms/);
+  assert.match(h.$('bus-toggle').textContent,/<1ms/);
+  await h.$('bus-toggle').fire('click');
+  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
+  assert.match(h.$('coglet-inspector').textContent,/<1ms/);
+  h.event('action.result',{id:'a',body:'h_a',op:'mc.place',latency_ms:0.25,receipt:{status:'done'}});
+  await h.$('filter-ops').fire('click'); assert.match(h.$('chat-list').textContent,/<1ms/);
+  h.event('state.update',{status:{latency_ms:0,bus_p95_ms:12.99999}});
+  assert.match(h.$('connection').textContent,/0ms/); assert.match(h.$('bus-toggle').textContent,/p95 13ms/);
+});
+
+test('presence runs coalesce before retention, keep latest time and do not cross real events or changed payloads',async () => {
+  const h = harness(); await h.$('bus-toggle').fire('click');
+  await h.$('bus-presence').fire('click');
+  h.event('bus',{publisher:'adapter',event:{type:'act',params:{op:'mc.place'}}},1);
+  for (let n = 2; n < 705; n++) h.event('presence.update',{body:'h_a',mood:'idle'},n);
+  const feed = h.$('bus-waterfall');
+  assert.equal(feed.children.length,2); assert.match(feed.firstChild.textContent,/×703/);
+  assert.match(feed.children[1].textContent,/mc.place/);
+  await feed.firstChild.firstChild.fire('click');
+  await expandStructured(feed.firstChild); noJSONDump(feed.firstChild);
+  assert.match(feed.firstChild.textContent,/704/);
+  h.event('presence.update',{body:'h_b',mood:'idle'},705);
+  h.event('presence.update',{body:'h_b',mood:'thinking'},706);
+  assert.equal(feed.children.length,4);
+  h.event('bus',{event:{type:'intent'},publisher:'speaker'},707);
+  h.event('presence.update',{body:'h_b',mood:'thinking'},708);
+  assert.equal(feed.children.length,6);
+});
+
+test('snapshot coalescing and additive bus filters preserve all selected categories including empty and All',async () => {
+  const boot = fixture();
+  boot.recent_events = [packet('bus',{publisher:'speaker',event:{type:'intent'}},1),
+    packet('presence.update',{mood:'idle'},2),packet('presence.update',{mood:'idle'},3),
+    packet('bus',{publisher:'adapter',event:{type:'act',params:{op:'mc.place'}}},4),packet('error',{message:'oops'},5)];
+  const h = harness({boot}); await h.$('bus-toggle').fire('click');
+  const feed = h.$('bus-waterfall'); assert.equal(feed.children.length,3);
+  assert.equal(h.$('bus-presence').getAttribute('aria-pressed'),'false');
+  await h.$('bus-presence').fire('click'); assert.equal(feed.children.length,4); assert.match(feed.textContent,/×2/);
+  assert.equal(h.$('bus-all').getAttribute('aria-pressed'),'true');
+  await h.$('bus-all').fire('click'); assert.match(feed.textContent,/No matching/);
+  await h.$('bus-intent').fire('click'); assert.equal(feed.children.length,1);
+  await h.$('bus-errors').fire('click'); assert.equal(feed.children.length,2);
+  assert.match(feed.textContent,/oops|error/);
+  await h.$('bus-all').fire('click'); assert.equal(feed.children.length,4);
+});
+
+test('event, coglet and task inspectors expose valid Copy JSON without visual dumps',async () => {
+  const copied = [], boot = fixture();
+  boot.tasks = [{id:'task',title:'Build',status:'running',claim:{owner:'David'},verification:{args:{ok:true}}}];
+  boot.coglets = [{name:'adapter',health:'healthy',grants:['mc.place']}];
+  const h = harness({boot,clipboard:{writeText:async value => copied.push(value)}});
+  await h.$('task-dag').firstChild.firstChild.fire('click');
+  await expandStructured(h.$('task-inspector')); noJSONDump(h.$('task-inspector'));
+  await copyPill(h.$('task-inspector')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.tasks[0]);
+  await h.$('bus-toggle').fire('click');
+  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
+  await copyPill(h.$('coglet-inspector')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.coglets[0]);
+  h.event('bus',{publisher:'adapter',event:{type:'act',params:{op:'mc.place',args:{x:1}}}},10);
+  await h.$('bus-waterfall').firstChild.firstChild.fire('click');
+  await expandStructured(h.$('bus-waterfall')); noJSONDump(h.$('bus-waterfall'));
+  await copyPill(h.$('bus-waterfall')).fire('click'); assert.equal(JSON.parse(copied.at(-1)).data.event.params.args.x,1);
+});
+
+test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing text',async () => {
+  const h = harness(); await h.$('filter-hud').fire('click');
+  for (const [n,mood] of ['thinking','working','listening','celebrating'].entries())
+    h.event('presence.update',{body:'h_a',mood,milestoneText:mood},n+1);
+  h.event('hud.update',{body:'h_a',text:''},5); h.event('hud.update',{body:'h_a',text:'clear'},6);
+  const chips = h.$('chat-list').children;
+  assert.deepEqual(chips.map(node => node.dataset.tone),['thinking','working','listening','success']);
+  assert.equal(chips.every(node => node.firstChild.className === 'feed-icon'),true);
+  assert.doesNotMatch(h.$('chat-list').textContent,/HUD ·|clear/);
+});
+
+test('model settings render role, model and type/status table for both runtime variants',() => {
+  for (const page of [html,nativeSidecarHTML]) {
+    assert.match(page,/<table class="model-table">/);
+    assert.match(page,/<th scope="col">Role<\/th><th scope="col">Model<\/th><th scope="col">Type \/ Status<\/th>/);
+  }
+  const boot = fixture(); boot.status.models = {choices:['model/a'],selected:{fast:'model/a',slow:'model/a',face:'model/a',factory:'model/a'}};
+  const h = harness({page:nativeSidecarHTML,boot});
+  assert.equal(h.$('model-pickers').tagName,'TBODY');
+  assert.equal(h.$('model-pickers').children.length,4);
+  assert.equal(h.$('model-pickers').children.every(row => row.tagName === 'TR' && row.children.length === 3),true);
+});
+
+
+test('thought notices remain distinct from player-facing speech at boot and live, with additive filtering',async () => {
+  const sidecar = new Sidecar(); sidecar.pinThread('thread');
+  const thought = {method:'chat.thought',params:{thread:'thread',message:{id:'thought',seq:1,text:'Consider the roof',at:iso(1)}}};
+  sidecar.notice(thought);
+  sidecar.notice({method:'chat.message',params:{thread:'thread',message:{id:'said',seq:2,role:'cogent',text:'I can build that.',at:iso(2)}}});
+  sidecar.notice({method:'chat.thought',params:{thread:'foreign',message:{id:'bad',text:'foreign secret'}}});
+  const snap = sidecar.snapshot(), boot = {...fixture(),chat:snap.chat,thoughts:snap.thoughts};
+  assert.equal(boot.chat.length,1); assert.equal(boot.thoughts.length,1); assert.equal(boot.thoughts[0].role,'thought');
+  assert.equal(boot.thoughts[0].receipt,undefined);
+  const h = harness({boot});
+  assert.doesNotMatch(h.$('chat-list').textContent,/Consider the roof/);
+  assert.match(h.$('chat-list').textContent,/I can build that/);
+  await h.$('filter-thought').fire('click');
+  const card = h.$('chat-list').children.find(node => node.className === 'bubble thought');
+  assert.match(card.textContent,/💭 Thinking.*Consider the roof/s);
+  assert.equal(card.dataset.tone,'thinking');
+  h.event('chat.thought',{id:'live-thought',text:'Check the corners',time:iso(3)},3);
+  assert.match(h.$('chat-list').textContent,/Check the corners/);
+  await h.$('filter-ops').fire('click');
+  assert.match(h.$('chat-list').textContent,/Check the corners/);
+  await h.$('filter-thought').fire('click');
+  assert.doesNotMatch(h.$('chat-list').textContent,/Check the corners|Consider the roof/);
+  assert.match(h.$('chat-list').textContent,/I can build that/);
+});
+
+test('JSON tool output and JSON chat code fences use structured rendering, not syntax dumps',async () => {
+  const boot = fixture();
+  boot.chat = [{id:'raw',role:'cogent',text:'{"status":"done","result":{"count":2}}'},
+    {id:'fence',role:'cogent',text:'Result:\n```json\n{"blocks":[{"block":"stone","x":1,"y":2,"z":3}]}\n```'}];
+  const h = harness({boot}); await expandStructured(h.$('chat-list')); noJSONDump(h.$('chat-list'));
+  assert.match(h.$('chat-list').textContent,/stone × 1/);
+});
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
-  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
-  let document;
-  class Node {
-    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
-    set textContent(v) { this._text=String(v); this.children=[]; }
-    get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
-    append(...children) { this.children.push(...children); }
-    replaceChildren(...children) { this.children=children; this._text=''; }
-    setAttribute(k,v) { this.attrs[k]=String(v); }
-    removeAttribute(k) { delete this.attrs[k]; }
-    addEventListener(k,fn) { this.events.set(k,fn); }
-    focus() { document.activeElement=this; }
-    querySelectorAll(selector) {
-      const all=this.children.flatMap(n=>[n,...n.querySelectorAll('*')]);
-      if (selector==='*') return all;
-      if (selector==='details[data-key]') return all.filter(n=>n.tagName==='DETAILS' && n.dataset.key!==undefined);
-      if (selector.includes('button:not')) return all.filter(n=>!n.disabled && ['BUTTON','SELECT','SUMMARY','INPUT','TEXTAREA'].includes(n.tagName));
-      return [];
-    }
-    async fire(type,extra={}) { let prevented=false; await this.events.get(type)?.({preventDefault(){prevented=true;},...extra}); return prevented; }
-    requestSubmit() { return this.fire('submit'); }
-  }
-  for (const match of html.matchAll(/<([a-z]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) {
-      node.attrs[attr[1]]=attr[2];
-      if (attr[1].startsWith('data-')) node.dataset[attr[1].slice(5)]=attr[2];
-    }
-    node.hidden=/\bhidden\b/.test(match[2]); nodes.set(match[3],node);
-  }
-  const filters=['all','actions','bus','state','errors'].map(filter=>{ const n=new Node('button');n.dataset.filter=filter;return n; });
-  const telemetry=new Node('header'), body=new Node('body'), classes=new Set();
-  body.classList={toggle(name,on){if(on)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)};
-  const drawer=nodes.get('helper-drawer');
-  drawer.append(...['drawer-close','helper','action-follow','action-goto','action-stop','action-inventory'].map(id=>nodes.get(id)));
-  document={body,activeElement:null,getElementById:id=>nodes.get(id)??null,createElement:tag=>new Node(tag),createTextNode:text=>{const n=new Node('#text');n.textContent=text;return n;},querySelector:()=>telemetry,querySelectorAll:selector=>selector==='[data-tab]'?[...nodes.values()].filter(n=>n.dataset.tab):selector==='[data-filter]'?filters:[],addEventListener:(name,fn)=>docEvents.set(name,fn)};
-  if (boot!==null) { const n=new Node('script');n.type='application/json';n.textContent=typeof boot==='string'?boot:JSON.stringify(boot);nodes.set('cm-boot-snapshot',n); }
-  let constructedWithTask;
-  class EventSource {
-    static CLOSED=2;
-    constructor(path) { assert.equal(path,'/api/stream');this.readyState=0;constructedWithTask=nodes.get('current-task').textContent; }
-    addEventListener(name,fn){streamEvents.set(name,fn);}
-    close(){this.readyState=2;}
-  }
-  const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
-  context.Date=class extends Date { static now() { return now; } };
-  vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
-}
-const walk = node => [node,...node.children.flatMap(walk)];
+const iso = ms => new Date(1797000000000 + ms).toISOString();
+const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
+test('keyboard and pointer splitter updates persist, and rack actions retain independent disclosures',async () => {
+  const h = harness();
+  assert.equal(h.$('build-body').hidden,true);
+  assert.equal(h.$('work-body').hidden,false);
+  await h.$('splitter').fire('keydown',{key:'ArrowLeft'});
+  assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'48');
+  await h.$('splitter').fire('pointerdown',{button:0,pointerId:1});
+  await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
+  await h.$('splitter').fire('pointerup');
+  assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
+  await h.$('rack-expand').fire('click');
+  for (const id of ['build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
+  await h.$('slow-solo').fire('click');
+  await h.$('vitals-toggle').fire('click');
+  const reloaded = harness({storage:h.storage});
+  assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
+  assert.equal(reloaded.$('slow-toggle').getAttribute('aria-expanded'),'true');
+  assert.equal(reloaded.$('work-body').hidden,true);
+  assert.equal(reloaded.$('vitals').hidden,false);
+  await reloaded.$('rack-minimize').fire('click');
+  for (const id of ['build','work','slow','bus']) assert.equal(reloaded.$(id+'-body').hidden,true);
+});
 
-test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
-  const h=harness();
-  assert.equal(h.constructedWithTask,'Build shelter');
-  assert.equal(h.$('active-goal').textContent,'Stay safe');
-  assert.match(h.$('vital-fields').textContent,/HP18Helper XYZ0.0 \/ 64.0 \/ 0.0Owner XYZ3.0 \/ 64.0 \/ 4.0Distance5.0 blocks/);
-  assert.equal(h.$('send').disabled,false);
-  assert.equal(h.$('action-follow').disabled,false);
-});
-test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
-  const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
-  const h=harness({boot}), nodes=walk(h.$('chat-list'));
-  assert.ok(nodes.some(n=>n.tagName==='STRONG' && n.textContent==='Ready'));
-  assert.ok(nodes.some(n=>n.className==='mc-chip' && n.textContent==='mc.follow'));
-  assert.equal(nodes.filter(n=>n.tagName==='LI').length,2);
-  assert.ok(nodes.some(n=>n.tagName==='PRE' && n.textContent==='<script>evil()</script>'));
-  assert.equal(nodes.filter(n=>['IMG','SCRIPT','A'].includes(n.tagName)).length,0);
-  assert.match(h.$('chat-list').textContent,/<img src=x onerror=alert\(1\)>/);
-});
-test('direct actions POST exact operation and live owner arguments; inventory receipt is visible',async()=>{
-  const h=harness();
-  for (const name of ['follow','goto','stop','inventory']) await h.$('action-'+name).fire('click');
-  assert.deepEqual(h.calls.map(c=>({path:c.path,method:c.method,body:c.body})),[
-    {path:'/api/action',method:'POST',body:{op:'mc.follow',args:{player:'David',dist:3,seconds:60}}},
-    {path:'/api/action',method:'POST',body:{op:'mc.goto',args:{x:3,y:64,z:4}}},
-    {path:'/api/action',method:'POST',body:{op:'mc.stop',args:{}}},
-    {path:'/api/action',method:'POST',body:{op:'mc.query',args:{what:'inventory'}}}
+test('roster shortcut targets the owner body and unified Stop always attempts cancel plus scoped actions',async () => {
+  const h = harness({fetcher:request => request.path === '/api/cancel' ? response({error:'Cancel refused'},false) : undefined});
+  assert.match(h.$('roster').children[0].textContent,/1 Oak · Building/);
+  assert.equal(await h.key({key:'2'}),true);
+  assert.deepEqual(h.calls.at(-1).body,{body:'h_b'});
+  h.event('state.update',{status:{body:'h_b'}});
+  assert.equal(h.$('roster').children[1].getAttribute('aria-pressed'),'true');
+  await h.$('stop').fire('click');
+  assert.deepEqual(h.calls.filter(call => call.method === 'POST').slice(-2).map(call => [call.path,call.body]),[
+    ['/api/cancel',{body:'h_b'}],['/api/action',{body:'h_b',op:'mc.stop',args:{}}]
   ]);
-  assert.match(h.$('inventory').textContent,/stone/);assert.match(h.$('inventory-status').textContent,/synced/);
-  const state=fixture().state;state.data.owner.player='NewOwner';state.data.owner.pos.x=9;
-  h.event('state.update',{state},'s');await h.$('action-follow').fire('click');await h.$('action-goto').fire('click');
-  assert.equal(h.calls[4].body.args.player,'NewOwner');assert.equal(h.calls[5].body.args.x,9);
-});
-test('unknown or offline owner and invalid coordinates cannot dispatch movement',()=>{
-  const boot=fixture();boot.state.data.owner={online:false,player:'David',pos:{x:null,y:64,z:0}};
-  const h=harness({boot});assert.equal(h.$('action-follow').disabled,true);assert.equal(h.$('action-goto').disabled,true);
-  assert.match(h.$('vital-fields').textContent,/Distanceunknown/);assert.equal(h.$('action-stop').disabled,false);
-});
-test('inventory reading never leaks to another selected helper',async()=>{
-  const h=harness();await h.$('action-inventory').fire('click');
-  h.event('state.update',{status:{body:'helper-b'},state:{body:'helper-b',data:{}}},'switch');
-  assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-});
-test('inventory state supersedes an older query and query survives position-only updates',async()=>{
-  const h=harness();await h.$('action-inventory').fire('click');
-  h.event('state.update',{state:fixture().state},'move');assert.match(h.$('inventory').textContent,/stone/);
-  const state=fixture().state;state.data.inventory=[{item:'oak_log'}];h.event('state.update',{state},'inventory');
-  assert.match(h.$('inventory').textContent,/oak_log/);assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-});
-test('chat locks only its admission request; busy Speaker state cannot lock send',async()=>{
-  let release;
-  const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>'{"accepted":true}'});})});
-  h.$('chat-input').value='First';const pending=h.$('chat-form').fire('submit');assert.equal(h.$('send').disabled,true);
-  release();await pending;assert.equal(h.$('send').disabled,false);
-  h.event('state.update',{status:{busy:true}},'busy');assert.equal(h.$('send').disabled,false);
-  h.$('chat-input').value='Second';const next=h.$('chat-form').fire('submit');release();await next;
-  assert.deepEqual(h.calls.map(c=>c.body.text),['First','Second']);
-});
-test('task events update pinned mission and terminal work is excluded across tabs',async()=>{
-  const h=harness();await h.$('tab-messages').fire('click');
-  h.event('task.update',{tasks:[{title:'Old',status:'completed'},{title:'New',status:'working'}],goals:[{title:'Done',status:'done'}]},'task');
-  assert.equal(h.$('current-task').textContent,'New');assert.equal(h.$('active-goal').textContent,'No active goal reported');
-  assert.equal(h.$('panel-chat').hidden,true);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
-  await h.$('tab-messages').fire('keydown',{key:'ArrowRight'});assert.equal(h.$('tab-errors').attrs['aria-selected'],'true');
-});
-test('drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop',async()=>{
-  const h=harness({mobile:true});assert.equal(h.$('helper-drawer').inert,true);
-  await h.$('drawer-open').fire('click');assert.equal(h.document.body.classList.contains('drawer-open'),true);
-  assert.equal(h.$('workspace').inert,true);assert.equal(h.$('helper-drawer').attrs['aria-modal'],'true');
-  assert.equal(h.document.activeElement,h.$('drawer-close'));
-  assert.equal(h.key({key:'Tab',shiftKey:true}),true);assert.equal(h.document.activeElement,h.$('action-inventory'));
-  assert.equal(h.key({key:'Escape'}),true);assert.equal(h.$('workspace').inert,false);assert.equal(h.document.activeElement,h.$('drawer-open'));
-  await h.$('drawer-open').fire('click');await h.$('drawer-scrim').fire('click');assert.equal(h.$('helper-drawer').inert,true);
-  await h.$('drawer-open').fire('click');h.media.matches=false;h.media.change();assert.equal(h.$('helper-drawer').inert,false);assert.equal(h.$('workspace').inert,false);
-});
-test('malformed boot and failed action preserve local diagnostics',async()=>{
-  const bad=harness({boot:'not json'});assert.match(bad.$('errors').textContent,/Could not read stream snapshot/);
-  const h=harness({fetcher:async()=>({ok:false,status:503,text:async()=>'{"error":"Unavailable"}'})});
-  await h.$('action-stop').fire('click');assert.match(h.$('errors').textContent,/Direct action failed/);assert.match(h.$('action-notice').textContent,/Unavailable/);
-  assert.equal(h.$('action-stop').disabled,false);
-});
-const groups = h => walk(h.$('chat-list')).filter(n=>n.className==='action-group');
-const chips = node => walk(node).filter(n=>/^action(?: bad)?$/.test(n.className));
-const chatMessage = (id,role,text,seq) => ({id,role,text,seq,time:seq*1000});
-const actionEvent = (id,message_id,status='done',op='mc.follow') => ({type:'action.result',id:'event-'+id,data:{id,message_id,op,receipt:{source:'adapter',result:{status,code:'receipt_code',note:'receipt note'}}}});
-
-test('turn actions form one closed group below the cogent response, never inside user bubbles',()=>{
-  const boot=fixture();boot.chat=[chatMessage('u','user','Follow me',1),chatMessage('r','cogent','Following.',2)];
-  boot.recent_events=[actionEvent('a','u'),actionEvent('b','u','rejected','mc.goto'),actionEvent('c','r')];
-  const h=harness({boot}), rows=h.$('chat-list').children, [group]=groups(h);
-  assert.equal(groups(h).length,1);assert.equal(group.tagName,'DETAILS');assert.equal(group.open,false);
-  assert.equal(chips(rows[0]).length,0);assert.equal(rows[1].children.at(-1),group);
-  assert.equal(rows[1].children[1].textContent,'Following.');assert.equal(chips(group).length,3);
-  assert.equal(group.children[0].textContent,'3 ops · 2 done · 1 failed');
-  assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
-  assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
-});
-test('pending actions have a standalone cogent working block that moves under the streamed reply',()=>{
-  const boot=fixture();boot.chat=[chatMessage('u','user','Come here',1)];
-  const h=harness({boot});h.event('action.start',{id:'a',message_id:'u',op:'mc.goto',status:'running'},'start');
-  let [group]=groups(h);assert.equal(group.open,false);
-  assert.equal(group.children[0].textContent,'Working: mc.goto · 1 ops (0 ok, 0 failed)');
-  assert.match(h.$('chat-list').children[1].className,/cogent/);assert.equal(chips(h.$('chat-list').children[0]).length,0);
-  group.open=true;chips(group)[0].open=true;
-  h.event('chat.message',chatMessage('r','assistant','On my way.',2),'reply');
-  [group]=groups(h);assert.equal(groups(h).length,1);assert.equal(group.open,true);assert.equal(chips(group)[0].open,true);
-  assert.equal(h.$('chat-list').children[1].children.at(-1),group);
-  h.event('action.result',actionEvent('a','u').data,'result');
-  assert.equal(groups(h)[0].children[0].textContent,'1 ops · 1 done · 0 failed');
-});
-test('multiple turns retain their own action group including delayed results and multiple replies',()=>{
-  const boot=fixture();boot.chat=[chatMessage('u1','user','First',1),chatMessage('r1','cogent','First reply',2),chatMessage('r2','cogent','First finished',3),chatMessage('u2','user','Second',4)];
-  boot.recent_events=[actionEvent('a','u1'),actionEvent('b','u2','failed')];
-  const h=harness({boot});assert.equal(groups(h).length,2);
-  assert.equal(h.$('chat-list').children[2].children.at(-1),groups(h)[0]);
-  assert.equal(chips(h.$('chat-list').children[0]).length,0);assert.equal(chips(h.$('chat-list').children[3]).length,0);
-  h.event('action.result',actionEvent('a','u1','stuck').data,'late');
-  h.event('chat.message',chatMessage('r3','cogent','Second reply',5),'reply');
-  assert.equal(groups(h).length,2);assert.equal(h.$('chat-list').children[4].children.at(-1),groups(h)[1]);
-  assert.equal(groups(h)[0].children[0].textContent,'1 ops · 0 done · 1 failed');
-});
-test('orphaned and unlinked actions stay visible in collapsed cogent blocks without entering a user bubble',()=>{
-  const boot=fixture();boot.chat=[chatMessage('u','user','New turn',1)];
-  boot.recent_events=[actionEvent('a','evicted'),actionEvent('b','evicted'),actionEvent('c',undefined)];
-  const h=harness({boot});assert.equal(groups(h).length,2);assert.equal(chips(h.$('chat-list')).length,3);
-  assert.equal(chips(h.$('chat-list').children[0]).length,0);
-  for(const row of h.$('chat-list').children.slice(1)) {assert.match(row.className,/cogent/);assert.equal(row.children.at(-1).open,false);}
-});
-test('group counts only authoritative done receipts and all inner failure statuses',()=>{
-  const boot=fixture();boot.recent_events=['done','rejected','failed','stuck','cancelled'].map((status,i)=>actionEvent(String(i),'missing',status));
-  boot.recent_events.push({type:'action.result',id:'unknown',data:{id:'unknown',message_id:'missing',receipt:{accepted:true}}});
-  const h=harness({boot});assert.equal(groups(h)[0].children[0].textContent,'6 ops · 1 done · 4 failed');
+  await h.$('stop').fire('click',{shiftKey:true});
+  assert.deepEqual(h.calls.slice(-3).map(call => call.body),[{fleet:true},
+    {body:'h_a',op:'mc.stop',args:{}},{body:'h_b',op:'mc.stop',args:{}}]);
+  assert.match(h.$('chat-notice').textContent,/Cancel refused/);
 });
 
-test('action chips use inner receipt status, code and note on stream and boot replay',()=>{
-  for(const status of ['done','rejected','failed','stuck','cancelled']) {
-    const data={id:'act1',op:'mc.follow',status:'done',latency_ms:48,receipt:{result:{result:{source:'adapter',result:{status,code:'not_in_claim',note:'only the owner may be followed',evidence:{}}}}}};
-    for(const replay of [false,true]) {
-      const boot=fixture();if(replay)boot.recent_events=[{type:'action.result',id:1,data}];
-      const h=harness({boot});if(!replay){h.event('action.start',{id:'act1',op:'mc.follow',status:'running'},'start');h.event('action.result',data,'end');}
-      const chip=chips(h.$('chat-list'))[0];
-      assert.match(chip.children[0].textContent,new RegExp(status+' · not_in_claim · 48ms'));
-      assert.equal(chip.className,status==='done'?'action':'action bad');assert.equal(chip.title,'only the owner may be followed');
-      assert.match(chip.textContent,/only the owner may be followed/);
-    }
-  }
+test('diagnostics copy raw Markdown and unread errors are marked only when opened',async () => {
+  const copied = [];
+  const trace = '# Trace\n<script>hostile</script>';
+  const h = harness({clipboard:{writeText:async value => copied.push(value)},
+    fetcher:request => request.path.startsWith('/api/trace') ? {ok:true,text:async () => trace} : undefined});
+  assert.match(h.$('connection').textContent,/Fabric/);
+  h.event('error',{message:'<b>literal</b>'});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/);
+  await h.$('connection').fire('click');
+  assert.equal(h.$('error-popover').hidden,true);
+  await h.$('copy-trace').fire('click');
+  assert.deepEqual(copied,[trace]);
+  assert.equal(h.calls.at(-1).path,'/api/trace?format=md');
+  await h.$('unread-errors').fire('click');
+  assert.equal(h.$('diagnostics').hidden,true);
+  assert.match(h.$('errors').textContent,/<b>literal<\/b>/);
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/0 unread/);
+  await h.key({key:'Escape'});
+  assert.equal(h.$('error-popover').hidden,true);
+  assert.equal(h.document.activeElement,h.$('unread-errors'));
 });
-test('admission, observation and bare transport success never render done',()=>{
-  const h=harness();
-  for(const [index,receipt] of [{accepted:true},{status:'done'},{result:{status:'done'}},{source:'local',result:{status:'done'}},{source:'observation',status:'started'}].entries()) {
-    h.event('action.result',{id:'a'+index,op:'mc.follow',status:'done',receipt},'e'+index);
-  }
-  assert.doesNotMatch(h.$('chat-list').textContent,/ · done/);
-  assert.match(h.$('chat-list').textContent,/ · started/);
+
+test('chat retains keyed bubbles and scroll during rAF bursts, with scoped additive filters and refusal rollups',async () => {
+  const boot = fixture();
+  boot.chat = [{id:'say',role:'user',text:'**Please** <img src=x>',at:iso(1)}];
+  const h = harness({boot,holdFrames:true});
+  await wait(); h.flush();
+  const chat = h.$('chat-list'), say = chat.firstChild;
+  assert.equal(walk(say).find(node => node.tagName === 'STRONG' && node.textContent === 'Please').textContent,'Please');
+  assert.equal(walk(say).some(node => node.tagName === 'IMG'),false);
+  chat.scrollTop = 200;
+  const adapter = (status,code) => ({source:'adapter',result:{status,code}});
+  const builder = {publisher:'factory/builder/t_103',body:'h_a'};
+  h.event('action.start',{...builder,id:'a',op:'mc.place'},2);
+  h.event('action.result',{...builder,id:'a',receipt:adapter('done')},3);
+  h.event('action.result',{...builder,id:'b',op:'mc.fill_area',receipt:adapter('rejected','not_in_claim')},4);
+  h.event('action.result',{id:'foreign',body:'h_b',op:'mc.goto',receipt:adapter('done')},5);
+  h.event('action.start',{id:'query',body:'h_a',op:'mc_query'},6);
+  h.event('hud.update',{body:'h_a',text:'Building'},7);
+  h.event('hud.update',{body:'h_a',text:'Building'},8);
+  h.event('chat.message',{id:'receipt',role:'assistant',receipt:true,text:'Shown',at:iso(9)},9);
+  assert.equal(h.frames.length,1);
+  assert.equal(chat.children.length,1);
+  h.flush();
+  assert.equal(chat.firstChild,say);
+  assert.equal(chat.scrollTop,200);
+  assert.doesNotMatch(chat.textContent,/Minecraft shown receipt/);
+  assert.ok(walk(chat).some(node => node.getAttribute('aria-label') === 'Shown receipt'));
+  assert.equal(h.$('hud-whisper').hidden,true);
+  await h.$('filter-ops').fire('click'); h.flush();
+  assert.equal(chat.firstChild,say);
+  assert.match(chat.textContent,/Builder t_103 · 2 steps \(1 ok \/ 1 refused\)/);
+  assert.equal(chat.children.filter(node => node.className === 'receipt bad').length,1);
+  assert.doesNotMatch(chat.textContent,/mc.goto|mc_query/);
+  await h.$('filter-scope').fire('click');
+  await h.$('filter-tools').fire('click');
+  await h.$('filter-hud').fire('click'); h.flush();
+  assert.match(chat.textContent,/mc.goto/);
+  assert.match(chat.textContent,/mc_query/);
+  assert.equal(chat.children.filter(node => node.className === 'hud-chip').length,1);
+  await h.$('filter-ops').fire('click'); h.flush();
+  assert.equal(chat.firstChild,say);
+  assert.doesNotMatch(chat.textContent,/Builder t_103/);
+  h.tick(); await wait(); h.flush();
+  assert.equal(chat.firstChild,say);
+  assert.equal(chat.replacements,undefined);
 });
-test('direct HTTP inner refusal shows code and note instead of accepted or done',async()=>{
-  const h=harness({fetcher:async()=>({ok:true,text:async()=>JSON.stringify({result:{result:{source:'adapter',result:{status:'rejected',code:'not_in_claim',note:'only the owner may be followed'}}}})})});
+
+test('Tools includes cognitive calls from the bounded activity tail',async()=>{
+  const boot=fixture();
+  boot.status.live_activity={activity_tail:[{kind:'tool',tool:'goal_create',at:iso(1),status:'pending'},
+    {kind:'result',tool:'goal_create',at:iso(2),status:'succeeded'},
+    {kind:'tool',tool:'verdict',at:iso(3),status:'pending'}]};
+  const h=harness({boot});await wait();
+  await h.$('filter-tools').fire('click');
+  assert.match(h.$('chat-list').textContent,/goal_create · succeeded/);
+  assert.match(h.$('chat-list').textContent,/verdict · pending/);
+  assert.equal(walk(h.$('chat-list')).filter(node=>node.tagName==='SUMMARY' && node.textContent.includes('goal_create · succeeded')).length,1);
+});
+test('composer preserves Shift+Enter, submits with Enter, and discloses live voice settings by mode',async () => {
+  const h = harness();
+  const input = h.$('chat-input');
+  assert.equal(await h.key({key:'/'}),true);
+  assert.equal(h.document.activeElement,input);
+  assert.equal(h.$('voice-status').hidden,true);
+  h.$('voice-mode').value = 'ptt'; await h.$('voice-mode').fire('change');
+  assert.equal(h.$('voice-record').hidden,false);
+  assert.equal(h.$('duplex-controls').hidden,true);
+  h.$('voice-mode').value = 'duplex'; await h.$('voice-mode').fire('change');
+  assert.equal(h.$('duplex-controls').hidden,false);
+  assert.match(h.$('wake-label').textContent,/Oak, Pip/);
+  assert.equal(h.$('voice-record').hidden,true);
+  input.value = 'first\nsecond'; input.scrollHeight = 62; await input.fire('input');
+  assert.equal(input.style.height,'62px');
+  assert.equal(await input.fire('keydown',{key:'Enter',shiftKey:true}),false);
+  assert.equal(await input.fire('keydown',{key:'Enter'}),true);
+  await wait();
+  assert.deepEqual(h.calls.at(-1).body,{text:'first\nsecond'});
+  assert.equal(input.value,'');
+});
+
+test('vitals dispatch real reflexes and discard inventory when the target changes',async () => {
+  const h = harness({fetcher:request => request.body?.op === 'mc.query'
+    ? response({source:'adapter',result:{status:'done',inventory:[{item:'stone',count:12}]}}) : undefined});
+  await h.$('vitals-toggle').fire('click');
+  assert.match(h.$('vitals-toggle').textContent,/18 HP · 5.0m/);
   await h.$('action-follow').fire('click');
-  assert.equal(h.$('action-notice').textContent,'rejected · not_in_claim · only the owner may be followed');
-});
-test('telemetry counts calls and active factory tasks, not completed Minecraft actions',()=>{
-  const h=harness(), before=h.$('factory-status').textContent;
-  h.event('action.result',{id:'r',op:'mc.follow',receipt:{source:'adapter',result:{status:'rejected',code:'not_in_claim'}}},'r');
-  assert.equal(h.$('factory-status').textContent,before);
-  assert.match(before,/1 active/);
-});
-const activityNow = Date.parse('2026-12-10T12:00:00Z');
-const activity = (overrides={}) => ({phase:'work',started_at:activityNow-65000,last_event_at:activityNow-3000,
-  last_tool:'mc.query',last_thought:'Public progress summary',activity_tail:[{kind:'tool_result',at:activityNow-3000,tool:'mc.query',status:'succeeded',summary:'Inventory recorded'}],
-  counts:{succeeded:2,failed:1,pending:3,scope:'recorded tool calls'},...overrides});
-
-test('live activity renders builder and busy slow loop public summaries, counts and elapsed time',()=>{
-  const boot=fixture();boot.tasks[0].live_activity=activity();boot.status.live_activity=activity({phase:'verify'});
-  const h=harness({boot,now:activityNow}), button=h.$('live-activity'), feed=h.$('introspection-feed');
-  assert.equal(button.hidden,false);assert.equal(button.attrs['aria-expanded'],'false');assert.equal(h.$('introspection').hidden,true);
-  assert.equal(button.textContent,'WORK · 1m05s · Inventory recorded · +1 active · Introspection');
-  assert.equal(feed.children.length,2);
-  assert.match(feed.children[0].textContent,/Builder · Build shelterWORK · 1m05s · Inventory recorded/);
-  assert.match(feed.children[1].textContent,/Slow loopVERIFY · 1m05s/);
-  assert.match(feed.textContent,/3s ago/);
-  assert.match(feed.textContent,/2 succeeded · 1 failed · 3 awaiting recorded result · recorded tool calls/);
-  assert.match(feed.textContent,/Inventory recorded · succeeded/);
-  assert.doesNotMatch(feed.textContent,/Public progress summary/); // Latest public event wins over stale summary.
+  assert.deepEqual(h.calls.at(-1).body,{op:'mc.follow',args:{player:'David',dist:3,seconds:60}});
+  await h.$('action-goto').fire('click');
+  assert.deepEqual(h.calls.at(-1).body,{op:'mc.goto',args:{x:3,y:64,z:4}});
+  await h.$('action-inventory').fire('click');
+  assert.match(h.$('inventory').textContent,/stone/);
+  h.event('state.update',{status:{body:'h_b'}});
+  assert.doesNotMatch(h.$('inventory').textContent,/stone/);
+  assert.equal(h.$('action-follow').disabled,true);
 });
 
-test('introspection expansion and collapse survive task, state and snapshot stream updates',async()=>{
-  const boot=fixture();boot.tasks[0].live_activity=activity();
-  const h=harness({boot,now:activityNow});
-  await h.$('tab-running').fire('click');await h.$('live-activity').fire('click');
-  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('panel-running').hidden,true);
-  assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
-  const tasks=[{...boot.tasks[0],live_activity:activity({phase:'verify',activity_tail:[{kind:'notice',at:activityNow,summary:'Checking build'}]})}];
-  h.event('task.update',{tasks},'task-progress');
-  assert.match(h.$('live-activity').textContent,/VERIFY · 1m05s · Checking build/);
-  h.event('state.update',{status:{busy:true,live_activity:activity()}},'slow-progress');
-  h.event('snapshot',{...boot,tasks},'fresh-snapshot');
-  assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
-  await h.$('live-activity').fire('click');
-  h.event('task.update',{tasks},'collapsed-progress');
-  h.event('state.update',{status:{busy:true,live_activity:activity()}},'collapsed-slow');
-  h.event('snapshot',boot,'collapsed-snapshot');
-  assert.equal(h.$('introspection').hidden,true);assert.equal(h.$('live-activity').attrs['aria-expanded'],'false');
-  assert.equal(h.$('errors').children.some(n=>n.textContent.includes('Could not read')),false);
+test('voxel deltas open a new build, retain manual collapse, and render receipt-aware canvases and parts',async () => {
+  const h = harness();
+  const material = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
+  const part = {id:'wall',name:'West wall'};
+  const placed = {x:0,y:64,z:0,block:material.block,state:'confirmed',outcome:'placed',part:part.id};
+  const refused = {x:0,y:65,z:0,block:material.block,state:'refused',code:'not_in_claim',part:part.id};
+  const delta = {body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:1,
+    counts:{refused:1},parts:[part],materials:[material],upserts:[placed,refused,
+      {x:1,y:64,z:0,block:material.block,state:'planned',part:part.id}]};
+  h.event('voxel.delta',delta);
+  assert.equal(h.$('build-body').hidden,false);
+  assert.match(h.$('build-toggle').textContent,/West wall · 1\/2 blocks \(50%\).*1 refused/);
+  assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill' && call[1] === 'rgb(125,125,125)'),true);
+  assert.match(h.$('material-list').textContent,/1 placed/);
+  await h.$('build-parts').children[1].fire('click');
+  assert.equal(h.$('build-parts').children[1].getAttribute('aria-pressed'),'true');
+  await h.$('orbit').fire('click');
+  assert.match(h.$('orbit').textContent,/90°/);
+  await h.$('build-floor').fire('pointermove',{clientX:330,clientY:160});
+  assert.match(h.$('voxel-hover').textContent,/65.*refused/);
+  await h.$('build-floor').fire('click',{clientX:330,clientY:160});
+  assert.match(h.$('voxel-inspection').textContent,/not_in_claim/);
+  await h.$('build-toggle').fire('click');
+  h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,upserts:[]});
+  assert.equal(h.$('build-body').hidden,true);
+  h.event('voxel.delta',{...delta,job_id:'job2',revision:3});
+  assert.equal(h.$('build-body').hidden,false);
 });
 
-test('activity null is unavailable, never zero success, and disappearing activity clears and closes the feed',async()=>{
-  const boot=fixture();boot.status.live_activity=null;boot.tasks[0].live_activity=null;
-  const h=harness({boot,now:activityNow});
-  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
-  h.event('state.update',{status:{live_activity:activity({counts:null,started_at:null,last_event_at:null,activity_tail:[],last_tool:null,last_thought:null})}},'available');
-  assert.match(h.$('live-activity').textContent,/elapsed unknown · Waiting for recorded activity/);
-  assert.match(h.$('introspection-feed').textContent,/Last recorded event · time unknown/);
-  assert.match(h.$('introspection-feed').textContent,/Success \/ failure counts unavailable \(tool-start notices only\)/);
-  assert.doesNotMatch(h.$('introspection-feed').textContent,/0 succeeded|0 failed|ago/);
-  await h.$('live-activity').fire('click');
-  h.event('state.update',{status:{live_activity:null}},'unavailable');
-  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection').hidden,true);
-  assert.equal(h.$('live-activity').attrs['aria-expanded'],'false');assert.equal(h.$('introspection-feed').children.length,0);
-  h.event('state.update',{status:{live_activity:activity()}},'returned');
-  assert.equal(h.$('live-activity').hidden,false);assert.equal(h.$('introspection').hidden,true);
+test('work groups live workers and follows task dependency links with housekeeping hidden by default',async () => {
+  const boot = fixture();
+  boot.goals = [{id:'g',title:'Make shelter',status:'active'}];
+  boot.tasks = [{id:'a',goal_id:'g',title:'Gather stone',status:'done'},{id:'b',goal_id:'g',title:'Build wall',
+    status:'running',loop:{phase:'verify',worker:'builder'},progress:{done:3,total:4},depends_on:['a'],
+    doneCondition:'Protect entrance',handoff:'inspection requested',claim:'owned',verdict:'rejected'},
+    {id:'c',title:'craftmax.md sync',goal_id:'g',housekeeping:true,status:'running'}];
+  const h = harness({boot});
+  assert.match(h.$('work-toggle').textContent,/Make shelter · 1\/2 tasks · Build wall 75% · 1 verifier rejects/);
+  assert.match(h.$('worker-cards').textContent,/WHATBuild wallWHYProtect entranceHOWinspection requested/);
+  assert.equal(walk(h.$('worker-cards')).find(node => node.getAttribute('aria-current') === 'step').textContent,'verify');
+  const dag = h.$('task-dag');
+  assert.match(dag.textContent,/Gather stone→Build wall/);
+  assert.doesNotMatch(dag.textContent,/craftmax.md/);
+  await walk(dag).find(node => node.tagName === 'BUTTON' && node.textContent === 'Build wall').fire('click');
+  assert.match(h.$('task-inspector').textContent,/Protect entrance.*inspection requested.*owned.*rejected/);
+  h.$('hide-housekeeping').checked = false; await h.$('hide-housekeeping').fire('change');
+  assert.match(dag.textContent,/craftmax.md/);
 });
 
-test('activity text is literal, tail is bounded, and private extra fields are not displayed',()=>{
-  const hostile='<img src=x onerror=alert(1)>', boot=fixture();
-  boot.tasks[0].title=hostile;
-  boot.tasks[0].live_activity=activity({phase:hostile,counts:{succeeded:0,failed:0,pending:0,scope:hostile},
-    thinking:'PRIVATE THINKING',reasoning:'PRIVATE REASONING',activity_tail:Array.from({length:10},(_,i)=>({kind:'notice',at:activityNow,summary:i===9?hostile:'event-'+i,status:hostile,thinking:'PRIVATE EVENT'}))});
-  const h=harness({boot,now:activityNow}), feed=h.$('introspection-feed');
-  assert.equal(walk(feed).filter(n=>n.tagName==='LI').length,8);
-  assert.doesNotMatch(feed.textContent,/event-0|event-1|PRIVATE/);assert.match(feed.textContent,/event-2/);
-  assert.ok(feed.textContent.includes(hostile));assert.match(feed.textContent,/0 succeeded · 0 failed · 0 awaiting recorded result/);
-  assert.equal(walk(feed).filter(n=>['IMG','SCRIPT','A'].includes(n.tagName)).length,0);
+test('live sidecar build deltas group design chips and close the cancelled build summary',async () => {
+  const sidecar = new Sidecar(), observe = observeController(sidecar);
+  sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
+  const h = harness({boot:sidecar.snapshot()});
+  sidecar.clients.add({writableLength:0,write(frame){
+    const {type,data,id} = JSON.parse(frame.split('data: ')[1]);
+    if (type === 'voxel.delta') h.event(type,data,id);
+    return true;
+  }});
+  const build = (id,type,params) => observe({kind:'event',name:'speaker',event:{id,type,params}});
+  const cells = [
+    {x:0,y:0,z:0,block:'minecraft:stone',part:'base'},
+    {x:2,y:0,z:0,block:'minecraft:glass',part:'base'},
+    {x:1,y:3,z:0,block:'minecraft:stone',part:'tower'},
+  ];
+  build('start','act',{request_id:'r',actuator:'mc_build',args:{body:'h_a',
+    design:{revision:'v1',origin:{x:10,y:64,z:20},cells}}});
+  assert.equal(h.$('build-body').hidden,true);
+  build('ack','answered',{request_id:'r',result:{source:'controller',job_id:'j',status:'running',total:3,cells:[]}});
+  assert.equal(h.$('build-body').hidden,false);
+  assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
+  await h.$('build-parts').children[1].fire('click');
+  assert.equal(h.$('build-y').max,'64');
+  sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.equal(h.$('build-body').hidden,true);
+  await h.$('build-toggle').fire('click');
+  assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
 });
 
-test('elapsed is clamped and unknown timestamps and public summary/tool fallbacks remain honest',()=>{
-  for (const [patch,expected] of [
-    [{started_at:activityNow+1000,last_thought:'Public summary'},'WORK · 0s · Public summary'],
-    [{started_at:'not-a-date',last_thought:null,last_tool:'mc.goto'},'WORK · elapsed unknown · mc.goto'],
-    [{started_at:activityNow-59000,last_thought:null,last_tool:null},'WORK · 59s · Waiting for recorded activity']
-  ]) {
-    const boot=fixture();boot.status.live_activity=activity({...patch,activity_tail:[]});
-    const h=harness({boot,now:activityNow});assert.equal(h.$('live-activity').textContent,expected+' · Introspection');
-  }
+test('live HUD and presence history follows the selected helper and dedupes per body',async () => {
+  const sidecar = new Sidecar();
+  sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
+  const h = harness({boot:sidecar.snapshot()});
+  sidecar.clients.add({writableLength:0,write(frame){
+    const {type,data,id} = JSON.parse(frame.split('data: ')[1]);
+    if (['state.update','hud.update','presence.update'].includes(type)) h.event(type,data,id);
+    return true;
+  }});
+  await h.$('filter-hud').fire('click');
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  const build = {id:'build-a',op:'mc.build',body:'h_a'};
+  sidecar.emit('action.start',build);
+  sidecar.emit('action.result',{...build,receipt:{source:'controller',job_id:'j',status:'running'}});
+  sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
+  const milestone = sidecar.snapshot().recent_events.findLast(entry=>entry.type==='presence.update');
+  assert.equal(milestone.data.body,'h_a');
+  const chat = h.$('chat-list');
+  assert.match(chat.textContent,/Working/);
+  assert.ok(chat.textContent.includes(milestone.data.milestoneText));
+  sidecar.emit('state.update',{status:{body:'h_b'}});
+  assert.doesNotMatch(chat.textContent,/Working/);
+  assert.ok(!chat.textContent.includes(milestone.data.milestoneText));
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  assert.equal(chat.textContent.match(/Working/g)?.length,1);
+  await h.$('filter-scope').fire('click');
+  assert.equal(chat.textContent.match(/Working/g)?.length,2);
 });
 
-test('terminal builder work and idle slow loop cannot advertise live activity',()=>{
-  const boot=fixture();boot.status.busy=false;boot.status.live_activity=activity();
-  boot.tasks=['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].flatMap(status=>[
-    {id:status,status,live_activity:activity()}, {id:status+'-state',state:status,live_activity:activity()}
-  ]);
-  boot.tasks.push({id:'ended-loop',status:'running',loop:{phase:'ended'},live_activity:activity()});
-  const h=harness({boot,now:activityNow});
-  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
+test('slow X-ray renders sanitized layers closed by default and badges changed layers on a new turn',async () => {
+  let command = 'one', x = 1;
+  const feed = () => ({
+    total:{estimate:{count:170}},
+    layers:[
+      {id:'L1',title:'Policy',policy:'<b>literal</b>'},
+      {id:'L2',title:'Registration',bodies:[{body:'h_a',play_profile:'creative'}],actuators:['mc_place']},
+      {id:'L3',title:'Gaze',command_id:command,owner_snapshot:{looking_at:{x,y:64,z:1,block:'minecraft:stone'}}},
+      {id:'L4',title:'Memory',blackboard:{}},
+      {id:'L5',title:'Inbox',counts:{queued:1},recent:[{type:'steer',stage:'queued'}]}
+    ]
+  });
+  const h = harness({fetcher:request => request.path.includes('slow-loop') ? response(feed()) : undefined});
+  await wait();
+  assert.match(h.$('slow-toggle').textContent,/model\/speaker · 170 est. tok .* 0 changed · 1 steer queued/);
+  await h.$('slow-toggle').fire('click');
+  assert.equal(h.$('grounding').children.length,3);
+  assert.equal(h.$('slow-layers').children.every(node => !node.open),true);
+  command = 'two'; x = 2;
+  h.event('chat.message',{id:'new',role:'user',text:'Look here'});
+  await wait();
+  assert.match(h.$('slow-toggle').textContent,/2 \/ 64 \/ 1 · 1 changed/);
+  assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('CHANGED'))
+    .map(node => node.firstChild.textContent),['L3 · GazeCHANGED']);
+  assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
 });
 
-test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
-  const directory=new URL('../',import.meta.url);
-  // Include extracted sources; opt-in voice transports are not page resources.
-  const source=readdirSync(directory).filter(name=>/^ui(?:-.+)?\.mjs$/.test(name))
-    .map(name=>readFileSync(new URL(name,directory),'utf8')).join('\n');
-  assert.doesNotMatch(html,/<link\b|<script[^>]+src=|@import/i);
-  for(const name of readdirSync(directory).filter(name=>name.endsWith('.mjs'))) {
-    const physicalLines=readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length;
-    assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
-  }
-  assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
-  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
-  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
-  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
-  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescing mirrored actions',async () => {
+  const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
+  sidecar.emit('state.update',{status:{body}});
+  const receipt = (id,op,code) => ({
+    id,body,op,source:'adapter',result:{status:'done',code,note:'sk-fixturePrivate'}
+  });
+  trace.outcome(receipt('boot-wire','mc.place','placed'));
+  const h = harness({boot:sidecar.snapshot()});
+  await h.$('filter-ops').fire('click');
+  const chips = () => h.$('chat-list').children.filter(node => node.className === 'receipt');
+  assert.equal(chips().length,1);
+  assert.match(chips()[0].textContent,/mc.place · done · placed/);
+  assert.match(chips()[0].textContent,/publisheradapter/);
+  assert.doesNotMatch(chips()[0].textContent,/sk-fixturePrivate/);
+
+  sidecar.clients.add({writableLength:0,write(frame) {
+    const event = JSON.parse(frame.split('data: ')[1]);
+    if (['presence.update','action.start','action.result','trace.action'].includes(event.type))
+      h.event(event.type,event.data,event.id,Date.parse(event.time)-now);
+    return true;
+  }});
+  const wire = receipt('live-wire','mc.goto','arrived');
+  trace.outcome(wire);
+  assert.equal(chips().length,2);
+  const action = {id:'logical',op:wire.op,body,publisher:'speaker'};
+  sidecar.emit('action.start',action);
+  sidecar.emit('action.result',{...action,receipt:{request_id:action.id,value:wire}});
+  assert.equal(chips().length,2);
+  assert.match(chips().find(chip => chip.textContent.startsWith('mc.goto')).textContent,/publisherspeaker/);
+  trace.outcome(wire);
+  assert.equal(chips().length,2);
+  trace.outcome(receipt('other-wire','mc.goto','arrived'));
+  assert.equal(chips().length,3);
+  const reconnected = harness({boot:sidecar.snapshot()});
+  await reconnected.$('filter-ops').fire('click');
+  assert.equal(reconnected.$('chat-list').children.filter(node => node.className === 'receipt').length,3);
 });
 
-test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
-  const directory=new URL('../',import.meta.url);
-  const modules=readdirSync(directory).filter(name=>/^ui-.+\.mjs$/.test(name)).sort();
-  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
-  for(const name of modules) {
-    const url=new URL(name,directory), source=readFileSync(url,'utf8');
-    assert.doesNotMatch(source,/\bimport\b\s*(?:[({*'"\w]|\()/,name+' must have no runtime dependencies');
-    for(const [key,fragment] of Object.entries(await import(url.href))) {
-      assert.equal(typeof fragment,'string',name+':'+key);
-      assert.ok(fragment.length>0,name+':'+key);
-      assert.equal(html.split(fragment).length-1,1,name+':'+key+' must be composed exactly once');
+test('FD-5 Ops renders the wire fill timeout as a failure at boot, live and after its mirror',async()=>{
+  const {op,message}=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/result.mc.fill_area.timed_out.json',import.meta.url)));
+  const sidecar=new Sidecar(),body='h_a',trace=observeTraceConnector(sidecar,body);
+  sidecar.emit('state.update',{status:{body}});
+  const wire={id:message.id,body,op,source:'adapter',result:message.result};
+  trace.outcome(wire);
+  const check=(h,count)=>{
+    const chips=h.$('chat-list').children.filter(node=>node.className.split(' ').includes('receipt'));
+    assert.equal(chips.length,count);
+    for(const chip of chips) {
+      assert.match(chip.textContent,/mc.fill_area · timed_out · deadline/);
+      assert.equal(chip.className,'receipt bad');
     }
+  };
+  const h=harness({boot:sidecar.snapshot()});
+  await h.$('filter-ops').fire('click');
+  check(h,1);
+  sidecar.clients.add({writableLength:0,write(frame) {
+    const event=JSON.parse(frame.split('data: ')[1]);
+    if(event.type==='action.result')h.event(event.type,event.data,event.id);
+    return true;
+  }});
+  const live={...wire,id:'live-timeout'};
+  trace.outcome(live);
+  check(h,2);
+  sidecar.emit('action.result',{id:'logical-timeout',op,body,receipt:{request_id:'logical-timeout',value:live}});
+  check(h,2);
+  const reconnected=harness({boot:sidecar.snapshot()});
+  await reconnected.$('filter-ops').fire('click');
+  check(reconnected,2);
+});
+
+test('active read-only memory projections count as healthy in the bus summary',async () => {
+  const {memoryCogletStatuses}=await import('../memory-coglets.mjs');
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
+  assert.equal(boot.coglets.length,5);
+  const h = harness({boot});
+  assert.match(h.$('bus-toggle').textContent,/5\/5 healthy/);
+});
+test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet',presence:{present:1,limit:2,held:1}};
+  boot.coglets = [{name:'speaker',health:'healthy',p95_ms:32},{name:'adapter',health:'running',data_revision:'d2',grants:['mc.place']}];
+  const h = harness({boot});
+  h.event('bus',{publisher:'speaker',event:{id:'a',type:'intent',to:'adapter',correlation_id:'c'}},2);
+  h.event('bus',{publisher:'adapter',event:{id:'b',type:'act',params:{correlation_id:'c',request_id:'r',op:'mc.place'}}},3);
+  h.event('bus',{publisher:'adapter',event:{id:'c',type:'answered',params:{request_id:'r',status:'failed'}}},4);
+  assert.match(h.$('bus-toggle').textContent,/2\/2 healthy · Presence 1\/2 · 1 held · max p95 32ms · answered/);
+  await h.$('bus-toggle').fire('click');
+  const topology = h.$('topology');
+  assert.equal(topology.children.length,1);
+  assert.match(topology.textContent,/Native FSF/);
+  await walk(topology).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
+  assert.match(h.$('coglet-inspector').textContent,/d2.*mc.place/s);
+  const waterfall = h.$('bus-waterfall');
+  await waterfall.children[0].firstChild.fire('click');
+  assert.equal(waterfall.children.every(row => row.firstChild.getAttribute('data-correlated') === 'true'),true);
+  await h.$('bus-adapter').fire('click');
+  await h.$('bus-errors').fire('click');
+  assert.equal(waterfall.children.length,1);
+  assert.equal(waterfall.firstChild.firstChild.getAttribute('data-correlated'),'true');
+  await h.$('bus-errors').fire('click');
+  assert.match(waterfall.textContent,/answered/);
+});
+
+test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  const h = harness({boot});
+  h.event('coglet.status',{name:'fast',class:'Interface',health:'healthy',status:'ready',calls:3,p95_ms:41,
+    internal:{state:{health:'healthy',calls:3,last_ms:41},inbox:[{at:'2026-12-12T00:00:00.000Z',from:'product',kind:'primitive.start',summary:'mc.goto {"x":1}',ms:2}],
+      outbox:[{at:'2026-12-12T00:00:01.000Z',to:'paper',kind:'mc.goto',summary:'mc.goto -> done',ms:41}],context:{active_op:'mc.goto'}}});
+  h.event('bus',{publisher:'product',event:{id:'n1',type:'primitive.start',from:'product',to:'fast',ms:2,summary:'mc.goto'},direction:'product -> fast'});
+  await h.$('bus-toggle').fire('click');
+  assert.match(h.$('bus-toggle').textContent,/1\/1 healthy/);
+  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
+  const text = h.$('coglet-inspector').textContent;
+  assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
+  assert.match(text,/Outbox.*paper · mc\.goto · mc\.goto -> done · 41ms/s);
+  assert.match(text,/active op.*mc\.goto/s);
+  assert.doesNotMatch(text,/"health"|"calls"|\{"health/);
+  await h.$('bus-all').fire('click');
+  assert.match(h.$('bus-waterfall').textContent,/product · primitive\.start · fast · 2ms/);
+});
+
+test('Work & Factory renders live Fast/Slow loop context, Factory task list and results queue',async () => {
+  const h = harness();
+  assert.equal(h.$('work-body').hidden,false);
+  assert.match(h.$('factory-tasks').textContent,/No Factory tasks/);
+  h.event('native.context',{
+    fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
+      tick_budget:{deadline_ms:10000,state:'running'},receipts:[{op:'mc.goto',status:'done',ms:812}]},
+    slow_loop:{active_goal:{title:'come here',status:'active'},plan:{action:{skill:'come',args:'{}'},model_ms:500},
+      prompt_xray:{layers:[{id:'L1',title:'Standing policy',size_est:300,content:'Use exact receipt evidence <b>safely</b>'},{id:'L3',title:'Owner request',available:false}]},observations:[{summary:'hp 18'}]},
+    factory:{counts:{queued:1,running:1,done:1,failed:0},tasks:[{id:'t1',title:'Add mc.sleep',status:'running',progress:{percent:66}},
+      {id:'t2',title:'Add capability mc.dance',status:'queued',progress:{percent:0},capability_gap:{op:'mc.dance'}}],
+    results:[{kind:'verifier',outcome:'passed',summary:'Add mc.sleep'},{kind:'capability_gap',outcome:'requested',summary:'Add capability mc.dance',op:'mc.dance',code:'not_advertised'}]}});
+  h.flush();
+  const fast = h.$('loop-context').textContent;
+  assert.match(fast,/Active op.*mc\.goto/s);assert.match(fast,/Position.*1,64,3/s);assert.match(fast,/Tick budget.*running.*10000ms/s);
+  assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
+  assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
+  assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
+  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
+  assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
+  assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
+  assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
+  assert.match(h.$('factory-results').textContent,/verifier · passed · Add mc\.sleep/);
+  assert.match(h.$('factory-results').textContent,/capability gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
+});
+
+test('source stays bounded and browser code uses safe text/DOM APIs inside the responsive shell',() => {
+  const directory = new URL('../',import.meta.url);
+  for (const name of readdirSync(directory).filter(name => /^ui(?:-.+)?\.mjs$/.test(name))) {
+    const source = readFileSync(new URL(name,directory),'utf8');
+    assert.ok(source.split('\n').length < (name === 'ui.mjs' ? 1000 : 500),name);
+    assert.doesNotMatch(source,/\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/);
   }
+  assert.match(html,/grid-template-columns:minmax\(0,var\(--split,50%\)\) 8px minmax\(0,1fr\)/);
+  assert.match(html,/@media \(max-width:599px\)/);
+  assert.equal([...html.matchAll(/id="stop"/g)].length,1);
+});
+
+test('settings preserve pending edits and reject a stale response after a newer SSE update',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,factory_model:'model/factory',speaker_thinking:'off'};
+  let finishLoad, finishApply;
+  const h = harness({boot,holdFrames:true,fetcher:request => {
+    if (request.path !== '/api/settings') return;
+    if (request.method === 'POST') return new Promise(resolve => { finishApply = () => resolve(response(request.body)); });
+    return new Promise(resolve => { finishLoad = () => resolve(response({speaker_model:'stale/model'})); });
+  }});
+  await h.$('settings').fire('click');
+  assert.equal(h.$('settings-popover').hidden,false);
+  assert.equal(h.$('panel-settings').hidden,false);
+  h.event('state.update',{status:{speaker_model:'new/model'}});
+  finishLoad(); await wait(); h.flush();
+  assert.equal(h.$('speaker-model-custom').value,'new/model');
+  h.$('speaker-model-custom').value = 'first/model';
+  await h.$('speaker-model-custom').fire('input');
+  const pending = h.$('model-settings').fire('submit');
+  assert.equal(h.$('settings-apply').disabled,true);
+  h.$('speaker-model-custom').value = 'second/model';
+  await h.$('speaker-model-custom').fire('input');
+  finishApply(); await pending;
+  assert.equal(h.calls.at(-1).body.speaker_model,'first/model');
+  assert.equal(h.$('speaker-model-custom').value,'second/model');
+  assert.match(h.$('settings-status').textContent,/Models applied/);
+});
+
+test('a voxel revision gap requests an authoritative snapshot without applying partial deltas',async () => {
+  const boot = fixture();
+  boot.build_plan = {body:'h_a',revision:2,job_id:'build',total:1,done:0,
+    voxels:[{x:0,y:64,z:0,block:'minecraft:stone',state:'planned'}]};
+  let finish;
+  const h = harness({boot,fetcher:request => request.path === '/api/build-plan'
+    ? new Promise(resolve => { finish = resolve; }) : undefined});
+  h.event('voxel.delta',{body:'h_a',base_revision:4,revision:5,total:1,done:1,upserts:[]});
+  assert.match(h.$('build-toggle').textContent,/0\/1 blocks/);
+  assert.equal(h.calls.filter(call => call.path === '/api/build-plan').length,2);
+  finish(response({...boot.build_plan,revision:5,done:1,voxels:[{x:0,y:64,z:0,block:'minecraft:stone',state:'confirmed'}]}));
+  await wait();
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  await h.$('build-toggle').fire('click');
+  assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill'),true);
+});
+
+test('completed voxel history is idle and a subsequent anonymous build opens afresh', async () => {
+  const h = harness();
+  const cell = {x:0,y:64,z:0,block:'minecraft:stone',state:'inflight'};
+  const delta = {body:'h_a',base_revision:0,revision:1,reset:true,total:1,done:0,parts:[],materials:[],upserts:[cell]};
+  h.event('voxel.delta',delta);
+  assert.equal(h.$('build-body').hidden,false);
+  await h.$('build-toggle').fire('click');
+  h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,done:1,upserts:[{...cell,state:'confirmed'}]});
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.equal(h.$('build-body').hidden,true);
+  h.event('voxel.delta',{...delta,reset:false,base_revision:2,revision:3});
+  assert.equal(h.$('build-body').hidden,false);
+});
+
+test('launcher-shaped adapter URL never invents Paper or Fabric identity', () => {
+  const boot = fixture(); boot.status.adapter = 'ws://127.0.0.1:25680';
+  const h = harness({boot});
+  assert.match(h.$('connection').textContent,/Adapter/);
+  assert.doesNotMatch(h.$('connection').textContent,/Paper|Fabric/);
+  h.event('state.update',{status:{adapter_kind:'Fabric'}});
+  assert.match(h.$('connection').textContent,/Fabric/);
+});
+
+for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
+  const config = model => ({choices:['one','two','three'],
+    selected:{fast:model,slow:model,face:model,factory:model}});
+  const boot=fixture(), frames=[];
+  boot.status.models=config('one');
+  let finish;
+  const h=harness({page:nativeSidecarHTML,boot,holdFrames:true,
+    fetcher({path,...options}) {
+      if (options.method!=='POST') return {ok:true,text:async()=> '{}'};
+      assert.equal(path,'/api/models');
+      assert.equal(options.method,'POST');
+      return new Promise(resolve=>{finish=(value,ok=true)=>resolve({ok,text:async()=>JSON.stringify(value)});});
+    }});
+  assert.equal(h.$('model-settings'),undefined);
+
+  const form=h.$('native-model-settings');
+  const edit = async (role, value) => {
+    const select = h.$('model-'+role);
+    select.value = value;
+    await select.fire('change');
+  };
+  await edit('fast','two');
+  h.event(type,{status:{...boot.status,models:config('three')}},'before-save');
+  h.flush();
+  assert.equal(h.$('model-fast').value,'two');
+  assert.equal(h.$('model-slow').value,'three');
+  const first=form.fire('submit');
+  await form.fire('submit'); // A pending save cannot send a second request.
+  await edit('slow','two');
+  h.event(type,{status:{...boot.status,models:config('one')}},'during-save');
+  finish(ok ? config('three') : {error:'Refused'},ok);
+  await first;
+  assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
+  assert.equal(h.$('model-slow').value,'two');
+  assert.equal(h.$('model-face').value,'one');
+  assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
+  const second=form.fire('submit');
+  const saves=h.calls.filter(call=>call.method==='POST');
+  assert.deepEqual(saves.map(call=>call.body),[
+    {...config('three').selected,fast:'two'},
+    {...config('one').selected,fast:ok ? 'one' : 'two',slow:'two'},
+  ]);
+  finish({...config('one'),selected:saves[1].body});
+  await second;
+  h.event(type,{status:{...boot.status,models:config('three')}},'after-save');
+  h.flush();
+  assert.equal(h.$('model-slow').value,'three');
+});
+
+test('macos-ptt voice.hud partials mirror in the composer preview without becoming chat, and clear on clear/admission/TTL',async () => {
+  const h = harness();await wait();
+  const before = h.$('chat-list').textContent;
+  const send = value => h.raw('voice.hud',value);
+  send({state:'listening',turn:'t1',text:'',source:'macos-ptt',key:'Right ⌥'});
+  assert.equal(h.$('voice-mirror').hidden,false);
+  assert.match(h.$('voice-mirror-badge').textContent,/macos-ptt · Right ⌥/);
+  send({state:'partial',turn:'t1',text:'build a <b>tower</b>',source:'macos-ptt',key:'Right ⌥'});
+  assert.match(h.$('voice-mirror-text').textContent,/build a <b>tower<\/b>/);
+  assert.equal(walk(h.$('voice-mirror')).some(n => n.tagName === 'B' && n.textContent === 'tower'),false);
+  assert.equal(h.$('chat-list').textContent,before);assert.equal(h.calls.some(c => c.path === '/api/chat'),false);
+  send({state:'clear',turn:'t1'});assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t2',text:'again',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
+  h.event('chat.message',{id:'u1',role:'user',text:'again'});assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t3',text:'stale',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
+  const savedNow = now; setNow(now + 10_000);h.tick();setNow(savedNow);assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
 });

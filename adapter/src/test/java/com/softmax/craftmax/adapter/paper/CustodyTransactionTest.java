@@ -17,7 +17,7 @@ class CustodyTransactionTest {
     @BeforeEach void setup() {
         when(body.getEquipment()).thenReturn(equipment);
         when(body.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
-        inventory=new HelperInventory(null,body);
+        inventory=NullPluginInventory.of(body);
     }
     SessionFixture bind() {
         SessionFixture fixture=new SessionFixture(body);
@@ -73,7 +73,7 @@ class CustodyTransactionTest {
         assertThrows(CustodyGuard.Refused.class,()->inventory.commitNative(inventory.prepare(new ItemStack[1]),unleased,()->fail("late grant ran world setter")));
     }
     @Test void nativeGroupRejectsAnotherHelpersTransactionBeforeAnyWrite() {
-        bind(); HelperInventory other=new HelperInventory(null,mock(Mob.class));
+        bind(); HelperInventory other=NullPluginInventory.of(mock(Mob.class));
         assertThrows(IllegalArgumentException.class,()->inventory.commitNative(inventory.prepare(new ItemStack[1]),other.transaction(),()->fail("foreign transaction")));
         verify(equipment,never()).setItemInMainHand(any());
     }

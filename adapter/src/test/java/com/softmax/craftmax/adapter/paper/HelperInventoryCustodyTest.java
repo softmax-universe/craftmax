@@ -17,7 +17,7 @@ class HelperInventoryCustodyTest {
     @BeforeEach void setup() {
         when(body.getEquipment()).thenReturn(equipment);
         when(body.getPersistentDataContainer()).thenReturn(pdc);
-        inventory=new HelperInventory(null,body);
+        inventory=NullPluginInventory.of(body);
     }
     private SessionFixture bind() {
         SessionFixture fixture=new SessionFixture(body);
@@ -126,7 +126,7 @@ class HelperInventoryCustodyTest {
     }
     @Test void proposalCannotBeAppliedToAnotherHelper() {
         bind(); HelperInventory.Prepared prepared=prepare();
-        HelperInventory other=new HelperInventory(null,mock(Mob.class));
+        HelperInventory other=NullPluginInventory.of(mock(Mob.class));
         assertThrows(IllegalArgumentException.class,()->other.commitNative(prepared)); noSetter();
     }
     @Test void productionBridgeOnlyConsumesBootstrapOwnedSessions() {

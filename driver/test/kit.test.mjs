@@ -17,7 +17,7 @@ test('standalone catalog retains every shipped interface suite, excluding only m
   const {SUITES: repoSuites}=await import('../conformance/suite-policy.mjs');
   assert.deepEqual(SUITES,repoSuites.filter(s=>!['haul','build','mine','wire-log'].includes(s)));
 });
-const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));t.after(()=>rmSync(p,{recursive:true,force:true}));return p;};
+const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));t.after(()=>rmSync(p,{recursive:true,force:true,maxRetries:5,retryDelay:100}));return p;};
 const run=(args,env={})=>spawnSync(process.execPath,[join(root,'driver/kit/run.mjs'),...args],{encoding:'utf8',env:{...process.env,...env},timeout:60000});
 
 test('kit discovers every generated check without endpoint credentials or callbacks',t=>{
@@ -91,7 +91,9 @@ test('builder works from tracked source without generated SDK assets',t=>{
   cpSync(join(root,'driver/kit/build.mjs'),join(source,'driver/kit/build.mjs'));
   assert.equal(spawnSync('git',['init','-q'],{cwd:source}).status,0);
   assert.equal(spawnSync('git',['add','.'],{cwd:source}).status,0);
-  assert.equal(spawnSync('git',['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],{cwd:source}).status,0);
+  // Keep disposable Git writes synchronous so strict teardown cannot race auto-maintenance.
+  assert.equal(spawnSync('git',['-c','maintenance.auto=false','-c','gc.auto=0',
+    '-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],{cwd:source}).status,0);
   const built=spawnSync('bash',[join(source,'demo/kit.sh'),join(dir,'out')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   assert.equal(spawnSync('tar',['-xzf',join(dir,'out/craftmax-conformance-0.1.0.tar.gz'),'-C',dir]).status,0);

@@ -1,6 +1,8 @@
 """Build-input policy: exercise the real git index, not an ignored-file mock."""
 import importlib.util
 import io
+import os
+import posixpath
 import re
 from pathlib import Path
 import subprocess
@@ -57,12 +59,61 @@ class ContextTests(unittest.TestCase):
                      'examples/demo-village.mjs', 'examples/village-model.mjs']:
             self.assertFalse(context.allowed(name), name)
 
+    def test_cogent_runtime_dependency_closure_is_in_real_archive(self):
+        output = io.BytesIO()
+        with patch.dict(os.environ, {'AIDE_SOURCE': ''}), patch.object(
+                context.sys, 'stdout', SimpleNamespace(buffer=output)):
+            context.main()
+        with tarfile.open(fileobj=io.BytesIO(output.getvalue()), mode='r:gz') as archive:
+            names = set(archive.getnames())
+            # Assert actual entrypoints independently of the policy being tested.
+            for name in ['package.json', 'gap-classifier.mjs', 'synthesizer.mjs',
+                         'live-trial.mjs', 'library.mjs', 'adapter.mjs',
+                         'sort-chests.js', 'homestead.js',
+                         'skill-index.mjs', 'verification.mjs',
+                         'runner.mjs', 'schema.mjs', 'skill-sandbox.mjs',
+                         'verification.mjs', 'skill-index.mjs',
+                         'vendor/acorn.mjs', 'vendor/LICENSE', 'THIRD_PARTY_NOTICES.md']:
+                with self.subTest(name=name):
+                    self.assertIn('skills/cogent/' + name, context.EXACT)
+                    self.assertIn('skills/cogent/' + name, names)
+            cogent = {name for name in names if name.startswith('skills/cogent/')}
+            self.assertEqual(cogent, {name for name in context.EXACT
+                                      if name.startswith('skills/cogent/')})
+            # Check transitive relative imports against the emitted payload, not
+            # the checkout (which previously hid the missing Docker sources).
+            for name in cogent:
+                if not name.endswith(('.js', '.mjs')):
+                    continue
+                payload = archive.extractfile(name)
+                assert payload is not None
+                source = payload.read().decode()
+                for dependency in re.findall(
+                        r"^import\s+.*?\bfrom\s+['\"](\.[^'\"]+)['\"]", source, re.MULTILINE):
+                    target = posixpath.normpath(posixpath.join(posixpath.dirname(name), dependency))
+                    self.assertTrue(target in names, (name, dependency))
+            # schema.mjs reads these contracts at runtime; package.json gives
+            # the built-in .js policies their ESM semantics.
+            self.assertIn('spec/v0.1/defs.json', names)
+            self.assertIn('spec/v0.1/events/mc.state.json', names)
+            package = archive.extractfile('skills/cogent/package.json')
+            assert package is not None
+            self.assertIn('"type": "module"', package.read().decode())
+
     def test_only_allowlisted_indexed_regular_sources_enter_tar(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             subprocess.run(['git', 'init', '-q', tmp], check=True)
-            tracked = list(context.EXACT) + ['minds/core/index.js', 'spec/v0.1/defs.json',
-                       'adapter/private.json', '.env', 'minds/core/secret.txt']
+            excluded = {'minds/core/untracked.json', 'adapter/private.json', '.env',
+                        'minds/core/secret.txt', 'skills/cogent/tests/fixture.mjs',
+                        'skills/cogent/test.js', 'skills/cogent/config.json',
+                        'skills/cogent/config.example.json', 'skills/cogent/.env',
+                        'skills/cogent/secret.mjs', 'skills/cogent/current.json',
+                        'skills/cogent/state/task.js', 'skills/cogent/synthesized/custom.mjs',
+                        'skills/cogent/node_modules/private/index.js',
+                        'skills/cogent/vendor/extra.mjs', 'skills/cogent/vendor/secret.json'}
+            tracked = list(context.EXACT) + ['minds/core/index.js', 'spec/v0.1/defs.json'] + sorted(
+                excluded - {'minds/core/untracked.json'})
             for name in tracked + ['minds/core/untracked.json']:
                 path = root/name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,7 +127,7 @@ class ContextTests(unittest.TestCase):
                 self.assertTrue(context.EXACT <= names)
                 self.assertIn('minds/core/index.js', names)
                 self.assertIn('spec/v0.1/defs.json', names)
-                self.assertFalse(names & {'minds/core/untracked.json', 'adapter/private.json', '.env', 'minds/core/secret.txt'})
+                self.assertFalse(names & excluded)
             (root/'ops/image/service.py').unlink()
             (root/'ops/image/service.py').symlink_to(root/'minds/core/untracked.json')
             with patch.object(context, 'ROOT', root), patch.object(context.sys, 'stdout', SimpleNamespace(buffer=io.BytesIO())):

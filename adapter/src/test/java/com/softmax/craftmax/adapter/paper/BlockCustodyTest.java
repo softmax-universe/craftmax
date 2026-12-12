@@ -68,7 +68,7 @@ class BlockCustodyTest {
         // test keeps real material identities for the supported-block guard.
         items.when(()->HelperInventory.empty(any())).thenAnswer(i->{ItemStack stack=i.getArgument(0);return stack==null || stack.getAmount()<=0;});
         items.when(()->HelperInventory.remove(any(),eq(item),eq(1))).thenAnswer(i->{ItemStack[] slots=i.getArgument(0);slots[0]=null;return 1;});
-        inventory=new HelperInventory(null,body); fixture=new SessionFixture(body);
+        inventory=new HelperInventory(plugin,body); fixture=new SessionFixture(body);
         doAnswer(i->{fixture.store();type.set(Material.DIRT);data.set(dirt);return null;}).when(block).setType(Material.DIRT,false);
         when(old.update(true,false)).thenAnswer(i->{fixture.store();type.set(airType);data.set(air);return true;});
         doAnswer(i->{fixture.store();ItemStack next=i.getArgument(0);hand.set(next==null?emptyHand:next);return null;}).when(equipment).setItemInMainHand(any());

@@ -1,4 +1,5 @@
 # Session gotchas: bounded scouts
+- Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
 
 ## Required invariants
 
@@ -43,13 +44,13 @@ Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs
 ## Connector disconnect diagnosis
 
 - Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
-- A ~35s 1006 is not proof of heartbeat failure: AIDE's 30s action deadline + Connector's 5s result grace also terminates despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` before changing watchdogs. `npm --prefix connector run paper:build-liveness` is an opt-in owned-Paper 95s scripted relay baseline, not proof of a repaired live recurrence (`docs/evidence/ws-build-investigation/`).
 
 ## CI and current-source evidence recurrence, 2026-12-09
 
 ### Required invariants
 
 - Required PR checks and a repair card's full-matrix acceptance are different gates. In PR184, required PR checks were green while exact-head full dispatch [48356990619](https://github.com/softmax-universe/craftmax/actions/runs/48356990619) still had `paper-conformance-shard (ws, build)` cancelled and mutation in progress at this scan. That is not full green or proof of the cancellation cause. Earlier PR184 [review](https://github.com/softmax-universe/craftmax/pull/184#issuecomment-7559323239) explicitly retained full CI as a gate. Read actual branch protection AND effective branch rules, plus explicit acceptance; do not promote an optional check into a universal gate or waive a demonstrated failure. At this scan the six contexts in OPTIMIZE.md were required, strict-base=false, effective branch rules empty.
+- Hosted PR checkout uses the synthetic merge: newer main can invalidate D1b even without conflicts or local-head failures. Inspect checkout SHA; integrate actual manifest drift and recapture, never switch CI to head-only checkout.
 - D1b current-source identity is the complete watched path set, not just changed hashes. PR184's watched story change and PR177's new preview files independently invalidated old evidence. Recovery requires six ordinary CLI executions: US-OWN-05/07/20 x minor/adult on fresh owned Paper with the current jar and `CRAFTMAX_FILL_AREA=true`; retain actual command/stdout/stderr/exit, run `checkStoryExecution`, check complete manifests and unchanged source during capture, preserve historical evidence. Never rehash old outputs or count failed/prefix runs as passes. PR177's `ae292830418cb5ed18c328b45e44883c5490af9c` contains the six replacement rows and historical file; this scan did not rerun physical capture.
 - Evidence-only edits still change HEAD. PR177's older `d4bc1a65aa630e88c990d56da44786f5283d8fe9` approval does not approve `ae292830418cb5ed18c328b45e44883c5490af9c`. Require independent exact-head approval, required CI and doctor; retain the code-red non-fix merge hold. Never reset caps, select models or ping protected/origin sessions to manufacture progress.
 

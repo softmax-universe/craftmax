@@ -65,6 +65,11 @@
             "rewritten"
           ]
         },
+        "bounds": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"},
+        "block_count": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"},
+        "truncated": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"},
+        "materials": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/materials"},
+        "roof_y": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/roof_y"},
         "what": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/what"
         },
@@ -181,6 +186,20 @@
         },
         "preview": {
           "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
+        },
+        "attempted": {
+          "description": "A bounded interaction write was admitted; completion is not confirmed.",
+          "type": "integer",
+          "const": 1
+        },
+        "action": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/action"
+        },
+        "before": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/before"
+        },
+        "after": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
         }
       }
     }
@@ -239,6 +258,7 @@
         },
         "code": {
           "enum": [
+            "bad_args",
             "unknown_body",
             "not_here",
             "killed",

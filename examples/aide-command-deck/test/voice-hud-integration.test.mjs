@@ -16,7 +16,7 @@ test('real loopback companion HUD and chat/STT carry the same gesture fence',asy
   const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
   const origin=`http://127.0.0.1:${server.address().port}`;
   handler=createSidecarHandler(store,{origin,voiceHud:v=>{updates.push(v);hud.voiceHud(v);},
-    chat:async (text,turn)=>{admitted.push({text,turn});hud.admitTurn(turn);return {accepted:true};},
+    chat:async (text,options,turn)=>{assert.equal(options.source,'voice');admitted.push({text,turn});hud.admitTurn(turn);return {accepted:true};},
     voice:{transcribe:async()=> 'cloud words'}});
   const client=new DeckClient({origin}),pending=[];
   const session=new Session({client:{chat:(...args)=>client.chat(...args),hud:v=>{
@@ -32,4 +32,25 @@ test('real loopback companion HUD and chat/STT carry the same gesture fence',asy
   const audio=Buffer.alloc(76);audio.write('RIFF');audio.write('WAVE',8);
   await client.transcribe(audio,undefined,'cloud-turn');assert.deepEqual(admitted.at(-1),{text:'cloud words',turn:'cloud-turn'});
   await client.hud({state:'partial',text:'late cloud',turn:'cloud-turn'});await tick();assert.match(commands.at(-1),/Building tower$/);
+});
+
+test('loopback /api/voice/hud streams an ephemeral voice.hud frame to /api/stream subscribers, never into chat or snapshots',async t=>{
+  const store=new Sidecar();store.pinThread('thread');
+  let handler;const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  handler=createSidecarHandler(store,{origin,voiceHud(){},chat:async()=>({accepted:true})});
+  const controller=new AbortController();
+  t.after(()=>{controller.abort();store.close();server.closeAllConnections();server.close();});
+  const stream=await fetch(`${origin}/api/stream`,{signal:controller.signal,headers:{origin}});
+  const reader=stream.body.getReader(),decoder=new TextDecoder();let text='';
+  const until=async re=>{while(!re.test(text)){const {value,done}=await reader.read();if(done)break;text+=decoder.decode(value);}};
+  await until(/event: snapshot/);
+  const chatBefore=JSON.stringify(store.view.chat),eventsBefore=store.view.recent_events.length;
+  const r=await fetch(`${origin}/api/voice/hud`,{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({state:'partial',turn:'t1',text:'build\u0000 a tower'})});
+  assert.equal(r.status,200);await until(/event: voice\.hud/);
+  const frame=text.slice(text.indexOf('event: voice.hud'));assert.doesNotMatch(frame.split('\n')[0],/id:/);
+  assert.deepEqual(JSON.parse(frame.split('\n')[1].slice(6)),{state:'partial',turn:'t1',text:'build a tower',source:'macos-ptt',key:'Right ⌥'});
+  assert.equal(JSON.stringify(store.view.chat),chatBefore);assert.equal(store.view.recent_events.length,eventsBefore);
+  const bad=await fetch(`${origin}/api/voice/hud`,{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({state:'bad'})});
+  assert.notEqual(bad.status,200);
 });

@@ -6,7 +6,7 @@
 
 *Explore helper actions on a disposable Paper reference fixture. No client mods required.*
 
-[![Minecraft Paper 1.21.8](https://img.shields.io/badge/Paper-1.21.8-blue.svg)](#quick-start)
+[![Minecraft Paper 26.4](https://img.shields.io/badge/Paper-26.4-blue.svg)](#quick-start)
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](#quick-start)
 [![Node 22+](https://img.shields.io/badge/Node-22%2B-brightgreen.svg)](#quick-start)
 [![Client Mods](https://img.shields.io/badge/Client%20Mods-None%20Required-success.svg)](#what-you-get)
@@ -27,7 +27,7 @@
 
 ```mermaid
 flowchart LR
-  P["Vanilla Minecraft Players<br/>(Java 1.21.8 — no client mods)"]
+  P["Vanilla Minecraft Players<br/>(Java 26.4 — no client mods)"]
   S["Disposable Reference Paper Server<br/>craftmax-adapter.jar test fixture<br/>(Claims · Moderation · Limits · Kill Switch)"]
   C["Test Driver / Connector Libraries<br/>(No Bundled Mind Host)"]
 
@@ -57,7 +57,7 @@ flowchart LR
   </tr>
 </table>
 
-- **Zero client mods:** Players connect using standard vanilla Minecraft Java `1.21.8`.
+- **Zero client mods:** Players connect using standard vanilla Minecraft Java `26.4`.
 - **Built-in safety & operator controls:** Staged rollout (`/helper open share 10`), per-player age classes (`minor` / `adult`), hard action/state budgets, audit logs (`actions.jsonl`), and a global instant kill switch (`/helper kill all`).
 - **Open contract & self-certification:** Full JSON Schema spec in [`spec/v0.1/`](spec/v0.1/) plus a standalone conformance kit (`demo/kit.sh`) that verifies any adapter implementation.
 - **MCP & CLI ready:** Control helpers directly from any MCP-compatible AI agent (`driver/bin/craftmax-mcp.mjs`) or shell (`driver/bin/craftmax-drive.mjs`).
@@ -66,10 +66,46 @@ flowchart LR
 
 ## Quick Start
 
+### Native Coglet Command Deck (local)
+
+Install Node 22+, Rust 1.100.0 with `wasm32-wasip1`, CMake and a C compiler.
+Java is provisioned by `demo/jdk.sh` (Java 25 for both the Paper 26.4 and Fabric fixtures;
+`--major 21` only for the isolated core library).
+
+```sh
+npm --prefix driver ci
+npm --prefix connector ci
+npm --prefix minds ci --ignore-scripts
+bash examples/coglet-companion/build.sh --release
+# Export OPENAI_API_KEY, LLM_MODEL and CRAFTMAX_PLAYER (offline login name).
+scripts/demo-coglet.sh
+# Before handing a demo to a human: fresh Fabric + Deck, boot and UI gates, non-zero exit on any failure.
+scripts/demo-coglet.sh --smoke
+# Deterministic suite (CI): node scripts/smoke-coglet-demo.mjs --scenario all  (docs/skills/craftmax-dogfood/SKILL.md)
+```
+
+`OPENAI_API_KEY` configures both inference and voice. `CRAFTMAX_PLAYER` must
+match the name used to join this offline-mode local fixture. The launcher derives
+the adapter pseudonymous owner ID from the fixture's existing player key; it does
+not pass a display name or account UUID to the native runtime.
+The launcher fails before downloads/builds/world creation when credentials,
+model/owner, installed SDK schema parity or native executable are missing.
+`--preflight` performs only these offline checks; it does not validate provider
+billing, network access or native guest execution. No key is printed or passed
+in argv. Set `CRAFTMAX_SERVER_ADAPTER=paper` for Paper compatibility.
+
+Each run creates a new private local world under
+`~/.cache/craftmax/coglet-demo/` (override `CRAFTMAX_DEMO_ROOT`), starts the native
+Command Deck at `http://127.0.0.1:25800`, and retains world/state after Ctrl-C
+stops its owned processes. Join the printed Minecraft endpoint and claim/spawn
+your helper. This is a local demo, not a production installation. The separate
+six-guest village demo remains available as `demo/coglet-village.sh --recorded`.
+
+
 ### Two-minute setup — Docker Compose + optional LLM
 
 With Docker Engine 28+ (or current Docker Desktop), Compose v2+, Buildx/BuildKit,
-and vanilla Java Minecraft 1.21.8:
+and vanilla Java Minecraft 26.4:
 
 ```sh
 EULA=TRUE docker compose up --build
@@ -96,7 +132,7 @@ and its token/text-safety volumes. Never erase these volumes on a shared server.
 
 Use only an owned disposable Paper world, never a production server:
 
-For an existing disposable Paper `1.21.8` server, download the prebuilt
+For an existing disposable Paper `26.4` server, download the prebuilt
 [craftmax-adapter.jar](https://github.com/softmax-universe/craftmax/releases/latest/download/craftmax-adapter.jar)
 from [GitHub Releases](https://github.com/softmax-universe/craftmax/releases).
 Verify it against that release's `SHA256SUMS.txt` and copy it into `plugins/`;
@@ -125,7 +161,7 @@ sidecar or helper-mind host is installed by these commands.
 
 ### Option B — Try the 5-Minute Disposable Local Demo (Linux)
 
-Spin up a self-contained Paper `1.21.8` server with `CraftmaxAdapter.jar` pre-configured, run the acceptance story, and keep the server running so you can join in Minecraft:
+Spin up a self-contained Paper `26.4` server with `CraftmaxAdapter.jar` pre-configured, run the acceptance story, and keep the server running so you can join in Minecraft:
 
 ```sh
 export BIND="$(tailscale ip -4)"        # or 127.0.0.1 for local-only
@@ -133,7 +169,7 @@ export WHITELIST="YourMinecraftName"
 demo/run.sh --hold
 ```
 
-Connect in Minecraft Java `1.21.8` (**Multiplayer → Direct Connection → `<BIND>:25665`**), then run `/helper claim` and `/helper spawn Pip`.
+Connect in Minecraft Java `26.4` (**Multiplayer → Direct Connection → `<BIND>:25665`**), then run `/helper claim` and `/helper spawn Pip`.
 
 ---
 
@@ -147,7 +183,7 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # or another compatible endpo
 demo/village.sh up
 ```
 
-Join `127.0.0.1:25765` with vanilla Java 1.21.8. Five townsfolk walk daily rounds,
+Join `127.0.0.1:25766` with vanilla Java 26.4. Five townsfolk walk daily rounds,
 meet for four alternating model-directed turns, and welcome right-clicks or nearby
 addressed chat (`Tavi, hello`). Model choices use persona cards and anonymous
 short-term village memory, but speech stays within a reviewed minor-safe vocabulary,
@@ -177,7 +213,7 @@ and [director contract/tests](minds/village-director/README.md).
 | **[docs/getting-started.md](docs/getting-started.md)** | Disposable reference-fixture setup, MCP/CLI connection, and test controls |
 | **[docs/interface.md](docs/interface.md)** | Wire protocol contract (`mc.*`, `villager.*`, `menu.*`), capabilities, and safety rules |
 | **[spec/v0.1/](spec/v0.1/)** | Language-neutral JSON Schemas and valid/invalid wire examples |
-| **[adapter/](adapter/)** | Disposable Paper `1.21.8` test fixture, never a host-server deliverable (`adapter/core/` is platform-free, MIT/Apache-2.0) |
+| **[adapter/](adapter/)** | Disposable Paper `26.4` test fixture, never a host-server deliverable (`adapter/core/` is platform-free, MIT/Apache-2.0) |
 | **[connector/](connector/)** | Authenticated transport, mesh discovery & runtime binding libraries; no helper-mind host |
 | **[minds/](minds/)** | Pure-step helper minds (`haul`, `build`, `mine`, `small-jobs`), instruction grounding, replies, limits, memory, villager mind & Wasm coglet spike |
 | **[packs/demo-town/](packs/demo-town/)** | Example AI villager knowledge pack and validator |

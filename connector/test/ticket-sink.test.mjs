@@ -68,6 +68,42 @@ test('file cross-process lock prevents duplicate writes and corrupt file fails c
   await assert.rejects(createTicketSink({ kind: 'file', path: filename }).submit(ticket()), /incomplete/);
 });
 
+test('file duplicate retries failed file sync without requiring directory reads', async t => {
+  const root = await folder(t), filename = path.join(root, 'a/b/tickets.jsonl');
+  const script = `
+    import assert from 'node:assert/strict';
+    import fs from 'node:fs/promises';
+    import path from 'node:path';
+    import {syncBuiltinESMExports} from 'node:module';
+    const filename = ${JSON.stringify(filename)}, realOpen = fs.open, synced = [];
+    let fail = true;
+    fs.open = async (name, ...args) => {
+      assert.equal(String(name), filename, 'must not require directory-read permission');
+      const fd = await realOpen(name, ...args), sync = fd.sync.bind(fd);
+      fd.sync = async () => {
+        // POSIX permits fsync to reject descriptors not open for writing.
+        if (args[0] === 'r') throw Object.assign(Error('read-only sync'), {code:'EBADF'});
+        synced.push(String(name));
+        if (fail) throw Object.assign(Error('file sync failed'), {code:'EIO'});
+        return sync();
+      };
+      return fd;
+    };
+    syncBuiltinESMExports();
+    const {createTicketSink} = await import(${JSON.stringify(new URL('../ticket-sink.mjs', import.meta.url).href)});
+    const config = {kind:'file', path:filename}, ticket = ${JSON.stringify(ticket())};
+    await assert.rejects(createTicketSink(config).submit(ticket), /file sync failed/);
+    await assert.rejects(createTicketSink(config).submit(ticket), /file sync failed/);
+    fail = false; synced.length = 0;
+    assert.equal((await createTicketSink(config).submit(ticket)).status, 'duplicate');
+    assert.deepEqual(synced, [filename]);
+    assert.equal((await fs.readFile(filename, 'utf8')).trim().split('\\n').length, 1);
+  `;
+  const p = spawn(process.execPath, ['--input-type=module', '-e', script], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = ''; p.stderr.on('data', chunk => { stderr += chunk; });
+  const [code] = await once(p, 'exit'); assert.equal(code, 0, stderr);
+});
+
 test('webhook POST uses optional env bearer and stable idempotency; duplicate receiver receipts survive restart', async t => {
   const seen = new Map();
   const s = await server(t, call => {
@@ -122,7 +158,11 @@ test('GitHub lists all states with pagination, creates issue with labels and ded
   const sink = createTicketSink(config);
   const result = await Promise.all([sink.submit(ticket()), sink.submit(ticket())]);
   assert.deepEqual(result.map(r => r.status), ['created', 'duplicate']);
-  assert.equal((await createTicketSink(config).submit(ticket())).status, 'duplicate');
+  // GitHub/browser edits can normalize an existing issue body to CRLF.
+  issues.at(-1).body = issues.at(-1).body.replaceAll('\n', '\r\n');
+  const restarted = await createTicketSink(config).submit(ticket());
+  assert.equal(restarted.status, 'duplicate');
+  assert.equal(restarted.ticket_id, result[0].ticket_id);
   assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
   assert.equal(s.calls.filter(c => c.method === 'GET').length, 4);
   assert.throws(() => sink.submit({ ...ticket(), target_repo: 'other/repo' }), /differs/);

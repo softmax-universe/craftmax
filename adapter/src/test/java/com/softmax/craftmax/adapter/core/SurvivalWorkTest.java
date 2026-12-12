@@ -31,9 +31,9 @@ class SurvivalWorkTest {
     @Test void missingHostPortIsUnsupportedAndNeverExecutes() {
         world.enabled=false;
         for(String op:SurvivalWork.OPS) runner.submit(act(op,Map.of(),5),results::add);
-        assertEquals(4,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("unsupported")));assertEquals(0,world.commits);
+        assertEquals(5,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("unsupported")));assertEquals(0,world.commits);
         for(String op:List.of("mc.craft","mc.smelt","mc.attack","mc.eat","mc.sleep")) runner.submit(act(op,Map.of(),5),results::add);
-        assertEquals(9,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("unsupported")));
+        assertEquals(10,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("unsupported")));
     }
     @Test void enabledMutationUsesSharedSlotAndStopRevokesCallbackBeforeEffect() {
         runner.submit(act("mc.torch",Map.of(),5),results::add);
