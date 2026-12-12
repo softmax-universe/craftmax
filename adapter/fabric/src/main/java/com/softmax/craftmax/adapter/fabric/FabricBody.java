@@ -97,6 +97,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
+        // This host cannot apply Paper block-data strings. Refuse before admission
+        // (and retain the check/commit fence for callers using the world port).
+        if(action.op().equals("mc.place") && action.args().containsKey("state")) {
+            done.accept(Result.rejected("unsupported", "explicit placement state unavailable on Fabric"));
+            return;
+        }
         if(action.op().equals("mc.stop")) {
             presence.clear();
             hud.clear();
