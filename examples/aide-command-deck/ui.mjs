@@ -13,6 +13,7 @@ import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
 import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
+import { factoryScript } from './ui-factory.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
@@ -68,7 +69,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
+  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
