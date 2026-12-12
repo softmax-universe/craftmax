@@ -181,7 +181,7 @@ server moderates every line, and may change it. Its answer says what was shown
 ## Where each part is defined
 
 - [Interface](interface.md) and [schemas](../spec/v0.1/) define actions, results and codes.
-- [Registration and operational guides](../connector/aide2.mjs) define the app.
+- [Registration and operational guides](../connector/capability-catalog.mjs) define the app.
 - [Gateway](../connector/gateway/README.md) defines linking and host configuration.
 
 CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).
@@ -192,7 +192,7 @@ Chat is pinned by the host to one body and owner, never inferred from model text
 
 ## Operational guide strings (checked against the registration)
 
-These paragraphs are exported from `connector/aide2.mjs`. The connector tests
+These paragraphs are exported from `connector/capability-catalog.mjs`. The connector tests
 require every exported guide string below verbatim; update this page whenever
 the registration's operational guidance changes. The registration remains authoritative.
 

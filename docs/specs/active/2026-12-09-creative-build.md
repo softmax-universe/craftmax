@@ -22,7 +22,7 @@ or the typed build controller. The reported “cow = one box” failure is a mis
 design/execution bridge, not proof that Minecraft cannot place arbitrary shapes.
 [PR #111](https://github.com/softmax-universe/craftmax/pull/111) is a stopgap
 teaching named box parts and honest partial receipts; it is not this pipeline.
-The current registration is in [connector/aide2.mjs](../../../connector/aide2.mjs).
+The current registration is in [connector/capability-catalog.mjs](../../../connector/capability-catalog.mjs).
 
 Reuse the existing executor: [minds/core/build.js](../../../minds/core/build.js)
 and [build-shapes.js](../../../minds/core/build-shapes.js) accept arbitrary
