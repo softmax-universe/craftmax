@@ -123,7 +123,7 @@ public final class TaskRunner {
             && !a.args().containsKey("x") && !a.args().containsKey("y") && !a.args().containsKey("z");
     }
     private Vec3 target(Action a) {
-        if (targetsOwner(a)) return body.ownerPosition();
+        if (targetsOwner(a) || body.ownerId().equals(a.args().get("player"))) return body.ownerPosition();
         for (String key : new String[]{"entity", "player"})
             if (a.args().get(key) instanceof String id) return body.targetPosition(id);
         return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
