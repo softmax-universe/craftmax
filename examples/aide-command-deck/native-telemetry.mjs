@@ -310,7 +310,7 @@ export class NativeTelemetry {
     const ctx = this.ctx();
     const tasks = snapshot.factory.tasks.map(task => ({ id: task.id, title: task.title, status: task.status,
       goal_id: ctx.goal?.id, depends_on: [], progress: task.progress, loop: { phase: task.phase, worker: 'factory' } }));
-    const goals = ctx.goal ? [ctx.goal].map(({ id, title, status }) => ({ id, title, status })) : [];
+    const goals = ctx.goal ? [ctx.goal].map(goal => ({ id: goal.id, title: this.goalLabel(goal), status: goal.status })) : [];
     const tasksStamp = JSON.stringify([tasks, goals]);
     if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { tasks, goals }); }
   }

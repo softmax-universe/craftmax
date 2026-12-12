@@ -238,6 +238,7 @@ test('Goal never shows a raw confirmation; it keeps the original request with li
   assert.equal(goal().title, five);
   telemetry.acceptedGoal('h_pip', { goal_title: synthesized, text: '2/5 stories complete, starting story 3/5' }, requestId);
   assert.deepEqual(goal(), { title: `${synthesized} (2/5)`, status: 'active', progress: '2/5' });
+  assert.equal(sidecar.view.goals[0].title, `${synthesized} (2/5)`);
   assert.equal(coglet(sidecar, 'product').internal.context.active_goal, `${synthesized} (2/5)`);
   assert.match(sidecar.view.native.slow_loop.prompt_xray.layers[2].content, /five stories/);
   telemetry.plannerRequest('h_pip', JSON.stringify({ owner_request: "Yes, that's what I meant.", active_request: five }));
