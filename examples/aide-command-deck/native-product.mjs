@@ -108,6 +108,7 @@ export class NativeProduct {
     this.live = false;
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
+    this.closeAbort = new AbortController();
     this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
@@ -345,8 +346,21 @@ export class NativeProduct {
           const deadline_s = op === 'mc.follow' ? Math.max(10, args.seconds) : 10;
           const actStarted = performance.now();
           let outcome;
-          try { outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s }); }
-          finally { this.timeline?.active?.delete(output.action.id); }
+          const signal = this.closeAbort.signal;
+          let abandonReceipt;
+          const retired = new Promise((_, reject) => {
+            abandonReceipt = () => reject(Error('native product custody revoked'));
+            signal.addEventListener('abort', abandonReceipt, { once: true });
+          });
+          try {
+            // The successor reconciles with Paper Stop. A late receipt must not
+            // hold the retired journal owner open or reach the guest.
+            outcome = await Promise.race([retired,
+              (async () => this.bodyBinding.act(this.lease, op, args, { deadline_s }))()]);
+          } finally {
+            signal.removeEventListener('abort', abandonReceipt);
+            this.timeline?.active?.delete(output.action.id);
+          }
           this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: performance.now() - actStarted });
           this.check(epoch);
           this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
@@ -525,6 +539,7 @@ export class NativeProduct {
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
     this.revoke(); this.closed = true; this.outputs.length = 0;
+    this.closeAbort.abort();
     try { this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);

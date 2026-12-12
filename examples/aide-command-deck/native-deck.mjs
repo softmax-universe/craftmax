@@ -228,13 +228,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   async function startProduct(target, predecessor) {
     const appearanceRoute = ownedRoute(target), generation = custody.get(target);
-    const checkStartup = () => {
+    const checkStartup = (drainingStop = false) => {
       const stopped = bootStops.get(target);
       // Explicit Stop fences queued input while allowing the same startup to reconcile it.
       const sameCustody = custody.get(target) === generation ||
         (stopped?.route === appearanceRoute && stopped?.priorGeneration === generation &&
           stopped?.generation === custody.get(target));
-      if (closing || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
+      if ((closing && !drainingStop) || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
         throw Error('Helper custody changed during startup');
     };
     // Superseding epochs must not initialize or open the same journal in parallel.
@@ -262,7 +262,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     let appearance;
     try {
       await product.boot();
-      checkStartup();
+      const stopped = bootStops.get(target);
+      const stopFence = () => stopped && bootStops.get(target) === stopped && hasLiveOwner(target) &&
+        ownedRoute(target) === stopped.route && custody.get(target) === stopped.generation;
+      checkStartup(stopFence());
       telemetry.ready(COGLET_REVISION);
       if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
       // A helper selected after startup inherits only its retained authenticated
@@ -274,15 +277,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (appearance.stoppedEpoch !== undefined) product.notification({ server: 'paper', message: {
           method: 'body.stopped', params: { body: target, data: { reason: 'owner_stop', stop_epoch: appearance.stoppedEpoch } } } });
       }
-      const stopped = bootStops.get(target);
       if (stopped && stopped.route === ownedRoute(target) && stopped.generation === custody.get(target)) {
         const epoch = product.epoch;
-        if (stopped.consumed || !(await stopped.result).paused || !isLive(target) ||
-          ownedRoute(target) !== stopped.route || custody.get(target) !== stopped.generation)
+        if (stopped.consumed || !(await stopped.result).paused || !stopFence())
           throw Error('Native startup Stop unconfirmed');
         stopped.consumed = true;
         try {
-          await product.confirmGuestCancellation(epoch);
+          await product.confirmGuestCancellation(epoch, stopFence);
         } catch (error) {
           recoveries.add(target);
           throw error;
@@ -290,6 +291,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           if (bootStops.get(target) === stopped) bootStops.delete(target);
         }
       }
+      if (closing) return product;
     } catch (error) {
       await product.close();
       if (products.get(target) === product) products.delete(target);
@@ -389,7 +391,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
-      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) custody.set(target, {});
+      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) {
+        custody.set(target, {});
+        directWork.delete(target);
+        retire(target);
+      }
       if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
         if (appearance.stoppedEpoch !== undefined) {
@@ -638,6 +644,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const stops = Promise.allSettled([
         ...[...products.values()].map(product => product.pausing),
         ...[...bootStops.values()].filter(record => record.pending).map(record => record.result),
+        ...[...bootStops.keys()].filter(target => products.has(target)).map(target => startups.get(target)),
       ]);
       try { await hud?.close(); }
       finally {

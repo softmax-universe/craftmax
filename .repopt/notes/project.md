@@ -1,5 +1,5 @@
 # CraftMax project notes
-- Boot Stop pins route; guest work needs Paper Stop+guest cancel. Failed cancel discards Stop. Drain awaits Stops/HUD.  Retired changed-route/closed hosts: successor awaits journal, no replay.
+- Boot Stop pins route; drain awaits guest cancel and HUD. Failed cancel discards Stop. Route or owner loss retires hosts; successors await journal close, no replay.
 - Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.

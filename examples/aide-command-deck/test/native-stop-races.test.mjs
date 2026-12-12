@@ -16,19 +16,21 @@ const deferred = () => {
 };
 
 async function setup(t, { retained = false, discovery = false, delayDispatch = false,
-  stopAtAppearance = false, holdHud = false, failFirstCancel = false } = {}) {
+  stopAtAppearance = false, holdHud = false, failFirstCancel = false, holdGoto = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-races-'));
   if (retained) mkdirSync(join(directory, body));
   const connector = new EventEmitter();
   const calls = [], guestEvents = [], errors = [], chats = [], statuses = [];
   const entered = deferred(), receipt = deferred(), boot = deferred(), bootEntered = deferred();
   const dispatchEntered = deferred(), dispatch = deferred();
+  const gotoReceipt = deferred();
   const hudEntered = deferred(), hudRelease = deferred(), hudAdmission = deferred(), retryReceipt = deferred();
   let deck, bootStarted = false, hostCloses = 0;
   t.after(async () => {
     boot.resolve();
     dispatch.resolve();
     receipt.resolve(stopReceipt);
+    gotoReceipt.resolve({ source: 'adapter', result: { status: 'done', code: 'arrived' } });
     retryReceipt.resolve(stopReceipt);
     hudRelease.resolve();
     await deck?.close();
@@ -50,6 +52,7 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
       entered.resolve();
       return failFirstCancel && calls.length > 1 ? retryReceipt.promise : receipt.promise;
     }
+    if (op === 'mc.goto' && holdGoto) return gotoReceipt.promise;
     return { source: 'adapter', result: { status: 'done', code: 'arrived' } };
   };
   deck = await nativeDeck({
@@ -80,7 +83,7 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
       },
       close() { hostCloses++; }, trace: () => [],
       async event(guest, event) {
-        if (event.kind === 'host.cancel' || event.kind === 'user.request') guestEvents.push(event.kind);
+        if (['host.cancel', 'user.request', 'body.receipt'].includes(event.kind)) guestEvents.push(event.kind);
         if (failFirstCancel && event.kind === 'host.cancel' && guestEvents.length === 1)
           throw Error('First guest cancellation failed');
         if (holdHud && event.kind === 'host.cancel')
@@ -102,9 +105,46 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
   const appearanceStop = stopAtAppearance ? deck.controls.cancel() : undefined;
   return { deck, controls: deck.controls, product: deck.products.get(body),
     calls, guestEvents, errors, chats, statuses, entered, receipt, notify, connector,
-    boot, bootEntered, dispatchEntered, dispatch, appearanceStop,
+    boot, bootEntered, dispatchEntered, dispatch, appearanceStop, gotoReceipt,
     hudEntered, hudRelease, hudAdmission, retryReceipt, hostCloses: () => hostCloses };
 }
+
+test('same-route rejoin recovers fresh chat while the retired goto receipt is held', { timeout: 2000 }, async t => {
+  const f = await setup(t, { holdGoto: true });
+  await f.controls.chat('Establish a lease');
+  await new Promise(setImmediate);
+  assert.deepEqual(f.calls, ['mc.goto']);
+
+  f.notify('mc.state', { owner: { ...owner, online: false } });
+  f.notify('mc.state', { owner });
+  const fresh = f.controls.chat('Come here.');
+  await f.entered.promise;
+  assert.equal(f.product.closed, true);
+  assert.deepEqual(f.calls, ['mc.goto', 'mc.stop']);
+  assert.deepEqual(f.guestEvents, ['user.request']);
+  f.receipt.resolve(stopReceipt);
+  assert.equal((await fresh).accepted, true);
+  f.gotoReceipt.resolve({ source: 'adapter', result: { status: 'done', code: 'arrived' } });
+  await new Promise(setImmediate);
+  assert.deepEqual(f.guestEvents, ['user.request', 'host.cancel', 'user.request']);
+  assert.deepEqual(f.chats, ['Establish a lease', 'Come here.']);
+});
+
+test('shutdown commits an admitted boot Stop before closing the guest', { timeout: 2000 }, async t => {
+  const f = await setup(t, { discovery: true });
+  await f.bootEntered.promise;
+  const stopping = f.controls.cancel();
+  await f.entered.promise;
+  const closing = f.deck.close();
+  f.receipt.resolve(stopReceipt);
+  assert.equal((await stopping).paused, true);
+  assert.equal(f.hostCloses(), 0);
+  f.boot.resolve();
+  await closing;
+  assert.deepEqual(f.calls, ['mc.stop']);
+  assert.deepEqual(f.guestEvents, ['host.cancel']);
+  assert.equal(f.hostCloses(), 1);
+});
 
 test('shutdown keeps admitted Stop and HUD custody until both settle', { timeout: 2000 }, async t => {
   const f = await setup(t, { delayDispatch: true, holdHud: true });
@@ -306,7 +346,7 @@ for (const retained of [false, true]) {
       }
 
       const queued = f.controls.chat('Queued before explicit Stop');
-      const rejected = retained ? assert.rejects(queued, /recovery chat cancelled by Stop/) : undefined;
+      const rejected = assert.rejects(queued, /recovery chat cancelled by Stop/);
       await f.entered.promise;
       const paused = explicit === 'cancel' ? f.controls.cancel() : undefined;
       if (explicit === 'direct') assert.equal(f.controls.action('mc.stop').accepted, true);
@@ -317,7 +357,7 @@ for (const retained of [false, true]) {
       await new Promise(setImmediate);
       assert.deepEqual(f.guestEvents, ['host.cancel']);
       assert.deepEqual(f.calls, retained ? ['mc.stop'] : ['mc.goto', 'mc.stop']);
-      assert.deepEqual(f.errors, retained ? [] : ['Native recovery chat cancelled by Stop']);
+      assert.deepEqual(f.errors, []);
 
       assert.equal((await f.controls.chat('Fresh after explicit Stop')).accepted, true);
       await new Promise(setImmediate);
