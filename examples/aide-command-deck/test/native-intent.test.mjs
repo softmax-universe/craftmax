@@ -499,3 +499,20 @@ test('a refusal from another mission does not erase the current mission refusal 
   await new Promise(r => setTimeout(r, 20));
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
 });
+
+test('unadmitted speech neither paints done nor evicts an admitted mission refusal marker', async t => {
+  const f = await setup(t);
+  const hex = n => n.toString(16).padStart(32, '0');
+  const say = (text, id, corr = mission) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: corr, args: { text } } });
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : args.text.startsWith('stray shown') ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'rejected', code: 'moderation_dropped' } });
+  await f.say(emit => emit(say('stray shown', 'e', hex(900))), 'hello');
+  assert.notEqual(f.sidecar.view.presence.label, 'stray shown');
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('A final', 'b')); }, 'again');
+  await f.say(emit => { for (let n = 1; n <= 40; n++) emit(say(`stray ${n}`, 'c', hex(n))); }, 'again');
+  await new Promise(r => setTimeout(r, 40));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
+});

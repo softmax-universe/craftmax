@@ -179,7 +179,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string';
       // The latest reply of a mission decides whether its owner ever saw an answer.
-      if (live()) {
+      // Only a mission an owner request admitted may touch display state; stray correlations are sent but never tracked.
+      const owned = product.admitted.has(value.action.correlation_id);
+      if (live() && owned) {
         const set = unshown.get(target) ?? new Set(), id = value.action.correlation_id;
         if (shown && !capped) set.delete(id); else { set.delete(id); set.add(id); if (set.size > 32) set.delete(set.values().next().value); }
         set.size ? unshown.set(target, set) : unshown.delete(target);
@@ -194,7 +196,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // The last guest-reported disposition is tracked even when the display ledger is full.
       // A reply from another mission never paints over, or stands in for, the latest mission's completion.
       const missionNow = lastDisposition.get(target);
-      const current = !lastMission.has(target) || lastMission.get(target) === value.action.correlation_id;
+      const current = owned && (!lastMission.has(target) || lastMission.get(target) === value.action.correlation_id);
       if (shown && current && target === activeBody && (missionNow === undefined || missionNow === 'done')) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
