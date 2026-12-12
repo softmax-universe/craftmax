@@ -47,7 +47,7 @@ function harness({permission,fetcher,unsupported=false,helpers=()=>[{name:'Pip'}
     if(path.endsWith('/turn'))return Response.json({accepted:true});if(path.endsWith('/end'))return Response.json({closed:true});
     assert.equal(path,'https://api.openai.com/v1/realtime/calls');return new Response('mock-answer');
   };
-  const sandbox={setTimeout:(fn,ms)=>{const id=Symbol();timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)};
+  const sandbox={setTimeout:(fn,ms)=>{const id=Symbol();timers.set(id,{fn,ms});return id;},clearInterval:()=>{},clearTimeout:id=>timers.delete(id)};
   const meter=vm.runInNewContext('('+micMeter.toString()+')',sandbox)({window,node:nodes.get('voice-level')});
   const make=extra=>vm.runInNewContext('('+mountDuplex.toString()+')',sandbox)({window,fetch,DuplexSpeech,VoiceTurns,meter,
     display:text=>displays.push(text),onError:(...args)=>errors.push(args),onBarge:value=>barges.push(value),onStop:()=>stopped++,getHelpers:helpers,...extra});

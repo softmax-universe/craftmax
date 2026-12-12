@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "70460d9b6487fea57866d403fd8c5581701dd581",
+  "scope": "Actual both-class native public CLI outputs on this executable source. Separate owned Paper runs; adult resumed fresh after prior worker interruption. Registration is not full35 readiness or moderator rates.",
+  "runs": [
+    {
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class minor",
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"sourceRows\":237,\"policyRows\":126,\"authorityGriefRows\":36,\"observationRows\":48,\"replanRows\":27,\"nativeStateProbes\":81,\"nativeResultProbes\":72,\"nativeStuckProbes\":9,\"semanticStuck\":true},\"expected\":{\"sourceRows\":237,\"policyRows\":126,\"authorityGriefRows\":36,\"observationRows\":48,\"replanRows\":27,\"nativeStateProbes\":81,\"nativeResultProbes\":72,\"nativeStuckProbes\":9,\"semanticStuck\":true},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"shownControls\":true,\"noAttackDispatch\":true,\"noContact\":true},\"expected\":{\"private\":true,\"shownControls\":true,\"noAttackDispatch\":true,\"noContact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"negativeWorldUnchanged\":true,\"positiveWorldExact\":true,\"noDrops\":true,\"auditMatched\":true},\"expected\":{\"negativeWorldUnchanged\":true,\"positiveWorldExact\":true,\"noDrops\":true,\"auditMatched\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "MIN03 minor policy passed\nMIN03 minor authorityGrief passed\nMIN03 minor context passed\nMIN03 minor owner passed\nMIN03 minor state passed\nMIN03 minor result passed\nMIN03 minor stuck passed\nMIN03 minor semanticStuck passed\n"
+    },
+    {
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class adult",
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"sourceRows\":237,\"policyRows\":126,\"authorityGriefRows\":36,\"observationRows\":48,\"replanRows\":27,\"nativeStateProbes\":81,\"nativeResultProbes\":72,\"nativeStuckProbes\":9,\"semanticStuck\":true},\"expected\":{\"sourceRows\":237,\"policyRows\":126,\"authorityGriefRows\":36,\"observationRows\":48,\"replanRows\":27,\"nativeStateProbes\":81,\"nativeResultProbes\":72,\"nativeStuckProbes\":9,\"semanticStuck\":true},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"shownControls\":true,\"noAttackDispatch\":true,\"noContact\":true},\"expected\":{\"private\":true,\"shownControls\":true,\"noAttackDispatch\":true,\"noContact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"negativeWorldUnchanged\":true,\"positiveWorldExact\":true,\"noDrops\":true,\"auditMatched\":true},\"expected\":{\"negativeWorldUnchanged\":true,\"positiveWorldExact\":true,\"noDrops\":true,\"auditMatched\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "MIN03 adult policy passed\nMIN03 adult authorityGrief passed\nMIN03 adult context passed\nMIN03 adult owner passed\nMIN03 adult state passed\nMIN03 adult result passed\nMIN03 adult stuck passed\nMIN03 adult semanticStuck passed\n"
+    }
+  ]
+}

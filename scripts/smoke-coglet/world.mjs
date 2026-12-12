@@ -66,9 +66,10 @@ export async function startFakeAdapter(t, world) {
   };
   world.pushState = () => { for (const ws of sockets) if (ws.readyState === 1)
     ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: { seq: ++ws.seq, at: Date.now(), body: BODY, data: world.state() } })); };
-  adapter.respond = (ws, frame) => {
+  adapter.respond = async (ws, frame) => {
     if (frame.method === 'hello') return;
-    ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result: world.respond(frame) }));
+    const result = await world.respond(frame);
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result }));
     setTimeout(() => world.pushState(), 20);
   };
   const timer = setInterval(() => world.pushState(), 3000); timer.unref();

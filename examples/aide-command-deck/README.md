@@ -19,7 +19,7 @@ Controller, relay, workspace registry or orchestrator database is used.
   routes. Change the lock while idle or prefix chat with a helper name to address
   it once. Each helper retains separate native state and lease identity.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
-  authoritative. Direct controls never use RCON or bypass the Connector.
+  authoritative. Direct gameplay controls use the Connector.
 - HTTP success means local admission, not model completion or world success.
   Chat admits immediately while idle; concurrent turns are explicitly refused,
   not silently queued or replayed. Controls stream their actual receipts. Never replay an
@@ -39,6 +39,37 @@ Controller, relay, workspace registry or orchestrator database is used.
 Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f4183b92578ddbd93dd3f3af3b82d8d237165e; remains active:
 
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
+
+## Architectural planning skills
+
+The native `memory/skills` catalog exposes `expand_build_brief`,
+`compose_site_plan` and `refine_build_details`, with category/tags and input/output
+schemas in the Skills inspector. Factory source changes use the ordinary native
+product build/restart path; this projection does not grant an execution bypass.
+
+Required invariant: architectural briefs are advisory, never stock, claim,
+visibility or completion evidence. The Slow planner is instructed to select a
+brief/site skill on round one before placement, query unknown support silently,
+then select a finishing pass after shell receipts. Explicit owner requirements
+(including roofless builds) override aesthetic defaults. No keyword intent router
+or location/material questionnaire is added.
+
+Suggested mechanism: `expand_build_brief {}` creates a timber/stone default with
+six material roles, framed 1×2 entrance, articulated roof, windows, porch and
+furnishings. Optional style, palette, dimensions, facing, interior and roof refine
+it. The observed owner-scoped World/Profile projection is passed at turn admission;
+remembered materials/preferences remain advisory. `compose_site_plan` accepts
+`zone_names` (landmark followed by 3–6 secondary zones), emits disjoint footprints
+including overhangs, connecting paths, planting, lighting and work order. Without
+an observed `{x,floor_y,z}` anchor it emits relative offsets only. Native results
+persist across planner rounds and appear under Thought as a readable Build Plan;
+skill selection is visible in Active Recall. Finishing checklists never mark cells
+as placed; only normal adapter receipts can do that.
+
+Offline coverage: `cargo test --locked --manifest-path
+coglets/minecraft-product/Cargo.toml` and `node --test
+examples/aide-command-deck/test/*.test.mjs`. Authored decisions prove policy and
+projection, not live-model adherence or the appearance of a Paper build.
 
 ## Face presence
 
@@ -82,7 +113,6 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-models.mjs`: Speaker/Factory model settings form and same-origin transport.
 - `ui-running.mjs`: coglets, policies, goals and tasks.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
@@ -138,7 +168,7 @@ deterministic guests at this revision; their selections are retained, not falsel
 reported as inference. Settings apply only to later calls and refuse active turns.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
-(`RCON_PORT`, `RCON_PASSWORD`) delivers the same bounded Face label to ActionBar
+(`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
 and the adapter's owner-private TextDisplay bubble; no Minecraft acts use RCON.
 Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
@@ -147,6 +177,28 @@ These offline proofs do not claim live inference, acoustic or rendered Paper pro
 ## Build consent, World-Memory and operator controls
 
 AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
+
+### Factory patch API
+
+Send JSON to `POST /api/factory/patches` with the exact Deck Origin while the
+selected helper is live and idle. Supply a draft or request Factory-generated
+planner guidance from the configured Factory model.
+
+```json
+{"generate_skill":"goto"}
+```
+```json
+{"kind":"memory","target":"journal","op":"add","summary":"Record a local journal note","payload":{"text":"The east path ends at a spruce gate."}}
+```
+
+A skill `update` draft takes `payload.guidance` and applies advisory guidance
+to the next planner prompt for the selected product session. The installed skill,
+operation and argument contract remain fixed. A journal `add` commits the exact
+text to the selected helper's native Memory index. Code promotion and other
+unbound operations return rejected receipts. The Factory panel shows the
+process-local proposal audit and settlement. The journal is separate from the
+episodic timeline and prompt recall.
+
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -205,44 +257,30 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
-The Settings tab shows Speaker and Factory / Builder models, with four presets
-and custom provider/model names, plus Speaker thinking (off, low, medium).
-Apply uses loopback-fenced GET/POST `/api/settings`. It updates the Controller's
-child environment and persists selections in `registry.json`; Paper stays up.
-Existing observed Speaker/Builder work must finish first; refusal preserves edits.
-The idle Speaker process is replaced to discard its cached model, while Factory
-orchestrator and memory config stay intact. Subsequent builders inherit the new
-model. Model names are not credentials: configure provider access separately.
-Telemetry is published only after Controller accepts the new registration and
-qualifies the replacement Speaker as started (bounded eight-second wait). A spawn
-attempt alone cannot publish success. Settings survive Deck relaunch and take priority
-over model environment defaults. A second Controller must not own this workspace.
+Model selection lives in the native model panel (`native-models.mjs`, `POST /api/models`).
 
-Fast settings/API/UI regression (no Paper or inference):
-`node --test examples/aide-command-deck/test/settings.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
+Fast model/UI regression (no Paper or inference):
+`node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
-Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
-the Deck works normally and opens no RCON connection. Keep RCON private; these
-are staff credentials, never browser settings. Only `helper hud <pinned-body>`
-is sent; direct controls still use Connector. The 150 ms debounce coalesces
-updates and sends only changed labels (Factory is polled each second). An active
-non-housekeeping Factory task title wins; a busy Speaker without a task title
-shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
-48 characters with word-boundary ellipsis, including quotes and progress.
-Explicit numeric `progress_pct`, `progress_percent`, or
-`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
-Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
-explicit housekeeping markers are excluded. Idle and graceful shutdown clear
-the external label; failed sends retry on the next update, without blocking work.
-Face-driven external status takes precedence over Paper's micro-action labels.
+the Deck works normally and opens no RCON connection. Keep these staff
+credentials private in the launcher environment. The subtitle path sends
+`helper hud <pinned-body>`. The action bar is blank when idle:
+helper tasks, thoughts, movement, completion and Face replies never fill it.
+On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
+The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+including after chat admission/client cleanup. New PTT input supersedes that hold.
+Labels are sanitized, Unicode-safe and capped at 48 characters including the
+microphone/cursor. Stalled listening/partials expire after three seconds; clients
+refresh while held. Browser SpeechRecognition supplies optional live previews;
+server STT still owns admission (browsers without it show listening then final).
+Helper presence remains in the browser's roster/mission diagnostics, not the HUD.
+
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
-`listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
-text is single-line/control-free and the rendered voice label is capped at 48
-characters. Voice temporarily overrides task intent, refreshes while PTT is held,
-and expires after 3 seconds without updates. Clear or chat/STT admission restores
-the latest task intent. The companion supplies an optional opaque turn ID, also
-sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+`listening`, `partial`, `final`, `sent`, legacy `sending`, or `clear`.
+Exact Host and Origin are required. The companion/browser supplies an opaque turn
+ID, also sent in `X-CraftMax-Voice-Turn` on admission, to fence delayed HUD requests.
 The same sanitized payload is mirrored once, ephemerally, as a `voice.hud` SSE
 frame (no id, no chat, no snapshot retention) so Flightdeck shows a
 `macos-ptt · Right ⌥` badge and the live partial words above the composer. The
@@ -268,7 +306,7 @@ Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mj
 and `node --test examples/aide-command-deck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
-`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+`voice` or `clear`) and project the text into `status.hud`. Command Deck
 shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
 Identical labels, including refresh/reconnect writes, do not add duplicate chips;
 clear is an empty string in the event and appears as `HUD · clear`. Failed writes
@@ -289,6 +327,49 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Local helper spawning
+
+Set `CRAFTMAX_DECK_SPAWN=1` in the Deck launcher environment alongside
+`RCON_PORT` and `RCON_PASSWORD`. Use an adapter WebSocket on the literal loopback address and
+`MC_HOST=127.0.0.1` (the default) or `MC_HOST=::1` for RCON on the same server
+host. Set `flightdeck-spawn: true` in Paper's adapter config or
+`flightdeck-spawn=true` in Fabric's `adapter.properties`, and restart the
+server and Deck. The Paper and Fabric demo launchers write the server opt-in
+when started with `CRAFTMAX_DECK_SPAWN=1`. Set `max-helpers-per-owner` above the
+current fleet size (`CRAFTMAX_MAX_HELPERS_PER_OWNER` with the demo launchers).
+The owner pinned by `CRAFTMAX_OWNER` must be online with a selected live helper
+so the Deck can read its authenticated owner state and capacity advertisement. Set
+`CRAFTMAX_INIT=1` when the native Deck should initialize state for newly
+spawned helpers and automatically switch to them.
+
+**+ Helper** accepts Allay or Silicon Golem. The optional name is 1–16 ASCII
+letters or digits and must be on the server's approved list. Leaving it blank
+uses the first approved name. The Villager card is disabled because the
+reference villager commands create unowned fixtures. The console hook resolves
+the exact pinned wire owner, matches the adapter hello nonce and selected
+helper's presence epoch, and applies native spawn policy, including capacity
+consumed by unloaded helpers. The browser sends an exact-Origin JSON POST with
+`kind` and optional `name`. Disabled or refused requests return
+`403 spawn_unavailable`.
+
+The Deck waits for a matching owned `body.appeared` from the authenticated
+adapter before confirming the request. An owner presence change revokes a
+pending spawn confirmation or target lock, including a quick logout and rejoin
+that still appears online. The normal fleet stream supplies the new pill.
+If confirmation expires, the Deck reports an unconfirmed request. Check the
+live roster or server before requesting another spawn.
+
+Run the fixtures with `node --test examples/aide-command-deck/test/helper-spawn.test.mjs`.
+
+## Memory navigation and search
+
+Click any `memory/*` graph node to open its compact view and focus Memory Search.
+The shared search bar filters collapsed entry text immediately; choose Active coglet
+or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
+Counts show matching entries, not occurrences. Clear restores the current scope.
+Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
+references and remembered context remain advisory, never action authority.
 
 ## Optional push-to-talk and spoken replies
 
@@ -457,3 +538,19 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
+receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
+floor_y, materials, doorway/notes, timestamp. Each change emits `memory.world` (`{timestamp, coglet:'memory/world', action,
+summary}`) which feeds the Memory panel's update log, and the planner prompt gains a `world_memory` field (Slow L4) so the
+helper knows its own structures without re-exploring. Bounds are advisory and never action authority.
+
+## Memory panel tabs and Update Log
+
+The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
+and Updates (selection persists in localStorage; arrow keys move between tabs). Skills render as one auto-collapsed
+`<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
+Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
+skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
+(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.

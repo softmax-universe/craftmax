@@ -6,7 +6,7 @@ export let now = 1797000000000;
 export function setNow(value) { now = value; }
 const iso = ms => new Date(now + ms).toISOString();
 export const fixture = () => ({
-  status:{body:'h_a',connected:true,mode:'aide2',adapter:'Fabric',speaker_model:'model/speaker'},
+  status:{body:'h_a',connected:true,mode:'coglet',adapter:'Fabric',speaker_model:'model/speaker'},
   bodies:[{body:'h_a',name:'Oak',verb:'Building'},{body:'h_b',name:'Pip'}],
   state:{bodies:[{body:'h_a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}}]},
   chat:[], recent_events:[], goals:[], tasks:[]
@@ -83,13 +83,26 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     await Promise.all((events.get(type) ?? []).map(fn => fn(event)));
     return prevented;
   }
-  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1],attr[2]);
-    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
-    node.checked = /(?:^|\s)checked(?:\s|$)/.test(match[2]);
-    nodes.set(match[3],node);
+  const stack = [];
+  // Model real ancestry so shared panel retention is exercised, not disconnected id nodes.
+  const markup = page.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<style[\s\S]*?<\/style>/g,'');
+  for (const token of markup.matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
+    const [,closing,tag,attrs] = token;
+    if (closing) { while (stack.length && stack.pop().tagName !== tag.toUpperCase()) {} continue; }
+    const node = new Node(tag);
+    for (const attr of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) {
+      node.setAttribute(attr[1],attr[2]);
+      if (attr[1] === 'id') node.id = attr[2];
+      if (attr[1] === 'class') node.className = attr[2];
+    }
+    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(attrs);
+    node.checked = /(?:^|\s)checked(?:\s|$)/.test(attrs);
+    if (stack.length) stack.at(-1).append(node);
+    if (!['input','meta','link','br','hr','img'].includes(tag.toLowerCase())) stack.push(node);
   }
+  // Preserve the static Timeline nesting used by Memory search traversal.
+  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
+  nodes.get('memory-minecraft').append(nodes.get('memory-minecraft-entries'));
   nodes.get('voice-mode').value = 'off';
   document = {
     activeElement:null, getElementById:id => nodes.get(id) ?? null,
@@ -116,7 +129,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
       navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
     Date:class extends Date { static now() { return now; } },
-    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),
+    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),clearInterval(){},
     fetch:async (path,options={}) => {
       const request = {path,method:options.method ?? 'GET',body:options.body ? JSON.parse(options.body) : undefined};
       calls.push(request);

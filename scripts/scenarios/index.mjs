@@ -2,6 +2,8 @@
 // S0/S1/S2/S8 run today; S3..S7 are declared with their exact assertions in docs/skills/craftmax-dogfood/SKILL.md
 // and tracked as follow-up cards (they need the live Fabric world for gaze/dig/stop timing).
 import assert from 'node:assert/strict';
+import { sessionRegressions, rememberedBuilds, realGoal } from '../smoke-coglet/regressions.mjs';
+import { panelText } from '../smoke-coglet/dom.mjs';
 import { bootInvariants, noErrorSignals, naturalReplies, questionnaire } from '../smoke-coglet/invariants.mjs';
 import { openDeck, uiHygiene, thoughtReplyFilter, settingsPanel } from '../smoke-coglet/dom.mjs';
 import { until, sleep } from '../smoke-coglet/stack.mjs';
@@ -63,6 +65,22 @@ export const scenarios = {
     const done = (await stack.overview()).recent_events.filter(e => e.type === 'action.result' && /fill_area|place/.test(e.data?.op ?? '') && e.data?.status === 'done').length;
     assert.ok(done >= 1, 'done receipts in feed');
     noErrorSignals(await stack.overview());
+    const goal = (await stack.overview()).native?.slow_loop?.active_goal?.title;
+    realGoal(goal, [/5x5/i, /stone brick/i, /oak floor/i, /no roof/i]);
+    await panelText(ctx.deck.page, 'work');
+    assert.match(await ctx.deck.page.locator('#loop-context').innerText(), /5x5.*stone brick.*oak floor.*no roof/i);
+    await until(async () => (await stack.overview()).memory?.world?.builds?.length >= 1, 'memory/world build registry');
+    const builds = rememberedBuilds(await stack.overview());
+    await panelText(ctx.deck.page, 'memory');
+    await ctx.deck.page.click('#memory-tab-world');
+    const memoryText = await ctx.deck.page.locator('#memory-world').innerText();
+    assert.match(memoryText, /recent builds/i);
+    assert.doesNotMatch(await ctx.deck.page.locator('#memory-toggle').innerText(), /\b0 builds\b/);
+    for (const build of builds) if (build.name) assert.ok(memoryText.includes(build.name), 'Memory displays recorded build');
+    await stack.say("Yes, that's what I meant.");
+    realGoal((await stack.overview()).native?.slow_loop?.active_goal?.title, [/5x5/i, /stone brick/i, /oak floor/i, /no roof/i]);
+    await panelText(ctx.deck.page, 'work');
+    assert.doesNotMatch(await ctx.deck.page.locator('#loop-context').innerText(), /Goal\s*Yes, that's what I meant/i);
     // Task 3: recall. memory/timeline must have recorded the observed events and the reply must match them.
     await stack.say('come here');
     const recall = await stack.say('what happened recently?');
@@ -73,14 +91,25 @@ export const scenarios = {
     assert.match(recall.replies[0].text, /built/i, 'recall mentions building: ' + recall.replies[0].text);
     assert.match(recall.replies[0].text, new RegExp(String(stack.world.count('minecraft:stone_bricks'))), 'recall matches the real block count');
     noErrorSignals(recall.overview);
+    // Quantified requests must finish every requested structure, not report done after one.
+    const beforeStone = stack.world.count('minecraft:stone_bricks');
+    const beforeOak = stack.world.count('minecraft:oak_planks');
+    stack.world.movePlayer({ x: stack.world.owner.x + 40, y: 64, z: stack.world.owner.z });
+    const pair = await stack.say('Build 2 houses with stone brick walls, oak floors and no roofs', { timeout: 90000 });
+    assert.equal(pair.overview.status.busy, false);
+    realGoal(pair.overview.native?.slow_loop?.active_goal?.title, [/2 houses/i, /stone brick/i, /oak floors/i, /no roofs/i]);
+    assert.equal(stack.world.count('minecraft:oak_planks') - beforeOak, 50, 'both 5x5 floors completed');
+    assert.equal(stack.world.count('minecraft:stone_bricks') - beforeStone, 96, 'both sets of walls completed');
   } },
 
   's8-ui-hygiene': { title: 'Flightdeck panels + hygiene gates', async run(stack, ctx) {
     const o = await stack.overview();
+    await sessionRegressions(ctx.deck.page);
     const ui = await uiHygiene(ctx.deck.page, { expect: ctx.expectPanels ?? {} });
     await thoughtReplyFilter(ctx.deck.page, o.thoughts?.length > 0);
     assert.deepEqual(ctx.deck.pageErrors, [], 'no page errors');
     noErrorSignals(o);
+    console.log(`  S8 field audit: ${ui.audit.snapshots} expanded snapshots, ${ui.audit.chars} chars, 0 forbidden values`);
     return ui;
   } },
 };

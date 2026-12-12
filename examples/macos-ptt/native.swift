@@ -30,6 +30,9 @@ func readCommands(_ receive: ([String: Any]) -> Void) throws {
     }
 }
 
+// 120 s of 48 kHz stereo 16-bit WAV is 23 MB; keep in sync with connector/voice/limits.mjs.
+let maxTurnSeconds: TimeInterval = 120
+let maxWavBytes = 24_000_000
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
         FileHandle.standardOutput.write(data + Data([10]))
@@ -200,7 +203,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             }
             emit(["type": "start", "id": sequence, "gate": playbackGate])
             cue("Tink")
-            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
             }
         } catch {
@@ -274,7 +277,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             ])
             recorder = r
             r.delegate = self
-            guard r.record(forDuration: 10) else { throw NSError(domain: "Recording could not start", code: 1) }
+            guard r.record(forDuration: maxTurnSeconds) else { throw NSError(domain: "Recording could not start", code: 1) }
     }
     func stopEngine() {
         if let engine = engine {
@@ -304,7 +307,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         defer { if let dir = dir { try? FileManager.default.removeItem(at: dir) } }
         if allowedFrontmost() && !text.isEmpty {
             emit(["type": "transcript", "id": sequence, "text": text])
-        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= 1_000_000 {
+        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= maxWavBytes {
             diagnostic("On-device speech returned empty; falling back to cloud STT for this turn.")
             emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
         } else { emit(["type": "cancel", "id": sequence]) }
@@ -342,7 +345,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }
             directory = nil
         }
-        if send && allowedFrontmost(), let data = try? Data(contentsOf: r.url), data.count > 44, data.count <= 1_000_000 {
+        if send && allowedFrontmost(), let data = try? Data(contentsOf: r.url), data.count > 44, data.count <= maxWavBytes {
             emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
         } else { emit(["type": "cancel", "id": sequence]) }
         // held stays latched after the cap; only a physical release rearms.

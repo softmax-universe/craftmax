@@ -43,6 +43,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/native-deck.mjs', 'examples/aide-command-deck/native-models.mjs',
   'examples/aide-command-deck/native-conversation.mjs',
   'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
+  'examples/aide-command-deck/helper-spawn.mjs',
   'examples/aide-command-deck/sidecar.mjs',
   'examples/aide-command-deck/ui.mjs',
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
@@ -52,7 +53,6 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
   'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
   'examples/aide-command-deck/ui-dom.mjs',
-  'examples/aide-command-deck/ui-models.mjs', 'examples/aide-command-deck/model-settings.mjs',
   'examples/aide-command-deck/activity.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
@@ -62,6 +62,7 @@ const fixtureTools = new Set([
     // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
   'examples/coglet-companion/product_smoke.mjs',
+  'examples/coglet-companion/factory_smoke.mjs',
 
 
 ]);
@@ -88,7 +89,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
+    || /^connector\/(?:runtime|voice)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
 // Check ancestors too: a tracked directory replaced by a symlink must not turn
@@ -198,7 +199,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     }
     if (!specifier.startsWith('.') && !specifier.startsWith('/')) return null; // package/builtin boundary
     // record-aide copies this fixture beside a published core/ directory.
-    const file = ['minds/wasm/aide-policy.mjs','ops/aide-scale/policy.mjs'].includes(from) && specifier === './core/index.js'
+    const file = from === 'minds/wasm/aide-policy.mjs' && specifier === './core/index.js'
       ? 'minds/core/index.js'
       : path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier.split(/[?#]/)[0]));
     if (specifier.startsWith('/') || file.startsWith('../')) { errors.push(`${from}: import escapes repository: ${specifier}`); return null; }

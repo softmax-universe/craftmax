@@ -1,2 +1,11 @@
 id: US-MIN-01
-manual: "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-positive
+timeoutMs: 1800000
+steps:
+  - view: wire
+    expect: {product: true, producers: 17, cases: 27, allShownAndAudited: true}
+  - view: owner
+    expect: {classLimits: true, clientMatches: true, usefulSemantics: true}
+  - view: server
+    expect: {physicalCollectorsPassed: true}

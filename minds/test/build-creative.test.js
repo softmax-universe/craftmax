@@ -53,10 +53,10 @@ test('expandBuild source omission/null requires trusted literal true and retains
   assert.throws(()=>expandBuild(params,{creative:true}));
 });
 
-test('source-less canonical order starts at native preview zero anchor, not input order or body pose',()=>{
+test('source-less traversal uses a stable zero-anchor snake, independent of preview identity',()=>{
  const placements=[{x:0,y:1,z:0,block},{x:2,y:0,z:0,block},{x:0,y:0,z:0,block},
   {x:0,y:0,z:1,block},{x:-1,y:0,z:0,block}];
- const expected=['0,0,0','-1,0,0','0,0,1','2,0,0','0,1,0'];
+ const expected=['-1,0,0','0,0,0','0,0,1','2,0,0','0,1,0'];
  assert.deepEqual(expandBuild({placements},{creative:true}).map(key),expected);
  assert.deepEqual(expandBuild({source:null,placements:[...placements].reverse()},{creative:true}).map(key),expected);
 });

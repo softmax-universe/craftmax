@@ -181,8 +181,8 @@ server moderates every line, and may change it. Its answer says what was shown
 ## Where each part is defined
 
 - [Interface](interface.md) and [schemas](../spec/v0.1/) define actions, results and codes.
-- [Registration and operational guides](../connector/aide2.mjs) define the app.
-- [Gateway](../connector/gateway/README.md) defines linking and host configuration.
+- [Registration and operational guides](../connector/capability-catalog.mjs) define the app.
+- [Native Command Deck](../examples/aide-command-deck/README.md) defines host configuration.
 
 CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).
 
@@ -226,7 +226,7 @@ Continuation never overrides genuine ambiguity or safety: inspect an unknown tar
 
 ### followGuide
 
-mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body's owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body's owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.
+mc_follow action args are {entity?, player?, dist, seconds}, not duration_s: choose at most one observed entity or player ID; omit both to follow this body's owner. mc_state entities and mc_query entities include entity IDs and custom name (for example [AI] Dot); use these names to recognize helpers, never invent IDs. mc_goto accepts coordinates or entity/player; omit all targets to come to the owner. r is arrival tolerance, not a travel-distance cap; use one long-range goto for an observed landmark in creative-sandbox. Host work, world and roam restrictions still apply. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.
 
 ### buildGuide
 
@@ -234,7 +234,7 @@ mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of
 
 ### replyGuide
 
-mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
+mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from host conversation messages. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
 
 ### conciseReplyGuide
 

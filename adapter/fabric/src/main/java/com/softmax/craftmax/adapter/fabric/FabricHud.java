@@ -69,12 +69,17 @@ final class FabricHud {
     final FabricBodyLanguage language;
     Supplier<Display.TextDisplay> factory;
     Display.TextDisplay bubble;
-    String external="",externalMood="idle",actionId="",actionText="",lastHud="";
+    String external="",externalMood="idle",actionId="",actionText="";
     FabricHud(FabricBody body) {
         this.body=body;language=new FabricBodyLanguage(body);
         factory=()->new FabricOwnerBubble(body.level(),body.helper.owner());
     }
-    void set(Request request) {external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();lastHud="";}
+    void set(Request request) {external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();}
+    void renderSubtitle(ServerPlayer owner, String text) {
+        var session = body.runtime.connection;
+        if (owner.connection == null || session == null || !body.runtime.endpoint.connected(session)) return;
+        owner.connection.send(new ClientboundSetActionBarTextPacket(text.isEmpty() ? Component.empty() : Component.literal(text)));
+    }
     void action(Action action) {actionId=action.id();actionText=describe(action);}
     boolean active() {return body.runner.activeId()!=null;}
     String status() {return !external.isEmpty()?external:active()?(body.runner.activeId().equals(actionId)?actionText:"Working"):IDLE;}
@@ -83,14 +88,9 @@ final class FabricHud {
         ServerPlayer owner=body.owner();
         if(owner==null || !body.runtime.visible(body) || !body.runtime.current(body)
             || body.runtime.connection==null || !body.runtime.endpoint.connected(body.runtime.connection)) {clear();return;}
-        // Explicit Face presence owns its packet-only bubble, ActionBar and pose.
-        // Preserve the action/idle fallback without double rendering or movement.
-        if(!body.presence.text.isEmpty()) {removeBubble();language.reset();lastHud="";return;}
+        // Explicit Face presence owns its packet-only bubble and pose.
+        if(!body.presence.text.isEmpty()) {removeBubble();language.reset();return;}
         String status=status();
-        if(!status.equals(lastHud) || ticks%20==0) {
-            // Match Paper's ActionBar transport; sendOverlayMessage uses system chat.
-            owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] "+body.helper.name()+": "+status)));lastHud=status;
-        }
         long generation=body.generation();
         language.tick(mood(),ticks,active());
         if(body.generation()!=generation || !body.runtime.current(body) || !body.runtime.visible(body)) {removeBubble();return;}
@@ -116,5 +116,5 @@ final class FabricHud {
     }
     void removeBubble() {if(bubble!=null){body.runtime.retiredBubbles.add(bubble);bubble=null;}}
     boolean owns(net.minecraft.world.entity.Entity entity) {return bubble==entity;}
-    void clear() {external="";externalMood="idle";actionId="";actionText="";lastHud="";removeBubble();language.reset();}
+    void clear() {external="";externalMood="idle";actionId="";actionText="";removeBubble();language.reset();}
 }

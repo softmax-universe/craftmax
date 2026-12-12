@@ -2,6 +2,7 @@ import {createHash,randomInt} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {digest} from './scan.mjs';
 import {promptSet,validateCase} from './prompts.mjs';
+import {caseSpec as catalogCaseSpec,getEntry} from './catalog/index.mjs';
 import {policy,rubric,dimensions,defaultPanel,validatePanel,cohort,scoreVisual,pairwiseScore} from './judge-policy.mjs';
 const hash=b=>`sha256:${createHash('sha256').update(b).digest('hex')}`;
 const object=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -61,13 +62,17 @@ export async function askJudge(port,request,{timeoutMs=30000}={}) {
   }
   return {status:'ungraded',reason:'invalid-reply',attempts};
 }
-export async function judgeCase({caseSpec,hard,capture,baseline,baselineIdentity,panel=defaultPanel,helperModelIds,criticModelIds,port,timeoutMs=30000}){
+export async function judgeCase({caseSpec,hard,capture,baseline,baselineIdentity,catalog=false,panel=defaultPanel,helperModelIds,criticModelIds,port,timeoutMs=30000}){
   // Pin all caller-owned inputs before the first await; a provider callback
   // cannot swap model IDs, request text, hard verdict or image bytes mid-panel.
   ({caseSpec,hard,capture,baseline,baselineIdentity,panel,helperModelIds,criticModelIds}=structuredClone(
     {caseSpec,hard,capture,baseline,baselineIdentity,panel,helperModelIds,criticModelIds}));
   const identity={panel:structuredClone(panel),helperModelIds,criticModelIds,cohort:cohort(panel)};
-  try{validateCase(caseSpec);if(digest(caseSpec)!==digest(promptSet.cases.find(c=>c.id===caseSpec.id)??null))throw Error();}
+  try {
+    validateCase(caseSpec);
+    const registered=catalog?catalogCaseSpec(getEntry(caseSpec.id)):promptSet.cases.find(c=>c.id===caseSpec.id);
+    if(digest(caseSpec)!==digest(registered??null))throw Error();
+  }
   catch{return {...identity,status:'ungraded',passed:false,reason:'invalid-prompt-cohort'};}
   try{validatePanel(panel,helperModelIds,criticModelIds);}catch{return {...identity,status:'ungraded',passed:false,reason:'invalid-panel'};}
   if(baseline&&(!baselineIdentity||baselineIdentity.caseId!==caseSpec.id||baselineIdentity.cohort!==identity.cohort

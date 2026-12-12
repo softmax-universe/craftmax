@@ -2,7 +2,16 @@
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { nativeModelPortFromConfig } from './native-product.mjs';
-import { validateModelIdentifier } from './model-settings.mjs';
+import { sanitize } from './diagnostic-sanitize.mjs';
+export function validateModelIdentifier(value, label, maxLength = 512, env = process.env) {
+  if (typeof value !== 'string' || !value.isWellFormed() || !value.trim() ||
+      value.length > maxLength || /[\x00-\x1f\x7f]/.test(value))
+    throw Error('Expected nonempty well-formed ' + label + ' (at most ' + maxLength + ' characters)');
+  const model = value.trim();
+  if (sanitize(model) !== model || (env !== process.env && sanitize(model, env) !== model))
+    throw Error('Model identifiers must not contain credentials or credential-like text');
+  return model;
+}
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
@@ -49,7 +58,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['slow'], note: 'Slow plans Minecraft actions. Fast, Face and Factory are native deterministic guests; their model choices are retained for model-capable calls.' });
+    active: ['slow', 'factory'], note: 'Slow plans Minecraft actions. Factory drafts skill guidance on request. Fast and Face use deterministic guests.' });
   return {
     snapshot,
     async update(value) {
@@ -60,9 +69,10 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
       renameSync(temporary, file); selected = next;
       return snapshot();
     },
+    dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(selected.slow);
+      const target = await port(message.payload?.purpose === 'native-factory-skill' ? selected.factory : selected.slow);
       return target.dispatch(message, options);
     },
   };

@@ -235,6 +235,11 @@ public final class Codec {
             else d.remove("truncated");
             return capState(n, cap);
         }
+        if (d.has("claim")) {
+            originalData.remove("claim");
+            ((ObjectNode)n.path("params")).set("data",originalData);
+            return capState(n, cap);
+        }
         throw new IllegalArgumentException("mandatory state exceeds byte cap");
     }
     private static double distanceSquared(JsonNode a, JsonNode b) {

@@ -19,6 +19,7 @@ class AreaWorkTest {
         public boolean claimedBlock(AreaWork.Cell c){return c.x()<boundary;}
         public BlockWork.Port blocks(){return this;}
         public String block(Action a){assertTrue(claimedBlock(cell(a)),"foreign cells must not even be read");return world.getOrDefault(cell(a),"minecraft:air");}
+        public String observeCheckFrom(Action a,Vec3 feet){return null;}
         public String check(Action a,String old){if(!claimedBlock(cell(a)))return "not_in_claim";if(deny)return "out_of_reach";return old!=null&&!old.equals(block(a))?"target_changed":null;}
         public long breakMillis(Action a){return 100;}public void progress(Action a,float f){}
         public Map<String,Object> query(String what){return Map.of();}
@@ -30,6 +31,136 @@ class AreaWorkTest {
             return new Result("done",a.op().equals("mc.dig")?"broken":"placed","",Map.of("changed",List.of(Map.of("pos",cell(a).wire(),"from",old,"to",next))));
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
+    }
+    static int travel(List<AreaWork.Cell> cells) {
+        int d=0; for(int i=1;i<cells.size();i++) {
+            var a=cells.get(i-1);var b=cells.get(i);
+            d+=Math.abs(a.x()-b.x())+Math.abs(a.y()-b.y())+Math.abs(a.z()-b.z());
+        } return d;
+    }
+    @Test void snakesPreserveCellSetsLayersAndEliminateRowAndLayerFlybacks() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) for(int width:List.of(3,4)) {
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,width-1,3,5));args.put("block","minecraft:dirt");
+            var snake=AreaWork.plan(action(op,args));
+            var raster=new ArrayList<>(snake);raster.sort(Comparator.comparingInt(AreaWork.Cell::y)
+                .thenComparingInt(AreaWork.Cell::x).thenComparingInt(AreaWork.Cell::z));
+            assertEquals(new HashSet<>(raster),new HashSet<>(snake));assertEquals(raster.size(),snake.size());
+            assertEquals(snake.size()-1,travel(snake));assertTrue(travel(snake)<travel(raster));
+            for(int i=1;i<snake.size();i++) assertTrue(op.equals("mc.clear_area")?
+                snake.get(i).y()<=snake.get(i-1).y():snake.get(i).y()>=snake.get(i-1).y());
+            var near=AreaWork.snake(snake,op.equals("mc.clear_area"),new Vec3(20,0,20));
+            assertEquals(width-1,near.getFirst().x());assertEquals(5,near.getFirst().z());
+        }
+    }
+    @Test void unreachableMiddleFacingWallApproachesSnakeCornerRatherThanInterior() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) {
+            List<Vec3> moves=new ArrayList<>();
+            World w=new World() {
+                Vec3 at=new Vec3(2.5,2,-8);
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){moves.add(p);at=p;}
+                public String observeCheck(Action a){return "out_of_reach";}
+                public String observeCheckFrom(Action a,Vec3 feet){return feet.x()<1?null:"out_of_reach";}
+            };
+            w.boundary=5;
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,4,1,0));args.put("block","minecraft:dirt");
+            w.submit(new Action("corner",op,"h_one",60,args));w.tick(2);
+            assertFalse(moves.isEmpty());
+            assertTrue(moves.getFirst().x()<2.5,"approach nearest snake corner, not wall interior");
+            assertEquals(0,w.count);
+        }
+    }
+    @Test void nearestUnsupportedCornerDefersToSupportedLayerFrontier() {
+        for(String op:List.of("mc.fill_area","mc.blueprint")) {
+            World w=new World() {
+                public Vec3 position(){return new Vec3(3.5,2.5,.5);}
+                public String check(Action a,String old) {
+                    String gate=super.check(a,old);if(gate!=null)return gate;
+                    assertEquals("minecraft:dirt",a.args().get("block"));
+                    var c=cell(a);
+                    for(int[] d:new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}})
+                        if(world.containsKey(new AreaWork.Cell(c.x()+d[0],c.y()+d[1],c.z()+d[2])))return null;
+                    return "no_support";
+                }
+            };
+            w.world.put(new AreaWork.Cell(0,0,0),"minecraft:stone");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+            if(op.equals("mc.blueprint")) {
+                args=new LinkedHashMap<>(Map.of("x",0,"y",1,"z",0,"shape","floor","size",Map.of("x",2,"y",1,"z",1),"block","minecraft:dirt"));
+            }
+            w.submit(new Action("frontier",op,"h_one",60,args));w.tick(10);
+            assertEquals("done",w.results.getFirst().status());
+            assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(1,1,0)),w.commits);
+        }
+    }
+    @Test void unsupportedNearCornerApproachesUnknownFrontierWithoutBlindSupportReads() {
+        for(String op:List.of("mc.fill_area","mc.blueprint")) for(boolean supported:List.of(true,false)) {
+            List<Vec3> moves=new ArrayList<>();
+            World w=new World() {
+                Vec3 at=new Vec3(4.5,2.1,.5);
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){moves.add(p);at=p;}
+                public String observeCheck(Action a){return at.distance(new Vec3(cell(a).x()+.5,1.5,.5))>4?"out_of_reach":null;}
+                public String block(Action a){assertNull(observeCheck(a),"no unseen block reads");return super.block(a);}
+                public String check(Action a,String old){
+                    String visible=observeCheck(a);assertNull(visible,"no unseen support reads");
+                    String gate=super.check(a,old);if(gate!=null)return gate;
+                    var c=cell(a);
+                    for(int[] d:new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}})
+                        if(world.containsKey(new AreaWork.Cell(c.x()+d[0],c.y()+d[1],c.z()+d[2])))return null;
+                    return "no_support";
+                }
+            };
+            if(supported)w.world.put(new AreaWork.Cell(0,0,0),"minecraft:stone");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+            if(op.equals("mc.blueprint"))args=new LinkedHashMap<>(Map.of("x",0,"y",1,"z",0,"shape","floor","size",Map.of("x",2,"y",1,"z",1),"block","minecraft:dirt"));
+            w.submit(new Action("frontier-reach",op,"h_one",60,args));w.tick(400);
+            assertFalse(moves.isEmpty());assertEquals(1,w.results.size());
+            assertEquals(supported?"done":"failed",w.results.getFirst().status());
+            assertEquals(supported?List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(1,1,0)):List.of(),w.commits);
+            if(!supported)assertEquals("no_support",w.results.getFirst().note());
+        }
+    }
+    @Test void drainsReachableCellsBeforeMovingWithoutCrossingLayer() {
+        for(String op:List.of("mc.clear_area","mc.fill_area")) {
+            World w=new World() {
+                Vec3 at=new Vec3(.5,2,.5); boolean moved;
+                public Vec3 position(){return at;}
+                public void move(Vec3 p) {
+                    // z=1 is occluded at the initial pose, but z=2 is visible.
+                    assertTrue(commits.contains(new AreaWork.Cell(0,1,2)),"drain visible cell before hop");
+                    moved=true;at=p;
+                }
+                public String observeCheck(Action a) {return !moved && cell(a).z()==1?"out_of_reach":null;}
+            };
+            if(op.equals("mc.clear_area")) for(int z=0;z<3;z++)w.world.put(new AreaWork.Cell(0,1,z),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,2));args.put("block","minecraft:dirt");
+            w.submit(new Action("cluster",op,"h_one",20,args));w.tick(150);
+            assertEquals("done",w.results.getFirst().status());
+            assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1)),w.commits);
+        }
+    }
+    @Test void arrivalDrainsNewlyObservableCellsBeforeAnotherApproach() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) {
+            World w=new World() {
+                Vec3 at=new Vec3(-1,2.1,.5); boolean arrived, probedAfterArrival;
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){
+                    if(probedAfterArrival) assertTrue(commits.contains(new AreaWork.Cell(0,1,1)),
+                        "newly visible neighbor must be drained before a second hop");
+                    at=p;arrived=true;
+                }
+                public String observeCheck(Action a){
+                    if(arrived)probedAfterArrival=true;
+                    return arrived && cell(a).z()==1 ? null : "out_of_reach";
+                }
+            };
+            if(op.equals("mc.clear_area"))w.world.put(new AreaWork.Cell(0,1,1),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,1));args.put("block","minecraft:dirt");
+            w.submit(new Action("arrival",op,"h_one",60,args));w.tick(400);
+            assertEquals(List.of(new AreaWork.Cell(0,1,1)),w.commits);
+            assertEquals("interrupted",w.results.getFirst().code());
+        }
     }
     static class AirProbeWorld extends World {
         Vec3 at=new Vec3(-20,1,0); int moves,observations;
@@ -100,11 +231,11 @@ class AreaWorkTest {
         assertEquals(1,w.count);
         assertEquals(List.of(Map.of("pos",Map.of("x",1,"y",1,"z",0),"code","filtered")),w.results.getFirst().evidence().get("skipped"));
     }
-    @Test void clearStripStartsAtFirstCornerAndRetainsTopDownOrder(){
+    @Test void clearStripStartsNearestBodyAndRetainsTopDownSnake(){
         World w=new World();w.boundary=4;
         for(int y=1;y<=2;y++)for(int z=0;z<4;z++)w.world.put(new AreaWork.Cell(0,y,z),"minecraft:dirt");
         w.submit(new Action("reverse","mc.clear_area","h_one",10,box(0,1,3,0,2,0)));w.tick(40);
-        assertEquals(List.of(new AreaWork.Cell(0,2,3),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,0),
+        assertEquals(List.of(new AreaWork.Cell(0,2,0),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,3),
             new AreaWork.Cell(0,1,3),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1),new AreaWork.Cell(0,1,0)),w.commits);
         assertEquals(8,w.results.getFirst().evidence().get("completed"));
     }
@@ -165,7 +296,7 @@ class AreaWorkTest {
     }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
-        assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());
+        assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(0,1,0),p.getLast());
         assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
         assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
     }

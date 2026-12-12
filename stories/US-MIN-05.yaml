@@ -1,2 +1,11 @@
 id: US-MIN-05
-manual: "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence."
+fixture: paper-product-drop
+needs: paper
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {product: true, injectedDrops: 1, actualModeratorDrops: 0, freshSessions: 2, shortageSends: 1, durableNoResend: true, placements: 8, shown: 2}
+  - view: owner
+    expect: {private: true, completionLines: 2, shortageLines: 0, worldExact: true}
+  - view: server
+    expect: {injectedAbsent: true, auditMatches: true, worldExact: true, conserved: 8, noDrops: true}

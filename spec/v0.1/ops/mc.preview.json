@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "title": "Optional owner-confirmed ghost preview",
-  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Draft cancel can be scoped to the exact preview ID, digest and originating Stop epoch. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -100,6 +100,8 @@
           "type": "string",
           "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$"
         },
+        "preview_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "owner_stop_epoch": { "type": "string", "minLength": 1, "maxLength": 36 },
         "approval": {
           "type": "string",
           "maxLength": 128
@@ -254,6 +256,16 @@
             "op"
           ],
           "additionalProperties": false
+        },
+        {
+          "properties": {
+            "op": { "const": "cancel" },
+            "preview_id": {},
+            "digest": {},
+            "owner_stop_epoch": {}
+          },
+          "required": ["op", "preview_id", "digest", "owner_stop_epoch"],
+          "additionalProperties": false
         }
       ]
     }
@@ -287,6 +299,9 @@
                 "state"
               ],
               "properties": {
+                "expires_at": { "$ref": "../defs.json#/$defs/at" },
+                "owner_stop_epoch": { "type": "string", "minLength": 1, "maxLength": 36 },
+                "bbox": { "$ref": "../defs.json#/$defs/block_box" },
                 "state": {
                   "enum": [
                     "draft",
@@ -425,6 +440,9 @@
                 {
                   "properties": {
                     "state": { "const": "draft" },
+                    "expires_at": {},
+                    "owner_stop_epoch": {},
+                    "bbox": {},
                     "id": {},
                     "digest": {},
                     "revision": {},
@@ -440,6 +458,9 @@
                 {
                   "properties": {
                     "state": { "const": "confirmed" },
+                    "expires_at": {},
+                    "owner_stop_epoch": {},
+                    "bbox": {},
                     "id": {},
                     "digest": {},
                     "revision": {},
@@ -456,6 +477,9 @@
                 {
                   "properties": {
                     "state": { "const": "leased" },
+                    "expires_at": {},
+                    "owner_stop_epoch": {},
+                    "bbox": {},
                     "id": {},
                     "digest": {},
                     "revision": {},

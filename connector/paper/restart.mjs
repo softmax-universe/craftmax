@@ -24,7 +24,8 @@ const record = (kind, data) => appendFileSync(`${out}/events.jsonl`, JSON.string
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const servers = [0, 1].map(i => ({ id: `restart-${i}`, state: `${state}/s${i}`,
   env: { ...process.env, BIND: '127.0.0.1', CRAFTMAX_STATE: `${state}/s${i}`, SERVER_NAME: `restart-${i}`,
-    MC_PORT: String(28665 + i), RCON_PORT: String(28675 + i), ADAPTER_PORT: String(28685 + i),
+    // Each server also owns its native Paper port (MC_PORT + 1), so owner bridges are two apart.
+    MC_PORT: String(28665 + 2 * i), RCON_PORT: String(28675 + i), ADAPTER_PORT: String(28685 + i),
     PAPER_XMX: '2G', JAVA_TOOL_OPTIONS: '-XX:ActiveProcessorCount=2' } }));
 async function server(s, verb) {
   record('server-command', { server: s.id, verb });

@@ -69,6 +69,7 @@ class CreativeDigTimingTest {
         when(target.getType()).thenReturn(Material.STONE);
         List<Action> commits = new ArrayList<>();
         BodyPort body = mock(BodyPort.class);
+        when(body.position()).thenReturn(new Vec3(.5, 64, .5));
         when(body.maxAreaCells()).thenReturn(96);
         when(body.claimedBlock(any())).thenReturn(true);
         BlockWork.Port blocks = port(commits);

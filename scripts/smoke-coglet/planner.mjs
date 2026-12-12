@@ -34,7 +34,10 @@ export function mockPlanner(world) {
     if (/come here/.test(intent)) return reply(act('come', {}, 'On my way.'));
     if (/follow me/.test(intent)) return reply(act('follow', { seconds: 30, dist: 3 }, 'Following you.'));
     if (/build/.test(intent)) {
-      queue = houseSteps(world); const [skill, args] = queue.shift();
+      queue = /(?:2|two) houses/.test(intent)
+        ? [0, 12].flatMap(dx => houseSteps({ ...world, owner: { ...world.owner, x: world.owner.x + dx } }))
+        : houseSteps(world);
+      const [skill, args] = queue.shift();
       return reply(act(skill, args, 'Building a stone brick house with an oak floor.', 'build house'));
     }
     if (/what happened|recent/.test(intent)) { // recall from the actions the world really saw (deterministic stand-in for the LLM)

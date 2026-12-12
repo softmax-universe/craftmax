@@ -1,3 +1,4 @@
+// Browser-only helper presence; never an action-bar HUD source.
 // Pure observation reducer: no runtime, transport, model, timers or world authority.
 // Embeddings fence observations first and supply a monotonic millisecond clock.
 const clean = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}§]/gu,' ').replace(/\s+/gu,' ').trim() : '';
@@ -32,10 +33,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
   const reset=id=>{mission=id;placed=0;recovering=false;doneUntil=null;completed=false;settled.clear();};
   const plan=at=>transition(recovering?'revising':'planning',recovering?'revising':'thinking',recovering?'Revising plan…':'Thinking…','',at);
   const snag=at=>{recovering=true;doneUntil=null;return transition('snag','snag','Hit a snag — adapting…','',at);};
-  const done=at=>{
+  const done=(at,plain=false)=>{
     if(completed)return {...state,milestoneText:null};
     completed=true;doneUntil=at+3000;recovering=false;
-    return transition('done','done',`Done! (${placed} blocks placed)`,'',at);
+    return transition('done','done',plain?'Done!':`Done! (${placed} blocks placed)`,'',at);
   };
   const action=(data,at)=>{
     const op=normalizedOp(data.op), args=data.args ?? {}, p=data.progress ?? {};
@@ -64,8 +65,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
       if(completed)return {...state};
       if(failures.has(data.status))return snag(at);
       if(data.status==='done') {
-        if(/blocks? placed/i.test(data.progress.unit) && count(data.progress.done)!==null)placed=data.progress.done;
-        return done(at);
+        const blocks=/blocks? placed/i.test(data.progress.unit) && count(data.progress.done)!==null;
+        if(blocks)placed=data.progress.done;
+        // A non-build mission (steps/answers) never claims blocks were placed.
+        return done(at,!blocks && placed===0 && /^(steps?|answers?)$/i.test(data.progress.unit));
       }
       const p=clean(data.progress.phase).toLowerCase();
       if(['planning','condition','thinking','revising'].includes(p))return plan(at);
@@ -117,26 +120,48 @@ export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
   let selectedBody, slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
   const jobs=new Map(), pending=new Set(), outstanding=new Set(), retired=new Set(), retiredTasks=new Set();
+  const workingMission=view=>view.status?.mode==='coglet' &&
+    view.intent?.inspectors?.some(i=>i.id==='slow' && i.status==='working');
+  function retireActions() {
+    for(const id of outstanding)retired.add(id);
+    while(retired.size>2000)retired.delete(retired.values().next().value);
+    pending.clear();outstanding.clear();
+  }
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
-  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
+  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();retireActions();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     const selected=view.status?.body?.body ?? view.status?.body;
+    // A selection that restores a retained mission needing help carries that mission's state with it.
+    const slowIntent=type==='state.update' ? d.intent?.inspectors?.find(i=>i.id==='slow') : undefined;
+    const restoredHelp=slowIntent && ['needs_help','failed'].includes(slowIntent.status);
+    // A retained working mission (e.g. after a refused Stop) also carries its presence with it.
+    const restoredWork=slowIntent?.status==='working' && slowIntent.progress && !restoredHelp;
+    let restoring=false;
     if (selected!==selectedBody) {
       const switched=selectedBody!==undefined || face.snapshot().mood!=='idle';
       selectedBody=selected;
       if (switched) {
         const idle=reset();
-        if (type==='state.update') return idle;
+        if (type==='state.update' && !restoredHelp && !restoredWork) return idle;
+        restoring=!!restoredWork;
       }
     }
+    if(restoring)return face.consume('intent.report',{mission:'restored',status:slowIntent.status,progress:slowIntent.progress});
+    if(restoredHelp && face.snapshot().mood!=='snag')return face.consume('loop.activity',{status:slowIntent.status});
     if(type==='state.update' && d.status?.connected===false)return reset();
+    // A cleared native mission means its runtime lost custody: its in-flight action will never
+    // report, so retire the pending lifetime too instead of leaving stale movement text.
+    if(type==='state.update' && d.intent===null && !activeTask && !activeJob) {
+      retireActions();
+      return face.consume('reset');
+    }
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
       // Speaker may think again within an already-busy turn after a refusal.
       if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
-      if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
-      if(ended)return reconcileIdle(face.snapshot());
+      if(started && !activeTask && !activeJob && !pending.size && !workingMission(view))return face.consume('loop.activity',{phase:'thinking'});
+      if(ended && !workingMission(view))return reconcileIdle(face.snapshot());
     }
     if(type==='task.update') {
       const tasks=(d.tasks ?? []).filter(t=>!retiredTasks.has(t.id) && !t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
@@ -167,6 +192,7 @@ export function createFaceObserver({now=()=>0}={}) {
     if(type==='action.start' || type==='action.result') {
       if(d.id!=null && retired.has(d.id))return face.snapshot();
       if(type==='action.start') {
+        if(d.op==='mc.stop' && workingMission(view))retireActions();
         if(d.id!=null)outstanding.add(d.id);
         while(outstanding.size>2000)outstanding.delete(outstanding.values().next().value);
         if(physical(d.op)) {stopped=false;if(d.id!=null)pending.add(d.id);}
@@ -174,13 +200,15 @@ export function createFaceObserver({now=()=>0}={}) {
       }
       pending.delete(d.id);
       outstanding.delete(d.id);
+      // Native Stop clears the mission through the custody projection once
+      // Paper confirms it. Trace and control results can arrive before that.
+      if(d.op==='mc.stop' && workingMission(view))return face.snapshot();
       if(d.op==='mc.stop' && d.status==='done') {
-        for(const id of outstanding)retired.add(id);
-        while(retired.size>2000)retired.delete(retired.values().next().value);
+        retireActions();
         for(const job of jobs.values())job.terminal=true;
         if(activeTask!=null)retiredTasks.add(activeTask);
         while(retiredTasks.size>2000)retiredTasks.delete(retiredTasks.values().next().value);
-        stopped=true;activeTask=undefined;activeJob=undefined;pending.clear();outstanding.clear();return face.consume(type,d);
+        stopped=true;activeTask=undefined;activeJob=undefined;return face.consume(type,d);
       }
       if(stopped)return face.snapshot();
       if(d.source==='controller' && d.job_id) {

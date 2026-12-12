@@ -14,6 +14,7 @@
 #      SERVER_NAME (demo-a), CRAFTMAX_MESH_REGISTRY/SIDE/PEER and CRAFTMAX_PLAYER_KEY (disabled when registry empty).
 #      CRAFTMAX_MAX_HELPERS_PER_OWNER (1; shared Allay/Golem cap, including unloaded helpers).
 #      CRAFTMAX_STARTUP_SECONDS (240; bounded 30..600, startup only, not a soak window).
+#      CRAFTMAX_DECK_SPAWN (1 enables the local Flightdeck console hook).
 # Add --mesh to up|down|env|status for the isolated two-Paper + Velocity fixture (see mesh.sh).
 # MC_PORT is the loopback-style test-owner bridge (pinned ViaProxy translating Mineflayer's 1.21.8 to Paper 26.4).
 # Real 26.4 players join PAPER_MC_PORT directly.
@@ -154,12 +155,15 @@ PY
   if [ "$TRANSPORT" != ws ]; then
     JAVA_HOME="$("$HERE/jdk.sh" home)" bash "$HERE/certs.sh" "$DIR/tls"
   fi
+  flightdeck_spawn=false
+  if [ "${CRAFTMAX_DECK_SPAWN:-0}" = 1 ]; then flightdeck_spawn=true; fi
   cat > "$DIR/paper/plugins/CraftmaxAdapter/config.yml" <<EOF
 bind: $BIND
 port: $ADAPTER_PORT
 token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
+flightdeck-spawn: $flightdeck_spawn
 claim-radius: ${CRAFTMAX_CLAIM_RADIUS:-8}
 default-class: ${CRAFTMAX_DEFAULT_CLASS:-minor}
 area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}
@@ -176,9 +180,11 @@ tls:
   trust-store: $DIR/tls/trust.p12
   password-file: $DIR/tls/password
 away-work:
+  default: '${CRAFTMAX_AWAY_WORK:-off}'
   minutes: ${CRAFTMAX_AWAY_MINUTES:-15}
   actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
 creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
+enforce-claims: ${CRAFTMAX_ENFORCE_CLAIMS:-true}
 optional-acts:
   interact: ${CRAFTMAX_INTERACT:-${CRAFTMAX_CREATIVE_HELPER:-false}}
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}

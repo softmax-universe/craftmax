@@ -1,6 +1,7 @@
 // Pure device/HTTP lifecycle with injected effects; no GUI/microphone in tests.
 import {createVoiceHud} from './hud.mjs';
 import {randomUUID} from 'node:crypto';
+import {MAX_AUDIO_BASE64} from './limits.mjs';
 export class Session {
   constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={}}) {
     Object.assign(this,{client,play,stopPlayback,log,tts});
@@ -43,7 +44,7 @@ export class Session {
       send=signal=>this.client.chat(event.text,signal,this.voiceTurn);
       this.log('Sending…');
     } else {
-      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.hud.update('clear');this.log('Invalid audio discarded');return;}
+      if(typeof event.audio!=='string' || event.audio.length>MAX_AUDIO_BASE64){this.hud.update('clear');this.log('Invalid audio discarded');return;}
       this.hud.update('sending',this.latestText);
       const audio=Buffer.from(event.audio,'base64');
       send=signal=>this.client.transcribe(audio,signal,this.voiceTurn);

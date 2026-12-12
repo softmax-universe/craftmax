@@ -66,7 +66,7 @@ export function projectWork(overview, actions, now = Date.now(), streamLive = tr
     activeCount: list(overview.tasks).filter(isActive).length,
     task: factory ? label(factory) : fast ?? speaker ?? 'No current task reported',
     goal: goal ? label(goal) : intent ? 'User intent · ' + intent : 'No active goal reported',
-    fast: fast ?? (busy && /\baide_act\b/.test(String(activity)) ? 'awaiting aide_act · no current Minecraft receipt' : null) ?? (last ? 'Last reported · ' + describe(last) + (!fresh(last) || !connected ? ' · stale' : '') : 'idle'),
+    fast: fast ?? (last ? 'Last reported · ' + describe(last) + (!fresh(last) || !connected ? ' · stale' : '') : 'idle'),
     slow: speaker ?? 'idle',
   };
 }

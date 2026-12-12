@@ -27,7 +27,7 @@ final class InteractionAuthority {
             var loader=block.getClass().getClassLoader();
             var playerType=Class.forName("net.minecraft.world.entity.Entity",true,loader);
             var posType=Class.forName("net.minecraft.core.BlockPos",true,loader);
-            Object level=block.getClass().getMethod("getHandle").invoke(block);
+            Object level=block.getClass().getMethod("getLevel").invoke(block);
             Object pos=block.getClass().getMethod("getPosition").invoke(block);
             Object actor=player.getClass().getMethod("getHandle").invoke(player);
             return (Boolean)level.getClass().getMethod("mayInteract",playerType,posType).invoke(level,actor,pos);

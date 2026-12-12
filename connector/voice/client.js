@@ -1,5 +1,6 @@
 // Browser contains no provider/adapter credentials. Session bearer stays in memory.
 const el=id=>document.getElementById(id);
+const MAX_BYTES=24000000; // keep in sync with limits.mjs MAX_STT_BYTES
 let ws,paired=false,sessionEpoch=0,recordEpoch=0,recording=null,acquiring=false;
 function stop(discard=false){
   if(discard)recordEpoch++;
@@ -38,11 +39,11 @@ el('record').onclick=async()=>{
     if(!paired || epoch!==sessionEpoch || turn!==recordEpoch || socket.readyState!==WebSocket.OPEN){stream.getTracks().forEach(t=>t.stop());return;}
     const recorder=new MediaRecorder(stream,{mimeType:'audio/webm'}),chunks=[];
     const r={recorder,stream,timer:null};let bytes=0;recording=r;
-    recorder.ondataavailable=e=>{bytes+=e.data.size;if(bytes<=1000000)chunks.push(e.data);else stop(true);};
+    recorder.ondataavailable=e=>{bytes+=e.data.size;if(bytes<=MAX_BYTES)chunks.push(e.data);else stop(true);};
     recorder.onstop=async()=>{
       stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer);
       if(recording===r){recording=null;el('record').textContent='Record a turn';}
-      if(bytes<=0 || bytes>1000000)return;
+      if(bytes<=0 || bytes>MAX_BYTES)return;
       const audio=await new Blob(chunks,{type:'audio/webm'}).arrayBuffer();
       if(paired && epoch===sessionEpoch && turn===recordEpoch && socket===ws && socket.readyState===WebSocket.OPEN)socket.send(audio);
     };

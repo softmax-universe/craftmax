@@ -71,12 +71,12 @@ classify an eligible player adult; voice does not infer age or elevate class.
 Open the HTTPS page, create a code, then run `/helper pair ABCD-EFGH [helperName]`
 as the logged-in owner. Omit the approved helper name only when exactly one
 owned helper is loaded. Wait for pairing confirmation, then record turns of at
-most ten seconds. `/helper unpair` immediately revokes the owner's grant.
+most ten seconds (the browser client still stops at ten; the socket accepts up to 120 s of audio). `/helper unpair` immediately revokes the owner's grant.
 
 ## Bounds and evidence
 
-One adapter, up to 128 sockets, 1,000 pending sessions, 1 MB audio messages,
-one in-flight STT per socket, 15-second provider deadline, 256-character turns,
+One adapter, up to 128 sockets, 1,000 pending sessions, 24 MB audio messages,
+one in-flight STT per socket, 60-second provider deadline, 256-character turns,
 one turn/second and at most 120 turns per socket. These are defensive bounds,
 not a production capacity or abuse-resistance qualification. Reverse-proxy
 connection/rate limits and private state-directory custody remain necessary.

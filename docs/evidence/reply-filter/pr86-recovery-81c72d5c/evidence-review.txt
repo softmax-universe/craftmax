@@ -1,0 +1,18 @@
+APPROVE — bounded evidence delta only, at HEAD `81c72d5cfe878e662ec64da0cbb4c2aa196e127b` against `92a921793eb5359ebc19a2eb965370ab033078f5`. No blocking findings.
+
+- `AXIS_1_FAITHFUL: PASS`
+- `AXIS_2_IMPACT: PASS`
+- `AXIS_3_REPO: PASS`
+- `OVERALL_VERDICT: APPROVE`
+
+Actual checks:
+- Focused D1b evidence/provenance tests: **44 passed**, zero failures/skips.
+- Ran `repopt review-bundle --base 92a92179` and inspected the exact diff.
+- Verified all six original CLI rows: OWN-05/07/20 × minor/adult, successful exits and complete wire/owner/server transcripts. Runtime measurements and inventory observations match collector output structure.
+- Independently verified each complete **767-file manifest** against current source and execution parent.
+- Rejected 24 in-memory malformed transcript variants.
+- Only `d1b-product-stories.jsonl` changed; historical archives, recordings, providers, safety code, and timeouts are unchanged. Diff whitespace check passed; worktree clean.
+
+`gitSha` correctly references execution source parent `92a92179`, whose covered source bytes equal HEAD’s; it does **not** claim execution at evidence commit `81c72d5c`.
+
+No Paper or broad npm suites ran. This approves neither D2/full35 readiness, required CI, nor PR86 as a whole. No edits, commits, or pushes.

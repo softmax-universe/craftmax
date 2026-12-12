@@ -32,16 +32,16 @@ test('only settled controller completion proves done; original states and stop u
   for (const value of [{status:'done'},{source:'local',result:{status:'done'}},{source:'observation',status:'done'}]) assert.notEqual(actionOutcome(value).status,'done');
 });
 test('controller progress wins over busy Speaker; Factory running task has priority', () => {
-  const v=view();v.status.busy=true;v.status.activity='Using aide_act';v.chat=[{role:'user',text:'Clear the plot'}];
+  const v=view();v.status.busy=true;v.status.activity='Using mc.fill_area';v.chat=[{role:'user',text:'Clear the plot'}];
   let result=projectWork(v,[action()],now);
   assert.match(result.task,/Controller · mc.clear · running.*removed 3.*pending 4/);
-  assert.match(result.fast,/last reported/); assert.match(result.slow,/Using aide_act/); assert.equal(result.goal,'User intent · Clear the plot');
+  assert.match(result.fast,/last reported/); assert.match(result.slow,/Using mc.fill_area/); assert.equal(result.goal,'User intent · Clear the plot');
   v.tasks=[{title:'Queued',status:'pending'},{title:'Factory build',status:'running'}];v.goals=[{title:'Shelter',status:'active'}];
   result=projectWork(v,[action()],now);assert.equal(result.task,'Factory build');assert.equal(result.goal,'Shelter');
 });
-test('Speaker aide_act and live intent fill mission without fabricating native work; idle clears both', () => {
-  const v=view();v.status.busy=true;v.status.activity='Using aide_act';v.chat=[{role:'user',text:'Build a tower'}];
-  let result=projectWork(v,[],now);assert.equal(result.task,'Speaker · Using aide_act');assert.match(result.fast,/awaiting aide_act/);assert.match(result.slow,/aide_act/);
+test('Speaker activity and live intent fill mission without fabricating native work; idle clears both', () => {
+  const v=view();v.status.busy=true;v.status.activity='Using mc.fill_area';v.chat=[{role:'user',text:'Build a tower'}];
+  let result=projectWork(v,[],now);assert.equal(result.task,'Speaker · Using mc.fill_area');assert.equal(result.fast,'idle');assert.match(result.slow,/mc.fill_area/);
   v.status.busy=false;result=projectWork(v,[],now);assert.equal(result.task,'No current task reported');assert.equal(result.goal,'No active goal reported');assert.equal(result.slow,'idle');
 });
 test('status polls supersede start, stale/disconnected/foreign jobs never masquerade as current', () => {

@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 30,
+      "value": 37,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2317,7 +2317,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 30,
+      "value": 34,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2580,6 +2580,54 @@
       "direction": "higher",
       "tolerance": 0
     },
+    "stories.US-MIN-02.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-02.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-04.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-04.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-GOL-02.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-GOL-02.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-05.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-05.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
     "stories.US-OWN-20.assertions": {
       "value": 3,
       "tier": "stories",
@@ -2697,7 +2745,14 @@
       "US-VIL-05"
     ],
     "executable": [
+      "US-GOL-01",
+      "US-GOL-02",
       "US-GOL-03",
+      "US-MIN-01",
+      "US-MIN-02",
+      "US-MIN-03",
+      "US-MIN-04",
+      "US-MIN-05",
       "US-NBR-01",
       "US-NBR-02",
       "US-NBR-03",

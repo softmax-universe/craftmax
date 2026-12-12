@@ -57,7 +57,8 @@ test('only exact adapter shown evidence is projected with a receipt badge', asyn
   assert.equal(message.receipt, true);
   assert.equal(message.supplemental, undefined);
   assert.equal(message.source, 'adapter');
-  assert.ok(f.hudLabels.some(label => label?.includes('Moderated Paper text')));
+  assert.ok(f.hudLabels.every(label => label === undefined));
+  assert.equal(f.sidecar.view.presence.label, 'Moderated Paper text');
 });
 
 test('a capped Face reply keeps full chat and a supplemental shown receipt', async t => {

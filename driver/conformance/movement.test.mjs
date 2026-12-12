@@ -8,7 +8,12 @@ test('goto reaches its radius and state agrees with both independent world views
   const r=await f.c.act('mc.goto',f.body,{...target,r:2});
   assert.equal(r.result.status,'done'); assert.equal(r.result.code,'arrived');
   await agree(f,target,2.05);
-  const state=await idleState(f); assert.deepEqual(state.pos,r.result.evidence.pos);
+  // Idle notifications queued before goto are valid historical observations, not
+  // its terminal state. Wait for the exact receipt position without changing the
+  // observation deadline or either independent world-view assertion.
+  const state=(await f.c.next(m=>m.method==='mc.state' && m.params.body===f.body &&
+    m.params.data.task===null && distance(m.params.data.pos,r.result.evidence.pos)===0)).params.data;
+  assert.deepEqual(state.pos,r.result.evidence.pos);
   await agree(f,state.pos);
 });
 
@@ -67,12 +72,11 @@ test('an enclosed body reports stuck after three seconds, stays running and expi
   await sleep(300); await agree(f,end,0.15);
 });
 
-test('roam and non-owner gates reject movement without any world effect',async t=>{
+test('roam and unavailable-target gates reject movement without any world effect',async t=>{
   const f=await fixture(t),at=await serverPos(f);
   assert.equal((await f.c.act('mc.goto',f.body,{x:200,y:80,z:0})).result.code,'not_in_claim');
   const other=await f.c.act('mc.follow',f.body,{player:'p_stranger',dist:3,seconds:1});
-  assert.equal(other.result.status,'rejected');
-  assert.equal(other.result.code,'not_in_claim');
-  assert.equal(other.result.note,"supplied player ID is not this body's owner");
+  assert.equal(other.result.status,'failed');
+  assert.equal(other.result.code,'no_path');
   await agree(f,at,0.15);
 });

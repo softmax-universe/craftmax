@@ -187,6 +187,26 @@
         }
       ]
     },
+    "block_box": {
+      "description": "Inclusive integer block bounds; ordering is enforced by producers and consumers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/integer_point" },
+        "max": { "$ref": "#/$defs/integer_point" }
+      }
+    },
+    "integer_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "z": { "type": "integer" }
+      }
+    },
     "region": {
       "description": "Inclusive normalized box, clipped to claim; reference maximum volume 96 blocks. Ordering/volume enforced by adapter and consumer.",
       "type": "object",
@@ -553,6 +573,12 @@
           "maximum": 30000000
         }
       }
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^(e_|h_)[0-9A-Za-z_-]+$",
+      "maxLength": 72,
+      "description": "Observed entity UUID (e_) or helper ID (h_); never a display name."
     }
   }
 }

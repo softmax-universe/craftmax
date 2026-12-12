@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -60,13 +59,11 @@ class FabricHudTest {
         }
         assertEquals("",FabricHud.bubbleText(FabricHud.IDLE));
     }
-    @Test void actionBarRetainsFullTextBubbleIsTruncatedAndEyeOffsetIs125() {
+    @Test void privateBubbleIsTruncatedAndEyeOffsetIs125() {
         String text="Thinking through the complete placement plan before starting the next layer";hud("thinking",text);
         doReturn(true).when(body).blocked(any()); // Keep this test about rendering, not movement.
         body.hud.tick(1);
-        // Match Paper's dedicated ActionBar packet, not system chat with overlay=true.
-        verify(owner.connection).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
-            && bar.text().getString().equals("[AI] Pip: "+text)));
+        verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
         verify(owner,never()).sendOverlayMessage(any());
         verify(owner,never()).sendSystemMessage(any(),anyBoolean());
         verify((TextDisplayAccess)display).craftmax$text(argThat(c->c.getString().equals(FabricHud.bubbleText(text))));
@@ -96,12 +93,11 @@ class FabricHudTest {
         hud("idle","");assertEquals("Following you",body.hud.status());
         body.runner.cancel("stopped");assertEquals(FabricHud.IDLE,body.hud.status());
     }
-    @Test void idleHasNoBubbleAndActionBarRefreshesEverySecond() {
+    @Test void idleHasNoBubbleOrActionBarRefresh() {
         body.hud.tick(1);body.hud.tick(2);body.hud.tick(20);
-        verify(owner.connection,times(2)).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
-            && bar.text().getString().equals("[AI] Pip: "+FabricHud.IDLE)));
-        verifyNoMoreInteractions(owner.connection);verify(f.level,never()).addFreshEntity(any());
+        verifyNoInteractions(owner.connection);verify(f.level,never()).addFreshEntity(any());
         hud("idle","Ready");body.hud.tick(21);verify(f.level,never()).addFreshEntity(any());
+        verifyNoInteractions(owner.connection);
     }
     @Test void stopAndDisconnectRetireBubbleWithoutMutationInsideNativeTraversal() {
         hud("working","Building");body.hud.tick(1);assertSame(display,body.hud.bubble);
@@ -160,6 +156,7 @@ class FabricHudTest {
         String command="helper hud "+body.helper.id()+" --mood listening Listening to your instructions";
         assertEquals(0,dispatcher.execute(command,source));assertEquals("",body.hud.external);
         verify(source).sendFailure(argThat(c->c.getString().equals("helper: operator only")));
+        verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
         when(permissions.hasPermission(any())).thenReturn(true);
         assertEquals(1,dispatcher.execute(command,source));assertEquals("listening",body.hud.externalMood);assertEquals("Listening to your instructions",body.hud.external);
         assertEquals(0,dispatcher.execute("helper hud Pip text",source));

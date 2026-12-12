@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "ce9c0091faf7f6e33bf1d56b6fa51e69d98717db",
+  "command": [
+    "node",
+    "evals/replies/story-map.mjs"
+  ],
+  "exitCode": 1,
+  "stdout": "{\"gate\":\"failed\",\"inventory\":{\"stories\":75,\"measuredPlayerVisibleText\":35,\"nonText\":37,\"needsHostServer\":3,\"executableStories\":35,\"deferredStories\":40,\"measuredExecutable\":33,\"measuredDeferred\":2,\"productExecutable\":32,\"selectedDeferred\":3,\"measurements\":0},\"selectedIds\":[\"US-OWN-02\",\"US-OWN-03\",\"US-OWN-04\",\"US-OWN-05\",\"US-OWN-06\",\"US-OWN-07\",\"US-OWN-08\",\"US-OWN-09\",\"US-OWN-11\",\"US-OWN-12\",\"US-OWN-13\",\"US-OWN-14\",\"US-OWN-15\",\"US-OWN-17\",\"US-OWN-18\",\"US-OWN-19\",\"US-OWN-20\",\"US-OWN-22\",\"US-OWN-23\",\"US-MIN-01\",\"US-MIN-02\",\"US-MIN-03\",\"US-MIN-04\",\"US-MIN-05\",\"US-NBR-02\",\"US-NBR-03\",\"US-NBR-04\",\"US-VIL-01\",\"US-VIL-02\",\"US-VIL-03\",\"US-VIL-04\",\"US-VIL-05\",\"US-GOL-01\",\"US-GOL-02\",\"US-GOL-03\"],\"remaining\":[{\"id\":\"US-MIN-01\",\"reasons\":[\"MIN01 collector is implemented, but final sending-session identity/budget and cleanup fixes still require independent review and both-class complete public CLI qualification on the final source. Use explicitly owned CRAFTMAX_STATE, CRAFTMAX_MAX_HELPERS_PER_OWNER=2 and CRAFTMAX_FILL_AREA=true; recovery restarts only that disposable Paper.\"]},{\"id\":\"US-MIN-03\",\"reasons\":[\"Measure product minor positive/hostile reply paths with independent no-contact labels.\"]},{\"id\":\"US-GOL-01\",\"reasons\":[\"Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence.\"]}],\"executions\":[],\"executionStatus\":\"not-run\",\"moderatorMeasurement\":\"not-run\"}"
+}

@@ -34,13 +34,30 @@ export function expandBuild(params,{creative=false}={}) {
   }
   if(!placements.length || placements.length>4096 || placements.some(p=>!buildPosition(cell(p))||!buildBlock(p.block)||(source && cellKey(p)===cellKey(source)))
     || new Set(placements.map(cellKey)).size!==placements.length) throw new TypeError('invalid, duplicate or oversized build');
-  // Bottom-up, then nearest-first within the layer. Stable ties make replay exact.
-  // Source-less creative previews use the same zero anchor in GhostPreviews.
-  const pending=[...placements], ordered=[]; let at=source??{x:0,y:0,z:0};
-  while(pending.length) {
-    pending.sort((a,b)=>a.y-b.y || distance(a,at)-distance(b,at) || a.x-b.x || a.z-b.z);
-    at=pending.shift(); ordered.push(at);
+  // Bottom-up snakes, starting each layer at the corner nearest the last cell.
+  // Sort only the current layer; stable coordinate ties make replay exact.
+  const layers=new Map(), ordered=[]; let at=source??{x:0,y:0,z:0};
+  for(const p of placements) {
+    if(!layers.has(p.y)) layers.set(p.y,[]);
+    layers.get(p.y).push(p);
+  }
+  for(const y of [...layers.keys()].sort((a,b)=>a-b)) {
+    const layer=layers.get(y);
+    const minX=Math.min(...layer.map(p=>p.x)),maxX=Math.max(...layer.map(p=>p.x));
+    const minZ=Math.min(...layer.map(p=>p.z)),maxZ=Math.max(...layer.map(p=>p.z));
+    const sparse=layer.length<(maxX-minX+1)*(maxZ-minZ+1);
+    const sx=Math.abs(at.x-minX)<=Math.abs(at.x-maxX)?1:-1;
+    const sz=Math.abs(at.z-minZ)<=Math.abs(at.z-maxZ)?1:-1;
+    layer.sort((a,b)=>sx*(a.x-b.x) || (((sx===1?a.x-minX:maxX-a.x)%2===0)?sz:-sz)*(a.z-b.z));
+    // Sparse explicit designs can have holes: prefer the nearest remaining cell
+    // at gaps, retaining snake ties and adjacency on complete walls/floors.
+    while(layer.length) {
+      let best=0;
+      if(sparse && distance(layer[0],at)>1) for(let i=1;i<layer.length;i++)
+        if(distance(layer[i],at)<distance(layer[best],at)) best=i;
+      [at]=layer.splice(best,1); ordered.push(at);
+    }
   }
   return ordered;
 }
-const distance = (a,b) => (a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
+const distance = (a,b) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);

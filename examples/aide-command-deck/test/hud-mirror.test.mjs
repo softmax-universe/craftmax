@@ -22,7 +22,7 @@ test('launcher RCON wiring publishes only normalized successful changes, includi
     await hud.close();
     const updates=sidecar.view.recent_events.filter(e=>e.type==='hud.update').map(e=>e.data);
     assert.deepEqual(updates.map(({text,source})=>({text,source})),[
-      {text:'🎧 Listening…',source:'voice'}, {text:'',source:'clear'}]);
+      {text:'🎙️ ▌',source:'voice'}, {text:'',source:'clear'}]);
     assert.ok(updates.every(e=>Number.isFinite(Date.parse(e.at))));
     assert.equal(sidecar.view.status.hud,'');
     assert.ok(commands.filter(c=>c.endsWith(' clear')).length>=2);
@@ -44,14 +44,14 @@ test('HUD publishes successful displayed changes to status, retained events and 
   let release;const commands=[];
   const f=fixture(async command=>{commands.push(command);if(commands.length===1)await new Promise(r=>release=r);});
   assert.equal(f.sidecar.snapshot().status.hud,'');
-  f.hud.syncHud(view('Build tower'));await f.flush();assert.deepEqual(f.updates(),[]);
-  release();await tick();assert.equal(f.sidecar.snapshot().status.hud,'⛏️ Build tower');
-  assert.equal(f.updates()[0].source,'task');assert.ok(Number.isFinite(Date.parse(f.updates()[0].at)));
+  f.hud.voiceHud({state:'partial',text:'Build tower',turn:'initial'});await tick();assert.deepEqual(f.updates(),[]);
+  release();await tick();assert.equal(f.sidecar.snapshot().status.hud,'🎙️ Build tower ▌');
+  assert.equal(f.updates()[0].source,'voice');assert.ok(Number.isFinite(Date.parse(f.updates()[0].at)));
   assert.match(f.frames[0],/event: hud.update\ndata: /);
   for(let i=0;i<10;i++){f.hud.syncHud(view('Build tower'));await f.flush();}
-  f.hud.invalidate();f.hud.syncHud(view('Build tower'));await f.flush();
-  assert.equal(commands.length,2);assert.equal(f.updates().length,1);
-  f.sidecar.emit('state.update',{status:{connected:true}});assert.equal(f.sidecar.snapshot().status.hud,'⛏️ Build tower');
+  f.hud.voiceHud({state:'partial',text:'Build tower',turn:'initial'});await tick();
+  assert.equal(commands.length,1);assert.equal(f.updates().length,1);
+  f.sidecar.emit('state.update',{status:{connected:true}});assert.equal(f.sidecar.snapshot().status.hud,'🎙️ Build tower ▌');
   f.hud.voiceHud({state:'listening',turn:'v'});await tick();
   f.hud.voiceHud({state:'listening',turn:'v'});await tick();
   f.hud.voiceHud({state:'partial',text:'make it taller',turn:'v'});await tick();
@@ -60,8 +60,8 @@ test('HUD publishes successful displayed changes to status, retained events and 
   f.hud.voiceHud({state:'partial',text:'late',turn:'v'});await tick();
   f.hud.syncHud({});await f.flush();await f.hud.close();
   assert.deepEqual(f.updates().map(({text,source})=>({text,source})),[
-    {text:'⛏️ Build tower',source:'task'}, {text:'🎧 Listening…',source:'voice'},
-    {text:'🎧 Listening: "make it taller"',source:'voice'}, {text:'⛏️ Build higher',source:'task'}, {text:'',source:'clear'},
+    {text:'🎙️ Build tower ▌',source:'voice'}, {text:'🎙️ ▌',source:'voice'},
+    {text:'🎙️ make it taller ▌',source:'voice'}, {text:'',source:'clear'},
   ]);
   assert.equal(f.sidecar.snapshot().status.hud,'');
 });
@@ -72,13 +72,13 @@ test('failed sends never project success; retry, voice expiry and teardown publi
   // Catch expected transport diagnostics without an unhandled rejection.
   // createHudSync defaults to a no-op diagnostic callback.
   f.hud.syncHud(view('Build'));await f.flush();assert.equal(f.updates().length,0);
-  f.hud.syncHud(view('Build'));await f.flush();assert.equal(f.sidecar.view.status.hud,'⛏️ Build');
+  f.hud.syncHud(view('Build'));await f.flush();assert.equal(f.sidecar.view.status.hud,'');
   f.hud.voiceHud({state:'sending',text:'tower'});await tick();
-  await f.flush(3000);assert.equal(f.sidecar.view.status.hud,'⛏️ Build');
-  await f.hud.close();assert.deepEqual(f.updates().map(x=>x.source),['task','voice','task','clear']);
+  await f.flush(2000);assert.equal(f.sidecar.view.status.hud,'');
+  await f.hud.close();assert.deepEqual(f.updates().map(x=>x.source),['clear','voice','clear']);
 });
 
-test('formatted labels budget quotes/progress within 48, clean word boundaries and Unicode, never raw prompt fallback',()=>{
+test('subtitle labels stay within 48, clean word boundaries and Unicode, never raw prompt fallback',()=>{
   assert.equal(truncateHud('Build a stone tower beside the river',22),'Build a stone tower…');
   assert.equal(truncateHud('Build a stone tower',13),'Build a…');
   assert.equal(truncateHud('Build a stone tower',14),'Build a stone…');
@@ -86,30 +86,30 @@ test('formatted labels budget quotes/progress within 48, clean word boundaries a
     for(const progress of [undefined,0,100]) {
       const label=hudLabel({tasks:[{title,status:'active',progress}]});
       assert.ok(label.length<=48,label);assert.equal(label.isWellFormed(),true);
-      if(progress!==undefined)assert.ok(label.endsWith(` (${progress}%)`));
+      assert.equal(label,'');
     }
     for(const state of ['partial','sending']) {
       const label=voiceHudLabel({state,text:title});
-      assert.ok(label.length<=48,label);assert.equal(label.isWellFormed(),true);assert.ok(label.endsWith('"'));
+      assert.ok(label.length<=48,label);assert.equal(label.isWellFormed(),true);assert.ok(state==='sending' || label.endsWith(' ▌'));
     }
   }
   const prompt='Session rule: (1) Speak in first person. NEVER say coordinates. '+ 'Do this next. '.repeat(20);
-  assert.equal(hudLabel({status:{busy:true,intent:prompt,activity:prompt},chat:[{role:'user',text:prompt}]}),'💭 Thinking…');
-  assert.equal(hudLabel({tasks:[{description:prompt,status:'active'}]}),'💭 Thinking…');
+  assert.equal(hudLabel({status:{busy:true,intent:prompt,activity:prompt},chat:[{role:'user',text:prompt}]}),'');
+  assert.equal(hudLabel({tasks:[{description:prompt,status:'active'}]}),'');
 });
 
-test('Pip HUD reads Heard/Thinking for the internal "sending" wire state, never Sending',()=>{
-  assert.equal(voiceHudLabel({state:'sending',text:'follow me'}),'💭 Heard: "follow me"');
-  assert.equal(voiceHudLabel({state:'sending'}),'💭 Thinking…');
-  assert.equal(voiceHudLabel({state:'listening'}),'🎧 Listening…');
-  assert.equal(voiceHudLabel({state:'partial',text:'follow'}),'🎧 Listening: "follow"');
+test('PTT sending wire alias displays only the user transcript',()=>{
+  assert.equal(voiceHudLabel({state:'sending',text:'follow me'}),'🎙️ follow me');
+  assert.equal(voiceHudLabel({state:'sending'}),'');
+  assert.equal(voiceHudLabel({state:'listening'}),'🎙️ ▌');
+  assert.equal(voiceHudLabel({state:'partial',text:'follow'}),'🎙️ follow ▌');
   // The wire/mirror state is unchanged for compatibility with existing clients.
   assert.equal(voiceHudMirror({state:'sending',turn:'t',text:'follow me'}).state,'sending');
   for(const text of ['follow me','']) assert.doesNotMatch(voiceHudLabel({state:'sending',text}),/Sending/);
 });
 
-test('Pip HUD sparkles only completion labels; a spoken reply under mood done stays verbatim',()=>{
-  assert.equal(hudLabel({presence:{mood:'done',label:'Done! (12 blocks placed)'}}),'✨ Done! (12 blocks placed)');
-  assert.equal(hudLabel({presence:{mood:'done',label:'I arrived beside you.'}}),'I arrived beside you.');
-  assert.equal(hudLabel({presence:{mood:'working',label:'Placing blocks'}}),'⛏️ Placing blocks');
+test('helper completion, replies and work stay out of the action bar',()=>{
+  assert.equal(hudLabel({presence:{mood:'done',label:'Done! (12 blocks placed)'}}),'');
+  assert.equal(hudLabel({presence:{mood:'done',label:'I arrived beside you.'}}),'');
+  assert.equal(hudLabel({presence:{mood:'working',label:'Placing blocks'}}),'');
 });

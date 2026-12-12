@@ -28,7 +28,8 @@ capabilities, serve the Deck, or change `run.mjs`..
 - Sequences are independent and increasing per pinned source; duplicates/stale
   events never update the view. Invalid payloads on those streams consume their
   sequence too. A focus switch clears prior counters; retired mission IDs never
-  return. The no-eviction lifetime ledger is bounded at 128, matching native Slow.
+  return. The lifetime ledger retains 128 mission IDs. An otherwise valid fresh
+  focus at capacity clears the display and leaves all retired IDs fenced.
 - `done`/`failed` mission reports are terminal: further updates/refocus refuse.
   Create a genuinely new mission to do new work. `needs_help` may reconcile to
   `working`; that status alone is not proof of a live physical task/run.
@@ -48,7 +49,8 @@ capabilities, serve the Deck, or change `run.mjs`..
 
     const projection = createFsfIntentProjection({routerSource, missionSource});
     // After the native host has authenticated and authorized an event:
-    if (projection.accept(event)) nativeDeckView = projection.snapshot();
+    projection.accept(event);
+    nativeDeckView = projection.focused ? projection.snapshot() : null;
     // On custody loss / teardown, fence disclosure first:
     projection.close();
     nativeDeckView = projection.snapshot();

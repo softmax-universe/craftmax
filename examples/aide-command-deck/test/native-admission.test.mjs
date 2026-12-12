@@ -57,10 +57,10 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   const voiceChat = c.captureVoiceChat();
   if (stopQueued) {
     assert.equal((await voiceChat('Queued transcript')).accepted, true);
-    await assert.rejects(c.chat('Competing owner chat'), /busy/);
+    assert.equal((await c.chat('Competing owner chat')).steering, true);
   } else {
     assert.equal((await c.chat('Queued owner turn')).accepted, true);
-    await assert.rejects(voiceChat('Competing transcript'), /busy/);
+    assert.equal((await voiceChat('Competing transcript')).steering, true);
   }
   await assert.rejects(c.setModels(models), /active turn/);
   assert.throws(() => c.action('mc.query', { what: 'owner' }), /Stop before replacing/);
@@ -75,7 +75,7 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   if (stopped) assert.equal((await stopped).paused, true);
   await new Promise(setImmediate);
   assert.deepEqual(delivered.map(e => e.kind), stopQueued
-    ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request']);
+    ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request', 'user.steer']);
   const errors = events.filter(e => e.type === 'error').map(e => e.data.message);
   if (stopQueued) assert.deepEqual(errors, ['native product custody revoked']);
   else {
@@ -313,4 +313,74 @@ test('Duplex retires the old server session after a helper switch and requires f
   await assert.rejects(post('turn', turn), /already consumed/);
   assert.deepEqual(events.filter(e => e.type === 'chat.message').map(e => [e.data.body, e.data.text]),
     [['h_dot', 'Hello Dot']]);
+});
+
+test('mid-turn web, voice and heard adjustments echo immediately with steering state and snapshots', async t => {
+  const entered = deferred(), commit = deferred(), delivered = [];
+  const { deck, connector, events } = await setup(t, {
+    async event(_guest, event) {
+      delivered.push(event);
+      if (event.kind === 'user.request') { entered.resolve(); await commit.promise; }
+    },
+  });
+  const c = deck.controls;
+  await c.chat('Build a square');
+  await entered.promise;
+  await assert.rejects(c.chat('x'.repeat(4097)), /Invalid native owner chat/);
+  const voice = c.captureVoiceChat();
+  assert.equal((await c.chat('Make the park five times larger')).steering, true);
+  assert.equal((await voice('I said larger')).steering, true);
+  connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
+    body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'Build here',
+      owner_snapshot: { looking_at: { x: 9, y: 70, z: 0 } } } } } });
+  const messages = events.filter(e => e.type === 'chat.message').map(e => e.data);
+  assert.deepEqual(messages.map(m => m.text), ['Build a square', 'Make the park five times larger', 'I said larger', 'Build here']);
+  assert.ok(messages.slice(1).every(m => m.steering === true));
+  assert.equal(delivered.filter(e => e.kind === 'user.steer').length, 0, 'guest commits serialized, UI never waits');
+  commit.resolve();
+  await new Promise(setImmediate);
+  const steers = delivered.filter(e => e.kind === 'user.steer');
+  assert.deepEqual(steers.map(e => e.payload.text), messages.slice(1).map(m => m.text));
+  assert.equal(JSON.parse(steers[2].payload.owner_snapshot_json).looking_at.x, 9);
+  assert.ok(steers.every(e => e.correlation_id === delivered.find(e => e.kind === 'user.request').correlation_id));
+});
+
+test('Stop discards steering waiting for initial request commit', async t => {
+  const entered = deferred(), commit = deferred(), delivered = [];
+  const { deck } = await setup(t, { async event(_guest, event) {
+    delivered.push(event.kind);
+    if (event.kind === 'user.request') { entered.resolve(); await commit.promise; }
+  } });
+  await deck.controls.chat('first');
+  await entered.promise;
+  assert.equal((await deck.controls.chat('second')).steering, true);
+  const stopping = deck.controls.cancel();
+  commit.resolve();
+  assert.equal((await stopping).paused, true);
+  assert.ok(!delivered.includes('user.steer'));
+});
+
+test('fatal pump failure discards queued owner chat instead of restarting it', async t => {
+  const entered = deferred(), release = deferred(), requests = [];
+  const { deck } = await setup(t, {
+    async event(_guest, event) {
+      if (event.kind !== 'user.request') return;
+      requests.push(event.payload.intent);
+      if (requests.length === 1) {
+        entered.resolve(); await release.promise;
+        throw Error('fatal native protocol fault');
+      }
+    },
+  });
+  assert.equal((await deck.controls.chat('first')).accepted, true);
+  await entered.promise;
+  assert.equal((await deck.controls.chat('queued')).steering, true);
+  release.resolve();
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['first']);
+  // Only a new explicit owner turn may recover the failed host.
+  assert.equal((await deck.controls.chat('fresh')).accepted, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['first', 'fresh']);
 });

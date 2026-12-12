@@ -44,7 +44,14 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
     if(audioURL){window.URL.revokeObjectURL(audioURL);audioURL=null;}
     speaking=false;
   }
+  let subtitleTurn, recognition, subtitleHeartbeat, subtitlePreview, subtitleFlight=Promise.resolve();
+  const subtitle=(state,text,turn=subtitleTurn)=>{
+    if(!turn)return;
+    subtitleFlight=subtitleFlight.then(()=>fetch('/api/voice/hud',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state,text,turn})})).catch(()=>{});
+  };
   function stop(discard=false) {
+    recognition?.stop();recognition=null;clearInterval(subtitleHeartbeat);
+    if(discard || !recording)subtitle('clear');
     if(discard || !recording)startAbort?.abort();
     held=null; if(discard)uploading=false; if(discard || !recording)epoch++; const r=recording;if(!r)return; clearTimeout(r.timer);clearTimeout(r.tick);recording=null; if(!discard)uploading=true; if(r.recorder.state !== 'inactive')r.recorder.stop();
     release(r.stream);meter.stop(); display(discard?'Recording discarded.':'Transcribing…');
@@ -54,6 +61,21 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   }
   async function start(source) {
     if(mode!=='ptt' || !supported || held || acquiring || recording || uploading || latched)return; silence();held=source;const turn=++epoch;acquiring=true;let stream; display('Waiting for microphone permission…'); try {
+      subtitleTurn=window.crypto?.randomUUID?.() ?? ('browser-'+turn+'-'+Date.now());
+      const hudTurn=subtitleTurn;subtitlePreview='';subtitle('listening',undefined,hudTurn);
+      subtitleHeartbeat=setInterval(()=>{if(turn===epoch)subtitle(subtitlePreview?'partial':'listening',subtitlePreview,hudTurn);},1000);
+      const Recognition=window.SpeechRecognition ?? window.webkitSpeechRecognition;
+      if(Recognition) {
+        try {
+          recognition=new Recognition();recognition.continuous=true;recognition.interimResults=true;
+          recognition.onresult=event=>{
+            if(turn!==epoch || !held)return;
+            const text=Array.from(event.results).map(result=>result[0].transcript).join(' ');
+            subtitlePreview=text;subtitle('partial',text,hudTurn);
+          };
+          recognition.start();
+        } catch {recognition=null;} // Optional preview; server STT owns the transcript.
+      }
       // Pin custody at key-down, in parallel with permission and prewarm.
       const startController=new window.AbortController();startAbort=startController;
       const startTimer=setTimeout(()=>startController.abort(),5000);
@@ -79,11 +101,12 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
           const {id,error}=await session;
           if(turn!==epoch)return;
           if(!id){fail('Voice session unavailable. Start a new recording.',error);return;}
-          const response=await fetch('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/webm;codecs=opus','X-CraftMax-PTT':id},
+          const response=await fetch('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/webm;codecs=opus','X-CraftMax-PTT':id,'X-CraftMax-Voice-Turn':hudTurn},
             body:new window.Blob(chunks,{type:'audio/webm;codecs=opus'}),signal:controller.signal});
           const result=await response.json(); if(turn!==epoch)return; if(!response.ok || result.error)throw Error(result.error??'Transcription failed');
+          subtitle('final',result.text,hudTurn);
           display('You said: '+result.text+' · admitted to helper chat.');
-        } catch(error) {if(turn===epoch)fail('Voice send failed; do not replay an uncertain admission.',error);}
+        } catch(error) {if(turn===epoch){subtitle('clear',undefined,hudTurn);fail('Voice send failed; do not replay an uncertain admission.',error);}}
         finally {if(uploadAbort===controller){uploadAbort=null;uploading=false;}}
       }; recorder.start(250);
       // Ceiling: send what was said, then require a physical release before the next hold.

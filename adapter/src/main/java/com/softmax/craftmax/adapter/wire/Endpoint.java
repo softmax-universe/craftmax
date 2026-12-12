@@ -141,6 +141,11 @@ public final class Endpoint extends WebSocketServer {
         return c != null && c.session == session && c.ready && c.ws.isOpen();
     }
 
+    /** Match a staff command to the authenticated session installed on the server thread. */
+    public boolean connected(Object session, String nonce) {
+        return session instanceof Session current && current.nonce().equals(nonce) && connected(session);
+    }
+
 	@Override public void onStart() {
 		log.info("endpoint listening on " + cfg.bind() + ":" + getPort());
 		// A bound socket is visible before this callback. Shutdown may already have begun.

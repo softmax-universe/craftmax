@@ -15,6 +15,7 @@ import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs'
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 import {recoveryCapture} from '../replay/recovery-capture.mjs';
 import {readStoryWireTrace} from './story-wire-trace.mjs';
+import {retainPositiveObservation} from './positive-observation.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
  const capture=recoveryCapture(replayPath);
@@ -26,7 +27,7 @@ export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
   // Only serial runtime children write/rotate this journal; grading requests
   // were excluded by PID already and must not race a child's chunk rename.
   process.env.CRAFTMAX_KIT_TRACE='';
-  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass}),limit=f.c.hello.limits.reply_chars[dataClass];
   await f.r.run('tp Owner -6 78 -6');
   const ep=endpointConfig(),proxy=await new FaultProxy({upstream:ep.url,tls:ep.tls}).start();cleanup.push(()=>proxy.close());
   const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE??path.join(homedir(),'.cache/craftmax/server'),'paper/plugins/CraftmaxAdapter/actions.jsonl');
@@ -80,6 +81,7 @@ export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
    const place=sent.filter(r=>r.message.method==='mc.place');assert.equal(place.length,4);assert.equal(new Set(place.map(r=>JSON.stringify(r.message.params.args))).size,4);
    for(const s of sent){const records=audit.filter(r=>(r.id??r.action?.id)===s.message.id);assert.equal(records.length,1);const receipt=all.find(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result);if(receipt)assert.deepEqual(records[0].result,receipt.message.result);else assert.equal(records[0].result.code,'placed','only actual committed place receipt may be lost');}
    if(faulted){const pids=[...new Set(sent.map(r=>r.pid))],resumed=sent.filter(r=>r.pid===pids[1]);assert.equal(pids.length,2);assert.equal(resumed[0].message.method,'mc.stop');assert.equal(resumed[1].message.method,'mc.query');assert.deepEqual(resumed[1].message.params.args,{what:'inventory'});}
+   retainPositiveObservation({trace,start:startRow,messages:allLines.slice(lineStart),limit,dataClass});
    assert.deepEqual(f.c.violations,[]);reports.push({scenario,placed:4,stock:8,hand:0,faulted});signal.throwIfAborted();
   }
   return {wire:{product:true,cases:4,runtimeKills:1,connectionDrops:1,serverRestarts:1,freshSummaries:4,violations:0},owner:{exactFeedback:true,worldMatchesUninterrupted:true,handEmpty:true},server:{auditMatches:true,conservedItems:12,uniquePlacements:4,noDrops:true}};

@@ -28,9 +28,11 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   await f.r.run('tp Owner 6.0 78 0.0');
   await until(() => f.o.bot.entity.position.distanceTo({ x: 6, y: 78, z: 0 }) < 0.1);
   f.c.close(); await f.c.whenClosed();
-  const replyText = 'I arrived beside you.', bubbleText = 'I arrived beside\nyou.';
+  const replyText = 'I arrived beside you.', bubbleText = '🎙️ Come beside me.';
   const prompts = [], ownerChat = [], actionBars = [], bubblePackets = [];
-  const literal = component => component?.type === 'string' ? component.value : component?.value?.text?.value;
+  // ViaProxy/Mineflayer decode NBT modified-UTF-8 surrogate pairs (6 bytes) as six U+FFFD; restore the 🎙 microphone.
+  const repair = text => typeof text === 'string' ? text.replace(/\uFFFD{6}/g, '\u{1F399}') : text;
+  const literal = component => repair(component?.type === 'string' ? component.value : component?.value?.text?.value);
   const textIndex = f.o.bot.registry.entitiesByName.text_display.metadataKeys.indexOf('text');
   assert.ok(textIndex >= 0);
   f.o.bot.on('messagestr', (text, position) => { if (position === 'system') ownerChat.push(text); });
@@ -52,7 +54,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
         assert.equal(receipts.at(-1).outcome.result.code, 'arrived');
       }
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
-        reply: receipts.length ? { reply: replyText, action: null }
+        reply: receipts.length ? { reply: replyText, action: null, disposition: 'done' }
           : { reply: '', action: { skill: 'come', args_json: '{}' } } } };
     } },
   });
@@ -88,8 +90,16 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result');
   assert.equal(result.data.receipt.source, 'adapter');
   assert.equal(result.data.receipt.result.code, 'arrived');
-  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === replyText));
-  await until(() => actionBars.includes(`${f.data.name}: ${replyText}`));
+  assert.ok(!actionBars.some(text => text && /Thinking|Moving|waiting for orders|I arrived/.test(text)));
+  const subtitle = async (state, text) => {
+    const response = await fetch(runtime.origin + '/api/voice/hud', { method: 'POST', headers: {
+      origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ state, text, turn: 'paper-ptt' }) });
+    assert.equal(response.status, 200);
+  };
+  await subtitle('listening');await until(() => actionBars.includes('🎙️ ▌'));
+  await subtitle('partial', 'Come beside');await until(() => actionBars.includes('🎙️ Come beside ▌'));
+  await subtitle('final', 'Come beside me.');await until(() => actionBars.includes('🎙️ Come beside me.'));
+  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === '🎙️ Come beside me.'));
   // Match the server's helper UUID tag against the display UUID observed in the owner's metadata packet.
   const displaySelector = `@e[type=minecraft:text_display,nbt={BukkitValues:{"craftmaxadapter:helper_bubble":"${f.e.uuid}"}},limit=1]`;
   const displayUuid = await until(async () => {
@@ -100,6 +110,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
     const uuid = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
     return bubblePackets.includes(uuid) && uuid;
   });
+  await until(() => actionBars.at(-1) === '', 5000);
+  assert.ok(!actionBars.some(text => text && text.includes('[AI]')));
   const trace = await (await fetch(runtime.origin + '/api/trace?format=md')).text();
   assert.match(trace, /Come beside me/); assert.match(trace, /arrived/);
   const committed = product.trace();

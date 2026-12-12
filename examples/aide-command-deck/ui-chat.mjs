@@ -17,6 +17,7 @@ export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-
       </span>
     </div>
     <div id="voice-status" class="notice" role="status" hidden></div>
+    <div id="steer-context" class="row" hidden><span id="steer-pill" class="badge"></span><button id="steer-clear" type="button" aria-label="Clear steer target">✕</button></div>
     <div id="chat-notice" class="notice" role="status"></div>
   </form>`;
 
@@ -83,13 +84,9 @@ export const chatScript = String.raw`
     }
     const sources = [overview.status?.live_activity,...list(overview.tasks).map(task => task.live_activity)];
     for (const [sourceIndex,activity] of sources.entries()) {
-      for (const tool of list(activity?.tool_activity)) {
-        if (!combined.has(tool.id) && !combined.has(tool.correlation_id))
-          combined.set(tool.id,{...tool,op:tool.op ?? tool.tool});
-      }
       const pending=new Map();
       for (const [index,event] of list(activity?.activity_tail).entries()) {
-        if (!['tool','result'].includes(event.kind) || !event.tool || /^aide_(act|pull)$/.test(event.tool)) continue;
+        if (!['tool','result'].includes(event.kind) || !event.tool) continue;
         const id=event.kind==='result' && pending.get(event.tool) ||
           'cognitive:' + sourceIndex + ':' + event.tool + ':' + event.at + ':' + index;
         combined.set(id,{...event,id,op:event.tool,
@@ -130,6 +127,7 @@ export const chatScript = String.raw`
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
     node.append(header,markdown(message.text ?? message.title ?? message.task));
     return node;
@@ -255,17 +253,29 @@ export const chatScript = String.raw`
       event.preventDefault(); $('chat-form').requestSubmit();
     }
   });
-  let sending = false;
+  let sending = false, steerTarget = null;
+  const bboxText = box => box ? [box.min.x,box.min.y,box.min.z].join(',') + '..' + [box.max.x,box.max.y,box.max.z].join(',') : 'unknown';
+  function setSteerTarget(target) {
+    steerTarget = target ?? null;
+    $('steer-context').hidden = !steerTarget;
+    $('steer-pill').textContent = steerTarget ? 'Steer · ' + steerTarget.name + ' · ' + bboxText(steerTarget.bbox) : '';
+    if (steerTarget) { input.focus(); }
+  }
+  $('steer-clear').addEventListener('click',() => setSteerTarget(null));
   $('chat-form').addEventListener('submit',async event => {
     event.preventDefault();
-    const message = input.value.trim();
-    if (!message || sending) return;
+    const typed = input.value.trim(), target = steerTarget;
+    if (!typed || sending) return;
+    if (target && !currentSteer(target.request)) {
+      $('chat-notice').textContent = 'Steering target changed. Select it again or clear it.';
+      return;
+    }
     sending = true; $('send').disabled = true;
     $('chat-notice').textContent = 'Sending…';
     voice.interrupt();
     try {
-      await post('/api/chat',{text:message});
-      if (input.value.trim() === message) { input.value = ''; resizeInput(); }
+      await post('/api/chat',{text:typed,...(target ? {steer:{...target.request,mode:'steer'}} : {})});
+      if (input.value.trim() === typed) { input.value = ''; resizeInput(); if (steerTarget === target) setSteerTarget(null); }
       $('chat-notice').textContent = '';
     } catch(error) {
       $('chat-notice').textContent = error.message;

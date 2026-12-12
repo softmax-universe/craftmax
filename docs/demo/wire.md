@@ -236,7 +236,12 @@ The reference adapter always includes `online` and `away_work: on|off` in
 `body.appeared.owner` and `mc.state.owner`. For backward-compatible v0.1 readers,
 legacy producers may omit the new fields; absent `away_work` means off, never
 permission for offline work. `/helper away on|off` changes only the caller's
-persistent setting (default off); it does not require operator permission.
+persistent setting (default off); it does not require operator permission. The
+creative-sandbox demo defaults it on (`CRAFTMAX_AWAY_WORK=off` opts out), while
+ordinary server fixtures remain off. This changes no offline caps or protection
+authority. Flightdeck can admit chat and work while the owner is offline with
+`away_work:on`; Minecraft private replies, menus and owner-targeted movement
+still require the player to be online.
 
 Off: observed logout synchronously cancels the active task with `cancelled` /
 `owner_away`, before further mutations. Fresh work is `rejected` / `owner_away`.

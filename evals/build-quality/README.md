@@ -3,11 +3,49 @@
 BQ-2 judge port, frozen scoring policy and calibration: [JUDGES.md](JUDGES.md).
 BQ-3 owned Paper runner and recorded-suite scope: [PAPER.md](PAPER.md).
 
+BQ-4 30-build library (tiers 1-5, reference blueprints, `--case`/`--tier` selector): [catalog/](catalog/index.mjs),
+tested by `test/catalog.test.mjs`; see `docs/skills/craftmax-dogfood/SKILL.md`.
+
 Gate (no network, provider or key):
 
-    NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/capture.test.mjs
+    NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/{capture,catalog}.test.mjs
 
 Also included in `npm --prefix evals test`.
+
+## Catalog evaluation
+
+Use the offline reference runner or the owned Paper harness planner from the repository root.
+
+    node evals/build-quality/catalog/run.mjs --all
+    node evals/build-quality/run.mjs --plan --case lighthouse
+    node evals/build-quality/run.mjs --plan --tier 5
+
+The harness plan prints the exact case specs and scheduled inventory without starting
+Paper or calling inference. The harness uses the original versioned `promptSet` when
+neither selector is supplied. Catalog selections produce diagnostic reports.
+For a live run, supply an operator-owned module whose default export contains
+`runId`, `physicalPort` (mode `live-paper`), `port` (mode `live`),
+`helperModelIds`, and `criticModelIds`. The ports must implement the Paper
+lifecycle and judge contracts in [PAPER.md](PAPER.md) and [JUDGES.md](JUDGES.md).
+
+    node evals/build-quality/run.mjs --live --config ./local-build-quality-ports.mjs --tier 5
+
+`checkCatalogCapture(capture, entry)` from [catalog/index.mjs](catalog/index.mjs)
+runs the generic evidence, completion, grounding, budget and structural checks
+against the capture's confirmed target. It also enforces the catalog entry's
+minimum occupied dimensions and cell count, maximum fill, minimum silhouette
+deficit and minimum number of distinct scanned block types. The materials list
+describes the reference palette. For compositions, gray carpet, light gray carpet
+and dirt path voxels at `groundY + 1` must form one face-connected route of at least
+two cells, reaching the first three declared non-scenery component lots by interior
+or face contact (diagonal contact does not count). Lots use the declared reference
+footprints relative to `region.min`; each must contain at least eight non-route
+voxels. Only route voxels participate in connectivity. Exact reference voxels and
+palettes are not required, but these capture-relative lot offsets are a catalog
+composition contract. Live chat requests name those three lots and a gray-carpet
+route, plus the plot origin, in one message within Paper's 256-character limit;
+light gray carpet and dirt paths are accepted alternatives. Registered nested
+metadata is frozen so ports cannot change grading thresholds during a run.
 
 Required invariants
 

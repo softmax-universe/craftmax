@@ -59,7 +59,7 @@ test('every heavy story/proxy/program/soak command has a live matrix owner',()=>
     connector:['--proxy --suite faults','npm --prefix connector run paper:faults','--suite wire-log','ops/report/paper.test.mjs','ops/oncall/kill-all.test.mjs'],
     programs:['evals/programs/paper.test.mjs','evals/programs/owner-paper.test.mjs','--only small-jobs'],
     stories:['bash scripts/check.sh stories'],mutation:['evals/stories/claims-mutation.mjs'],
-    soak:['evals/test/player.test.mjs','ops/aide-scale/reference.test.mjs','--only guard','--hold-s 60'],
+    soak:['evals/test/player.test.mjs','--only guard','--hold-s 60'],
   };
   for(const [group,needles] of Object.entries(commands))for(const needle of needles) {
     const steps=job.steps.filter(s=>s.run?.includes(needle));

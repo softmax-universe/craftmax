@@ -15,9 +15,9 @@ export const timelineScript = String.raw`
     if (key === timelinePaint) return;
     timelinePaint = key;
     const target = $('timeline-list');
-    if (!entries.length) { target.replaceChildren(make('li','Nothing observed yet','empty')); return; }
+    if (!entries.length) { target.replaceChildren(make('li','Nothing observed yet','empty')); filterMemory(); return; }
     target.replaceChildren(...entries.slice().reverse().map(entry => {
-      const row = make('li',undefined,'timeline-entry');
+      const row = make('li',undefined,'timeline-entry'); row.dataset.memoryEntry = 'true';
       row.dataset.category = String(entry.category);
       const icon = make('span',entry.icon ?? '•','timeline-icon');
       icon.setAttribute('aria-label',String(entry.category));
@@ -25,6 +25,7 @@ export const timelineScript = String.raw`
       if (entry.count > 1) row.append(make('span','×' + entry.count,'badge'));
       return row;
     }));
+    filterMemory();
   }
   $('timeline-copy').addEventListener('click',async () => {
     const snapshot = timelineOf(), button = $('timeline-copy');

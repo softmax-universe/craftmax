@@ -1,0 +1,52 @@
+{
+  "issues": [
+    {
+      "issue_code": "resource_leakage",
+      "confidence": 0.99,
+      "file_path": "evals/stories/positive-observation.mjs",
+      "line_number": 22,
+      "description": "The observer grades evidence from a teardown hook. If it throws, the menu session's reverse cleanup loop stops before closing the owner client, adapter session, RCON connection, and trace rotation. This can also leave CRAFTMAX_KIT_TRACE pointing at the menu trace and mask the original story failure. Drain all cleanup hooks and report grading errors separately.",
+      "severity": 4.0
+    },
+    {
+      "issue_code": "logic_error",
+      "confidence": 0.99,
+      "file_path": "evals/stories/product-recovery.mjs",
+      "line_number": 29,
+      "description": "Recovery grades replies using the initial fixture connection's advertised limit and requested class, even though separate runtime children send those replies on new sessions, including after a Paper restart. The shared observer also retains the initial limit across the US-OWN-22 reconnect. Join each text action to the sending session's hello and the authenticated owner class for its body so a changed class or budget cannot qualify against stale values.",
+      "severity": 3.0
+    },
+    {
+      "issue_code": "logic_error",
+      "confidence": 1.0,
+      "file_path": "evals/stories/positive-observation-contract.mjs",
+      "line_number": 26,
+      "description": "The owner-client join matches only a text suffix and ignores leftover displays. An offline check confirmed that a line from the wrong speaker plus an unexpected helper display still qualifies. Collectors that only check for the presence of an expected line, such as follow, can also miss duplicate displays. Match exact displays to the sending helper or villager and reject unexpected product displays while allowing separately identified adapter notices.",
+      "severity": 3.0
+    },
+    {
+      "issue_code": "logic_error",
+      "confidence": 1.0,
+      "file_path": "evals/stories/positive-observation-contract.mjs",
+      "line_number": 5,
+      "description": "The hello schema permits advertised reply limits up to 1000, but the oracle rejects any limit above 512 before checking the reply. An offline check reproduced rejection of a short reply under a valid 600-character budget. Validate the advertised limit against the wire contract, then check the actual text against that limit.",
+      "severity": 2.0
+    },
+    {
+      "issue_code": "test_coverage",
+      "confidence": 1.0,
+      "file_path": "evals/test/product-min01.test.mjs",
+      "line_number": 27,
+      "description": "The composition mutation tests start with only mc.reply observations. The unmodified input already fails because the grader requires menu.open and villager.say, so the throw assertions could stay green after the membership, ordering, or class guards are removed. Build a valid baseline and assert it passes before applying the mutations.",
+      "severity": 2.0
+    },
+    {
+      "issue_code": "documentation_implementation_mismatch",
+      "confidence": 0.99,
+      "file_path": "evals/replies/story-map.json",
+      "line_number": 591,
+      "description": "The published MIN01 command omits two prerequisites of its composed cases. GOL02 needs a helper cap of at least two because /helper spawn-team honors the cap and disposable Paper defaults to one. OWN18 requires an explicit, owned CRAFTMAX_STATE because it restarts Paper. Document both alongside the command and update the project notes to distinguish executable MIN01 pending qualification from the two remaining deferred stories.",
+      "severity": 2.0
+    }
+  ]
+}

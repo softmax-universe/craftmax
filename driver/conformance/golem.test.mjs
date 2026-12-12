@@ -74,6 +74,19 @@ test('walker advertises ordinary operations and walks on supported terrain, neve
   const stopped=await serverPos(f); await sleep(400); await agree(f,stopped,.15);
 });
 
+test('creative walker never fast-travels into distant unsupported air',async t=>{
+  if(process.env.CRAFTMAX_CREATIVE_HELPER!=='true')return t.skip('creative fixture required');
+  const f=await fixture(t,{kind:'golem'});
+  assert.equal(f.data.capabilities.creative,true);
+  const start=await serverPos(f),target={x:100,y:180,z:100,r:1};
+  const result=(await f.c.act('mc.goto',f.body,target,{deadline_s:3})).result;
+  assert.notEqual(result.code,'arrived');
+  const end=await serverPos(f);
+  assert.ok(end.y<90,'walker must remain supported, not teleport into air');
+  assert.ok(distance(end,target)>32);
+  assert.ok(distance(start,end)<32);
+});
+
 test('walker containers hold nine stacks, select reserve material for blocks/store, and conserve counts',async t=>{
   const f=await fixture(t,{kind:'golem'});
   await f.r.run('setblock 3 78 2 barrel');

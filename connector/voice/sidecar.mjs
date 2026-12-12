@@ -6,6 +6,8 @@ import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {WebSocketServer, WebSocket} from 'ws';
 
+import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
+
 const TTL = 300_000;
 const secret = () => randomBytes(32).toString('hex');
 const send = (ws, value) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value)); };
@@ -103,7 +105,7 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
     res.writeHead(404).end();
   });
   server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=128;
-  const wss=new WebSocketServer({noServer:true,maxPayload:1_000_000,perMessageDeflate:false});
+  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_STT_BYTES,perMessageDeflate:false});
   server.on('upgrade',(req,socket,head)=>{
     const internal=req.url==='/adapter';
     const authorized=internal ? !req.headers.origin && equal(req.headers.authorization,`Bearer ${adapterToken}`) && !adapter
@@ -143,7 +145,7 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
             if(busy || session.state!=='paired' || now()>=session.expiresAt || now()-last<1000 || ++count>120)throw Error('turn denied');
             busy=true;last=now();const epoch=session.epoch,peer=session.peer;
             // Recheck after asynchronous recognition. Paper rechecks again at actual mc.heard emission.
-            const text=await transcribe(Buffer.from(data),{signal:AbortSignal.timeout(15_000)});
+            const text=await transcribe(Buffer.from(data),{signal:AbortSignal.timeout(STT_DEADLINE_MS)});
             if(session.epoch!==epoch || session.state!=='paired' || now()>=session.expiresAt || adapter!==peer || ws.readyState!==WebSocket.OPEN)return;
             if(typeof text!=='string' || !text.trim() || text.length>256)return;
             send(peer,{type:'turn',grant:session.binding.grant,text});

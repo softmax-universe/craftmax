@@ -4,6 +4,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {parseArgs,isDeepStrictEqual} from 'node:util';
+import {parseStory} from '../stories/catalog.mjs';
 export const root=new URL('../../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -99,9 +100,15 @@ export function summarizeStoryMap(map) {
 }
 // Bounded serial subprocesses preserve the exact public CLI and independent
 // wire/owner/server assertions. Results are NOT moderator rates.
+export function storyDeadline(id,source=read(`stories/${id}.yaml`)) {
+  assert.match(id,/^US-[A-Z]{3}-\d{2}$/,'invalid story deadline ID');
+  const story=parseStory(source);assert.equal(story.id,id,'deadline story ID mismatch');
+  assert.ok(!Object.hasOwn(story,'manual'),'manual story has no execution deadline');
+  return story.timeoutMs+60000; // Validated per-fixture execution budget plus bounded cleanup.
+}
 export function runStory(id,dataClass) {
   const args=['evals/stories/run.mjs','--id',id,'--data-class',dataClass];
-  const result=spawnSync(process.execPath,args,{cwd:fileURLToPath(root),encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});
+  const result=spawnSync(process.execPath,args,{cwd:fileURLToPath(root),encoding:'utf8',timeout:storyDeadline(id),maxBuffer:4*1024*1024});
   return {exitCode:result.status,stdout:result.stdout??'',error:result.error?.message??null};
 }
 export function checkStoryExecution(id,dataClass,result) {

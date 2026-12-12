@@ -53,10 +53,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final MeshRegistry mesh;
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
-    private boolean terrainHealthy = true;
+    private boolean terrainHealthy = true; private final StartupHold startup;
     private final String serverName, meshPeer, meshSide;
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
+        this.startup = new StartupHold(plugin);
         bubbles = new HelperBubbles(plugin);
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
@@ -170,9 +171,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.endpoint = endpoint;
         previews = new GhostPreviews(plugin, id -> {
             Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
-            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
-            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
-            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
+            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId()+":"+b.stopEpoch); var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
+            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),b.stopEpoch,context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
         });
         villagers.start(endpoint);
         if (plugin.getConfig().getBoolean("voice.enabled", false)) {
@@ -190,7 +190,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (section != null) for (String id : section.getKeys(false)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
-            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            if (w == null) continue;
+            Chunk c = w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            startup.hold(c); // Paper 26.x unloads an unticketed chunk before its entities are adopted
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         bubbles.start();
@@ -246,7 +248,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler public void loaded(EntitiesLoadEvent event) {
         sweepParts(event.getEntities());
-        for (Entity e : event.getEntities()) adopt(e);
+        for (Entity e : event.getEntities()) adopt(e); startup.loaded(event.getChunk());
     }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
@@ -279,10 +281,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         body.trackChunk();
         appeared(body);
     }
-    private Mob spawn(Location at,String kind,Consumer<Mob> configure) {
-        if(kind.equals("golem")) return at.getWorld().spawn(at,IronGolem.class,e -> configure.accept(e));
-        return at.getWorld().spawn(at,Allay.class,e -> configure.accept(e));
-    }
     private void configure(Mob al, String name) {
         al.customName(Component.text("[AI] " + name)); al.setCustomNameVisible(true);
         al.setAware(false); al.setGravity(al instanceof IronGolem); al.setCanPickupItems(false);
@@ -294,6 +292,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (connection != null && endpoint != null) endpoint.event(op, b.id, data);
     }
     private List<String> advertisedOps(Body body) { return HelperOps.advertised(plugin.getConfig(), body.inventory.size()); }
+    private boolean flightdeckSpawn() { return plugin.getConfig().getBoolean("flightdeck-spawn", false); }
     private void appeared(Body b) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
@@ -301,6 +300,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.inventory.size());
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
+        if (flightdeckSpawn()) caps.put("max_helpers_per_owner", maxHelpersPerOwner);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
             "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner), "stop_epoch", b.stopEpoch), "pos", b.wirePos(),
             "capabilities", caps));
@@ -325,6 +325,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
         for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
+        startup.attached();
     }
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
@@ -454,9 +455,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            boolean presentable = !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()
-                && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
-            b.presence.present(b, presentable, plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
+            b.presence.present(b, b.presentable(b.player()), plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
@@ -514,7 +513,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException(e); }
                 Location at = new Location(w, row.path("x").asDouble(), row.path("y").asDouble(), row.path("z").asDouble());
                 w.getChunkAt(at);
-                Mob entity = spawn(at, row.path("kind").asText("allay"), al -> {
+                Mob entity = HelperCommand.spawnMob(at, row.path("kind").asText("allay"), al -> {
                     configure(al, name);
                     al.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
                     al.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, owner.toString());
@@ -550,12 +549,17 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
+        if (args[0].equals("spawn-for")) return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
+                (owner, anchor, nonce, epoch) -> {
+                    Body b = bodies.get(anchor);
+                    return b != null && b.player() == owner && owner.isOnline() && b.presenceEpoch.equals(epoch) && endpoint != null && endpoint.connected(connection, nonce);
+                }, this::spawnHelper);
         if (args[0].equals("hud")) {
             return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
-                target.lastHud = "";
+                target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });
         }
@@ -598,34 +602,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 int width = 2 * claimRadius();
                 player.sendMessage(claimRadius() >= WORLD_RADIUS ? "helper: claimed this world" : "helper: claimed " + width + " x " + width + " plot");
             }
-            case "spawn", "spawn-team" -> {
-                if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
-                var known = index.getConfigurationSection("helpers");
-                // Count persistent unloaded bodies too, deduplicating their live IDs.
-                // The legacy team alias must not bypass the host's configured cap.
-                Set<String> owned = new HashSet<>();
-                if (known != null) for (String id : known.getKeys(false))
-                    if (player.getUniqueId().toString().equals(index.getString("helpers." + id + ".owner"))) owned.add(id);
-                bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).forEach(b -> owned.add(b.id));
-                int limit = maxHelpersPerOwner;
-                if (owned.size() >= limit) { player.sendMessage("helper: already has a helper (limit " + limit + ")"); break; }
-                List<String> names = plugin.getConfig().getStringList("names");
-                String name = HelperCommand.approvedName(names, args.length > 1 ? args[1] : null);
-                if (name == null) { player.sendMessage("helper: name not approved"); break; }
-                String kind=args.length>2?args[2]:"allay";
-                if(args.length>3 || !Set.of("allay","golem").contains(kind)) { player.sendMessage("helper: spawn <name> [allay|golem]"); break; }
-                Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
-                String id = "h_" + UUID.randomUUID();
-                Mob al = spawn(at, kind, e -> {
-                    configure(e, name);
-                    var data = e.getPersistentDataContainer();
-                    data.set(idKey, PersistentDataType.STRING, id);
-                    data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
-                    data.set(nameKey, PersistentDataType.STRING, name);
-                });
-                if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
-                adopt(al); save(); player.sendMessage("helper: spawned " + name);
-            }
+            case "spawn", "spawn-team" -> spawnHelper(player, args.length > 3 ? "" : args.length > 2 ? args[2] : "allay",
+                args.length > 1 ? args[1] : null, player, () -> true);
             case "dismiss" -> {
                 if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
@@ -635,6 +613,29 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             default -> { return false; }
         }
         return true;
+    }
+    private void spawnHelper(Player player, String kind, String requested, CommandSender reply, java.util.function.BooleanSupplier admit) {
+        if (!opening.allows(player.getUniqueId()) || reply != player && (!terrainReady() || kills.global() || !audit.healthy())) { reply.sendMessage("helper: switched_off"); return; }
+        UUID owner = player.getUniqueId();
+        var live = bodies.values().stream().filter(b -> b.owner.equals(owner)).map(b -> b.id).toList();
+        if (HelperCommand.ownedCount(index.getConfigurationSection("helpers"), owner, live) >= maxHelpersPerOwner)
+            { reply.sendMessage("helper: already has a helper (limit " + maxHelpersPerOwner + ")"); return; }
+        String name = HelperCommand.approvedName(plugin.getConfig().getStringList("names"), requested);
+        if (name == null) { reply.sendMessage("helper: name not approved"); return; }
+        if (!Set.of("allay", "golem").contains(kind)) { reply.sendMessage("helper: spawn <name> [allay|golem]"); return; }
+        Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
+        String id = "h_" + UUID.randomUUID();
+        if (!admit.getAsBoolean()) { reply.sendMessage("helper: spawn unavailable"); return; }
+        Mob al = HelperCommand.spawnMob(at, kind, e -> {
+            configure(e, name);
+            var data = e.getPersistentDataContainer();
+            data.set(idKey, PersistentDataType.STRING, id);
+            data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
+            data.set(nameKey, PersistentDataType.STRING, name);
+        });
+        if (!al.isValid()) { reply.sendMessage("helper: spawn unavailable"); return; }
+        if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
+        adopt(al); save(); reply.sendMessage(reply == player ? "helper: spawned " + name : "helper: spawned " + id);
     }
     private boolean staffCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission("craftmax.staff")) { sender.sendMessage("helper: operator only"); return true; }
@@ -665,8 +666,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (known != null) for (String id : known.getKeys(false))
             if (all || id.equals(args[1]) || args[1].equalsIgnoreCase(index.getString("helpers." + id + ".name"))) selectedIds.add(id);
         if (!all && selectedIds.isEmpty()) { sender.sendMessage("helper: no such helper"); return true; }
-        // A released online body must be available immediately; an offline one
-        // may be loaded temporarily, but its away policy still grants no ticket/work.
+        // Release loads the body immediately. An offline body still gains no ticket or work authority.
         if (!kill) for (String id : selectedIds) if (!bodies.containsKey(id)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
@@ -826,9 +826,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String externalStatus = "";
         HelperMood externalMood;
         final HelperPresence presence = new HelperPresence();
-        String lastHud = "";
+        boolean presentable(Player player) {
+            return !kills.killed(id) && opening.allows(owner) && audit.healthy() && HelperPresence.sameWorldOwner(entity, player);
+        }
         void clearPresence() {
-            externalStatus = ""; externalMood = null; lastHud = "";
+            externalStatus = ""; externalMood = null;
             presence.mood(HelperMood.IDLE, ticks);
             bubbles.remove(entity);
         }
@@ -866,7 +868,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
             index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save(); PlayerClasses.recordAtCreation(plugin, classes, classesFile, owner);
             actor = Bukkit.getPlayer(owner);
-            away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", "off")), actor != null,
+            away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", plugin.getConfig().getString("away-work.default", "off"))), actor != null,
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
                 Math.max(1, plugin.getConfig().getInt("away-work.actions", 100)), () -> System.nanoTime() / 1_000_000L);
             blockWorld = new BlockWorld(plugin, entity, inventory, this::protectionActor, this::claimed, HelperBodies.this::playerId, HelperBodies.this::dataClass,
@@ -917,17 +919,17 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
             Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
         }
+        public Vec3 targetPosition(String id) { return MovementTargets.resolve(entity, id, HelperBodies.this::playerId, key -> bodies.containsKey(key) ? bodies.get(key).entity : null); }
+        public boolean fastTravel() { return plugin.getConfig().getBoolean("creative-helper", false) && !plugin.getConfig().getBoolean("enforce-claims", true); }
         public boolean canRoam(Vec3 to) {
-            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
-                return to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
-            }
+            if (!entity.getWorld().getWorldBorder().isInside(new Location(entity.getWorld(), to.x(), to.y(), to.z()))) return false;
+            boolean inHeight = to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight(); if (!plugin.getConfig().getBoolean("enforce-claims", true)) return inHeight;
             String path = "claims." + owner;
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
             int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
             int r = claimRadius();
-            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin
-                && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
+            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin && inHeight;
         }
         public boolean claimedBlock(AreaWork.Cell cell) {
             World w = entity.getWorld();
@@ -966,6 +968,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
             if (observe && op != null) { var snapshot = ownerSnapshot(); if (snapshot != null) ownerState.put("snapshot",snapshot); }
             state.put("owner", ownerState);
+            var claim = plugin.getConfig().getBoolean("enforce-claims", true) ? claimBox() : null; state.put("claim", claim == null ? null : claim.wire());
             // Read-only block scans can acquire temporary Paper chunk tickets.
             // Once work is disallowed, even observations must stop refreshing chunks.
             state.put("near", observe ? blockWorld.near() : List.of());

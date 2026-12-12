@@ -71,9 +71,19 @@ class FabricSandboxTest {
         try {
             defaults.state.claims.clear();
             assertFalse(defaults.creativeHelper); assertFalse(defaults.enforceClaims); assertTrue(defaults.requireOwnerOnline);
+            assertFalse(defaults.awayWorkDefault);
             assertTrue(defaults.claimed(body.helper.owner(),"minecraft:overworld",new Vec3(1000,64,1000)));
         } finally {defaults.endpoint.shutdown();}
         assertTrue(f.runtime.enforceClaims); // Boundary fixtures explicitly opt in.
+    }
+    @Test void demoAwayDefaultAppliesOnlyWithoutAnExplicitOwnerSetting() throws Exception {
+        Properties config=new Properties();config.setProperty("port","0");config.setProperty("away-work-default","true");
+        var demo=new FabricRuntime(f.runtime.server,dir,config);
+        try {
+            assertEquals("on",new FabricBody(demo,f.body.helper,f.entity).away.setting());
+            demo.state.away.put(f.body.helper.owner(),false);
+            assertEquals("off",new FabricBody(demo,f.body.helper,f.entity).away.setting());
+        } finally {demo.endpoint.shutdown();}
     }
     @Test @SuppressWarnings("unchecked") void creativeCapabilityOnlyAppearsWhenEnabled() throws Exception {
         runtime.appeared(body);

@@ -60,9 +60,15 @@ export function validateCompositeReceipt(op, args, cells, r) {
     if (!planned.has(key) || seen.has(key) || (op === 'mc.clear_area' ? s.code === 'occupied' || (s.code === 'filtered' && !args.blocks) : s.code === 'already_air' || s.code === 'filtered')) invalidReceipt();
     seen.add(key);
   }
-  // Changed and skipped arrays interleave in plan order. Their union must
-  // account for exactly the processed prefix, including partial terminals.
-  if (cells.slice(0, seen.size).some(p => !seen.has(JSON.stringify(p)))) invalidReceipt();
+  // Native traversal is hover-dependent: a partial layer need not be a raster
+  // prefix. Earlier layers must still be complete before any later-layer work.
+  const layers=[...new Set(cells.map(p=>p.y))];
+  let incomplete=false;
+  for(const y of layers) {
+    const layer=cells.filter(p=>p.y===y), count=layer.filter(p=>seen.has(JSON.stringify(p))).length;
+    if(incomplete && count) invalidReceipt();
+    if(count<layer.length) incomplete=true;
+  }
   if (r.status === 'done' && seen.size !== cells.length) invalidReceipt();
 }
 

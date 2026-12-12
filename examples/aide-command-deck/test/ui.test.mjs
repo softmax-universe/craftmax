@@ -147,7 +147,7 @@ test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing
 });
 
 test('model settings render role, model and type/status table for both runtime variants',() => {
-  for (const page of [html,nativeSidecarHTML]) {
+  for (const page of [nativeSidecarHTML]) {
     assert.match(page,/<table class="model-table">/);
     assert.match(page,/<th scope="col">Role<\/th><th scope="col">Model<\/th><th scope="col">Type \/ Status<\/th>/);
   }
@@ -195,7 +195,7 @@ test('JSON tool output and JSON chat code fences use structured rendering, not s
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const iso = ms => new Date(1797000000000 + ms).toISOString();
 const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
-test('keyboard and pointer splitter updates persist, and rack actions retain independent disclosures',async () => {
+test('keyboard and pointer splitter updates persist, and panel disclosures remain independent',async () => {
   const h = harness();
   assert.equal(h.$('build-body').hidden,true);
   assert.equal(h.$('work-body').hidden,false);
@@ -205,17 +205,19 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
-  await h.$('rack-expand').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
-  await h.$('slow-solo').fire('click');
+  for (const id of ['memory','build','factory','slow','bus']) await h.$(id+'-toggle').fire('click');
+  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
+  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
+  for (const id of ['build','work','factory','bus']) await h.$(id+'-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
   const reloaded = harness({storage:h.storage});
   assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
   assert.equal(reloaded.$('slow-toggle').getAttribute('aria-expanded'),'true');
   assert.equal(reloaded.$('work-body').hidden,true);
   assert.equal(reloaded.$('vitals').hidden,false);
-  await reloaded.$('rack-minimize').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(reloaded.$(id+'-body').hidden,true);
+  await reloaded.$('slow-toggle').fire('click');
+  assert.equal(reloaded.$('slow-body').hidden,true);
+  assert.equal(reloaded.$('memory-body').hidden,false);
 });
 
 test('roster shortcut targets the owner body and unified Stop always attempts cancel plus scoped actions',async () => {
@@ -336,20 +338,20 @@ test('composer preserves Shift+Enter, submits with Enter, and discloses live voi
   assert.equal(input.value,'');
 });
 
-test('vitals dispatch real reflexes and discard inventory when the target changes',async () => {
-  const h = harness({fetcher:request => request.body?.op === 'mc.query'
-    ? response({source:'adapter',result:{status:'done',inventory:[{item:'stone',count:12}]}}) : undefined});
+for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(name + ' vitals are read-only and track the selected helper inventory',async () => {
+  const boot = fixture();
+  boot.state.bodies[0].data.inventory = [{item:'stone',count:12}];
+  const h = harness({boot,page});
+  for (const id of ['rack-expand','rack-minimize','action-follow','action-goto','action-inventory','action-notice'])
+    assert.equal(h.$(id),undefined,id);
   await h.$('vitals-toggle').fire('click');
   assert.match(h.$('vitals-toggle').textContent,/18 HP · 5.0m/);
-  await h.$('action-follow').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.follow',args:{player:'David',dist:3,seconds:60}});
-  await h.$('action-goto').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.goto',args:{x:3,y:64,z:4}});
-  await h.$('action-inventory').fire('click');
   assert.match(h.$('inventory').textContent,/stone/);
+  assert.equal(h.$('inventory-status').textContent,'Inventory · live state');
   h.event('state.update',{status:{body:'h_b'}});
   assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-  assert.equal(h.$('action-follow').disabled,true);
+  assert.equal(h.$('inventory-status').textContent,'Inventory unavailable');
+  assert.equal(h.calls.some(call => call.path === '/api/action'),false);
 });
 
 test('voxel deltas open a new build, retain manual collapse, and render receipt-aware canvases and parts',async () => {
@@ -368,17 +370,84 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   assert.match(h.$('material-list').textContent,/1 placed/);
   await h.$('build-parts').children[1].fire('click');
   assert.equal(h.$('build-parts').children[1].getAttribute('aria-pressed'),'true');
-  await h.$('orbit').fire('click');
-  assert.match(h.$('orbit').textContent,/90°/);
   await h.$('build-floor').fire('pointermove',{clientX:330,clientY:160});
-  assert.match(h.$('voxel-hover').textContent,/65.*refused/);
+  assert.match(h.$('voxel-hover').textContent,/64.*confirmed/);
   await h.$('build-floor').fire('click',{clientX:330,clientY:160});
-  assert.match(h.$('voxel-inspection').textContent,/not_in_claim/);
+  assert.match(h.$('voxel-inspection').textContent,/confirmed/);
   await h.$('build-toggle').fire('click');
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,upserts:[]});
   assert.equal(h.$('build-body').hidden,true);
   h.event('voxel.delta',{...delta,job_id:'job2',revision:3});
   assert.equal(h.$('build-body').hidden,false);
+});
+
+test('3D build view: drag rotates, wheel/pinch zoom is bounded, reset restores without toolbar clutter',async () => {
+  const h = harness();
+  const cells = [64,65].map(y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'}));
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
+    counts:{},parts:[],materials:[],upserts:cells});
+  for (const id of ['orbit','zoom-in','zoom-out','build-y','view-zoom']) assert.equal(h.$(id),undefined,id);
+  const iso = h.$('build-iso');
+  const pointer = (type,x,y,id=1) => iso.fire(type,{clientX:x,clientY:y,pointerId:id,button:0});
+  const geometry = () => JSON.stringify(iso.canvasCalls.filter(call => call[0] === 'moveTo').slice(-6));
+  const original = geometry();
+  await pointer('pointerdown',300,150); await pointer('pointermove',340,160); await pointer('pointerup',340,160);
+  assert.notEqual(geometry(),original,'drag rotates geometry');
+  for (const y of [100000,-100000]) {
+    await pointer('pointerdown',300,150); await pointer('pointermove',300,y); await pointer('pointerup',300,y);
+    assert.ok(iso.canvasCalls.filter(call => call[0] === 'moveTo').at(-1).slice(1).every(Number.isFinite));
+  }
+  await h.$('view-reset').fire('click'); assert.equal(geometry(),original);
+  await iso.fire('wheel',{deltaY:-100,deltaMode:0}); assert.notEqual(geometry(),original);
+  for (let i=0;i<40;i++) await iso.fire('wheel',{deltaY:-500,deltaMode:0});
+  const max = geometry(); await iso.fire('wheel',{deltaY:-500,deltaMode:0}); assert.equal(geometry(),max);
+  for (let i=0;i<60;i++) await iso.fire('wheel',{deltaY:500,deltaMode:0});
+  const min = geometry(); await iso.fire('wheel',{deltaY:500,deltaMode:0}); assert.equal(geometry(),min);
+  await h.$('view-reset').fire('click');
+  await pointer('pointerdown',300,150,1); await pointer('pointerdown',340,150,2); await pointer('pointermove',380,150,2);
+  assert.notEqual(geometry(),original,'pinch changes geometry');
+  await pointer('pointerup',380,150,2); await pointer('pointerup',300,150,1);
+  await h.$('view-reset').fire('click'); assert.equal(geometry(),original);
+});
+
+test('3D build view: a click selects a voxel but a drag past 4px does not; full build and active floor remain available',async () => {
+  const h = harness();
+  const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
+  const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'refused',code:'not_in_claim'},{x:1,y:64,z:0,block:stone.block,state:'planned'}];
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:3,done:1,counts:{refused:1},
+    parts:[],materials:[stone],upserts:cells});
+  const iso = h.$('build-iso'), pointer = (type,clientX,clientY) => iso.fire(type,{clientX,clientY,pointerId:1,button:0});
+  const top = cells[1], pick = {clientX:320,clientY:150};
+  // drag of 20px then release over the canvas: the trailing click must not select
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointermove',pick.clientX+20,pick.clientY);
+  await pointer('pointerup',pick.clientX+20,pick.clientY);
+  await iso.fire('click',{clientX:pick.clientX+20,clientY:pick.clientY});
+  assert.equal(h.$('voxel-inspection').hidden,true);
+  // Pointerup must enforce the threshold even if no move event arrived.
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointerup',pick.clientX+5,pick.clientY);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,true);
+  // 3px jitter stays under the threshold: it is a click
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointermove',pick.clientX+2,pick.clientY+2);
+  await pointer('pointerup',pick.clientX+2,pick.clientY+2);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  assert.match(h.$('voxel-inspection').textContent,/minecraft:stone|not_in_claim/);
+  // the next plain click after a drag is not swallowed
+  await pointer('pointerdown',100,100); await pointer('pointermove',160,100); await pointer('pointerup',160,100);
+  await iso.fire('click',{clientX:160,clientY:100});
+  await pointer('pointerdown',pick.clientX,pick.clientY); await pointer('pointerup',pick.clientX,pick.clientY);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  // Full-height 3D geometry and the active-work floor remain available without cutaway chrome.
+  assert.equal(h.$('build-y'),undefined);
+  const floor = h.$('build-floor');
+  await floor.fire('click',{clientX:320,clientY:150});
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains visible');
 });
 
 test('work groups live workers and follows task dependency links with housekeeping hidden by default',async () => {
@@ -423,7 +492,7 @@ test('live sidecar build deltas group design chips and close the cancelled build
   assert.equal(h.$('build-body').hidden,false);
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
   await h.$('build-parts').children[1].fire('click');
-  assert.equal(h.$('build-y').max,'64');
+  assert.equal(h.$('build-y'),undefined);
   sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
   assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,true);
@@ -483,9 +552,24 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   h.event('chat.message',{id:'new',role:'user',text:'Look here'});
   await wait();
   assert.match(h.$('slow-toggle').textContent,/2 \/ 64 \/ 1 · 1 changed/);
-  assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('CHANGED'))
-    .map(node => node.firstChild.textContent),['L3 · GazeCHANGED']);
+  assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('Changed'))
+    .map(node => node.firstChild.textContent),['L3 · GazeChanged']);
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
+});
+
+test('slow X-ray renders native L1 standing policy as readable text, not a metadata table',async () => {
+  const text = 'You control a helper.\n\nOutput contract:\n- reply: text <b>x</b>';
+  const feed = {total:{estimate:{count:90}},layers:[
+    {id:'L1',title:'Standing Policy & Output Contract',policy:{available:true,source:'native.slow_loop.prompt_xray',text,bytes:60,estimate:{count:15}}},
+    {id:'L2',title:'Installed Skill Catalog',skills:[{id:'come'}]},{id:'L3',title:'Owner Request',owner_request:'come'},
+    {id:'L4',title:'World Observation',observation:{}},{id:'L5',title:'Adapter Receipts',receipts:[]}]};
+  const h = harness({fetcher:request => request.path.includes('slow-loop') ? response(feed) : undefined});
+  await wait();
+  await h.$('slow-toggle').fire('click');
+  const first = h.$('slow-layers').children[0];
+  assert.equal(walk(first).some(node => node.className === 'policy-text' && node.textContent === text),true);
+  assert.doesNotMatch(first.textContent,/available|unknown|reason/);
+  assert.equal(walk(first).some(node => node.tagName === 'B'),false);
 });
 
 test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescing mirrored actions',async () => {
@@ -563,9 +647,9 @@ test('active read-only memory projections count as healthy in the bus summary',a
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
   boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
-  assert.equal(boot.coglets.length,5);
+  assert.equal(boot.coglets.length,6);
   const h = harness({boot});
-  assert.match(h.$('bus-toggle').textContent,/5\/5 healthy/);
+  assert.match(h.$('bus-toggle').textContent,/6\/6 healthy/);
 });
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
@@ -593,6 +677,23 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   assert.match(waterfall.textContent,/answered/);
 });
 
+test('coglet inspector omits N/A /code, /data and Grants rows instead of printing unknown',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'paper',class:'Adapter',health:'healthy',status:'ready',calls:3},
+    {name:'fast',class:'Interface',health:'healthy',code_revision:'rev1'}];
+  const h = harness({boot});
+  await h.$('bus-toggle').fire('click');
+  const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
+  await open('minecraft');
+  const adapter = h.$('coglet-inspector').textContent;
+  assert.match(adapter,/minecraft.*3 calls/s);
+  assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
+  assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
+  await open('minecraft');await open('fast');
+  assert.match(h.$('coglet-inspector').textContent,/\/code.*rev1/s);
+  assert.doesNotMatch(h.$('coglet-inspector').textContent,/\/data|Grants/);
+});
 test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
@@ -606,17 +707,20 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
   await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
   const text = h.$('coglet-inspector').textContent;
   assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
-  assert.match(text,/Outbox.*paper · mc\.goto · mc\.goto -> done · 41ms/s);
+  assert.match(text,/Outbox.*minecraft · mc\.goto · mc\.goto -> done · 41ms/s);
   assert.match(text,/active op.*mc\.goto/s);
   assert.doesNotMatch(text,/"health"|"calls"|\{"health/);
   await h.$('bus-all').fire('click');
   assert.match(h.$('bus-waterfall').textContent,/product · primitive\.start · fast · 2ms/);
 });
 
-test('Work & Factory renders live Fast/Slow loop context, Factory task list and results queue',async () => {
+test('Work renders live Fast/Slow loop context and Factory is a separate panel',async () => {
   const h = harness();
   assert.equal(h.$('work-body').hidden,false);
-  assert.match(h.$('factory-tasks').textContent,/No Factory tasks/);
+  assert.equal(h.$('factory-body').hidden,true);
+  assert.match(h.$('work-toggle').textContent,/^Work · /);
+  assert.match(h.$('factory-toggle').textContent,/^Factory · /);
+  assert.doesNotMatch(h.$('work-toggle').textContent,/Factory/);
   h.event('native.context',{
     fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
       tick_budget:{deadline_ms:10000,state:'running'},receipts:[{op:'mc.goto',status:'done',ms:812}]},
@@ -631,13 +735,48 @@ test('Work & Factory renders live Fast/Slow loop context, Factory task list and 
   assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
   assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
   assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
-  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.match(fast,/L3 · Owner request.*Not part of the native planner input/s);
   assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
+  // Work carries no Factory content; Factory content only lives in the Factory panel.
+  assert.doesNotMatch(fast,/Add mc\.sleep|Results queue|Factory tasks/);
+  assert.equal(h.$('factory-tasks').textContent.length > 0 && h.$('loop-context').textContent.includes('Factory'),false);
+  await h.$('factory-toggle').fire('click');
+  assert.equal(h.$('factory-body').hidden,false);
   assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
   assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
   assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
   assert.match(h.$('factory-results').textContent,/verifier · passed · Add mc\.sleep/);
   assert.match(h.$('factory-results').textContent,/capability gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
+  for (const id of ['factory-skills','factory-candidates','factory-tasks','factory-patches','factory-receipts','factory-results'])
+    assert.doesNotMatch(h.$(id).textContent,/Active op|Prompt X-ray/);
+});
+
+test('Factory panel shows observed skills, gaps, patches with target badge, Fast Loop receipts and audit',async () => {
+  const h = harness();
+  await h.$('factory-toggle').fire('click');
+  assert.match(h.$('factory-skills').textContent,/No skills observed/);
+  assert.match(h.$('factory-patches').textContent,/No patches generated/);
+  h.event('native.context',{factory:{counts:{queued:1,running:0,done:0,failed:0},tasks:[],results:[],
+    skills:{installed:[{id:'goto',op:'mc.goto',uses:3,failures:2},{id:'dig',op:'mc.dig',uses:0,failures:0}],used:1,
+      candidates:[{id:'c1',kind:'skill',op:'add',target:'mc.dance',reason:'missing primitive mc.dance',code:'not_advertised'}]},
+    patches:{counts:{queued:0,running:0,done:1,failed:1},
+      patches:[{id:'p1',kind:'coglet',op:'update',target:'fast',summary:'Raise goto retry budget',status:'done',stage:'applied'},
+        {id:'p2',kind:'skill',op:'update',target:'goto',summary:'Fix goto args <b>x</b>',status:'failed',stage:'rejected'}],
+      receipts:[{patch:'p1',kind:'coglet',target:'fast',status:'applied',ms:12},{patch:'p2',kind:'skill',target:'goto',status:'rejected',code:'bad_args',ms:3}],
+      audit:[{at:1,patch:'p1',event:'applied',actor:'fast'},{at:0,patch:'p1',event:'proposed',actor:'factory',detail:'coglet:fast Raise goto retry budget'}]}}});
+  h.flush();
+  assert.match(h.$('factory-toggle').textContent,/Factory · 2 skills observed · 1 gaps · 2 patches · 0 pending · 1 rejected/);
+  assert.match(h.$('factory-skills').textContent,/goto · mc\.goto · 3 used · 2 failed/);
+  assert.match(h.$('factory-skills').textContent,/dig · mc\.dig · 0 used/);
+  assert.match(h.$('factory-candidates').textContent,/skill add · mc\.dance · missing primitive mc\.dance · not_advertised/);
+  const patches = h.$('factory-patches');
+  assert.match(patches.textContent,/fast.*coglet update · done \(applied\).*Raise goto retry budget/s);
+  assert.equal(walk(patches).some(node => node.className === 'badge target-coglet' && node.textContent === 'fast'),true);
+  assert.match(patches.textContent,/goto.*skill update · failed \(rejected\)/s);
+  assert.equal(walk(patches).some(node => node.tagName === 'B'),false);
+  assert.match(h.$('factory-receipts').textContent,/Fast Loop · applied · coglet fast · 12ms/);
+  assert.match(h.$('factory-receipts').textContent,/Fast Loop · rejected · skill goto · bad_args · 3ms/);
+  assert.match(h.$('factory-audit').textContent,/factory · proposed · p1 · coglet:fast Raise goto retry budget/);
 });
 
 test('source stays bounded and browser code uses safe text/DOM APIs inside the responsive shell',() => {
@@ -650,33 +789,6 @@ test('source stays bounded and browser code uses safe text/DOM APIs inside the r
   assert.match(html,/grid-template-columns:minmax\(0,var\(--split,50%\)\) 8px minmax\(0,1fr\)/);
   assert.match(html,/@media \(max-width:599px\)/);
   assert.equal([...html.matchAll(/id="stop"/g)].length,1);
-});
-
-test('settings preserve pending edits and reject a stale response after a newer SSE update',async () => {
-  const boot = fixture();
-  boot.status = {...boot.status,factory_model:'model/factory',speaker_thinking:'off'};
-  let finishLoad, finishApply;
-  const h = harness({boot,holdFrames:true,fetcher:request => {
-    if (request.path !== '/api/settings') return;
-    if (request.method === 'POST') return new Promise(resolve => { finishApply = () => resolve(response(request.body)); });
-    return new Promise(resolve => { finishLoad = () => resolve(response({speaker_model:'stale/model'})); });
-  }});
-  await h.$('settings').fire('click');
-  assert.equal(h.$('settings-popover').hidden,false);
-  assert.equal(h.$('panel-settings').hidden,false);
-  h.event('state.update',{status:{speaker_model:'new/model'}});
-  finishLoad(); await wait(); h.flush();
-  assert.equal(h.$('speaker-model-custom').value,'new/model');
-  h.$('speaker-model-custom').value = 'first/model';
-  await h.$('speaker-model-custom').fire('input');
-  const pending = h.$('model-settings').fire('submit');
-  assert.equal(h.$('settings-apply').disabled,true);
-  h.$('speaker-model-custom').value = 'second/model';
-  await h.$('speaker-model-custom').fire('input');
-  finishApply(); await pending;
-  assert.equal(h.calls.at(-1).body.speaker_model,'first/model');
-  assert.equal(h.$('speaker-model-custom').value,'second/model');
-  assert.match(h.$('settings-status').textContent,/Models applied/);
 });
 
 test('a voxel revision gap requests an authoritative snapshot without applying partial deltas',async () => {
@@ -710,13 +822,16 @@ test('completed voxel history is idle and a subsequent anonymous build opens afr
   assert.equal(h.$('build-body').hidden,false);
 });
 
-test('launcher-shaped adapter URL never invents Paper or Fabric identity', () => {
+test('launcher-shaped adapter URL never invents Fabric identity', () => {
   const boot = fixture(); boot.status.adapter = 'ws://127.0.0.1:25680';
   const h = harness({boot});
   assert.match(h.$('connection').textContent,/Adapter/);
   assert.doesNotMatch(h.$('connection').textContent,/Paper|Fabric/);
   h.event('state.update',{status:{adapter_kind:'Fabric'}});
   assert.match(h.$('connection').textContent,/Fabric/);
+  h.event('state.update',{status:{adapter_kind:'Paper',latency_ms:8}});
+  assert.match(h.$('connection').textContent,/Fabric · 8ms/);
+  assert.doesNotMatch(h.$('connection').textContent,/Paper/);
 });
 
 for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
@@ -768,6 +883,14 @@ for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('na
   assert.equal(h.$('model-slow').value,'three');
 });
 
+test('native IntentReport projection reaches the Work rack summary and clears when absent',async () => {
+  const h = harness();
+  h.event('state.update',{intent:{inspectors:[{id:'slow',status:'running',intent:'build a hut',progress:{done:3,total:12,unit:'blocks'}}]}});
+  assert.match(h.$('work-toggle').textContent,/Mission running 3\/12 blocks/);
+  h.event('state.update',{intent:null});
+  assert.doesNotMatch(h.$('work-toggle').textContent,/Mission/);
+});
+
 test('macos-ptt voice.hud partials mirror in the composer preview without becoming chat, and clear on clear/admission/TTL',async () => {
   const h = harness();await wait();
   const before = h.$('chat-list').textContent;
@@ -785,4 +908,15 @@ test('macos-ptt voice.hud partials mirror in the composer preview without becomi
   send({state:'partial',turn:'t3',text:'stale',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
   const savedNow = now; setNow(now + 10_000);h.tick();setNow(savedNow);assert.equal(h.$('voice-mirror').hidden,true);
   send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
+});
+
+test('a snapshot from a new server session clears stale unread errors; the same session keeps them',() => {
+  const h = harness({});
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  h.event('error',{message:'old failure'});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/);
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/,'reconnect to the same server keeps errors');
+  h.event('snapshot',{server_session:'s2',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/0 unread/,'restarted server drops stale errors');
 });

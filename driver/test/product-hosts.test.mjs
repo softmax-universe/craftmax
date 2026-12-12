@@ -29,12 +29,13 @@ function event(name,dataClass,seq) {
 async function fixture(t,dataClass) {
   const home=fs.mkdtempSync(path.join(tmpdir(),'host-text-'));
   const server=new WebSocketServer({host:'127.0.0.1',port:0});await once(server,'listening');
-  const f={server,home,frames:[],sockets:[],seq:0};
+  const f={server,home,frames:[],frameTimes:[],sockets:[],seq:0};
   f.send=m=>{for(const ws of f.sockets)if(ws.readyState===1)ws.send(JSON.stringify(m));};
   server.on('connection',ws=>{f.sockets.push(ws);ws.on('message',raw=>{
     const m=JSON.parse(String(raw));
     if(m.method==='hello') {
       const hello=example('hello.result').result;
+      if(f.serverId)hello.server=f.serverId;
       if(f.limits)Object.assign(hello.limits,f.limits);
       ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:hello}));
       if(f.noAnnouncements)return;
@@ -47,7 +48,7 @@ async function fixture(t,dataClass) {
       }
       return;
     }
-    f.frames.push(m);
+    f.frames.push(m);f.frameTimes.push(performance.now());
     if(f.onFrame?.(ws,m))return;
     if(f.respond) {ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:f.respond(m)}));return;}
     if(m.method==='mc.follow') {
@@ -74,7 +75,7 @@ function subprocess(f,args,onReady=()=>{}) {
   return new Promise((resolve,reject)=>{
     const p=spawn(process.execPath,args,{cwd:repo,env:f.env});
     const timer=setTimeout(()=>{p.kill('SIGKILL');reject(Error('subprocess deadline'));},10000);
-    let out='',err='',ready=false;p.stdout.on('data',b=>{out+=b;if(!ready&&out.includes('"ready":true')){ready=true;onReady();}});p.stderr.on('data',b=>err+=b);
+    let out='',err='',ready=false;p.stdout.on('data',b=>{out+=b;if(!ready&&out.includes('"ready":true')){ready=true;onReady(p);}});p.stderr.on('data',b=>err+=b);
     p.on('error',e=>{clearTimeout(timer);reject(e);});p.on('exit',code=>{clearTimeout(timer);resolve({code,out,err});});
   });
 }
@@ -83,6 +84,39 @@ async function mcp(t,f) {
   const client=new Client({name:'host-test',version:'1'});
   await client.connect(transport);t.after(()=>client.close());return client;
 }
+for(const dataClass of ['minor','adult'])test(`explicit product endpoints ${dataClass} keep authority, shared drop custody and route isolation`,async t=>{
+ const a=await fixture(t,dataClass),b=await fixture(t,dataClass);
+ a.serverId='endpoint-a';b.serverId='endpoint-b';a.refusal='moderation_dropped';
+ b.limits={actions_per_s_connection:10,actions_per_s_body:4};
+ a.env.PRODUCT_PEER_URL=`ws://127.0.0.1:${b.server.address().port}`;
+ const r=await subprocess(a,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const a=await new AgentSession().connect();
+  const b=await new AgentSession(undefined,1000,{endpoint:{url:process.env.PRODUCT_PEER_URL,token:'fixture-only',
+   pace:false,textSafety:{context:()=>({owner:'forged'})},WebSocket:class{constructor(){throw Error('untrusted transport override');}}}}).connect();
+  try{
+   for(const s of [a,b])while(!s.helpers.size)await s.events({op:'body.appeared',wait_s:2});
+   assert.equal(a.connector.hello.server,'endpoint-a');assert.equal(b.connector.hello.server,'endpoint-b');
+   assert.notEqual(a.connector.ws,b.connector.ws);assert.equal(a.body(),b.body());
+   assert.throws(()=>new AgentSession(a.connector,1000,{endpoint:{url:process.env.PRODUCT_PEER_URL}}),/mutually exclusive/);
+   const dropped=await a.request('mc.reply',a.body(),{text:${JSON.stringify(safe)}});
+   assert.equal(dropped.result.code,'moderation_dropped');
+   try{await b.request('mc.reply',b.body(),{text:${JSON.stringify(safe)}});}catch(e){assert.match(e.message,/text_suppressed/);}
+   await b.request('mc.reply',b.body(),{text:'Point to a source block and name a destination inside your claim.'});
+   // Arbitrary unsafe prose still cannot be supplied through an endpoint override.
+   try{await b.request('mc.reply',b.body(),{text:${JSON.stringify(hostile)}});}catch(e){assert.match(e.message,/text_suppressed/);}
+   await Promise.all([b.request('mc.stop',b.body(),{}),b.request('mc.stop',b.body(),{})]);
+  }finally{a.close();b.close();}
+ `]);
+ assert.equal(r.code,0,r.err);assert.equal(a.frames.length,1);
+ const stops=b.frames.flatMap((m,i)=>m.method==='mc.stop'?[b.frameTimes[i]]:[]);
+ assert.equal(stops.length,2);assert.ok(stops[1]-stops[0]>=200,`non-text negotiated 250ms cadence was bypassed: ${stops}`);
+ assert.equal(a.frames[0].params.args.text,safe);
+ assert.ok(b.frames.some(m=>m.params.args.text==='Point to a source block and name a destination inside your claim.'));
+ assert.equal(b.frames.some(m=>[safe,hostile].includes(m.params.args.text)),false);
+});
+
 for(const dataClass of ['minor','adult'])test(`roof observer fault ${dataClass} survives actual AgentSession with zero sends`,async t=>{
  const f=await fixture(t,dataClass);f.extraOps=['mc.take','mc.fill_area'];
  const r=await subprocess(f,['--input-type=module','-e',`
@@ -164,15 +198,17 @@ test(`product owner reply host ${dataClass}: hostile ${shape} and moderation dro
  assert.ok(f.frames.every(m=>m.method==='mc.reply'));
  assert.equal(f.frames[0].params.args.text,safe);if(drop)assert.notEqual(f.frames[1].params.args.text,safe);
 });
-for(const dataClass of ['minor','adult'])for(const mode of ['limits','program','replies'])
-test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver without inference`,async t=>{
- const f=await fixture(t,dataClass);f.name='[AI] Dot';let pending;
+for(const dataClass of ['minor','adult'])for(const mode of ['limits','program','replies'])for(const stopDelay of [0,750])
+test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver without inference (delay=${stopDelay})`,async t=>{
+ const f=await fixture(t,dataClass);f.name='[AI] Dot';let pending,child,stopTimer;
+ t.after(()=>clearTimeout(stopTimer));
  const heard=text=>{const m=event('mc.heard',dataClass,++f.seq);m.params.data.data_class=dataClass;m.params.data.text=text;f.send(m);};
  f.onFrame=(ws,m)=>{
-  if(m.method==='mc.goto'){pending=m;heard('Dot, stop');return true;}
+  if(m.method==='mc.goto'){pending=m;stopTimer=setTimeout(()=>heard('Dot, stop'),stopDelay);return true;}
   if(m.method==='mc.stop'){
    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
-   ws.send(JSON.stringify({jsonrpc:'2.0',id:pending.id,result:{status:'cancelled',code:'stopped',note:'',evidence:{}}}));return true;
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:pending.id,result:{status:'cancelled',code:'stopped',note:'',evidence:{}}}));
+   child.stdin.end('stop-received');return true;
   }
  };
  const r=await subprocess(f,['--input-type=module','-e',`
@@ -182,11 +218,15 @@ test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver withou
    const options={claim:{min:{x:-8,y:60,z:-8},max:{x:15,y:100,z:15}},named_places:{source:{x:1,y:78,z:1},target:{x:2,y:78,z:1}},allowed_blocks:['minecraft:dirt'],capabilities:['move-block'],
     port:{async dispatch(a){calls++;return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{name:'source'},to:{name:'target'},block:'minecraft:dirt',count:1}}}};}}};
    const h=${mode==='limits'?"await s.createLimitsHost({bindings:[{body,...options}],port:options.port,config:{instructionsPerMinute:1,modelCallsPerHour:1,modelCallsPerDay:1},metricsKey:'private-test-key-000000'})":mode==='program'?'await s.createProgramHost(body,options)':'await s.createOwnerRepliesHost(body,options)'};
+   // flush() drains text, not paced physical effects. Keep the host alive
+   // until the actual receiver witnesses Stop, under the existing 10s deadline.
+   const stopped=new Promise(resolve=>{let ack='';process.stdin.setEncoding('utf8');process.stdin.on('data',b=>ack+=b);process.stdin.once('end',()=>resolve(ack));});
    console.log(JSON.stringify({ready:true}));
-   await new Promise(r=>setTimeout(r,700));await h.flush();
+   if(await stopped!=='stop-received')throw Error('missing receiver Stop acknowledgement');
+   await h.flush();
    if(calls!==1)throw Error('stop invoked inference');h.close();
   }finally{s.close();}
- `],()=>heard('Dot, move source to target'));
+ `],p=>{child=p;heard('Dot, move source to target');});
  assert.equal(r.code,0,r.err);assert.ok(pending);
  assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,1);
  assert.equal(f.frames.some(m=>m.method==='mc.dig'),false);
@@ -715,4 +755,104 @@ test(`restock ${dataClass}/${control} uses actual product socket and owner gate`
   assert.equal(lines.at(-1),'Build complete: 1 / 1 cells verified.');
  }
  assert.equal(new Set(f.frames.map(m=>m.id)).size,f.frames.length);
+});
+
+for(const dataClass of ['minor','adult'])for(const durable of [false,true])
+test(`native stuck ${dataClass}/${durable?'memory':'direct'} maps only the issued wire task`,async t=>{
+ const f=await fixture(t,dataClass);let original;
+ f.onFrame=(ws,m)=>{
+  if(m.method==='mc.goto'){
+   original=m;
+   // An unknown ID must not consume the later valid task; duplicate native
+   // notifications must not authorize a second Stop or scripted model turn.
+   for(const task of ['unknown-wire',m.id,m.id]){
+    const stuck=event('mc.stuck',dataClass,++f.seq);stuck.params.data.task=task;
+    ws.send(JSON.stringify(stuck));
+   }
+   return true;
+  }
+  if(m.method==='mc.stop'){
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:original.id}}}));
+   // Late physical terminal must not advance the stopped operation.
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:original.id,result:{status:'failed',code:'interrupted',note:'',evidence:{}}}));
+   return true;
+  }
+ };
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});let calls=0;
+   const h=await s.createMindHost(s.body(),{durable:${durable},${durable?'':'replan:()=>{calls++;return {plan:[]};},'}});
+   const out=await h.start({id:'native-stuck',kind:'move-block',params:{from:{x:1,y:64,z:1},to:{x:2,y:64,z:1},block:'minecraft:dirt'}});
+   assert.equal(out.status,'${durable?'stopped':'needs-help'}');
+   assert.equal(calls,${durable?0:1});
+   assert.equal(h.diagnostics().failures.length,1);
+   assert.equal(h.diagnostics().failures[0].reason.kind,'mc.stuck');
+   assert.equal(h.diagnostics().failures[0].reason.payload.reason,'blocked');
+   assert.notEqual(h.diagnostics().failures[0].reason.payload.task,h.diagnostics().failures[0].action.correlation_id);
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);
+ assert.deepEqual(f.frames.map(m=>m.method),durable?['mc.goto','mc.stop']:['mc.goto','mc.stop','mc.reply']);
+ if(!durable)assert.equal(f.frames.at(-1).params.args.text,'I cannot safely move that block. Please choose a clear route or placement.');
+});
+
+test('native departure revokes speech, away and physical generation until fresh appearance',()=>{
+ const c={hello:example('hello.result').result,inbox:[],closed:null,closing:false,violations:[]};
+ const a=new TextAuthority(c),body=example('event.body.appeared').params.body;
+ a.observe(event('body.appeared','minor',1));
+ const generation=a.physical(body).generation,custody=a.context(body).custody;
+ const departed=example('body.departed');departed.params.body=body;departed.params.seq=2;
+ a.observe(departed);
+ assert.equal(a.context(body),null);assert.equal(a.awayContext(body),null);assert.equal(a.physical(body),null);
+ const state=event('mc.state','minor',3);state.params.body=body;a.observe(state);
+ assert.equal(a.physical(body),null,'late state is not arrival');
+ a.observe(event('body.appeared','minor',4));
+ assert.notEqual(a.physical(body).generation,generation);assert.notEqual(a.context(body).custody,custody);
+});
+
+for(const dataClass of ['minor','adult'])for(const durable of [false,true])
+test(`native stuck mining ${dataClass}/${durable?'memory':'direct'} stops its unwrapped in-flight action`,async t=>{
+ const f=await fixture(t,dataClass);let original;
+ f.respond=m=>{
+  if(m.method==='mc.query')return {status:'done',code:'queried',note:'',evidence:m.params.args.what==='inventory'
+   ?{what:'inventory',inventory:[]}:{what:'nearest_blocks',blocks:[{pos:{x:1,y:78,z:1},block:'minecraft:dirt'}]}};
+  return {status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}};
+ };
+ f.onFrame=(ws,m)=>{
+  if(m.method==='mc.goto'){
+   original=m;const stuck=event('mc.stuck',dataClass,++f.seq);stuck.params.data.task=m.id;
+   ws.send(JSON.stringify(stuck));return true;
+  }
+  if(m.method==='mc.stop'){
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:original.id}}}));
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:original.id,result:{status:'failed',code:'interrupted',note:'',evidence:{}}}));return true;
+  }
+ };
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});
+   const h=await s.createMindHost(s.body(),{durable:${durable},claim:{min:{x:-8,y:60,z:-8},max:{x:15,y:110,z:15}},reach:4});
+   const out=await h.start({id:'stuck-mine',kind:'mine',params:{box:{min:{x:1,y:78,z:1},max:{x:1,y:78,z:1}},drops_to:{x:3,y:78,z:1}}});
+   assert.equal(out.status,'needs-help');
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);
+ assert.deepEqual(f.frames.map(m=>m.method),['mc.query','mc.query','mc.goto','mc.stop','mc.reply']);
+ assert.equal(f.frames.at(-1).params.args.text,'Mining stopped with unconfirmed progress. Can you check the area and held items?');
+});
+
+test('native receive observer leaves malformed null to controlled SDK rejection',async t=>{
+ const f=await fixture(t,'minor');f.onFrame=(ws,m)=>{ws.send('null');return true;};
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});
+   await assert.rejects(s.request('mc.query',s.body(),{what:'inventory'},1),/off-spec/);
+  }finally{s.close();}
+ `]);assert.equal(r.code,0,r.err);assert.deepEqual(f.frames.map(m=>m.method),['mc.query']);
 });

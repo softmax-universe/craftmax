@@ -1,20 +1,26 @@
 import {memoryHTML} from './ui-memory.mjs';
-import { timelineHTML } from './ui-timeline.mjs';
+import { factoryHTML } from './ui-factory.mjs';
 const panels = [
-  ['memory','Memory',memoryHTML + '<section id="memory-timeline"><h2>Recent Timeline</h2><small>memory/timeline · observed events</small>' + timelineHTML + '</section>'],
-  ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
-    <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
+  ['memory','Memory',memoryHTML],
+  ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
+      <span id="preview-text"></span>
+      <button id="preview-clear" type="button">✕ Clear Ghost</button>
+    </div>
+<div class="row build-tools"><span class="viewport-hint">Drag to rotate · scroll or pinch to zoom</span><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
-    <figure><figcaption>Isometric · Y cutaway</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <div id="part-actions" class="row" hidden><span id="part-target"></span>
+      <button id="steer-part" type="button">Steer Part…</button>
+      <button id="retry-stance" type="button" hidden>Retry from Stance</button></div>
+    <figure><figcaption>Isometric · full build · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
-    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
+    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach (all helpers, 4.0 m) · amber dashed claim · violet floor_y · white gaze</small>
     <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
-  ['work','Work & Factory',`<h2 id="work-goal"></h2>
+  ['work','Work',`<h2 id="work-goal"></h2>
     <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
     <div id="loop-context"></div>
-    <h3>Factory tasks</h3><div id="factory-tasks"></div><h3>Results queue</h3><div id="factory-results"></div>
     <div id="worker-cards"></div><h3>Task dependencies</h3><div id="task-dag"></div><div id="task-inspector"></div>`],
+  ['factory','Factory',factoryHTML],
   ['slow','Slow Prompt',`<div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
   ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
     <div class="row bus-filters" role="group" aria-label="Bus filters">
@@ -23,17 +29,14 @@ const panels = [
     </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
-  <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
-    <button id="rack-minimize" type="button">Minimize All</button></nav>
   ${panels.map(([id,name,body]) => `<section class="instrument">
-    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button>
-    <button id="${id}-solo" type="button" aria-label="Solo ${name}">Solo</button></header>
+    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
     <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['memory','build','work','slow','bus'];
-  const panelNames = ['Memory','Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelIds = ['memory','build','work','factory','slow','bus'];
+  const panelNames = ['Memory','Build Plan','Work','Factory','Slow Prompt','Coglets & Bus'];
   const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
   function setDisclosure(id,open,persist = true) {
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
@@ -49,15 +52,7 @@ export const rackScript = String.raw`
   for (const id of panelIds) {
     setDisclosure(id,panelOpen[id],false);
     $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
-    $(id + '-solo').addEventListener('click',() => {
-      for (const other of panelIds) setDisclosure(other,other === id);
-      renderRack();
-    });
   }
-  for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
-    for (const id of panelIds) setDisclosure(id,open);
-    renderRack();
-  });
   function rackSummary(id,summary) {
     const button = $(id + '-toggle');
     const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
@@ -65,7 +60,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory(); renderTimeline();
+    renderBuild(); renderWork(); renderFactory(); renderSlow(); renderBus(); renderMemory(); renderTimeline(); renderKb();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
@@ -95,16 +90,29 @@ export const rackScript = String.raw`
       if (slowAgain) { slowAgain = false; void refreshSlow(); }
     }
   }
+  // Standing policy reads as prose, not a metadata table; size/source stay as a caption.
+  function policyDetails(item) {
+    const key = 'xray:' + item.id, node = make('details');
+    node.dataset.key = key; node.open = expanded.get(key) === true;
+    const policy = item.policy, body = make('div',undefined,'inspection');
+    const prose = make('div',undefined,'policy-text'); prose.append(structured(policy.text));
+    body.append(prose,make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
+      policy.truncated ? 'truncated' : null].filter(Boolean).join(' · '),'muted'));
+    node.append(make('summary',item.id + ' · ' + item.title),body);
+    return node;
+  }
   function refreshInstruments() {
     void refreshBuild();
     void refreshSlow();
   }
-  function renderSlow() {
+  function renderSlow() { return retainUI($('slow-body'),paintSlow); }
+  function paintSlow() {
     const layers = list(slowData?.layers);
     const layer = id => layers.find(item => item.id === id) ?? {};
     const registration = layer('L2'), command = layer('L3'), inbox = layer('L5');
     const gaze = command.owner_snapshot?.looking_at;
-    const gazeLabel = gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target';
+    const outOfClaim = gazeOutsideClaim(gaze);
+    const gazeLabel = (gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target') + (outOfClaim ? ' · ⚠ outside claim' : '');
     const body = list(registration.bodies).find(item => item.body === selectedId());
     const pending = Number(inbox.counts?.queued ?? 0) + Number(inbox.counts?.sending ?? 0);
     const steer = list(inbox.recent).filter(item => (item.type === 'steer' || item.metadata?.source === 'steer') &&
@@ -113,7 +121,7 @@ export const rackScript = String.raw`
     const captured = command.owner_snapshot?.captured_at;
     const ageLabel = prewarm != null ? 'prewarm ' + age(Date.now()-stamp({at:prewarm})) :
       'prewarm —' + (captured != null ? ' · snapshot ' + age(Date.now()-stamp({at:captured})) : '');
-    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model unknown';
+    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model —';
     rackSummary('slow',[model, slowData ? slowData.total?.estimate?.count + ' est. tok' :
       slowUnavailable ? 'X-ray unavailable' : 'Awaiting X-ray', gazeLabel,
       changedLayers.size + ' changed', inbox.counts ? steer.length + ' steer queued' : 'steer —'].join(' · '));
@@ -125,18 +133,24 @@ export const rackScript = String.raw`
       ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
         {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
     ];
-    const key = JSON.stringify([strips,layers,[...changedLayers]]);
+    const key = JSON.stringify([strips,layers,[...changedLayers],outOfClaim]);
     if (key === slowPaint) return;
     slowPaint = key;
     const grounding = $('grounding'), target = $('slow-layers');
     rememberDetails(grounding); rememberDetails(target);
-    grounding.replaceChildren(...strips.map(([title,value],index) => details(title,value,'grounding:' + index)));
+    grounding.replaceChildren(...strips.map(([title,value],index) => {
+      const node = details(title,value,'grounding:' + index);
+      if (index === 0 && outOfClaim) { const badge = make('span','OUTSIDE CLAIM','badge warn'); badge.dataset.badge = 'gaze-claim'; node.firstChild.append(badge); }
+      return node;
+    }));
     target.replaceChildren(...layers.map(item => {
-      const node = details(item.id + ' · ' + item.title,item,'xray:' + item.id);
-      if (changedLayers.has(item.id)) node.firstChild.append(make('span','CHANGED','badge'));
+      const node = item.id === 'L1' && typeof item.policy?.text === 'string' && item.policy.available !== false ? policyDetails(item) :
+        details(item.id + ' · ' + item.title,item,'xray:' + item.id);
+      if (changedLayers.has(item.id)) node.firstChild.append(statusPill('Changed','working'));
       return node;
     }));
   }
+  function statusPill(label,tone = 'info') { const pill = make('span',label,'status-pill'); pill.dataset.tone = tone; return pill; }
   const doneTask = task => ['done','completed','succeeded','delivered'].includes(task.status ?? task.state);
   const terminalTask = task => doneTask(task) || failedStatus(task.status ?? task.state) ||
     ['ended','canceled'].includes(task.status ?? task.state) || task.loop?.phase === 'ended';
@@ -145,7 +159,7 @@ export const rackScript = String.raw`
   let pickedTask, workPaint, loopPaint;
   // Live Fast/Slow loop context and the Factory task list + results queue, all as labelled rows.
   function renderLoops() {
-    const native = object(overview.native), fast = object(native.fast_loop), slow = object(native.slow_loop), factory = object(native.factory);
+    const native = object(overview.native), fast = object(native.fast_loop), slow = object(native.slow_loop);
     const key = JSON.stringify(native);
     if (key === loopPaint) return;
     loopPaint = key;
@@ -167,24 +181,17 @@ export const rackScript = String.raw`
     const xray = make('div',undefined,'native-xray');
     for (const layer of list(prompt.layers)) {
       const section = make('details'), title = layer.id + ' · ' + layer.title;
-      section.append(make('summary',title),make('p',layer.available === false ? 'Not observed in native planner input' : layer.content ?? 'No content reported'));
+      section.dataset.key = 'native-layer:' + layer.id;
+      section.append(make('summary',title),(layer.available === false || layer.content == null) ? make('p',layer.available === false ? 'Not part of the native planner input' : 'No content reported') : structured(layer.content,'content'));
       xray.append(section);
     }
     $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);
-    const counts = object(factory.counts), taskList = make('ul',undefined,'factory-list');
-    for (const task of list(factory.tasks)) taskList.append(make('li',[task.status,task.title,Number.isFinite(task.progress?.percent) ? task.progress.percent + '%' : null,
-      task.capability_gap ? 'gap ' + task.capability_gap.op : null].filter(Boolean).join(' · ')));
-    const results = make('ul',undefined,'factory-list');
-    for (const result of list(factory.results)) results.append(make('li',[result.kind.replace('_',' '),result.outcome,result.summary,
-      result.op,result.code].filter(Boolean).join(' · ')));
-    $('factory-tasks').replaceChildren(make('p',['queued','running','done','failed'].map(name => (counts[name] ?? 0) + ' ' + name).join(' · '),'muted'),taskList);
-    if (!list(factory.tasks).length) $('factory-tasks').append(make('p','No Factory tasks','empty'));
-    $('factory-results').replaceChildren(results);
-    if (!list(factory.results).length) $('factory-results').append(make('p','No results yet','empty'));
   }
   $('hide-housekeeping').addEventListener('change',renderWork);
-  function renderWork() {
-    const tasks = list(overview.tasks);
+  function renderWork() { return retainUI($('work-body'),paintWork); }
+  function paintWork() {
+    // Factory patch tasks belong to the Factory panel, not Work.
+    const tasks = list(overview.tasks).filter(task => task.loop?.worker !== 'factory');
     const goal = list(overview.goals).find(item => ['active','running','open','pending'].includes(item.status ?? item.state));
     const goalName = goal ? taskName(goal) : 'No active goal';
     const work = projectWork({...overview,tasks:[]},[...actions.values()],Date.now(),!streamStale);
@@ -204,7 +211,12 @@ export const rackScript = String.raw`
       return Number.isFinite(progress.percent) ? Math.round(progress.percent) + '%' :
         Number.isFinite(count) && progress.total > 0 ? Math.round(count / progress.total * 100) + '%' : null;
     };
+    const slowMission = list(object(overview.intent).inspectors).find(item => item.id === 'slow');
+    const p = object(slowMission?.progress);
+    const mission = slowMission && slowMission.status !== 'idle' ? 'Mission ' + text(slowMission.status) +
+      (p.total > 0 ? ' ' + p.done + '/' + p.total + ' ' + text(p.unit) : '') : null;
     rackSummary('work',[goalName,scoped.filter(doneTask).length + '/' + scoped.length + ' tasks',
+      ...(mission ? [mission] : []),
       ...active.map(task => taskName(task) + (digest(task) ? ' ' + digest(task) : ' · ' + (task.loop?.phase ?? task.status))),
       ...(currentWork ? [currentWork] : []),
       realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));
@@ -273,7 +285,7 @@ export const rackScript = String.raw`
     fields(readout,[['Task',taskName(selected)],['Done condition',selected.doneCondition ?? selected.done_condition],
       ['Handoff',selected.handoff ?? selected.loop?.handoff],['Claim',selected.claim ?? selected.loop?.claim],
       ['Verdict',selected.verdict ?? selected.verification?.args ?? selected.verification]],true);
-    const all = make('details'); all.append(make('summary','All fields'),structured(selected));
+    const all = make('details'); all.dataset.key = 'task:' + selected.id; all.append(make('summary','All fields'),structured(selected));
     inspector.append(copyJSON(selected),readout,all);
   }
 `;

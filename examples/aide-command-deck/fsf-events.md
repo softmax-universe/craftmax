@@ -1,9 +1,7 @@
 # FSF Connector ingress (first integration slice)
 
-`bindFsfEvents` in `fsf-events.mjs` is an opt-in pure-Node normalization boundary.
-It does not change `run.mjs`: the existing launcher still runs AIDE. No native
-Coglet runtime, Slow Loop, Face, Factory, body lease or IntentReport is installed
-by this module. Do not run both ingress consumers as independent world writers.
+`bindFsfEvents` in `fsf-events.mjs` normalizes Connector notifications for the
+native Command Deck. The embedding owns guest scheduling and body leases.
 
 ## Required invariants
 
@@ -14,7 +12,9 @@ by this module. Do not run both ingress consumers as independent world writers.
 - Every admitted `mc.heard` enters Fast as `user.request {intent: text}` unchanged.
   No regex classifier chooses Fast versus Slow. The installed Coglet trigger
   table makes that decision: an unknown intent produces `slow.route`, not a
-  Factory build command. Other notifications enter `world.observation`.
+  Factory build command. Adapter `mc.stuck` enters `world.surprise` with the
+  adapter reason and task ID as `key`, capped at 64 and 128 UTF-8 bytes.
+  Other notifications enter `world.observation`.
 - This module never calls `Connector.act`, queues, retries, or reports a builder
   running. An observation/ingress callback is not proof of an active task/run or
   a completed action. Remaining integration must reject updates to terminal tasks

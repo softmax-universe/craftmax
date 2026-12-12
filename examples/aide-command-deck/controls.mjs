@@ -5,7 +5,7 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/capability-catalog.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 
-export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
+export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,getBody=()=>initialBody}) {
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
   let submissionGeneration=0;
@@ -55,8 +55,6 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===getBody())projectState();});
   return {
     projectState,
-    getSettings:()=>settings.get(),
-    applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
       const generation=submissionGeneration, body=addressedHelper(text, roster()) ?? getBody(), bodyGeneration=bodyGenerations.get(body);
       live(body);
@@ -129,7 +127,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       const route = connector.routes.get(body), epoch = bridge.epoch, seq = bridge.states.get(body)?.seq ?? -1;
       const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? (inventoryQueries.get(body)??0)+1 : null;
       if(query !== null)inventoryQueries.set(body,query);
-      sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
+      sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Minecraft',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
       const terminal = op==='mc.stop' && bridge.builds ? bridge.builds.stop(body) : connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
@@ -141,7 +139,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
           receipt={error:{code:'not_found',message:'Pinned helper/owner is not live'}};
         }
         const outcome=actionOutcome(receipt);
-        sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
+        sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Minecraft'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(query !== null)projectState();
         const inventory=inventories.get(body);

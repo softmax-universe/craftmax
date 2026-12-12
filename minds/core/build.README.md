@@ -50,7 +50,9 @@ the script verifies the Mojang client SHA-1 recorded in the data and never
 fetches assets. Only derived averages, not vanilla texture assets, are stored.
 
 
-Cells start bottom-up/nearest-first. Fresh `nearest_blocks` evidence selects a
+Cells start bottom-up, snaking each layer from the corner nearest the previous
+cell (initially the material source), with nearest-neighbor selection at sparse
+gaps. Fresh `nearest_blocks` evidence selects a
 supported frontier if the nearest cell lacks a visible solid neighbour. If no
 frontier is observed, the controller inspects other pending cells once before
 asking for help; it never emits a known unsupported placement. The adapter still

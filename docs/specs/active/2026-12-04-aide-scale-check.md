@@ -1,6 +1,12 @@
 # AIDE scale check: backend evidence, then reference-adapter confirmation
 
-Dec 4, 2026 · Active · Part of #43 · No provider/model selection or approved gate.
+Dec 4, 2026 · Retired by native-only runtime decision · Part of #43.
+
+Historical specification, not current acceptance or dispatch authority. The AIDE
+backend and `ops/aide-scale/` harness are retired. Original commands below are
+retained only to explain the [archived measurements](../../evidence/aide-scale/README.md).
+Current runtime verification is `.github/workflows/smoke-coglet.yml`; no archived
+AIDE throughput measurement establishes native runtime capacity.
 
 ## 1. Problem & Measurable Target
 
