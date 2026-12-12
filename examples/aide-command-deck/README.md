@@ -168,7 +168,7 @@ deterministic guests at this revision; their selections are retained, not falsel
 reported as inference. Settings apply only to later calls and refuse active turns.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
-(`RCON_PORT`, `RCON_PASSWORD`) delivers the same bounded Face label to ActionBar
+(`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
 and the adapter's owner-private TextDisplay bubble; no Minecraft acts use RCON.
 Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
@@ -262,28 +262,24 @@ Model selection lives in the native model panel (`native-models.mjs`, `POST /api
 Fast model/UI regression (no Paper or inference):
 `node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
-Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
 the Deck works normally and opens no RCON connection. Keep RCON private; these
 are staff credentials, never browser settings. Only `helper hud <pinned-body>`
-is sent; direct controls still use Connector. The 150 ms debounce coalesces
-updates and sends only changed labels (Factory is polled each second). An active
-non-housekeeping Factory task title wins; a busy Speaker without a task title
-shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
-48 characters with word-boundary ellipsis, including quotes and progress.
-Explicit numeric `progress_pct`, `progress_percent`, or
-`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
-Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
-explicit housekeeping markers are excluded. Idle and graceful shutdown clear
-the external label; failed sends retry on the next update, without blocking work.
-Face-driven external status takes precedence over Paper's micro-action labels.
+is sent; direct controls still use Connector. The action bar is blank when idle:
+helper tasks, thoughts, movement, completion and Face replies never fill it.
+On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
+The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+including after chat admission/client cleanup. New PTT input supersedes that hold.
+Labels are sanitized, Unicode-safe and capped at 48 characters including the
+microphone/cursor. Stalled listening/partials expire after three seconds; clients
+refresh while held. Browser SpeechRecognition supplies optional live previews;
+server STT still owns admission (browsers without it show listening then final).
+Helper presence remains in the browser's roster/mission diagnostics, not the HUD.
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
-`listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
-text is single-line/control-free and the rendered voice label is capped at 48
-characters. Voice temporarily overrides task intent, refreshes while PTT is held,
-and expires after 3 seconds without updates. Clear or chat/STT admission restores
-the latest task intent. The companion supplies an optional opaque turn ID, also
-sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+`listening`, `partial`, `final`, `sent`, legacy `sending`, or `clear`.
+Exact Host and Origin are required. The companion/browser supplies an opaque turn
+ID, also sent in `X-CraftMax-Voice-Turn` on admission, to fence delayed HUD requests.
 The same sanitized payload is mirrored once, ephemerally, as a `voice.hud` SSE
 frame (no id, no chat, no snapshot retention) so Flightdeck shows a
 `macos-ptt · Right ⌥` badge and the live partial words above the composer. The
@@ -309,7 +305,7 @@ Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mj
 and `node --test examples/aide-command-deck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
-`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+`voice` or `clear`) and project the text into `status.hud`. Command Deck
 shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
 Identical labels, including refresh/reconnect writes, do not add duplicate chips;
 clear is an empty string in the event and appears as `HUD · clear`. Failed writes

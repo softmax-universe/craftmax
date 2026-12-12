@@ -1,0 +1,68 @@
+//! Bounded prompt projections of historical adapter receipts.
+use serde_json::Value;
+use crate::FULL_RECEIPTS;
+
+/// Target geometry comes before optional block/filter detail. Flatten blueprint
+/// dimensions, and count filter lists instead of letting them crowd out targets.
+fn summarize_args(raw: &str) -> String {
+    let Ok(Value::Object(mut map)) = serde_json::from_str::<Value>(raw) else {
+        return raw.chars().take(150).collect();
+    };
+    let mut fields = Vec::new();
+    for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
+        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
+    }
+    for (key, value) in map {
+        match value {
+            Value::Array(items) => fields.push(format!("{key}=[{}]", items.len())),
+            other => fields.push(format!("{key}={other}")),
+        }
+    }
+    fields.join(",").chars().take(150).collect()
+}
+/// One-line projection of an adapter receipt for older prompt entries.
+fn summarize_receipt(raw: &str) -> String {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return raw.chars().take(240).collect();
+    };
+    let result = &v["outcome"]["result"];
+    let mut line = format!(
+        "[summary] {} {} -> {}",
+        v["op"].as_str().unwrap_or("?"),
+        summarize_args(v["args_json"].as_str().unwrap_or("{}")),
+        result["status"].as_str().unwrap_or("?")
+    );
+    if let Some(code) = result["code"].as_str() {
+        line.push_str(&format!("/{code}"));
+    }
+    let evidence = &result["evidence"];
+    let truncated = v["outcome"]["truncated"] == true || evidence["truncated"] == true;
+    if let Some(completed) = evidence["completed"].as_u64() {
+        line.push_str(&format!(" completed={completed}"));
+    }
+    if truncated {
+        line.push_str(" truncated=true");
+    }
+    for key in ["changed", "skipped", "placed", "cleared"] {
+        if let Some(n) = evidence.get(key) {
+            let n = n.as_array().map_or_else(|| n.to_string(), |a| a.len().to_string());
+            let label = if truncated && evidence[key].is_array() {
+                format!("{key}_samples")
+            } else {
+                key.to_string()
+            };
+            line.push_str(&format!(" {label}={n}"));
+        }
+    }
+    line.chars().take(320).collect()
+}
+/// Keep full detail only for the newest `FULL_RECEIPTS`; older ones collapse to
+/// one line. Idempotent: summaries are not JSON objects and stay unchanged.
+pub fn compact_receipts(receipts: &mut [String]) {
+    let older = receipts.len().saturating_sub(FULL_RECEIPTS);
+    for raw in &mut receipts[..older] {
+        if raw.starts_with('{') {
+            *raw = summarize_receipt(raw);
+        }
+    }
+}

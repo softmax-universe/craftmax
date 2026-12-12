@@ -103,9 +103,11 @@ final class FabricCommands {
 
                     case "hud" -> {
                         var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
-                        if(body==null || !r.current(body) || !r.visible(body) || body.owner()==null)throw new IllegalArgumentException("helper: HUD body unavailable");
+                        var recipient=body==null?null:body.owner();
+                        if(recipient==null || !r.current(body) || !r.visible(body))throw new IllegalArgumentException("helper: HUD body unavailable");
                         body.hud.set(request);
                         body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                        body.hud.renderSubtitle(recipient,request.text());
                         message="helper: HUD updated";
                     }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();

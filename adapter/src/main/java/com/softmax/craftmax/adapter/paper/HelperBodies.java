@@ -458,9 +458,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            boolean presentable = !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()
-                && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
-            b.presence.present(b, presentable, plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
+            b.presence.present(b, b.presentable(b.player()), plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
@@ -559,7 +557,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
-                target.lastHud = "";
+                target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });
         }
@@ -830,9 +828,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String externalStatus = "";
         HelperMood externalMood;
         final HelperPresence presence = new HelperPresence();
-        String lastHud = "";
+        boolean presentable(Player player) {
+            return !kills.killed(id) && opening.allows(owner) && audit.healthy() && HelperPresence.sameWorldOwner(entity, player);
+        }
         void clearPresence() {
-            externalStatus = ""; externalMood = null; lastHud = "";
+            externalStatus = ""; externalMood = null;
             presence.mood(HelperMood.IDLE, ticks);
             bubbles.remove(entity);
         }
