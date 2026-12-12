@@ -7,7 +7,7 @@ export function cleanText(text, where) {
   assert.doesNotMatch(text, /\{\s*"instruction"\s*:|\[object Object\]|\bunknown\b|available\s*:\s*false|not observed|AIDE v4|\bPaper\b/i, `${where}: no raw/legacy/placeholder fields`);
 }
 export function rememberedBuilds(overview) {
-  const builds = overview.memory?.['memory/world']?.builds ?? [];
+  const builds = overview.memory?.world?.builds ?? [];
   assert.ok(builds.length >= 1, 'memory/world records at least one observed build');
   return builds;
 }

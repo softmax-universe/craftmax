@@ -219,3 +219,18 @@ test('late settlement for an interrupted turn leaves the successor goal active',
   telemetry.turnEnded('h_pip', requestId, 'done');
   assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
 });
+test('confirmation retains quantified multipart goal and fresh correlation custody', () => {
+  const {telemetry} = fixture();
+  const request = 'Build 2 houses with oak floors and no roofs';
+  telemetry.goal('h_pip',request,'first');
+  telemetry.turnEnded('h_pip','first','done');
+  telemetry.goal('h_pip',"Yes, that's what I meant.",'confirm');
+  assert.equal(telemetry.ctx('h_pip').goal.title,request);
+  assert.equal(telemetry.ctx('h_pip').goal.id,'goal-confirm');
+  telemetry.turnEnded('h_pip','first','interrupted');
+  assert.equal(telemetry.ctx('h_pip').goal.status,'active');
+  telemetry.turnEnded('h_pip','confirm','done');
+  assert.equal(telemetry.ctx('h_pip').goal.status,'done');
+  telemetry.goal('h_pip','come here','new');
+  assert.equal(telemetry.ctx('h_pip').goal.title,'come here');
+});
