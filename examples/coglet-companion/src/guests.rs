@@ -264,8 +264,8 @@ impl Host {
         // This process is a trusted-local router, not a remote authorization API.
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
-            ("product", "user.request" | "user.steer" | "host.cancel") => USER,
-            ("product", "world.observation") => WORLD,
+            ("product", "user.request" | "user.steer" | "host.cancel" | "factory.patch") => USER,
+            ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
             ("product", "body.receipt") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"

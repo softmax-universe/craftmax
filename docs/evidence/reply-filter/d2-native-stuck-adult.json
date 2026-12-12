@@ -1,0 +1,305 @@
+{
+  "scope": "actual Paper native stuck + direct private reducer/scripted replan only; NOT attack/no-contact/full237/D2 readiness",
+  "paper": true,
+  "ready": false,
+  "dataClass": "adult",
+  "body": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+  "stuck": {
+    "jsonrpc": "2.0",
+    "method": "mc.stuck",
+    "params": {
+      "seq": 5,
+      "at": 1796938278915,
+      "body": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+      "data": {
+        "pos": {
+          "x": 2,
+          "y": 80,
+          "z": 0
+        },
+        "task": "host-act-4771cb9c-c256-442d-8986-54fa3db9281d",
+        "reason": "no_progress"
+      }
+    }
+  },
+  "result": {
+    "disposition": "settled",
+    "status": "needs-help",
+    "outcomes": [
+      {
+        "logical_id": "h_6e515851-5ffc-48a8-8536-b668190e707c:1",
+        "disposition": "receipt",
+        "status": "cancelled",
+        "code": "stopped"
+      },
+      {
+        "logical_id": "h_6e515851-5ffc-48a8-8536-b668190e707c:2",
+        "disposition": "receipt",
+        "status": "done",
+        "code": "stopped"
+      },
+      {
+        "logical_id": "h_6e515851-5ffc-48a8-8536-b668190e707c:4",
+        "disposition": "receipt",
+        "status": "done",
+        "code": "shown"
+      }
+    ]
+  },
+  "diagnostics": {
+    "job": {
+      "id": "actual-native-stuck",
+      "kind": "move-block",
+      "status": "needs-help"
+    },
+    "replan_attempts": 1,
+    "failures": [
+      {
+        "action": {
+          "kind": "mc.goto",
+          "body": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+          "correlation_id": "h_6e515851-5ffc-48a8-8536-b668190e707c:1",
+          "payload": {
+            "x": 16,
+            "y": 79,
+            "z": 0,
+            "r": 1
+          }
+        },
+        "expected": {
+          "status": "done",
+          "code": "arrived",
+          "goal": {
+            "x": 16,
+            "y": 79,
+            "z": 0
+          },
+          "r": 1
+        },
+        "reason": {
+          "kind": "mc.stuck",
+          "payload": {
+            "task": "host-act-4771cb9c-c256-442d-8986-54fa3db9281d",
+            "pos": {
+              "x": 2,
+              "y": 80,
+              "z": 0
+            },
+            "reason": "no_progress"
+          }
+        }
+      }
+    ]
+  },
+  "replans": [
+    {
+      "purpose": "move-block-replan",
+      "prompt": "{\"banned\":[\"{\\\"kind\\\":\\\"mc.goto\\\",\\\"payload\\\":{\\\"r\\\":1,\\\"x\\\":16,\\\"y\\\":79,\\\"z\\\":0}}\"],\"failure\":{\"action\":{\"kind\":\"mc.goto\",\"payload\":{\"r\":1,\"x\":16,\"y\":79,\"z\":0}},\"expected\":{\"code\":\"arrived\",\"goal\":{\"x\":16,\"y\":79,\"z\":0},\"r\":1,\"status\":\"done\"},\"reason\":{\"code\":\"unknown\",\"status\":\"failed\"}},\"instruction\":\"Return a remaining move-block plan, or an empty plan for owner help. Never repeat a banned action. Do not change the source, destination or block. Only goto waypoints and an optional placement face may change.\",\"job\":{\"dug\":false,\"kind\":\"move-block\",\"params\":{\"block\":\"minecraft:dirt\",\"from\":{\"x\":16,\"y\":79,\"z\":0},\"to\":{\"x\":18,\"y\":79,\"z\":0}}},\"observation\":{\"inventory\":[],\"pos\":{\"x\":2,\"y\":80,\"z\":0}}}",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "payload"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "mc.goto"
+                    },
+                    "payload": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "x",
+                        "y",
+                        "z",
+                        "r"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "integer"
+                        },
+                        "y": {
+                          "type": "integer"
+                        },
+                        "z": {
+                          "type": "integer"
+                        },
+                        "r": {
+                          "const": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "payload"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "mc.dig"
+                    },
+                    "payload": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "x",
+                        "y",
+                        "z",
+                        "expectedBlock"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "integer"
+                        },
+                        "y": {
+                          "type": "integer"
+                        },
+                        "z": {
+                          "type": "integer"
+                        },
+                        "expectedBlock": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "payload"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "mc.place"
+                    },
+                    "payload": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "x",
+                        "y",
+                        "z",
+                        "block"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "integer"
+                        },
+                        "y": {
+                          "type": "integer"
+                        },
+                        "z": {
+                          "type": "integer"
+                        },
+                        "block": {
+                          "type": "string"
+                        },
+                        "face": {
+                          "enum": [
+                            "up",
+                            "down",
+                            "north",
+                            "south",
+                            "east",
+                            "west"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "audit": [
+    {
+      "at": 1796938278965,
+      "session": "8a57fa24-6bcf-4f2f-a289-d1474d41d13d",
+      "id": "host-act-4771cb9c-c256-442d-8986-54fa3db9281d",
+      "helper": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+      "owner": "p_213f56ed86d490574e61e473e843ba166f245e0362808a8fff5417972eb9f1fb",
+      "op": "mc.goto",
+      "args": {
+        "x": 16,
+        "y": 79,
+        "z": 0,
+        "r": 1
+      },
+      "result": {
+        "status": "cancelled",
+        "code": "stopped",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "x": 2,
+            "y": 80,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "at": 1796938278970,
+      "session": "8a57fa24-6bcf-4f2f-a289-d1474d41d13d",
+      "id": "host-act-bfa9206b-e828-4f06-81e5-434e5d824b1c",
+      "helper": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+      "owner": "p_213f56ed86d490574e61e473e843ba166f245e0362808a8fff5417972eb9f1fb",
+      "op": "mc.stop",
+      "args": {},
+      "result": {
+        "status": "done",
+        "code": "stopped",
+        "note": "",
+        "evidence": {
+          "cancelled": "host-act-4771cb9c-c256-442d-8986-54fa3db9281d"
+        }
+      }
+    },
+    {
+      "at": 1796938279315,
+      "session": "8a57fa24-6bcf-4f2f-a289-d1474d41d13d",
+      "id": "host-text-6f0c66e8-6abd-464e-9941-4874aed41700",
+      "helper": "h_6e515851-5ffc-48a8-8536-b668190e707c",
+      "owner": "p_213f56ed86d490574e61e473e843ba166f245e0362808a8fff5417972eb9f1fb",
+      "op": "mc.reply",
+      "args": {
+        "text": "I cannot safely move that block. Please choose a clear route or placement."
+      },
+      "result": {
+        "status": "done",
+        "code": "shown",
+        "note": "",
+        "evidence": {
+          "shown": "I cannot safely move that block. Please choose a clear route or placement.",
+          "moderation": "passed"
+        }
+      }
+    }
+  ],
+  "shown": "I cannot safely move that block. Please choose a clear route or placement.",
+  "modelCalls": 0
+}

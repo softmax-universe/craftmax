@@ -171,9 +171,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.endpoint = endpoint;
         previews = new GhostPreviews(plugin, id -> {
             Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
-            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
-            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
-            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
+            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId()+":"+b.stopEpoch); var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
+            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),b.stopEpoch,context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
         });
         villagers.start(endpoint);
         if (plugin.getConfig().getBoolean("voice.enabled", false)) {
@@ -458,9 +457,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            boolean presentable = !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()
-                && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
-            b.presence.present(b, presentable, plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
+            b.presence.present(b, b.presentable(b.player()), plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
@@ -559,7 +556,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
-                target.lastHud = "";
+                target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });
         }
@@ -830,9 +827,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String externalStatus = "";
         HelperMood externalMood;
         final HelperPresence presence = new HelperPresence();
-        String lastHud = "";
+        boolean presentable(Player player) {
+            return !kills.killed(id) && opening.allows(owner) && audit.healthy() && HelperPresence.sameWorldOwner(entity, player);
+        }
         void clearPresence() {
-            externalStatus = ""; externalMood = null; lastHud = "";
+            externalStatus = ""; externalMood = null;
             presence.mood(HelperMood.IDLE, ticks);
             bubbles.remove(entity);
         }
@@ -970,6 +969,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
             if (observe && op != null) { var snapshot = ownerSnapshot(); if (snapshot != null) ownerState.put("snapshot",snapshot); }
             state.put("owner", ownerState);
+            var claim = plugin.getConfig().getBoolean("enforce-claims", true) ? claimBox() : null; state.put("claim", claim == null ? null : claim.wire());
             // Read-only block scans can acquire temporary Paper chunk tickets.
             // Once work is disallowed, even observations must stop refreshing chunks.
             state.put("near", observe ? blockWorld.near() : List.of());

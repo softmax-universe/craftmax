@@ -95,3 +95,97 @@
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
+
+## Main integration continuity
+
+All instructions below remain active; backticked paths are repository-root-relative.
+
+
+- Mandatory active instructions: [relocated judge notes](../../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
+
+- Mandatory active instructions: [successor integration preamble](../../../docs/runbooks/pr86-successor-judge-preamble.md). Relocated verbatim; all remain in force.
+## Rendered critique
+
+- CB-4: guarded `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js`; four exact PNGs/hostile replies/capped revisions/late-reply cancellation. Reviewed/exhausted outputs stay drafts; recorded geometry≠live vision/owner approval/Paper.
+- Native boot Stop evidence needs dispatch before boot resolves, a single dispatch for repeated requests, stale-route rejection, and guest cancellation before new work. Factory CI checks release restart against loopback and physical Deck behavior against owned Paper.
+- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
+- CB-7: four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation, consumed-approval rejection. Authored judgments=fixed-case regression.
+- Fabric: verify published proxy digest, explicit 26.4 (778), no auto-detect fallback; native full-suite proof required.
+- Fabric live: `demo/fabric-server.md#one-command-creative-deck-loop`; native gaze/HUD, distant chat admission, fill receipt+client blocks, reconnect. Status fixture≠LLM grounding.
+- Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
+- BQ: `evals/build-quality/README.md`; scan-only, raw receipts + halo. Scans≠Paper proof. Catalog routes use only ground-layer path voxels.
+- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions` (all active).
+- AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
+- Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay. Hello must teach discovered body/owner IDs, subscription-first state, query envelope, seconds/deadline bounds and shown-text custody without private runtime names.
+- Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
+- Fabric: physical Allay conformance≠startup/mock/packaged hello (FB-4). Generic-use must reach native callback/reach checks. Private relocated deps/jar-only schemas, no copied core/wire. Exact Endpoint session fences transport/server/protection callback gaps; validate stuck reason/cadence. Callbacks supplement native owner mayInteract/spawn protection (target/support, before/after). Defer orphan discard beyond tracking traversal/recheck custody; Stop respects kill/opening latches.
+
+
+- Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
+
+- Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
+
+- CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.
+
+
+- Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+
+## Physical and native proof
+
+- Mandatory reading before Pip E2E, Fabric, away/quickstart, multi-helper, smelt, client/table-crafting, Village, preemption or Deck/voice review: [active physical/native proof instructions](../../../docs/runbooks/merge-note-physical-continuity.md#judge-instructions). All relocated safety, evidence and acceptance requirements remain active; fixture/mock evidence never replaces native or physical proof.
+
+
+
+
+
+
+
+## Contract and partner boundaries
+
+- Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
+
+- Blind-first/exact-head: read idea/active-spec acceptance, run subsystem fast_checks via repopt review-bundle BEFORE author summary; score AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO on final HEAD. Every fix/base merge needs fresh exact-head approval.
+- Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
+- Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
+- Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
+- Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
+- Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
+- Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
+- **Partner & boundary audit:**
+  1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
+  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
+  3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
+  3. Require `repopt doctor . --run-probes --quiz`: zero errors/warnings (`docs/ideas/README.md` in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale). Require 1-PR leaves (never 3–6 sequential PRs/reviews/deploys per card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge, uncoupled from live daemon/release deploys.
+- Required partner/boundary audit and landing rules: [preflight review boundaries](../../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
+
+
+## Packaging and replay
+
+- Kit packaging must work from clean tracked source, using canonical spec/license rather than ignored SDK prepare outputs. Sharding must retain both complete variants, inventory/manifest equality, exact exits/failure and reject missing/incomplete reports; partial artifacts are not a verdict. Saved-job elevated spawn arrangement must pin owner physics through XYZ teleport convergence and actual initial helper state, then restore the caller policy before effects and on errors; regress with a multi-tick setup delay, not a larger timeout.
+- SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.
+- Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout. Away replay must preserve normalized receipts and durable checkpoint continuity, including discard/dropText controls; per-step arbitrary state resets are not chained replay.
+- Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
+- Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Use the in-repo `skills/cogent/` pack; historical source pins are labelled in EVIDENCE.md.
+- Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
+- Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
+- Deck intent: receipts, pre-action report, atomic selection, runtime loss, overflow clear.
+- Custody controls: verify reads preserve pointer/goal/outbox, reconcile lost receipts from fresh state/query, and fence delayed model admission after pause/cancel, including initial idle. Reference callback proof is not production #296.
+- Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
+- Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
+- Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
+
+
+- Creative: Paper smoke needs native properties and stock checks in both modes. `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
+- CB-3 tamper/bounds/hash/receipt/late-Stop: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
+
+## Required owner delivery
+
+- D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
+- Owner give: exact component/count conservation, implicit owner, four-block/same-world/both-claim/post-callback fences. Unit wiring≠Paper; David-authorized, no partner approval prerequisite.
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
+- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
+- Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.

@@ -141,7 +141,7 @@ ${diagnosticsHTML}
             observeNativeModels(data.status);
             overview.status = {...object(overview.status), ...object(data.status)};
           }
-          for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          for (const key of ['bodies','state','intent','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
@@ -179,6 +179,7 @@ ${diagnosticsHTML}
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
+        case 'spatial.update': applySpatial(data); break;
         case 'presence.update':
           if (data.body == null || data.body === selectedId()) overview.presence = data;
           break;
@@ -198,7 +199,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline','memory.world'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

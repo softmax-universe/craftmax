@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 test/*.test.mjs gateway/*.test.mjs",
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
     "it": "node --test test/reconnect.test.mjs test/mesh.test.mjs",
     "paper:mesh": "node paper/mesh.mjs",
     "paper:hour": "node paper/hour.mjs",
@@ -17,7 +17,6 @@
     "paper:area-cap": "node --test paper/area-cap.test.mjs"
   },
   "dependencies": {
-    "@softmax-universe/aide": "0.7.0",
     "@softmax-universe/identity": "0.12.0",
     "@softmax-universe/traces-sdk": "4.2.0",
     "ajv": "8.20.0",

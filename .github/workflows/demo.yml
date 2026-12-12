@@ -129,12 +129,12 @@ jobs:
           }
 
           # Driver census traverses connector; connector imports driver/src schemas and transport.
-          echo "driver=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|docs/evidence/aide-scale/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "driver=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "connector=$(has_match '^(sdk/js/|connector/|driver/src/|spec/|scripts/check\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "minds=$(has_match '^(minds/|packs/|evals/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "adapter=$(has_match '^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "evals=$(has_match '^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|ops/aide-scale/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "full_suite=false" >> "$GITHUB_OUTPUT"
 
   # Always-on recorded scores, including documentation-only PRs. No Paper here.
@@ -231,11 +231,15 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes CRAFTMAX_ISOLATION_PAPER=1 node --test --test-name-pattern='elevated mine spawn' evals/jobs/isolation-paper.test.mjs
-      - name: Gate all 384 scores against exact base and candidate baseline
+      - name: Gate recorded scores (PR smoke, full on main/dispatch)
         if: steps.scope.outputs.physical == 'true'
         run: |
           eval "$(demo/server.sh env)"
-          CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke
+          else
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          fi
       - name: Stop owned Paper
         if: always() && steps.scope.outputs.physical == 'true'
         run: demo/server.sh down
@@ -270,14 +274,12 @@ jobs:
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
-      - name: Command Deck local AIDE relay, safe DOM and sidecar regression tests
+      - name: Command Deck native host, safe DOM and sidecar regression tests
         run: node --test examples/aide-command-deck/test/*.test.mjs
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs
       - name: Offline spatial inspector trace and plan checks
         run: node --test ops/inspector/*.test.mjs
-      - name: AIDE scale fixture contract and committed evidence
-        run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: ops/load/run.sh --scenario alerts
@@ -872,11 +874,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_REAL_OWNER=1 node --test evals/test/player.test.mjs
-      - name: Real Paper scale bridge smoke (no AIDE backend in this CI step)
-        if: matrix.group == 'soak'
-        run: |
-          eval "$(demo/server.sh env)"
-          AIDE_SCALE_DISPOSABLE_WORLD=yes CRAFTMAX_REAL_REFERENCE_BRIDGE=1 node --test ops/aide-scale/reference.test.mjs
       - name: Twenty hand-written programs against Paper (no model)
         if: matrix.group == 'programs'
         run: |

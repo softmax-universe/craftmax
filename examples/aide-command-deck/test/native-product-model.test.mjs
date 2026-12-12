@@ -8,7 +8,7 @@ import { NATIVE_DECISION_SCHEMA, nativeModelPortFromConfig } from '../native-pro
 for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
   test(`host can independently select ${role} model without credential/prompt mixing`, async () => {
     const key = 'test-only-not-a-credential', calls = [], usage = [];
-    const decision = { reply: `A ${role} model answer.`, action: null };
+    const decision = { reply: `A ${role} model answer.`, action: null, disposition: 'done' };
     const model = `selected-${role.toLowerCase()}-model`;
     const port = await nativeModelPortFromConfig({ env: {
       OPENAI_API_KEY: key, LLM_MODEL: model, OPENAI_BASE_URL: 'https://provider.invalid/v1/',
@@ -28,7 +28,7 @@ for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
     assert.equal(body.model, model);
     assert.equal(body.stream, true);
     assert.deepEqual(body.response_format.json_schema.schema, {
-      ...NATIVE_DECISION_SCHEMA, required: ['action', 'actions', 'goal_title', 'reply', 'thought'],
+      ...NATIVE_DECISION_SCHEMA, required: ['action', 'actions', 'disposition', 'goal_title', 'reply', 'thought'],
     });
     assert.equal(calls[0].options.body.includes(key), false);
     assert.equal(JSON.stringify(reply).includes(key), false);
@@ -60,17 +60,17 @@ test('decision validation accepts silent status and rejects non-text speech or d
     } });
   const dispatch = () => port.dispatch({ kind: 'llm.complete', correlation_id: '1'.repeat(32),
     payload: { purpose: 'native-minecraft-plan', prompt: 'Question', schema: NATIVE_DECISION_SCHEMA } });
-  for (decision of [{ thought: 'Checking ground', action: null }, { thought: 'Checking ground', reply: null, action: null }]) {
+  for (decision of [{ thought: 'Checking ground', action: null, disposition: 'needs_help' }, { thought: 'Checking ground', reply: null, action: null, disposition: 'needs_help' }]) {
     assert.deepEqual((await dispatch()).payload, { reply: decision });
   }
-  for (decision of [{ reply: false, action: null }, { thought: 'a'.repeat(161), action: null }]) {
+  for (decision of [{ reply: false, action: null, disposition: 'done' }, { thought: 'a'.repeat(161), action: null, disposition: 'done' }]) {
     assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
   }
   const args = { x: -30000000, y: 2047, z: 30000000, x2: -30000000, y2: 2047, z2: 30000000, floor_y: 2046,
     blocks: Array.from({ length: 16 }, (_, i) => 'test:' + String(i).padStart(2, '0') + 'a'.repeat(121)) };
   assert.equal(validateMessage('to_adapter', { jsonrpc: '2.0', id: 'clear', method: 'mc.clear_area',
     params: { body: 'h_pip', deadline_s: 10, args } }).ok, true);
-  decision = { action: { skill: 'clear_area', args_json: JSON.stringify(args) } };
+  decision = { action: { skill: 'clear_area', args_json: JSON.stringify(args) }, disposition: 'needs_help' };
   assert.ok(decision.action.args_json.length > 2048);
   assert.deepEqual((await dispatch()).payload, { reply: decision });
   decision.action.args_json = decision.action.args_json.padEnd(4097);

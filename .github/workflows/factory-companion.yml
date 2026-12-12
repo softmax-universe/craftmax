@@ -58,7 +58,7 @@ jobs:
           npm --prefix minds ci --ignore-scripts
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix connector ci --no-audit --no-fund
-          node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
+          node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-capability.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Install Deck integration dependencies
@@ -92,7 +92,7 @@ jobs:
       - name: Minecraft policy and real product Wasm composition
         run: |
           cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
-          timeout 120 node --test examples/coglet-companion/product_smoke.mjs
+          timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
       - name: Format and locked native check
         working-directory: examples/coglet-companion
         run: |

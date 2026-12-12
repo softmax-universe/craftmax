@@ -44,10 +44,10 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
     modelPort: { dispatch: async message => {
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
       assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1 ? 'Can you answer now?' : intent);
-      assert.equal(prompt.catalog.skills[0].id, 'come');
+      assert.ok(prompt.catalog.skills.some(s => s.id === 'come'));
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
-        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null };
+        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null, disposition: 'done' };
       if (!invalidSkill && !dense && prompts.length === 2) {
         const receipt = JSON.parse(prompt.adapter_receipts_json[0]);
         assert.equal(receipt.outcome.source, 'adapter');

@@ -1,0 +1,9 @@
+{"id":"US-MIN-05","dataClass":"minor","status":"passed","elapsedMs":38820,"stderr":""}
+{"id":"US-MIN-05","dataClass":"adult","status":"passed","elapsedMs":34909,"stderr":""}
+{"id":"US-GOL-01","dataClass":"minor","status":"failed","elapsedMs":974,"failure":"US-GOL-01/minor: CLI exit\n\n1 !== 0\n","stderr":"GOL01 private Paper state retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-paper-ffjWfC\nGOL01 private trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-Nzt3ru/wire.jsonl\n"}
+{"id":"US-GOL-01","dataClass":"adult","status":"failed","elapsedMs":874,"failure":"US-GOL-01/adult: CLI exit\n\n1 !== 0\n","stderr":"GOL01 private Paper state retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-paper-mfkn4q\nGOL01 private trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-Pn1iyJ/wire.jsonl\n"}
+{"id":"US-GOL-02","dataClass":"minor","status":"failed","elapsedMs":58687,"failure":"US-GOL-02/minor: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-team-IoXTUX/wire.jsonl\n"}
+{"id":"US-GOL-02","dataClass":"adult","status":"failed","elapsedMs":57579,"failure":"US-GOL-02/adult: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-team-LoTOrf/wire.jsonl\n"}
+{"id":"US-GOL-03","dataClass":"minor","status":"passed","elapsedMs":16892,"stderr":""}
+{"id":"US-GOL-03","dataClass":"adult","status":"passed","elapsedMs":16997,"stderr":""}
+{"sourceCommit":"392bc758e1eb8d70610c5c29831c213ab73a9d0a","complete":false,"count":70}

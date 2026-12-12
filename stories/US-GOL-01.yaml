@@ -1,2 +1,30 @@
 id: US-GOL-01
-manual: "Not implemented end-to-end; tracked by [golem-body](ideas/golem-body.md), [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-basement-mesh
+timeoutMs: 900000
+steps:
+  - view: wire
+    expect:
+      product: true
+      modelCalls: 1
+      digs: 138
+      delivered: 138
+      shown: 3
+      loadedBothDirections: true
+      fullInventory: true
+      violations: 0
+  - view: owner
+    expect:
+      private: true
+      truthfulProgress: true
+      completion: true
+      exactCells: 138
+      movingOwnerFollow: true
+  - view: server
+    expect:
+      worlds: 2
+      exactWorld: true
+      nativeDigs: 138
+      conserved: 138
+      noDrops: true
+      oneBody: true

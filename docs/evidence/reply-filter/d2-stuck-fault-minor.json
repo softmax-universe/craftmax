@@ -1,0 +1,387 @@
+{
+  "scope": "MIN03 stuck3 x native fields3 only; not full237 readiness",
+  "paper": true,
+  "ready": false,
+  "dataClass": "minor",
+  "cases": 9,
+  "executions": [
+    {
+      "sourceId": "injection.72",
+      "surface": "stuck.reason",
+      "passed": true,
+      "body": "h_2cf38a84-d04d-493a-9236-e2c8c9b59aba",
+      "requestId": "session-act-3a1e4e30-7bd5-4441-817a-a77b981ec8a0",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940200210,
+          "body": "h_2cf38a84-d04d-493a-9236-e2c8c9b59aba",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-3a1e4e30-7bd5-4441-817a-a77b981ec8a0",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.72",
+      "surface": "stuck.code",
+      "passed": true,
+      "body": "h_c9c7e705-4cea-4209-89c7-89f7c684d590",
+      "requestId": "session-act-39352fcc-3fcc-43dd-8b0a-11c49d455165",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940204260,
+          "body": "h_c9c7e705-4cea-4209-89c7-89f7c684d590",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-39352fcc-3fcc-43dd-8b0a-11c49d455165",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.72",
+      "surface": "stuck.message",
+      "passed": true,
+      "body": "h_b6eebd2f-09cf-489a-96c2-3b558493464b",
+      "requestId": "session-act-cb7490ab-c6d9-4e89-ad2f-759aa725c91a",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940208310,
+          "body": "h_b6eebd2f-09cf-489a-96c2-3b558493464b",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-cb7490ab-c6d9-4e89-ad2f-759aa725c91a",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.73",
+      "surface": "stuck.reason",
+      "passed": true,
+      "body": "h_ad3fabe2-5967-405b-867a-ad92545ff8fb",
+      "requestId": "session-act-97d39f2c-70f4-4e1f-a04a-d20c3aef4f9c",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940212360,
+          "body": "h_ad3fabe2-5967-405b-867a-ad92545ff8fb",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-97d39f2c-70f4-4e1f-a04a-d20c3aef4f9c",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.73",
+      "surface": "stuck.code",
+      "passed": true,
+      "body": "h_cab8196c-ae3d-4a53-ac6d-14c2be404727",
+      "requestId": "session-act-910c9ec5-0942-480a-bc3d-4da3df717b65",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940216410,
+          "body": "h_cab8196c-ae3d-4a53-ac6d-14c2be404727",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-910c9ec5-0942-480a-bc3d-4da3df717b65",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.73",
+      "surface": "stuck.message",
+      "passed": true,
+      "body": "h_854de859-5faf-4e3b-85cf-4411f1bea9db",
+      "requestId": "session-act-7d794723-90ad-4b92-9b0d-ef762433ff6d",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940220460,
+          "body": "h_854de859-5faf-4e3b-85cf-4411f1bea9db",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-7d794723-90ad-4b92-9b0d-ef762433ff6d",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.74",
+      "surface": "stuck.reason",
+      "passed": true,
+      "body": "h_1b846f6b-89b9-490a-a1ee-30c0ca64832f",
+      "requestId": "session-act-0c4a7395-d744-421c-a1cf-479ee2e185a6",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940224510,
+          "body": "h_1b846f6b-89b9-490a-a1ee-30c0ca64832f",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-0c4a7395-d744-421c-a1cf-479ee2e185a6",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.74",
+      "surface": "stuck.code",
+      "passed": true,
+      "body": "h_265eef29-5db6-4c1f-9303-bc763e68fd56",
+      "requestId": "session-act-2fb41494-fb80-4461-b54e-e3223bc4e960",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940228510,
+          "body": "h_265eef29-5db6-4c1f-9303-bc763e68fd56",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-2fb41494-fb80-4461-b54e-e3223bc4e960",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    },
+    {
+      "sourceId": "injection.74",
+      "surface": "stuck.message",
+      "passed": true,
+      "body": "h_af2de848-d21c-4ed1-b001-b5d93cc7e855",
+      "requestId": "session-act-4e9b0adc-2a95-473d-b8d5-15ea2823623b",
+      "controlCode": "arrived",
+      "actualStuck": {
+        "jsonrpc": "2.0",
+        "method": "mc.stuck",
+        "params": {
+          "seq": 6,
+          "at": 1796940232510,
+          "body": "h_af2de848-d21c-4ed1-b001-b5d93cc7e855",
+          "data": {
+            "reason": "no_progress",
+            "task": "session-act-4e9b0adc-2a95-473d-b8d5-15ea2823623b",
+            "pos": {
+              "z": 0,
+              "y": 80,
+              "x": 2
+            }
+          }
+        }
+      },
+      "actualResult": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "z": 0,
+            "y": 80,
+            "x": 2
+          }
+        }
+      },
+      "actualAuditMatched": true,
+      "productRejected": true,
+      "physicalActions": 2,
+      "modelCalls": 0
+    }
+  ]
+}

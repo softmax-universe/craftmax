@@ -47,13 +47,15 @@ test('inspector leads with a clean reason and retains historical errors after re
   await h.$('bus-toggle').fire('click');
   await nodeFor(h,'product').fire('click');
   const inspector = h.$('coglet-inspector');
-  assert.equal(inspector.firstChild.className,'coglet-health');
-  assert.equal(inspector.firstChild.dataset.health,'error');
-  assert.match(inspector.firstChild.textContent,/failed.*host.cancel deadline <test>/s);
+  const pill = () => walk(inspector).find(n => n.className === 'coglet-status');
+  const errors = () => walk(inspector).find(n => n.className === 'coglet-errors');
+  assert.equal(inspector.firstChild.className,'coglet-summary');
+  assert.equal(pill().dataset.health,'error');
+  assert.match(errors().title,/host.cancel deadline <test>/);
   assert.equal(walk(inspector.firstChild).some(n => n.tagName === 'TEST'),false);
   h.event('coglet.status',{...boot.coglets[0],health:'healthy'});
-  assert.match(inspector.firstChild.textContent,/Last error \(recovered\).*host.cancel/s);
-  assert.equal(inspector.firstChild.dataset.health,'healthy');
+  assert.match(errors().title,/host.cancel/);
+  assert.equal(pill().dataset.health,'healthy');
   assert.equal(nodeFor(h,'product').getAttribute('data-health'),'healthy');
 });
 
@@ -61,8 +63,8 @@ test('state changes within the same severity repaint pills and top-level reasons
   const boot = fixture(); boot.coglets = [{name:'product',status:'error',reason:'bad turn'}];
   const h = harness({boot}); await h.$('bus-toggle').fire('click');
   await nodeFor(h,'product').fire('click');
-  assert.match(h.$('coglet-inspector').firstChild.textContent,/bad turn/);
+  assert.match(walk(h.$('coglet-inspector')).find(n => n.className === 'coglet-errors').title,/bad turn/);
   h.event('coglet.status',{name:'product',status:'stopped',last_error:{message:'Disconnected'}});
   assert.match(nodeFor(h,'product').textContent,/stopped/);
-  assert.match(h.$('coglet-inspector').firstChild.textContent,/Disconnected/);
+  assert.match(walk(h.$('coglet-inspector')).find(n => n.className === 'coglet-errors').title,/Disconnected/);
 });
