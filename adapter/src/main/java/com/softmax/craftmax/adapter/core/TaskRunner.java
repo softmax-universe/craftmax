@@ -104,27 +104,28 @@ public final class TaskRunner {
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
             task = new Task(a, done, clock.getAsLong()); task.blocks = work; return;
         }
-        if (targetsOwner(a)) {
-            if (a.args().containsKey("player") && !body.ownerId().equals(a.args().get("player"))) {
-                done.accept(Result.rejected("not_in_claim", "supplied player ID is not this body's owner")); return;
-            }
+        if (targetsOwner(a) || (a.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
             if (body.ownerPosition() == null) {
                 done.accept(Result.rejected("no_owner_online", "owner unavailable")); return;
             }
         }
         Vec3 target = target(a);
+        if (target == null) { done.accept(new Result("failed", "no_path", "target unavailable in this world", Map.of("pos", pos(body.position())))); return; }
+        body.prepareTravel(target);
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
         task = new Task(a, done, clock.getAsLong());
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
     }
     /** Omission means the body's owner, never the requester or an arbitrary nearby player. */
     public static boolean targetsOwner(Action a) {
-        return a.op().equals("mc.follow") || (a.op().equals("mc.goto")
-            && (a.args().containsKey("player") || (!a.args().containsKey("x")
-                && !a.args().containsKey("y") && !a.args().containsKey("z"))));
+        return (a.op().equals("mc.follow") || a.op().equals("mc.goto"))
+            && !a.args().containsKey("entity") && !a.args().containsKey("player")
+            && !a.args().containsKey("x") && !a.args().containsKey("y") && !a.args().containsKey("z");
     }
     private Vec3 target(Action a) {
-        if (targetsOwner(a)) return body.ownerPosition();
+        if (targetsOwner(a) || (a.args().get("player") instanceof String player && player.equals(body.ownerId()))) return body.ownerPosition();
+        for (String key : new String[]{"entity", "player"})
+            if (a.args().get(key) instanceof String id) return body.targetPosition(id);
         return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
     }
     private static double number(Action a, String key) { return ((Number) a.args().get(key)).doubleValue(); }
@@ -179,6 +180,7 @@ public final class TaskRunner {
         }
         Vec3 target = target(t.action);
         if (target == null) { finish("failed", "interrupted"); return; }
+        body.prepareTravel(target);
         if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
         double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
         if (body.position().distance(target) <= radius) {
@@ -186,9 +188,14 @@ public final class TaskRunner {
             else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
             return;
         }
+        if (body.fastTravel() && !body.walks() && body.position().distance(target) > 32) {
+            Vec3 spot = findOpenNear(target);
+            if (spot != null && permitted(t) && clock.getAsLong() < t.deadline) body.move(spot);
+        }
+        if (task != t) return;
         if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
         else {
-            boolean toOwner = targetsOwner(t.action);
+            boolean toOwner = targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()));
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);

@@ -28,7 +28,9 @@ class HelperHudTest {
 
     @Test void ownerGotoKeepsHumanLabel() {
         assertEquals("Coming to you", HelperHud.describeAction(action("mc.goto", Map.of())));
-        assertEquals("Coming to you", HelperHud.describeAction(action("mc.goto", Map.of("player", "p_owner"))));
+        assertEquals("Moving", HelperHud.describeAction(action("mc.goto", Map.of("player", "p_owner"))));
+        assertEquals("Following target", HelperHud.describeAction(action("mc.follow", Map.of("entity", "e_dot"))));
+        assertEquals("Following you", HelperHud.describeAction(action("mc.follow", Map.of())));
     }
 
     @Test void externalStatusWinsOverMovementAndQueryWithoutFlashing() {
