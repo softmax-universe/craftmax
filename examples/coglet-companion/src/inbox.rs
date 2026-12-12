@@ -67,6 +67,10 @@ pub struct Host {
     runtime: tokio::runtime::Runtime,
     receivers: BTreeMap<String, Receiver>,
 }
+// A reopened coworld guest replays its retained voxel/skill state on the first step; this
+// must outlast that cold step on a loaded runner. The Node host still bounds the whole event.
+const EVENT_DEADLINE_MS: u64 = 30_000;
+
 impl Host {
     pub fn new() -> Result<Self> {
         Ok(Self {
@@ -258,7 +262,7 @@ impl Host {
         let receiver = self.receivers.get(name).ok_or("receiver missing")?;
         let identity = digest(&coglet_runtime::cbor(&event)?);
         let request = |method: &str, params: Value| {
-            let mut request = json!({"method":method,"target":receiver.target,"correlation_id":&digest(format!("{method}:{identity}").as_bytes())[..32],"timeout_ms":5000,"params":params});
+            let mut request = json!({"method":method,"target":receiver.target,"correlation_id":&digest(format!("{method}:{identity}").as_bytes())[..32],"timeout_ms":EVENT_DEADLINE_MS,"params":params});
             if method != "hub.inbox" {
                 request["context"] = json!({"actor":guests::USER});
             }
@@ -267,7 +271,7 @@ impl Host {
         let context = || RequestContext {
             peer: receiver.hub,
             local: receiver.device,
-            deadline: tokio::time::Instant::now() + Duration::from_secs(5),
+            deadline: tokio::time::Instant::now() + Duration::from_millis(EVENT_DEADLINE_MS),
             invocation: Arc::new(()),
         };
         let call = |req: Value| -> Result<Value> {
@@ -308,7 +312,18 @@ impl Host {
         }
         let result = call(request("manage.step", json!({})))?;
         if result["receipt"]["state"] != "applied" {
-            return Err(format!("guest step not applied: {result}"));
+            let diagnostic = receiver
+                .handler
+                .share_service(&receiver.target)
+                .and_then(|s| {
+                    let locked = s.lock().ok()?;
+                    locked.records().last().map(
+                        |r| json!({"status":r["status"],"failure":r["failure"],"usage":r["usage"]}),
+                    )
+                });
+            return Err(format!(
+                "guest step not applied: {result}; journal={diagnostic:?}"
+            ));
         }
         let service = receiver
             .handler
@@ -325,8 +340,24 @@ impl Host {
             return Err("guest journal not committed".into());
         }
         let replay = locked.records().len() == before;
+        // Read only the terminal reply emitted by this committed coworld step.
+        // The inbox row id is derived from the complete admitted event.
+        let memory_reply = if name == "coworld" {
+            let encoded = journal["output_files"]["/data/coworld-memory.json"]
+                .as_str()
+                .ok_or("coworld committed state absent")?;
+            let bytes = hex::decode(encoded).map_err(|e| e.to_string())?;
+            let state: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+            state["replies"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|row| row["inbox_id"] == &identity[..32]))
+                .cloned()
+                .ok_or("coworld terminal reply absent")?
+        } else {
+            Value::Null
+        };
         Ok(
-            json!({"guest":name,"revision":REVISION,"replayed":replay,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":if replay { json!([]) } else { journal["actions"].clone() },"timers":if replay { json!([]) } else { journal["timers"].clone() },"llm_requests":if replay { json!([]) } else { journal["llm_requests"].clone() },"usage":journal["usage"]}}}),
+            json!({"guest":name,"revision":REVISION,"replayed":replay,"memory_reply":memory_reply,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":if replay { json!([]) } else { journal["actions"].clone() },"timers":if replay { json!([]) } else { journal["timers"].clone() },"llm_requests":if replay { json!([]) } else { journal["llm_requests"].clone() },"usage":journal["usage"]}}}),
         )
     }
 }

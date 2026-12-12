@@ -56,6 +56,9 @@ test('D1b preserves pre-merchant executions at their original exact source ident
 });
 const retainedSources=[
  ['PR409-before-custody-requalification','486b6edf','d1b-pr409-pre-requalification.jsonl'],
+ ['PR284-before-current-main-requalification','5ca243a5','d1b-pr284-a2ea0f1f-product-stories.jsonl'],
+ ['PR284-prior-canonical','9e2ddf21','d1b-9e2ddf21-product-stories.jsonl'],
+ ['main-before-local-helper-spawn','486b6edf','d1b-main-486b6edf-product-stories.jsonl'],
  ['PR400-before-D2-main-integration','f636e858','d1b-pr400-f636e858-product-stories.jsonl'],
  ['PR399-before-PTT-HUD-main-integration','be7d0649','d1b-pr399-be7d0649-product-stories.jsonl'],
  ['main-before-Flightdeck-310-integration','3ca86d58','d1b-main-3ca86d58-product-stories.jsonl'],
