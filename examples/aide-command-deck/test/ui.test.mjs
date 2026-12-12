@@ -558,6 +558,15 @@ test('FD-5 Ops renders the wire fill timeout as a failure at boot, live and afte
   check(reconnected,2);
 });
 
+test('active read-only memory projections count as healthy in the bus summary',async () => {
+  const {memoryCogletStatuses}=await import('../memory-coglets.mjs');
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
+  assert.equal(boot.coglets.length,5);
+  const h = harness({boot});
+  assert.match(h.$('bus-toggle').textContent,/5\/5 healthy/);
+});
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet',presence:{present:1,limit:2,held:1}};

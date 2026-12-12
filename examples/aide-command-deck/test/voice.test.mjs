@@ -127,6 +127,7 @@ test('STT sends a language hint (default en, explicit override, or disabled)',as
   await providerSTT({key:'k',language:'ko',transport})(loud,opts);
   await providerSTT({key:'k',language:'',transport})(loud,opts);
   assert.deepEqual(forms.map(f=>f.get('language')),['en','ko',null]);
+  assert.match(forms[0].get('prompt'),/follow me, come here/);
   assert.equal(typeof configuredVoice({OPENAI_API_KEY:'k',VOICE_STT_LANGUAGE:'es'}).transcribe,'function');
 });
 test('near-silent WAV returns empty without calling the STT provider; speech still transcribes',async()=>{
