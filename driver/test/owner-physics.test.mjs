@@ -17,8 +17,8 @@ test('owner physics defaults on; stationary fixture explicitly opts out without 
     return bot;
   };
   try {
-    await joinOwner({port:25665});
-    await joinOwner({port:25665, username:'Scale0000', physicsEnabled:false, viewDistance:2});
+    await joinOwner({port:25665, endClientTicks:false});
+    await joinOwner({port:25665, username:'Scale0000', physicsEnabled:false, viewDistance:2, endClientTicks:false});
     assert.equal(options[0].physicsEnabled, true);
     assert.equal(options[1].physicsEnabled, false);
     assert.equal(options[0].viewDistance, 'far');

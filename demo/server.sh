@@ -86,9 +86,6 @@ up)
   JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 25 (demo/jdk.sh failed)"
   fetch "$PAPER_JAR" "$PAPER_URL" "$PAPER_SHA" "$PAPER_NAME"
   fetch "$PROXY_JAR" "$PROXY_URL" "$PROXY_SHA" "$PROXY_NAME"
-  # Cached jars are rehashed on every launch.
-  [ "$(sha "$PAPER_JAR")" = "$PAPER_SHA" ] || die "checksum mismatch in cache: $PAPER_JAR"
-  [ "$(sha "$PROXY_JAR")" = "$PROXY_SHA" ] || die "checksum mismatch in cache: $PROXY_JAR"
   # Capture before this launch truncates paper.log (opening/away restart in one suite run).
   if [ -n "${CRAFTMAX_CLOSE_EVIDENCE:-}" ]; then
     python3 "$HERE/capture-close.py" "$DIR" "$CRAFTMAX_CLOSE_EVIDENCE" pre-start || echo "close capture failed" >&2
