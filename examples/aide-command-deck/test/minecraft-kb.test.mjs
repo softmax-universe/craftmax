@@ -60,6 +60,7 @@ test('every KB block, recipe and palette id is a real minecraft id', () => {
 
 test('kb_search finds blocks, recipes, mechanics and palettes with compact bounded top-K', () => {
   assert.equal(top('oak stairs').id, 'block:oak_stairs');
+  assert.equal(top('block:oak_stairs').id, 'block:oak_stairs');
   assert.equal(top('minecraft:lantern', 'block').id, 'block:lantern');
   assert.equal(top('lantern', 'recipe').id, 'recipe:lantern');
   assert.equal(top('gravity sand falls').category, 'mechanic');
@@ -87,6 +88,7 @@ test('kb_read returns full recipes, palettes and mechanics, and suggests on a mi
   assert.deepEqual(lantern.key, { '#': 'minecraft:torch', X: 'minecraft:iron_nugget' });
   assert.equal(kbRead('recipe:stonecut_stone_brick_slab').entry.count, 2);
   assert.equal(kbRead('recipe:glass').entry.type, 'smelting');
+  assert.equal(kbRead('recipe:glass').entry.experience, 0.1);
   const cottage = kbRead('palette:cottage').entry;
   assert.ok(cottage.roles.roof.includes('minecraft:spruce_stairs'));
   assert.ok(kbRead('cottage').found, 'bare palette id resolves');
@@ -106,6 +108,8 @@ test('kb_search and kb_read skill receipts are bounded, host-local and reject ba
   assert.equal(kbSkill('kb_read', { id: 'block:oak_stairs' }).result.evidence.entry.block, 'minecraft:oak_stairs');
   assert.equal(kbSkill('kb_read', { id: 'block:nope' }).result.code, 'kb_not_found');
   assert.equal(kbSkill('kb_search', {}).result.code, 'kb_bad_request');
+  for (const args of [{q:'x',k:'abc'}, {q:1}, {q:'x',extra:true}, {q:'x',k:11}]) assert.equal(kbSkill('kb_search', args).result.code, 'kb_bad_request');
+  assert.equal(kbSkill('kb_read', {id:42}).result.code, 'kb_bad_request');
   assert.equal(kbSkill('kb_search', { q: 'x', category: 'zzz' }).result.code, 'kb_bad_request');
   assert.ok(Buffer.byteLength(JSON.stringify(kbSkill('kb_read', { id: 'block:oak_door' }))) < 8192, 'fits the guest receipt bound');
   assert.deepEqual(catalog.skills.filter(s => s.op.startsWith('kb.')).map(s => s.id), ['kb_search', 'kb_read']);
@@ -223,4 +227,9 @@ test('Flightdeck Memory panel renders a searchable Minecraft KB with structured 
   await walk(h.$('kb-results')).find(n => n.tagName === 'BUTTON').fire('click');
   await new Promise(r => setImmediate(r));
   assert.match(h.$('kb-detail').textContent, /roofminecraft:spruce_stairs/);
+  h.$('kb-query').value = 'zzzzqqq';
+  await h.$('kb-form').fire('submit', { preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+  assert.equal(h.$('kb-detail').textContent, '');
+  assert.match(h.$('kb-results').textContent, /No matching/);
 });

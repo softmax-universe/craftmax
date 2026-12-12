@@ -35,6 +35,7 @@ export const minecraftKbScript = String.raw`
       for (const [symbol,id] of Object.entries(object(entry.key))) dl.append(kbRow('Key ' + symbol,kbScalar(id)));
       if (list(entry.ingredients).length) dl.append(kbRow('Ingredients',list(entry.ingredients).map(kbScalar).join(', ')));
       if (entry.cook_ticks) dl.append(kbRow('Cook time',kbScalar(entry.cook_ticks) + ' ticks'));
+      if (entry.experience !== undefined) dl.append(kbRow('Experience',kbScalar(entry.experience)));
       if (entry.notes) dl.append(kbRow('Notes',kbScalar(entry.notes)));
     } else if (entry.category === 'palette') {
       dl.append(kbRow('Summary',kbScalar(entry.summary)));
@@ -57,6 +58,7 @@ export const minecraftKbScript = String.raw`
   }
   async function kbRun(query,category) {
     const seq = ++kbSeq, target = $('kb-results');
+    $('kb-detail').replaceChildren();
     try {
       const found = await kbFetch('/api/kb/search?q=' + encodeURIComponent(query) + (category ? '&category=' + encodeURIComponent(category) : '') + '&k=10');
       if (seq !== kbSeq) return;

@@ -21,6 +21,7 @@ for (const r of recipes) {
   for (const key of ['pattern', 'key', 'ingredients']) if (key in recipe) r[key] = recipe[key];
   if (recipe.ingredient) r.ingredients = [recipe.ingredient];
   if (recipe.cookingtime) r.cook_ticks = recipe.cookingtime;
+  if ('experience' in recipe) r.experience = recipe.experience;
 }
 for (const [file, data] of [['blocks.json', blocks], ['recipes.json', recipes],
   ['valid-ids.json', [...new Set([...registry.block, ...registry.item])].sort()]]) {

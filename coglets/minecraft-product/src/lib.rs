@@ -562,8 +562,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             // A local start/admission/observation is never terminal success. No
             // continuation on an uncertain result, even if it resembles done.
-            let source_ok = receipt["source"] == "adapter"
-                || (flight.op.starts_with("kb.") && receipt["source"] == "memory/minecraft");
+            let source_ok = if flight.op.starts_with("kb.") {
+                receipt["source"] == "memory/minecraft"
+            } else {
+                receipt["source"] == "adapter"
+            };
             if !source_ok
                 || !receipt["result"].is_object()
                 || !matches!(

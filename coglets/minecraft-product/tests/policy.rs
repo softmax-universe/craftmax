@@ -376,7 +376,7 @@ fn kb_skills_are_host_local_validated_and_never_need_body_capabilities() {
 }
 #[test]
 fn kb_receipt_from_memory_minecraft_continues_but_other_sources_do_not() {
-    for (source, continues) in [("memory/minecraft", true), ("paper", false)] {
+    for (source, continues) in [("memory/minecraft", true), ("paper", false), ("adapter", false)] {
         let mut h = MemoryHost::default();
         let corr = "1".repeat(32);
         h.event(

@@ -59,7 +59,7 @@ const normaliseCategory = category => {
 export function kbSearch({ q = '', category, k = KB_DEFAULT_K } = {}) {
   const wanted = normaliseCategory(category);
   const limit = Number.isInteger(k) ? Math.min(Math.max(k, 1), KB_MAX_K) : KB_DEFAULT_K;
-  const query = tokens(String(q).slice(0, 200)), joined = String(q).toLowerCase().replace(/^\s*minecraft:/, '').split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w)).join('_');
+  const query = tokens(String(q).slice(0, 200).replace(/^(?:block|recipe|palette|mechanic|family):/, '')), joined = String(q).toLowerCase().replace(/^\s*(?:minecraft|block|recipe|palette|mechanic|family):/, '').split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w)).join('_');
   const scored = [];
   for (const row of entries.values()) {
     if (wanted && row.entry.category !== wanted) continue;
@@ -102,6 +102,12 @@ export function kbProjection() {
 export function kbSkill(skill, args) {
   const started = performance.now();
   try {
+    const allowed = skill === 'kb_search' ? ['q', 'category', 'k'] : ['id'];
+    const short = (key, max) => args[key] === undefined || (typeof args[key] === 'string' && Buffer.byteLength(args[key]) <= max && !/[\x00-\x1f\x7f]/.test(args[key]));
+    if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(k => !allowed.includes(k)) ||
+        !short('q', 200) || !short('category', 24) || !short('id', 120) ||
+        (args.k !== undefined && (!Number.isInteger(args.k) || args.k < 1 || args.k > 10)) ||
+        (skill === 'kb_read' && typeof args.id !== 'string')) throw new RangeError('invalid KB arguments');
     if (skill === 'kb_search') {
       if (typeof args?.q !== 'string' && args?.category === undefined) throw new RangeError('kb_search needs q or category');
       const result = kbSearch({ q: args.q ?? '', category: args.category, k: args.k });
