@@ -189,7 +189,7 @@ final class GhostPreviews {
             var e=new LinkedHashMap<String,Object>();e.put("state",leases.containsKey(a.body())?"leased":approvals.containsKey(a.body())?"confirmed":"draft");
             e.put("id",p.id());e.put("digest",p.digest());e.put("revision",p.revision());e.put("source",point(p.source()));e.put("count",p.cells().size());
             Lease lease=leases.get(a.body());
-            e.put("expires_at",lease==null?p.expiresAt():lease.expiresAt());
+            e.put("expires_at",epochDeadline(lease==null?p.expiresAt():lease.expiresAt(),System.nanoTime()/1_000_000L,System.currentTimeMillis()));
             e.put("owner_stop_epoch",h.stopEpoch());e.put("bbox",bounds(p.cells()));
             // Status cells are paged to bound the wire result.
             int cursor=((Number)a.args().getOrDefault("cursor",0)).intValue();if(cursor>p.cells().size())throw new IllegalArgumentException();
@@ -198,6 +198,10 @@ final class GhostPreviews {
             if(leases.containsKey(a.body())){e.put("lease",leases.get(a.body()).id());e.put("context",h.context());}
             return result(e);
         }catch(IllegalArgumentException|IllegalStateException e){return Result.rejected("invalid_region","invalid or over-cap preview");}
+    }
+    // Core deadlines remain monotonic; only the wire projection uses Unix milliseconds.
+    static long epochDeadline(long deadline, long monotonicNow, long epochNow) {
+        return epochNow + Math.max(0,deadline-monotonicNow);
     }
     private static Map<String,Object> bounds(List<Cell> cells) {
         Pos first=cells.getFirst().pos();
