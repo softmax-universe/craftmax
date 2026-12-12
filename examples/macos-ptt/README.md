@@ -22,7 +22,7 @@ When on-device recognition is supported for the Mac's current locale, words
 appear live as `Listening: "..."` on one replaceable terminal line. Release sends
 text directly to the deck, without a WAV upload. Quiet Tink/Pop cues mark capture
 start/stop; `CRAFTMAX_PTT_EARCON=0` disables them.
-Release sends one turn; the cap sends after ten seconds and requires a physical
+Release sends one turn; the cap sends after 120 seconds and requires a physical
 release before rearming. Ctrl-C in the terminal exits and cleans temporary audio. SIGTERM/SIGINT use the
 same native cleanup (recording, engine, recognition, event tap); the companion
 escalates an unresponsive native child to SIGKILL after 1.5 seconds and bounds
@@ -77,15 +77,18 @@ client. Right Option is the safer default. macOS Secure Input or missing event
 permissions can prevent the tap; a disabled tap fails closed and exits.
 
 Suggested mechanism: native AppKit activation notifications plus a 100 ms focus
-poll, a listen-only event tap, and a ten-second deadline timer. On-device mode
+poll, a listen-only event tap, and a 120-second deadline timer. On-device mode
 streams AVAudioEngine input buffers into an on-device-only Speech request.
 Release stops capture and ends audio, then waits at most 400 ms for a final
 result, otherwise using the latest nonempty partial. Empty results are discarded.
 Early final results are retained until release, never submitted mid-hold.
 Focus loss, shutdown, and a new press retire pending recognition callbacks.
-Cloud mode retains AVAudioRecorder's ten-second duration bound as well.
-Local mono 16 kHz signed-16 PCM WAV fits the
-existing 1 MB deck limit. Microphone files live in private temporary directories
+Cloud mode uses the same 120-second AVAudioRecorder bound.
+A 120-second turn is ~3.8 MB as mono 16 kHz signed-16 PCM WAV (~23 MB at 48 kHz stereo). Native WAV, the
+companion frame reader (`MAX_NATIVE_FRAME`, ~32 MB of base64 JSON), the deck STT route and the connector voice
+socket share the 24 MB cap in `connector/voice/limits.mjs` (`examples/macos-ptt/limits.mjs` mirrors it),
+below OpenAI's 25 MB transcription upload limit. An oversized native frame is dropped through its newline
+with a warning, the turn is cancelled and the companion keeps listening; it never exits. Microphone files live in private temporary directories
 and are removed on release, discard, normal exit, and handled signals. A force
 kill/power loss can leave temporary files; macOS temporary-directory cleanup
 remains the fallback. The driver exits when its parent's stdin closes.
@@ -167,7 +170,7 @@ Portable tests exercise SIGKILL escalation, real SSE reconnect/no-history-replay
 and concurrent launcher takeover with real subprocesses (mock compilation).
 These are not an acoustic or interactive
 Minecraft qualification. To verify locally: hold/release in Minecraft, observe
-one transcript in the deck and Pip's reply, hold beyond ten seconds (one send),
+one transcript in the deck and Pip's reply, hold beyond 120 seconds (one send),
 switch to a terminal during a hold (no send), return while held (no restart),
 and enable TTS to verify a new reply speaks once while history stays silent.
 Check live partials, final admission without `/api/voice/stt`, permission denial

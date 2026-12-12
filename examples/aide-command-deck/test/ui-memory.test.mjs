@@ -36,8 +36,7 @@ test('Memory renders structured landmarks, build bounds/materials, gaze and inst
     assert.doesNotMatch(content.textContent,/\{"|\[object Object\]/);
     await h.$('memory-copy').fire('click');
     assert.equal(copied.at(-1).world.builds[0].name,'Tower');
-    await h.$('memory-solo').fire('click');
-    assert.equal(h.$('build-body').hidden,true);
+    assert.equal(h.$('memory-solo'),undefined);
     assert.equal(h.$('memory-toggle').getAttribute('aria-expanded'),'true');
     const reloaded = harness({storage:h.storage});
     assert.equal(reloaded.$('memory-body').hidden,false);
