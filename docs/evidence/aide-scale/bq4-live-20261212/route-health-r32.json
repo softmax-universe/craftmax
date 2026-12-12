@@ -1,0 +1,70 @@
+{
+  "collectedAt": "2026-12-12T01:49:32.759494+00:00",
+  "operation": "read-only models and account health; zero inference calls",
+  "models": [
+    {
+      "id": "auto",
+      "owned_by": "hermes-llm"
+    },
+    {
+      "id": "class:fast",
+      "owned_by": "hermes-llm"
+    },
+    {
+      "id": "class:standard",
+      "owned_by": "hermes-llm"
+    },
+    {
+      "id": "class:deep",
+      "owned_by": "hermes-llm"
+    },
+    {
+      "id": "class:carbon",
+      "owned_by": "hermes-llm"
+    },
+    {
+      "id": "gpt-6-luna",
+      "owned_by": "openai-codex"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "owned_by": "openai-codex"
+    },
+    {
+      "id": "grok-4.6",
+      "owned_by": "xai-oauth"
+    },
+    {
+      "id": "gpt-6-astra",
+      "owned_by": "openai-codex"
+    },
+    {
+      "id": "grok-4.7",
+      "owned_by": "xai-oauth"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "owned_by": "gemini"
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "owned_by": "gemini"
+    }
+  ],
+  "anthropic": {
+    "total": 10,
+    "statusCounts": {
+      "needs_reauth": 10
+    },
+    "billingCounts": {
+      "subscription": 10
+    },
+    "healthy": 0,
+    "activeModelCooldownAccounts": 0,
+    "pausedAccounts": 0,
+    "quotaHeadroomPositiveAccounts": 9
+  },
+  "candidateCalls": 0,
+  "calibrationCalls": 0,
+  "quality": null
+}
