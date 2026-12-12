@@ -33,17 +33,29 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
     }
     if (!value || typeof value !== 'object') return make('span',
       typeof value === 'number' && /(?:^|_)ms$/.test(key) ? milliseconds(value) : text(value),'structured-scalar');
+    if (typeof value.instruction === 'string' && Object.keys(value).length === 1) {
+      const prose = make('div',undefined,'policy-prose');
+      for (const paragraph of value.instruction.split(/\n\s*\n/)) {
+        const lines = paragraph.split('\n');
+        if (lines.every(line => /^\s*[-*]\s+/.test(line))) {
+          const bullets = make('ul');
+          for (const line of lines) bullets.append(make('li',line.replace(/^\s*[-*]\s+/,'')));
+          prose.append(bullets);
+        } else prose.append(make('p',paragraph));
+      }
+      return prose;
+    }
     const entries = Object.entries(value);
     if (!entries.length) return make('span',Array.isArray(value) ? 'No items' : 'No fields','muted');
     if (key === 'blocks' && Array.isArray(value) && value.every(item => item && typeof item === 'object' && typeof (item.block ?? item.type) === 'string')) {
       const groups = new Map(), root = make('div',undefined,'block-evidence');
       for (const item of value) { const type = item.block ?? item.type; if (!groups.has(type)) groups.set(type,[]); groups.get(type).push(item); }
       for (const [type,items] of groups) {
-        const group = make('details'); group.append(make('summary',type + ' × ' + items.length));
+        const group = make('details'); group.dataset.key = 'block:' + type; group.append(make('summary',type + ' × ' + items.length));
         const chips = make('div',undefined,'coordinate-chips');
         for (const item of items) {
           const pos = item.pos ?? item.position ?? item;
-          const chip = make('details',undefined,'coordinate-chip');
+          const chip = make('details',undefined,'coordinate-chip'); chip.dataset.key = 'coord:' + [pos.x,pos.y,pos.z].join(',');
           chip.append(make('summary',[pos.x,pos.y,pos.z].every(Number.isFinite) ? [pos.x,pos.y,pos.z].join(' / ') : 'Block details'),structured(item));
           chips.append(chip);
         }
@@ -53,14 +65,14 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
     }
     const array = Array.isArray(value), root = make(array ? 'ol' : 'dl',undefined,'structured');
     for (const [label,item] of entries) {
-      const cell = make(array ? 'li' : 'dd');
+      const cell = make(array ? 'li' : 'dd'); cell.dataset.key = 'value:' + (array && item && typeof item === 'object' ? item.id ?? item.name ?? label : label);
       if (!array) root.append(make('dt',label.replace(/_/g,' ')));
       if (item && typeof item === 'object' && Object.values(item).some(child => child && typeof child === 'object') && label !== 'blocks') {
         const nested = make('details'); nested.append(make('summary',text(item)));
         // Lazy recursion keeps large receipts compact and avoids deep eager DOM trees.
-        nested.addEventListener('toggle',() => {
-          if (nested.open && nested.children.length === 1) nested.append(structured(item,label));
-        });
+        nested.dataset.key = 'field:' + label;
+        nested.populate = () => { if (nested.children.length === 1) nested.append(structured(item,label)); };
+        nested.addEventListener('toggle',() => { if (nested.open) nested.populate(); });
         cell.append(nested);
       } else cell.append(structured(item,label));
       root.append(cell);
@@ -72,7 +84,50 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
   }
 `;
 
-export const detailsScript = String.raw`function rememberDetails(target) {
+export const detailsScript = String.raw`
+  // Keys are scoped to the panel and disclosure ancestry, never live counts or indices.
+  const openDetails = new Set(), knownDetails = new Set();
+  function retainUI(target, paint) {
+    if (!target) return paint();
+    const scroll = new Map(); let focusKey;
+    const focused = document.activeElement;
+    function visit(root, restore, path = target.id) {
+      const occurrences = new Map();
+      for (const node of Array.from(root.children ?? [])) {
+        const label = node.dataset?.key ?? node.id ?? (node.tagName === 'DETAILS'
+          ? node.firstChild?.textContent : node.tagName + ':' + (node.className ?? ''));
+        const count = occurrences.get(label) ?? 0; occurrences.set(label,count + 1);
+        const key = path + '/' + label + ':' + count;
+        if (!restore && node === focused) focusKey = key;
+        if (restore && key === focusKey) node.focus?.({preventScroll:true});
+        if (node.tagName === 'DETAILS') {
+          if (restore) {
+            if (knownDetails.has(key)) node.open = openDetails.has(key);
+            if (node.open) node.populate?.();
+          } else {
+            knownDetails.add(key);
+            if (node.open) openDetails.add(key); else openDetails.delete(key);
+          }
+        }
+        if (!restore && (node.scrollTop || node.scrollLeft)) scroll.set(key,[node.scrollTop,node.scrollLeft]);
+        if (restore) {
+          const saved = scroll.get(key);
+          if (saved) { node.scrollTop = saved[0]; node.scrollLeft = saved[1]; }
+        }
+        visit(node,restore,key);
+      }
+    }
+    const top = target.scrollTop, left = target.scrollLeft;
+    const rack = $('instrument-rack'), rackTop = rack?.scrollTop;
+    visit(target,false);
+    try { return paint(); }
+    finally {
+      visit(target,true); target.scrollTop = top; target.scrollLeft = left;
+      if (rack) rack.scrollTop = rackTop;
+      while (knownDetails.size > LIMIT * 8) { const key = knownDetails.values().next().value; knownDetails.delete(key); openDetails.delete(key); }
+    }
+  }
+  function rememberDetails(target) {
   for (const node of target.querySelectorAll('details[data-key]')) expanded.set(node.dataset.key, node.open); while (expanded.size > LIMIT * 8) expanded.delete(expanded.keys().next().value); }
   function details(title, value, key) { const node = make('details'); if (key !== undefined) { node.dataset.key = String(key); node.open = expanded.get(String(key)) === true; }
   node.append(make('summary', title), inspection(value)); return node; }

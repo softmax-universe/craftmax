@@ -194,7 +194,7 @@ export const busScript = String.raw`
       };
       rows('State',internal.state); messages('Inbox',internal.inbox,'from');
       messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
-      const all = make('details'); all.append(make('summary','All fields'),structured(item)); sections.push(all);
+      const all = make('details'); all.dataset.key = 'coglet:' + item.name; all.append(make('summary','All fields'),structured(item)); sections.push(all);
       inspector.replaceChildren(...sections,copyJSON(item));
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
@@ -214,7 +214,8 @@ export const busScript = String.raw`
       node.setAttribute('aria-pressed',String(key === pickedHop));
     }
   }
-  function renderBus() {
+  function renderBus() { return retainUI($('bus-body'),paintBus); }
+  function paintBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
     const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Runtime unknown';
     const hops = busHops();
@@ -244,7 +245,7 @@ export const busScript = String.raw`
     hopButtons.clear();
     const target = $('bus-waterfall');
     target.replaceChildren(...visible.map(hop => {
-      const row = make('div',undefined,'bus-hop'), entry = hop.entry;
+      const row = make('div',undefined,'bus-hop'), entry = hop.entry; row.dataset.key = 'hop:' + hop.key;
       const ms = object(object(entry.data).event).ms;
       const button = make('button',[time(entry.time),displayName(hop.from),hop.op,displayName(hop.to),Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
       button.type = 'button';

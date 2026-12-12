@@ -370,12 +370,10 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   assert.match(h.$('material-list').textContent,/1 placed/);
   await h.$('build-parts').children[1].fire('click');
   assert.equal(h.$('build-parts').children[1].getAttribute('aria-pressed'),'true');
-  await h.$('orbit').fire('click');
-  assert.match(h.$('orbit').textContent,/90°/);
   await h.$('build-floor').fire('pointermove',{clientX:330,clientY:160});
-  assert.match(h.$('voxel-hover').textContent,/65.*refused/);
+  assert.match(h.$('voxel-hover').textContent,/64.*confirmed/);
   await h.$('build-floor').fire('click',{clientX:330,clientY:160});
-  assert.match(h.$('voxel-inspection').textContent,/not_in_claim/);
+  assert.match(h.$('voxel-inspection').textContent,/confirmed/);
   await h.$('build-toggle').fire('click');
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,upserts:[]});
   assert.equal(h.$('build-body').hidden,true);
@@ -383,63 +381,36 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   assert.equal(h.$('build-body').hidden,false);
 });
 
-test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom within bounds, reset restores',async () => {
+test('3D build view: drag rotates, wheel/pinch zoom is bounded, reset restores without toolbar clutter',async () => {
   const h = harness();
-  const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
-  const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'planned'}];
-  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:2,counts:{},parts:[],
-    materials:[stone],upserts:cells});
-  const iso = h.$('build-iso'), drawn = () => iso.canvasCalls.length;
-  const pointer = (type,clientX,clientY,pointerId=1) => iso.fire(type,{clientX,clientY,pointerId,button:0});
-  const last = () => iso.canvasCalls.filter(call => call[0] === 'moveTo').at(-1);
-  assert.equal(h.$('view-zoom').textContent,'100%');
-  assert.match(h.$('orbit').textContent,/0°/);
-  const before = drawn();
-  await pointer('pointerdown',300,150);
-  await pointer('pointermove',340,150);
-  assert.equal(iso.style.cursor,'grabbing');
-  assert.ok(drawn() > before, 'drag repaints the canvas');
-  assert.notEqual(h.$('orbit').textContent.match(/\d+/)[0],'0');
-  await pointer('pointerup',340,150);
-  assert.equal(iso.style.cursor,'');
-  const angle = () => Number(h.$('orbit').textContent.match(/\d+/)[0]);
-  const draggedAngle = angle();
-  await h.$('orbit').fire('click');
-  assert.equal(angle(),(draggedAngle+90)%360,'Orbit adds exactly 90 degrees after a free drag');
-  // vertical drag clamps pitch: huge drags down then up never throw and stay paintable
+  const cells = [64,65].map(y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'}));
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
+    counts:{},parts:[],materials:[],upserts:cells});
+  for (const id of ['orbit','zoom-in','zoom-out','build-y','view-zoom']) assert.equal(h.$(id),undefined,id);
+  const iso = h.$('build-iso');
+  const pointer = (type,x,y,id=1) => iso.fire(type,{clientX:x,clientY:y,pointerId:id,button:0});
+  const geometry = () => JSON.stringify(iso.canvasCalls.filter(call => call[0] === 'moveTo').slice(-6));
+  const original = geometry();
+  await pointer('pointerdown',300,150); await pointer('pointermove',340,160); await pointer('pointerup',340,160);
+  assert.notEqual(geometry(),original,'drag rotates geometry');
   for (const y of [100000,-100000]) {
-    await pointer('pointerdown',300,150); await pointer('pointermove',300,150+y); await pointer('pointerup',300,150+y);
-    assert.ok(last().slice(1).every(Number.isFinite), 'clamped pitch keeps projection finite');
+    await pointer('pointerdown',300,150); await pointer('pointermove',300,y); await pointer('pointerup',300,y);
+    assert.ok(iso.canvasCalls.filter(call => call[0] === 'moveTo').at(-1).slice(1).every(Number.isFinite));
   }
-  // zoom: wheel in and out, bounded at both ends
-  let prevented = false;
-  await iso.fire('wheel',{deltaY:-100,deltaMode:0,preventDefault(){ prevented = true; }});
-  assert.equal(prevented,true);
-  assert.ok(parseInt(h.$('view-zoom').textContent) > 100);
-  for (let i = 0; i < 40; i++) await iso.fire('wheel',{deltaY:-500,deltaMode:0});
-  assert.equal(h.$('view-zoom').textContent,'600%');
-  assert.equal(h.$('zoom-in').disabled,true);
-  for (let i = 0; i < 60; i++) await h.$('zoom-out').fire('click');
-  assert.equal(h.$('view-zoom').textContent,'40%');
-  assert.equal(h.$('zoom-out').disabled,true);
-  assert.equal(h.$('zoom-in').disabled,false);
-  await h.$('zoom-in').fire('click');
-  assert.equal(h.$('view-zoom').textContent,'50%');
-  // pinch zoom with two pointers
+  await h.$('view-reset').fire('click'); assert.equal(geometry(),original);
+  await iso.fire('wheel',{deltaY:-100,deltaMode:0}); assert.notEqual(geometry(),original);
+  for (let i=0;i<40;i++) await iso.fire('wheel',{deltaY:-500,deltaMode:0});
+  const max = geometry(); await iso.fire('wheel',{deltaY:-500,deltaMode:0}); assert.equal(geometry(),max);
+  for (let i=0;i<60;i++) await iso.fire('wheel',{deltaY:500,deltaMode:0});
+  const min = geometry(); await iso.fire('wheel',{deltaY:500,deltaMode:0}); assert.equal(geometry(),min);
   await h.$('view-reset').fire('click');
-  await pointer('pointerdown',300,150,1); await pointer('pointerdown',340,150,2);
-  await pointer('pointermove',380,150,2);
-  assert.ok(parseInt(h.$('view-zoom').textContent) > 100);
+  await pointer('pointerdown',300,150,1); await pointer('pointerdown',340,150,2); await pointer('pointermove',380,150,2);
+  assert.notEqual(geometry(),original,'pinch changes geometry');
   await pointer('pointerup',380,150,2); await pointer('pointerup',300,150,1);
-  // reset restores rotation and zoom; Orbit still steps 90 degrees
-  await h.$('view-reset').fire('click');
-  assert.equal(h.$('view-zoom').textContent,'100%');
-  assert.match(h.$('orbit').textContent,/0°/);
-  await h.$('orbit').fire('click');
-  assert.match(h.$('orbit').textContent,/90°/);
+  await h.$('view-reset').fire('click'); assert.equal(geometry(),original);
 });
 
-test('3D build view: a click selects a voxel but a drag past 4px does not; Y cutaway and floorplan stay in sync',async () => {
+test('3D build view: a click selects a voxel but a drag past 4px does not; full build and active floor remain available',async () => {
   const h = harness();
   const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
   const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'refused',code:'not_in_claim'},{x:1,y:64,z:0,block:stone.block,state:'planned'}];
@@ -471,31 +442,12 @@ test('3D build view: a click selects a voxel but a drag past 4px does not; Y cut
   await pointer('pointerdown',pick.clientX,pick.clientY); await pointer('pointerup',pick.clientX,pick.clientY);
   await iso.fire('click',pick);
   assert.equal(h.$('voxel-inspection').hidden,false);
-  // cutaway slider still hides the upper layer from both canvases while rotated
-  h.$('build-y').value = '64'; await h.$('build-y').fire('input');
-  assert.equal(h.$('build-elevation').textContent,'64');
-  const fills = canvas => canvas.canvasCalls.filter(call => call[0] === 'fill');
+  // Full-height 3D geometry and the active-work floor remain available without cutaway chrome.
+  assert.equal(h.$('build-y'),undefined);
   const floor = h.$('build-floor');
-  floor.canvasCalls.length = 0; await h.$('build-floor').fire('click',{clientX:320,clientY:150});
-  assert.equal(h.$('voxel-inspection').hidden,false);
-  assert.ok(fills(floor).length > 0);
-});
-
-test('3D drag suppression is local to iso, and empty Y layers retain floorplan overlays',async () => {
-  const h = harness(), iso = h.$('build-iso'), floor = h.$('build-floor');
-  const cell = y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'});
-  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
-    parts:[],materials:[],upserts:[cell(64),cell(66)]});
-  for (const [type,x] of [['pointerdown',300],['pointermove',330],['pointerup',330]]) {
-    await iso.fire(type,{clientX:x,clientY:150,pointerId:1,button:0});
-  }
-  // A drag released elsewhere need not produce a click on iso.
   await floor.fire('click',{clientX:320,clientY:150});
-  assert.equal(h.$('voxel-inspection').hidden,false,'next floorplan click must not be swallowed');
-  floor.canvasCalls.length = 0;
-  h.$('build-y').value = '65'; await h.$('build-y').fire('input');
-  assert.equal(h.$('build-elevation').textContent,'65');
-  assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains on empty layer');
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains visible');
 });
 
 test('work groups live workers and follows task dependency links with housekeeping hidden by default',async () => {
@@ -540,7 +492,7 @@ test('live sidecar build deltas group design chips and close the cancelled build
   assert.equal(h.$('build-body').hidden,false);
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
   await h.$('build-parts').children[1].fire('click');
-  assert.equal(h.$('build-y').max,'64');
+  assert.equal(h.$('build-y'),undefined);
   sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
   assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,true);
@@ -600,8 +552,8 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   h.event('chat.message',{id:'new',role:'user',text:'Look here'});
   await wait();
   assert.match(h.$('slow-toggle').textContent,/2 \/ 64 \/ 1 · 1 changed/);
-  assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('CHANGED'))
-    .map(node => node.firstChild.textContent),['L3 · GazeCHANGED']);
+  assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('Changed'))
+    .map(node => node.firstChild.textContent),['L3 · GazeChanged']);
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
 });
 

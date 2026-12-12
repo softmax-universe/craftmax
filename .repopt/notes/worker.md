@@ -1,5 +1,7 @@
 # Worker notes
 - Area: `docs/evidence/area-snake/qualification.md`.
+- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
+- Flightdeck paints use `retainUI` (`ui-dom.mjs`) to retain scoped disclosure keys, lazy nested state, focus and scroll. Give dynamic entity rows stable `data-key` IDs; keep counts/status out of keys. Native Work X-ray content uses `structured` to unwrap policy JSON. Build 3D uses drag/wheel/pinch + Reset; floor follows active work. Guard: `node --test examples/aide-command-deck/test/ui-retained-state.test.mjs`.
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
 - Stale WAL: deploy fresh; retain state. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
