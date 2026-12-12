@@ -27,9 +27,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const pendingStartups = new Set(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
     startups.delete(target); // A superseded startup must not absorb the new epoch.
+    automaticAttempts.delete(target);
     if (!product) return false;
     products.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
@@ -177,7 +179,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (startups.has(target)) return startups.get(target);
     const startup = startProduct(target);
     startups.set(target, startup);
-    const settled = () => { if (startups.get(target) === startup) startups.delete(target); };
+    pendingStartups.add(startup);
+    const settled = () => {
+      pendingStartups.delete(startup);
+      if (startups.get(target) === startup) startups.delete(target);
+    };
     startup.then(settled, settled);
     return startup;
   }
@@ -357,7 +363,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     if (message.method === 'mc.state' && isLive(target) && products.get(target)?.closed) retire(target);
     if (['body.appeared', 'mc.state'].includes(message.method) && isLive(target) && recoveries.has(target) &&
-      !products.has(target)) productFor(target).catch(fail);
+      !products.has(target) && (!automaticAttempts.has(target) || automaticAttempts.get(target) !== custody.get(target))) {
+      // State ticks are observations, not retries of a failed host launch.
+      automaticAttempts.set(target, custody.get(target));
+      productFor(target).catch(fail);
+    }
     refresh();
     if (autoSelect && isLive(target)) {
       autoSelect = false;
@@ -571,7 +581,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         closed = true;
         connector.off('notification', notification); connector.off('transport-closed', disconnected);
         for (const binding of ingresses.values()) binding.close();
-        await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
+        await Promise.all([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
       }
     })();

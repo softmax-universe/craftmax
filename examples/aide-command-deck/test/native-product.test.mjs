@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
@@ -170,6 +170,73 @@ for (const loss of ['offline', 'gone']) test(`failed configured boot closes its 
   assert.ok(hosts.every(host => host.closed));
   assert.equal(connector.listenerCount('notification'), 0);
   assert.equal(connector.listenerCount('transport-closed'), 0);
+});
+
+test('failed automatic replacement waits for explicit chat or fresh custody, not state ticks', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-failed-replacement-'));
+  const connector = new EventEmitter(), errors = [], hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  let failBoot = false;
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'failed', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e.message); } },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const host = { boot: async () => { if (failBoot) throw Error('boot failed'); },
+        close() {}, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  const notify = (method, data) => connector.emit('notification', { server: 'paper', message: {
+    method, params: { body: 'h_pip', data } } });
+  const owner = { player: 'p_owner', online: true };
+  notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
+  failBoot = true;
+  notify('body.appeared', { owner: { ...owner, data_class: 'adult' } });
+  await new Promise(setImmediate);
+  for (let seq = 1; seq <= 3; seq++) {
+    notify('mc.state', { owner });
+    await new Promise(setImmediate);
+  }
+  assert.equal(hosts.length, 2);
+  assert.deepEqual(errors, ['boot failed']);
+  failBoot = false;
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  assert.equal(hosts.length, 3);
+  await new Promise(setImmediate);
+  failBoot = true;
+  notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 4, 'fresh custody permits one new automatic attempt');
+});
+
+test('Deck close awaits superseded fresh initialization after body removal', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-init-removal-'));
+  const bin = join(directory, 'init-fixture'), entered = join(directory, 'entered'), release = join(directory, 'release');
+  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, writeFileSync} from 'node:fs';\nwriteFileSync(${JSON.stringify(entered)}, 'ready');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
+  const connector = new EventEmitter();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action'); };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test', CRAFTMAX_INIT: '1', COGLET_BIN: bin }, directory, connector, owner: 'p_owner',
+    sidecar: { thread: 'init', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+  });
+  t.after(async () => { writeFileSync(release, 'go'); await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: {
+    body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  const deadline = Date.now() + 5000;
+  while (!existsSync(entered) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(existsSync(entered), true, 'real initialization process entered');
+  connector.routes.delete('h_pip');
+  connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
+  let closed = false;
+  const closing = deck.close().then(() => { closed = true; });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(closed, false, 'shutdown retains superseded startup until subprocess exit');
+  writeFileSync(release, 'go');
+  await closing;
+  assert.equal(connector.listenerCount('notification'), 0);
 });
 
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
