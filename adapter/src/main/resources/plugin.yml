@@ -1,7 +1,7 @@
 name: CraftmaxAdapter
 version: '${version}'
 main: com.softmax.craftmax.adapter.paper.AdapterPlugin
-api-version: '1.21'
+api-version: '26.4'
 description: CraftMax Paper adapter plugin — exposes a bounded, claim-enforced WebSocket/JSON-RPC interface for AI helpers and villagers.
 commands:
   helper:

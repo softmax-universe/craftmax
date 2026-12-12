@@ -150,8 +150,12 @@ test('runtime loss clears intent even while Paper remains live, without retry', 
   assert.equal(f.deck.isLive('h_pip'), true);
   assert.equal(product.closed, true);
   assert.equal(f.deck.products.get('h_pip'), product);
-  await assert.rejects(f.deck.controls.chat('again'), /unavailable/);
-  assert.equal(f.events.length, events);
+  // A failed pump is terminal for that host only: fresh owner chat may recover, but the failed turn is never retried.
+  await f.deck.controls.chat('again');
+  const fresh = f.deck.products.get('h_pip');
+  assert.notEqual(fresh, product);
+  await fresh.idle;
+  assert.equal(f.events.slice(events).filter(e => e.kind === 'user.request').length, 1);
 });
 
 test('guest cancellation after Stop cannot republish the retired mission', async t => {
@@ -202,7 +206,8 @@ test('authenticated mc.stuck delivers bounded surprise data through the installe
   const routed = f.events.filter(e => e.kind === 'world.surprise');
   assert.deepEqual(routed.map(e => [e.guest, e.source, e.payload]), ['live-task', 'é'.repeat(64)]
     .map(key => ['product', sources.world, { reason: 'blocked', key }]));
-  assert.equal(product.closed, false);
+  // Owner offline revokes custody: the host retires and the offline surprise was never routed.
+  assert.equal(product.closed, true);
 });
 
 test('direct surprise ingress rejects foreign sources and malformed or oversized byte payloads', async t => {

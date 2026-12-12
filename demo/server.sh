@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable Paper 1.21.8 server with the reference adapter loaded. Adapted from coworld-minecraft's
+# Disposable Paper 26.4 server with the reference adapter loaded. Adapted from coworld-minecraft's
 # server/disposable.sh. This world is meant to be destroyed: tests reset terrain and inventories in it.
 #
 #   demo/server.sh up       download Paper once (checksum verified), install the adapter jar, start, wait for the ports
@@ -9,11 +9,13 @@
 #   demo/server.sh status
 #
 # Env: BIND (127.0.0.1; any other address turns the whitelist on), MC_PORT (25665), RCON_PORT (25675),
-#      ADAPTER_PORT (25680), JAVA (default: demo/jdk.sh), ADAPTER_JAR (default: adapter/build/libs/craftmax-adapter.jar),
+#      ADAPTER_PORT (25680), PAPER_MC_PORT (MC_PORT+1: direct native Paper 26.4 endpoint), JAVA (default: demo/jdk.sh), ADAPTER_JAR (default: adapter/build/libs/craftmax-adapter.jar),
 #      CRAFTMAX_STATE (default ~/.cache/craftmax/server), PAPER_XMX (2G), WHITELIST (space-separated names for BIND mode).
 #      SERVER_NAME (demo-a), CRAFTMAX_MESH_REGISTRY/SIDE/PEER and CRAFTMAX_PLAYER_KEY (disabled when registry empty).
 #      CRAFTMAX_MAX_HELPERS_PER_OWNER (1; shared Allay/Golem cap, including unloaded helpers).
 # Add --mesh to up|down|env|status for the isolated two-Paper + Velocity fixture (see mesh.sh).
+# MC_PORT is the loopback-style test-owner bridge (pinned ViaProxy translating Mineflayer's 1.21.8 to Paper 26.4).
+# Real 26.4 players join PAPER_MC_PORT directly.
 # The world is flat: bedrock at y=-64, stone up to y=76, so the ground surface is y=77.
 set -euo pipefail
 
@@ -26,18 +28,33 @@ DIR="$(mkdir -p "${CRAFTMAX_STATE:-$CACHE_ROOT/server}" && cd "${CRAFTMAX_STATE:
 CACHE="$(mkdir -p "$CACHE_ROOT/cache" && cd "$CACHE_ROOT/cache" && pwd)"
 BIND="${BIND:-127.0.0.1}"
 MC_PORT="${MC_PORT:-25665}"; RCON_PORT="${RCON_PORT:-25675}"; ADAPTER_PORT="${ADAPTER_PORT:-25680}"
+PAPER_MC_PORT="${PAPER_MC_PORT:-$((MC_PORT + 1))}"
 ADAPTER_JAR="${ADAPTER_JAR:-$ROOT/adapter/build/libs/craftmax-adapter.jar}"
-# Pinned build: Mineflayer 4.39.0 speaks protocol 1.21.8. The checksum is the one PaperMC publishes for this build.
-PAPER_NAME="paper-1.21.8-60.jar"
-PAPER_SHA="8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e"
+# PaperMC-published ALPHA build; Java 25 required. Native players use 26.4.
+# Mineflayer 4.39.0 (latest) speaks 1.21.8, so test owners go through ViaProxy 3.5.0, the first
+# public release with 26.4 support (checksum from its GitHub release asset digest).
+PAPER_NAME="paper-26.4-53.jar"
+PAPER_SHA="1972d2686263cb3419436c0bf3f3a688c7ea870cd415afdee46acc6d52d0af58"
 PAPER_URL="https://fill-data.papermc.io/v1/objects/$PAPER_SHA/$PAPER_NAME"
 PAPER_JAR="${PAPER_JAR:-$CACHE/$PAPER_NAME}"
+PROXY_NAME="ViaProxy-3.5.0.jar"
+PROXY_SHA="41ca52f09358684ba4d32d91cf8e18ff336e0888085f3aac22f453eb17c27ce3"
+PROXY_URL="https://github.com/ViaVersion/ViaProxy/releases/download/v3.5.0/$PROXY_NAME"
+PROXY_JAR="${PROXY_JAR:-$CACHE/$PROXY_NAME}"
 
 listening() { (exec 3<>"/dev/tcp/$BIND/$1") 2>/dev/null; }
 alive() { [ -f "$DIR/paper.pid" ] && kill -0 "$(cat "$DIR/paper.pid")" 2>/dev/null; }
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 die() { echo "server.sh: $*" >&2; exit 1; }
 stop() {
+  # Bridge first: owners disconnect before Paper saves and exits.
+  if [ -f "$DIR/proxy.pid" ] && kill -0 "$(cat "$DIR/proxy.pid")" 2>/dev/null; then
+    pid="$(cat "$DIR/proxy.pid")"; kill "$pid"
+    for _ in $(seq 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    kill -0 "$pid" 2>/dev/null && kill -9 "$pid"
+    echo "stopped owner bridge ($pid)"
+  fi
+  rm -f "$DIR/proxy.pid"
   if alive; then
     pid="$(cat "$DIR/paper.pid")"; kill "$pid"
     for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
@@ -45,6 +62,13 @@ stop() {
     echo "stopped paper ($pid)"
   fi
   rm -f "$DIR/paper.pid"
+}
+fetch() {  # $1 jar $2 url $3 sha $4 name: download once, verify before publishing
+  [ -f "$1" ] && return 0
+  echo "downloading $4"
+  curl -fsSL -o "$1.part" "$2" || { rm -f "$1.part"; die "download of $4 failed"; }
+  [ "$(sha "$1.part")" = "$3" ] || { rm -f "$1.part"; die "checksum mismatch for $4"; }
+  mv "$1.part" "$1"
 }
 secret() {  # $1 = file; created once, owner-readable only
   [ -f "$1" ] || (umask 077 && head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > "$1")
@@ -57,15 +81,11 @@ up)
   # tailnet address only. A whitelist is an extra fence, not authentication.
   python3 "$HERE/validate-bind.py" "$BIND" "${WHITELIST:-}" || exit 1
   alive && { echo "already running ($(cat "$DIR/paper.pid")); state in $DIR"; exit 0; }
-  for p in "$MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && die "port $p on $BIND is already in use"; done
+  for p in "$MC_PORT" "$PAPER_MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && die "port $p on $BIND is already in use"; done
   [ -f "$ADAPTER_JAR" ] || die "no adapter jar at $ADAPTER_JAR; run (cd adapter && ./gradlew jar) first"
-  JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 21 (demo/jdk.sh failed)"
-  if [ ! -f "$PAPER_JAR" ]; then
-    echo "downloading $PAPER_NAME"
-    curl -fsSL -o "$PAPER_JAR.part" "$PAPER_URL" || { rm -f "$PAPER_JAR.part"; die "download of $PAPER_NAME failed"; }
-    [ "$(sha "$PAPER_JAR.part")" = "$PAPER_SHA" ] || { rm -f "$PAPER_JAR.part"; die "checksum mismatch for $PAPER_NAME"; }
-    mv "$PAPER_JAR.part" "$PAPER_JAR"
-  fi
+  JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 25 (demo/jdk.sh failed)"
+  fetch "$PAPER_JAR" "$PAPER_URL" "$PAPER_SHA" "$PAPER_NAME"
+  fetch "$PROXY_JAR" "$PROXY_URL" "$PROXY_SHA" "$PROXY_NAME"
   # Capture before this launch truncates paper.log (opening/away restart in one suite run).
   if [ -n "${CRAFTMAX_CLOSE_EVIDENCE:-}" ]; then
     python3 "$HERE/capture-close.py" "$DIR" "$CRAFTMAX_CLOSE_EVIDENCE" pre-start || echo "close capture failed" >&2
@@ -77,7 +97,7 @@ up)
   GENERATOR='{"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:stone","height":140}],"biome":"minecraft:plains"}'
   cat > "$DIR/paper/server.properties" <<EOF
 server-ip=$BIND
-server-port=$MC_PORT
+server-port=$PAPER_MC_PORT
 online-mode=false
 white-list=$WHITE
 enforce-whitelist=$WHITE
@@ -100,6 +120,7 @@ generator-settings=$GENERATOR
 generate-structures=false
 max-tick-time=-1
 enforce-secure-profile=false
+pause-when-empty-seconds=0
 EOF
   # Disposable fixture clients reconnect rapidly from one tailnet address. Bukkit's
   # default 4 s throttle exempts loopback only; do not mistake that throttle for
@@ -175,14 +196,33 @@ EOF
   ready_deadline=$((SECONDS + 240))
   while (( SECONDS < ready_deadline )); do
     alive || { echo "paper exited early; tail of $DIR/paper.log:" >&2; tail -20 "$DIR/paper.log" >&2; exit 1; }
-    if listening "$MC_PORT" && listening "$RCON_PORT" && listening "$ADAPTER_PORT" &&
+    if listening "$PAPER_MC_PORT" && listening "$RCON_PORT" && listening "$ADAPTER_PORT" &&
        grep -q 'CraftmaxAdapter enabled' "$DIR/paper.log"; then
-      echo "up: paper $MC_PORT, rcon $RCON_PORT, adapter $ADAPTER_PORT on $BIND (whitelist $WHITE); state in $DIR"
+      break
+    fi
+    sleep 1
+  done
+  alive || die "paper exited before the owner bridge started; see $DIR/paper.log"
+  (( SECONDS < ready_deadline )) || { stop; die "paper did not become ready (MC/RCON/adapter ports and CraftmaxAdapter enabled) in 240 s; see $DIR/paper.log"; }
+  # Loopback test-owner bridge: Mineflayer 1.21.8 -> Paper 26.4. Frontend compression is off
+  # (ViaProxy compression/login callbacks race on auto-read); no checks, retries or physics are relaxed.
+  mkdir -p "$DIR/proxy"
+  ( cd "$DIR/proxy" && exec nice -n 10 "$JAVA" -Xms128M -Xmx512M -jar "$PROXY_JAR" cli \
+      --bind-address "$BIND:$MC_PORT" --backend-address "$BIND:$PAPER_MC_PORT" --backend-version '"26.4"' \
+      --auth-method NONE --frontend-online-mode false --chat-signing false --compression-threshold=-1 \
+      < /dev/null > "$DIR/proxy.log" 2>&1 ) &
+  echo $! > "$DIR/proxy.pid"
+  bridge_deadline=$((SECONDS + 60))
+  while (( SECONDS < bridge_deadline )); do
+    kill -0 "$(cat "$DIR/proxy.pid")" 2>/dev/null || { echo "owner bridge exited; tail of $DIR/proxy.log:" >&2; tail -20 "$DIR/proxy.log" >&2; stop; exit 1; }
+    if listening "$MC_PORT"; then
+      printf '%s\n' "$PAPER_MC_PORT" > "$DIR/paper-port"
+      echo "up: paper 26.4 $PAPER_MC_PORT (native), owner bridge $MC_PORT, rcon $RCON_PORT, adapter $ADAPTER_PORT on $BIND (whitelist $WHITE); state in $DIR"
       exit 0
     fi
     sleep 1
   done
-  stop; die "paper did not become ready (MC/RCON/adapter ports and CraftmaxAdapter enabled) in 240 s; see $DIR/paper.log"
+  stop; die "owner bridge did not listen on $BIND:$MC_PORT in 60 s; see $DIR/proxy.log"
   ;;
 down) stop ;;
 wipe)
@@ -199,11 +239,12 @@ env)
     if [ "${MODE[0]}" != ws ]; then printf 'export ADAPTER_CA_FILE=%q\n' "$DIR/tls/ca.pem"; fi
     if [ "${MODE[1]}" = mtls ]; then printf 'export ADAPTER_CERT_FILE=%q ADAPTER_KEY_FILE=%q\n' "$DIR/tls/client.pem" "$DIR/tls/client.key"; fi
   fi
-  printf 'export MC_HOST=%q MC_PORT=%q RCON_PORT=%q RCON_PASSWORD=%q ADAPTER_PORT=%q ADAPTER_TOKEN_FILE=%q CRAFTMAX_STATE=%q\n' "$BIND" "$MC_PORT" "$RCON_PORT" "$(cat "$DIR/rcon.secret")" "$ADAPTER_PORT" "$DIR/adapter.token" "$DIR"
+  printf 'export MC_HOST=%q MC_PORT=%q RCON_PORT=%q RCON_PASSWORD=%q ADAPTER_PORT=%q ADAPTER_TOKEN_FILE=%q CRAFTMAX_STATE=%q PAPER_MC_PORT=%q\n' "$BIND" "$MC_PORT" "$RCON_PORT" "$(cat "$DIR/rcon.secret")" "$ADAPTER_PORT" "$DIR/adapter.token" "$DIR" "$PAPER_MC_PORT"
   ;;
 status)
   alive && echo "paper: running ($(cat "$DIR/paper.pid"))" || echo "paper: stopped"
-  for p in "$MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && echo "port $p: open" || echo "port $p: closed"; done
+  [ -f "$DIR/proxy.pid" ] && kill -0 "$(cat "$DIR/proxy.pid")" 2>/dev/null && echo "owner bridge: running ($(cat "$DIR/proxy.pid"))" || echo "owner bridge: stopped"
+  for p in "$MC_PORT" "$PAPER_MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && echo "port $p: open" || echo "port $p: closed"; done
   ;;
 *) echo "usage: server.sh up|down|wipe|env|status"; exit 2 ;;
 esac
