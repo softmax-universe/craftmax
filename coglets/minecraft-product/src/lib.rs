@@ -203,10 +203,9 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
     };
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
-        // An empty reply with no receipts is silence, not a completion.
-        Some(Disposition::Done) => {
-            (!reply.trim().is_empty() || !job.receipts.is_empty()) && receipts().all(|row| receipt_done(&row))
-        }
+        // Done is always spoken: a silent reply is never a completion, even when
+        // receipts succeeded (a read-only query receipt is not an answer).
+        Some(Disposition::Done) => !reply.trim().is_empty() && receipts().all(|row| receipt_done(&row)),
         // Completion is a structured planner claim. A reply without one is
         // never inferred done from earlier receipts: the owner can ask for help.
         None => false,

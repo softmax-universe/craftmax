@@ -306,5 +306,5 @@ test('a flush drains only the surprises queued at its start, so a sustained stre
   product.observation = undefined;
   await product.flushObservation(mission);
   assert.equal(commits, 2);
-  assert.equal(product.pendingSurprises.length, 2);
+  assert.deepEqual(product.pendingSurprises.map(x => x.key), ['late-1', 'late-2']);
 });

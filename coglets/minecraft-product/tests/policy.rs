@@ -239,7 +239,8 @@ fn terminal_disposition_uses_structure_and_confirmed_receipts() {
         (Some(("query", r#"{"what":"inventory"}"#, "done")), None, "needs_help", false),
         (None, Some("unknown"), "failed", false),
         (None, Some("done"), "needs_help", true),
-        (Some(("come", "{}", "done")), Some("done"), "done", true),
+        (Some(("come", "{}", "done")), Some("done"), "needs_help", true),
+        (Some(("query", r#"{"what":"inventory"}"#, "done")), Some("done"), "needs_help", true),
     ] {
         let mut h = MemoryHost::default();
         let mut req = h.request();

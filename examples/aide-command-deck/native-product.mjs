@@ -230,11 +230,14 @@ export class NativeProduct {
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
       if (this.current(epoch)) this.committedObservation = wire_json;
     }
-    // Each surprise is consumed before its commit: an uncertain delivery is never replayed.
-    // Bounded per flush: surprises that arrive while committing wait for the next
-    // flush so owner requests and body receipts are never starved.
-    for (let budget = this.pendingSurprises.length; budget > 0 && this.pendingSurprises.length && this.current(epoch); budget--) {
-      await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', this.pendingSurprises.shift(), correlation);
+    // Bounded per flush: take a fixed batch up front (each surprise is consumed
+    // before its commit, so an uncertain delivery is never replayed). Arrivals
+    // during commits wait for the next flush, so owner requests and body
+    // receipts are never starved.
+    const batch = this.pendingSurprises.splice(0, 8);
+    for (const surprise of batch) {
+      if (!this.current(epoch)) break;
+      await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', surprise, correlation);
     }
   }
   async cancelGuest() {
