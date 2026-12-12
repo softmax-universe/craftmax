@@ -169,6 +169,13 @@ figcaption {font-size:.85rem;color:var(--muted)}
 [data-mem=world],[data-mem=build] {--mem:#85dfb0;--mem-tint:#3cbd761c}
 [data-mem=skills] {--mem:#b9acff;--mem-tint:#8070db22}
 [data-mem=profile] {--mem:#f0c27a;--mem-tint:#d99a3a1e}
+[data-mem=minecraft] {--mem:#f6a36d;--mem-tint:#db873322}
+.mem-search input {flex:1;min-width:100px}
+.mem-search {position:sticky;top:0;background:var(--surface,var(--bg));z-index:1;padding:5px 0}
+.mem-card:not([open]) > :not(summary),.mem-row:not([open]) > :not(summary) {display:none}
+.mem-row summary {display:flex;gap:8px;align-items:center}
+.mem-card summary,.mem-row summary {cursor:pointer}
+.mem-pane [hidden],.mem-pane[hidden] {display:none!important}
 [data-mem=updates] {--mem:#ff9ec1;--mem-tint:#e0508a1e}
 .mem-pill {display:inline-block;border-radius:999px;padding:0 8px;font-size:.78rem;line-height:1.5;color:var(--mem,var(--muted));background:var(--mem-tint,var(--raised));border:1px solid color-mix(in srgb,var(--mem,var(--line)) 40%,transparent)}
 .mem-pill.ok {--mem:#85dfb0;--mem-tint:#3cbd7620}.mem-pill.warn {--mem:#e8bc71;--mem-tint:#b3791725}.mem-pill.bad {--mem:#ffa1ac;--mem-tint:#f0607822}
@@ -180,8 +187,8 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .mem-group {display:grid;gap:4px}
 .mem-group > h4 {margin:2px 0 0;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mem,var(--muted))}
 .mem-card,.mem-row,.skill-row,.update-row {background:var(--mem-tint,var(--raised));border-inline-start:3px solid var(--mem,var(--line));border-radius:5px;padding:4px 8px;min-width:0;overflow-wrap:anywhere}
-.mem-card {display:grid;gap:3px}
-.mem-card-head,.mem-row,.update-head {display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
+.mem-card {display:block}
+.mem-card-head,.update-head {display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
 .mem-icon {flex:none}
 .mem-meta,.mem-detail {color:var(--muted)}
 .mem-time {color:var(--muted);font-size:.78rem;white-space:nowrap;margin-inline-start:auto}
