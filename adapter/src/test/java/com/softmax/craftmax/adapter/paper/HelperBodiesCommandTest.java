@@ -33,6 +33,11 @@ class HelperBodiesCommandTest {
     private AdapterPlugin plugin;
     private YamlConfiguration config;
     private World world;
+    private Chunk loadedChunk() {
+        Chunk chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        return chunk;
+    }
     private Player owner;
     private MockedStatic<Bukkit> bukkit;
     private final List<Mob> spawned = new ArrayList<>();
@@ -492,13 +497,13 @@ class HelperBodiesCommandTest {
         }
         helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(mob)));
         for (BlockDisplay d : displays) verify(d).remove();
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob)));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(mob)));
         assertEquals(20, displays.size());
         helpers.shutdown();
         for (BlockDisplay d : displays) verify(d).remove();
         helpers = new HelperBodies(plugin);
         // Include an old tagged part as a crash/legacy artifact; sweep precedes adoption.
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob, displays.getFirst())));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(mob, displays.getFirst())));
         assertEquals(30, displays.size());
         verify(displays.getFirst(), times(2)).remove();
         command(helpers, owner, "dismiss");
@@ -878,7 +883,7 @@ class HelperBodiesCommandTest {
         assertEquals(offlineEpoch, field(body, "stopEpoch"));
         verify(endpoint, never()).event(eq("body.stopped"), anyString(), anyMap());
         helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(spawned.getFirst())));
         Object replacement = ((Map<String,Object>)field(helpers, "bodies")).get(id);
         assertNotSame(body, replacement); assertNotEquals(offlineEpoch, field(replacement, "stopEpoch"));
     }
