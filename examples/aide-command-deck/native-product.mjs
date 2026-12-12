@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { ownerCanWork } from './owner-work.mjs';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost, fitsCogletRequest } from './coglet-host.mjs';
@@ -156,7 +157,7 @@ export class NativeProduct {
         this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
         this.advertisedOps = this.route?.capabilities?.ops?.filter(op => ops.has(op));
         this.playProfile = this.route ? playProfile(data) : undefined;
-        this.live = !!this.route && data.owner.online === true;
+        this.live = !!this.route && ownerCanWork(data.owner);
         if (!this.live) {
           this.revoke();
           this.presenceRevoked = !!this.route && data.owner.online === false;
@@ -175,16 +176,16 @@ export class NativeProduct {
         }
       } else if (message.method === 'mc.state' && this.stoppedEpoch) {
         if (!this.closed && connector.routes.get(body) === this.route && data?.owner?.player === owner &&
-          data.owner.online === true && data.owner.stop_epoch === this.stoppedEpoch) {
+          ownerCanWork(data.owner) && data.owner.stop_epoch === this.stoppedEpoch) {
           this.stoppedEpoch = undefined;
           this.live = true;
         } else if (data?.owner && data.owner.player !== owner) this.revoke();
       } else if (message.method === 'body.gone' ||
-        (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || data.owner.online !== true))) {
+        (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || !ownerCanWork(data.owner)))) {
         const sameRoute = (this.live || this.presenceRevoked) && connector.routes.get(body) === this.route;
         this.revoke();
         this.presenceRevoked = sameRoute && message.method === 'mc.state' && data.owner.player === owner && data.owner.online === false;
-      } else if (message.method === 'mc.state' && data?.owner?.player === owner && data.owner.online === true &&
+      } else if (message.method === 'mc.state' && data?.owner?.player === owner && ownerCanWork(data.owner) &&
         this.presenceRevoked && !this.closed && connector.routes.get(body) === this.route) {
         // Owner rejoin emits state, not another appearance. Restore only the
         // original authenticated route; the epoch still fences all old work.

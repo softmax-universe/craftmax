@@ -1,4 +1,5 @@
 // Command Deck's native product edge: observations, controls and Face projection.
+import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { join } from 'node:path';
@@ -110,7 +111,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
   function hasLiveOwner(target) {
     return !!ownedRoute(target) &&
-      appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+      appearances.get(target)?.stoppedEpoch === undefined &&
+      ownerCanWork(bodies.get(target)?.owner);
   }
   const isLive = target => !closing && hasLiveOwner(target);
   function pinHelper(target, live = isLive, pinProduct = true) {
@@ -127,13 +129,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function hudFor(target) {
     // Clearing a selected body's HUD belongs to its Paper custody, even if startup removes its guest.
-    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target, hasLiveOwner, !clear));
+    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target,
+      target => hasLiveOwner(target) && bodies.get(target)?.owner?.online === true, !clear));
   }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
     return { owner, available: isLive(target), custody: `coglet:${sidecar.thread}:${target}:${route?.generation}`,
-      policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
-        reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
+      policy: { data_class: metadata?.owner?.data_class, owner_online: metadata?.owner?.online === true,
+        reply_allowed: metadata?.owner?.online === true && isLive(target), mode: replyModeForBody(metadata) } };
   }
   // Native has no AIDE hello or Speaker inbox: project what the host actually advertises/admits.
   function nativeSlowContext() {
@@ -187,7 +190,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const capped = limit !== undefined && text.length > limit;
       // The wire and text gate count UTF-16 units. Keep surrogate pairs intact.
       const paperText = capped ? text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit) : text;
-      const receipt = await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
+      const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } } : await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
         dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
@@ -430,17 +433,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const previous = appearances.get(target);
       const route = connector.routes.get(target), product = products.get(target);
       const priorRoute = previous?.route ?? product?.route;
-      const metadataChanged = previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data);
+      const workMetadata = value => {
+        const copy = structuredClone(value);
+        if (copy?.owner) { delete copy.owner.online; delete copy.owner.away_work; }
+        return JSON.stringify(copy);
+      };
+      const metadataChanged = previous && workMetadata(previous.message.params.data) !== workMetadata(data);
       if (data?.owner?.player === owner && (
         (priorRoute && priorRoute !== route) ||
-        data.owner.online === false ||
-        (data.owner.online === true && (product?.closed || metadataChanged)))) {
+        !ownerCanWork(data.owner) ||
+        (ownerCanWork(data.owner) && (product?.closed || metadataChanged)))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);
-        if (data.owner.online === false || metadataChanged) directWork.delete(target);
+        if (!ownerCanWork(data.owner) || metadataChanged) directWork.delete(target);
       }
-      if (!hasLiveOwner(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
+      if (!hasLiveOwner(target) || !ownerCanWork(data?.owner) || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
       }
@@ -449,7 +457,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
-      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) {
+      if (data.owner && (data.owner.player !== owner || !ownerCanWork(data.owner))) {
         custody.set(target, {});
         directWork.delete(target);
         retire(target);
@@ -457,7 +465,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
         if (appearance.stoppedEpoch !== undefined) {
-          if (appearance.stoppedEpoch === null || data.owner?.online !== true ||
+          if (appearance.stoppedEpoch === null || !ownerCanWork(data.owner) ||
             data.owner.stop_epoch !== appearance.stoppedEpoch) return;
           delete appearance.stoppedEpoch;
         }
@@ -651,6 +659,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
       if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
+      if (['mc.follow', 'mc.goto'].includes(op) && bodies.get(target)?.owner?.online !== true)
+        throw Error('Owner-targeted movement requires an online owner');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;
