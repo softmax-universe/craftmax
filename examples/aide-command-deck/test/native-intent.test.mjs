@@ -456,3 +456,17 @@ test('a refused final reply never completes an answer-only mission', async t => 
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
   assert.notEqual(f.sidecar.view.presence.mood, 'done');
 });
+
+test('a refused final reply reconciles progress, and a truncated final reply never completes the mission', async t => {
+  const f = await setup(t);
+  f.connector.replyLimit = () => 5;
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : { status: 'done', code: 'shown', evidence: { shown: args.text } } });
+  const say = (text, id) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: mission, args: { text } } });
+  await f.say(emit => { emit(say('x: 1234567890, z: 55', 'b')); emit(report('answered', 'done', 1, 1, 'answered')); }, 'where am i?');
+  await new Promise(r => setTimeout(r, 20));
+  const s = slow(f.sidecar.view);
+  assert.equal(s.status, 'needs_help');
+  assert.deepEqual(s.progress, { done: 0, total: 1, unit: 'steps', phase: 'needs help' });
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});

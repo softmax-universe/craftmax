@@ -179,7 +179,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string';
       // The latest reply of a mission decides whether its owner ever saw an answer.
-      if (live()) { if (shown) { if (unshown.get(target) === value.action.correlation_id) unshown.delete(target); } else unshown.set(target, value.action.correlation_id); }
+      if (live()) { if (shown && !capped) { if (unshown.get(target) === value.action.correlation_id) unshown.delete(target); } else unshown.set(target, value.action.correlation_id); }
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
@@ -208,7 +208,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
       // An answer the owner never saw (refused reply) is not a completion: surface it as needs_help.
       if (value.action.args?.intent_status === 'done' && unshown.get(target) === value.action.args?.mission) {
-        value = { ...value, action: { ...value.action, args: { ...value.action.args, intent_status: 'needs_help' } } };
+        // The undelivered answer is not progress: reconcile counts and phase with the downgraded status.
+        const p = value.action.args.progress;
+        const progress = p && typeof p === 'object' ? { ...p, done: Math.max(0, Math.min(p.done, p.total - 1)), phase: 'needs help' } : p;
+        value = { ...value, action: { ...value.action, args: { ...value.action.args, intent_status: 'needs_help', progress } } };
       }
       const { intent: _owner, ...busArgs } = value.action.args ?? {};
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
