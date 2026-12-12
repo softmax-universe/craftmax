@@ -66,7 +66,10 @@ export const memoryScript = String.raw`
     memoryGroup('skills','Skill Library',skills);
     section('Learned / verified skills',list(skills.learned),'No learned or verified skill records exposed',s => card(s.id,[['Description',scalar(s.description)],['Verification',scalar(s.status)],['Verified at',s.verified_at ? time(s.verified_at) : 'Not observed']]));
     section('Skill-Memory · Installed skills',known,'Skill catalog not observed',s => card(s.id,[
-      ['Version',scalar(s.version)],['Operation',scalar(s.op)],['Description',scalar(s.description)],['Verification','Installed, not execution-verified']]));
+      ['Version',scalar(s.version)],['Operation',scalar(s.op)],['Description',scalar(s.description)],
+      ['Category',s.category],['Tags',list(s.tags).join(', ') || undefined],
+      ['Input schema',s.input_schema ? JSON.stringify(s.input_schema) : undefined],
+      ['Output schema',s.output_schema ? JSON.stringify(s.output_schema) : undefined],['Verification','Installed, not execution-verified']]));
     section('Active Recall · Recent selections / retrievals',list(skills.recalls),'No skill selections or retrievals observed',s => card(s.skill,[
       ['Source',scalar(s.source)],['Status',scalar(s.status)],['Time',time(s.at)]]));
     const receiptSeen = new Set();

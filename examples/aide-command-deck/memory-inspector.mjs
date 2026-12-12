@@ -30,7 +30,7 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner}
       landmarks:rows(board?.pinned).slice(-32).map(compact),builds:rows(board?.recentBuilds).slice(-10).map(compact),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},
-    skills:{learned:rows(exposed?.skills?.learned).slice(-32).map(s => pick(s,['id','description','status','verified_at'])),known:rows(skills).slice(0,128).map(s => pick(s,['id','version','op','description'])),recalls,executions},
+    skills:{learned:rows(exposed?.skills?.learned).slice(-32).map(s => pick(s,['id','description','status','verified_at'])),known:rows(skills).slice(0,128).map(s => pick(s,['id','version','op','description','category','tags','input_schema','output_schema'])),recalls,executions},
     profile:{available:!!exposed?.profile,
       preferences:rows(exposed?.profile?.preferences).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
       rules:rows(exposed?.profile?.rules).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},

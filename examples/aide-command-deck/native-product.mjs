@@ -14,7 +14,8 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
-const skills = ['come', ...Array.from(ops, op => op.slice(3))];
+const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
+const skills = ['come', ...Array.from(ops, op => op.slice(3)), ...planningSkills];
 const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
@@ -40,7 +41,7 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
 
 function decisionSchema(advertisedOps) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => planningSkills.includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) action.properties.skill.enum = available;
@@ -465,7 +466,7 @@ export class NativeProduct {
     return `${prompt}\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
       recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n');
   }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -502,7 +503,8 @@ export class NativeProduct {
         const advertised_ops = this.advertisedOps;
         await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
           { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
-            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) }, correlation_id);
+            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }),
+            ...(memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384 && { memory_context_json: memoryContextJson }) }, correlation_id);
       }, epoch);
       this.check(epoch);
       outcome = 'done';

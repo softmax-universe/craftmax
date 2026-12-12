@@ -1,0 +1,114 @@
+//! Advisory architectural planning only. No block writes or inferred authority.
+use serde_json::{Value, json};
+use coglet_guest_rust::HostError;
+
+pub const SKILLS: [&str; 3] = ["expand_build_brief", "compose_site_plan", "refine_build_details"];
+pub const GUIDANCE: &str = concat!(
+    "For building or composition requests, round 1 must select expand_build_brief (one building) or compose_site_plan (town square, park, retreat center, farmstead or other multi-object site) before any placement batch. ",
+    "Use zone_names to name the landmark and secondary structures for the requested site, and dimensions to honor explicit sizes. Choose the scope semantically, not by keyword. Even 'build me a house' and 'make a park' deserve a cohesive plan, not a flat monochrome box. ",
+    "Use memory/world nearby palettes and memory/profile preferences from observations as advisory context; honor explicit style, dimensions, materials and no-roof restrictions over defaults. ",
+    "Planning can precede ground queries: omit anchor until support is confirmed, then re-run the planning skill with observed x,z,floor_y and facing owner/road. Never invent confirmed floor_y. ",
+    "Do not ask aesthetic questionnaires: choose compatible defaults. Brief coordinates are proposals, never visibility, stock or modification authority. Query missing grounding silently before effects. ",
+    "Follow site order: site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. ",
+    "After the primary shell has confirmed placement receipts, select refine_build_details with missing details assessed from observations and receipts before completion. ",
+    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly."
+);
+
+pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) }
+
+/// Small strict typed input shared by the three local skills. Anchor is supplied
+/// only from observed support; null means a draft still requiring a ground query.
+pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
+    let m = args.as_object().ok_or(HostError::InvalidArgument)?;
+    let allowed = if id == "refine_build_details" { & ["missing_details"][..] }
+        else { & ["style", "palette", "anchor", "facing", "interior", "roof", "dimensions", "zone_names"][..] };
+    if !is_planning(id) || m.keys().any(|k| !allowed.contains(&k.as_str())) { return Err(HostError::InvalidArgument); }
+    for key in ["style", "facing", "roof"] {
+        if let Some(v) = m.get(key) {
+            if !v.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 128 && !s.chars().any(char::is_control)) { return Err(HostError::InvalidArgument); }
+        }
+    }
+    if m.get("interior").is_some_and(|v| !v.is_boolean()) { return Err(HostError::InvalidArgument); }
+    if let Some(p) = m.get("palette") {
+        let p = p.as_array().ok_or(HostError::InvalidArgument)?;
+        if !(4..=6).contains(&p.len()) || p.iter().enumerate().any(|(i,v)| !super::resource(Some(v)) || p[..i].contains(v)) { return Err(HostError::InvalidArgument); }
+    }
+    if let Some(a) = m.get("anchor") {
+        let a = a.as_object().ok_or(HostError::InvalidArgument)?;
+        if a.len() != 3 { return Err(HostError::InvalidArgument); }
+        for (k,lo,hi) in [("x",-29_999_744,29_999_744),("floor_y",-2048,1980),("z",-29_999_744,29_999_744)] { super::integer(a,k,lo,hi)?; }
+    }
+    if let Some(d) = m.get("dimensions") {
+        let d = d.as_object().ok_or(HostError::InvalidArgument)?;
+        if d.len() != 3 { return Err(HostError::InvalidArgument); }
+        for key in ["width", "depth", "height"] { super::integer(d, key, 3, 64)?; }
+    }
+    if let Some(names) = m.get("zone_names") {
+        let names = names.as_array().ok_or(HostError::InvalidArgument)?;
+        if !(4..=7).contains(&names.len()) || names.iter().any(|v| !v.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 128 && !s.chars().any(char::is_control))) { return Err(HostError::InvalidArgument); }
+    }
+    if let Some(d) = m.get("missing_details") {
+        let d = d.as_array().ok_or(HostError::InvalidArgument)?;
+        if d.len() > 12 || d.iter().any(|v| !v.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control))) { return Err(HostError::InvalidArgument); }
+    }
+    Ok(())
+}
+
+pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, previous: Option<&Value>) -> Value {
+    let wire: Value = observation.and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+    let data = &wire["params"]["data"];
+    let board = &data["blackboard"];
+    let preferences = &data["memory"]["profile"]["preferences"];
+    let remembered: Vec<Value> = board["recentBuilds"].as_array().into_iter().flatten()
+        .rev().take(10).flat_map(|b| b["materials"].as_array().into_iter().flatten()).filter(|v| super::resource(Some(v))).cloned().collect();
+    let mut palette = args["palette"].as_array().cloned().unwrap_or_default();
+    // Nearby material reuse is advisory and bounded. The model may override it
+    // for explicit requests, unavailable stock, or incompatible local materials.
+    if palette.is_empty() {
+        palette = ["minecraft:stone_bricks","minecraft:oak_planks","minecraft:spruce_log","minecraft:dark_oak_stairs","minecraft:glass_pane","minecraft:lantern"].map(|s| json!(s)).to_vec();
+        for (i, block) in remembered.iter().take(2).enumerate() {
+            if !palette.contains(block) { palette[i] = block.clone(); }
+        }
+    }
+    if id == "refine_build_details" {
+        return json!({"kind":"finishing_pass","advisory":true,"brief":previous,
+            "assessed_missing_details":args["missing_details"],
+            "checklist":["roof overhangs (unless explicitly roofless)","corner pillars","doorway lintel and supported steps; keep 1x2 opening clear","recessed windows with sills/shutters","exterior lanterns and planters","interior crafting, hearth, seating and lighting when requested"],
+            "completion_rule":"Only adapter-confirmed details count. Query uncertain shell geometry; never mark this checklist itself as built."});
+    }
+    let anchor = &args["anchor"];
+    let mut brief = json!({"kind":"build_brief","advisory":true,"request":request,
+        "style":args.get("style").cloned().or_else(|| preferences.as_array().and_then(|p| p.iter().find(|v| v.is_string()).cloned())).unwrap_or(json!("timber-and-stone vernacular")),
+        "silhouette":format!("{}; stone foundation, corner timber pillars, recessed windows, porch/steps and chimney; never a flat monochrome box", args["roof"].as_str().unwrap_or("pitched or stepped roof with one-block overhang")),
+        "roof":args.get("roof").cloned().unwrap_or(json!("pitched with overhang")),
+        "palette":palette,"palette_roles":["foundation","wall","trim","roof","glass/accent","lighting"],
+        "world_palette":remembered.into_iter().take(12).collect::<Vec<_>>(),"profile_preferences":preferences,
+        "dimensions":args.get("dimensions").cloned().unwrap_or(json!({"width":9,"depth":11,"height":8})),"anchor":anchor,
+        "grounding":"Use confirmed floor_y for foundation; if anchor is null query ground before placement. Face owner or observed road; preserve terrain and nearby builds.",
+        "facing":args.get("facing").cloned().unwrap_or(json!("owner or observed road")),
+        "doorway":{"width":1,"height":2,"framed":true,"clear":true},
+        "exterior":["recessed windows with sills/shutters","porch and steps","lanterns","planters","chimney"],
+        "interior":if args["interior"] == false {json!([])} else {json!(["crafting table","hearth","seating","lighting"])},
+        "constraints":"Explicit owner requirements override defaults, including no roof. Palette is not stock; coordinates are not permission."});
+    if id == "compose_site_plan" {
+        let x = anchor["x"].as_i64().unwrap_or(0);
+        let z = anchor["z"].as_i64().unwrap_or(0);
+        let names = args["zone_names"].as_array().cloned().unwrap_or_else(|| ["centerpiece landmark","sheltered pavilion","garden seating","workshop or picnic shelter","landscaped lookout"].map(|s| json!(s)).to_vec());
+        let w = brief["dimensions"]["width"].as_i64().unwrap_or(9);
+        let d = brief["dimensions"]["depth"].as_i64().unwrap_or(11);
+        // Include one-block overhang in footprints, with six-block circulation gaps.
+        let (hx,hz) = (w/2+1,d/2+1);
+        let (sx,sz) = (2*hx+7,2*hz+7);
+        let offsets = [(0,0),(-sx,-sz),(sx,-sz),(-sx,sz),(sx,sz),(-2*sx,0),(2*sx,0)];
+        let zones: Vec<Value> = names.iter().zip(offsets).enumerate().map(|(i,(name,(dx,dz)))| json!({"id":i,"name":name,"primary":i==0,"bounds":{"min":{"x":x+dx-hx,"z":z+dz-hz},"max":{"x":x+dx+hx,"z":z+dz+hz}},"floor_y":anchor["floor_y"]})).collect();
+        let links: Vec<Value> = (1..zones.len()).map(|i| json!([0,i])).collect();
+        brief["kind"] = json!("site_plan");
+        brief["coordinate_frame"] = json!(if anchor.is_object() { "world proposal at observed anchor" } else { "relative offsets only; ground and translate before placement" });
+        brief["zones"] = json!(zones);
+        brief["paths"] = json!({"width":3,"links":links,"routing":"route along the corridors between footprints; plaza around centerpiece; entrances connect to paths, never through another building"});
+        brief["lighting"] = json!("lantern rhythm every 6 blocks along paths and at entries");
+        brief["landscaping"] = json!("trees, low planting beds and permeable perimeter; preserve terrain and circulation");
+        brief["order"] = json!(["site/paths","primary landmark","secondary structures","finishing props"]);
+    }
+    brief
+}
