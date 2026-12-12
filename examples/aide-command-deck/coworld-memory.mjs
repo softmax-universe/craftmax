@@ -15,7 +15,10 @@ import { skillRequirements } from '../../skills/cogent/capabilities.mjs';
 
 // Mirrors of the guest's hard limits (coglets/memory/src/coworld).
 export const LIMITS = Object.freeze({ worldVoxels: 8192, diffVoxels: 2048, maxSkills: 128, topK: 8,
-  agentBlocks: 256, perReceiptAttribution: 16, skillBytes: 48 * 1024, writeBytes: 64 * 1024,
+  // Keep one representative placement per receipt. The guest ABI commits each
+  // attribution separately; bulk edits must not add a per-voxel replay loop to
+  // the Fast path. All changed voxels still enter the verified occupancy diff.
+  agentBlocks: 256, perReceiptAttribution: 1, skillBytes: 48 * 1024, writeBytes: 64 * 1024,
   chunkVoxels: 256, blueprintVoxels: 2048, palette: 128 });
 const MAX_STATE_CELLS = 4096 * 2;
 const LABEL = /^[A-Za-z0-9._:/-]{1,128}$/;

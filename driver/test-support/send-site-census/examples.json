@@ -270,8 +270,8 @@
   },
   "examples/aide-command-deck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e846b14cf1c163db512f72f7e8d969872d86ef97dfc494ca7f1bc1527b00f1f9",
-    "callsSignature": "4eefccb455803bd7fc2873d7b2ef9dc938578249376aa7f20a6a9db1781ea729",
+    "executableSignature": "1436534c4de24b35dfe4dc00cdec96ae7691e4795e3dd654b0fa0a81714d6a89",
+    "callsSignature": "ccde3b9dc92894afb2f8a67b19b9aadd00fe8fb1fcc6562ad86399a9d209665d",
     "callCount": 270,
     "sendSites": [
       {

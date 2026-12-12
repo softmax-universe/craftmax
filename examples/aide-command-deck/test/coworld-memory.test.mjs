@@ -120,7 +120,8 @@ test('attribution is bounded per receipt', async () => {
   const g = fakeGuest(), m = mk(g);
   const changed = Array.from({ length: 40 }, (_, i) => ({ pos: { x: i, y: 5, z: 0 }, from: 'minecraft:air', to: 'minecraft:stone' }));
   const r = await m.recordReceipt({ id: 'action-' + 'a'.repeat(8) + '-bbbb-4ccc-8ddd-' + 'e'.repeat(12), op: 'mc.place', result: { status: 'done', evidence: { changed } } });
-  assert.deepEqual([r.voxels, r.attributed, g.blocks.length], [40, LIMITS.perReceiptAttribution, 16]);
+  assert.deepEqual([r.voxels, r.attributed, g.blocks.length], [40, LIMITS.perReceiptAttribution, 1]);
+  assert.equal(g.log.length, 2, 'bulk receipt uses one occupancy and one attribution commit, not one per voxel');
 });
 
 test('a CAS conflict resyncs and fails without retrying an uncertain write', async () => {

@@ -566,8 +566,9 @@ and the `deliver` path (labels and prior writes are not permission).
   (air is explicit emptiness), chunked to 256 voxels, plus a ground-plane estimate.
   The local mirror advances only after the guest commits.
 - `recordReceipt({id, op, result})`: only `done` receipts with `evidence.changed`
-  become `verified_world` writes pinned to the action id; placements add at most 16
-  `agent_block` attributions per receipt.
+  become `verified_world` writes pinned to the action id; placements add one
+  representative `agent_block` attribution per receipt. All changed voxels remain
+  in the occupancy diff; attribution does not add a per-voxel guest replay loop.
 - Native boot indexes CB-1 cow/castle-tower/tree declarative drafts, the CB-2
   palette, CB-3 controller metadata and the Cogent skill pack (digest-only; no loader).
   Confirmed `mc.blueprint` receipts also index bounded reusable relative voxel data.
