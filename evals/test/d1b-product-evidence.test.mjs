@@ -55,7 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
- ['before-general-entity-movement','d31b0b85','d1b-pre-entity-movement-product-stories.jsonl'],
+ ['before-general-entity-movement','0af493ec','d1b-pre-entity-movement-product-stories.jsonl'],
  ['main-before-Paper-26.4-upgrade','77167dbf','d1b-main-77167dbf-product-stories.jsonl'],
  ['main-before-RCON-dispatch-custody','2464a1e3','d1b-main-2464a1e3-product-stories.jsonl'],
  ['main-before-final-PR263-shape-fanout-integration','434db478','d1b-main-434db478-product-stories.jsonl'],
