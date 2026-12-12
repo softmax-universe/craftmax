@@ -580,11 +580,11 @@ export function observeController(sidecar) {
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
       actions.set(id,{id,op,body:p.body ?? body,args,...attribution,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
-      sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
+      sidecar.emit('action.start',{...actions.get(id),direction:'-> Minecraft',status:'running'});
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
+      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Minecraft'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };

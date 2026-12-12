@@ -363,7 +363,7 @@ export class NativeProduct {
           this.lease ??= this.bodyBinding.acquire('slow');
           this.observeAction('action.start', { id: output.action.id, op, args });
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
-            message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
+            message_id: output.action.correlation_id, status: 'running', direction: '-> Minecraft' });
           this.tel('actionStart', this.body, { id: output.action.id, op, args });
           this.check(epoch);
           const deadline_s = op === 'mc.follow' ? Math.max(10, args.seconds) : 10;
@@ -388,7 +388,7 @@ export class NativeProduct {
           this.check(epoch);
           this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
-            message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
+            message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
           await this.flushObservation(output.action.correlation_id);
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
