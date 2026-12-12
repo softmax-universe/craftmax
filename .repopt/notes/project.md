@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Native discovery Stop uses the authenticated helper route during boot. Guest work waits for the Paper Stop receipt and committed guest cancellation.
 - Deck restart: preserve Controller custody, rotate credentials and reject ambiguous state. Native bounded chat scopes to owner, configured helper/discovery mode and adapter. Retained helpers require confirmed Paper Stop and committed guest cancellation before chat. HUD/STT/Duplex pin selection and route. In-game Stop retires same-route work/leases; resume only after authenticated owner state matches the Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.

@@ -217,6 +217,13 @@ export class NativeProduct {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
     this.committedObservation = undefined;
   }
+  async confirmGuestCancellation(epoch) {
+    this.check(epoch);
+    await this.run(() => this.cancelGuest(), epoch);
+    this.check(epoch);
+    this.needsCancel = false;
+    this.needsRecovery = false;
+  }
   async run(start, epoch) {
     if (this.busy) throw Error('native product busy');
     this.busy = true;
@@ -376,11 +383,7 @@ export class NativeProduct {
       if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
       this.lease = undefined;
       await idle;
-      this.check(epoch);
-      await this.run(() => this.cancelGuest(), epoch);
-      this.check(epoch);
-      this.needsCancel = false;
-      this.needsRecovery = false;
+      await this.confirmGuestCancellation(epoch);
       return result;
     };
     this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });
