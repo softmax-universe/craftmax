@@ -18,6 +18,7 @@ import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
 import { timelineScript } from './ui-timeline.mjs';
+import { minecraftKbScript } from './ui-minecraft-kb.mjs';
 
 const deckHTML = () => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -68,7 +69,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}
+  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
