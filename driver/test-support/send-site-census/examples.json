@@ -541,9 +541,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f9e22c2c3c12e2dd10f212f9ba66e3b97ac2edc0e3d7e0c24dc4937f522c6ab1",
-    "callsSignature": "8aaefa05e21053473eb141664c2afa500f8b4e489a4971fceb645cce93a71ae6",
-    "callCount": 606,
+    "executableSignature": "79d1ef64e0e812d73a465e6d5a497e1cc3b6c1dd7a12c612f278268543090ed4",
+    "callsSignature": "88999c6c7f0a46eb537d047afdfe99926845e09939268cfdc51de631fc75a548",
+    "callCount": 619,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -583,6 +583,12 @@
       }
     ],
     "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./owner-work.mjs",
+        "target": "examples/aide-command-deck/owner-work.mjs",
+        "signature": "991b5395d4352564d2040183e84d45a59e9828026e12cfc71ed158b8549e5d38"
+      },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:crypto",
@@ -759,9 +765,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4b3e3cf743d2f4a53086640b72ab91ed21353c8ac49f617480f79354e3bcff42",
-    "callsSignature": "351797d21a4e95964dee499eb39534294754165a5ed73435bb1ae5e33b3ec60d",
-    "callCount": 307,
+    "executableSignature": "be2cfd56d3f6efc1c82011b588c9b4011a3d7d561a1b6c1575c3fae79a038435",
+    "callsSignature": "fd45bef8a3f91a36f4db1c350ae2a1b1aa50c03ac6e099c3627b14b92c435d4f",
+    "callCount": 311,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -806,6 +812,12 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./owner-work.mjs",
+        "target": "examples/aide-command-deck/owner-work.mjs",
+        "signature": "991b5395d4352564d2040183e84d45a59e9828026e12cfc71ed158b8549e5d38"
       },
       {
         "kind": "ImportDeclaration",
@@ -902,6 +914,14 @@
     "executableSignature": "c3bbaeaeee3b4300de750095b3ac9104b4ce9805f828ffcedc178c3eed975d46",
     "callsSignature": "5a56978a4036a1ef344db26e34ff0b52f368fab5f63c6173a7f9b883903a7b89",
     "callCount": 6,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/owner-work.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "541d18d3598ae7ac64c031ee29fcb596603577e27900719bb01056911a8a8414",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
     "sendSites": [],
     "imports": []
   },

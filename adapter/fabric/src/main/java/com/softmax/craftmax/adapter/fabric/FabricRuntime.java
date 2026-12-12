@@ -35,7 +35,7 @@ final class FabricRuntime implements ActionHandler {
     final long awayMillis;
     final int awayActions;
     // Host/demo policy, shared with the native ports and owner HUD.
-    final boolean creativeHelper, enforceClaims, requireOwnerOnline;
+    final boolean creativeHelper, enforceClaims, requireOwnerOnline, awayWorkDefault;
     final int areaMaxCells;
     final int maxHelpersPerOwner;
     final List<String> operations;
@@ -58,6 +58,7 @@ final class FabricRuntime implements ActionHandler {
         if(maxHelpersPerOwner<1) throw new IOException("max-helpers-per-owner must be positive");
         state=new FabricState(dir);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
+        awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
         areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
