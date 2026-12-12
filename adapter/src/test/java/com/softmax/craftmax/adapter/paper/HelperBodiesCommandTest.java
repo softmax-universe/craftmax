@@ -128,7 +128,12 @@ class HelperBodiesCommandTest {
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
     @Test @SuppressWarnings("unchecked") void demoAwayDefaultPreservesExplicitOwnerOptOut() throws Exception {
-        config.set("away-work.default","on");
+        // Load the launcher's YAML path rather than setting an already typed string.
+        String launcher=Files.readString(Path.of("../demo/server.sh"));
+        String setting=launcher.lines().filter(line->line.startsWith("  default: ")).findFirst().orElseThrow();
+        var generated=new YamlConfiguration();
+        generated.loadFromString("away-work:\n"+setting.replace("${CRAFTMAX_AWAY_WORK:-off}","on")+"\n");
+        config.set("away-work.default",generated.get("away-work.default"));
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
         Object body=((Map<String,Object>)field(helpers,"bodies")).get(id);
