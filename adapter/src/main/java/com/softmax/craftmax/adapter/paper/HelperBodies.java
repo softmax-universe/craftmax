@@ -921,17 +921,17 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
             Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
         }
+        public Vec3 targetPosition(String id) { return MovementTargets.resolve(entity, id, HelperBodies.this::playerId, key -> bodies.containsKey(key) ? bodies.get(key).entity : null); }
+        public boolean fastTravel() { return plugin.getConfig().getBoolean("creative-helper", false) && !plugin.getConfig().getBoolean("enforce-claims", true); }
         public boolean canRoam(Vec3 to) {
-            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
-                return to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
-            }
+            if (!entity.getWorld().getWorldBorder().isInside(new Location(entity.getWorld(), to.x(), to.y(), to.z()))) return false;
+            boolean inHeight = to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight(); if (!plugin.getConfig().getBoolean("enforce-claims", true)) return inHeight;
             String path = "claims." + owner;
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
             int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
             int r = claimRadius();
-            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin
-                && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
+            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin && inHeight;
         }
         public boolean claimedBlock(AreaWork.Cell cell) {
             World w = entity.getWorld();

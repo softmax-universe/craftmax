@@ -40,6 +40,37 @@ Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f418
 
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
 
+## Architectural planning skills
+
+The native `memory/skills` catalog exposes `expand_build_brief`,
+`compose_site_plan` and `refine_build_details`, with category/tags and input/output
+schemas in the Skills inspector. Factory source changes use the ordinary native
+product build/restart path; this projection does not grant an execution bypass.
+
+Required invariant: architectural briefs are advisory, never stock, claim,
+visibility or completion evidence. The Slow planner is instructed to select a
+brief/site skill on round one before placement, query unknown support silently,
+then select a finishing pass after shell receipts. Explicit owner requirements
+(including roofless builds) override aesthetic defaults. No keyword intent router
+or location/material questionnaire is added.
+
+Suggested mechanism: `expand_build_brief {}` creates a timber/stone default with
+six material roles, framed 1×2 entrance, articulated roof, windows, porch and
+furnishings. Optional style, palette, dimensions, facing, interior and roof refine
+it. The observed owner-scoped World/Profile projection is passed at turn admission;
+remembered materials/preferences remain advisory. `compose_site_plan` accepts
+`zone_names` (landmark followed by 3–6 secondary zones), emits disjoint footprints
+including overhangs, connecting paths, planting, lighting and work order. Without
+an observed `{x,floor_y,z}` anchor it emits relative offsets only. Native results
+persist across planner rounds and appear under Thought as a readable Build Plan;
+skill selection is visible in Active Recall. Finishing checklists never mark cells
+as placed; only normal adapter receipts can do that.
+
+Offline coverage: `cargo test --locked --manifest-path
+coglets/minecraft-product/Cargo.toml` and `node --test
+examples/aide-command-deck/test/*.test.mjs`. Authored decisions prove policy and
+projection, not live-model adherence or the appearance of a Paper build.
+
 ## Face presence
 
 [Face presence & narrator](face-presence.md) projects live phases and bounded
