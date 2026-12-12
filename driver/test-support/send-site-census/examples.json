@@ -438,17 +438,17 @@
   },
   "examples/aide-command-deck/memory-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9c6141a7715af2ffa48fcd67b346c13af159f15b0e6beeab62d8a14bbce61277",
-    "callsSignature": "706614bcded7470bce38572138698aec3b09860c62ab8b7a71ba7d62d01e83e8",
-    "callCount": 64,
+    "executableSignature": "0aa656357eb6d5938832ca28938a1903d4c578e949f04afb18b7c37e1b4e8a48",
+    "callsSignature": "b57b3237b27948cd7d88101ad4e24c23e58d90603c580968dc04efab3b37ad70",
+    "callCount": 57,
     "sendSites": [],
     "imports": []
   },
   "examples/aide-command-deck/memory-updates.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d447a7f362771fb2312b93b8120947b4fb8206b8f678b7f5a2f94751e447ce76",
-    "callsSignature": "5d2446e289d163b0a078234402e982902acbc2220aed49b7a31af660367cd244",
-    "callCount": 139,
+    "executableSignature": "fa8a237cb35e1a1e94bb643e38076302257e87adde57ce3dd36fa958f2c68d5f",
+    "callsSignature": "a5775baef2ffd5c11aee4213053acca6297dd2e0a52e4302f8d182256a791b71",
+    "callCount": 136,
     "sendSites": [],
     "imports": []
   },
@@ -948,9 +948,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "86d5c1000a9a3e19b7031aa2a66fe01b0df0bffd91e71f969bff9793406e1059",
-    "callsSignature": "c8fa39bd049bd041cd885385a69c5743033c3cdd6821702af85b54a7cddfdf36",
-    "callCount": 476,
+    "executableSignature": "e11361b73686a09714220b01dacd4f4a28be8353a3f7a85b9273c288dd246264",
+    "callsSignature": "a5c1b4d8619c67c6efb7251a9bff18ab98c744d006eacf9c54dbc6e8be8ccb79",
+    "callCount": 478,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",

@@ -61,6 +61,10 @@ test('display truncation never claims a source skill was removed',() => {
   const emit=()=>s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}],state:{body:'h_a',data:{owner:{player:'p_a'},memory:{skills:{learned}}}}});
   emit(); learned.push({id:'skill_32',status:'verified'}); emit();
   assert(!s.snapshot().memory['memory/updates'].some(e=>e.summary==='Learned skill removed: skill_0'));
+  learned.pop(); emit();
+  const updates=s.snapshot().memory['memory/updates'];
+  assert(updates.some(e=>e.summary==='Learned skill removed: skill_32'));
+  assert(!updates.some(e=>e.summary==='Skill learned: skill_0'));
   s.close?.();
 });
 test('truncation in installed skills does not suppress authoritative learned removals',() => {

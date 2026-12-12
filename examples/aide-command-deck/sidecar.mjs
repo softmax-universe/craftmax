@@ -291,7 +291,7 @@ export class Sidecar {
     const owner = view.bodies.find(b=>b.body===projection.body)?.owner?.player;
     this.memoryUpdates.bind(projection.body,owner);
     if (projection.owner) {
-      this.memoryUpdates.observe(projection.body,projection);
+      this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
       const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
       if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
     }
