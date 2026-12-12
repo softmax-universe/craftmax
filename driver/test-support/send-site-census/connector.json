@@ -77,9 +77,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "46d88a1b6a00191c1e5a18f254fd264e69cfbcbc5c0e6fd0cafb2852ac71e411",
-    "callsSignature": "650604988073d4f2657720295acea57c03c37951101e1d13f7b9566f81ee3608",
-    "callCount": 657,
+    "executableSignature": "e59db21aff414b0816eaf4cda736d4014688caf5bc6dcbe7c6f2ce619c077f48",
+    "callsSignature": "8151792a0687cc5bd7ae7c6df79cd277da0084bddd371a02af143ec6b09cd381",
+    "callCount": 659,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -2492,9 +2492,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "fd46f32620ad807215376abfc9b341987cd9f67a6ef0a8fbc82b48bfcc617041",
-    "callsSignature": "d22cc09b00d59c3d403e7a210cae0f1dbfeaa863af6b51e8152f73f8e6a5e1dc",
-    "callCount": 272,
+    "executableSignature": "a2c23838b686a2ef321de213cb67c066250e11e2afb65ebfeb8bac77fb9ae65b",
+    "callsSignature": "0c81d8e5be1af9e217f36e796ee688a78bfe79bb66de61d40d3fe785dd31d16f",
+    "callCount": 275,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",

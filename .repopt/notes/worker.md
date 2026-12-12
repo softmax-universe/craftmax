@@ -116,3 +116,5 @@
 - Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
 - Deck models: drafts survive SSE/saves, sanitize IDs. Same-route rejoin never resumes old work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
+- Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
+- Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.

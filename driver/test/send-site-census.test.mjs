@@ -22,6 +22,38 @@ function rejected(c, expression) {
   assert(errors.some(error => expression.test(error)), errors.join('\n'));
 }
 
+test('cached source analysis rechecks bytes, graph, filesystem and caller isolation', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'census-cache-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const file = 'driver/src/cache-entry.mjs';
+  const target = 'driver/src/cache-child.mjs';
+  fs.mkdirSync(path.join(directory, 'driver/src'), {recursive: true});
+  const bytes = Buffer.from('export const value = () => socket.send("a");');
+  const input = new Map([[file, bytes]]);
+  const original = buildCensus(directory, input);
+  const expected = snapshot(original);
+  original.modules.get(file).calls[0].callee = 'poisoned';
+  original.modules.get(file).imports.push({specifier: './fake.mjs'});
+  assert.deepEqual(snapshot(buildCensus(directory, input)), expected);
+  bytes[bytes.indexOf('"a"') + 1] = 'b'.charCodeAt(0);
+  assert.notDeepEqual(snapshot(buildCensus(directory, input)), expected);
+  input.set(file, 'import "./cache-child.mjs";');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('missing local import')));
+  fs.writeFileSync(path.join(directory, target), 'export const value = 1;');
+  const admitted = buildCensus(directory, input);
+  assert.deepEqual(admitted.errors, []);
+  assert(admitted.reachable.has(target));
+  fs.writeFileSync(path.join(directory, target), 'import "../test/fake.mjs";');
+  input.set('driver/test/fake.mjs', 'export const fake = 1;');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('product reaches fixture-only')));
+  fs.unlinkSync(path.join(directory, target));
+  assert(buildCensus(directory, input).errors.some(e => e.includes('missing local import')));
+  input.set(file, 'export const broken = ;');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('AST parse failed')));
+  input.set(file, 'export const value = 1;');
+  assert.deepEqual(buildCensus(directory, input).errors, []);
+});
+
 function temporarySnapshots(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'send-site-census-'));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));

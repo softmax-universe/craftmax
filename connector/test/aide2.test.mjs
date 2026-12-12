@@ -9,9 +9,49 @@ import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
 import { playProfile } from '../play-profile.mjs';
-import { event, example, setup } from './aide2-fixture.mjs';
+import { once } from 'node:events';
+import { Connector } from '../index.mjs';
+import { event, example, setup, relay } from './aide2-fixture.mjs';
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
+for (const code of [4001, 4002, 4003]) test(`terminal adapter close ${code} withdraws catalog and discovery without reconnect`, async t => {
+  const { e, r, c, b } = await setup(t, { bridge: { emptyCatalogGraceMs: 0 } });
+  event(e, 'mc.state');
+  await until(() => b.states.size === 1 && b.bodies.size === 1);
+  const before = requests(r).length;
+  const closed = once(c, 'transport-closed');
+  e.latest.close(code, 'terminal fixture');
+  await closed;
+  assert.equal(c.routes.size, 0);
+  await until(() => requests(r).length === before + 1 && b.ready);
+  assert.equal(requests(r).at(-1).params.actuators.length, 0);
+  assert.equal(b.states.size, 0); assert.equal(b.bodies.size, 0); assert.equal(b.owners.size, 0);
+  assert.deepEqual((await r.request('pull', { sensor: 'mc_bodies', args: {} })).result.value, { bodies: [] });
+  const result = await r.request('act', { actuator: 'mc_stop', args: args() });
+  assert.ok(result.error); assert.equal(e.applications.length, 0);
+  assert.equal(e.connections, 1);
+  // Synthetic duplicate close notifications must not churn an unchanged digest.
+  c.emit('transport-closed', { server: e.id });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(requests(r).length, before + 1);
+  b.stop();
+  assert.equal(c.listenerCount('transport-closed'), 0);
+});
+
+test('terminal loss of one server withdraws only its unique operations', async t => {
+  const a = await endpoint(t, { id: 'a', bodies: [bodyId(1)], ops: ['mc.stop', 'mc.goto'] });
+  const z = await endpoint(t, { id: 'z', bodies: [bodyId(2)], ops: ['mc.stop', 'mc.dig'] });
+  const r = await relay(t);
+  const c = new Connector({ servers: [a.config, z.config], minIntervalMs: 1 });
+  const b = new Aide2Bridge({ connector: c, platformURL: r.platformURL, workspaceId: 'fixture', token: 'relay-fixture', reconnectMs: 20 });
+  t.after(() => b.stop()); b.start();
+  await until(() => c.routes.size === 2 && b.ready && requests(r).at(-1).params.actuators.some(a => a.name === 'mc_dig') && requests(r).at(-1).params.actuators.some(a => a.name === 'mc_goto'));
+  const closed = once(c, 'transport-closed'); a.latest.close(4003); await closed;
+  await until(() => b.ready && !requests(r).at(-1).params.actuators.some(a => a.name === 'mc_goto'));
+  assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_dig', 'mc_stop']);
+  assert.equal(c.routes.size, 1); assert.equal(c.routes.has(bodyId(2)), true);
+});
+
 test('overlapping multi-message turns use explicit body-bound replies, never latest-helper conversation routing',async t=>{
   const ledger=mkdtempSync(path.join(tmpdir(),'multi-replies-'));t.after(()=>rmSync(ledger,{recursive:true,force:true}));
   const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root:ledger,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'adult',mode:'blocklist-moderation',owner_online:true,reply_allowed:true}})}}});

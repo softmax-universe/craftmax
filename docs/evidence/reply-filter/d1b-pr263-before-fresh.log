@@ -1,0 +1,220 @@
+✔ D1b retains c689628 executions with their original full source identity (2623.165233ms)
+✔ D1b preserves a211774 integration executions with their original complete source identity (2541.990002ms)
+✔ D1b preserves pre-cleanup review executions without relabeling their source (2692.661678ms)
+✔ D1b preserves pre-merchant executions at their original exact source identity (2620.864981ms)
+✔ D1b preserves pre-recipe eddd1b3 executions with their complete original source identity (2324.35583ms)
+✔ D1b preserves pre-HUD executions with their complete original source identity (2522.331249ms)
+✔ D1b preserves pre-instant-dig executions with their complete original source identity (2879.820859ms)
+✔ D1b preserves pre-MCP-resource executions with their complete original source identity (2936.730275ms)
+✔ D1b preserves pre-bubble executions with their complete original source identity (2689.420155ms)
+✔ D1b preserves pre-connector-routing-and-presence executions with their complete original source identity (2386.681977ms)
+✔ D1b preserves main-before-PR263-interaction executions with their complete original source identity (2809.817225ms)
+✔ D1b preserves pre-creative-held executions with their complete original source identity (3734.373848ms)
+✔ D1b preserves pre-survival-break-main-repair executions with their complete original source identity (3842.161225ms)
+✔ D1b preserves pre-claim-radius-main-repair executions with their complete original source identity (3387.769091ms)
+✔ D1b preserves PR182-before-main executions with their complete original source identity (2390.853402ms)
+✔ D1b preserves pre-clear-air-repair executions with their complete original source identity (2362.765257ms)
+✔ D1b preserves pre-MCP-resource-repair executions with their complete original source identity (2584.615921ms)
+✔ D1b preserves pre-bubbles-and-placement-repair executions with their complete original source identity (2950.334106ms)
+✖ D1b retains exact-source product executions for all three IDs and both authenticated classes (44.696385ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50516.824306
+
+✖ failing tests:
+
+test at evals/test/d1b-product-evidence.test.mjs:156:1
+✖ D1b retains exact-source product executions for all three IDs and both authenticated classes (44.696385ms)
+  AssertionError [ERR_ASSERTION]: complete reviewed source manifest
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Action.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionAudit.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionHandler.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLimits.java',
+  ...
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BuildPalette.java',
+  -   'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ChunkTickets.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/DelegationCommands.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviewSupport.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviews.java',
+  ...
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperPresence.java',
+  -   'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractWorld.java',
+  -   'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractionPhysics.java',
+  -   'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractionPulses.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/JobMenus.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/LoadedOutline.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/OwnerSnapshot.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerClasses.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerGrounding.java',
+  ...
+      'spec/v0.1/examples/invalid/action.mc.goto.r-9.json',
+  -   'spec/v0.1/examples/invalid/action.mc.interact.action-null.json',
+  -   'spec/v0.1/examples/invalid/action.mc.interact.open-and-action.json',
+  -   'spec/v0.1/examples/invalid/action.mc.interact.unknown-action.json',
+      'spec/v0.1/examples/invalid/action.mc.pickup.with-count.json',
+      'spec/v0.1/examples/invalid/action.mc.pickup.with-item.json',
+      'spec/v0.1/examples/invalid/action.mc.pickup.with-radius.json',
+      'spec/v0.1/examples/invalid/action.mc.pickup.with-x.json',
+      'spec/v0.1/examples/invalid/action.mc.place.no-block.json',
+  ...
+      'spec/v0.1/examples/invalid/result.mc.fill_area.skip-code.json',
+  -   'spec/v0.1/examples/invalid/result.mc.interact.missing-state.json',
+      'spec/v0.1/examples/invalid/result.mc.preview.cancelled-with-upload.json',
+      'spec/v0.1/examples/invalid/result.mc.preview.confirmed-missing-approval.json',
+      'spec/v0.1/examples/invalid/result.mc.preview.confirmed-with-lease.json',
+      'spec/v0.1/examples/invalid/result.mc.preview.draft-missing-cells.json',
+      'spec/v0.1/examples/invalid/result.mc.preview.draft-with-approval.json',
+  ...
+      'spec/v0.1/examples/valid/action.mc.ignite.json',
+  -   'spec/v0.1/examples/valid/action.mc.interact.default.json',
+  -   'spec/v0.1/examples/valid/action.mc.interact.ignite.json',
+      'spec/v0.1/examples/valid/action.mc.interact.json',
+  -   'spec/v0.1/examples/valid/action.mc.interact.pulse.json',
+  -   'spec/v0.1/examples/valid/action.mc.interact.toggle.json',
+      'spec/v0.1/examples/valid/action.mc.pickup.json',
+      'spec/v0.1/examples/valid/action.mc.place.face.json',
+      'spec/v0.1/examples/valid/action.mc.place.json',
+      'spec/v0.1/examples/valid/action.mc.preview.append.json',
+      'spec/v0.1/examples/valid/action.mc.preview.begin.json',
+  ...
+      'spec/v0.1/examples/valid/result.mc.ignite.json',
+  -   'spec/v0.1/examples/valid/result.mc.interact.default.json',
+  -   'spec/v0.1/examples/valid/result.mc.interact.ignite.json',
+      'spec/v0.1/examples/valid/result.mc.interact.json',
+  -   'spec/v0.1/examples/valid/result.mc.interact.pulse.json',
+  -   'spec/v0.1/examples/valid/result.mc.interact.toggle.json',
+      'spec/v0.1/examples/valid/result.mc.preview.done.json',
+      'spec/v0.1/examples/valid/result.mc.preview.uploading.json',
+      'spec/v0.1/examples/valid/result.rate-limited.json',
+      'spec/v0.1/examples/valid/result.rejected.authority_revoked.json',
+      'spec/v0.1/examples/valid/result.rejected.away_cap.json',
+  
+      at TestContext.<anonymous> (file:///tmp/hermes-work/e23d990b-300d-4ce8-87f9-5d15fd1f5dab/work/craftmax/evals/test/d1b-product-evidence.test.mjs:165:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Action.java',               'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionAudit.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionHandler.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLimits.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLog.java',            'adapter/src/main/java/com/softmax/craftmax/adapter/core/AreaWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/AwayWork.java',             'adapter/src/main/java/com/softmax/craftmax/adapter/core/BlockWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/BodyPort.java',             'adapter/src/main/java/com/softmax/craftmax/adapter/core/BreakTime.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/BuildPreview.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/core/CloseDiagnostic.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ContainerWork.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/CraftmaxHostSpi.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/DemoModerator.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/FixtureTerrain.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/FlightStepper.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/GroundQuery.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/GroundRoute.java',          'adapter/src/main/java/com/softmax/craftmax/adapter/core/HelperMood.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/HelperPresenceState.java',  'adapter/src/main/java/com/softmax/craftmax/adapter/core/KillSwitch.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/MeshRegistry.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/core/Moderator.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/OwnerDelegation.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/core/RecipeWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/RegionSelection.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Result.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Session.java',              'adapter/src/main/java/com/softmax/craftmax/adapter/core/StackSlots.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/StagedOpening.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/StateCadence.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/SurvivalWork.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/core/TaskRunner.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Vec3.java',                 'adapter/src/main/java/com/softmax/craftmax/adapter/core/VillageBounds.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/VillagerWindows.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/core/VoiceAuthority.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AdapterPlugin.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AiVillagers.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AllaySpike.java',          'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BuildPalette.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/DelegationCommands.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviewSupport.java', 'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviews.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GolemVisual.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GroundNavigation.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBubbles.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperCombat.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperCommand.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperHud.java',           'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInteractions.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInventory.java',     'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperOps.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperPresence.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/JobMenus.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/LoadedOutline.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/paper/OwnerSnapshot.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerClasses.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerGrounding.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/RecipePlan.java',          'adapter/src/main/java/com/softmax/craftmax/adapter/paper/RecipeWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/SurvivalBreak.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/paper/VoiceBridge.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Codec.java',                'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Endpoint.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/EndpointConfig.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/wire/ErrorCode.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Inbound.java',              'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Outbox.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Peer.java',                 'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Schemas.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsConfig.java',            'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsListener.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TokenFile.java',            'adapter/src/main/resources/config.yml',
+      'adapter/src/main/resources/moderation.yml',                                         'adapter/src/main/resources/plugin.yml',
+      'adapter/src/main/resources/villagers.yml',                                          'driver/src/adapter-limits.mjs',
+      'driver/src/agent-session.mjs',                                                      'driver/src/alias-store.mjs',
+      'driver/src/away-build-host.mjs',                                                    'driver/src/client.mjs',
+      'driver/src/close-diagnostic.mjs',                                                   'driver/src/collect.mjs',
+      'driver/src/creative-build-job.mjs',                                                 'driver/src/faultproxy.mjs',
+      'driver/src/guard-host.mjs',                                                         'driver/src/instruction-host.mjs',
+      'driver/src/job-paths.mjs',                                                          'driver/src/mcp.mjs',
+      'driver/src/mesh.mjs',                                                               'driver/src/mind-hosts.mjs',
+      'driver/src/optional-acts.mjs',                                                      'driver/src/owner-jobs-host.mjs',
+      ... 612 more items
+    ],
+    expected: [
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Action.java',              'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionAudit.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionHandler.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLimits.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLog.java',           'adapter/src/main/java/com/softmax/craftmax/adapter/core/AreaWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/AwayWork.java',            'adapter/src/main/java/com/softmax/craftmax/adapter/core/BlockWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/BodyPort.java',            'adapter/src/main/java/com/softmax/craftmax/adapter/core/BreakTime.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/BuildPreview.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/CloseDiagnostic.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/ContainerWork.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/core/CraftmaxHostSpi.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/DemoModerator.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/core/FixtureTerrain.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/FlightStepper.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/core/GroundQuery.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/GroundRoute.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/core/HelperMood.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/HelperPresenceState.java', 'adapter/src/main/java/com/softmax/craftmax/adapter/core/KillSwitch.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/MeshRegistry.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/Moderator.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/OwnerDelegation.java',     'adapter/src/main/java/com/softmax/craftmax/adapter/core/RecipeWork.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/RegionSelection.java',     'adapter/src/main/java/com/softmax/craftmax/adapter/core/Result.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Session.java',             'adapter/src/main/java/com/softmax/craftmax/adapter/core/StackSlots.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/StagedOpening.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/core/StateCadence.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/SurvivalWork.java',        'adapter/src/main/java/com/softmax/craftmax/adapter/core/TaskRunner.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/Vec3.java',                'adapter/src/main/java/com/softmax/craftmax/adapter/core/VillageBounds.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/core/VillagerWindows.java',     'adapter/src/main/java/com/softmax/craftmax/adapter/core/VoiceAuthority.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AdapterPlugin.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AiVillagers.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/AllaySpike.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BuildPalette.java',       'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ChunkTickets.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/DelegationCommands.java', 'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviewSupport.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GhostPreviews.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GolemVisual.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/GroundNavigation.java',   'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBubbles.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperCombat.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperCommand.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperHud.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInteractions.java', 'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInventory.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperOps.java',          'adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperPresence.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractWorld.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractionPhysics.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/InteractionPulses.java',  'adapter/src/main/java/com/softmax/craftmax/adapter/paper/JobMenus.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/LoadedOutline.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/OwnerSnapshot.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerClasses.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/PlayerGrounding.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/RecipePlan.java',         'adapter/src/main/java/com/softmax/craftmax/adapter/paper/RecipeWorld.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/SurvivalBreak.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/paper/VoiceBridge.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Codec.java',               'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Endpoint.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/EndpointConfig.java',      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/ErrorCode.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Inbound.java',             'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Outbox.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Peer.java',                'adapter/src/main/java/com/softmax/craftmax/adapter/wire/Schemas.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsConfig.java',           'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsListener.java',
+      'adapter/src/main/java/com/softmax/craftmax/adapter/wire/TokenFile.java',           'adapter/src/main/resources/config.yml',
+      'adapter/src/main/resources/moderation.yml',                                        'adapter/src/main/resources/plugin.yml',
+      'adapter/src/main/resources/villagers.yml',                                         'driver/src/adapter-limits.mjs',
+      'driver/src/agent-session.mjs',                                                     'driver/src/alias-store.mjs',
+      'driver/src/away-build-host.mjs',                                                   'driver/src/client.mjs',
+      'driver/src/close-diagnostic.mjs',                                                  'driver/src/collect.mjs',
+      'driver/src/creative-build-job.mjs',                                                'driver/src/faultproxy.mjs',
+      'driver/src/guard-host.mjs',                                                        'driver/src/instruction-host.mjs',
+      'driver/src/job-paths.mjs',                                                         'driver/src/mcp.mjs',
+      ... 628 more items
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
