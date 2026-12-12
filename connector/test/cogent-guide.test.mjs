@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cogentGuides, structureGuide, typedBuildGuide, typedClearGuide, creativeClearGuide, registration } from '../aide2.mjs';
+import { cogentGuides, structureGuide, typedBuildGuide, typedClearGuide, creativeClearGuide, registration } from '../capability-catalog.mjs';
 
 test('structure planning is advertised in hello and the query pull, not routed by intent regex', () => {
   const hello=registration({routes:new Map()});

@@ -57,7 +57,7 @@ There is no model call, alternate block executor, free stock or overwrite path.
 
 ## Suggested embedding / approval port
 
-Pass `buildApproval` to `new Aide2Bridge({...})`. Its synchronous call is:
+Pass `buildApproval` to the host that embeds the Connector. Its synchronous call is:
 
     buildApproval({body, request, route}) -> null | {context, valid}
 

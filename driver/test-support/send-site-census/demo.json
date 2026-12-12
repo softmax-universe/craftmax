@@ -89,21 +89,6 @@
       }
     ]
   },
-  "demo/verify-live-loop-checks.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "81fcd428e351f8e0133b67f5859783e2a6db5f3a513a2dbeef759f14e80b3f79",
-    "callsSignature": "fd2ebe0d23471488b910d3a45acad1709d37da4056040cbe86b8e714fea6dc35",
-    "callCount": 89,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:assert/strict",
-        "target": null,
-        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
-      }
-    ]
-  },
   "demo/verify-supervisor.mjs": {
     "classification": "fixture-only",
     "executableSignature": "29572e6c989e0d20c5232959925f0dbc827ade1e076d102a811cad19373829f4",

@@ -726,8 +726,8 @@ jobs:
     env:
       # Both complete catalog runners exercise required + optional roof paths.
       # Job scope also reaches the mutation harness's three fresh Paper starts.
-      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation' || matrix.group == 'build-liveness') && 'true' || 'false' }}
-      CRAFTMAX_BLUEPRINT: ${{ matrix.group == 'build-liveness' && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
+      CRAFTMAX_BLUEPRINT: 'false'
       # Only the connector kill-all rehearsal uses a second helper.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
@@ -738,7 +738,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [connector, programs, stories, mutation, soak, build-liveness]
+        group: [connector, programs, stories, mutation, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -789,12 +789,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --suite wire-log
-      - name: 95s active AIDE2 build liveness (scripted relay, no live model)
-        if: matrix.group == 'build-liveness'
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          npm --prefix connector run paper:build-liveness | tee ws-build-liveness.log
       - name: Report lookup against recorded Paper actions and owner line
         if: matrix.group == 'connector'
         run: |
@@ -887,7 +881,6 @@ jobs:
           name: demo-evidence-${{ matrix.group }}
           path: |
             spike-A.json
-            ws-build-liveness.log
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
 

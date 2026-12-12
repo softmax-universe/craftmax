@@ -1,43 +1,82 @@
-// Event filtering, error history, unread badges and diagnostics markup.
-// Pure source fragments: ui.mjs composes scripts in one browser IIFE.
-// Browser names resolve in that shared scope, not in this server module.
+export const diagnosticsHTML = `<section id="diagnostics" class="popover" aria-label="Connection diagnostics" hidden>
+  <dl id="diagnostic-fields"></dl>
+  <button id="copy-trace" type="button">Copy Trace</button><p id="trace-status" role="status"></p>
+  <details id="trace-fallback" hidden><summary>Session trace</summary><pre id="trace-text" tabindex="0"></pre></details>
+</section>
+<section id="error-popover" class="popover" aria-label="Unread errors" hidden><div id="errors"></div></section>`;
 
-export const messagesHTML = String.raw`  <section id="panel-messages" class="panel" role="tabpanel" aria-labelledby="tab-messages" hidden>
-    <div class="chips" role="group" aria-label="Message category"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="actions" aria-pressed="false">Actions</button><button type="button" data-filter="bus" aria-pressed="false">Bus</button><button type="button" data-filter="state" aria-pressed="false">State</button><button type="button" data-filter="errors" aria-pressed="false">Errors</button></div>
-    <div class="filters"><input id="message-search" type="search" aria-label="Search messages" placeholder="Search payloads, publisher, event…"><select id="message-type" aria-label="Filter event type"><option value="">All event types</option></select><button id="pause" type="button" aria-pressed="false">Pause</button></div>
-    <small id="message-count"></small><div id="messages"></div>
-  </section>
-  <section id="panel-errors" class="panel" role="tabpanel" aria-labelledby="tab-errors" hidden><p class="muted">Server errors and local request / stream diagnostics.</p><div id="errors"></div></section>
-  <details class="diagnostics"><summary>Connection diagnostics</summary><div id="diagnostic-fields" class="metrics"></div><pre id="diagnostic-json"></pre></details>
-`;
-
-export const errorsScript = String.raw`function errorKey(entry) {
-  return text(entry.id ?? (text(entry.time) + '|' + json(entry.data ?? entry))); } function updateBadge() {
-  const unread = errors.filter(entry => !readErrors.has(errorKey(entry))).length; $('error-badge').textContent = unread ? String(unread) : ''; $('unread-errors').textContent = 'Errors · ' + unread + ' unread';
-  $('unread-errors').className = unread ? 'unread' : ''; $('tab-errors').setAttribute('aria-label', 'Errors' + (unread ? ', ' + unread + ' unread' : '')); }
-  function markVisibleErrors() { if (activeTab === 'errors' && !$('inspector-dock').hidden) for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); }
-  function addError(entry) { const key = errorKey(entry); if (!errors.some(item => errorKey(item) === key)) errors.push(entry);
-  errors = errors.slice(-LIMIT); markVisibleErrors(); renderErrors(); updateBadge();
-  } function localError(message, hint) { addError({id:'local-' + Date.now() + '-' + Math.random(), time:Date.now(), type:'error', data:{message, hint}});
-  } function renderErrors() { const target = $('errors'); rememberDetails(target); target.replaceChildren();
-  if (!errors.length) return empty(target, 'No errors reported in this snapshot.'); for (const entry of [...errors].reverse()) { const data = object(entry.data ?? entry);
-  const row = make('article', undefined, 'entry'); row.append(make('small', time(entry.time)), make('p', data.message ?? data.error ?? entry, 'text bad')); if (data.hint) row.append(make('p', data.hint, 'text muted'));
-  row.append(details('Full diagnostic', entry, 'error:' + errorKey(entry))); target.append(row); } }
-`;
-
-export const messagesScript = String.raw`function renderMessages() {
-  const source = paused ? frozenMessages : messages; const select = $('message-type'); const chosen = select.value;
-  const types = [...new Set(source.map(entry => text(entry.type)))].sort(); select.replaceChildren(); const all = make('option', 'All event types'); all.value = ''; select.append(all);
-  if (chosen && !types.includes(chosen)) types.push(chosen); for (const type of types) { const option = make('option', type); option.value = type; select.append(option); } select.value = chosen;
-  const query = $('message-search').value.toLowerCase(); const category = entry => messageFilter === 'all' || (messageFilter === 'actions' ? entry.type.startsWith('action.') : messageFilter === 'bus' ? entry.type === 'bus' : messageFilter === 'state' ? entry.type === 'state.update' : entry.type === 'error'); const filtered = source.filter(entry => category(entry) && (!chosen || entry.type === chosen) && json(entry).toLowerCase().includes(query));
-  $('message-count').textContent = filtered.length + ' / ' + source.length + ' retained events · ' + (paused ? 'paused view; live capture continues' : 'live') + ' · latest ' + LIMIT + ' retained'; const target = $('messages'); rememberDetails(target); target.replaceChildren(); if (!filtered.length) return empty(target, 'No matching events.');
-  for (const entry of [...filtered].reverse()) { const row = make('article', undefined, 'entry'); const data = object(entry.data);
-  const meta = [data.publisher, data.direction, data.status, data.latency_ms == null ? undefined : text(data.latency_ms) + 'ms'].filter(value => value !== undefined).map(text).join(' · '); row.append(make('small', time(entry.time) + ' · ' + text(entry.id)), details(text(entry.type) + (meta ? ' · ' + meta : ''), entry, 'message:' + (entry.id ?? errorKey(entry)))); target.append(row);
-  } } `;
-
-export const messageEventsScript = String.raw`for (const chip of document.querySelectorAll('[data-filter]')) chip.addEventListener('click', () => {
-  messageFilter = chip.dataset.filter; for (const button of document.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button === chip)); renderMessages();
-  }); $('message-type').addEventListener('change', renderMessages); $('pause').addEventListener('click', () => {
-  paused = !paused; if (paused) frozenMessages = messages.slice(); $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-pressed', String(paused)); renderMessages();
-});
+export const diagnosticsScript = String.raw`
+  const readErrors = new Set();
+  let renderedErrors;
+  const errorKey = entry => String(entry.id ?? (entry.time + '|' + json(entry.data ?? entry)));
+  function mergeErrors(incoming) {
+    const entries = new Map(errors.map(entry => [errorKey(entry),entry]));
+    for (const item of incoming) {
+      const entry = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
+      entries.set(errorKey(entry),entry);
+    }
+    errors = [...entries.values()].slice(-LIMIT);
+    if (readErrors.size > LIMIT * 2) {
+      const retained = new Set(errors.map(errorKey));
+      for (const key of readErrors) if (!retained.has(key)) readErrors.delete(key);
+    }
+  }
+  function localError(message,hint) {
+    mergeErrors([{id:'local-' + Date.now() + '-' + Math.random(),time:Date.now(),type:'error',data:{message,hint}}]);
+    scheduleRender();
+  }
+  function renderDiagnostics() {
+    const status = object(overview.status);
+    const latest = [...actions.values()].findLast(action => Number.isFinite(action.latency_ms));
+    const adapterKind = [status.adapter_kind,status.adapter,status.server_name,status.paper,status.paper_version].join(' ');
+    const adapter = /fabric/i.test(adapterKind) ? 'Fabric' : /paper/i.test(adapterKind) ? 'Paper' : 'Adapter';
+    const latency = status.latency_ms ?? latest?.latency_ms;
+    const connected = !streamStale && status.connected === true;
+    $('connection').textContent = (connected ? '● ' : '○ ') + adapter + (latency != null ? ' · ' + latency + 'ms' : '');
+    $('connection').title = transport;
+    if (!$('diagnostics').hidden) fields($('diagnostic-fields'),[
+      ['Transport',transport],['Adapter',status.connected === true ? 'Connected' : status.connected === false ? 'Disconnected' : 'Unknown'],
+      ['Last event',lastEventAt == null ? '—' : age(Date.now()-lastEventAt)],['Snapshots',snapshots],
+      ['Mode',status.mode],['Speaker',status.speaker_model],['Factory',status.factory_model]
+    ],true);
+    if (!$('error-popover').hidden) {
+      for (const entry of errors) readErrors.add(errorKey(entry));
+      const key = JSON.stringify(errors);
+      if (key !== renderedErrors) {
+        renderedErrors = key;
+        const target = $('errors');
+        rememberDetails(target);
+        if (!errors.length) empty(target,'No errors reported');
+        else target.replaceChildren(...[...errors].reverse().map(entry => {
+          const data = entry.data ?? entry;
+          return details(text(data.message ?? data.error ?? data),entry,'error:' + errorKey(entry));
+        }));
+      }
+    }
+    const unread = errors.filter(entry => !readErrors.has(errorKey(entry))).length;
+    $('unread-errors').textContent = '⚠ Errors' + (unread ? ' · ' + unread : '');
+    $('unread-errors').setAttribute('aria-label','Errors · ' + unread + ' unread');
+    $('unread-errors').className = unread ? 'unread' : '';
+  }
+  $('copy-trace').addEventListener('click', async () => {
+    const button = $('copy-trace');
+    button.disabled = true;
+    $('trace-status').textContent = 'Fetching trace…';
+    try {
+      const response = await fetch('/api/trace?format=md',{method:'GET',cache:'no-store'});
+      if (!response.ok) throw Error('Trace request failed (' + response.status + ')');
+      const trace = await response.text();
+      try {
+        await navigator.clipboard.writeText(trace);
+        $('trace-status').textContent = 'Trace copied';
+        $('trace-fallback').hidden = true;
+      } catch (_) {
+        $('trace-text').textContent = trace;
+        $('trace-fallback').hidden = false;
+        $('trace-fallback').open = true;
+        $('trace-status').textContent = 'Clipboard unavailable · select and copy below';
+      }
+    } catch(error) { $('trace-status').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
 `;

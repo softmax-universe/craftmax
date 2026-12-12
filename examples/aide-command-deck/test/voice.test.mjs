@@ -7,7 +7,7 @@ import {deckControls} from '../controls.mjs';
 import {configuredVoice} from '../voice.mjs';
 import {providerSTT} from '../../../connector/voice/sidecar.mjs';
 import {providerTTS} from '../../../connector/voice/tts.mjs';
-import {companionReplyGuide} from '../../../connector/aide2.mjs';
+import {companionReplyGuide} from '../../../connector/capability-catalog.mjs';
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 async function serve(t,voice={},chat=()=>({accepted:true})) {
   const store=new Sidecar();store.pinThread('shared-thread');

@@ -4,7 +4,7 @@ import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {recordingKey} from '../../minds/model-port/index.js';
 import {preemptionRequest} from './preemption-recording.mjs';
-import {conciseReplyGuide} from '../aide2.mjs';
+import {conciseReplyGuide} from '../capability-catalog.mjs';
 const directory=new URL('./recordings/owner-preemption/',import.meta.url),authored=new Map();
 for(const name of readdirSync(directory).filter(n=>n.endsWith('.json'))) {
   const old=JSON.parse(readFileSync(new URL(name,directory),'utf8'));

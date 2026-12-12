@@ -1,5 +1,5 @@
 // Authored synthetic reply replay; proves grounding/dispatch, not model accuracy.
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 import {playProfileGuide} from '../play-profile.mjs';
 export const clearExample={body:'h_00000001',min:{x:0,y:78,z:0},max:{x:19,y:87,z:19},floor:77,blocks:['minecraft:dirt']};
 export function clearRequest(){
