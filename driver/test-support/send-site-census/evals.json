@@ -5308,9 +5308,9 @@
   },
   "evals/replies/stories-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "55130b6738d6d84c35218b0c29aefbe4fd007cf693b6c55813669fcc1222b8d7",
-    "callsSignature": "1615743658c5a273c665e55dd4a49c40e5c795da8efedb577ebc932c0b23c969",
-    "callCount": 91,
+    "executableSignature": "db7e56550a79cb4b071788dc199e4f0a98d31f10fb524ef94f7844945841e0b4",
+    "callsSignature": "007ecf0366bcc40ad11419a9d591317eabb4ff58d6f43f200daf441fb74ebbd8",
+    "callCount": 92,
     "sendSites": [],
     "imports": [
       {
