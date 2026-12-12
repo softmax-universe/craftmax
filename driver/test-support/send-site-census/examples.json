@@ -93,7 +93,7 @@
   },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "48df3e75cc6f79c5a56a3e235dbbd1586cf9f57494d4a9ba9d0bb021ce62538c",
+    "executableSignature": "dc9c0cd525a2bc022f1707003a513d22041ed170fe8d62f260ffd94faf71d205",
     "callsSignature": "9bca08a916a2eb4e1f8b799096b842a1bd25abe1655f41922c5a48c589151978",
     "callCount": 137,
     "sendSites": [
