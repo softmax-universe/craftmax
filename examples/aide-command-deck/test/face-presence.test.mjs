@@ -12,7 +12,7 @@ test('full live lifecycle is concrete, bounded, and completion settles after thr
   const check=(type,data,mood,label)=>{const out=face.consume(type,data);assert.equal(out.mood,mood);assert.equal(out.label,label);assert.ok(out.label.length<=48);return out;};
   check('voice',{state:'listening'},'listening','Listening…');
   check('voice',{state:'partial',text:'Build a house'},'listening','Listening: Build a house');
-  check('intent.report',report('working'),'thinking','Planning layout…');
+  check('intent.report',report('working'),'thinking','Thinking…');
   at+=2000;
   assert.equal(check('action.start',{id:'clear',op:'mc.clear_area',progress:{total:72}},'working','Clearing site · 72 blocks').milestoneText,'Clearing site · 72 blocks');
   at+=2000;
@@ -42,7 +42,7 @@ test('IntentReport recovery and terminal idempotence; prose never leaks raw tool
   assert.equal(done.label,'Done! (12 blocks placed)');
   assert.equal(face.consume('intent.report',report('working','planning')).mood,'done');
   assert.equal(face.consume('intent.report',report('working','planning',0,'next')).mood,'thinking');
-  for(const op of ['bash','task_create','Using task_create'])assert.equal(face.consume('action.start',{op}).label,'Planning layout…');
+  for(const op of ['bash','task_create','Using task_create'])assert.equal(face.consume('action.start',{op}).label,'Thinking…');
   assert.ok(face.consume('voice',{text:'👩'.repeat(100)}).label.length<=48);
   assert.equal(face.consume('action.start',{op:'mc.place',args:{block:'bash <secret>'}}).label,'Building (materials)…');
 });
@@ -177,7 +177,7 @@ test('observed successors acquire focus without stealing a live task',()=>{
   face.consume('task.update',{tasks:[a,b]});
   face.consume('action.start',{id:'build',op:'mc.place',args:{block:'stone'}});
   assert.equal(face.consume('task.update',{tasks:[b,a]}).label,'Building (stone)…');
-  assert.equal(face.consume('task.update',{tasks:[b]}).label,'Planning layout…');
+  assert.equal(face.consume('task.update',{tasks:[b]}).label,'Thinking…');
   assert.equal(face.consume('task.update',{tasks:[{...b,status:'done'}]}).mood,'done');
 });
 
@@ -226,7 +226,7 @@ test('Stop fences previously unseen status jobs and focused task snapshots',()=>
   sidecar.emit('task.update',{tasks:[{id:'old-task',status:'done'}]});
   assert.equal(sidecar.snapshot().presence.label,'Moving to the worksite…');
   sidecar.emit('task.update',{tasks:[{id:'old-task',status:'done'},{id:'fresh',status:'running'}]});
-  assert.equal(sidecar.snapshot().presence.label,'Planning layout…');
+  assert.equal(sidecar.snapshot().presence.label,'Thinking…');
 });
 
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{

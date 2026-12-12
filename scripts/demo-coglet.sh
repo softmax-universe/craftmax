@@ -6,8 +6,8 @@ cd "$ROOT"
 case "${1:-}" in
   --help|-h)
     printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight]' \
-      'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL and CRAFTMAX_PLAYER (offline login name).' \
-      'Settings model catalog: LLM_MODEL plus gpt-4.1, gpt-4.1-mini, o4-mini (OPENAI_API_KEY) and OpenRouter models (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
+      'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.1-sol) and CRAFTMAX_PLAYER (offline login name).' \
+      'Settings model catalog: LLM_MODEL plus gpt-4.1, gpt-4.1-mini, o4-mini (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.1-sol, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-argon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
       'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
       'Install: npm --prefix driver ci; npm --prefix connector ci; npm --prefix minds ci' \
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
