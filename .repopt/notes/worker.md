@@ -9,6 +9,7 @@
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - Complete CI catalogs: `demo/story-shards.mjs plan/run/aggregate` partitions every executable ID across fresh baseline/claims-off/restored Paper fixtures under original per-story budgets. Planner and executors pin the same head. `CRAFTMAX_STORY_RESULTS` reuses aggregate baseline rows only after exact Git SHA, full membership and score validation; PR full-story reuse acquires no new Paper. Ordinary PR execution still requires explicit `pr-smoke`. Missing/stale artifacts fail closed; never refresh D1b hashes without six real public CLI qualifications.
+- CI catalogs: `demo/story-shards.mjs plan/run/aggregate` covers every executable ID on fresh baseline/claims-off/restored Paper with original budgets. Pin planner/executors to one head. `CRAFTMAX_STORY_RESULTS` requires exact SHA/full membership/scores; PR reuse boots no Paper, ordinary PR execution requires `pr-smoke`. Missing/stale refuses; D1b needs six real CLIs.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
@@ -104,6 +105,8 @@
 - Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
 - PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
 - PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
+- Mandatory active instructions: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md). All relocated instructions remain in force.
+- PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency. TTS max2 retries (network/429/5xx), retain status/redact body. Busy chat <=4/4096 bytes, discarded on Stop/custody loss.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
