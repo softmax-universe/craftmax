@@ -284,11 +284,17 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() {
-    const projection = sanitize(projectMemory({view:this.view,...this.memoryContext}));
-    // Every observed mutation of the projections is logged once, per body, newest last.
-    this.memoryUpdates.bind(projection.body,projection.owner);
+  observeMemory(body) {
+    const view = body ? {...this.view,status:{...this.view.status,body}} : this.view;
+    const projection = sanitize(projectMemory({view,...this.memoryContext}));
+    // An unrelated helper's state is unavailable, not an ownership revocation.
+    const owner = view.bodies.find(b=>b.body===projection.body)?.owner?.player;
+    this.memoryUpdates.bind(projection.body,owner);
     if (projection.owner) this.memoryUpdates.observe(projection.body,projection);
+    return projection;
+  }
+  memorySnapshot() {
+    const projection = this.observeMemory();
     return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
       'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
   }
@@ -371,6 +377,9 @@ export class Sidecar {
         }
       }
       Object.assign(v,d);v.status=status;
+      for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
+        if (state?.body) this.observeMemory(state.body);
+      }
       d.memory = this.memorySnapshot(); v.memory = d.memory;
       d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
       v.coglets = d.coglets;
@@ -409,7 +418,10 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) {
+      if (d.body) this.observeMemory(d.body);
+      this.emit('memory.update',this.memorySnapshot());
+    }
     return event;
   }
   projectPresence(type,data={}) {

@@ -39,6 +39,22 @@ test('learned description, replies, outcomes and skill recalls each log changes'
   assert(log().length > count); assert(log().some(e => e.summary === 'Receipt observed: mc.goto'));
   count=log().length; log(); assert.equal(log().length,count); s.close?.();
 });
+test('inactive helper mutations are logged before selection, not just their final state',() => {
+  const s=new Sidecar(); s.pinThread('thread');
+  const bodies=[{body:'h_a',owner:{player:'p_a'}},{body:'h_b',owner:{player:'p_b'}}];
+  s.emit('state.update',{status:{body:'h_a'},bodies});
+  const change=value=>s.emit('state.update',{state:{body:'h_b',data:{owner:{player:'p_b'},memory:{profile:{preferences:[{name:'Palette',value}]}}}}});
+  change('oak'); change('stone');
+  s.emit('chat.message',{id:'inactive',thread:'thread',body:'h_b',role:'user',text:'remember B'});
+  s.emit('state.update',{status:{body:'h_b'}});
+  const updates=s.snapshot().memory['memory/updates'];
+  assert(updates.some(e=>e.diff?.includes('oak → stone')));
+  assert(updates.some(e=>e.summary==='Request noted: remember B'));
+  s.emit('state.update',{status:{body:'h_a'},state:{body:'h_a',data:{owner:{player:'p_a'}}}});
+  s.emit('state.update',{status:{body:'h_b'}});
+  assert(s.snapshot().memory['memory/updates'].some(e=>e.diff?.includes('oak → stone')));
+  s.close?.();
+});
 test('invalid verification dates do not abort state projection or logging',() => {
   const {s,emit,log} = setup(); assert.doesNotThrow(()=>emit('new','bad')); assert(log().length); s.close?.();
 });
