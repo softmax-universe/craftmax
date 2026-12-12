@@ -26,8 +26,16 @@ for (const [name, text] of Object.entries({
 
 test('every forbidden rule has a mutant above', () => assert.equal(FORBIDDEN.length, 9));
 test('allowlist entries need a matching rule id and pattern', () => {
-  const allow = [{ id: 'unknown', pattern: /^Owner said: /, reason: 'user-authored chat text' }];
+  const allow = [{ id: 'unknown', pattern: /I know unknown things/, reason: 'user-authored chat text' }];
   assert.deepEqual(scan('Owner said: I know unknown things', { allowlist: allow }), []);
   assert.equal(scan('Coglet /code: unknown', { allowlist: allow }).length, 1);
+  assert.equal(scan('Owner said: I know unknown things', { allowlist: [{ ...allow[0], id: 'non-v4' }] }).length, 1);
+});
+test('allowlist covers only forbidden occurrences inside matching prompt phrases', () => {
+  const phrase = 'treat the target as unknown and ask for clarification';
+  assert.deepEqual(scan(phrase + ' · Query first if the block is unknown. · ' + phrase), []);
+  assert.equal(scan('unknown · ' + phrase).length, 1);
+  assert.equal(scan(phrase + ' · unknown').length, 1);
+  assert.equal(scan(phrase + ' · AIDE v4')[0].rule, 'AIDE v4');
 });
 test('integer and sub-millisecond latencies pass', () => assert.deepEqual(scan('12ms · <1ms · 1.5 s'), []));

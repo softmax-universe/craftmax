@@ -30,19 +30,22 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 Passing "0 errors, 0 raw `<pre>`, rounded ms" is NOT enough. `scripts/smoke-coglet/audit.mjs` (called from `uiHygiene`, so it runs after
 every scenario in CI and in `--smoke`) drives the real page and expands EVERYTHING before reading it:
 
-- all 5 panels (Memory, Build Plan, Work & Factory, Slow Prompt, Coglets & Bus) and every `<details>` accordion, recursively (lazily built nested ones too);
+- all 5 rack panels (Memory, Build Plan, Work & Factory, Slow Prompt, Coglets & Bus), Vitals, every chat filter including fleet scope,
+  and every `<details>` accordion, recursively (lazily built nested ones too);
 - every coglet inspector row (each topology node, incl. `/code`, `/data`, `Grants`, p50/p95, last error, `All fields`), every Bus filter pill and bus hop,
-  every Factory task node, every Build Plan part, and the Settings popover (model table and pickers);
+  every Factory task node, every Build Plan part, and the top-bar popovers including Settings (model table and pickers);
 - it then reads visible text, `<dt>: <dd>` label/value pairs, `title`/`aria-label` attributes and `<select>` options.
 
 S8 FAILS if any rendered line matches (case-insensitive where sensible): `unknown`, `available: false`, `not observed`, `non-v4`, `refs/heads/speaker`,
 `AIDE v4`, `-> AIDE`, `Historical configured store`, or an unrounded decimal latency (`12.5ms`). Fix the Flightdeck so an absent field is omitted
 (or shown as `—`) and legacy wording is gone; do NOT loosen the regexes. `ALLOWLIST` in `audit.mjs` is only for verbatim third-party prose
-(catalog/planner prompt text) and each entry needs a reason. `scripts/smoke-coglet/audit.test.mjs` holds one mutant per forbidden value;
+(catalog/planner prompt text). Each entry needs a reason and covers only occurrences inside the matching phrase.
+`scripts/smoke-coglet/audit.test.mjs` holds one mutant per forbidden value;
 adding a forbidden value means adding its mutant. In a manual dogfood session, also open each panel/coglet yourself and read every label/value
 once: a field that is blank or placeholder here is a bug even if the regexes miss it, so extend `FORBIDDEN`.
 
 Deferred (follow-up cards, need the live world for gaze/dig/stop timing): s3-multi-build, s4-modify-structure, s5-clear-area, s6-stop-recovery, s7-memory-recall.
 
 Pitfalls: the Fast guest has a 50 ms wall limit, so a cold first `--init` can fail with `DeadlineExceeded`; `bootMock` retries on a fresh state dir.
-`scripts/smoke-coglet/*.test.mjs` are mutant checks proving the gates reject bad boots.
+Run `node --test scripts/smoke-coglet/*.test.mjs` for the smoke harness regression tests, including the Chromium test
+that seeds hidden fields in the real Flightdeck page.

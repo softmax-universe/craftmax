@@ -16,7 +16,7 @@ export const FORBIDDEN = [
   ['unrounded decimal ms', /\b\d+\.\d+\s?ms\b/],
 ];
 
-// { id: forbidden-name, pattern: RegExp matched against the offending line, reason: string }. Keep empty unless a
+// { id: forbidden-name, pattern: RegExp matching the permitted text span, reason: string }. Keep empty unless a
 // value is a legitimate user-authored string (e.g. owner chat) - never allowlist a Flightdeck-generated placeholder.
 export const ALLOWLIST = [
   // Installed-skill catalog prose (coglets/minecraft-product/catalog.json, hash-pinned into the Wasm build): the dig
@@ -27,11 +27,21 @@ export const ALLOWLIST = [
 ];
 
 export function findViolations(snapshots, { allowlist = ALLOWLIST, forbidden = FORBIDDEN } = {}) {
+  const global = re => new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+  const rules = forbidden.map(([name, re]) => ({
+    name, pattern: global(re),
+    allowed: allowlist.filter(entry => entry.id === name).map(entry => global(entry.pattern)),
+  }));
   const out = [];
-  for (const { label, text } of snapshots) for (const line of String(text).split(/\n+/)) for (const [name, re] of forbidden) {
-    if (!re.test(line)) continue;
-    if (allowlist.some(a => a.id === name && a.pattern.test(line))) continue;
-    out.push({ rule: name, where: label, line: line.trim().slice(0, 200) });
+  for (const { label, text } of snapshots) for (const line of String(text).split(/\n+/)) for (const { name, pattern, allowed } of rules) {
+    const matches = [...line.matchAll(pattern)];
+    if (!matches.length) continue;
+    const permitted = allowed.flatMap(re => [...line.matchAll(re)]);
+    const unallowed = matches.find(hit => !permitted.some(span => span.index <= hit.index &&
+      span.index + span[0].length >= hit.index + hit[0].length));
+    if (!unallowed) continue;
+    const start = Math.max(0, unallowed.index - 100);
+    out.push({ rule: name, where: label, line: line.slice(start, start + 200).trim() });
   }
   const seen = new Set();
   return out.filter(v => { const k = v.rule + '|' + v.line; return seen.has(k) ? false : (seen.add(k), true); });
@@ -48,6 +58,9 @@ const pageAudit = async () => {
       for (const d of closed) d.open = true;
       await tick();
     }
+    if ([...document.querySelectorAll('details:not([open])')].some(shown)) {
+      throw Error('audit could not open all visible details');
+    }
   };
   const gather = () => {
     const attrs = [...document.querySelectorAll('[title],[aria-label]')].filter(shown)
@@ -62,22 +75,40 @@ const pageAudit = async () => {
   };
   const snap = async label => { await openAll(); snaps.push({ label, text: gather() }); };
   const click = n => n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-  const panel = async id => {
-    const body = document.getElementById(id + '-body');
-    if (body.hidden) { click(document.getElementById(id + '-toggle')); await tick(60); }
+  const disclose = async (id, label) => {
+    const button = document.getElementById(id);
+    const body = document.getElementById(button.getAttribute('aria-controls'));
+    if (body.hidden) { click(button); await tick(150); }
+    if (!shown(body)) throw Error('audit could not open ' + label);
+    await snap(label);
+    return button;
   };
 
-  for (const id of ['memory', 'build', 'work', 'slow', 'bus']) { await panel(id); await tick(150); await snap('panel ' + id); }
+  for (const id of ['memory', 'build', 'work', 'slow', 'bus', 'vitals']) await disclose(id + '-toggle', 'panel ' + id);
 
-  // Coglet inspector rows: select every topology node in turn.
-  const names = [...document.querySelectorAll('.topology-node')].map(n => n.getAttribute('aria-label'));
-  const node = name => [...document.querySelectorAll('.topology-node')].find(n => n.getAttribute('aria-label') === name);
-  for (const name of names) {
-    const n = node(name);
-    if (!n) continue;
-    if (n.getAttribute('aria-pressed') === 'true') { click(n); await tick(); }
-    click(node(name)); await tick(40);
-    await snap('coglet ' + name);
+  // Enable every chat layer together so fleet-scope rows are included too. Restore the initial filters.
+  const changedFilters = [];
+  for (const id of ['ops', 'tools', 'thought', 'hud', 'scope']) {
+    const button = document.getElementById('filter-' + id);
+    if (button.getAttribute('aria-pressed') !== 'true') { click(button); changedFilters.push(button); }
+    if (button.getAttribute('aria-pressed') !== 'true') throw Error('audit could not enable chat filter ' + id);
+    await tick(40);
+    await snap('chat filter ' + id);
+  }
+  for (const button of changedFilters) click(button);
+  await tick(40);
+
+  // Selection rebuilds the SVG in the same order. Reacquire by position because display labels can repeat.
+  const nodes = () => document.querySelectorAll('.topology-node');
+  const cogletCount = nodes().length;
+  if (!cogletCount) throw Error('audit found no coglet inspector rows');
+  for (let index = 0; index < cogletCount; index++) {
+    const node = nodes()[index];
+    const label = 'coglet ' + (index + 1) + ' ' + node.getAttribute('aria-label');
+    if (node.getAttribute('aria-pressed') !== 'true') { click(node); await tick(40); }
+    if (nodes().length !== cogletCount || nodes()[index].getAttribute('aria-pressed') !== 'true' ||
+        !shown(document.getElementById('coglet-inspector'))) throw Error('audit could not open ' + label);
+    await snap(label);
   }
   const picked = [...document.querySelectorAll('.topology-node')].find(n => n.getAttribute('aria-pressed') === 'true');
   if (picked) click(picked);
@@ -103,12 +134,10 @@ const pageAudit = async () => {
   const parts = document.querySelectorAll('#build-parts button').length;
   for (let i = 0; i < parts; i++) { const b = document.querySelectorAll('#build-parts button')[i]; if (b) { click(b); await tick(30); await snap('build part ' + i); } }
 
-  // Settings popover (models table + pickers).
-  const settings = document.getElementById('settings');
-  if (settings) {
-    click(settings); await tick(150); await snap('settings');
-    const pop = document.getElementById('settings-popover');
-    if (pop && !pop.hidden) click(settings);
+  // Top-bar popovers, including the Settings models table and pickers.
+  for (const id of ['connection', 'unread-errors', 'settings']) {
+    const button = await disclose(id, id);
+    click(button);
   }
   await snap('final');
   return snaps;
@@ -116,10 +145,6 @@ const pageAudit = async () => {
 
 export async function auditFlightdeck(page, { allowlist = ALLOWLIST } = {}) {
   const snapshots = await page.evaluate(pageAudit);
-  // The audit must really have walked the UI: all 5 panels and at least one coglet inspector row.
-  for (const id of ['memory', 'build', 'work', 'slow', 'bus']) assert.ok(snapshots.some(s => s.label === 'panel ' + id), `audit expanded panel ${id}`);
-  assert.ok(snapshots.some(s => s.label.startsWith('coglet ')), 'audit expanded coglet inspector rows');
-  assert.ok(snapshots.some(s => s.label === 'settings'), 'audit opened Settings');
   const violations = findViolations(snapshots, { allowlist });
   assert.deepEqual(violations, [], 'Flightdeck field audit found placeholder/broken/legacy values:\n' +
     violations.map(v => `  [${v.rule}] (${v.where}) ${v.line}`).join('\n'));
