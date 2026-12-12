@@ -1,6 +1,6 @@
 # CraftMax project notes
-- Boot Stop pins route; guest work requires Paper Stop+guest cancellation. Failed cancellation discards consumed Stop. Drain awaits admitted Stops/HUD; custody notifications can revoke both.
-- Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route. Shared HUD teardown pins Paper custody through guest cleanup. In-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
+- Boot Stop pins route; guest work needs Paper Stop+guest cancel. Failed cancel discards Stop. Drain awaits Stops/HUD.  Retired changed-route/closed hosts: successor awaits journal, no replay.
+- Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
@@ -48,7 +48,6 @@
 
 ## Runtime, recovery and product contracts
 
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; require explicit same-cell changes.
 - Native planning pins play profile/advertised ops; 4 KiB args fit the clear allowlist. Follow targets the owner. Query/area continuation requires matched adapter receipts. Clear requires floor_y; deictic targets use command-time snapshots. Flightdeck-only status has separate transient retention, never speech.
 
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.

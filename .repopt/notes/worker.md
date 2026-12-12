@@ -1,7 +1,4 @@
 # Worker notes
-- Retire changed Deck routes/metadata or closed hosts. Recovery waits for the prior init/journal owner. Live state can queue one successor after supersession, including pre-host init. Fresh chat requires Paper Stop + guest cancellation, with no turn replay. Tests: `test/{native-product,native-launch}.test.mjs`.
-- Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
