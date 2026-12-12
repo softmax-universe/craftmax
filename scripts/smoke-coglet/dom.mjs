@@ -33,6 +33,8 @@ export async function panelText(page, id) {
 // S8: every panel structured + non-empty, hygiene gates. `expect` lists panel-specific needles.
 export async function uiHygiene(page, { expect = {} } = {}) {
   const out = {};
+  const removed = await page.$$eval('#rack-expand,#rack-minimize,.rack-actions,#action-follow,#action-goto,#action-inventory,#action-notice', nodes => nodes.map(n => n.id || n.className));
+  assert.deepEqual(removed, [], 'bulk panel and direct helper action controls are removed');
   for (const [id, title] of PANELS) {
     const text = await panelText(page, id);
     out[id] = text;

@@ -23,7 +23,7 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 | s0-boot | creative-sandbox, blocklist-moderation, `[AI] Pip`, 13/13 coglets healthy (incl. 4 read-only memory projections), 0 errors, Settings table + model catalog |
 | s1-follow | `come here` (within reach, 1-2 natural replies, no duplicates, busy=false), `follow me` across 3 waypoints, memory/timeline + bus hops |
 | s2-build-house | no questionnaire, real `mc.fill_area` done receipts, blocks in world (`mc.query`), Build Plan populated, `what happened recently?` recalled truthfully from memory/timeline |
-| s8-ui-hygiene | gate run after every scenario: all panels non-empty, no raw `<pre>`, `Copy JSON` pill, no `HUD · `, integer latencies, Thought pill, no page errors, plus the field-by-field audit below |
+| s8-ui-hygiene | gate run after every scenario: all panels non-empty, no raw `<pre>`, `Copy JSON` pill, no `HUD · `, integer latencies, Thought pill, no bulk panel/direct helper action controls, no page errors, plus the field-by-field audit below |
 
 ## S8 field-by-field Flightdeck audit (mandatory on every manual and CI run)
 

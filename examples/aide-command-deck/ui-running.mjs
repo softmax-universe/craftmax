@@ -24,8 +24,6 @@ const panels = [
     </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
-  <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
-    <button id="rack-minimize" type="button">Minimize All</button></nav>
   ${panels.map(([id,name,body]) => `<section class="instrument">
     <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
     <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
@@ -50,10 +48,6 @@ export const rackScript = String.raw`
     setDisclosure(id,panelOpen[id],false);
     $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
   }
-  for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
-    for (const id of panelIds) setDisclosure(id,open);
-    renderRack();
-  });
   function rackSummary(id,summary) {
     const button = $(id + '-toggle');
     const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
