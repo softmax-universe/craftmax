@@ -1,6 +1,6 @@
 # CraftMax project notes
 - Boot Stop pins the live route; guest work waits for Paper Stop+guest cancellation.
-- Deck restart: preserve Controller custody, rotate credentials and reject ambiguous state. Native bounded chat scopes to owner, configured helper/discovery mode and adapter. Retained helpers require confirmed Paper Stop and committed guest cancellation before chat. HUD/STT/Duplex pin selection and route. In-game Stop retires same-route work/leases; resume only after authenticated owner state matches the Stop epoch.
+- Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route; in-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
