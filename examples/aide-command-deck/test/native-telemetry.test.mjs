@@ -212,3 +212,28 @@ test('late settlement for an interrupted turn leaves the successor goal active',
   telemetry.turnEnded('h_pip', requestId, 'done');
   assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
 });
+
+test('Goal never shows a raw confirmation; it keeps the original request with live progress', () => {
+  const { sidecar, telemetry } = fixture();
+  const five = 'Add another five stories to this house with windows and doors.';
+  const goal = () => sidecar.view.native.slow_loop.active_goal;
+  telemetry.goal('h_pip', five, corr);
+  telemetry.turnEnded('h_pip', corr, 'done');
+  telemetry.goal('h_pip', "Yes, that's what I meant.", requestId);
+  assert.deepEqual(goal(), { title: five, status: 'active' });
+  assert.equal(coglet(sidecar, 'product').internal.context.active_goal, five);
+  telemetry.plannerRequest('h_pip', JSON.stringify({ instruction: 'x', owner_request: "Yes, that's what I meant.", active_request: five }));
+  telemetry.planned('h_pip', JSON.stringify({ thought: '2/5 stories complete, starting story 3/5', action: null }), 5);
+  assert.deepEqual(goal(), { title: `${five} (2/5)`, status: 'active', progress: '2/5' });
+  assert.equal(coglet(sidecar, 'product').internal.context.active_goal, `${five} (2/5)`);
+  telemetry.turnEnded('h_pip', requestId, 'done');
+  assert.equal(goal().status, 'done');
+  assert.doesNotMatch(goal().title, /what I meant/);
+});
+
+test('guest-pinned active_request replaces a raw confirmation goal when no prior goal is known', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.goal('h_pip', 'Yeah, exactly', corr);
+  telemetry.plannerRequest('h_pip', JSON.stringify({ owner_request: 'Yeah, exactly', active_request: 'Build a stone tower' }));
+  assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Build a stone tower');
+});

@@ -7,6 +7,17 @@ const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
 };
+// A short "Yes, that's what I meant" reply is never a goal: the Slow Loop keeps
+// working on the preceding request. Mirrors `is_confirmation` in minecraft-product.
+const FILLER = new Set(('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed please do it go ahead ' +
+  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir').split(' '));
+const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do'.split(' '));
+export const isConfirmation = text => {
+  const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+  return words.length > 0 && words.length <= 12 && words.every(word => FILLER.has(word)) && words.some(word => CONFIRM.has(word));
+};
+// Progress such as "2/5 stories complete, starting story 3/5" -> "2/5" (the completed count).
+const progressOf = thought => { const m = /(\d{1,3})\s*\/\s*(\d{1,3})/.exec(String(thought ?? '')); return m && +m[2] > 0 && +m[1] <= +m[2] ? `${m[1]}/${m[2]}` : undefined; };
 const round = ms => Number.isFinite(ms) ? Math.max(0, Math.round(ms)) : null;
 const one = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
 const quantile = (samples, q) => {
@@ -112,20 +123,30 @@ export class NativeTelemetry {
     this.publish();
   }
   goal(body, text, correlation_id) {
-    const ctx = this.ctx(body);
-    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: clip(text, 120), status: 'active', at: this.clock() };
+    const ctx = this.ctx(body), previous = ctx.goal;
+    // Never show a raw confirmation as the goal: keep the request it confirms.
+    const carried = isConfirmation(text) && previous?.title ? previous : undefined;
+    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: carried ? carried.title : clip(text, 120), status: 'active', at: this.clock(),
+      ...(carried?.progress && { progress: carried.progress }) };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
     this.activeGoal = ctx.goal;
-    this.setContext('product', { active_goal: ctx.goal.title });
+    this.setContext('product', { active_goal: this.goalLabel(ctx.goal) });
     this.publish();
   }
+  goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
     // Inspect the actual native planner input, not the optional legacy Speaker workspace.
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    // The guest pins the original request across confirmations; show that as the goal.
+    const pinned = typeof input?.active_request === 'string' ? input.active_request.trim() : '';
+    if (pinned && ctx.goal?.status === 'active' && ctx.goal.title !== clip(pinned, 120) && !isConfirmation(pinned)) {
+      ctx.goal = { ...ctx.goal, title: clip(pinned, 120) };
+      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
+    }
     const sections = [
       ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
@@ -151,6 +172,11 @@ export class NativeTelemetry {
     ctx.plan = { reply: clip(decision?.reply ?? '', 160), action: decision?.action
       ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
     model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
+    const progress = progressOf(decision?.thought);
+    if (progress && ctx.goal?.status === 'active' && ctx.goal.progress !== progress) {
+      ctx.goal = { ...ctx.goal, progress };
+      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
+    }
     this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
     this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
   }
@@ -233,7 +259,8 @@ export class NativeTelemetry {
         tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
           : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
         receipts: last },
-      slow_loop: { active_goal: ctx.goal ? { title: ctx.goal.title, status: ctx.goal.status } : null,
+      slow_loop: { active_goal: ctx.goal ? { title: this.goalLabel(ctx.goal), status: ctx.goal.status,
+        ...(ctx.goal.progress && { progress: ctx.goal.progress }) } : null,
         prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
         observations: [...ctx.observations].reverse(), plan: ctx.plan ? { ...ctx.plan, at: undefined } : null },
       factory: this.factorySnapshot(),
