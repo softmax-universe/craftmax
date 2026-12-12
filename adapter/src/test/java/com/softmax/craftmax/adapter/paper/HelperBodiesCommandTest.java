@@ -59,6 +59,8 @@ class HelperBodiesCommandTest {
             return null;
         }).when(plugin).saveResource(anyString(), eq(false));
         world = mock(World.class);
+        var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
+        when(border.isInside(any(Location.class))).thenReturn(true);
         when(world.getUID()).thenReturn(UUID.fromString("00000000-0000-0000-0000-000000000001"));
         owner = player("00000000-0000-0000-0000-000000000002");
         // Offline lookup keeps this fixture out of unrelated chunk-ticket/observation work.
@@ -91,6 +93,18 @@ class HelperBodiesCommandTest {
         }).when(world).spawn(any(Location.class), any(Class.class), any(Consumer.class));
     }
 
+    @Test @SuppressWarnings("unchecked") void creativeTravelRespectsWorldBorderWithoutClaimLimit() throws Exception {
+        config.set("creative-helper", true); config.set("enforce-claims", false);
+        var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
+        when(border.isInside(any(Location.class))).thenAnswer(c -> ((Location)c.getArgument(0)).getX() < 1000);
+        when(world.getMinHeight()).thenReturn(-64); when(world.getMaxHeight()).thenReturn(320);
+        var helpers=new HelperBodies(plugin); command(helpers,owner,"spawn","Pip");
+        var body=(com.softmax.craftmax.adapter.core.BodyPort)((Map<String,Object>)field(helpers,"bodies")).values().iterator().next();
+        assertTrue(body.fastTravel());
+        assertTrue(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(256,80,0)));
+        assertFalse(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(1001,80,0)));
+        assertFalse(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(256,321,0)));
+    }
     @AfterEach void cleanup() { if (bukkit != null) bukkit.close(); }
 
     private Player player(String id) {

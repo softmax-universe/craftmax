@@ -144,6 +144,9 @@ class TaskRunnerTest {
             runner.submit(new Action(op,op,"h_1",5,args),results::add);
             assertEquals("rejected",results.getLast().status());
             assertEquals("no_owner_online",results.getLast().code());
+            var explicit=new HashMap<String,Object>(args); explicit.put("player","p_owner");
+            runner.submit(new Action(op,op,"h_1",5,explicit),results::add);
+            assertEquals("no_owner_online",results.getLast().code());
             world.owner=new Vec3(10,80,0); world.allowed=false;
             runner.submit(new Action(op,op,"h_1",5,args),results::add);
             assertEquals("not_in_claim",results.getLast().code());
@@ -153,7 +156,7 @@ class TaskRunnerTest {
     @Test void explicitWrongPlayerIsATargetMismatchForBothMovementActions() {
         for(String op:List.of("mc.follow","mc.goto")) {
             runner.submit(new Action(op,op,"h_1",5,Map.of("player","p_other","seconds",3)),results::add);
-            assertEquals("rejected",results.getLast().status());
+            assertEquals("failed",results.getLast().status());
             assertEquals("no_path",results.getLast().code());
         }
         assertEquals(0,world.moves); assertNull(runner.activeId());
@@ -177,10 +180,11 @@ class TaskRunnerTest {
     }
     @Test void missingOrWrongOwnerAndRoamAreGatedWithoutMovement() {
         runner.submit(new Action("f","mc.follow","h_1",5,Map.of("player","p_other","dist",2,"seconds",3)),results::add);
-        assertEquals("rejected",results.getLast().status());
+        assertEquals("failed",results.getLast().status());
+        assertTrue(results.getLast().evidence().containsKey("pos"));
         world.owner=null;
         runner.submit(new Action("f","mc.goto","h_1",5,Map.of("player","p_owner")),results::add);
-        assertEquals("no_path",results.getLast().code());
+        assertEquals("no_owner_online",results.getLast().code());
         world.allowed=false; runner.submit(go("a",5),results::add);
         assertEquals("not_in_claim",results.getLast().code()); assertEquals(0,world.moves);
     }

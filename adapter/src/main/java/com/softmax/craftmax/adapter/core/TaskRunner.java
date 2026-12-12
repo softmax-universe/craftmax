@@ -104,13 +104,13 @@ public final class TaskRunner {
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
             task = new Task(a, done, clock.getAsLong()); task.blocks = work; return;
         }
-        if (targetsOwner(a)) {
+        if (targetsOwner(a) || (a.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
             if (body.ownerPosition() == null) {
                 done.accept(Result.rejected("no_owner_online", "owner unavailable")); return;
             }
         }
         Vec3 target = target(a);
-        if (target == null) { done.accept(Result.rejected("no_path", "target unavailable in this world")); return; }
+        if (target == null) { done.accept(new Result("failed", "no_path", "target unavailable in this world", Map.of("pos", pos(body.position())))); return; }
         body.prepareTravel(target);
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
         task = new Task(a, done, clock.getAsLong());
