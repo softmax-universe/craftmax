@@ -129,6 +129,9 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .timeline-entry {display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--raised)}
 .timeline-time {color:var(--muted);font-size:.78rem;white-space:nowrap}
 .timeline-text {flex:1}
+.kb-results,.kb-detail {display:grid;gap:6px;margin-top:6px;max-height:320px;overflow:auto}
+.kb-row {display:flex;gap:8px}.kb-row dt {min-width:92px;color:var(--muted)}.kb-row dd {margin:0;flex:1;overflow-wrap:anywhere}
+.kb-grid {font-family:monospace;margin:4px 0}
 .pill {border-radius:999px;padding:1px 10px}
 #topology svg {display:block;width:100%;height:auto;background:var(--base);border-radius:5px}
 .topology-caption {font-size:10px;fill:var(--muted)}

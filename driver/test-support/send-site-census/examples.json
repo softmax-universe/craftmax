@@ -430,19 +430,63 @@
   },
   "examples/aide-command-deck/memory-coglets.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7f2c9d3a7e9b486ad3b8e703a7e0939ebd613602aba2231552bb76e1dbe81f13",
-    "callsSignature": "4c723066fb54bf5ce861960fe716542712d5993ec029ad61379dc80584b967f6",
+    "executableSignature": "eab7ecea7b0cb4acf481d013f793273182032245058a6e045e02556f5f632d22",
+    "callsSignature": "e9b02926b5cbc316b599701f90ed6f3e84559d25935b2e79ff221c39318e23c4",
     "callCount": 3,
     "sendSites": [],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/minecraft-kb.mjs",
+        "signature": "d14aecdb2aff2603575165a8866332bf7bdb423455abdedeaaaf3dad252b2536"
+      }
+    ]
   },
   "examples/aide-command-deck/memory-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b673211efe8cb6a07ae5b4681b4f9ab6dc1b702c3f0360db1a4071f8c90b2064",
-    "callsSignature": "63a8020da7510573135195e376f405faa9b23d189db6b67ca593333d129aca0f",
-    "callCount": 58,
+    "executableSignature": "910b909c2ee0cb0df4feb1c4281538d69305c82e1b846daf7160a6d0e92584a1",
+    "callsSignature": "ae995b6beb8d9c8c3237b394f2af91a5864f36fe8a816d26e5cc40435f8c2914",
+    "callCount": 59,
     "sendSites": [],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/minecraft-kb.mjs",
+        "signature": "c67392c1f9a51c5c769f2d46032d2cdc670a3a23c39146ed72ec49d8f876471b"
+      }
+    ]
+  },
+  "examples/aide-command-deck/minecraft-kb.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f411ff01ad181c1fcb1d9eec08127eaf4734c7112d8cedc4fd698b060381e1a6",
+    "callsSignature": "b4feaaa7fc41c27b32c0553bf4313ffdf97a7097070448f5a9ffc49bae47e808",
+    "callCount": 149,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      }
+    ]
+  },
+  "examples/aide-command-deck/minecraft-kb/generate.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bc03d85db7e0ef4506b7e3416f0c7b40e9cf2da55b4a9447120901fac300d696",
+    "callsSignature": "87de4560328a34cb694b294f2dc9fcac5b92665ac5eeec5c79ecf4973bb367ff",
+    "callCount": 22,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "ccddeca784224cf113a2fcbbe2e754e96279b34c6af05441fe983aa4d3365d6e"
+      }
+    ]
   },
   "examples/aide-command-deck/native-approach.mjs": {
     "classification": "reviewed-runtime",
@@ -707,9 +751,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7dbc1aa8f8b484f30cc316fba5b797d1d9360772bf24281c58192dc172e25329",
-    "callsSignature": "1edd53950d99e680096eb9e5ac2f91e3bdd634d1d0bf6212852508ebd6651574",
-    "callCount": 293,
+    "executableSignature": "4b3e3cf743d2f4a53086640b72ab91ed21353c8ac49f617480f79354e3bcff42",
+    "callsSignature": "351797d21a4e95964dee499eb39534294754165a5ed73435bb1ae5e33b3ec60d",
+    "callCount": 307,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -808,6 +852,12 @@
         "specifier": "node:perf_hooks",
         "target": null,
         "signature": "e1ed67f2811f4ecacd7b54d665ef5b8c878a69c71cc0dc0db54f54bcce1fa97c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/minecraft-kb.mjs",
+        "signature": "e840dca355f43206e8f9687a902745635056def388b50a8579ff34bdcd0b9da2"
       },
       {
         "kind": "ImportExpression",
@@ -969,9 +1019,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2cba7c704c0857892614232e44c5fa3fc4e7b316c9fa47d4e83a2f0daa7246d7",
-    "callsSignature": "ebe915ccd2cef4f99a1aaac905e6a2854eccdc9333af029a93b1076a2e51ef69",
-    "callCount": 454,
+    "executableSignature": "b5a1e1a9b8c6c1a8368e24316a53512ddabb3a0593476b8997f5efb36e43970f",
+    "callsSignature": "c5c81a285889a7051151cb95343f5a7e056cbe246b5cf28b96c3d9451f9f08bc",
+    "callCount": 466,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -1016,6 +1066,12 @@
         "specifier": "./memory-inspector.mjs",
         "target": "examples/aide-command-deck/memory-inspector.mjs",
         "signature": "19d964f2faf49606038cea432dfbfa9de6e49e01b359c5aac9f515603f453fe6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/minecraft-kb.mjs",
+        "signature": "5bd4df4d0abc729c74aba089cca6ef4bbcbe558131dbc76f248a1ab5611d0a5e"
       },
       {
         "kind": "ImportDeclaration",
@@ -1198,6 +1254,14 @@
     "sendSites": [],
     "imports": []
   },
+  "examples/aide-command-deck/ui-minecraft-kb.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1ce296cba4b7cc48223134151ca76b633c497b3ff2d175e123c8f96bece1bf2c",
+    "callsSignature": "226b20d7cbead4291a4f012908d5d2571b16e4c490edfa71aa00f6dd109ace4e",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/aide-command-deck/ui-native-models.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "43a9bba279526d6e86dcd662798c9c89541cbdffd01acbc0967a5de4239da476",
@@ -1208,8 +1272,8 @@
   },
   "examples/aide-command-deck/ui-running.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "72a0ee3a5e57166805752dc1dc772ffb8e3c16f16da2d77b1f3e28968e4a3c8d",
-    "callsSignature": "104563c7cccecd251916a93ec8b1a32c37e2004f8556b718f75301dabdea4539",
+    "executableSignature": "e43b274afb26c37edd014b94d5a78f4aee48bca75962667333c56101c704cf80",
+    "callsSignature": "0997747b5a2ba7794150774e763755b430c358098ad37aefd2e168cf6ef9c77f",
     "callCount": 7,
     "sendSites": [],
     "imports": [
@@ -1224,6 +1288,12 @@
         "specifier": "./ui-timeline.mjs",
         "target": "examples/aide-command-deck/ui-timeline.mjs",
         "signature": "07756ddb4e161995949bfa5b16aeadfd86e76417696057a3b2253a21cc062a30"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/ui-minecraft-kb.mjs",
+        "signature": "d3398ba615c0d7dd18a4cbadb8d62ddcb036fd71f5a8cd5ee88ed5711d3dd1ce"
       }
     ]
   },
@@ -1237,7 +1307,7 @@
   },
   "examples/aide-command-deck/ui-styles.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c7e5cc5a9ff5af194d6f576e6318cde7a5a179bae1846b46ddf5e2b261297c3b",
+    "executableSignature": "e8fb5dff2946eb3ac6365513add97ac7a49326d0b942ce56c32461d084d88caf",
     "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "callCount": 0,
     "sendSites": [],
@@ -1261,7 +1331,7 @@
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a32b5471e71e45eb7261788edb5730fe8e5fe52dd0359e27639d7fb9858eaab7",
+    "executableSignature": "b77fa3ee864f7e9ef42d34a9d5e1e15215787c7818ee00aba4288c6f521cfa74",
     "callsSignature": "7f42985de94935909dbdaeef7ebb8fcbafff992e5f9b5d5081c7d4244a29a0ae",
     "callCount": 9,
     "sendSites": [],
@@ -1373,6 +1443,12 @@
         "specifier": "./ui-timeline.mjs",
         "target": "examples/aide-command-deck/ui-timeline.mjs",
         "signature": "898b2f4228781766b06eb2200ed2f69d270c3608acc11db6c838444d6cdb33e8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-minecraft-kb.mjs",
+        "target": "examples/aide-command-deck/ui-minecraft-kb.mjs",
+        "signature": "62d9d41bf6ebd073723afc0a42b033e7c2b32030ae1b2f30081c54ada8e2192d"
       }
     ]
   },
