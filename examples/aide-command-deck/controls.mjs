@@ -9,6 +9,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
   let submissionGeneration=0;
+  const bodyGenerations=new Map(), pendingSubmissions=new Set();
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   bridge?.on?.('grounding-result',event=>{
     const body=event.body, r=event.result, result=r?.result, c=event.custody;
@@ -27,7 +28,15 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     live(body);if(!relay.ready)throw Error('CraftMax conversation not ready');
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
-    relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
+    const pending=method==='chat.send' ? {body,thread:relay.thread,stopped:false} : null;
+    if(pending)pendingSubmissions.add(pending);
+    relay.request(method,params).then(result=>{
+      // A scoped Stop during admission must also retire a late accepted turn.
+      // Rejections leave the previously admitted sibling untouched.
+      if(pending?.stopped && result?.accepted===true && relay.thread===pending.thread)
+        admit('chat.cancel',{},body);
+    }).catch(e=>sidecar.error({id,message:e.message}))
+      .finally(()=>{if(pending)pendingSubmissions.delete(pending);});
 
     return {accepted:true,id,thread:relay.thread};
   };
@@ -49,17 +58,30 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
-      const generation=submissionGeneration, body=addressedHelper(text, roster()) ?? getBody();
+      const generation=submissionGeneration, body=addressedHelper(text, roster()) ?? getBody(), bodyGeneration=bodyGenerations.get(body);
       live(body);
       const target=bridge.commandTarget?.(body) ?? bridge;
-      const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});
+      const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration && bodyGenerations.get(body)===bodyGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
+      return command.send(context=>admit('chat.send',{text,context:{...context,
+        reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
     },
-    cancel:()=>{
-      const admission=admit('chat.cancel',{});
-      submissionGeneration++; // Only an admitted Cancel fences pending submissions.
-      for(const b of roster())bridge.cancelGrounding?.(b.body);
+    cancel:({body,fleet=false}={})=>{
+      if(body!==undefined)live(body);
+      const helpers=roster();
+      const selected=getBody();
+      const target=body ?? (fleet && !helpers.some(b=>b.body===selected) ? helpers[0]?.body : selected);
+      // Grounding commits at send time. Only Speaker admission owns the shared turn.
+      const command=sidecar.lastCommand;
+      const active=command?.thread===relay.thread ? command?.context?.body : undefined;
+      const pending=[...pendingSubmissions].filter(p=>p.thread===relay.thread &&
+        (fleet || body===undefined || p.body===target));
+      for(const p of pending)p.stopped=true;
+      const admission=fleet || body===undefined || active===target || (!active && pending.length)
+        ? admit('chat.cancel',{},target) : pending.length ? {accepted:true,pending:true} : {accepted:true,skipped:true};
+      if(fleet || body===undefined)submissionGeneration++;
+      else bodyGenerations.set(target,(bodyGenerations.get(target) ?? 0)+1);
+      for(const b of fleet || body===undefined ? helpers : [{body:target}])bridge.cancelGrounding?.(b.body);
       return admission;
     },
     prewarm() {
@@ -89,8 +111,10 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       }
       throw Error('History page limit exceeded');
     },
-    action(op,args={}) {
-      const body=getBody();live(body);
+    action(op,args={},explicitBody) {
+      // Only Stop may address a sibling; other reflexes remain target-locked.
+      if(explicitBody!==undefined && (op!=='mc.stop' || typeof explicitBody!=='string'))throw Error('Invalid Stop target');
+      const body=explicitBody ?? getBody();live(body);
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
       if(bridge.skillController?.active(body)) {
         if(op==='mc.stop')bridge.skillController.cancel(body);

@@ -29,11 +29,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const retiring = new Map(), startups = new Map(), bootStops = new Map();
   const occupied = () => [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
     [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
-  const stop = async (target, { recovery = false } = {}) => {
+  const stop = async (target, { recovery = false, scoped = false } = {}) => {
     if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
     const route = ownedRoute(target), product = products.get(target);
     const previous = bootStops.get(target);
-    if (!recovery) chatAdmission = {}; // Cancel queued chat even when sharing an in-flight Stop.
+    if (!recovery && !scoped) chatAdmission = {}; // Cancel queued chat even when sharing an in-flight Stop.
     if (previous?.route === route && previous.generation === custody.get(target) &&
       (previous.pending || startups.has(target))) return previous.result;
     const priorGeneration = custody.get(target);
@@ -420,9 +420,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
-    cancel: async () => {
-      const target = [...products.values()].find(p => isLive(p.body) && (p.turnBusy || p.pausing))?.body ?? activeBody ?? discoveredBody;
-      const result = await stop(target);
+    cancel: async ({body, fleet = false} = {}) => {
+      if (body !== undefined && !isLive(body)) throw Error('Helper/owner is not live');
+      if (fleet) {
+        const results = await Promise.all(roster().filter(b => isLive(b.body)).map(async b => ({body:b.body,...await stop(b.body, {scoped:true})})));
+        refresh(); return {accepted:true,results};
+      }
+      const target = body ?? [...products.values()].find(p => isLive(p.body) && (p.turnBusy || p.pausing))?.body ?? activeBody ?? discoveredBody;
+      const result = await stop(target, {scoped:body !== undefined});
       refresh(); return { accepted: true, ...result };
     },
     prewarm: () => {
@@ -434,8 +439,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false }).catch(fail);
       return { accepted: true };
     },
-    action: (op, args = {}) => {
-      const target = activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
+    action: (op, args = {}, explicitBody) => {
+      if (explicitBody !== undefined && (op !== 'mc.stop' || typeof explicitBody !== 'string')) throw Error('Invalid Stop target');
+      const target = explicitBody ?? activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
       if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
@@ -453,7 +459,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (op !== 'mc.stop') directWork.set(target, reservation);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
       const run = async () => {
-        let receipt = op === 'mc.stop' ? (await stop(target)).outcome
+        let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {

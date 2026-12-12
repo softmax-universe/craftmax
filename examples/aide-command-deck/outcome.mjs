@@ -22,7 +22,7 @@ export function actionOutcome(receipt) {
       if (!result || typeof result !== 'object') return {status:'unknown'};
       const status = result.status;
       if (status === 'done' && value.source !== 'adapter') return {status:'unknown'};
-      return {status:['done','rejected','failed','stuck','cancelled'].includes(status) ? status : 'unknown',code:result.code,note:result.note};
+      return {status:['done','rejected','failed','stuck','cancelled','timed_out'].includes(status) ? status : 'unknown',code:result.code,note:result.note};
     }
     if (value.result && typeof value.result === 'object') { value = value.result; continue; }
     if (value.value && typeof value.value === 'object') { value = value.value; continue; }
@@ -31,4 +31,4 @@ export function actionOutcome(receipt) {
   }
   return {status:'unknown'};
 }
-export const unsuccessful = status => ['rejected','failed','stuck','cancelled','deadline'].includes(status);
+export const unsuccessful = status => ['rejected','failed','stuck','cancelled','deadline','timed_out'].includes(status);
