@@ -18,6 +18,8 @@ Local proofs at 2c1d4d3d: `driver npm test` 2056/0, `evals` test, adapter
 `gradlew test`, `repopt doctor . --run-probes` 164 pass, file-size ratchet,
 `scripts/check.sh fast` PASS, D1b evidence test 80/0.
 
+Cold review 2 (exact head e5a18979, pool-llm class:deep): approve (`cold-review-2-*`); adapter gradlew test exit 0.
+
 Cold review 1 (pool-llm class:deep, `cold-review-1-*.txt`): request_changes. Triage:
 - #1 PR smoke gate: this is PR86's own reviewed design since 4c0b74d2, documented in
   `evals/gate/README.md`, OPTIMIZE.md and `evals/gate/run.mjs:22`: PR CI runs explicit
