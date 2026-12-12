@@ -5227,6 +5227,27 @@
       }
     ]
   },
+  "evals/replies/capture.cjs": {
+    "classification": "fixture-only",
+    "executableSignature": "1e0541cf73f8c353bdc5eaabcfaaea546bd6031292cce080767b81b31d899c43",
+    "callsSignature": "83fcaa378bacc6bb39210bb7fa2aa5c75ce3484640d660a93f84204e544fbf49",
+    "callCount": 12,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "require",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "ce8ffa9680b7731a6a2b524e03d545b7e76c52d375a74fd22d2305c32ed9b350"
+      },
+      {
+        "kind": "require",
+        "specifier": "node:module",
+        "target": null,
+        "signature": "00505b2375e4fa88657097abb30ba8b0416e7bfef9a0302f73d5b25a9d03058d"
+      }
+    ]
+  },
   "evals/replies/run.mjs": {
     "classification": "fixture-only",
     "executableSignature": "cbb43e986c4f14b163ecfabde6b0759304955a9514303465c68c35ef357cfbbc",
@@ -5282,6 +5303,57 @@
         "specifier": "../instructions/cases.mjs",
         "target": "evals/instructions/cases.mjs",
         "signature": "2cae4e5e0b7eef78018d5f6dd59fab750ff003c2b13b37ca8ebcf8d086f2639c"
+      }
+    ]
+  },
+  "evals/replies/stories-paper.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "55130b6738d6d84c35218b0c29aefbe4fd007cf693b6c55813669fcc1222b8d7",
+    "callsSignature": "1615743658c5a273c665e55dd4a49c40e5c795da8efedb577ebc932c0b23c969",
+    "callCount": 91,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "fc60af30d9bdd178e05d7456b47a95115431696b50e4bd88eeb38383f1fdffc6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-map.mjs",
+        "target": "evals/replies/story-map.mjs",
+        "signature": "d108949226095051d6726457743c4c3778eff18d15581158f00b55b792f85435"
       }
     ]
   },
