@@ -28,6 +28,43 @@ test('completed unchanged controller status pulls stall, increasing pulls do not
   }
 });
 
+for(const [kind,counter] of [['build','placed'],['clear','removed']]) {
+  test(`owned ${kind} poll refusals count as zero and unknown separates zero streaks`,async t=>{
+    const calls=[],s=rig(t,async target=>{calls.push(target);return {paused:true};}),observe=observeController(s.sidecar);
+    let seq=0;
+    const event=(name,type,params)=>observe({kind:'event',name,event:{id:String(++seq),type,params}});
+    const status=job_id=>({value:{source:'controller',job_id,status:'running',[counter]:0}});
+    const request=(task,type,args,reply)=>{
+      const request_id=String(seq+1);
+      event('factory/builder/'+task,type,{[type==='act'?'actuator':'sensor']:'mc_'+kind+(type==='pull'?'_status':''),args:{body:'body',...args}});
+      event('relay','answered',{request_id,...reply});
+    };
+    const poll=(reply,args={job_id:'owned'},task='a')=>request(task,'pull',args,reply);
+    const refused={error:{code:-32000,data:{code:'not_found'}}};
+    const unknown={error:{code:-32000,data:{code:'outcome_unknown'}}};
+    request('a','act',{},status('owned'));
+    request('b','act',{},status('foreign'));
+
+    for(let i=0;i<14;i++)poll(status('owned'));
+    await s.watchdog.tick();assert.deepEqual(calls,[]);
+    poll(unknown);
+    for(let i=0;i<14;i++)poll(refused);
+    await s.watchdog.tick();assert.deepEqual(calls,[]);
+
+    // Neither an unrelated request nor a forged response can spend the 15th zero.
+    poll(refused,{job_id:'foreign'});
+    poll(refused,{job_id:'owned'},'b');
+    poll({...refused,job_id:'owned'},{job_id:'invented',args:{job_id:'owned'}});
+    poll(status('owned'),{});
+    poll(status('owned'),{job_id:'invented'});
+    poll(status('foreign'));
+    await s.watchdog.tick();assert.deepEqual(calls,[]);
+    poll(refused);
+    await s.watchdog.tick();
+    assert.deepEqual(calls,[{kind:'task',id:'a',jobs:[{controller:kind+'s',id:'owned'}]}]);
+  });
+}
+
 for(const error of [{code:-32000,data:{code:'outcome_unknown'},message:'App closed'},'outcome_unknown: timed out waiting for act answer'])
 test('real unknown-effect RPC errors break the confirmed zero streak: '+JSON.stringify(error),async t=>{
   const calls=[],s=rig(t,async target=>{calls.push(target);return {paused:true};});

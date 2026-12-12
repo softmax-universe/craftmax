@@ -48,7 +48,7 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   const select=body=>sidecar.emit('state.update',{status:{body:selectOwnerHelper(bridge,owner,body),connected:true}});
   select(pip);
   sidecar.emit('task.update',{goals:[],tasks:['pip-task','dot-task','foreign-task'].map(id=>({id,conversation_id:'thread',status:'in_progress'}))});
-  const receipt=(body,task_id,job_id,op,id)=>sidecar.emit('action.result',{body,task_id,op,id,receipt:{source:'controller',job_id,status:'running',placed:0}});
+  const receipt=(body,task_id,job_id,op,id)=>sidecar.emit('action.result',{body,task_id,op,id,args:{job_id},receipt:{source:'controller',job_id,status:'running',placed:0}});
   const admit=(body,task,job)=>receipt(body,task,job,'mc.build',job);
   const poll=(body,task,job,i)=>receipt(body,task,job,'mc.build_status',job+i);
   admit(pip,'pip-task','pip-build');

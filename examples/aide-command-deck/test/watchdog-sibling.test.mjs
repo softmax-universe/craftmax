@@ -64,7 +64,7 @@ const rig=async t=>{
   const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},pause:async p=>{calls.push(p);if(fail)throw Error('stop failed');return {paused:true};}});
   t.after(()=>{w.close();sidecar.close();});
   sidecar.emit('task.update',{tasks:[task('a'),task('b')],goals:[{id:'goal',status:'active'}]});
-  const send=(id,task_id,receipt,op)=>sidecar.emit('action.result',{id,task_id,body:'body',op,receipt});
+  const send=(id,task_id,receipt,op)=>sidecar.emit('action.result',{id,task_id,body:'body',op,args:{job_id:receipt.value?.job_id},receipt});
   return {w,calls,send,sidecar,fail:v=>{fail=v;}};
 };
 const job=(job_id,status,placed=0)=>({value:{source:'controller',job_id,status,placed}});

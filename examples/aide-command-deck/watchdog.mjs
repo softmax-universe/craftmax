@@ -5,13 +5,10 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 const queryOps=new Set(['mc.query','mc.recipe','mc.bodies','mc.grounding','mc.events','mc.state']);
 const statusPull = op => op==='mc.build_status' || op==='mc.clear_status';
 const typedAdmission = op => op==='mc.build' || op==='mc.clear';
-function statusJobKey(receipt,op) {
+function correlatedStatus(receipt,jobId) {
   for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
-    if(receipt.error)return;
-    if(receipt.source==='controller' && typeof receipt.job_id==='string') {
-      return `${op==='mc.build_status'?'builds':'clears'}:${receipt.job_id}`;
-    }
-    if(receipt.source)return;
+    if(receipt.error)return receipt;
+    if(receipt.source)return receipt.source==='controller' && receipt.job_id===jobId ? receipt : undefined;
     receipt=receipt.result ?? receipt.value;
   }
 }
@@ -139,11 +136,19 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     if(!data.task_id || data.body!==body)return;
     if(type==='action.start' && typedAdmission(data.op) && data.args?.dry!==true)admissions.set(data.id,data.task_id);
     if(type!=='action.result')return;
-    // Require typed admission ownership before a poll can affect the receipt window.
     const pull=statusPull(data.op);
-    if(pull && jobOwners.get(statusJobKey(data.receipt,data.op))!==data.task_id)return;
+    let receipt=data.receipt;
+    if(pull) {
+      // Result args come from the correlated request. RPC errors carry no job ID,
+      // and a successful status still has to echo the exact requested job.
+      const jobId=data.args?.job_id;
+      const controller=data.op==='mc.build_status'?'builds':'clears';
+      if(typeof jobId!=='string' || !jobId || jobOwners.get(`${controller}:${jobId}`)!==data.task_id)return;
+      receipt=correlatedStatus(receipt,jobId);
+      if(!receipt)return;
+    }
     // Typed build/clear admissions must register their live job even at zero progress.
-    const complete=pull || completedReceipt(data.receipt,data.op), jobOp=/^mc\.(build|clear)/.test(data.op ?? '');
+    const complete=pull || completedReceipt(receipt,data.op), jobOp=/^mc\.(build|clear)/.test(data.op ?? '');
     if(!complete && !jobOp)return;
     // Publisher receipts can precede the 1s projection or follow task completion.
     // Production resolves identity directly from the read-only Factory store.
@@ -164,9 +169,12 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     if(!history)histories.set(id,history={target,seen:new Set(),totals:new Map(),receipts:[],owners:[],last:new Map(),jobs:new Map()});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
-    const evidence=progressEvidence(data.receipt,history.totals,task.id,data.op);
-    let receipt=data.receipt;
+    const evidence=progressEvidence(receipt,history.totals,task.id,data.op);
     for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
+      if(receipt.error) {
+        if(typedAdmission(data.op) && admissions.get(data.id)===task.id && evidence!=='unknown')admissions.delete(data.id);
+        break;
+      }
       if(receipt.source==='controller' && typeof receipt.job_id==='string') {
         const controller=data.op?.startsWith('mc.build')?'builds':data.op?.startsWith('mc.clear')?'clears':null;
         // Admission is the ownership witness, shared across all task/goal windows.
@@ -184,7 +192,6 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         if(typedAdmission(data.op) && admissions.get(data.id)===task.id)admissions.delete(data.id);
         break;
       }
-      if(typedAdmission(data.op) && admissions.get(data.id)===task.id && receipt.error && evidence!=='unknown')admissions.delete(data.id);
       receipt=receipt.result ?? receipt.value;
     }
     if(histories.size>200) {

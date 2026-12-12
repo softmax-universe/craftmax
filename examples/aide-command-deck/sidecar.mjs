@@ -354,9 +354,12 @@ export function observeController(sidecar) {
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
-      const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
+      // Typed status sensors receive flat args at the Connector. An extra nested
+      // args object must not supply a different job ID for a refused poll.
+      const typedStatus=event.type==='pull' && ['mc_clear_status','mc_build_status'].includes(p.sensor);
+      const args = typedStatus ? flatArgs : ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
       const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
-      actions.set(id,{id,op,args,body:p.body ?? envelope.body,task_id,publisher:name,message_id,started:Date.now()});
+      actions.set(id,{id,op,args,body:typedStatus ? body : p.body ?? body,task_id,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }

@@ -9,7 +9,7 @@ function rig(t,tasks,goals=[]) {
   let pause=async p=>{calls.push(p);return {paused:true};};
   const w=startWatchdog({sidecar:s,body:'body',schedule:()=>0,unschedule:()=>{},pause:p=>pause(p)});
   s.emit('task.update',{tasks,goals});t.after(()=>{w.close();s.close();});
-  const send=(id,task_id,receipt=zero,op='mc.place')=>s.emit('action.result',{id,task_id,body:'body',op,receipt});
+  const send=(id,task_id,receipt=zero,op='mc.place')=>s.emit('action.result',{id,task_id,body:'body',op,args:{job_id:receipt.value?.job_id ?? receipt.job_id},receipt});
   return {s,w,calls,send,setPause:p=>{pause=p;}};
 }
 for(const [op,counter,controller] of [['mc.build','placed','builds'],['mc.clear','removed','clears']]) {
