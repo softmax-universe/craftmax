@@ -146,20 +146,20 @@ export const chatScript = String.raw`
         rows.push({key:'op:' + action.id,value:action,kind:'op',time:stamp(action),order:Number(action.first_event) || 0});
     }
     if (layers.hud) {
-      const previous = new Map();
+      const live = new Map();
       for (const entry of messages) {
         const data = object(entry.data), body = data.body ?? null;
         if (!layers.scope && (body == null || body !== selectedId())) continue;
         const milestone = entry.type === 'presence.update' && data.milestoneText;
         if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
         const label = milestone || data.text;
-        if (!label || label.trim().toLowerCase() === 'clear') continue;
-        if (!milestone && previous.get(body) === label) continue;
-        if (!milestone) previous.set(body,label);
-        rows.push({key:'hud:' + (entry.id ?? rows.length),value:{label,mood:data.mood ?? (milestone ? 'done' : 'working')},
+        if (!label || label.trim().toLowerCase() === 'clear') { live.delete(body); continue; }
+        live.set(body,{key:'hud:' + body,value:{label,mood:data.mood ?? (milestone ? 'done' : 'working')},
           kind:'hud',time:stamp(entry),order:Number(entry.id) || 0});
       }
+      rows.push(...live.values());
     }
+
     rows.sort((a,b) => a.time-b.time || a.order-b.order);
     const display = [];
     const builder = row => row?.kind === 'op' ? /^factory\/builder\/([^/]+)$/.exec(row.value.publisher ?? '')?.[1] : null;
@@ -187,6 +187,11 @@ export const chatScript = String.raw`
     for (const row of rows) {
       const signature = JSON.stringify(row.value);
       let cached = chatNodes.get(row.key);
+      if (row.kind === 'hud' && cached && cached.signature !== signature) {
+        cached.node.dataset.tone = statusTone(row.value.mood);
+        cached.node.replaceChildren(feedMark('●',row.value.mood),make('span',row.value.label));
+        cached.signature = signature;
+      }
       if (cached?.signature !== signature) {
         const old = cached?.node;
         if (old) {

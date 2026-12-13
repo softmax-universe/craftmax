@@ -191,7 +191,10 @@ export class Sidecar {
     const plan=this.buildPlan.snapshot(id);
     const spatial=this.spatialFor(id);
     const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
-    return plan ? {...this.decorateBuild(plan),spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
+    const group=this.buildViews.get(id)?.group;
+    const collaborators=group ? [...this.buildViews].filter(([other,view])=>other!==id && view.group===group)
+      .map(([other])=>this.buildPlan.snapshot(other)).filter(Boolean).map(plan=>this.decorateBuild(plan)) : [];
+    return plan ? {...this.decorateBuild(plan),collaborators,spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
   }
   spatialFor(body) {
     const s=this.spatial.get(body);
@@ -297,7 +300,7 @@ export class Sidecar {
     }
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
     const directActive=view.pending?.size>0 && life?.status!=='running';
-    return {...plan,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
+    return {...plan,build_group:view.group ?? null,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;
@@ -349,6 +352,7 @@ export class Sidecar {
     if(!plan || (!existing && !delta))return;
     const view=existing ?? {revision:0};
     this.buildViews.set(plan.body,view);
+    if(delta?.reset || !view.group) view.group=typeof d.message_id==='string' && d.message_id ? d.message_id : null;
     if(direct) {
       view.pending ??= new Set();
       const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;

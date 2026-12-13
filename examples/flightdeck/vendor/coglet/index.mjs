@@ -26,26 +26,17 @@ export function createFlightdeck(root, options = {}) {
   };
   const icon = kind => {
     const node = svg('svg', {viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true', class: `fd-icon fd-${kind}`});
-    node.append(svg('path', {d: kind === 'copy' ? 'M9 9h11v12H9z M5 15H3V3h12v2' : 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+    node.append(svg('path', {d: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
       fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6}));
     return node;
   };
   const button = (text, action, cls) => {
     const node = make('button', text, cls); node.type = 'button'; node.addEventListener('click', action); return node;
   };
-  const copy = value => {
-    const node = button(null, async () => {
-      try {
-        await (options.clipboard ?? win.navigator.clipboard).writeText(JSON.stringify(value ?? null, null, 2));
-        node.setAttribute('aria-label', 'Copied');
-      } catch { node.setAttribute('aria-label', 'Copy unavailable'); }
-    }, 'fd-copy');
-    node.title = 'Copy JSON'; node.setAttribute('aria-label', 'Copy JSON'); node.append(icon('copy')); return node;
-  };
   function structured(value, depth = 0) {
     if (typeof value === 'string' && /^\s*[\[{]/.test(value)) { try { value = JSON.parse(value); } catch { /* prose */ } }
     if (value == null || typeof value !== 'object') return make('span', label(value), 'fd-prose');
-    if (depth > 12) return make('span', 'Nested value (use Copy JSON)');
+    if (depth > 12) return make('span', 'Nested value (depth limit)');
     const node = make(Array.isArray(value) ? 'ol' : 'dl', null, 'fd-fields');
     for (const [key, item] of Object.entries(value)) {
       if (item == null) continue;
@@ -117,8 +108,7 @@ export function createFlightdeck(root, options = {}) {
   function detail(title, value, key, original = value) {
     const row = make('details'); row.dataset.key = key; row.open = false;
     const summary = make('summary', title); summary.dataset.focusKey = `summary:${key}`;
-    const copyButton = copy(original); copyButton.dataset.focusKey = `copy:${key}`;
-    row.append(summary, copyButton, structured(value)); return row;
+    row.append(summary, structured(value)); return row;
   }
   function spark(series, name) {
     const chart = svg('svg', {viewBox: '0 0 100 20', width: 100, height: 20, role: 'img', 'aria-label': name, class: 'fd-spark'});
@@ -154,11 +144,10 @@ export function createFlightdeck(root, options = {}) {
       inspector.replaceChildren(); const item = coglets.find(row => (row.id ?? row.name) === selected); if (!item) return;
       const internal = object(item.internal), line = make('div', null, 'fd-coglet-line'); line.dataset.health = health(item);
       line.append(make('strong', item.name ?? item.id), make('span', item.health ?? item.status ?? 'unknown'), make('span', `${item.calls ?? 0} calls`),
-        make('span', `${item.errors ?? 0} errors`), make('span', `p95 ${ms(item.p95_ms)}`), spark(item.inbox ?? internal.inbox, 'Inbox latency'), spark(item.outbox ?? internal.outbox, 'Outbox latency'), copy(item));
+        make('span', `${item.errors ?? 0} errors`), make('span', `p95 ${ms(item.p95_ms)}`), spark(item.inbox ?? internal.inbox, 'Inbox latency'), spark(item.outbox ?? internal.outbox, 'Outbox latency'));
       inspector.append(line, detail('All fields', item, `coglet:${selected}`));
     });
     repaint(events, () => events.replaceChildren(...rows.slice(-100).reverse().map((entry, i) =>
-      // Copy preserves the original SSE envelope even though display is unwrapped.
       detail(entry.type ?? entry.kind ?? 'Event', busPayload(entry), `event:${entry.id ?? i}`, entry))));
   }
   function filterMemory() {
@@ -207,7 +196,7 @@ export function createFlightdeck(root, options = {}) {
     renderTasks(work, state.work, 'work'); renderTasks(factory, state.factory, 'factory');
     repaint(chat, () => chat.replaceChildren(...history.snapshot().map((message, i) => {
       const row = make('article', null, 'fd-message'); row.dataset.messageId = message.id ?? i;
-      row.append(make('b', message.role ?? 'message'), make('p', message.text ?? message.content ?? ''), copy(message)); return row;
+      row.append(make('b', message.role ?? 'message'), make('p', message.text ?? message.content ?? '')); return row;
     })));
     const timing = latencySummary(timings.snapshot());
     footer.textContent = `Ack ${ms(timing.ack)} / Reply ${ms(timing.reply)} / p50–p95 ${ms(timing.p50)}–${ms(timing.p95)} · ${timing.count} replies`;

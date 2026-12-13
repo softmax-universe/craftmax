@@ -155,9 +155,7 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.match(rows[1].textContent, /💬.*You told me: “come over to the clearing”/);
     assert.equal(h.$('memory-timeline').textContent.includes('{'), false, 'no raw JSON on screen');
     assert.equal(h.$('memory-timeline').textContent.includes('"'), false);
-    await h.$('memory-section-copy').fire('click');
-    assert.deepEqual(JSON.parse(h.copied[0]).entries.map(e => e.category), ['chat', 'action']);
-    assert.equal(h.$('memory-copy-status').textContent, 'Copied');
+    assert.equal(h.$('memory-section-copy'),undefined);
   }
 });
 

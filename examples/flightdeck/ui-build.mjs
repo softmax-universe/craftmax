@@ -17,7 +17,39 @@ export const buildScript = String.raw`
   function seedPlans(plan) {
     plans.clear(); spatials.clear();
     planRequest++;
-    if (plan?.body != null) { plans.set(plan.body,plan); applySpatial({...object(plan.spatial),body:plan.body}); }
+    if (plan?.body != null) { storePlan(plan); applySpatial({...object(plan.spatial),body:plan.body}); }
+  }
+  function storePlan(plan) {
+    for (const member of [plan,...list(plan.collaborators)]) {
+      if (member?.body && (plans.get(member.body)?.revision ?? -1) <= member.revision) plans.set(member.body,member);
+    }
+  }
+  // Display-only union; retain the original body plan for every steering request.
+  function unifiedPlan() {
+    const selected = plans.get(selectedId());
+    if (!selected?.build_group) return selected;
+    const members = [...plans.values()].filter(plan => plan.build_group === selected.build_group && plan.owner === selected.owner);
+    const voxels = new Map(), parts = [], colors = new Map();
+    const priority = {planned:0,inflight:1,refused:2,confirmed:3};
+    for (const plan of members) {
+      for (const part of list(plan.parts)) parts.push({...part,id:plan.body + ':' + part.id});
+      for (const item of list(plan.materials)) colors.set(item.block,item.rgb);
+      for (const cell of list(plan.voxels)) {
+        const key = voxelKey(cell), old = voxels.get(key);
+        if (!old || priority[cell.state] > priority[old.state]) voxels.set(key,{...cell,body:plan.body,part:plan.body + ':' + cell.part});
+      }
+    }
+    const counts = {planned:0,inflight:0,refused:0,confirmed:0}, materials = new Map();
+    for (const cell of voxels.values()) {
+      counts[cell.state]++;
+      const item = materials.get(cell.block) ?? {block:cell.block,rgb:colors.get(cell.block),total:0,placed:0,observed:0};
+      item.total++;
+      if (cell.state === 'confirmed') { if (cell.outcome === 'placed') item.placed++; else item.observed++; }
+      materials.set(cell.block,item);
+    }
+    return {...selected,revision:members.map(plan => plan.body + ':' + plan.revision).sort().join('|'),parts,
+      job_status:members.some(plan => plan.job_status === 'running') ? 'running' : selected.job_status,
+      reported_total:null,total:voxels.size,done:counts.confirmed,counts,materials:[...materials.values()],voxels:[...voxels.values()]};
   }
   // Display-only: the adapter still enforces claim. Out-of-claim gaze is a pre-flight warning.
   function gazeOutsideClaim(gaze) {
@@ -82,7 +114,7 @@ export const buildScript = String.raw`
       if (request !== planRequest || body !== selectedId()) return;
       if (plan.body !== body || !Array.isArray(plan.voxels)) throw Error('Unavailable');
       planUnavailable = false;
-      if ((plans.get(body)?.revision ?? -1) <= plan.revision) plans.set(body,plan);
+      storePlan(plan);
       applySpatial({...object(plan.spatial),body});
     } catch (_) { if (request === planRequest && body === selectedId()) planUnavailable = !plans.has(body); }
     finally { if (request === planRequest) scheduleRender(); }
@@ -92,7 +124,7 @@ export const buildScript = String.raw`
     const previous = plans.get(delta.body);
     if (previous && previous.revision >= delta.revision) return;
     if (!delta.reset && (previous?.revision ?? 0) !== delta.base_revision) {
-      if (delta.body === selectedId()) void refreshBuild();
+      if (delta.body === selectedId() || (delta.build_group && delta.build_group === plans.get(selectedId())?.build_group)) void refreshBuild();
       return;
     }
     const voxels = new Map((delta.reset ? [] : list(previous?.voxels)).map(cell => [voxelKey(cell),cell]));
@@ -209,12 +241,14 @@ export const buildScript = String.raw`
       context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
       context.fillStyle = '#b48cff'; context.fillText('floor_y ' + floorY + (buildY === floorY ? ' · datum layer' : ' · viewing Y ' + buildY),x0 + 3,y1 - 4);
     }
-    if (!iso) for (const helper of fleet ?? []) {
-      const [x,y] = screen([helper.x,helper.z]), color = helper.selected ? '#56d8ea' : '#7fa3ad';
-      context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = color;
-      context.setLineDash(helper.selected ? [] : [5,3]); context.stroke(); context.setLineDash([]);
+    for (const helper of fleet ?? []) {
+      const [x,y] = screen(iso ? project(helper.x,helper.y,helper.z) : [helper.x,helper.z]), color = helper.selected ? '#56d8ea' : '#7fa3ad';
+      if (!iso) {
+        context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = color;
+        context.setLineDash(helper.selected ? [] : [5,3]); context.stroke(); context.setLineDash([]);
+      }
       context.beginPath(); context.arc(x,y,4,0,2*Math.PI); context.fillStyle = color; context.fill();
-      context.fillText((helper.name ?? helper.body) + ' · 4.0 m',x + 7,y - 5);
+      context.fillText((helper.name ?? helper.body) + (iso ? '' : ' · 4.0 m'),x + 7,y - 5);
     }
     if (!iso && gaze && Math.floor(gaze.y) === buildY) {
       const [x,y] = screen([gaze.x+0.5,gaze.z+0.5]);
@@ -305,7 +339,7 @@ export const buildScript = String.raw`
   let partPaint, materialsPaint;
   function renderBuild() { return retainUI($('build-body'),paintBuild); }
   function paintBuild() {
-    const plan = plans.get(selectedId());
+    const plan = unifiedPlan();
     const cells = list(plan?.voxels), parts = list(plan?.parts);
     const active = plan?.job_status === undefined
       ? cells.some(cell => ['planned','inflight'].includes(cell.state))
@@ -371,7 +405,7 @@ export const buildScript = String.raw`
     const inspected = cells.find(cell => voxelKey(cell) === selectedVoxel);
     $('voxel-inspection').hidden = !inspected;
     if (inspected) $('voxel-inspection').replaceChildren(inspection(inspected));
-    partTarget = currentPartTarget(plan);
+    partTarget = currentPartTarget(plans.get(selectedId()));
     $('part-actions').hidden = !partTarget;
     if (partTarget) {
       $('part-target').textContent = partTarget.name + ' · ' + bboxText(partTarget.bbox) + (partTarget.request.cells.length ? ' · ' + partTarget.request.cells.length + ' refused' : '');
@@ -386,7 +420,7 @@ export const buildScript = String.raw`
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart,colors,true,undefined,undefined,byPart,constraints);
+    canvasProjection($('build-iso'),byPart,colors,true,fleet,undefined,byPart,constraints);
     canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,fleet,gaze,undefined,constraints);
   }
 `;

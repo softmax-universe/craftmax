@@ -44,21 +44,6 @@ export const inspectorScript = String.raw`
     const timelines = object(memory['memory/timeline']);
     return timelines.owner ?? timelines[selectedId()] ?? memory.timeline;
   }
-  function copyMemorySnapshot(id) {
-    const memory = object(overview.memory);
-    const inbox = slowScope === deckInspectorScope() ? list(slowData?.layers).find(layer => layer.id === 'L5') : null;
-    const value = id === 'timeline' ? selectedTimeline(memory) :
-      id === 'updates' ? memory['memory/updates'] : id ? memory[id] : {...memory,inbox:inbox ?? null};
-    return value ?? null;
-  }
-  for (const button of [$('memory-copy'),$('memory-section-copy')]) button.addEventListener('click',async () => {
-    const epoch = inspectorEpoch;
-    const id = button.id === 'memory-section-copy' ? memoryTabs().find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.mem : null;
-    let status = 'Copied';
-    try { await navigator.clipboard.writeText(JSON.stringify(copyMemorySnapshot(id),null,2)); }
-    catch (_) { status = 'Copy unavailable'; }
-    if (epoch === inspectorEpoch) $('memory-copy-status').textContent = status;
-  });
   function syncMemorySearch() {
     const all = searchScope.value === 'all';
     const query = memorySearch.value.trim();
@@ -76,7 +61,23 @@ export const inspectorScript = String.raw`
     $('memory-search-count').textContent = visible + ' of ' + count + ' entries' + (query && !visible ? ' · No matches' : '');
     $('memory-search-clear').disabled = !memorySearch.value;
   }
-  memoryPanel.querySelector('.fd-search-tools').append($('memory-search-options'));
+  const searchTools = memoryPanel.querySelector('.fd-search-tools');
+  const memorySearchChrome = make('div'); memorySearchChrome.id = 'memory-search-chrome';
+  memorySearchChrome.append($('memory-context'),searchTools);
+  $('shared-memory').insertBefore(memorySearchChrome,memoryPanel);
+  const memorySearchBar = make('div',undefined,'memory-tab-bar');
+  memoryPanel.insertBefore(memorySearchBar,memoryPanel.querySelector('.fd-tabs'));
+  memorySearchBar.append(memoryPanel.querySelector('.fd-tabs'),memorySearchToggle);
+  memorySearchToggle.id = 'memory-search-toggle';
+  memorySearchToggle.setAttribute('aria-controls','memory-search-chrome');
+  function syncSearchChrome() {
+    memorySearchChrome.hidden = memorySearchToggle.getAttribute('aria-expanded') !== 'true';
+    savePref('memory-search',!memorySearchChrome.hidden);
+  }
+  memorySearchToggle.addEventListener('click',syncSearchChrome);
+  searchTools.append($('memory-search-options'));
+  if (loadPref('memory-search',false) === true) memorySearchToggle.click();
+  else syncSearchChrome();
   memorySearch.addEventListener('input',syncMemorySearch);
   for (const tab of memoryTabs()) for (const type of ['click','keydown']) tab.addEventListener(type,syncMemorySearch);
   searchScope.value = 'active';
@@ -143,7 +144,6 @@ export const inspectorScript = String.raw`
       for (const row of panel.querySelectorAll('details[data-key]')) row.open = false;
     }
     searchScope.value = 'active'; clearMemorySearch();
-    $('memory-copy-status').textContent = '';
   }
   function argsSchema(description) {
     if (typeof description !== 'string') return;

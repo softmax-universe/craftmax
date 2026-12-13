@@ -1,7 +1,6 @@
 import {minecraftKbHTML} from './ui-minecraft-kb.mjs';
 const panels = [
-  ['memory','Memory',`<p id="memory-context" class="muted"></p><div class="row"><button id="memory-copy" type="button">Copy Memory JSON</button>
-    <button id="memory-section-copy" type="button">Copy selected section</button><span id="memory-copy-status" role="status"></span></div><div id="memory-search-options" class="row"><select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
+  ['memory','Memory',`<p id="memory-context" class="muted"></p><div id="memory-search-options" class="row"><select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
     <button id="memory-search-clear" type="button">Clear</button><span id="memory-search-count" role="status"></span></div><div id="shared-memory" class="flightdeck"></div>
     <details id="memory-minecraft"><summary>Minecraft KB</summary>${minecraftKbHTML}</details>`],
   ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
@@ -18,10 +17,10 @@ const panels = [
     <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach (all helpers, 4.0 m) · amber dashed claim · violet floor_y · white gaze</small>
     <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
-  ['work','Work',`<label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
-    <div id="shared-work" class="flightdeck"></div>`],
+  ['work','Work',`<div id="work-summary"></div><details id="developer-details"><summary>Developer Details</summary><div id="loop-context"></div><label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
+    <div id="shared-work" class="flightdeck"></div><div id="native-prompts" class="flightdeck"></div></details>`],
   ['factory','Factory',`<p id="factory-counts" class="muted"></p><div id="shared-factory" class="flightdeck"></div>`],
-  ['slow','Prompts',`<div id="loop-context"></div><div id="grounding" class="grounding"></div><div id="native-prompts" class="flightdeck"></div>`],
+  ['slow','Prompts',`<div id="grounding" class="grounding"></div>`],
   ['bus','Coglets & Bus',`<div id="memory-node-shortcuts" class="row"></div>
     <div class="row bus-filters" role="group" aria-label="Bus filters">
     ${['All','Intent','Adapter','Presence','Errors'].map(name =>
@@ -64,13 +63,11 @@ export const rackScript = String.raw`
     if (persist) savePref('right-tab',id);
   }
   function setDisclosure(id,open,persist = true) {
-    if (id !== 'vitals') { if (open) selectRackTab(id,persist); return; }
-    $('vitals').hidden = !open;
-    $('vitals-toggle').setAttribute('aria-expanded',String(open));
-    if (persist) savePref(id,open);
+    if (open) selectRackTab(id,persist);
   }
-  setDisclosure('vitals',loadPref('vitals',false) === true,false);
-  $('vitals-toggle').addEventListener('click',() => { setDisclosure('vitals',$('vitals').hidden); renderVitals(); });
+  const developerDetails = $('developer-details');
+  developerDetails.open = loadPref('developer-details',false) === true;
+  developerDetails.addEventListener('toggle',() => savePref('developer-details',developerDetails.open));
   selectRackTab(rackTab,false);
   for (const id of panelIds) {
     $(id + '-toggle').firstChild.textContent = panelNames[id];
@@ -92,7 +89,8 @@ export const rackScript = String.raw`
   function renderRack() {
     renderCurrentWork();
     renderBuild(); renderSlow(); renderBus(); renderKb();
-    if (panelOpen.slow) renderLoops();
+    renderLoops();
+    renderWorkSummary();
   }
   // This header lives outside rack-content: only the selected panel scrolls.
   function renderCurrentWork() {
@@ -121,6 +119,23 @@ export const rackScript = String.raw`
     const pill = $('current-status');
     pill.textContent = stale ? 'Offline' : mission?.status ?? task?.status ?? goal.status ?? (verb === 'Idle' ? 'Idle' : 'Working');
     pill.dataset.tone = stale ? 'error' : pill.textContent === 'Idle' ? 'info' : 'working';
+  }
+  function renderWorkSummary() {
+    const native = object(scopedNative()), slow = object(native.slow_loop), fast = object(native.fast_loop);
+    const action = fast.active_op?.op ?? slow.plan?.action?.skill;
+    const labels = {follow:'Following you',come:'Coming to you',goto:'Moving into position',query:'Checking surroundings',
+      place:'Placing blocks',fill_area:'Building',build:'Building',blueprint:'Building',dig:'Removing blocks',
+      clear_area:'Clearing the site',stop:'Stopping',give:'Delivering items'};
+    const op = String(action ?? '').replace(/^mc[._]/,'');
+    const activity = streamStale || overview.status?.connected === false ? 'Status unavailable' :
+      overview.presence?.label || labels[op] || (overview.status?.busy ? 'Thinking…' : $('current-verb').textContent);
+    const fieldsNode = make('dl');
+    fields(fieldsNode,[['Active Goal',$('current-goal').textContent],['Current activity',activity],
+      ['Progress',$('current-count').textContent === '—' ? 'No measured progress yet' : $('current-count').textContent + ' completed']],true);
+    const milestones = [...new Set(list(slow.observations).map(item => String(item.summary ?? '').trim()).filter(Boolean))].slice(0,5);
+    const recent = make('ul');
+    for (const milestone of milestones) recent.append(make('li',milestone));
+    $('work-summary').replaceChildren(fieldsNode,...(milestones.length ? [make('h3','Recent milestones'),recent] : []));
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowScope, slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
@@ -218,7 +233,7 @@ export const rackScript = String.raw`
     const slowRows = make('dl');
     fields(slowRows,[['Plan',plan.action ? plan.action.skill + ' ' + plan.action.args : plan.reply || undefined],
       ['Plan model time',plan.model_ms == null ? undefined : plan.model_ms + 'ms'],
-      ['Recent observations',list(slow.observations).slice(0,3).map(item => item.summary).join(' | ') || undefined]],true);
+      ['Recent observations',[...new Set(list(slow.observations).map(item => item.summary))].slice(0,3).join(' | ') || undefined]],true);
     $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows);
   }
   $('hide-housekeeping').addEventListener('change',renderBus);

@@ -6,13 +6,9 @@ export const vitalsHTML = `<div class="filter-strip">
     <button id="filter-hud" type="button" aria-pressed="false">HUD</button>
     <button id="filter-scope" type="button" aria-pressed="false">Helper</button>
   </div>
-  <button id="vitals-toggle" class="disclosure" type="button" aria-controls="vitals" aria-expanded="false">Vitals</button>
 </div>
 <p id="watchdog-status" role="status" hidden></p>
-<div id="vitals" hidden>
-  <dl id="vital-fields"></dl>
-  <small id="inventory-status"></small><div id="inventory"></div>
-</div>`;
+<div id="vitals" role="status" aria-label="Helper status"><span id="vital-line"></span><span id="inventory-count" class="badge" hidden></span></div>`;
 
 export const vitalsScript = String.raw`
   function selectedId() {
@@ -48,18 +44,19 @@ export const vitalsScript = String.raw`
     const watchdog = overview.status?.watchdog, label = $('watchdog-status');
     label.hidden = !watchdog;
     label.textContent = watchdog ? (watchdog.paused ? 'Paused: no net progress' : 'Stalled: pause unconfirmed') : '';
-    const state = selectedState(), owner = liveOwner(), helper = position(state.pos), target = position(owner.pos);
-    const sameWorld = !state.pos?.world || !owner.pos?.world || state.pos.world === owner.pos.world;
-    const distance = helper && target && sameWorld ? Math.hypot(helper.x-target.x,helper.y-target.y,helper.z-target.z).toFixed(1) + 'm' : '—';
-    const hp = state.hp ?? state.health ?? '—';
-    $('vitals-toggle').textContent = hp + ' HP · ' + distance + ' · Vitals';
-    if ($('vitals').hidden) return;
+    const state = selectedState(), owner = liveOwner();
     const gaze = owner.snapshot?.looking_at ?? owner.looking_at;
-    fields($('vital-fields'), [['Helper XYZ',xyz(state.pos)],['Owner XYZ',xyz(owner.pos)],
-      ['Gaze',gaze ? (gaze.block ?? '') + ' ' + xyz(gaze) : '—'],['Mood',overview.presence?.mood],
-      ['Play profile',selectedBody().play_profile ?? overview.status?.play_profile]], true);
-    const inventory = state.inventory;
-    $('inventory').replaceChildren(...(inventory === undefined ? [] : [inspection(inventory)]));
-    $('inventory-status').textContent = inventory === undefined ? 'Inventory unavailable' : 'Inventory · live state';
+    const point = value => xyz(value).replaceAll(' / ', ',');
+    $('vital-line').textContent = [
+      (selectedBody().name ?? 'Helper') + ' ' + point(state.pos),
+      'You ' + point(owner.pos),
+      gaze && [String(gaze.block ?? '').replace(/^minecraft:/,''),point(gaze)].filter(Boolean).join(' '),
+      overview.presence?.mood, selectedBody().play_profile ?? overview.status?.play_profile
+    ].filter(Boolean).join(' · ');
+    const items = list(state.inventory).filter(item => Number(item.count ?? item.amount) > 0);
+    const count = items.reduce((sum,item) => sum + Number(item.count ?? item.amount),0);
+    $('inventory-count').hidden = count === 0;
+    $('inventory-count').textContent = count ? count + ' items' : '';
+
   }
 `;
