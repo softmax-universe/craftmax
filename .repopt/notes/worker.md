@@ -112,7 +112,6 @@
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
 - Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Consume ignored Pip IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Native 24kHz PCM≤100ms → full-duplex loopback `/api/voice/pcm` → server-only Realtime STT. One-second commits yield display-only deltas; release flushes tail, joins completed items, admits once. Same-turn bounded PCM→WAV fallback only on STT failure, never admission retry. Fence callbacks/focus/permission; no client keys. Native compile/signal tests run on macOS CI.
-- Deck latency test: 2s model≠receipt delay. Thought-filter comparison excludes `[data-turn-ack]` counters.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
