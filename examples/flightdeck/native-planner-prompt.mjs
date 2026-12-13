@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 const standingCatalog = JSON.parse(readFileSync(new URL('../../coglets/minecraft-product/catalog.json', import.meta.url)));
-export const PLANNER_PROMPT_BYTES = 48_000;
+export const PLANNER_PROMPT_BYTES = 64_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
 const bytes = value => Buffer.byteLength(value, 'utf8');
+const pick = (value, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
 export const compactSkills = skills => skills.map(({ id, description, requires }) => ({ id, description, requires }));
 
 /** Stable standing policy/catalog prefix; newest evidence wins under pressure.
@@ -50,16 +51,27 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
     [document.recent_timeline?.entries, 'shift'],
     [document.recent_requests, 'shift'],
     [document.world_memory?.builds, 'shift'],
+    [document.world_memory?.landmarks, 'shift', 0],
     [document.recent_world_surprises, 'shift'],
   ];
-  for (const [entries, remove] of oldest) {
-    while (!fits() && Array.isArray(entries) && entries.length > (remove === 'shift' ? 1 : 0)) entries[remove]();
+  for (const [entries, remove, keep = 1] of oldest) {
+    while (!fits() && Array.isArray(entries) && entries.length > keep) entries[remove]();
   }
   // Optional advisory blobs may be large, but current goal, observation and last
-  // receipt remain intact. Never truncate JSON strings into invalid evidence.
+  // receipt identity remain intact. Never slice JSON into invalid evidence.
   for (const key of ['memory_context', 'skill_memory', 'recent_user_requests']) {
     if (fits()) break;
     delete document[key];
+  }
+  // Plans are advisory, not receipts. Keep the brief and grounding, but discard
+  // expanded decoration/site details (including nested prior finishing briefs).
+  for (const key of ['build_plan', 'finishing_plan']) {
+    if (fits()) break;
+    const plan = document[key];
+    if (plan && typeof plan === 'object' && !Array.isArray(plan)) {
+      document[key] = { ...pick(plan, ['kind', 'advisory', 'request', 'summary',
+        'anchor', 'dimensions', 'grounding', 'constraints', 'coordinate_frame']), truncated: true };
+    }
   }
   // Dense state samples and the latest query receipt can otherwise consume the
   // budget together. Reuse the wire projection: retain mandatory pose/owner and
@@ -70,6 +82,31 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
       const observation = JSON.parse(document.observation_wire_json);
       document.observation_wire_json = JSON.stringify(capState(observation, 8192));
     } catch { /* Unknown/mandatory-only state remains intact and fails below. */ }
+  }
+  // A single latest receipt may contain a huge query/area sample. Project JSON,
+  // never slice its encoded text; retain outcome truth and label lost detail.
+  if (!fits() && Array.isArray(document.adapter_receipts_json)) {
+    const index = document.adapter_receipts_json.length - 1;
+    try {
+      const receipt = JSON.parse(document.adapter_receipts_json[index]);
+      const result = receipt?.outcome?.result ?? receipt?.result ?? receipt;
+      if (receipt && result && typeof receipt === 'object' && !Array.isArray(receipt) && typeof result === 'object' && !Array.isArray(result)) {
+        const compact = { ...pick(receipt, ['op', 'source', 'status', 'code', 'summary', 'prompt_summary']), truncated: true };
+        const projected = { ...pick(result, ['status', 'code', 'summary']), truncated: true };
+        if (result.evidence && typeof result.evidence === 'object') {
+          projected.evidence = { truncated: true };
+          for (const key of ['completed', 'changed', 'skipped', 'placed', 'cleared']) {
+            const value = result.evidence[key];
+            if (typeof value === 'number' || typeof value === 'boolean') projected.evidence[key] = value;
+            else if (Array.isArray(value)) projected.evidence[`${key}_samples`] = value.length;
+          }
+        }
+        if (receipt.outcome) compact.outcome = { ...pick(receipt.outcome, ['source', 'status', 'code', 'summary']), truncated: true, result: projected };
+        else if (receipt.result) compact.result = projected;
+        else Object.assign(compact, projected);
+        document.adapter_receipts_json[index] = JSON.stringify(compact);
+      }
+    } catch { /* Unknown receipt format remains intact and fails closed below. */ }
   }
   if (!fits()) throw Error('planner essential context exceeds prompt budget');
   const userPrompt = JSON.stringify(document);
