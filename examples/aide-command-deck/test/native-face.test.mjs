@@ -59,6 +59,8 @@ test('only exact adapter shown evidence is projected with a receipt badge', asyn
   assert.equal(message.source, 'adapter');
   assert.ok(f.hudLabels.every(label => label === undefined));
   assert.equal(f.sidecar.view.presence.label, 'Moderated Paper text');
+  const timeline = f.deck.products.get('h_pip').timeline;
+  assert.deepEqual(timeline.entries.filter(e => e.category === 'chat' && e.data.role === 'self').map(e => e.data.text), ['Moderated Paper text']);
 });
 
 test('a capped Face reply keeps full chat and a supplemental shown receipt', async t => {
@@ -75,6 +77,7 @@ test('a capped Face reply keeps full chat and a supplemental shown receipt', asy
   assert.equal(shown.text, 'Face authored');
   assert.equal(shown.receipt, true);
   assert.equal(shown.supplemental, true);
+  assert.deepEqual(f.deck.products.get('h_pip').timeline.entries.filter(e => e.data.role === 'self').map(e => e.data.text), ['Face authored']);
 });
 
 test('a local text refusal is not retried and browser text never claims shown', async t => {
@@ -85,6 +88,7 @@ test('a local text refusal is not retried and browser text never claims shown', 
   assert.equal(f.sidecar.view.chat.at(-1).receipt, undefined);
   f.deck.refresh();
   assert.ok(f.hudLabels.every(label => !label?.includes('Face authored text')));
+  assert.equal(f.deck.products.get('h_pip').timeline.entries.filter(e => e.data.role === 'self').length, 0);
 });
 
 test('Stop retires in-flight Face send admission and prevents late receipt projection', async t => {
