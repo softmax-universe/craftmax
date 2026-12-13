@@ -3,6 +3,9 @@
 - Pip: docs/skills/pip-curriculum/.
 - Build: 32-step batches; fill <=2 writes/tick.
 - Rack: user localStorage, not job state; `ui-panels.test.mjs`.
+- Build: batches32; fill≤2 writes/tick.
+- Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
+- Coach: `docs/skills/pip-coach/SKILL.md`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
