@@ -165,7 +165,7 @@ export const rackScript = String.raw`
     const motion = object(fast.motion), budget = object(fast.tick_budget), op = fast.active_op;
     const fastRows = make('dl');
     fields(fastRows,[['Concierge prompt',fast.concierge?.size_est == null ? undefined : fast.concierge.prompt_bytes + ' bytes · ~' + fast.concierge.size_est + ' tok'],
-      ['Concierge latency',fast.concierge?.ms == null ? undefined : fast.concierge.ms + 'ms · ' + fast.concierge.turns + '/2 turns'],['Active op',op ? op.op + ' ' + (op.args ?? '') : 'idle'],
+      ['Concierge latency',fast.concierge?.ms == null ? undefined : milliseconds(fast.concierge.ms) + ' · ' + fast.concierge.turns + '/2 turns'],['Active op',op ? op.op + ' ' + (op.args ?? '') : 'idle'],
       ['Position',point(motion.position)],['Owner distance',motion.owner_distance == null ? undefined : motion.owner_distance + ' blocks'],
       ['Activity',motion.activity],['Tick budget',budget.deadline_ms == null ? undefined :
         (budget.state === 'running' ? 'running · ' : 'last ' + (budget.used_ms ?? '—') + 'ms of ') + budget.deadline_ms + 'ms'],
