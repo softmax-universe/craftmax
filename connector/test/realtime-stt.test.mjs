@@ -18,7 +18,7 @@ async function fixture(t,{complete=true}={}){
       if(complete)send({type:'conversation.item.input_audio_transcription.completed',item_id,transcript:`word${n}`});
     }
   });});
-  const create=realtimeSTT({key:'test-key',timeoutMs:100,connect:(url,options)=>{connection={url,options};return new WebSocket(`ws://127.0.0.1:${wss.address().port}`);}});
+  const create=realtimeSTT({realtimeSession:async()=>({token:'test-key',url:'wss://api.openai.com/v1/realtime?intent=transcription',session_update:{type:'session.update',session:{audio:{input:{turn_detection:null}}}}}),timeoutMs:100,connect:(url,options)=>{connection={url,options};return new WebSocket(`ws://127.0.0.1:${wss.address().port}`);}});
   const stream=create({onPartial:text=>partials.push(text)});t.after(()=>stream.close());
   return {stream,frames,partials,peer:()=>peer,connection:()=>connection};
 }

@@ -12,7 +12,7 @@ export const fitsCogletRequest = (command, maxBytes = COGLET_REQUEST_BYTES) =>
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
+  constructor({ bin, args = [], env, maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
@@ -22,7 +22,7 @@ export class CogletProcess {
     this.nextId = 0;
     this.buffer = Buffer.alloc(0);
     this.closed = false;
-    this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+    this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false, ...(env ? {env} : {}) });
     this.exited = new Promise(resolve => this.child.once('close', resolve));
     this.child.stderr.resume();
     this.child.on('error', error => this.fail(error));

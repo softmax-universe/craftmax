@@ -1,7 +1,7 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
 import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
 import {realtimeSTT} from '../../connector/voice/realtime-stt.mjs';
-import {createTranscriptCleaner} from '../../connector/voice/transcript-cleaner.mjs';
+import {cogletVoice} from './coglet-voice.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
 import {openAIProvider} from '../voice-companion/provider.mjs';
@@ -10,11 +10,13 @@ import {MAX_STT_BYTES,STT_DEADLINE_MS} from '../../connector/voice/limits.mjs';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {randomUUID} from 'node:crypto';
-export function configuredVoice(env=process.env) {
+export function configuredVoice(env=process.env, companion=cogletVoice({env,bin:env.COGLET_BIN})) {
   if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL,language:env.VOICE_STT_LANGUAGE,prompt:env.VOICE_STT_PROMPT}),
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED,retries:env.VOICE_TTS_RETRIES===undefined?undefined:Number(env.VOICE_TTS_RETRIES)}),
-    streamTranscribe:realtimeSTT({key:env.OPENAI_API_KEY,model:env.VOICE_STT_REALTIME_MODEL??'gpt-4o-mini-transcribe'}),
-    cleanTranscript:env.VOICE_CLEANER==='off'?undefined:createTranscriptCleaner({env}),
+    streamTranscribe:realtimeSTT({realtimeSession:companion.realtimeSession}),
+    realtimeSession:companion.realtimeSession,
+    cleanTranscript:env.VOICE_CLEANER==='off'?undefined:companion.cleanTranscript,
+    close:()=>companion.close(),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
 export const voiceFailure=(kind,error,tail,log=console.warn)=>{

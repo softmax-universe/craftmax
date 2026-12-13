@@ -1,9 +1,8 @@
-// One full-duplex loopback HTTP turn. Credentials never reach the companion.
-import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
+// One full-duplex loopback HTTP turn. Rust owns STT policy and provider credentials.
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {boundedOperation} from './bounded-operation.mjs';
-export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,transcribe,cleanTranscript,voiceContext,timeoutMs=150000,admissionTimeoutMs=10000}) {
+export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,transcribe,cleanTranscript,realtimeSession,voiceContext,timeoutMs=150000,admissionTimeoutMs=10000}) {
   let busy=false;
   return async (req,res,json)=>{
     if(req.method!=='POST' || req.headers['content-type']!=='application/x-ndjson')throw Error('Expected PCM stream');
@@ -16,16 +15,19 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
     const timer=setTimeout(()=>{abort.abort();req.destroy();res.destroy();},timeoutMs);timer.unref();
     const disconnected=()=>abort.abort();res.once('close',disconnected);
     let timing={},ack,context;
-    // Stage 1: only concise helper names bias ASR; rich scene context is reserved for Stage 2.
+    // Collect live hints; only the companion may construct the ASR prompt.
     try {context=voiceContext?.();} catch {context=undefined;}
-    const prompt=context?.asr_prompt;
+    let prompt,session;
     let stream,unavailable=false,bytes=0,committed=false,tail='',text='';const chunks=[];
     const valid=()=>{signal.throwIfAborted();if(thread!==sidecar.thread)throw Error('Conversation changed');};
     const send=value=>{valid();if(res.writableLength>65536)throw Error('Voice client stalled');res.write(JSON.stringify(value)+'\n');};
     const partial=value=>{if(unavailable || committed)return;try {valid();if(typeof value!=='string' || value.length>4096)throw Error('Invalid transcript');text=value;send({type:'partial',text});}catch{abort.abort();}};
     try {
       res.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});res.flushHeaders();
-      try {stream=streamTranscribe?.({onPartial:partial,signal,...(prompt?{prompt}:{})});}catch{unavailable=true;}
+      try {
+        if(realtimeSession){session=await boundedOperation(()=>realtimeSession({context,signal}),{timeoutMs:4500,signal});valid();prompt=session.asr_prompt;}
+        stream=streamTranscribe?.({onPartial:partial,signal,context,session});
+      }catch{signal.throwIfAborted();unavailable=true;}
       for await(const chunk of req){
         valid();tail+=chunk.toString('utf8');
         let end;while((end=tail.indexOf('\n'))>=0){
@@ -46,17 +48,16 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(!transcribe)throw Error('Realtime unavailable');
         text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav',...(prompt?{prompt}:{})});
       }
-      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text,prompt))throw Error('Invalid transcript');
+      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       let finalText=text.trim(),cleaned;
       // Stage 2: fail-open cleaner. Final text (HUD subtitle, chat bubble, admission) is the cleaned one.
       if(cleanTranscript)try {
-        cleaned=await cleanTranscript({raw:finalText,context,signal});valid();
+        cleaned=await boundedOperation(()=>cleanTranscript({raw:finalText,context,signal}),{timeoutMs:700,signal});valid();
         const next=typeof cleaned?.cleaned==='string'?cleaned.cleaned.trim():'';
         if(next && next.length<=4096 && !unsupportedChatControl.test(next))finalText=next;
         if(ack?.id){sidecar.latency?.stage?.(ack.id,{cleaner_ms:cleaned.cleaner_ms});sidecar.latency?.transcript?.(ack.id,{raw:cleaned.raw,cleaned:finalText});}
       } catch {signal.throwIfAborted();}
-      if (cleaned?.error === 'asr prompt echo') throw Error('ASR prompt echo');
       valid(); // Cleaner failure may fail open; conversation changes must never do so.
       const receipt=await boundedOperation(()=>admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn),
         {timeoutMs:admissionTimeoutMs,signal,message:'Voice admission timed out; do not replay'});valid();send({type:'result',text:finalText,...(cleaned&&finalText!==text.trim()?{raw:text.trim()}:{}),...receipt});res.end();

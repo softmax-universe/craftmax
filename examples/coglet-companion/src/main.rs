@@ -16,6 +16,7 @@ mod guests;
 mod inbox;
 mod normalize;
 mod provision;
+mod voice;
 const REVISION: &str = "f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6";
 type Result<T> = std::result::Result<T, String>;
 
@@ -155,6 +156,10 @@ fn verify_complete_history(runtime: &RuntimeService, db: &Database) -> Result<()
 #[derive(Deserialize)]
 #[serde(tag = "op", deny_unknown_fields)]
 enum Request {
+    #[serde(rename = "voice.realtime_session")]
+    VoiceSession { #[serde(rename = "id")] _id: Value, #[serde(default)] context: voice::Context },
+    #[serde(rename = "voice.clean_transcript")]
+    VoiceClean { #[serde(rename = "id")] _id: Value, raw: String, #[serde(default)] context: voice::Context },
     #[serde(rename = "event")]
     Event {
         #[serde(rename = "id")]
@@ -187,6 +192,8 @@ enum Request {
 }
 fn run(root: PathBuf) -> Result<()> {
     let mut companion: Option<Companion> = None;
+    let mut voice: Option<voice::Voice> = None;
+    let voice_only = root == Path::new("--voice");
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -208,7 +215,14 @@ fn run(root: PathBuf) -> Result<()> {
             .ok()
             .and_then(|v| v.get("id").cloned())
             .unwrap_or(Value::Null);
-        let result = (|| match parsed.map_err(|e| e.to_string())? {
+        let result = (|| {
+            let request = parsed.map_err(|e| e.to_string())?;
+            if voice_only && !matches!(&request, Request::VoiceSession { .. } | Request::VoiceClean { .. }) {
+                return Err("voice-only companion".into());
+            }
+            match request {
+            Request::VoiceSession { _id: _, context } => voice.get_or_insert_with(voice::Voice::new).realtime_session(context),
+            Request::VoiceClean { _id: _, raw, context } => Ok(voice.get_or_insert_with(voice::Voice::new).clean(&raw, context)),
             Request::Event {
                 _id: _,
                 guest,
@@ -276,7 +290,7 @@ fn run(root: PathBuf) -> Result<()> {
                 }
                 result
             }
-        })();
+        }})();
         let response = match result {
             Ok(value) => json!({"id":id,"ok":true,"result":value}),
             Err(error) => json!({"id":id,"ok":false,"error":error}),

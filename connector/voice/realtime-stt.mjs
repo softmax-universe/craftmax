@@ -1,12 +1,9 @@
 // Server-only transcription socket; PCM is 24 kHz signed little-endian mono.
 import {WebSocket} from 'ws';
-import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
-export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
-  if(!['gpt-4o-transcribe','gpt-4o-mini-transcribe'].includes(model))throw Error('Unsupported Realtime STT model');
-  return ({onPartial=()=>{},signal,prompt}={}) => {
-    const biased=properNamePrompt(prompt);
-    const ws=connect('wss://api.openai.com/v1/realtime?intent=transcription',{
-      headers:{Authorization:`Bearer ${key}`},maxPayload:65536,handshakeTimeout:timeoutMs});
+export function realtimeSTT({realtimeSession,connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
+  if(typeof realtimeSession!=='function')throw Error('Companion voice RPC required');
+  return ({onPartial=()=>{},signal,context,session}={}) => {
+    let ws;
     let failed,ready=false,closed=false,bytes=0,next=0;
     const pending=[],segments=new Map();
     let resolveReady,rejectReady,wake;
@@ -14,11 +11,14 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
     // A socket can fail before the first append/finish consumer attaches.
     readiness.catch(()=>{});
     const text=()=>[...segments.values()].sort((a,b)=>a.index-b.index).map(s=>s.text).join(' ').trim();
-    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws.terminate();};
+    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws?.terminate();};
     const send=value=>{if(ws.bufferedAmount>256000)throw Error('Realtime backpressure');ws.send(JSON.stringify(value));};
     const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending.push(next++);bytes=0;}};
     const timer=setTimeout(fail,timeoutMs);timer.unref();
-    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,...(biased?{prompt:biased}:{})},turn_detection:null}}}});}catch{fail();}});
+    Promise.resolve(session ?? realtimeSession({context,signal})).then(session=>{
+      if(closed || failed || signal?.aborted)return;
+      ws=connect(session.url,{headers:{Authorization:`Bearer ${session.token}`}});
+      ws.on('open',()=>{try {send(session.session_update);}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
       if(e.type==='error' || e.type==='conversation.item.input_audio_transcription.failed'){fail();return;}
@@ -35,7 +35,8 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
       }
     }catch{fail();}});
     ws.on('error',fail);ws.on('close',()=>{if(!closed)fail();});
-    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws.terminate();};
+    }).catch(fail);
+    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws?.terminate();};
     signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
     return {
       async append(pcm){if(!Buffer.isBuffer(pcm) || !pcm.length || pcm.length>4800 || pcm.length%2)throw Error('Invalid PCM frame');await readiness;signal?.throwIfAborted();if(failed || closed)throw failed??Error('Closed');
@@ -53,9 +54,9 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
           const left=end-Date.now();if(left<=0)throw Error('Realtime final timeout');
           await new Promise(resolve=>{const t=setTimeout(resolve,left);wake=()=>{clearTimeout(t);resolve();};});
         }
-        if(!ready || !text())throw Error('Empty transcript');return isASRPromptEcho(text(),biased)?'':text();
+        if(!ready || !text())throw Error('Empty transcript');return text();
       },
-      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws.terminate();},
+      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws?.terminate();},
     };
   };
 }

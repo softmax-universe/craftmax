@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Voice STT session/token and transcript conditioning live in coglet-llm, exposed by the dedicated companion `--voice` JSONL RPCs; never restore JS prompt/cleaner copies. ASR gets helper proper names only; scene/history stay cleaner-only. See `connector/voice/README.md`.
+
 - `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
 
 - Slow prompt <48KB; catalog/system, availability/user. Local recall: commit changes, refresh2s; tests≠live5x.
