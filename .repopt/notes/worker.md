@@ -1,3 +1,19 @@
+# CraftMax workers
+
+- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
+
+- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
+
+- Pip: docs/skills/pip-curriculum/.
+- Build: batches32; fill≤2 writes/tick.
+- Coach: `docs/skills/pip-coach/SKILL.md`.
+- Rack: pinned work header outside scrolling tab panels; `flightdeck.right-tab` localStorage owns selection, never jobs/SSE. Work details live in Build Plan; Fast/Slow X-ray lives in Prompts. `ui-panels.test.mjs` fences selection, header and off-tab health badges.
+- Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
+- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
+
+- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
+
+- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 # Worker notes
 
 ## Required invariants

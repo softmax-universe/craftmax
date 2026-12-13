@@ -18,47 +18,109 @@ const panels = [
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
   ['work','Work',`<h2 id="work-goal"></h2>
     <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
-    <div id="loop-context"></div>
+
     <div id="worker-cards"></div><h3>Task dependencies</h3><div id="task-dag"></div><div id="task-inspector"></div>`],
   ['factory','Factory',factoryHTML],
-  ['slow','Slow Prompt',`<div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
+  ['slow','Prompts',`<div id="loop-context"></div><h3>Slow prompt X-ray</h3><div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
   ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
     <div class="row bus-filters" role="group" aria-label="Bus filters">
     ${['All','Intent','Adapter','Presence','Errors'].map(name =>
       `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${['Intent','Adapter','Errors'].includes(name)}">${name}</button>`).join('')}
     </div><div id="bus-waterfall"></div>`],
 ];
+const tabs = ['memory','build','factory','bus','slow'].map(id => panels.find(panel => panel[0] === id));
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
-  ${panels.map(([id,name,body]) => `<section class="instrument">
-    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
-    <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
+  <header id="current-work" aria-label="Currently Working On">
+    <div class="row"><h2>Currently Working On</h2><span id="current-status" class="status-pill"></span></div>
+    <strong id="current-goal">No active goal</strong>
+    <div class="row"><span id="current-verb">Idle</span><output id="current-count"></output></div>
+    <progress id="current-progress" max="100" value="0" aria-label="Work progress"></progress>
+  </header>
+  <div id="rack-tabs" role="tablist" aria-label="Right pane sections">
+    ${tabs.map(([id,name]) => `<button id="${id}-toggle" role="tab" type="button" aria-controls="${id}-body" aria-selected="false"><span>${name}</span><span id="${id}-badge" class="rack-badge"></span></button>`).join('')}
+  </div>
+  <div id="rack-content">
+    ${tabs.map(([id,,body]) => `<section id="${id}-body" class="instrument-body" role="tabpanel" aria-labelledby="${id}-toggle" tabindex="0" hidden>${body}${id === 'build' ? `<details id="work-body"><summary id="work-toggle">Task details</summary>${panels.find(panel => panel[0] === 'work')[2]}</details>` : ''}</section>`).join('')}
+  </div>
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['memory','build','work','factory','slow','bus'];
-  const panelNames = ['Memory','Build Plan','Work','Factory','Slow Prompt','Coglets & Bus'];
-  const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
+  const panelIds = ['memory','build','factory','bus','slow'];
+  const panelNames = {memory:'Memory',build:'Build Plan',work:'Work',factory:'Factory',slow:'Prompts',bus:'Coglets & Bus'};
+  let rackTab = loadPref('right-tab','build');
+  if (!panelIds.includes(rackTab)) rackTab = 'build';
+  const panelOpen = {};
+  function selectRackTab(id,persist = true) {
+    if (!panelIds.includes(id)) return;
+    rackTab = id;
+    for (const key of panelIds) {
+      const active = key === id, button = $(key + '-toggle');
+      panelOpen[key] = active;
+      $(key + '-body').hidden = !active;
+      button.setAttribute('aria-selected',String(active));
+      button.tabIndex = active ? 0 : -1;
+    }
+    panelOpen.work = id === 'build';
+    if (persist) savePref('right-tab',id);
+  }
   function setDisclosure(id,open,persist = true) {
-    $(id === 'vitals' ? id : id + '-body').hidden = !open;
-    $(id + '-toggle').setAttribute('aria-expanded',String(open));
-    if (id !== 'vitals') panelOpen[id] = open;
-    // Layout belongs to the user, not the current build/job or SSE snapshot.
+    if (id !== 'vitals') { if (open) selectRackTab(id,persist); return; }
+    $('vitals').hidden = !open;
+    $('vitals-toggle').setAttribute('aria-expanded',String(open));
     if (persist) savePref(id,open);
   }
   setDisclosure('vitals',loadPref('vitals',false) === true,false);
   $('vitals-toggle').addEventListener('click',() => { setDisclosure('vitals',$('vitals').hidden); renderVitals(); });
+  selectRackTab(rackTab,false);
   for (const id of panelIds) {
-    setDisclosure(id,panelOpen[id],false);
-    $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
+    $(id + '-toggle').firstChild.textContent = panelNames[id];
+    $(id + '-toggle').addEventListener('click',() => { selectRackTab(id); renderRack(); });
+    $(id + '-toggle').addEventListener('keydown',event => {
+      const index = panelIds.indexOf(id);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? panelIds.length - 1 :
+        event.key === 'ArrowRight' ? (index + 1) % panelIds.length :
+        event.key === 'ArrowLeft' ? (index + panelIds.length - 1) % panelIds.length : -1;
+      if (next < 0) return;
+      event.preventDefault(); selectRackTab(panelIds[next]); renderRack(); $(panelIds[next] + '-toggle').focus();
+    });
   }
   function rackSummary(id,summary) {
     const button = $(id + '-toggle');
-    const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
-    if (button.textContent !== label) button.textContent = label;
-    button.title = label;
+    button.title = panelNames[id] + ' · ' + summary;
+    if (id === 'work') button.textContent = button.title;
   }
   function renderRack() {
+    renderCurrentWork();
     renderBuild(); renderWork(); renderFactory(); renderSlow(); renderBus(); renderMemory(); renderTimeline(); renderKb();
+    if (panelOpen.slow) renderLoops();
+  }
+  // This header lives outside rack-content: only the selected panel scrolls.
+  function renderCurrentWork() {
+    const native = object(overview.native), slow = object(native.slow_loop), status = object(overview.status);
+    const nativeGoal = object(slow.active_goal);
+    const goal = list(overview.goals).find(item => !terminalTask(item) && ['active','running','open','pending'].includes(item.status ?? item.state)) ?? (!terminalTask(nativeGoal) ? nativeGoal : {});
+    const task = list(overview.tasks).find(item => !item.housekeeping && !terminalTask(item) && item.loop?.worker !== 'factory');
+    const mission = list(object(overview.intent).inspectors).find(item => item.id === 'slow' && item.status !== 'idle');
+    const plan = plans.get(selectedId());
+    const runningPlan = plan && plan.job_status === 'running';
+    const rawProgress = mission?.progress ?? task?.progress ?? task?.loop?.progress ?? goal.progress ?? nativeGoal.progress ?? (runningPlan ? plan : null);
+    const ratio = typeof rawProgress === 'string' ? rawProgress.match(/^(\d+)\/(\d+)$/) : null;
+    const progress = ratio ? {done:Number(ratio[1]),total:Number(ratio[2])} : object(rawProgress);
+    const done = progress.cells_done ?? progress.done ?? progress.done_count;
+    const total = progress.total ?? progress.cells_total;
+    const hasCount = Number.isFinite(done) && Number.isFinite(total) && total > 0;
+    const percent = hasCount ? done / total * 100 : progress.percent;
+    const clean = value => String(value ?? '').replace(/\[[^\]]*\]|<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    const title = clean(goal.title ?? goal.name ?? task?.title).replace(/\s+\(\d+\/\d+\)$/, '');
+    $('current-goal').textContent = title || 'No active goal';
+    const stale = streamStale || status.connected === false;
+    const verb = stale ? 'Status unavailable' : status.hud || overview.presence?.label || selectedBody().verb || (task ? taskName(task) : 'Idle');
+    $('current-verb').textContent = clean(verb) || 'Idle';
+    $('current-count').textContent = stale ? '—' : hasCount ? done + '/' + total : Number.isFinite(percent) ? Math.round(percent) + '%' : '—';
+    $('current-progress').value = stale || !Number.isFinite(percent) ? 0 : Math.max(0,Math.min(100,percent));
+    const pill = $('current-status');
+    pill.textContent = stale ? 'Offline' : mission?.status ?? task?.status ?? goal.status ?? (verb === 'Idle' ? 'Idle' : 'Working');
+    pill.dataset.tone = stale ? 'error' : pill.textContent === 'Idle' ? 'info' : 'working';
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
@@ -220,7 +282,6 @@ export const rackScript = String.raw`
       ...(currentWork ? [currentWork] : []),
       realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));
     if (!panelOpen.work) return;
-    renderLoops();
     const visible = tasks.filter(task => !$('hide-housekeeping').checked || !task.housekeeping);
     const key = JSON.stringify([goal,visible,pickedTask]);
     if (key === workPaint) return;

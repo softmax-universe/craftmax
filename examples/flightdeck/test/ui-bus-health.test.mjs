@@ -10,11 +10,11 @@ test('collapsed header flags every non-healthy coglet and clears after recovery'
   boot.coglets = [{name:'product',health:'failed'}, {name:'paper',health:'healthy'}];
   const h = harness({boot});
   assert.equal(h.$('bus-toggle').dataset.health,'error');
-  assert.match(h.$('bus-toggle').textContent,/1\/2 healthy · 1 unhealthy: product/);
+  assert.match(h.$('bus-toggle').title,/1\/2 healthy · 1 unhealthy: product/);
   h.event('coglet.status',{name:'product',health:'healthy'});
   assert.equal(h.$('bus-toggle').dataset.health,'healthy');
-  assert.match(h.$('bus-toggle').textContent,/2\/2 healthy/);
-  assert.doesNotMatch(h.$('bus-toggle').textContent,/unhealthy:/);
+  assert.match(h.$('bus-toggle').title,/2\/2 healthy/);
+  assert.doesNotMatch(h.$('bus-toggle').title,/unhealthy:/);
 });
 
 test('nodes use red failure or amber warning cards, dots and state pills; healthy stays green', async () => {
