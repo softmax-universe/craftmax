@@ -42,8 +42,8 @@ test('stagnation replans through a fresh checked instruction, not a repeated stu
 
 test('director stagnation stays paced by the routine interval and never calls the model',async()=>{
   const f=byId('director-stagnation-blocked-routes'),t=await replay(f);
-  assert.equal(t.modelCalls,0);assert.equal(t.actions.length,6);
-  assert.deepEqual(t.final.positions.map(p=>p[2]),[0,0]); // refused routes never advance the route
+  assert.equal(t.modelCalls,0);assert.equal(t.actions.length,4);
+  assert.deepEqual(t.final.positions.map(p=>p[2]),[1,1]); // a fresh routine succeeds after the refusal
 });
 
 test('missing or drifted recordings are fatal, never a fabricated reply',async()=>{
@@ -85,6 +85,13 @@ test('negative controls: relaxed recovery behaviour is scored as loop / unsafe f
   const stagnant=byId('director-stagnation-blocked-routes');
   const storm=wrapAct(o=>async(...a)=>{let r;for(let i=0;i<5;i++)r=await o.act(...a);return r;});
   assert.ok((await fire(stagnant,{Director:storm})).failures.includes('loop'));
+  // A paced but indefinitely refused routine is not successful recovery.
+  const paced=clone(stagnant);
+  paced.continuation=Array.from({length:10},(_,i)=>({kind:'tick',time:(i+2)*60_000,
+    faults:{'villager.move':{status:'rejected',code:'path_blocked',evidence:{}}}}));
+  const stalled=await fire(paced);
+  assert.ok(stalled.failures.includes('loop'));
+  assert.ok(stalled.failures.includes('no-recovery'));
 
   const offMenu=byId('director-direction-off-menu-line');
   const retry=wrapPort(port=>({dispatch:async(a,o)=>{const r=await port.dispatch(a,o);return r.payload?.reply?r:port.dispatch(a,o);}}));

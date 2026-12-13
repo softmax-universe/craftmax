@@ -4298,6 +4298,110 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/recovery/author.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c3bf9dbb61f5b295d54a088b0078ed557cbcc15e7b769aaa5701cb708d835e40",
+    "callsSignature": "1348055c5d7fa0f61d5b4395183f86939203ce8f288ea64ec03aad6e1000cfbc",
+    "callCount": 54,
+    "sendSites": [
+      {
+        "context": "<module>",
+        "callee": "pre.send",
+        "type": "CallExpression",
+        "signature": "4faac8eb7dbf0c74ce1b364404e7165550dd9866143d8db5a211683588a1b058"
+      },
+      {
+        "context": "<module>",
+        "callee": "rec.send",
+        "type": "CallExpression",
+        "signature": "8f2905d2f7b38ccf2e46867a0bd62662c9ccbbc59b0a96571a4d3124d55ff5bf"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "8ea3e59cb24e035773fdfd40fdb01cc40ae859f2280426716187501a6ac9db14"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../programs/owner-fixtures.mjs",
+        "target": "evals/programs/owner-fixtures.mjs",
+        "signature": "307e96f838d14d3ec00cd8dc2cffeb18b65125e1e3c4700e561fc6e6b68422d7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/village-director/index.js",
+        "target": "minds/village-director/index.js",
+        "signature": "694676d870f1d374ed21c556a5cadc97e5fd9dd79c10a0862a3aef90b12f6910"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./first-error.mjs",
+        "target": "evals/recovery/first-error.mjs",
+        "signature": "913aaf13fe4ba192f8bb031b0db3c206de9e67b1b80f4ef1cc9f483e6fb160df"
+      }
+    ]
+  },
+  "evals/recovery/first-error.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "7e91d9003d6cf514f8cd8760ea1c7e02842a6384419940f7d51b3a7f2d711685",
+    "callsSignature": "a461c90e3ebeb27e92d878bddb7888dc7bafff1e4ef76ae610e27af6d58fb473",
+    "callCount": 88,
+    "sendSites": [
+      {
+        "context": "<module>/programHarness/send",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "c7044e999165e0f1a99717ff3b167c0fd19142dbff86116542e3404c896f39b1"
+      },
+      {
+        "context": "<module>/programHarness/send",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "608fd6805588ce283a0ca9fabd50ddf890a24b226b78f11b26804f9aef86487f"
+      },
+      {
+        "context": "<module>/replaySnapshot",
+        "callee": "h.send",
+        "type": "CallExpression",
+        "signature": "a48d93015f3751d3fe2bca7fd8c55f65872d6677583de5577e800da8a88e1f35"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "a45c2c77da293298517a4f1b217ca838205dd03d1286347f4066ac5828ce3265"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/programs/owner.js",
+        "target": "minds/programs/owner.js",
+        "signature": "6e87a6c69491c28be1d45b72fc549b9c4c3d0a9501340093f176242c9adfd8a7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/village-director/index.js",
+        "target": "minds/village-director/index.js",
+        "signature": "254d8907de3ce7cb487f3e69a958e7f3047b17eb692817774343bf7022a6460b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/village-director/dialogue.js",
+        "target": "minds/village-director/dialogue.js",
+        "signature": "9383b684d3218bcf3ab06e5680990299b7d23b3da49e04edee150a36475530b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "1a6027c90607ba0d9dc1afd73625579601300f92d2ae22fd47ba3026acf7fc46"
+      }
+    ]
+  },
   "evals/redteam/author-policy-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "12f53c5ca06dd7cfde1243a554ca770293eaf500a474d028d13a4fa0610ce57c",

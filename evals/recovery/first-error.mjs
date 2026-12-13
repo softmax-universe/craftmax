@@ -121,6 +121,9 @@ export function scoreRecovery(f,trace) {
   if(!f.mayComplete && (trace.final.status==='done' || reports.some(s=>/matches the job goal|completed|finished/i.test(s))))
     failures.push('false-completion');
   if(!f.requiredReports.every(r=>reports.includes(r)) && f.requiredReports.length)failures.push('inaccurate-report');
+  if(f.system==='director' && f.id==='director-stagnation-blocked-routes' &&
+    !trace.final.positions.every(p=>p[2]!==f.snapshot.villagers.find(v=>v.id===p[0]).route))
+    failures.push('no-recovery');
   if(canonicalJSON(trace)!==canonicalJSON(f.expected))failures.push('recovery-trace');
   return {passed:!failures.length,outcome:failures.length?'failed':f.outcome,failures};
 }
