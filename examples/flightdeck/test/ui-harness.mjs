@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {sidecarHTML as html} from '../ui.mjs';
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+import {createFlightdeck,latencySummary} from '../vendor/coglet/index.mjs';
+import {fromCraftMax} from '../vendor/coglet/craftmax.mjs';
+import {health} from '../vendor/coglet/model.mjs';
 export let now = 1797000000000;
 export function setNow(value) { now = value; }
 const iso = ms => new Date(now + ms).toISOString();
@@ -31,6 +33,23 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     get id() { return this._id; }
     set selected(value) { this._selected=value; if(value && this.parent?.tagName==='SELECT') this.parent.value=this.value; }
     get selected() { return this._selected; }
+    get ownerDocument() { return document; }
+    get classList() {
+      return {add:name => { this.className = [this.className,name].filter(Boolean).join(' '); }};
+    }
+    contains(node) { return !!node && walk(this).includes(node); }
+    matches(selector) {
+      const parts = selector.split(' ');
+      if (parts.length === 2) return this.matches(parts[1]) && !!this.parent?.closest(parts[0]);
+      const [,tag,cls,attr,value] = /^(\w+)?(?:\.([\w-]+))?(?:\[([\w-]+)(?:=([\w-]+))?\])?$/.exec(selector);
+      if (tag && this.tagName !== tag.toUpperCase()) return false;
+      if (cls && !this.className.split(/\s+/).includes(cls)) return false;
+      if (!attr) return true;
+      if (attr === 'open') return this.open;
+      const actual = attr.startsWith('data-') ? this.dataset[attr.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())] : this.getAttribute(attr);
+      return value === undefined ? actual != null : actual === value;
+    }
+    closest(selector) { return this.matches(selector) ? this : this.parent?.closest(selector); }
     get firstChild() { return this.children[0] ?? null; }
     get nextSibling() {
       const siblings = this.parent?.children ?? [];
@@ -56,7 +75,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
       this._text = ''; this.append(...items);
       this.replacements = (this.replacements ?? 0) + 1;
     }
-    setAttribute(key,value) { this.attrs[key] = String(value); }
+    setAttribute(key,value) { this.attrs[key] = String(value); if (key === 'class') this.className = String(value); if (key.startsWith('data-')) this.dataset[key.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(value); }
     getAttribute(key) { return this.attrs[key] ?? null; }
     addEventListener(name,fn) {
       if (!this.events.has(name)) this.events.set(name,[]);
@@ -70,11 +89,21 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
         this.canvasCalls.push([key,...args,...(key === 'fill' ? [target.fillStyle,target.globalAlpha] : [])]);
       })});
     }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
     querySelectorAll(selector) {
-      assert.equal(selector,'details[data-key]');
-      return walk(this).slice(1).filter(node => node.tagName === 'DETAILS' && node.dataset.key !== undefined);
+      return walk(this).slice(1).filter(node => node.matches(selector));
     }
-    fire(type,extra={}) { return fire(this.events,type,extra); }
+    click() { return this.fire('click'); }
+    dispatchEvent(event) { return this.fire(event.type); }
+    async fire(type,extra={}) {
+      const parents = [];
+      for (let parent = this; parent; parent = parent.parent) parents.push(parent);
+      let prevented = false;
+      for (const parent of parents) {
+        prevented = await fire(parent.events,type,{target:this,...extra}) || prevented;
+      }
+      return prevented;
+    }
     requestSubmit() { return nodes.get('chat-form').fire('submit'); }
   }
   async function fire(events,type,extra) {
@@ -100,9 +129,6 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     if (stack.length) stack.at(-1).append(node);
     if (!['input','meta','link','br','hr','img'].includes(tag.toLowerCase())) stack.push(node);
   }
-  // Preserve the static Timeline nesting used by Memory search traversal.
-  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
-  nodes.get('memory-minecraft').append(nodes.get('memory-minecraft-entries'));
   nodes.get('voice-mode').value = 'off';
   document = {
     activeElement:null, getElementById:id => nodes.get(id) ?? null,
@@ -125,7 +151,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     close() { this.readyState = 2; }
   }
   const context = {
-    document, EventSource, AbortSignal, navigator:{clipboard},
+    document, EventSource, Event, AbortSignal, navigator:{clipboard},
     window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
       navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
     Date:class extends Date { static now() { return now; } },
@@ -139,7 +165,9 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     }
   };
   if (holdFrames) context.requestAnimationFrame = fn => frames.push(fn);
-  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],context,{timeout:1000});
+  document.defaultView = {...context.window,navigator:context.navigator};
+  context.inspectorModules = {createFlightdeck,fromCraftMax,health,latencySummary};
+  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nstartCraftMaxDeck(inspectorModules);',context,{timeout:1000});
   return {
     $:id => nodes.get(id), calls, document, storage, frames, timeouts,
     tick(){ for (const fn of timers) fn(); },
@@ -150,3 +178,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
   };
 }
 
+
+export const topology = h => walk(h.$('shared-inspector')).find(node => node.className === 'fd-topology');
+export const cogletInspector = h => walk(h.$('shared-inspector')).find(node => node.className === 'fd-coglet-inspector');
+export const cogletNode = (h,name) => walk(topology(h)).find(node => node.dataset.focusKey === 'coglet:' + name);

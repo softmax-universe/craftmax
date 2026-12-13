@@ -103,11 +103,11 @@ Fast pure-Node coverage: `node --test examples/flightdeck/test/trace.test.mjs`.
 
 ## UI module ownership
 
-Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
-no external stylesheets, scripts or module requests are needed. Preserve DOM IDs,
-ARIA attributes, text-only rendering and shared stream state when editing views.
-
-Suggested mechanism: edit the focused zero-dependency source-fragment module:
+The sidecar serves the Deck document and pinned Coglet Inspector modules from
+the same loopback origin. The Inspector renders topology, coglet fields, Bus
+events, Memory, Work, Factory, and Fast/Slow prompts. CraftMax supplies scoped
+projections and adds causal highlighting to shared Bus event rows. The Minecraft
+KB browser, Build Plan, gaze grounding, live chat and voice remain CraftMax panels.
 
 - `ui-styles.mjs`: CSS and responsive layout.
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
@@ -117,11 +117,21 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
 
-These modules export `String.raw` strings, not browser-side ES modules. `ui.mjs`
-embeds them in the existing order inside a single browser IIFE; script names
-resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
-preserve fragment boundary whitespace. The existing voice modules remain embedded
-via `toString()`. Run `node --test examples/flightdeck/test/*.test.mjs`.
+The CraftMax fragments share the browser controller in `ui.mjs`.
+`ui-inspector.mjs` projects Deck data into the shared Inspector. Its scope tracks
+the server session, owner and selected helper. Publish only the sidecar's
+sanitized projection.
+
+The hash pin in `scripts/coglet-ui-observer-upstream.json` covers both the Inspector
+and the modules used by Pip's observer. Run
+`node scripts/sync-coglet-ui-observer.mjs` to check local bytes, or pass a Coglet
+checkout as its sole argument to restore the pinned files from Git. Runtime
+loads the checked-in copies.
+
+Run `node --test examples/flightdeck/test/*.test.mjs` for Deck regressions.
+With the browser setup from the Pip observer workflow, run
+`node --test scripts/smoke-coglet/{audit,inspector}.browser.test.mjs`
+for the Chromium checks.
 
 ## Suggested setup mechanism
 
@@ -364,12 +374,14 @@ Run the fixtures with `node --test examples/flightdeck/test/helper-spawn.test.mj
 
 ## Memory navigation and search
 
-Click any `memory/*` graph node to open its compact view and focus Memory Search.
-The shared search bar filters collapsed entry text immediately; choose Active coglet
-or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
-Counts show matching entries, not occurrences. Clear restores the current scope.
-Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
-references and remembered context remain advisory, never action authority.
+Click a Memory graph node to open its tab and focus search. The shared Memory
+browser searches collapsed entry text within the active tab or across Timeline,
+World & Builds, Skills, Profile and Updates. Copy selected section exports the
+original sidecar projection.
+
+The Minecraft KB graph node opens the Minecraft KB browser and focuses its
+search form. The browser queries the bundled Java 26.4 reference through the
+offline KB routes. References and remembered context are advisory.
 
 ## Optional push-to-talk and spoken replies
 
@@ -537,7 +549,7 @@ Slow Loop recall: the native planner prompt gains a `recent_timeline` field (old
 happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
-panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+panel shows narrative rows with expandable timestamps and a section JSON export. The coglet also appears in Coglets & Bus as a Memory node.
 
 memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
 receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
@@ -552,7 +564,7 @@ and Updates (selection persists in localStorage; arrow keys move between tabs). 
 `<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
 Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
 skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
-(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+(timestamp, target memory coglet, summary and diff). It records observed mutations only and grants no
 recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.
 
 ## Coworld World-Memory / Skill-Memory bridge

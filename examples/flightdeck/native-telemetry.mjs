@@ -52,10 +52,10 @@ const FACTORY_PHASE = { queued: 'cond', building: 'work', gate_running: 'verify'
 const CONSENT = 10_000; // Matches the native action deadline_s (10).
 
 export class NativeTelemetry {
-  constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
+  constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, scope = () => undefined, xray = () => null, factoryTickets = () => [],
     skills = [], patchSnapshot = () => undefined, clock = Date.now, limit = 8 } = {}) {
     if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
-    Object.assign(this, { emit, outcome, body, xray, factoryTickets, patchSnapshot, clock, limit });
+    Object.assign(this, { emit, outcome, body, scope, xray, factoryTickets, patchSnapshot, clock, limit });
     // Installed skill catalog the Factory observes: [{ id, op }]. Usage/failures accumulate per skill/op.
     this.skillCatalog = skills.filter(skill => typeof skill?.id === 'string').map(skill => ({ id: skill.id, op: skill.op }));
     this.skillUse = new Map();
@@ -168,14 +168,11 @@ export class NativeTelemetry {
       ...(carried?.synthesized && { synthesized: true }), ...(carried?.progress && { progress: carried.progress }) };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
-    this.activeGoal = ctx.goal;
-    this.setContext('product', { active_goal: this.goalLabel(ctx.goal) });
     this.publish();
   }
   cancelGoal(body) {
-    const ctx = this.ctx(body), previous = ctx.goal;
+    const ctx = this.ctx(body);
     ctx.goal = null; ctx.goals = [];
-    if (this.activeGoal?.id === previous?.id) { this.activeGoal = undefined; this.setContext('product', { active_goal: null }); }
     this.publish();
   }
   goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }
@@ -194,7 +191,6 @@ export class NativeTelemetry {
     const pinned = typeof input?.active_request === 'string' ? goalTitle(input.active_request) : '';
     if (pinned && ctx.goal?.status === 'active' && !ctx.goal.synthesized && ctx.goal.title !== clip(pinned, 240) && !isConfirmation(pinned)) {
       ctx.goal = { ...ctx.goal, title: clip(pinned, 240) };
-      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
     // Raw planner input feeds the Slow Prompt panel (sanitized there); it is never part of snapshot().
     ctx.input = input && typeof input === 'object' ? input : null;
@@ -229,7 +225,6 @@ export class NativeTelemetry {
     ctx.plan = { reply: clip(decision?.reply ?? '', 160), action: decision?.action
       ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
     model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
-    this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
     this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
   }
   // Only the guest's validated, committed event can change goal/progress.
@@ -241,7 +236,6 @@ export class NativeTelemetry {
     const title = resolved && !isConfirmation(resolved) ? clip(resolved, 240) : undefined;
     if (ctx.goal?.status === 'active' && (title || progress)) {
       ctx.goal = { ...ctx.goal, ...(title && { title, synthesized: true }), ...(progress && { progress }) };
-      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
     this.publish();
   }
@@ -253,7 +247,6 @@ export class NativeTelemetry {
     // Attribute the eventual receipt to the same planned skill that was counted as used,
     // not to every installed skill sharing the primitive op.
     if (skill) this.attributed.set(String(id), skill.id);
-    this.setContext('fast', { active_op: op });
     this.hop(this.workers.has(body) ? 'slow' : 'product', this.workers.get(body) ?? 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
@@ -268,7 +261,6 @@ export class NativeTelemetry {
       this.factoryChanged();
     }
     ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
-    this.setContext('fast', { active_op: null, last_status: outcome.status });
     this.hop(this.workers.get(body) ?? 'fast', this.workers.has(body) ? 'slow' : 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
       { ms, correlation_id: String(id), ok: !['failed', 'timed_out'].includes(outcome.status), error: outcome.code ?? outcome.status });
     return outcome;
@@ -278,10 +270,6 @@ export class NativeTelemetry {
     if (goal?.id !== `goal-${correlationId}` || goal.status !== 'active' ||
       !['done', 'interrupted'].includes(outcome)) return;
     ctx.goal = { ...goal, status: outcome };
-    if (this.activeGoal === goal) {
-      this.activeGoal = undefined;
-      this.setContext('product', { active_goal: null });
-    }
     this.publish();
   }
   factoryRecord(ticket, record, ms) {
@@ -365,7 +353,7 @@ export class NativeTelemetry {
     const last = [...ctx.receipts].reverse();
     return {
       body: this.body() ?? null,
-      fast_loop: { concierge: this.coglets.get('fast').context, active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
+      fast_loop: { concierge: this.cogletContext(this.coglets.get('fast')), active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
         motion: ctx.motion ? { ...ctx.motion, at: undefined } : null,
         tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
           : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
@@ -377,6 +365,13 @@ export class NativeTelemetry {
       factory: this.factorySnapshot(),
     };
   }
+  cogletContext(item) {
+    const ctx = this.ctx();
+    if (item.name === 'product') return { ...item.context, active_goal: ctx.goal?.status === 'active' ? this.goalLabel(ctx.goal) : null };
+    if (item.name === 'slow' && ctx.plan) return { ...item.context, plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' };
+    if (item.name === 'fast') return { ...item.context, ...ctx.concierge, active_op: ctx.active_op?.op ?? null, last_status: ctx.receipts.at(-1)?.status };
+    return item.context;
+  }
   coglet(item) {
     const p95 = quantile(item.samples, .95), p50 = quantile(item.samples, .5);
     return { name: item.name, class: item.class, role: item.role, health: item.health, status: item.status,
@@ -385,7 +380,7 @@ export class NativeTelemetry {
         last_ms: item.last_ms ?? null, last_error: item.last_error },
       inbox: [...item.inbox].reverse().map(m => ({ ...m, at: new Date(m.at).toISOString() })),
       outbox: [...item.recent].reverse().map(m => ({ ...m, at: new Date(m.at).toISOString() })),
-      context: item.context } };
+      context: this.cogletContext(item) } };
   }
   // Emit only changed projections; safe to call after every mutation.
   publish() {
@@ -393,13 +388,13 @@ export class NativeTelemetry {
       const view = this.coglet(item), stamp = JSON.stringify(view);
       if (this.stamps.get(item.name) !== stamp) { this.stamps.set(item.name, stamp); this.emit('coglet.status', view); }
     }
-    const snapshot = this.snapshot(), stamp = JSON.stringify(snapshot);
+    const snapshot = this.snapshot(), scope = this.scope(), stamp = JSON.stringify([scope, snapshot]);
     if (stamp !== this.contextStamp) { this.contextStamp = stamp; this.emit('native.context', snapshot); }
     const ctx = this.ctx();
     const tasks = snapshot.factory.tasks.map(task => ({ id: task.id, title: task.title, status: task.status,
       goal_id: ctx.goal?.id, depends_on: [], progress: task.progress, loop: { phase: task.phase, worker: 'factory' } }));
     const goals = ctx.goal ? [ctx.goal].map(goal => ({ id: goal.id, title: this.goalLabel(goal), status: goal.status })) : [];
-    const tasksStamp = JSON.stringify([tasks, goals]);
-    if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { tasks, goals }); }
+    const tasksStamp = JSON.stringify([scope, snapshot.body, tasks, goals]);
+    if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { body:snapshot.body, tasks, goals }); }
   }
 }
