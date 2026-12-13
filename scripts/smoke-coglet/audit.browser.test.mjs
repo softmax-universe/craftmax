@@ -1,3 +1,4 @@
+import {inspectorAssets} from '../../examples/flightdeck/ui-inspector.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
@@ -9,6 +10,8 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
   const phrase = 'treat the target as unknown and ask for clarification';
   let overview;
   const server = createServer((req, res) => {
+    const asset = inspectorAssets(req.url);
+    if (asset) { res.writeHead(200,{'content-type':asset[0]}); res.end(asset[1]); return; }
     if (req.url === '/') {
       res.setHeader('Content-Type', 'text/html');
       const boot = '<script id="cm-boot-snapshot" type="application/json">' +
@@ -41,9 +44,9 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     // Simulate a live render reordering the topology between selection and inspection.
     await deck.page.evaluate(() => {
       document.addEventListener('click', event => {
-        if (!event.target.closest('.topology-node')) return;
+        if (!event.target.closest('.fd-node')) return;
         setTimeout(() => {
-          const nodes = [...document.querySelectorAll('.topology-node')];
+          const nodes = [...document.querySelectorAll('.fd-node')];
           for (const node of nodes.reverse()) node.parentNode.append(node);
         }, 0);
       });
@@ -59,15 +62,15 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     await deck.page.reload({ waitUntil: 'domcontentloaded' });
     // Verify the two nodes collide by display label and the seeded placeholders start concealed.
     await deck.page.locator('#bus-toggle').click();
-    assert.deepEqual(await deck.page.locator('.topology-node').evaluateAll(nodes =>
-      nodes.map(node => node.getAttribute('aria-label'))), ['minecraft', 'minecraft']);
+    assert.deepEqual(await deck.page.locator('.fd-node').evaluateAll(nodes =>
+      nodes.map(node => node.getAttribute('aria-label'))), ['minecraft: ready', 'minecraft: ready']);
     assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown/);
     await assert.rejects(auditFlightdeck(deck.page), error => {
       assert.match(error.message, /\(panel factory\).*unknown factory audit field/);
       assert.match(error.message, /\(panel vitals\).*unknown vitals item/);
       assert.match(error.message, /\(chat filter thought\).*unknown thought field/);
       assert.match(error.message, /\(chat filter scope\).*unknown fleet HUD field/);
-      assert.match(error.message, /\(coglet 2 minecraft\).*unknown product revision/);
+      assert.match(error.message, /\(coglet 2 minecraft: ready\).*unknown product revision/);
       return true;
     });
     assert.deepEqual(deck.pageErrors, []);

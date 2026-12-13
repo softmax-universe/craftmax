@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = '8a92adc514f135e0b30c9f396c7b01043074292f';
+export const COGLET_REVISION = 'c46c8a4fc342bb40c9119066eca0ba111db01bd4';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -12,7 +12,7 @@ export const fitsCogletRequest = (command, maxBytes = COGLET_REQUEST_BYTES) =>
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
+  constructor({ bin, args = [], env, maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
@@ -22,7 +22,7 @@ export class CogletProcess {
     this.nextId = 0;
     this.buffer = Buffer.alloc(0);
     this.closed = false;
-    this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+    this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false, ...(env ? {env} : {}) });
     this.exited = new Promise(resolve => this.child.once('close', resolve));
     this.child.stderr.resume();
     this.child.on('error', error => this.fail(error));

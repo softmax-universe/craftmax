@@ -56,7 +56,7 @@ export async function launch(env = process.env, dependencies = {}) {
   const latencyLog=createWriteStream(join(directory,'turn-latency.jsonl'),{flags:'a',mode:0o600});
   latencyLog.on('error',()=>sidecar.error({message:'Latency log unavailable'}));
   sidecar.persistLatency=row=>{if(!latencyLog.destroyed && latencyLog.writableLength<262144)latencyLog.write(JSON.stringify(row)+'\n');};
-  let deck, handler, refreshTimer, closing;
+  let deck, handler, refreshTimer, closing, voice;
   const trace = ownerTraceConnector(sidecar, target => deck?.ownedRoute(target));
   const connector = new Connector({ log: trace.log,
     servers: [{ id: 'paper', url: adapter, token: adapterToken }],
@@ -70,6 +70,7 @@ export async function launch(env = process.env, dependencies = {}) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   const close = () => closing ??= (async () => {
     clearInterval(refreshTimer);
+    await voice?.close?.();
     await deck?.close();
     connector.stop(); sidecar.close();latencyLog.end();
     server.closeAllConnections();
@@ -90,8 +91,9 @@ export async function launch(env = process.env, dependencies = {}) {
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
+    voice = dependencies.voice ?? configuredVoice(env);
     handler = createSidecarHandler(sidecar, { html: nativeSidecarHTML, origin, ...deck.controls,
-      voice: dependencies.voice ?? configuredVoice(env), voiceHud: value => deck.voiceHud(value),
+      voice, voiceHud: value => deck.voiceHud(value),
       getState: () => sidecar.snapshot().state, getTasks: () => sidecar.snapshot().tasks });
     connector.start();
     refreshTimer = setInterval(() => deck.refresh(), 1000);

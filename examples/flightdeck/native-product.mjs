@@ -1,3 +1,6 @@
+import { recallPrompt } from './native-recall.mjs';
+import { nativeBodyConnector } from './native-body-connector.mjs';
+import { areaBox } from './native-parcels.mjs';
 import { randomBytes } from 'node:crypto';
 import { ownerCanWork } from './owner-work.mjs';
 import { capState } from '../../driver/src/adapter-limits.mjs';
@@ -9,15 +12,13 @@ import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
-import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
-import { WORLD_INSTRUCTION } from './build-registry.mjs';
+import { ownerEmergencyPause } from './native-owner-pause.mjs';
 import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { plannerMessages } from './native-planner-prompt.mjs';
+import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
-
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
@@ -30,15 +31,12 @@ const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
-// Which graph node sends each guest event kind (telemetry only).
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
 const recoverableGuestError = error => /recovered pending guest events|coglet deadline/.test(error.message);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
-const coordText = p => `${p.x},${p.y},${p.z}`;
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
-// The planner reply can carry a JSON-escaped observation and up to 15 receipts
-// plus their arguments in one prompt. The companion's input frame stays 32 KiB.
+// Planner responses include escaped observations/receipts; input stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
 const MAX_BATCH = 8;
 const MAX_ROUNDS = 64; // Matches the product guest.
@@ -63,7 +61,6 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
       anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
   },
 });
-
 function decisionSchema(advertisedOps, learned = []) {
   const allowed = advertisedOps ?? baselineOps;
   const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
@@ -85,76 +82,20 @@ function decisionSchema(advertisedOps, learned = []) {
   return schema;
 }
 
-/** Explicit host-side live provider composition. No fake/recorded fallback and
- * no credentials in native prompts, argv or guest state. Custom hosts may supply
- * their existing modelPort instead. Uses the existing bounded SSE + usage port. */
-export async function nativeModelPortFromConfig({ env = process.env, fetchImpl = fetch, usageLogger } = {}) {
-  const [{ createModelPort }, { streamingModelBackend }] = await Promise.all([
-    import('../../minds/model-port/port.js'), import('../../connector/model-stream.mjs'),
-  ]);
-  // Custom adapters remain host-owned: inject modelPort rather than importing an
-  // arbitrary module into the statically reviewed product closure.
-  if (env.CRAFTMAX_MODEL_ADAPTER) throw Error('Inject a host-configured modelPort for custom adapters');
-  const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
-  if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
-  const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
-  const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
-    headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
-    inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
-  // Strict provider schemas require every property. Null represents omission
-  // on that wire, while the guest and model-port also accept absent text fields.
-  const backend = { ...provider, stream(request, options) {
-    return provider.stream({ ...request,
-      reasoningEffort: request.purpose === 'native-minecraft-plan'
-        ? (env.CRAFTMAX_NATIVE_REASONING_EFFORT ?? request.reasoningEffort ?? 'low') : request.reasoningEffort, schema: {
-      ...request.schema, required: Object.keys(request.schema.properties),
-    } }, options);
-  } };
-  return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
-}
+export { nativeModelPortFromConfig } from './native-model-port.mjs';
 
-/** Product policy runs in real Wasm; this class only transports committed model,
- * skill, receipt and Face messages. No external backend, natural-language routing,
- * direct model-to-Connector path, action retry, or reference body.advance. */
+// Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, brain, parcels, timeline = brain?.timeline, telemetry, registry, requestMemory = brain?.requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
-    // FSF owns its lease/route fence. Add the narrower product presence/epoch
-    // fence to its final callback: mc.state can revoke custody after Connector
-    // hooks ran but before the wire send, without replacing the route object.
-    this.fencedConnector = {
-      routes: connector.routes,
-      on: connector.on.bind(connector), off: connector.off.bind(connector),
-      act: (op, target, args, options) => {
-        const epoch = this.epoch, goal = this.activeGoal;
-        let superseded = false;
-        return connector.act(op, target, args, { ...options, waitForPacing: !options.safetyStop,
-          dispatchSignal: this.dispatchAbort.signal, admit: () => {
-          const final = options.admit();
-          return () => {
-            if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
-            const allowed=final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
-            if(allowed && !options.safetyStop)this.onAction('turn.dispatch',{id:this.turnCorrelation,op});
-            return allowed;
-          };
-        } }).then(outcome => {
-          if (superseded && outcome?.source === 'local') {
-            const error = Error('steering suppressed undispatched action');
-            error.steeringNotDispatched = true; throw error;
-          }
-          return outcome;
-        }).catch(error => {
-          if (superseded) error.steeringNotDispatched = true;
-          throw error;
-        });
-      },
-    };
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, brain, parcels, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
+    this.fencedConnector = nativeBodyConnector(this);
     this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
-    this.skillGuidance = new Map();
+    this.skillGuidance = brain?.skillGuidance ?? new Map();
+    this.installedRecipes = new Map();
     this.outputs = [];
     this.seq = Date.now() * 1000;
     this.ingressSeq = 0;
@@ -187,7 +128,7 @@ export class NativeProduct {
     } });
     this.coworldMemory = new CoworldMemoryBridge({ coworld: 'craftmax', source: NATIVE_PRODUCT_SOURCES.user,
       bodyId: body, deliver: async event => {
-        const result = await this.native('coworld', event.source, event.kind, event.payload, event.correlation_id);
+        const result = await (brain ?? this).memoryEvent('coworld', event.source, event.kind, event.payload, event.correlation_id);
         if (!result?.memory_reply) throw Error('coworld reply absent');
         return result.memory_reply;
       } });
@@ -196,7 +137,8 @@ export class NativeProduct {
       const data = message.params.data;
       // Fast Loop: every authenticated tick feeds the advisory timeline, even while the planner is busy.
       // It is read-only memory and never changes custody, so it runs before the fences below.
-      if (message.method === 'mc.state' && data?.owner?.player === owner) {
+      if (message.method === 'mc.state' && data?.owner?.player === owner && (!brain || this.current(this.epoch))) {
+        brain?.observeProfile(data.memory?.profile);
         try { this.timeline?.observeState(body, data); } catch { /* memory is best effort */ }
         // Coalesce rather than queue every Paper tick while the native host is busy.
         this.memoryState = structuredClone(message.params);
@@ -213,6 +155,7 @@ export class NativeProduct {
         }
         this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
         this.advertisedOps = this.route?.capabilities?.ops?.filter(op => ops.has(op));
+        this.bodyObservation = this.route ? { kind: data.kind, moves: data.capabilities?.moves } : undefined;
         this.playProfile = this.route ? playProfile(data) : undefined;
         this.live = !!this.route && ownerCanWork(data.owner);
         if (!this.live) {
@@ -257,9 +200,10 @@ export class NativeProduct {
     connector.on('transport-closed', this.disconnected);
   }
   revoke() {
-    this.timeline?.active?.clear();
-    this.timeline?.prev?.clear();
-    this.timeline?.gaze?.clear();
+    this.parcels?.interrupt(this.body);
+    if (!this.brain) this.timeline?.active?.clear();
+    this.timeline?.prev?.delete(this.body);
+    this.timeline?.gaze?.delete(this.body);
     this.stoppedEpoch = undefined;
     this.observation = undefined;
     this.memoryState = undefined;
@@ -281,20 +225,28 @@ export class NativeProduct {
   check(epoch, stopFence) {
     if (this.closed || (epoch !== undefined && !this.current(epoch, stopFence))) throw Error('native product custody revoked');
   }
-  async boot() {
+  memoryEvent(...args) { return this.native(...args); }
+  async boot({ retained = false } = {}) {
     this.check();
     const result = await this.host.boot();
     this.hasCoworldMemory = result?.coworld === true;
     if (!this.hasCoworldMemory) return result; // Custom hosts must opt in to the coworld transport.
-    // Query first: reopen never assumes revision zero or overwrites set-aside state.
-    const reply = await this.native('coworld', NATIVE_PRODUCT_SOURCES.user, 'memory.command',
+    if (this.brain) {
+      if (retained) this.brain.adoptRetainedState();
+      this.brain.coworldMemory ??= this.coworldMemory;
+      this.coworldMemory = this.brain.coworldMemory;
+      return this.brain.memoryReady ??= this.bootMemory();
+    }
+    return this.bootMemory();
+  }
+  async bootMemory() {
+    const reply = await (this.brain ?? this).memoryEvent('coworld', NATIVE_PRODUCT_SOURCES.user, 'memory.command',
       { method: 'memory.query', coworld: 'craftmax', query: { kind: 'safety' } }, id());
     if (!Number.isSafeInteger(reply?.memory_reply?.revision) || reply.memory_reply.error)
       throw Error('coworld memory unavailable; initialize a new scoped state root');
     this.coworldMemory.restoreSafety(reply.memory_reply.value);
     const records = craftmaxMemoryCatalog(ops);
     await this.coworldMemory.indexSkills(records, { reuse: this.coworldMemory.revision > 0 });
-    return result;
   }
   async flushMemory() {
     if (!this.hasCoworldMemory) return;
@@ -307,12 +259,12 @@ export class NativeProduct {
       ? this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps, undefined, { localOnly: true })
       : Promise.resolve({ skills: [] });
   }
-  async rememberReceipt(op, args, receipt) {
+  async rememberReceipt(op, args, receipt, trackProgress = true) {
     if (!this.hasCoworldMemory) return;
-    // Connector supplies its original action identity and result; local/refused
-    // outcomes can retire a skill, but can never become verified world writes.
+    // Only adapter receipts can become verified world writes.
     if (receipt?.source === 'adapter')
-      await this.coworldMemory.recordReceipt({ id: receipt.id, op, result: receipt.result });
+      await this.coworldMemory.recordReceipt({ id: receipt.id, op, result: receipt.result, body: this.body });
+    if (!trackProgress) return;
     const skill = op.slice(3);
     if (receipt?.result?.code === 'stall_detected') await this.coworldMemory.onOutcome(skill, receipt);
     else if (['mc.place', 'mc.dig', 'mc.blueprint', 'mc.fill_area'].includes(op))
@@ -348,7 +300,15 @@ export class NativeProduct {
       : kind === 'face.say' ? payload.text : kind === 'model.result' ? (payload.error ?? 'planner decision') : kind;
     try {
       this.emittingGoal = goal;
-      const result = await this.host.event(guest, this.event(source, kind, payload, correlation));
+      const epoch = this.epoch;
+      const result = guest === 'face' && this.brain
+        ? await this.brain.memoryEvent(guest, source, kind, payload, correlation, {
+          check: () => this.check(epoch), output: output => {
+            if (this.current(epoch) && this.outputs.length < 128)
+              this.outputs.push({ ...structuredClone(output), goal });
+          },
+        })
+        : await this.host.event(guest, this.event(source, kind, payload, correlation));
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, correlation_id: correlation, summary });
       return result;
     } catch (error) {
@@ -361,7 +321,14 @@ export class NativeProduct {
   async factory(ticket, command) {
     const started = performance.now();
     let record;
-    try { record = await this.host.command(ticket, command); }
+    try {
+      const epoch = this.epoch;
+      record = this.brain ? await this.brain.use(host => {
+        this.check(epoch);
+        return host.command(ticket, command);
+      })
+        : await this.host.command(ticket, command);
+    }
     catch (error) {
       this.tel('guestEvent', { guest:'factory', from:'product', kind:'factory.command', ok:false, error:error.message, correlation_id:ticket });
       throw error;
@@ -391,13 +358,13 @@ export class NativeProduct {
     this.check(epoch);
     let recordHash;
     await this.run(async () => {
-      const result = await this.native('memory', NATIVE_PRODUCT_SOURCES.user, 'memory.command', {
+      const result = await (this.brain ?? this).memoryEvent('memory', NATIVE_PRODUCT_SOURCES.user, 'memory.command', {
         version: 1,
         command: { op: 'write', expected_revision: null, record: {
           id, text, revision: 1, provenance: { origin: 'local', source_id: NATIVE_PRODUCT_SOURCES.user,
             source_generation: 1, owner_principal: this.owner, scope: 'factory-journal' },
         } },
-      }, id);
+      }, id, { check: () => this.check(epoch) });
       const journal = result?.committed?.journal;
       if (result?.replayed === false && journal?.status === 'committed') recordHash = journal.record_hash;
     }, epoch);
@@ -414,6 +381,7 @@ export class NativeProduct {
       let wire = input.payload?.state?.wire_json;
       if (typeof wire !== 'string') throw Error('invalid native product observation');
       const message = JSON.parse(wire);
+      wire = groundBodyObservation(message, this.bodyObservation);
       if (message?.method !== 'mc.state' || message.params?.body !== this.body)
         return { observation: 'ignored' };
       if (Buffer.byteLength(wire) > observationBytes) {
@@ -637,8 +605,27 @@ export class NativeProduct {
             }, output.action.correlation_id);
             continue;
           }
+          if (this.needsRecovery) {
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+              action_id: output.action.id, outcome_json: guestReceipt({ source: 'local', result: { status: 'cancelled', code: 'awaiting_recovery' } }),
+            }, output.action.correlation_id);
+            continue;
+          }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
+          const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
+            this, output.action, op, args, output.action.args.parcels ?? [], epoch);
+          if (parallel) {
+            const outcome = await parallel;
+            this.check(epoch);
+            await this.flushSteering(epoch);
+            await this.flushObservation(output.action.correlation_id);
+            this.check(epoch);
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+              action_id: output.action.id, outcome_json: guestReceipt(outcome),
+            }, output.action.correlation_id);
+            continue;
+          }
           this.lease ??= this.bodyBinding.acquire('slow');
           this.observeAction('action.start', { id: output.action.id, op, args });
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
@@ -657,8 +644,7 @@ export class NativeProduct {
             signal.addEventListener('abort', abandonReceipt, { once: true });
           });
           try {
-            // The successor reconciles with Paper Stop. A late receipt must not
-            // hold the retired journal owner open or reach the guest.
+            // Retire pending receipts before a successor reconciles with Paper Stop.
             const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
             outcome = await Promise.race([retired,
               (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
@@ -688,6 +674,7 @@ export class NativeProduct {
           this.observeBuild({ op, args, receipt: outcome, turn: output.action.correlation_id });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
+          this.check(epoch);
           await this.flushObservation(output.action.correlation_id);
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
@@ -704,15 +691,16 @@ export class NativeProduct {
           if (output.guest !== 'face') throw Error('uncommitted product speech');
           await this.onOutput(structuredClone(output));
         } else if (['product.report', 'product.thought'].includes(output.type) && output.guest === 'product') {
+          const projected = await this.onOutput(structuredClone(output));
           if (output.type === 'product.report') {
-            const corr = output.action.correlation_id, status = output.action.args.status;
+            const corr = output.action.correlation_id, status = projected?.action?.args?.status ?? output.action.args.status;
+            if (corr === this.turnCorrelation) this.turnOutcome = goalOutcome(status) ?? this.turnOutcome;
             const previous = this.requestMemory?.snapshot().requests.find(r => r.id === corr);
             if (status === 'cancelled') this.requestMemory?.update(corr,'cancelled');
             else if (['failed','refused','uncertain','bounded'].includes(status)) this.requestMemory?.update(corr,'failed');
             else if (status === 'answered' && previous?.status === 'active') this.requestMemory?.update(corr,'completed');
           }
           if (output.type === 'product.thought') this.tel('acceptedGoal', this.body, output.action?.args, output.action?.correlation_id);
-          await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
       }
       return this.trace();
@@ -759,32 +747,8 @@ export class NativeProduct {
   observeBuild({ op, args, receipt, turn }) {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
-  // Slow Loop recall: add the bounded observed timeline and remembered builds to the planner prompt as extra
-  // JSON fields (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
-  recallPrompt(prompt) {
-    try {
-      const document = JSON.parse(prompt);
-      this.factoryCatalog = document.catalog;
-      this.factoryGrounding = { observation_wire_json: document.observation_wire_json, command_owner_snapshot: document.command_owner_snapshot, play_profile: this.playProfile };
-      document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
-      prompt = JSON.stringify(document);
-    } catch { /* custom non-JSON prompt */ }
-    let recent = [], world = null;
-    try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
-    try { world = this.registry?.recall() ?? null; } catch { /* best effort */ }
-    if (!recent.length && !world) return prompt;
-    const recall = recent.length ? { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, entries: recent } : undefined;
-    try {
-      const document = JSON.parse(prompt);
-      if (document && typeof document === 'object' && !Array.isArray(document))
-        return JSON.stringify({ ...document, ...(recall ? { recent_timeline: recall } : {}), ...(world ? { world_memory: world } : {}) });
-    } catch { /* Non-JSON test/custom guests get appended sections below. */ }
-    return prompt + (recall ? `\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
-      recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n') : '') +
-      (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
-        `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
-  }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply } = {}) {
+  recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -792,14 +756,17 @@ export class NativeProduct {
     // Reserve the turn before waiting for an observation commit. Stop still
     // waits only for the current guest pump and can fence this queued turn.
     this.turnBusy = true;
+    this.teamWork = teamWork && this.parcels?.hasWorkers(this);
     // Only a mission the owner's request admitted may ever be displayed (bounded; oldest forgotten).
     this.admitted.add(correlation_id);
     this.onAdmit(correlation_id);
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     this.turnCorrelation = correlation_id;
+    this.brain?.turns.add(correlation_id);
     this.activeGoal = text;
     this.steering = [];
     this.requestCommitted = false;
+    this.turnOutcome = undefined;
     let epoch = this.epoch, outcome = 'interrupted';
     try {
       // Recorded now so a later turn remembers it; this turn's own prompt omits it (see recallPrompt).
@@ -825,12 +792,20 @@ export class NativeProduct {
           this.check(epoch);
           this.needsCancel = false;
         }
+        if (this.brain) for (const { ticket_id, status, ...recipe } of this.requestMemory.snapshot().skills) {
+          if (status !== 'ready') continue;
+          const recipe_json = JSON.stringify(recipe);
+          if (this.installedRecipes.get(recipe.id) === recipe_json) continue;
+          this.check(epoch);
+          await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'factory.patch', { recipe_json }, id());
+          this.installedRecipes.set(recipe.id, recipe_json);
+        }
         await this.flushMemory();
         await this.flushObservation(correlation_id, { force: true });
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;
-        const payload = { intent: text, ...(concierge_reply && { concierge_reply }), play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+        const payload = { intent: text, ...(this.teamWork && { parcel_workers: true }), ...(concierge_reply && { concierge_reply }), play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
           ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) };
         if (memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384) {
           const seq = Number.MAX_SAFE_INTEGER;
@@ -851,24 +826,29 @@ export class NativeProduct {
         await this.flushSteering(epoch);
       }, epoch);
       this.check(epoch);
-      outcome = 'done';
-      if (this.requestMemory?.snapshot().requests.some(r => r.status === 'waiting_for_factory'))
+      if (this.requestMemory?.snapshot().requests.some(r => r.status === 'waiting_for_factory' && (r.id === correlation_id || !this.brain?.turns.has(r.id))))
         await this.processFactory(epoch);
+      outcome = this.turnOutcome ?? 'paused';
       return result;
     } catch (error) {
+      outcome = this.current(epoch) ? 'failed' : 'aborted';
       const request = this.requestMemory?.snapshot().requests.find(r => r.id === correlation_id);
       if (request?.status === 'active') this.requestMemory.update(correlation_id, this.current(epoch) ? 'failed' : 'cancelled');
       throw error;
     } finally {
       this.plannerRecall = undefined;
       this.turnBusy = false;
+      this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
       this.steering = [];
       this.steerPending = undefined;
       this.tel('turnEnded', this.body, correlation_id, outcome);
     }
   }
-  processFactory(epoch) { return processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
+  processFactory(epoch) {
+    const work = () => processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user);
+    return this.brain ? this.brain.processFactory(work) : work();
+  }
   steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
@@ -921,20 +901,28 @@ export class NativeProduct {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
     if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
-    if (this.pausing) return this.pausing;
+    if (this.pausing) {
+      if (!explicit || this.pauseStopEpoch === undefined) return this.pausing;
+      return ownerEmergencyPause(this, authority);
+    }
     const route = authority?.route ?? this.route;
+    const stopArgs = authority?.stopEpoch === undefined ? {} : { owner_stop_epoch: authority.stopEpoch };
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
     if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
     const pinned = () => this.connector.routes.get(this.body) === route && permitted();
+    this.pauseStopEpoch = authority?.stopEpoch;
+    this.stopFence = pinned;
     if (this.closed) {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
       // Reuse FSF's existing receipt and route fencing, not a second stop path.
       if (!authority) throw Error('closed native Stop requires fresh owner authority');
-      this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
-        if (result.paused && pinned()) authority.onConfirmed?.();
+      this.pausing = Promise.resolve().then(() => binding.pause(lease, stopArgs)).then(result => {
+        if (result.paused && pinned()) {
+          this.parcels?.recovered(this.body);
+          authority.onConfirmed?.();
+        }
         return result;
       })
         .finally(() => { binding.close(); this.stopBinding = undefined; this.pausing = undefined; this.stopFence = undefined; });
@@ -954,7 +942,7 @@ export class NativeProduct {
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
       if (binding !== this.bodyBinding) return { paused: false, superseded: true };
-      const result = await binding.pause(lease);
+      const result = await binding.pause(lease, stopArgs);
       // In-game Stop retires the binding even if matching state has already
       // restored the route. Its successor still needs to commit cancellation.
       if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };
@@ -971,16 +959,21 @@ export class NativeProduct {
         return result;
       }
       this.lease = undefined;
-      if (stopFence()) authority?.onConfirmed?.();
+      if (stopFence()) {
+        this.parcels?.recovered(this.body);
+        authority?.onConfirmed?.();
+      }
       await idle;
       // Only this cancellation can finish during Deck drain. Its outputs still use the normal fence.
       await this.confirmGuestCancellation(epoch, stopFence);
       return result;
     };
-    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });
+    this.pausing = Promise.resolve().then(operation).finally(() => {
+      if (!this.ownerPausing) { this.pausing = undefined; this.stopFence = undefined; }
+    });
     return this.pausing;
   }
-  trace() { return this.host.trace(); }
+  trace() { return [...this.host.trace(), ...(this.brain?.host?.trace?.() ?? [])]; }
   close() {
     if (this.closed) {
       this.stopBinding?.close();
@@ -988,7 +981,7 @@ export class NativeProduct {
     }
     this.revoke(); this.closed = true; this.outputs.length = 0;
     this.closeAbort.abort();
-    try { this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
+    try { if (!this.brain) this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);
     this.bodyBinding.close();

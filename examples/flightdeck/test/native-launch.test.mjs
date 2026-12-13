@@ -710,3 +710,19 @@ test('switching during a Slow build preserves its turn and routes fresh chat/voi
   await until(()=>!product.turnBusy);
   assert.equal(product.epoch,epoch);
 });
+
+test('selecting an idle helper republishes its inspector context through overview', async t => {
+  const first = bodyId(1), second = bodyId(2);
+  const adapter = await endpoint(t,{bodies:[first,second]});
+  const runtime = await launchWithAdapter(t,adapter,() => ({
+    boot:async () => {},close() {},trace: () => [],async event() {},
+  }));
+  const overview = async () => (await fetch(runtime.origin + '/api/overview')).json();
+  assert.equal((await overview()).native.body,first);
+  for (const target of [second,first]) {
+    assert.equal((await runtime.post('/api/helper',{body:target})).status,200);
+    const snapshot = await overview();
+    assert.equal(snapshot.status.body,target);
+    assert.equal(snapshot.native.body,target);
+  }
+});

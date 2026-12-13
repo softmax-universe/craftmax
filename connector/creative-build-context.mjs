@@ -65,7 +65,7 @@ export class BuildObservations {
       return this.#connector.routes.get(body)===route&&now?.owner.player===owner.player
         &&now.owner.stop_epoch===owner.stop_epoch;
     };
-    return {canStop:sameOwner,context:{moves:caps.moves,inventory_stacks:caps.inventory_stacks,reach:4,
+    return {canStop:sameOwner,stopArgs:{owner_stop_epoch:owner.stop_epoch},context:{moves:caps.moves,inventory_stacks:caps.inventory_stacks,reach:4,
       creative:true,pos,claim:{min,max},reserved:request.placements.map(cell)},valid:()=>{
       const now=this.get(body,route);
       return sameOwner()&&this.direct(body,route)

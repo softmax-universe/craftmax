@@ -111,6 +111,7 @@ test('sidecar exposes memory/timeline in /api/overview snapshots and SSE without
   sidecar.emit('memory.timeline', { body: 'h_pip', ...timeline.snapshot() });
   sidecar.emit('coglet.status', {name:'memory/timeline',health:'running'});
   sidecar.emit('memory.update', {world:{available:true}});
+  assert.equal(sidecar.view.coglets.filter(c => c.name === 'memory/timeline').length,1);
   sidecar.emit('state.update', {status:{body:'h_pip'},state:{bodies:[]}});
   const view = sidecar.snapshot();
   assert.ok(view.coglets.some(c => c.name === 'memory/timeline' && c.title === 'Recent Timeline'));
@@ -148,15 +149,15 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
-    const rows = h.$('timeline-list').children;
+    const rows = h.$('memory-timeline').children;
     assert.equal(rows.length, 2);
     assert.match(rows[0].textContent, /I walked to \(1, 64, 2\)\./, 'newest first');
     assert.match(rows[1].textContent, /💬.*You told me: “come over to the clearing”/);
-    assert.equal(h.$('timeline-list').textContent.includes('{'), false, 'no raw JSON on screen');
-    assert.equal(h.$('timeline-list').textContent.includes('"'), false);
-    await h.$('timeline-copy').fire('click');
+    assert.equal(h.$('memory-timeline').textContent.includes('{'), false, 'no raw JSON on screen');
+    assert.equal(h.$('memory-timeline').textContent.includes('"'), false);
+    await h.$('memory-section-copy').fire('click');
     assert.deepEqual(JSON.parse(h.copied[0]).entries.map(e => e.category), ['chat', 'action']);
-    assert.equal(h.$('timeline-status').textContent, 'Timeline JSON copied');
+    assert.equal(h.$('memory-copy-status').textContent, 'Copied');
   }
 });
 
@@ -164,6 +165,6 @@ test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   const h = panelHarness(sidecarHTML, { status: { body: 'h_pip' }, bodies: [{ body: 'h_pip' }], state: { bodies: [] }, chat: [], recent_events: [], coglets: [] });
   await h.$('memory-toggle').fire('click');
   assert.equal(h.$('memory-body').hidden, false);
-  assert.match(h.$('timeline-list').textContent, /Nothing observed yet/);
+  assert.match(h.$('memory-timeline').textContent, /No entries yet/);
   assert.match(h.$('memory-toggle').title, /^Memory · 0 landmarks/);
 });

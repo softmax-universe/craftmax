@@ -25,9 +25,9 @@ const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'],
 
 async function expand(page, id) {
   if (id === 'work') await expand(page, 'build');
-  const hidden = await page.$eval(`#${id}-body`, n => n.hidden);
+  const hidden = await page.$eval(`#${id}-body`, n => n.hidden || (n.tagName === 'DETAILS' && !n.open));
   if (hidden) await page.click(`#${id}-toggle`);
-  await page.waitForFunction(i => !document.querySelector(`#${i}-body`).hidden, id);
+  await page.waitForFunction(i => { const node = document.querySelector(`#${i}-body`); return !node.hidden && (node.tagName !== 'DETAILS' || node.open); }, id);
 }
 
 export async function panelText(page, id) {
@@ -55,7 +55,7 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   const dom = await page.evaluate(() => {
     const visible = n => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !n.closest('[hidden]'); };
     const pres = [...document.querySelectorAll('pre')].filter(visible).map(n => n.innerText.slice(0, 80));
-    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy JSON/.test(b.textContent)).length,
+    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy (?:Memory )?JSON/.test(b.textContent) || b.getAttribute('aria-label') === 'Copy JSON').length,
       body: document.body.innerText,
       pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
   });

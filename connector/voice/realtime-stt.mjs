@@ -1,29 +1,40 @@
 // Server-only transcription socket; PCM is 24 kHz signed little-endian mono.
 import {WebSocket} from 'ws';
-export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
-  if(!['gpt-4o-transcribe','gpt-4o-mini-transcribe'].includes(model))throw Error('Unsupported Realtime STT model');
-  return ({onPartial=()=>{},signal}={}) => {
-    const ws=connect('wss://api.openai.com/v1/realtime?intent=transcription',{
-      headers:{Authorization:`Bearer ${key}`},maxPayload:65536,handshakeTimeout:timeoutMs});
-    let failed,ready=false,closed=false,bytes=0,next=0;
-    const pending=[],segments=new Map();
+export function realtimeSTT({realtimeSession,connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
+  if(typeof realtimeSession!=='function')throw Error('Companion voice RPC required');
+  return ({onPartial=()=>{},signal,context,session}={}) => {
+    let ws;
+    let failed,ready=false,closed=false,bytes=0,totalBytes=0,next=0,pending=0;
+    const segments=new Map(),vadItems=new Set();
     let resolveReady,rejectReady,wake;
     const readiness=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
     // A socket can fail before the first append/finish consumer attaches.
     readiness.catch(()=>{});
     const text=()=>[...segments.values()].sort((a,b)=>a.index-b.index).map(s=>s.text).join(' ').trim();
-    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws.terminate();};
+    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws?.terminate();};
     const send=value=>{if(ws.bufferedAmount>256000)throw Error('Realtime backpressure');ws.send(JSON.stringify(value));};
-    const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending.push(next++);bytes=0;}};
+    const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending++;bytes=0;}};
     const timer=setTimeout(fail,timeoutMs);timer.unref();
-    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model},turn_detection:null}}}});}catch{fail();}});
+    Promise.resolve(session ?? realtimeSession({context,signal})).then(session=>{
+      if(closed || failed || signal?.aborted)return;
+      if(session.unavailable)throw Error('Realtime mint unavailable');
+      ws=connect(session.url,{headers:{Authorization:`Bearer ${session.token}`},handshakeTimeout:timeoutMs,maxPayload:65536});
+      ws.on('open',()=>{try {send(session.session_update);}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
+      // A VAD commit can win the race with release's final manual commit.
+      if(e.type==='error' && e.error?.code==='input_audio_buffer_commit_empty' && pending && segments.size){pending--;wake?.();return;}
       if(e.type==='error' || e.type==='conversation.item.input_audio_transcription.failed'){fail();return;}
       if(e.type==='session.updated'){ready=true;clearTimeout(timer);resolveReady();}
+      if(e.type==='input_audio_buffer.speech_stopped'){
+        bytes=Math.min(bytes,Math.max(0,totalBytes-Math.round(e.audio_end_ms*48)));
+        vadItems.add(e.item_id);
+        if(!segments.has(e.item_id))segments.set(e.item_id,{index:next++,text:'',done:false});
+      }
       if(e.type==='input_audio_buffer.committed'){
-        const index=pending.shift();if(index===undefined)throw Error('Unexpected commit');
-        segments.set(e.item_id,{index,text:'',done:false});
+        if(!vadItems.delete(e.item_id)){if(pending)pending--;else bytes=0;}
+        if(!segments.has(e.item_id))segments.set(e.item_id,{index:next++,text:'',done:false});
+        wake?.();
       }
       if(e.type==='conversation.item.input_audio_transcription.delta' || e.type==='conversation.item.input_audio_transcription.completed'){
         const s=segments.get(e.item_id);if(!s)throw Error('Unknown transcription item');
@@ -33,27 +44,26 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
       }
     }catch{fail();}});
     ws.on('error',fail);ws.on('close',()=>{if(!closed)fail();});
-    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws.terminate();};
+    }).catch(fail);
+    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws?.terminate();};
     signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
     return {
       async append(pcm){if(!Buffer.isBuffer(pcm) || !pcm.length || pcm.length>4800 || pcm.length%2)throw Error('Invalid PCM frame');await readiness;signal?.throwIfAborted();if(failed || closed)throw failed??Error('Closed');
-        send({type:'input_audio_buffer.append',audio:pcm.toString('base64')});bytes+=pcm.length;
-        // Manual PTT: commit one-second segments so deltas arrive during a hold.
-        if(bytes>=48000)commit();
+        send({type:'input_audio_buffer.append',audio:pcm.toString('base64')});bytes+=pcm.length;totalBytes+=pcm.length;
       },
       async finish(){await readiness;signal?.throwIfAborted();if(failed || closed)throw failed??Error('Closed');
         // OpenAI requires >=100 ms per commit. Pad only the final short tail.
         if(bytes && bytes<4800){send({type:'input_audio_buffer.append',audio:Buffer.alloc(4800-bytes).toString('base64')});bytes=4800;}
         commit();
         const end=Date.now()+timeoutMs;
-        while(pending.length || [...segments.values()].some(s=>!s.done)){
+        while(pending || [...segments.values()].some(s=>!s.done)){
           if(failed || closed)throw failed??Error('Closed');signal?.throwIfAborted();
           const left=end-Date.now();if(left<=0)throw Error('Realtime final timeout');
           await new Promise(resolve=>{const t=setTimeout(resolve,left);wake=()=>{clearTimeout(t);resolve();};});
         }
         if(!ready || !text())throw Error('Empty transcript');return text();
       },
-      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws.terminate();},
+      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws?.terminate();},
     };
   };
 }

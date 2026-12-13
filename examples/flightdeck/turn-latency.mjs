@@ -1,6 +1,6 @@
 // Bounded, observational turn ledger. Missing stages stay null, never invented zeros.
 export const LATENCY_FIELDS = ['input_to_hud_ms','submit_to_ack_ms','submit_to_first_reply_ms','submit_to_first_action_ms',
-  'preflight_ms','llm_ttft_ms','llm_total_ms','prompt_tokens','cached_tokens','adapter_ms'];
+  'preflight_ms','cleaner_ms','llm_ttft_ms','llm_total_ms','prompt_tokens','cached_tokens','adapter_ms'];
 export function turnTiming(value = {}, now = Date.now()) {
   const result = {};
   for (const key of ['t_submit','t_ptt_press','t_ptt_release']) {
@@ -57,6 +57,11 @@ export class TurnLatency {
     const row = this.turns.get(id); if (!row) return;
     for (const key of LATENCY_FIELDS) if (Number.isFinite(values[key]) && values[key] >= 0) row[key] = values[key];
     this.publish(row);
+  }
+  // Raw vs cleaned voice transcript for one turn (bounded text; never invents timing).
+  transcript(id, {raw, cleaned}) {
+    const row = this.turns.get(id); if (!row) return;
+    row.transcript = {raw: String(raw ?? '').slice(0, 300), cleaned: String(cleaned ?? '').slice(0, 300)}; this.publish(row);
   }
   milestone(id, field) {
     const row = this.turns.get(id);

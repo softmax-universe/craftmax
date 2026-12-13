@@ -11,21 +11,26 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
   } catch(error) { result.violations.push({check:'S8',reason:error.message}); }
   try {
     if (await page.$eval('#memory-body',n=>n.hidden)) await page.click('#memory-toggle');
-    await page.fill('#memory-search','');
+    const search = page.locator('#memory-search');
+    if (!(await search.isVisible())) await page.getByRole('button',{name:'Search memory',exact:true}).click();
+    await search.fill('');
     await page.selectOption('#memory-search-scope','active');
     // Read the exact JSON offered by the UI, not a second rendering algorithm. Never modify runtime state.
     await page.evaluate(()=>{ window.__observerCopies=[]; Object.defineProperty(navigator,'clipboard',{
       configurable:true,value:{writeText:async text=>{window.__observerCopies.push(text);}}}); });
     const overview=await page.evaluate(async()=> (await fetch('/api/overview')).json());
     await page.click('#memory-tab-world');
-    await page.locator('#memory-world > header button').click();
+    await page.click('#memory-section-copy');
     await page.click('#memory-tab-timeline');
-    await page.click('#timeline-copy');
+    await page.click('#memory-section-copy');
     const copies=await page.evaluate(()=>window.__observerCopies.map(JSON.parse));
     const body=overview.status?.body?.body ?? overview.status?.body;
     result.worldParity=isDeepStrictEqual(copies[0],overview.memory?.world);
-    result.timelineParity=isDeepStrictEqual(copies[1],overview.memory?.['memory/timeline']?.[body] ?? {});
-    const timelineRows=await page.$$eval('#timeline-list .timeline-text',nodes=>nodes.map(n=>n.textContent));
+    result.timelineParity=isDeepStrictEqual(copies[1],overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body] ?? null);
+    const timelineRows=await page.$$eval('#memory-timeline [data-memory-entry]',nodes=>nodes.map(row=>{
+      row.open=true;
+      return [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;
+    }));
     result.timelineParity &&= isDeepStrictEqual(timelineRows,(copies[1]?.entries ?? []).map(e=>e.text).reverse());
     await page.click('#memory-tab-world');
     await page.$$eval('#memory-world details',nodes=>nodes.forEach(n=>{n.open=true;}));

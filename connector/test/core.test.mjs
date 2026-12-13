@@ -69,6 +69,58 @@ test('local pacing is explicit, per connection, and never queues hidden sends', 
   assert.equal((await c.act('mc.stop', bodyId(1))).source, 'adapter');
 });
 
+test('opt-in pacing wait rechecks the window after competing body sends', async t => {
+  const { c, e } = await setup(t, { minIntervalMs: 100 }, {
+    bodies: [bodyId(1), bodyId(2)], limits: { actions_per_s_body: 100 },
+  });
+  assert.equal((await c.act('mc.stop', bodyId(1))).source, 'adapter');
+  const outcomes = await Promise.all([1, 2].map(n =>
+    c.act('mc.stop', bodyId(n), {}, { waitForPacing: true })));
+  assert.deepEqual(outcomes.map(outcome => outcome.source), ['adapter', 'adapter']);
+  assert.equal(e.applications.length, 3, 'each call sends exactly once');
+});
+
+test('opt-in pacing wait preserves abort, route and pending fences', async t => {
+  const { c, e } = await setup(t, { minIntervalMs: 100, maxPending: 1 });
+  await c.act('mc.stop', bodyId(1));
+  const controller = new AbortController();
+  const aborted = c.act('mc.stop', bodyId(1), {}, {
+    waitForPacing: true, dispatchSignal: controller.signal,
+  });
+  controller.abort();
+  assert.equal((await aborted).result.code, 'authority_revoked');
+  const disconnected = c.act('mc.stop', bodyId(1), {}, { waitForPacing: true });
+  c.stop();
+  assert.equal((await disconnected).result.code, 'disconnected');
+  assert.equal(e.applications.length, 1);
+});
+
+test('opt-in pacing wait is bounded and never retries a pending send', async t => {
+  const { c, e } = await setup(t, { minIntervalMs: 2000, maxPending: 1 }, { hold: true });
+  const first = c.act('mc.stop', bodyId(1));
+  await until(() => e.applications.length === 1);
+  assert.equal((await c.act('mc.stop', bodyId(1), {}, { waitForPacing: true })).result.code, 'paced');
+  e.respond(e.latest, e.applications[0]);
+  await first;
+  const bounded = await c.act('mc.stop', bodyId(1), {}, { waitForPacing: true, deadline_s: 1 });
+  assert.equal(bounded.result.code, 'paced');
+  assert.equal(c.definitelyNotSent(bounded), true);
+  assert.equal(e.applications.length, 1);
+});
+
+test('opt-in pacing wait refuses an expired call after a delayed wake', async t => {
+  const { c, e } = await setup(t, { minIntervalMs: 1200 });
+  await c.act('mc.stop', bodyId(1));
+  const waiting = c.act('mc.stop', bodyId(1), {}, { waitForPacing: true, deadline_s: 1 });
+  // Delay the timer until both the caller deadline and pacing window have passed.
+  const stalledUntil = performance.now() + 1400;
+  while (performance.now() < stalledUntil) {}
+  const outcome = await waiting;
+  assert.equal(outcome.result.code, 'paced');
+  assert.equal(c.definitelyNotSent(outcome), true);
+  assert.equal(e.applications.length, 1);
+});
+
 test('max pending bounds memory and caller promises settle on stop', async (t) => {
   const { c, e } = await setup(t, { maxPending: 1, minIntervalMs: 1 }, { hold: true });
   const p = c.act('mc.stop', bodyId(1));

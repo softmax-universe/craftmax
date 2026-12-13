@@ -41,7 +41,7 @@ export const scenarios = {
       assert.ok(stack.world.distance() <= 4, 'Pip tracks the player');
     }
     assert.ok(Math.hypot(stack.world.owner.x - start.x, stack.world.owner.z - start.z) >= 12, 'player travelled across waypoints');
-    await until(async () => { const o = await stack.overview(); return (o.memory?.['memory/timeline']?.[stack.body]?.entries ?? []).length > 0; }, 'timeline entries');
+    await until(async () => { const o = await stack.overview(); return (o.memory?.['memory/timeline']?.owner?.entries ?? []).length > 0; }, 'timeline entries');
     const o = await stack.overview();
     assert.ok(o.recent_events.length > 0, 'bus hops flow');
     noErrorSignals(o);
@@ -67,25 +67,23 @@ export const scenarios = {
     noErrorSignals(await stack.overview());
     const goal = (await stack.overview()).native?.slow_loop?.active_goal?.title;
     realGoal(goal, [/5x5/i, /stone brick/i, /oak floor/i, /no roof/i]);
-    await panelText(ctx.deck.page, 'slow');
-    assert.match(await ctx.deck.page.locator('#loop-context').innerText(), /5x5.*stone brick.*oak floor.*no roof/i);
+    assert.match(await panelText(ctx.deck.page, 'work'), /5x5.*stone brick.*oak floor.*no roof/i);
     await until(async () => (await stack.overview()).memory?.world?.builds?.length >= 1, 'memory/world build registry');
     const builds = rememberedBuilds(await stack.overview());
     await panelText(ctx.deck.page, 'memory');
     await ctx.deck.page.click('#memory-tab-world');
     const memoryText = await ctx.deck.page.locator('#memory-world').innerText();
-    assert.match(memoryText, /recent builds/i);
+    assert.match(memoryText, /builds/i);
     assert.doesNotMatch(await ctx.deck.page.locator('#memory-toggle').innerText(), /\b0 builds\b/);
     for (const build of builds) if (build.name) assert.ok(memoryText.includes(build.name), 'Memory displays recorded build');
     await stack.say("Yes, that's what I meant.");
     realGoal((await stack.overview()).native?.slow_loop?.active_goal?.title, [/5x5/i, /stone brick/i, /oak floor/i, /no roof/i]);
-    await panelText(ctx.deck.page, 'slow');
-    assert.match(await ctx.deck.page.locator('#loop-context').innerText(), /5x5.*stone brick.*oak floor.*no roof/i);
+    assert.match(await panelText(ctx.deck.page, 'work'), /5x5.*stone brick.*oak floor.*no roof/i);
     // Task 3: recall. memory/timeline must have recorded the observed events and the reply must match them.
     await stack.say('come here');
     const recall = await stack.say('what happened recently?');
     naturalReplies(recall.replies, { max: 2 });
-    const timeline = recall.overview.memory?.['memory/timeline']?.[stack.body]?.entries ?? [];
+    const timeline = recall.overview.memory?.['memory/timeline']?.owner?.entries ?? [];
     assert.ok(timeline.length > 0, 'memory/timeline recorded events');
     assert.match(recall.replies[0].text, /walked|came|here/i, 'recall mentions movement: ' + recall.replies[0].text);
     assert.match(recall.replies[0].text, /built/i, 'recall mentions building: ' + recall.replies[0].text);
