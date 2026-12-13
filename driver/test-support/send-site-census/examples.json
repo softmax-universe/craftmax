@@ -1496,9 +1496,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0cda149fea15eb200429d9f814d6edc9a96198b55d85fbe39196ad23986db32e",
-    "callsSignature": "e33afe385ddb5be6e3ddd088047fb7490005fc0e298fdc1bba6b70fdef012769",
-    "callCount": 36,
+    "executableSignature": "06456f3bdae8cdbb0136530133ee6ba09e1b3d1cb3d52d8e2bc358cc6100a919",
+    "callsSignature": "6960e8da3853166504fdf8524e7a5ad884fb958a74fbb24cedad25165bc9028d",
+    "callCount": 54,
     "sendSites": [],
     "imports": [
       {
