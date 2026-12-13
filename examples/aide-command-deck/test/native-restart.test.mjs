@@ -64,15 +64,19 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const current = await start();
   const pending = send('Fresh turn');
   await until(() => adapter.applications.some(frame => frame.method === 'mc.stop'));
-  assert.deepEqual(modelCalls, ['Interrupted turn']);
-  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn']);
-  assert.equal((await send('Competing turn')).status, 400);
+  assert.deepEqual(modelCalls, ['Interrupted turn\n[Fast concierge start] Interrupted turn']);
+  // Fast accepts and records fresh owner chat immediately, but recovery must
+  // fence its Slow dispatch until the retained operation has been stopped.
+  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn', 'Fresh turn']);
   adapter.respond(adapter.latest, adapter.applications.at(-1));
   const response = await pending;
   assert.equal(response.status, 200, await response.clone().text() + JSON.stringify(runtime.sidecar.view.errors));
   await until(() => modelCalls.length === 2);
   await current.idle;
-  assert.deepEqual(modelCalls, ['Interrupted turn', 'Fresh turn']);
+  assert.deepEqual(modelCalls, [
+    `Interrupted turn\n[Fast concierge start] Interrupted turn`,
+    `Fresh turn\n[Fast concierge start] Fresh turn`,
+  ]);
   assert.equal(current.closed, false);
   assert.deepEqual(adapter.applications.map(frame => frame.method),
     interrupt === 'model' ? ['mc.stop'] : ['mc.goto', 'mc.stop']);
