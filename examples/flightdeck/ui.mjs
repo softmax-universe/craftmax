@@ -1,3 +1,4 @@
+import { projectWatchdog } from './watchdog-status.mjs';
 import { inspectorScript } from './ui-inspector.mjs';
 import { differentOwners, mergeObservedOwner, reconcileRosterReadings } from './inspector-custody.mjs';
 import { nativeModelsHTML, nativeModelsScript } from './ui-native-models.mjs';
@@ -109,13 +110,14 @@ function startCraftMaxDeck(modules) {
       id, first_event:previous?.first_event ?? entry.id, _event:entry.type});
     if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
   }
+  const projectWatchdog = ${projectWatchdog.toString()};
   function snapshot(event) {
     try {
       const value = object(ingest(event, 'snapshot').data);
       observeNativeModels(value.status,true);
       const beforeScope = deckInspectorScope();
       adoptServerSession(value.server_session);
-      overview = value;
+      overview = value; projectWatchdog(overview);
       if (beforeScope !== deckInspectorScope()) resetInspectorScope();
       nativeInspectorScope = deckInspectorScope();
       voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
@@ -159,6 +161,7 @@ function startCraftMaxDeck(modules) {
             if (!Object.hasOwn(data,'memory')) overview.memory = {};
             if (before === selectedId()) refreshInstruments();
           }
+          projectWatchdog(overview);
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
@@ -205,7 +208,9 @@ function startCraftMaxDeck(modules) {
           }
           break;
         }
-        case 'action.start': case 'action.result': recordAction(entry); break;
+        case 'action.start': projectWatchdog(overview,entry.type,data);
+        case 'action.result': recordAction(entry); break;
+        case 'watchdog.stall': case 'watchdog.clear': projectWatchdog(overview,entry.type,data); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
         case 'spatial.update': applySpatial(data); break;
         case 'presence.update':
@@ -227,7 +232,7 @@ function startCraftMaxDeck(modules) {
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['turn.ack','turn.latency','state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
+  for (const type of ['turn.ack','turn.latency','state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
