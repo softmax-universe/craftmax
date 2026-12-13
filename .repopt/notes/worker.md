@@ -46,6 +46,9 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
+Pip curriculum gaze pads accept a point, episode-ID/default map, or synchronous
+function; use separate clear build pads for sequential objects. See
+`docs/skills/pip-curriculum/SKILL.md`; regression: `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Face/voice recovery
 
 Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
