@@ -1,12 +1,12 @@
 # CraftMax worker notes
 
-- Flightdeck search toolbar stays outside SSE-replaced tabs. Browser: `PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet/memory-ui.mjs`.
+- Deck search outside SSE tabs. Smoke: `PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet/memory-ui.mjs`.
 - Build: 32-step batches; fill <=2 writes/tick.
 - Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
-- Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
+- Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). All active.
 # Worker notes
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
@@ -24,7 +24,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
 
 
-- Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md). Relocated verbatim; all remain in force.
+- Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md). All active.
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation/triage `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
@@ -97,8 +97,7 @@
 ## Deck voice
 
 - Mandatory active instructions: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md). All relocated instructions remain in force.
-- PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
-- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
+- MP3 buffered; `test/voice-pcm.test.mjs`≠acoustic latency. PCM pre-EOF ≤2MB; cancel on disconnect/deadline; redact provider errors. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
