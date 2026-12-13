@@ -734,9 +734,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0353e4713927348b5538c07cddbd270ea95f508064314b62b62b14175a209976",
-    "callsSignature": "4834f6997b835036e3e24d01819b36f7d157253c6d9897a17662f374c722d182",
-    "callCount": 871,
+    "executableSignature": "f368fb552b715a895ec4172af71624d645bd46e9809e8d494524666f26d630d8",
+    "callsSignature": "cdce1dd01cfaace223fd880a9260882ab56e0ef11e5b2a907d26ca71ee1e692a",
+    "callCount": 867,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -798,7 +798,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./turn-latency.mjs",
         "target": "examples/aide-command-deck/turn-latency.mjs",
-        "signature": "b28769ae233a922fe6dea45519d513bba6b54856a079e25fc8ae4f3e0efdb91f"
+        "signature": "9af6d11406040334c3a224c71e5c70bd08cc0497ea7b65c82a7a75ae92a4fa49"
       },
       {
         "kind": "ImportDeclaration",
@@ -1770,9 +1770,9 @@
   },
   "examples/aide-command-deck/turn-latency.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a03e02bf444e83e80423171ad0f7fa97b7a968fe21fa111783582b08f5958bf1",
-    "callsSignature": "0191886c9412e3d8fe088007c4517bf69fbaaa91841f63e1e7671096e0448a75",
-    "callCount": 41,
+    "executableSignature": "2e63cc2757a655b4be4bb301796dca1450d10baa58adf958d0df030c252fc14f",
+    "callsSignature": "97c28e9125bfc271b84529cc3226e9c0bb09cb816668f71b8a4ff6dfacc052db",
+    "callCount": 46,
     "sendSites": [],
     "imports": []
   },

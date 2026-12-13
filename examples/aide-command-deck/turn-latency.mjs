@@ -9,6 +9,15 @@ export function turnTiming(value = {}, now = Date.now()) {
   }
   return result;
 }
+// Receipt projection is synchronous and never depends on the planner/model port.
+export function acknowledgeTurn(sidecar, hud, target, options, turn, id) {
+  if (options.receipt_id && sidecar.latency.turns.has(options.receipt_id)) return {id:options.receipt_id};
+  const row = sidecar.latency.ack({id,body:target,voice_turn:turn,timing:options.timing,source:options.source});
+  sidecar.emit('turn.ack',row);
+  sidecar.emit('presence.update',{body:target,mood:'thinking',label:'💭 Thinking…',detail:'Received',milestoneText:null});
+  void hud?.thinking?.();
+  return {id};
+}
 export class TurnLatency {
   constructor({clock = Date.now, emit = () => {}, limit = 200} = {}) {
     Object.assign(this,{clock,emit,limit}); this.turns = new Map(); this.hud = new Map();

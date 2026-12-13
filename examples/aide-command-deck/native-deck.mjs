@@ -1,5 +1,4 @@
-// Command Deck's native product edge: observations, controls and Face projection.
-import {TurnLatency} from './turn-latency.mjs';
+import {TurnLatency, acknowledgeTurn} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
@@ -673,13 +672,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function receipt(options={}, turn, target=activeBody) {
     if(!isLive(target))throw Error('Pinned helper/owner is not live');
-    if(options.receipt_id && sidecar.latency.turns.has(options.receipt_id))return {id:options.receipt_id};
-    const id=randomBytes(16).toString('hex');
-    const row=sidecar.latency.ack({id,body:target,voice_turn:turn,timing:options.timing,source:options.source});
-    sidecar.emit('turn.ack',row);
-    sidecar.emit('presence.update',{body:target,mood:'thinking',label:'💭 Thinking…',detail:'Received',milestoneText:null});
-    void hudFor(target)?.thinking?.();
-    return {id};
+    return acknowledgeTurn(sidecar, hudFor(target), target, options, turn, randomBytes(16).toString('hex'));
   }
   async function chat(text, turn, voiceRoster, voiceCustody, gazed, options={}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
