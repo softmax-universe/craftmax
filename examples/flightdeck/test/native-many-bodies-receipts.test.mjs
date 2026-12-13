@@ -22,7 +22,7 @@ for (const status of ['done', 'failed', 'rejected', 'cancelled', 'timed_out']) {
     const host = new NativeManyBodies({ brain, workers: () => workers });
     host.installation = { workers, byCog: new Map(workers.map(w => [w.body, w])),
       config: { brain: { fast: 'fast' } } };
-    host.execute = async () => ({ source: 'adapter', result: { status } });
+    host.execute = async worker => ({ id: `adapter-${worker.body}`, source: 'adapter', result: { status } });
     const outcome = await host.run(workers[0], {}, 'mc.fill_area',
       { x: 1, x2: 2, y: 64, y2: 64, z: 1, z2: 1 }, [], 0);
     const terminal = status !== 'timed_out';
@@ -31,5 +31,6 @@ for (const status of ['done', 'failed', 'rejected', 'cancelled', 'timed_out']) {
     assert.equal(host.reservations.length, terminal ? 0 : 2);
     assert.equal(workers.some(w => w.needsRecovery), !terminal);
     assert.equal(outcome.result.status, status);
+    assert.deepEqual(outcome.result.evidence.parcels.map(p => p.receipt_id), ['adapter-Pip', 'adapter-Dot']);
   });
 }

@@ -84,7 +84,7 @@ export class NativeManyBodies {
     const allReports=await this.brain.many('memory',{service:install.config.brain.fast});
     const reports=allReports.filter(r=>pending.has(r.receipt?.assignment?.parcel?.id));
     const allDone=outcomes.length===parts.length&&outcomes.every(x=>done(x.receipt));
-    return {source:'coordinator',result:{status:allDone?'done':outcomes.find(x=>!done(x.receipt))?.receipt.result?.status??'failed',code:allDone?'parcels_done':'parcel_incomplete',evidence:{parcels:outcomes.map(x=>({body:x.body,args:x.args,source:x.receipt.source,status:x.receipt.result?.status,code:x.receipt.result?.code,completed:x.receipt.result?.evidence?.completed})),reports}}};
+    return {source:'coordinator',result:{status:allDone?'done':outcomes.find(x=>!done(x.receipt))?.receipt.result?.status??'failed',code:allDone?'parcels_done':'parcel_incomplete',evidence:{parcels:outcomes.map(x=>({body:x.body,args:x.args,receipt_id:x.receipt.id,source:x.receipt.source,status:x.receipt.result?.status,code:x.receipt.result?.code,completed:x.receipt.result?.evidence?.completed})),reports}}};
   }
   async execute(worker,action,op,args,epoch) {
     const live=()=>worker.current(epoch)&&!worker.pausing&&worker.deckOpen()&&!worker.needsRecovery&&!this.inFlight.get(worker.body)?.interrupted;
