@@ -119,21 +119,21 @@
   },
   "examples/coglet-companion/host_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bb5bf9553b59dddbff6b47867a82e6821ba8664380658756299300cb041d9230",
-    "callsSignature": "f3823810ac120b86793b03722697d7aa731c1b39d99144d54201228474200306",
-    "callCount": 120,
+    "executableSignature": "61deffe54aa55ec689df15ff03d15148cd272f804e8988a7a771d5551c663772",
+    "callsSignature": "f85bde861b783e07bb1f58a6d1ab99d1f9e6faea4bffc9c8553cebf4db61a682",
+    "callCount": 122,
     "sendSites": [
       {
         "context": "<module>",
         "callee": "host.deliver",
         "type": "CallExpression",
-        "signature": "33b637ad85dfab0b62dcf13047b4fe02c31c29e4a0c3c3fcf30f99086b93628e"
+        "signature": "beb41c86a14184516890a4b923ba8aefd524bf8b09fa41b1034a630055fc3813"
       },
       {
         "context": "<module>/trace",
         "callee": "router.deliver",
         "type": "CallExpression",
-        "signature": "7474094ec4f45640037e0aaf336d404fedbce2347a4294803c215aca96957e31"
+        "signature": "bd7295e5fe2a449b824758e2d48554d979279561a8f07b51f8a5eeb892b5cb9f"
       },
       {
         "context": "<module>/continued",

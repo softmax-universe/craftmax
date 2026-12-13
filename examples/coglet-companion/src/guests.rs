@@ -416,7 +416,8 @@ mod tests {
         let mut host = Host::default();
         let bootstrap = json!({"source":WORLD,"kind":"world.observation","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"});
         host.step(root.path(), "fast", bootstrap, true).unwrap();
-        let request = json!({"source":USER,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"11111111111111111111111111111111"});
+        // Provider-free route: unknown user requests now await the concierge.
+        let request = json!({"source":WORLD,"kind":"world.observation","seq":1,"logical_time":1,"payload":{"state":{"position":0}},"correlation_id":"11111111111111111111111111111111"});
         let first = host
             .step(root.path(), "fast", request.clone(), false)
             .unwrap();
