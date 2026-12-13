@@ -3399,9 +3399,9 @@
   },
   "examples/macos-ptt/state.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "583cbb960c5170256d4a8494a835d0bbb716f7d486ad93dfdf04d5c1232022bd",
-    "callsSignature": "378385606f9247f98b60e5d7b67f6ce697bac0fa69b65f7547d7eb5f109d6f42",
-    "callCount": 105,
+    "executableSignature": "1e4eb6745c4884ca8bd2fe5e41bb99bc0a978a2994c75dd5f3491da3aed95fba",
+    "callsSignature": "172ab82db70b22c80316ae3e73c48e386c8e508f11508d6ae3cbb8c896afe020",
+    "callCount": 110,
     "sendSites": [
       {
         "context": "<module>/Session/device",
