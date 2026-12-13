@@ -4,7 +4,7 @@ on:
     paths:
       - 'scripts/pip-curriculum/**'
       - 'scripts/smoke-coglet/**'
-      - 'examples/aide-command-deck/**'
+      - 'examples/flightdeck/**'
       - 'evals/build-quality/**'
       - '.github/workflows/pip-observer.yml'
   push:

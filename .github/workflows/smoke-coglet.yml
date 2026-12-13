@@ -9,7 +9,7 @@ on:
       - 'scripts/smoke-coglet-demo.mjs'
       - 'scripts/scenarios/**'
       - 'scripts/demo-coglet*'
-      - 'examples/aide-command-deck/**'
+      - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'coglets/**'
       - 'connector/**'

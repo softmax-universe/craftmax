@@ -1,7 +1,7 @@
 // Reuse S8's field-by-field browser audit; this adapter adds parity and repaint checks.
 import { isDeepStrictEqual } from 'node:util';
 import { openDeck, uiHygiene } from '../smoke-coglet/dom.mjs';
-import { isConfirmation } from '../../examples/aide-command-deck/native-telemetry.mjs';
+import { isConfirmation } from '../../examples/flightdeck/native-telemetry.mjs';
 
 export async function inspectPage(page, {settleMs=1200} = {}) {
   const result={checked:false, snapshots:[], violations:[]};
