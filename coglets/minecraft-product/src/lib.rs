@@ -23,7 +23,7 @@ pub const CATALOG: &str = include_str!("../catalog.json");
 const MAX_ROUNDS: u64 = 64;
 const MAX_ARGS_BYTES: usize = 4096;
 /// Most steps one planner decision may batch into the Fast Loop.
-pub const MAX_BATCH: usize = 8;
+pub const MAX_BATCH: usize = 32;
 /// Receipts at the end of the list that keep full detail in the prompt.
 pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
@@ -121,6 +121,9 @@ pub struct Decision {
     #[serde(default)]
     pub goal_title: Option<String>,
     pub reply: Option<String>,
+    /// Optional advisory design summary, persisted without a separate planning round.
+    #[serde(default)]
+    pub build_brief: Option<String>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
@@ -512,7 +515,7 @@ fn request<H: Host>(
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
-            "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 8 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
+            "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
             "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
@@ -553,7 +556,8 @@ fn request<H: Host>(
             "reply": "Concise first-person text only when explicitly speaking to the owner. Use null for intermediate steps.",
             "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
             "disposition": "done or needs_help",
-            "actions": "optional array of up to 8 such steps run sequentially; null when using action"
+            "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
+            "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
@@ -788,6 +792,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 }) {
                     return Err(bad());
                 }
+                if decision.build_brief.as_deref().is_some_and(|brief| {
+                    !bounded(brief, 2048) || brief.chars().any(char::is_control)
+                }) {
+                    return Err(bad());
+                }
                 let call = calls(&job, &decision, &s.learned)?;
                 Ok((decision, call))
             });
@@ -799,6 +808,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "refused");
             };
+            if let Some(brief) = &decision.build_brief {
+                job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
+                job.finishing_plan = None;
+            }
             if decision.thought.is_some() || decision.goal_title.is_some() {
                 emit(
                     ctx,
