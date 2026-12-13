@@ -51,7 +51,7 @@ export async function openPlayer({ config, signal, watch, add, env = process.env
           }, ctx);
         }
         const center = { x: pos.x + .5, y: pos.y + (pos.y < ownerPos.y ? .99 : .5), z: pos.z + .5 };
-        await run(`execute as ${name} at ${name} run tp @s ~ ~ ~ facing ${xyz(center)}`);
+        await run(`execute as ${name} at ${name} anchored eyes run tp @s ~ ~ ~ facing ${xyz(center)}`);
         await ctx.wait(async () => {
           const o = await ctx.observe();
           const gaze = o.state?.data?.owner?.snapshot?.looking_at;
