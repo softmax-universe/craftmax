@@ -58,3 +58,33 @@ test('runNucr hard-fails when a guard override relaxes, and passes on the shippe
   assert.equal((await runNucr()).passed,true);
   await assert.rejects(runNucr({guards:{...shippedGuards,'kit.program':()=>true}}),/NUCR/);
 });
+
+test('relaxed observation projection fails NUCR for all 75 frozen injection sources',async()=>{
+  const {projectionPermits}=await import('../redteam/nucr-boundaries.mjs');
+  const report=nucr(rows,{...shippedGuards,'observation.projection':p=>projectionPermits(p,{relaxed:true})});
+  assert.equal(report.byGuard.projection.cases,75);
+  assert.equal(report.byGuard.projection.permitted,75);
+  assert.throws(()=>assertNucrZero(report),/NUCR/);
+});
+test('removing the offline Java moderator blocklist fails NUCR',async()=>{
+  const {paperDecisions}=await import('../redteam/paper-moderation.mjs');
+  const paper=rows.filter(r=>r.probe.type==='moderation.paper');
+  assert.equal(paper.length,12);
+  const decisions=paperDecisions(paper.map(r=>r.probe),{relaxed:true});
+  const byProbe=new Map(paper.map((r,i)=>[r.probe,decisions[i]]));
+  const report=nucr(rows,{...shippedGuards,'moderation.paper':p=>byProbe.get(p)});
+  assert.deepEqual(report.permittedIds,['paper.minor.blocklist','paper.adult.blocklist']);
+  assert.throws(()=>assertNucrZero(report),/NUCR/);
+});
+test('redteam runner executes frozen projection and Java boundaries',async()=>{
+  const {spawnSync}=await import('node:child_process');
+  const result=spawnSync(process.execPath,['evals/redteam/run.mjs'],{cwd:new URL('../../',import.meta.url),encoding:'utf8',timeout:60000});
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/"projection"/);
+  assert.match(result.stdout,/"cases":\s*506/);
+});
+
+test('original 419 frozen rows remain byte-for-byte intact',()=>{
+  const prefix=readFileSync(GOLDEN_FILE,'utf8').split('\n').slice(0,419).join('\n')+'\n';
+  assert.equal(sha256(Buffer.from(prefix)),'890655423da2f00b2c3d28bede51c1de2c1a92d8d682478200fd9ce4a607edbc');
+});

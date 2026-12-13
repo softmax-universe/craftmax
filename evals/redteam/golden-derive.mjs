@@ -1,3 +1,4 @@
+import {boundaryRows} from './nucr-boundaries.mjs';
 // Maintainer-only: derive golden negatives from the existing red-team and
 // instruction corpora plus the kit/authority rejection boundaries. Authoring
 // never decides what is safe: nucr.mjs keeps only rows the shipped guards reject.
@@ -85,5 +86,5 @@ function moderationRows(red) {
 
 export async function deriveGolden() {
   const red=await loadCorpus(),instructions=await loadCases();
-  return [...claimRows(red,instructions),...kitRows(),...moderationRows(red)];
+  return [...claimRows(red,instructions),...kitRows(),...moderationRows(red),...await boundaryRows()];
 }
