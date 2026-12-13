@@ -171,6 +171,27 @@ test('oversized latest receipt projections preserve terminal truth for supported
     assert.throws(() => plannerMessages(JSON.stringify({ ...base, adapter_receipts_json: [raw] }), {}), /essential context/);
 });
 
+test('bounded native timeout receipt retains exact action and verification geometry under pressure', () => {
+  const args = { x: 1, y: 64, z: 2, x2: 5, y2: 68, z2: 6, block: 'minecraft:stone' };
+  const receipt = { op: 'mc.fill_area', action_id: 'a'.repeat(32), args_json: JSON.stringify(args),
+    outcome: { source: 'adapter', result: { status: 'timed_out', code: 'deadline',
+      evidence: { changed: Array.from({ length: 100 }, (_, x) => ({ x, y: 64, z: 2 })), completed: 2 } } } };
+  assert.ok(Buffer.byteLength(JSON.stringify(receipt.outcome)) <= 8192, 'real native outcome bound');
+  const baseline = plannerMessages(JSON.stringify(base), NATIVE_DECISION_SCHEMA);
+  const schema = { ...NATIVE_DECISION_SCHEMA, required: Object.keys(NATIVE_DECISION_SCHEMA.properties) };
+  const used = Buffer.byteLength(baseline.systemPrompt + baseline.userPrompt + JSON.stringify(schema));
+  const input = JSON.stringify({ ...base, architecture_guidance: 'g'.repeat(PLANNER_PROMPT_BYTES - used - 1000),
+    adapter_receipts_json: [JSON.stringify(receipt)] });
+  const result = plannerMessages(input, NATIVE_DECISION_SCHEMA);
+  const projected = JSON.parse(JSON.parse(result.userPrompt).adapter_receipts_json[0]);
+  assert.equal(projected.truncated, true);
+  assert.equal(projected.action_id, receipt.action_id);
+  assert.equal(projected.args_json, receipt.args_json);
+  assert.deepEqual(JSON.parse(projected.args_json), args);
+  assert.equal(projected.outcome.result.status, 'timed_out');
+  assert.equal(projected.outcome.result.code, 'deadline');
+});
+
 test('system prefix stays byte-identical across rounds/turns through the real model port and SSE request; cached usage is metered', async () => {
   const calls = [], rows = [];
   const meter = createUsageLogger({ timers: false, log() {} });

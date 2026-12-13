@@ -91,7 +91,7 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
       const receipt = JSON.parse(document.adapter_receipts_json[index]);
       const result = receipt?.outcome?.result ?? receipt?.result ?? receipt;
       if (receipt && result && typeof receipt === 'object' && !Array.isArray(receipt) && typeof result === 'object' && !Array.isArray(result)) {
-        const compact = { ...pick(receipt, ['op', 'source', 'status', 'code', 'summary', 'prompt_summary']), truncated: true };
+        const compact = { ...pick(receipt, ['op', 'action_id', 'args_json', 'source', 'status', 'code', 'summary', 'prompt_summary']), truncated: true };
         const projected = { ...pick(result, ['status', 'code', 'summary']), truncated: true };
         if (result.evidence && typeof result.evidence === 'object') {
           projected.evidence = { truncated: true };
