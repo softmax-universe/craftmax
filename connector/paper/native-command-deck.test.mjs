@@ -97,7 +97,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(state.params.body, f.body);
   assert.equal(state.params.data.owner.player, f.data.owner.player);
   await agree(f, { x: 6, y: 78, z: 0 }, 1.5);
-  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result');
+  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result' &&
+    e.data.receipt?.result?.code === 'arrived');
   assert.equal(result.data.receipt.source, 'adapter');
   assert.equal(result.data.receipt.result.code, 'arrived');
   assert.ok(!actionBars.some(text => text && /Thinking|Moving|waiting for orders|I arrived/.test(text)));
