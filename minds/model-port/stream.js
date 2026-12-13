@@ -27,7 +27,11 @@ export function modelLimits({ inactivityTimeoutMs = 30_000, maxWallMs = 600_000,
  */
 export async function completeModel(backend, request, options = {}) {
   return accountCall({component:'model-port', ...backend.usageMetadata},
-    onUsage => completeWithLimits(backend, request, {...options, onUsage}),
+    onUsage => completeWithLimits(backend, request, {...options, onUsage: usage => {
+      onUsage(usage);
+      options.onMetrics?.({prompt_tokens:usage.prompt_tokens ?? usage.input_tokens,
+        cached_tokens:usage.prompt_tokens_details?.cached_tokens ?? usage.input_tokens_details?.cached_tokens});
+    }}),
     {logger:options.usageLogger, onUsage:options.onUsage});
 }
 
@@ -84,13 +88,14 @@ async function completeWithLimits(backend, request, options = {}) {
       }
       iterator = acquired;
     });
-    let output = '', argumentsText = '', size = 0;
+    let output = '', argumentsText = '', size = 0, first = true;
     while (true) {
       const chunk = await wait(() => iterator.next());
       if (chunk.done) break;
       const { type, text } = chunk.value ?? {};
       if (type === 'usage') options.onUsage?.(chunk.value);
       if (!['output_text', 'reasoning', 'tool_call_arguments'].includes(type) || typeof text !== 'string' || !text.length) continue;
+      if(first){first=false;options.onMetrics?.({llm_ttft_ms:clock.now()-start});}
       refresh();
       size += text.length;
       if (size > 4_194_304) throw new Error('Model stream exceeds size limit');

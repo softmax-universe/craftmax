@@ -87,6 +87,13 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
     timer=schedule(flush,delayMs);
   };
   return {
+    // Separate transport: this command never writes the player's ActionBar.
+    thinking(active=true) {
+      if(closed || !body)return;
+      const target=body, pinned=capture(target), generation=targetGeneration;
+      const admit=()=>!closed && targetGeneration===generation && pinned();
+      return Promise.resolve().then(()=>send(`helper mood ${target} --mood ${active?'thinking':'idle'} ${active?'💭 Thinking…':'clear'}`,admit)).catch(onError);
+    },
     retarget(next) {
       if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
       if(closed || next===body)return;
