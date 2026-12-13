@@ -14,7 +14,9 @@ with tempfile.TemporaryDirectory() as tmp:
     def session(requests):
         result = subprocess.run([str(BIN), str(root)], input="".join(json.dumps(r)+"\n" for r in requests), text=True, capture_output=True, check=True, timeout=60)
         return [json.loads(line) for line in result.stdout.splitlines()]
-    event = {"source":"hub:"+"e"*64,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"1"*32}
+    # Unknown user requests now use the asynchronous concierge. Exercise the
+    # deterministic observation-to-Slow route without requiring an LLM provider.
+    event = {"source":"surface:"+"a"*64,"kind":"world.observation","seq":1,"logical_time":1,"payload":{"state":{"position":0}},"correlation_id":"1"*32}
     request = {"id":2,"op":"event","guest":"fast","event":event}
     first = session([{"id":1,"op":"boot"},request])
     assert all(r["ok"] for r in first), first

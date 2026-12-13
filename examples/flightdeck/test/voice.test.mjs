@@ -167,7 +167,7 @@ test('STT sends a language hint (default en, explicit override, or disabled)',as
   await providerSTT({key:'k',language:'ko',transport})(loud,opts);
   await providerSTT({key:'k',language:'',transport})(loud,opts);
   assert.deepEqual(forms.map(f=>f.get('language')),['en','ko',null]);
-  assert.match(forms[0].get('prompt'),/follow me, come here/);
+  assert.equal(forms[0].get('prompt'),'Pip, Dot.');
   assert.equal(typeof configuredVoice({OPENAI_API_KEY:'k',VOICE_STT_LANGUAGE:'es'}).transcribe,'function');
 });
 test('near-silent WAV returns empty without calling the STT provider; speech still transcribes',async()=>{
@@ -185,4 +185,12 @@ test('silent PTT capture is rejected as an empty transcript and never admitted t
   const s=await serve(t,{transcribe},()=>{admitted++;return {accepted:true};});
   const r=await s.post('stt',wav(1600,0),{'content-type':'audio/wav'});
   assert.equal(r.status,400);assert.match((await r.json()).error,/empty transcript/i);assert.equal(calls,0);assert.equal(admitted,0);
+});
+test('browser STT admission refuses empty/prompt ChatGPT hallucinations without a cleaner',async t=>{
+  const calls=[];let text='ChatGPT,';
+  const s=await serve(t,{transcribe:async()=>text},value=>{calls.push(value);return {};});
+  assert.equal((await s.post('stt',Buffer.from('audio'))).status,400);assert.equal(calls.length,0);
+  text='ChatGPT, Minecraft voice command to a helper. Goal: follow me.';
+  assert.equal((await s.post('stt',Buffer.from('audio'))).status,400);assert.equal(calls.length,0);
+  text='ChatGPT, come here';assert.equal((await s.post('stt',Buffer.from('audio'))).status,200);assert.deepEqual(calls,[text]);
 });

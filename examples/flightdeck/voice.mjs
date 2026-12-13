@@ -1,5 +1,7 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
+import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
 import {realtimeSTT} from '../../connector/voice/realtime-stt.mjs';
+import {createTranscriptCleaner} from '../../connector/voice/transcript-cleaner.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
 import {openAIProvider} from '../voice-companion/provider.mjs';
@@ -11,7 +13,8 @@ import {randomUUID} from 'node:crypto';
 export function configuredVoice(env=process.env) {
   if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL,language:env.VOICE_STT_LANGUAGE,prompt:env.VOICE_STT_PROMPT}),
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED,retries:env.VOICE_TTS_RETRIES===undefined?undefined:Number(env.VOICE_TTS_RETRIES)}),
-    streamTranscribe:realtimeSTT({key:env.OPENAI_API_KEY,model:env.VOICE_STT_REALTIME_MODEL??'gpt-4o-mini-transcribe'}),
+    streamTranscribe:realtimeSTT({key:env.OPENAI_API_KEY,model:env.VOICE_STT_REALTIME_MODEL??env.VOICE_STT_MODEL}),
+    cleanTranscript:env.VOICE_CLEANER==='off'?undefined:createTranscriptCleaner({env}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
 export const voiceFailure=(kind,error,tail,log=console.warn)=>{
@@ -88,7 +91,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
       if (stt) {
         let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch(error) {throw voiceFailure('STT',error,'check server configuration or retry a new turn',log);}
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
-        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid or empty transcript');
+        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text))throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
         const receipt=await admit(text,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {

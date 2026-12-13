@@ -66,11 +66,36 @@ export class NativeTelemetry {
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
       calls: 0, errors: 0, samples: [], inbox: [], recent: [], context: {}, last_error: null, code_revision: undefined }]));
     this.bodies = new Map();
+    this.workers = new Map();
     this.factory = new Map();
     this.results = [];
     this.stamps = new Map();
     this.contextStamp = this.tasksStamp = undefined;
     this.gaps = [];
+  }
+  roster(entries) {
+    const stamp = JSON.stringify(entries.map(({ body, name, assignment }) => [body, name, assignment]));
+    if (stamp === this.rosterStamp) return;
+    this.rosterStamp = stamp;
+    const next = new Map();
+    for (const { body, name, assignment } of entries) {
+      const label = typeof name === 'string' ? name.replace(/^\[AI\]\s*/i, '').trim().slice(0, 64) : '';
+      const node = 'body/' + (label || body);
+      const unique = [...next.values()].includes(node) ? node + '/' + body : node;
+      next.set(body, unique);
+      if (!this.coglets.has(unique))
+        this.coglets.set(unique, { name: unique, class: 'Adapter', role: 'Minecraft body worker',
+          health: 'healthy', calls: 0, errors: 0, samples: [], inbox: [], recent: [], context: {} });
+      this.set(unique, { status: assignment, health: 'healthy' });
+      this.setContext(unique, { body, upstream: ['fast', 'slow', 'face', 'factory', 'memory'] });
+    }
+    const liveNodes = new Set(next.values());
+    for (const node of this.workers.values()) if (!liveNodes.has(node)) {
+      this.set(node, { health: 'stopped', status: 'stopped' });
+      this.setContext(node, { upstream: [] });
+    }
+    this.workers = next;
+    this.publish();
   }
   ctx(body = this.body()) {
     const key = body ?? '_';
@@ -229,7 +254,7 @@ export class NativeTelemetry {
     // not to every installed skill sharing the primitive op.
     if (skill) this.attributed.set(String(id), skill.id);
     this.setContext('fast', { active_op: op });
-    this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
+    this.hop(this.workers.has(body) ? 'slow' : 'product', this.workers.get(body) ?? 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
     const ctx = this.ctx(body), outcome = this.outcome(receipt);
@@ -237,14 +262,14 @@ export class NativeTelemetry {
     this.attributed.delete(String(id));
     push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
       at: this.clock() }, this.limit);
-    ctx.active_op = null;
+    if (ctx.active_op?.id === id) ctx.active_op = null;
     if (['failed', 'timed_out', 'refused'].includes(outcome.status)) {
       if (skillId) this.skillFailures.set(skillId, (this.skillFailures.get(skillId) ?? 0) + 1);
       this.factoryChanged();
     }
     ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
     this.setContext('fast', { active_op: null, last_status: outcome.status });
-    this.hop('fast', 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
+    this.hop(this.workers.get(body) ?? 'fast', this.workers.has(body) ? 'slow' : 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
       { ms, correlation_id: String(id), ok: !['failed', 'timed_out'].includes(outcome.status), error: outcome.code ?? outcome.status });
     return outcome;
   }

@@ -1,9 +1,11 @@
 // Real companion and loopback adapter, based on the cold review's restart repro.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
@@ -48,8 +50,22 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const send = text => fetch(runtime.origin + '/api/chat', { method: 'POST',
     headers: { origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
 
+  if (interrupt === 'model') {
+    // Recreate the pre-upgrade layout with an initialized body and no owner service journal.
+    const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner: env.CRAFTMAX_OWNER })).digest('hex');
+    const legacy = join(root, 'coworld', scope, body);
+    mkdirSync(dirname(legacy), { recursive: true });
+    execFileSync(bin, ['--init', '--approve-bootstrap', legacy], { timeout: 30000 });
+    delete env.CRAFTMAX_INIT;
+    assert.equal(existsSync(join(dirname(legacy), 'owner-services')), false);
+  }
   const old = await start();
-  const initial = await send('Interrupted turn');
+  const first = send('Interrupted turn');
+  if (interrupt === 'model') {
+    await until(() => adapter.applications.length === 1 && adapter.applications[0].method === 'mc.stop');
+    adapter.respond(adapter.latest, adapter.applications[0]);
+  }
+  const initial = await first;
   assert.equal(initial.status, 200, await initial.clone().text());
   await until(() => {
     assert.deepEqual(runtime.sidecar.view.errors, [], 'Native Deck failed before dispatch');
@@ -63,7 +79,7 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   restarted = true;
   const current = await start();
   const pending = send('Fresh turn');
-  await until(() => adapter.applications.some(frame => frame.method === 'mc.stop'));
+  await until(() => adapter.applications.filter(frame => frame.method === 'mc.stop').length === (interrupt === 'model' ? 2 : 1));
   assert.deepEqual(modelCalls, ['Interrupted turn\n[Fast concierge start] Interrupted turn']);
   // Fast accepts and records fresh owner chat immediately, but recovery must
   // fence its Slow dispatch until the retained operation has been stopped.
@@ -79,7 +95,7 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   ]);
   assert.equal(current.closed, false);
   assert.deepEqual(adapter.applications.map(frame => frame.method),
-    interrupt === 'model' ? ['mc.stop'] : ['mc.goto', 'mc.stop']);
+    interrupt === 'model' ? ['mc.stop', 'mc.stop'] : ['mc.goto', 'mc.stop']);
   const trace = current.trace();
   assert.deepEqual(trace.filter(entry => ['host.cancel', 'user.request'].includes(entry.kind)).map(entry => entry.kind),
     ['host.cancel', 'user.request']);

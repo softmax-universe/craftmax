@@ -41,7 +41,7 @@ export const scenarios = {
       assert.ok(stack.world.distance() <= 4, 'Pip tracks the player');
     }
     assert.ok(Math.hypot(stack.world.owner.x - start.x, stack.world.owner.z - start.z) >= 12, 'player travelled across waypoints');
-    await until(async () => { const o = await stack.overview(); return (o.memory?.['memory/timeline']?.[stack.body]?.entries ?? []).length > 0; }, 'timeline entries');
+    await until(async () => { const o = await stack.overview(); return (o.memory?.['memory/timeline']?.owner?.entries ?? []).length > 0; }, 'timeline entries');
     const o = await stack.overview();
     assert.ok(o.recent_events.length > 0, 'bus hops flow');
     noErrorSignals(o);
@@ -85,7 +85,7 @@ export const scenarios = {
     await stack.say('come here');
     const recall = await stack.say('what happened recently?');
     naturalReplies(recall.replies, { max: 2 });
-    const timeline = recall.overview.memory?.['memory/timeline']?.[stack.body]?.entries ?? [];
+    const timeline = recall.overview.memory?.['memory/timeline']?.owner?.entries ?? [];
     assert.ok(timeline.length > 0, 'memory/timeline recorded events');
     assert.match(recall.replies[0].text, /walked|came|here/i, 'recall mentions movement: ' + recall.replies[0].text);
     assert.match(recall.replies[0].text, /built/i, 'recall mentions building: ' + recall.replies[0].text);

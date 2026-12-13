@@ -90,7 +90,8 @@ export const busScript = String.raw`
   }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
-    const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
+    const configured = coglets.flatMap(item => (item.internal?.context?.upstream ?? []).map(from => ({from,to:item.name})));
+    const edges = [...new Map([...hops, ...configured].filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
       .map(hop => [JSON.stringify([hop.from,hop.to]),[hop.from,hop.to]])).values()];
     const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),cogletState(item)]),edges,mode,pickedCoglet]);
     if (key !== topologyPaint) {

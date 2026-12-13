@@ -25,9 +25,9 @@ export function joinCommands(player, helper = 'Pip', away = 'on') {
   validPlayer(player);
   if (!['on', 'off'].includes(away)) throw Error('Invalid away work setting');
   const as = command => `execute as ${player} at ${player} run ${command}`;
-  // The helper can spawn as public-minor before the owner record exists, so re-apply adult after spawn.
+  // Finalize owner policy before spawn so the first appearance has stable metadata.
   const adult = `helper class ${player} adult`;
-  return [`gamemode creative ${player}`, adult, as('helper claim'), as(`helper spawn ${helper}`), adult, as(`helper away ${away}`)];
+  return [`gamemode creative ${player}`, as('helper claim'), adult, as(`helper away ${away}`), as(`helper spawn ${helper}`)];
 }
 export async function setupDemo(env = process.env, connect = Rcon.connect) {
   const commands = setupCommands(env.CRAFTMAX_PLAYER, adapterOf(env));
