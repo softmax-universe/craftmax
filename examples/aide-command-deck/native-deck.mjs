@@ -1,7 +1,7 @@
 import {TurnLatency, acknowledgeTurn, latencyDispatch} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
+import { createEpisodicTimeline } from './episodic-timeline.mjs';
 import { join } from 'node:path';
 import { mkdirSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -342,21 +342,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     }
   };
-  // Fast Loop episodic memory lives beside World-Memory under the state root, one bounded file per
-  // owner/body. It is advisory recall for the Slow Loop and Flightdeck, never an authority input.
-  function episodicTimeline(target) {
-    const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
-    const publish = snapshot => {
-      if (closing) return;
-      sidecar.emit('memory.timeline', { body: target, ...snapshot });
-      sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
-        calls: snapshot.entries.length, data_revision: snapshot.revision });
-    };
-    const timeline = new EpisodicTimeline({ file: join(directory, 'episodic-timeline', `${key}.json`), onChange: publish,
-      limit: Number(env.CRAFTMAX_TIMELINE_LIMIT ?? TIMELINE_LIMIT) });
-    publish(timeline.snapshot());
-    return timeline;
-  }
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
     automaticAttempts.set(target, custody.get(target));
@@ -407,7 +392,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     // Existing unscoped journals are retained, never silently adopted.
     const scope = createHash('sha256').update(JSON.stringify({ world: env.CRAFTMAX_WORLD ?? 'default-local', owner })).digest('hex');
     const stateRoot = join(directory, 'coworld', scope, target);
-    const timeline = episodicTimeline(target);
+    const timeline = createEpisodicTimeline({ target, owner, directory, env, sidecar, isClosing: () => closing });
     const requestMemory = new RequestMemory(join(stateRoot,'request-memory.json'), () => refresh());
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
     const retained = existsSync(stateRoot);

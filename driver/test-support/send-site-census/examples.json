@@ -375,9 +375,9 @@
   },
   "examples/aide-command-deck/episodic-timeline.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6e2dd4b27ac1e2578c4bff795f468a576e96b41bdb0c7cb2c6bc7773fa54df93",
-    "callsSignature": "dceee2af37ef5a1cb0dde042ee20ec0f2508014bb25465d3eb8109ae092156cc",
-    "callCount": 168,
+    "executableSignature": "9dcb50ff5e6fda0af8620646dc0460a07c6319242754e00725c49d30cde0eeed",
+    "callsSignature": "8aef9f130c6a9427fffa3b698c7218ec723d603398e3209df8258f87b8bc749d",
+    "callCount": 180,
     "sendSites": [],
     "imports": [
       {
@@ -390,13 +390,13 @@
         "kind": "ImportDeclaration",
         "specifier": "node:path",
         "target": null,
-        "signature": "d6cb825270b886a1bb1f479376bd9e09c6dd2f594da98aa7caa1986c59cc51f8"
+        "signature": "9ef7528bb745e55fe3ac34aa8de6aa65defc284e3b26e7410a2c18b10e310d79"
       },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:crypto",
         "target": null,
-        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+        "signature": "7b2286a646d0655730d4ddfef704a4487a4499f518860c574fc32e8350373e27"
       }
     ]
   },
@@ -734,9 +734,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "01f2a7a4c1a3c7c3816c7a6a5d8f660f03f77f0f033454e88da14a718725edb5",
-    "callsSignature": "d1982a322547fdfd9120d49e1035b82da3954c9607a9b28af7d7a3769a9da254",
-    "callCount": 870,
+    "executableSignature": "38ed776f907a22e7e6947cdaba232cd36d8ce4da5dfd67866407bcdc0e590cc7",
+    "callsSignature": "6c940b184896c890948132269a409aeb0ae5897583ec5c5baf46ba8784096ca6",
+    "callCount": 859,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -816,7 +816,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./episodic-timeline.mjs",
         "target": "examples/aide-command-deck/episodic-timeline.mjs",
-        "signature": "382ea6aa041d286f3185905dc482e9ae977c3ab17b86fa71ba5664c8de4a3bef"
+        "signature": "b55d8b331434704af397ec258e66eb07e0bd1b11cb3f816819ae97a6f263412e"
       },
       {
         "kind": "ImportDeclaration",
