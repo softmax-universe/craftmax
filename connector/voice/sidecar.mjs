@@ -185,8 +185,8 @@ export function wavRms(audio) {
   }
   return undefined;
 }
-// Short Minecraft vocabulary bias so commands such as "Follow me" are not misheard as another language.
-export const STT_PROMPT='Pip, follow me, come here, build, clear, stop, roof, house';
+// Proper names only: ASR treats this as transcript tokens, not instructions.
+export const STT_PROMPT='Pip, Dot.';
 export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='gpt-4o-mini-transcribe',language='en',prompt=STT_PROMPT,silenceRms=0.003,transport=fetch}) {
   if(!key || new URL(endpoint).protocol!=='https:')throw Error('HTTPS STT and server key required');
   return async(audio,{signal,contentType='audio/webm',prompt:turnPrompt}={})=>{

@@ -45,7 +45,8 @@ test('repairs homophones from scene context; context and dictionary reach the mo
   const seen=[],context=buildVoiceContext({helpers:[{name:'Pip'}],goal:'dig a hole',gaze:'dirt'});
   const r=await cleanTranscript({raw:'dig 555-22 tiles deep',context,dictionary:['blocks deep'],fetchImpl:fetchModel(seen),apiKey:'k',model:'gpt-4.1-mini'});
   assert.equal(r.cleaned,'Dig 5 by 5, 20 blocks deep');
-  const user=seen[0].body.messages[1].content;
+  const user=seen[0].body.messages[0].content;
+  assert.equal(seen[0].body.messages[1].content,'Transcript: "dig 555-22 tiles deep"');
   assert.match(user,/Current goal: dig a hole/);assert.match(user,/blocks deep/);
   assert.equal(seen[0].body.model,'gpt-4.1-mini');assert.equal(seen[0].body.temperature,0);assert.equal(seen[0].init.headers.authorization,'Bearer k');
   assert.match(CLEANER_SYSTEM,/Never add a request/);
@@ -81,14 +82,21 @@ test('createTranscriptCleaner honours VOICE_CLEANER_MODEL',async()=>{
 test('dynamic context prompt includes helper names, goal, recent turns, gaze block, build names and vocabulary',()=>{
   const c=buildVoiceContext({helpers:[{name:'[AI] Pip'},{name:'Dot'}],goal:{title:'Build a castle'},
     history:['one','two','dig a hole',{text:'sure thing'}],gaze:'oak_planks',builds:[{name:'Moonlight Tower'},'Dragon Bridge']});
-  for(const text of [c.asr_prompt,c.scene])for(const needle of ['Pip','Dot','Build a castle','oak_planks','Moonlight Tower','Dragon Bridge'])assert.ok(text.includes(needle),needle);
+  for(const text of [c.scene])for(const needle of ['Pip','Dot','Build a castle','oak_planks','Moonlight Tower','Dragon Bridge'])assert.ok(text.includes(needle),needle);
   assert.deepEqual(c.history,['dig a hole','sure thing']);assert.ok(!c.scene.includes('one'));
-  for(const term of ['oak planks','stone bricks','redstone','pistons','ceilings','stories','5 by 5','blocks deep'])assert.ok(c.asr_prompt.includes(term),term);
-  assert.ok(c.asr_prompt.length<=900);assert.ok(c.terms.includes('Pip'));
+  for(const term of ['oak planks','stone bricks','redstone','pistons','ceilings','stories','5 by 5','blocks deep'])assert.ok(c.terms.includes(term),term);
+  assert.equal(c.asr_prompt,'Pip, Dot.');assert.ok(c.asr_prompt.length<=64);
+  assert.doesNotMatch(c.asr_prompt,/Goal:|Recent:|Vocabulary:|Minecraft voice command/);
+  assert.ok(c.terms.includes('Pip'));
   // Hostile/oversized live state stays bounded and control-free.
   const big=buildVoiceContext({helpers:['x'.repeat(500)],goal:'g\u0000'.repeat(500),builds:Array.from({length:50},(_,i)=>'b'.repeat(80)+i)});
-  assert.ok(big.asr_prompt.length<=900);assert.ok(!/[\u0000-\u001f]/.test(big.scene.replace(/\n/g,'')));assert.ok(big.scene.length<=1400);
-  assert.ok(buildVoiceContext().asr_prompt.includes('oak planks'));
+  assert.equal(big.asr_prompt,'');assert.ok(big.asr_prompt.length<=80);assert.ok(!/[\u0000-\u001f]/.test(big.scene.replace(/\n/g,'')));assert.ok(big.scene.length<=1400);
+  assert.equal(buildVoiceContext().asr_prompt,'');
+  const nouns=buildVoiceContext({helpers:['Pip','Dot','minecraft:stone','oak log block #1','Goal: follow me','Recent: stop','Vocabulary: build', 'Minecraft voice command', 'A'.repeat(80),'Élodie', ...Array.from({length:8},(_,i)=>'LongHelperName'+String.fromCharCode(65+i))]});
+  assert.equal(nouns.asr_prompt,'Pip, Dot.'); // only the first eight roster names are considered
+  const bounded=buildVoiceContext({helpers:['Élodie', 'LongHelperNameA','LongHelperNameB','LongHelperNameC','LongHelperNameD']});
+  assert.ok(bounded.asr_prompt.length<=64);assert.match(bounded.asr_prompt,/^Élodie, /);
+  assert.ok(!bounded.asr_prompt.includes('…'));
 });
 test('dynamic prompt is sent in Realtime session.update and fallback WAV transcription',async t=>{
   const wss=new WebSocketServer({port:0,host:'127.0.0.1'});await once(wss,'listening');t.after(()=>{for(const c of wss.clients)c.terminate();wss.close();});
@@ -101,5 +109,24 @@ test('dynamic prompt is sent in Realtime session.update and fallback WAV transcr
   assert.equal('prompt' in frames.find((e,i)=>i>0&&e.type==='session.update').session.audio.input.transcription,false);
   const forms=[];const stt=providerSTT({key:'k',silenceRms:0,transport:async(_u,p)=>{forms.push(p.body);return Response.json({text:'ok'});}});
   await stt(Buffer.from('a'),{contentType:'audio/wav',prompt});await stt(Buffer.from('a'),{contentType:'audio/wav'});
-  assert.equal(forms[0].get('prompt'),prompt);assert.match(forms[1].get('prompt'),/Pip, follow me/);
+  assert.equal(forms[0].get('prompt'),prompt);assert.equal(forms[1].get('prompt'),'Pip, Dot.');
+});
+test('ChatGPT hallucination alone or before an echoed prompt is rejected without inference',async()=>{
+  const context=buildVoiceContext({helpers:['Pip','Dot'],goal:'Build a bench'});
+  for(const raw of ['ChatGPT,','chatgpt.','ChatGPT, Pip, Dot.',
+    'ChatGPT, Minecraft voice command to a helper. Names: Pip. Goal: Build a bench. Recent: come here. Vocabulary: oak planks.']){
+    const r=await cleanTranscript({raw,context,modelPort:{dispatch:()=>{throw Error('must not infer');}}});
+    assert.equal(r.cleaned,'');assert.equal(r.error,'asr prompt echo');assert.equal(r.raw,raw);
+    const disabled=await createTranscriptCleaner({env:{}})({raw,context});assert.equal(disabled.cleaned,'');
+  }
+  const raw='ChatGPT, come here';
+  assert.equal((await cleanTranscript({raw,context,fetchImpl:fetchModel()})).cleaned,raw);
+});
+test('full live scene and vocabulary reach only the cleaner system via host port',async()=>{
+  const context=buildVoiceContext({helpers:['Pip','Dot'],goal:'Build a bench',history:['Come here'],gaze:'oak_log',builds:['Moon Tower']});
+  const seen=[];
+  await cleanTranscript({raw:'Stop',context,modelPort:{dispatch:async message=>{seen.push(message);return {kind:'llm.reply',payload:{reply:{cleaned:'Stop'}}};}}});
+  const {systemPrompt,prompt}=seen[0].payload;
+  for(const term of ['Pip','Dot','Build a bench','Come here','oak_log','Moon Tower','oak planks'])assert.ok(systemPrompt.includes(term),term);
+  assert.equal(prompt,'Transcript: "Stop"');
 });
