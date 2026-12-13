@@ -83,6 +83,9 @@ export class NativeOwner {
       finally { this.output = undefined; }
     });
   }
+  many(op, fields, check) {
+    return this.use(async host => { check?.(); return host.many(op, fields); });
+  }
   async close() {
     this.closed = true;
     this.timeline.close();

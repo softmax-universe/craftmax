@@ -614,10 +614,10 @@ export class NativeProduct {
           }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
-          const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
+          const parallel = this.teamWork && areaBox(op, args) && await this.parcels?.run(
             this, output.action, op, args, output.action.args.parcels ?? [], epoch);
           if (parallel) {
-            const outcome = await parallel;
+            const outcome = parallel;
             this.check(epoch);
             await this.flushSteering(epoch);
             await this.flushObservation(output.action.correlation_id);
@@ -910,8 +910,9 @@ export class NativeProduct {
       this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
+      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(async result => {
         if (result.paused && pinned()) {
+          await this.parcels?.cancelConfirmed?.(this.body);
           this.parcels?.recovered(this.body);
           authority.onConfirmed?.();
         }
@@ -952,6 +953,7 @@ export class NativeProduct {
       }
       this.lease = undefined;
       if (stopFence()) {
+        await this.parcels?.cancelConfirmed?.(this.body);
         this.parcels?.recovered(this.body);
         authority?.onConfirmed?.();
       }

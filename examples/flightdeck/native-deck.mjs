@@ -1,5 +1,5 @@
 import { NativeOwner, initializeNativeRoot } from './native-owner.mjs';
-import { NativeParcels } from './native-parcels.mjs';
+import { NativeManyBodies } from './native-many-bodies.mjs';
 import {TurnLatency, acknowledgeTurn, latencyDispatch} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -67,11 +67,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
   const brain = new NativeOwner({ owner, directory, env, bin, createHost, refresh,
     emit: (type, data) => { if (!closing) sidecar.emit(type, data); } });
+  brain.env = env;
   Object.assign(sidecar.memoryContext, { requestMemory: brain.requestMemory, ownerProfile: brain.profile });
   const busy = target => directWork.has(target) || parcels.assigned(target) ||
     !!(products.get(target)?.turnBusy || products.get(target)?.pausing);
-  const parcels = new NativeParcels({ changed: refresh, workers: (leader, op) =>
-    [...products.values()].filter(p => p !== leader && isLive(p.body) && p.current(p.epoch) &&
+  const parcels = new NativeManyBodies({ brain, changed: refresh, workers: (leader, op) =>
+    [...products.values()].filter(p => isLive(p.body) && p.current(p.epoch) &&
       !busy(p.body) && !startups.has(p.body) && !p.needsRecovery && !p.needsCancel && !p.guestFailed &&
       p.playProfile === leader.playProfile && p.advertisedOps?.includes(op) && p.advertisedOps.includes('mc.stop')) });
   function retire(target) {
@@ -126,7 +127,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       });
       bootStops.set(target, record);
       result = await record.result;
-      if (result.paused && admit()) { parcels.recovered(target); intents.close(target); }
+      if (result.paused && admit()) { await parcels.cancelConfirmed(target); parcels.recovered(target); intents.close(target); }
     } else {
       result = await product.pause({
         route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route, onConfirmed: () => { parcels.interrupt(target); intents.close(target); },

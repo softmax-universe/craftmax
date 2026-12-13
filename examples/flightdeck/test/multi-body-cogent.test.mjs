@@ -13,31 +13,6 @@ const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-compan
 const fill = (x, x2, z) => ({ x, x2, y: 64, y2: 64, z, z2: z, block: 'minecraft:stone' });
 const modelStep = (skill, args) => ({ skill, args_json: JSON.stringify(args) });
 
-function fixtureHost({ onOutput }) {
-  let request, receipt;
-  return {
-    boot: async () => {}, close() {}, trace: () => [],
-    async event(guest, event) {
-      if (event.kind === 'user.request') { request = event.payload.intent; receipt = undefined; }
-      if (event.kind === 'body.receipt') receipt = event.payload.outcome_json;
-      if (['user.request', 'body.receipt'].includes(event.kind)) {
-        onOutput({ guest, type: 'llm.complete', request: {
-          id: 'a'.repeat(32), correlation_id: event.correlation_id, model: 'minecraft-planner',
-          input: { prompt: JSON.stringify({ owner_request: request, adapter_receipts_json: receipt ? [receipt] : [] }) },
-        } });
-      } else if (event.kind === 'model.result') {
-        const decision = JSON.parse(event.payload.decision_json);
-        const [first, ...other] = decision.actions ?? (decision.action ? [decision.action] : []);
-        if (first) onOutput({ guest, type: 'minecraft.act', action: {
-          id: 'b'.repeat(32), correlation_id: event.correlation_id,
-          args: { op: first.skill === 'come' ? 'mc.goto' : 'mc.' + first.skill, args_json: first.args_json,
-            ...(other.length && { parcels: other.map(step => JSON.parse(step.args_json)) }) },
-        } });
-      }
-    },
-  };
-}
-
 function result(ws, action, body) {
   ws.send(JSON.stringify({ jsonrpc: '2.0', id: action.id, result: body }));
 }
@@ -48,8 +23,8 @@ function completeFill(ws, action) {
   result(ws, action, { status: 'done', code: 'area_filled', note: '', evidence: { changed, skipped: [], completed: changed.length } });
 }
 
-for (const real of [false, true]) test(`owner brain dispatches scoped body parcels (native guest=${real})`, {
-  skip: real && !existsSync(bin) && 'Release companion unavailable', timeout: 90_000,
+test('native owner brain dispatches scoped body parcels', {
+  skip: !existsSync(bin) && 'Release companion unavailable', timeout: 90_000,
 }, async t => {
   const adapter = await endpoint(t, { bodies: [pip, dot] });
   adapter.announce = (ws, body) => {
@@ -68,7 +43,9 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
       if (holdStop) heldStop = action;
       else result(ws, action, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
     } else if (action.method === 'mc.goto') {
-      movements.push(action);
+      if (Object.keys(action.params.args ?? {}).length) result(ws, action, { status: 'done', code: 'arrived', note: '',
+        evidence: { pos: { x: action.params.args.x, y: action.params.args.y, z: action.params.args.z } } });
+      else movements.push(action);
     } else if (action.method === 'mc.reply') {
       result(ws, action, { status: 'done', code: 'shown', note: '', evidence: {
         shown: action.params.args.text, moderation: 'passed',
@@ -81,7 +58,6 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   const runtime = await launch({ COGLET_BIN: bin, CRAFTMAX_INIT: '1', CRAFTMAX_BODY: pip, CRAFTMAX_OWNER: owner,
     ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root,
     LLM_MODEL: 'multi-body-fixture' }, {
-    ...(!real && { createHost: fixtureHost }),
     modelPort: { async dispatch(message) {
       const prompt = JSON.parse(message.payload.prompt);
       let reply;
@@ -119,11 +95,21 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   const chat = text => runtime.deck.controls.chat(text);
   // CI runs this socket/model fixture alongside the entire Deck suite. Wall-clock
   // scheduling slack is not the parallelism proof: receipts stay held until BOTH sends arrive.
-  const wait = condition => until(condition, real ? 30_000 : 15_000);
+  const wait = condition => until(condition, 30_000);
   const idle = body => !runtime.deck.products.get(body)?.turnBusy;
   await wait(() => runtime.deck.isLive(pip) && runtime.deck.isLive(dot));
+  await wait(() => idle(pip) && idle(dot));
   await chat('Build two foundations');
-  await wait(() => held.length === 2);
+  await wait(() => typeof runtime.deck.products.get(pip).teamWork === 'boolean');
+  assert.equal(runtime.deck.products.get(pip).teamWork, true, 'native many-body path admitted the idle sibling');
+  await wait(() => held.length === 2).catch(error => {
+    error.message += ' ' + JSON.stringify({ held: held.map(a => a.params.body), planCount: plans.length,
+      movements: movements.map(a => ({ body: a.params.body, args: a.params.args })),
+      status: [...runtime.deck.products].map(([body, product]) => ({ body, busy: product.turnBusy,
+        recovery: product.needsRecovery, cancel: product.needsCancel, guestFailed: product.guestFailed, teamWork: product.teamWork })),
+      errors: runtime.sidecar.view.errors.slice(-8), actions: runtime.sidecar.view.recent_events.slice(-12) });
+    throw error;
+  });
   assert.equal(plans.length, 1, 'workers share the first planning round');
   assert.deepEqual(concierge[0].roster.map(body => body.assignment), ['idle', 'idle']);
   const first = held.splice(0);
@@ -138,6 +124,11 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   assert.ok(settled);
   const joined = JSON.stringify(settled.adapter_receipts_json);
   for (const action of first) assert.ok(joined.includes(action.id));
+  const nativeReports = settled.adapter_receipts_json.map(text => JSON.parse(text))
+    .flatMap(receipt => receipt.result?.evidence?.reports ?? []);
+  assert.ok(nativeReports.length >= 2, 'native shared memory retains both body receipts');
+  assert.equal(new Set(nativeReports.map(report => report.receipt?.assignment?.body)).size, 2,
+    'shared reports retain distinct native worker identities');
 
   await chat('Dot, where are the foundations?');
   await wait(() => plans.some(p => p.owner_request.startsWith('Dot, where')));
