@@ -39,6 +39,16 @@ export class DeckClient {
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(timeoutMs)])});
   }
   capture(options) {return capturePCM(this.origin,options);}
+  async roster(signal) {
+    const r=await this.request('/api/overview',{signal});
+    return JSON.parse((await bounded(r,1_048_576)).toString());
+  }
+  async selectHelper(body,signal) {
+    const r=await this.request('/api/helper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body}),signal});
+    const value=JSON.parse((await bounded(r,4096)).toString());
+    if(value.error || value.body!==body)throw Error('Helper switch not confirmed');
+    return value;
+  }
   async prewarm(signal) {
     const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
     return JSON.parse((await bounded(r,4096)).toString());
