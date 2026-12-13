@@ -62,6 +62,8 @@ jobs:
           node --test examples/flightdeck/test/coworld-memory.test.mjs examples/flightdeck/test/native-coworld.test.mjs examples/flightdeck/test/native-coworld-stop.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
+      - name: Real coglet-llm voice RPCs against loopback provider
+        run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter

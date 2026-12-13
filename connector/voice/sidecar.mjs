@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {WebSocketServer, WebSocket} from 'ws';
 
 import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
-import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
+import {properNamePrompt,isASRPromptEcho} from './transcript-guard.mjs';
 
 const TTL = 300_000;
 const secret = () => randomBytes(32).toString('hex');
@@ -190,10 +190,10 @@ export function wavRms(audio) {
 export const STT_PROMPT='Pip, Dot.';
 export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='gpt-4o-mini-transcribe',language='en',prompt=STT_PROMPT,silenceRms=0.003,transport=fetch}) {
   if(!key || new URL(endpoint).protocol!=='https:')throw Error('HTTPS STT and server key required');
-  return async(audio,{signal,contentType='audio/webm',prompt:turnPrompt}={})=>{
+  return async(audio,{signal,contentType='audio/webm',prompt:turnPrompt,asrPrompt}={})=>{
     if (!['audio/webm','audio/wav'].includes(contentType)) throw Error('Unsupported STT audio');
     if(contentType==='audio/wav' && silenceRms>0 && (wavRms(audio)??Infinity)<silenceRms)return ''; // silent capture: skip the provider
-    const form=new FormData();form.set('model',model);if(language)form.set('language',language);const biased=properNamePrompt(typeof turnPrompt==='string'?turnPrompt:prompt);if(biased)form.set('prompt',biased);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
+    const form=new FormData();form.set('model',model);if(language)form.set('language',language);const biased=typeof asrPrompt==='string' && Buffer.byteLength(asrPrompt)<=64?asrPrompt:properNamePrompt(typeof turnPrompt==='string'?turnPrompt:prompt);if(biased)form.set('prompt',biased);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
     const r=await transport(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`},body:form,signal,redirect:'error'});
     if(!r.ok){await r.body?.cancel();throw Error('STT failed');}
     const reader=r.body.getReader();let bytes=0,parts=[];

@@ -92,13 +92,20 @@ policy/expiry and stale grant rejection.
 
 ## Wispr-style pipeline
 
-1. `voice-context.mjs` sends only concise proper helper names (e.g. `Pip, Dot.`, at most 64 characters) as
-   `asr_prompt` to Realtime STT and WAV transcription. No goal, chat, block/build names, command vocabulary or prose:
-   transcription prompts are preceding transcript tokens and can be echoed as speech, not obeyed as instructions.
-2. The full multi-line scene (goal, last 2 chat turns, gaze, remembered builds) and vocabulary ground only the Stage 2
-   LLM system prompt. `transcript-cleaner.mjs` `cleanTranscript({raw,context,dictionary,modelPort|fetchImpl})` strips
-   fillers/stutters, resolves spoken backtracks and fixes scene homophones. Provider errors/timeouts (default 600 ms)
-   fail open to `raw`. Exception: a known `ChatGPT,`-prefixed empty/prompt echo returns empty `cleaned` with
-   `error: 'asr prompt echo'`; voice admission rejects it, never falling back to raw. Ordinary commands remain intact.
+Flightdeck maps live state to product-neutral coglet-llm `VoiceContext` fields. The
+trusted-local companion exposes `voice.realtime_session` (ephemeral token, URL,
+GA session update, ASR hint) and `voice.clean_transcript` (raw/cleaned/timing/fallback).
+`realtime-stt.mjs` only transports PCM and ordered transcript events. It takes a
+`realtimeSession` RPC function, not a provider key or a JS prompt builder.
 
-   Env: `VOICE_CLEANER_MODEL` (default `gpt-4.1-mini`), `VOICE_CLEANER_TIMEOUT_MS`, `VOICE_CLEANER=off`.
+Only concise helper proper names enter ASR hints; goals, recent chat, builds and
+vocabulary are cleaner-only context. Full JSON context must never enter an ASR
+prompt. The same bounded hint is used by the same-turn WAV fallback.
+
+The dedicated `--voice` companion inherits operator credentials/configuration;
+no keys enter RPC requests or guest journals. Provider I/O cannot stall the body
+companion's Stop/Factory work. The cleaner is fail-open, has a 600 ms provider
+budget (700 ms transport deadline), and never retries. Env: `VOICE_CLEANER_MODEL`
+(default coglet-llm `gpt-4.1-nano`), `VOICE_CLEANER_TIMEOUT_MS` (1..600),
+`VOICE_CLEANER=off`. Cancellation and conversation/helper custody checks still
+run after RPC waits. Fixtures are not live-provider/acoustic proof.

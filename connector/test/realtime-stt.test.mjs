@@ -21,7 +21,7 @@ async function fixture(t,{complete=true,model,race=false}={}){
       if(complete)send({type:'conversation.item.input_audio_transcription.completed',item_id,transcript:`word${n}`});
     }
   });});
-  const create=realtimeSTT({key:'test-key',model,timeoutMs:100,connect:(url,options)=>{connection={url,options};return new WebSocket(`ws://127.0.0.1:${wss.address().port}`);}});
+  const create=realtimeSTT({realtimeSession:async()=>({token:'test-key',url:'wss://api.openai.com/v1/realtime?intent=transcription',session_update:{type:'session.update',session:{audio:{input:{transcription:{model:model??'gpt-4o-transcribe',language:'en'},turn_detection:{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500}}}}}}),timeoutMs:100,connect:(url,options)=>{connection={url,options};return new WebSocket(`ws://127.0.0.1:${wss.address().port}`);}});
   const stream=create({onPartial:text=>partials.push(text)});t.after(()=>stream.close());
   return {stream,frames,partials,peer:()=>peer,connection:()=>connection};
 }
@@ -38,11 +38,9 @@ test('three seconds of continuous PCM never force mid-speech commits; VAD stream
   assert.equal(f.frames.filter(e=>e.type==='input_audio_buffer.append').length,30);
   assert.equal(f.connection().url,'wss://api.openai.com/v1/realtime?intent=transcription');
   assert.equal(f.connection().options.headers.Authorization,'Bearer test-key');
-  const input=f.frames[0].session.audio.input;
-  assert.equal(input.transcription.model,'gpt-4o-transcribe');
-  assert.equal(input.transcription.language,'en');
-  assert.match(input.transcription.prompt,/Minecraft.*ceiling.*oak planks/);
-  assert.deepEqual(input.turn_detection,{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500});
+  assert.equal(f.connection().options.maxPayload,65536);
+  assert.equal(f.connection().options.handshakeTimeout,100);
+  assert.deepEqual(f.frames[0].session.audio.input.turn_detection,{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500});
   // All speech is already final: release returns cached text without another message.
   const count=f.frames.length;assert.equal(await f.stream.finish(),'much taller ceilings');assert.equal(f.frames.length,count);
 });

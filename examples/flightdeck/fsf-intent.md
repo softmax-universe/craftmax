@@ -60,7 +60,7 @@ Deck endpoint. Authentication, scheduling, durable delivery/reconciliation and
 native Face output wiring remain with the parent integration.
 
 Schema reference inspected: `softmax-universe/coglet` commit
-`f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6`,
+`c46c8a4fc342bb40c9119066eca0ba111db01bd4`,
 `coglets/fast-loop-work/src/mission.rs` (`IntentReport`) and
 `coglets/face/src/projection.rs` (`Focus`, `IntentReport`, native Deck shape).
 The implementation is a conservative subset: JS-unsafe u64 counters refuse,

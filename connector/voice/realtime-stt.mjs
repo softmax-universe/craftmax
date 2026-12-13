@@ -1,12 +1,9 @@
 // Server-only transcription socket; PCM is 24 kHz signed little-endian mono.
 import {WebSocket} from 'ws';
-import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
-export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
-  if(!['gpt-4o-transcribe','gpt-4o-mini-transcribe'].includes(model))throw Error('Unsupported Realtime STT model');
-  return ({onPartial=()=>{},signal,prompt}={}) => {
-    const biased=properNamePrompt(prompt);
-    const ws=connect('wss://api.openai.com/v1/realtime?intent=transcription',{
-      headers:{Authorization:`Bearer ${key}`},maxPayload:65536,handshakeTimeout:timeoutMs});
+export function realtimeSTT({realtimeSession,connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
+  if(typeof realtimeSession!=='function')throw Error('Companion voice RPC required');
+  return ({onPartial=()=>{},signal,context,session}={}) => {
+    let ws;
     let failed,ready=false,closed=false,bytes=0,totalBytes=0,next=0,pending=0;
     const segments=new Map(),vadItems=new Set();
     let resolveReady,rejectReady,wake;
@@ -14,11 +11,15 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
     // A socket can fail before the first append/finish consumer attaches.
     readiness.catch(()=>{});
     const text=()=>[...segments.values()].sort((a,b)=>a.index-b.index).map(s=>s.text).join(' ').trim();
-    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws.terminate();};
+    const fail=()=>{if(closed || failed)return;clearTimeout(timer);failed=Error('Realtime transcription unavailable');rejectReady(failed);wake?.();ws?.terminate();};
     const send=value=>{if(ws.bufferedAmount>256000)throw Error('Realtime backpressure');ws.send(JSON.stringify(value));};
     const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending++;bytes=0;}};
     const timer=setTimeout(fail,timeoutMs);timer.unref();
-    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,language:'en',...(biased?{prompt:biased}:prompt===undefined?{prompt:'Minecraft building commands for helper Pip: house, ceiling, taller, stories, roof, windows, door, park, benches, trees, oak planks, stone bricks, glass, hallway, tower, furniture.'}:{})},turn_detection:{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500}}}}});}catch{fail();}});
+    Promise.resolve(session ?? realtimeSession({context,signal})).then(session=>{
+      if(closed || failed || signal?.aborted)return;
+      if(session.unavailable)throw Error('Realtime mint unavailable');
+      ws=connect(session.url,{headers:{Authorization:`Bearer ${session.token}`},handshakeTimeout:timeoutMs,maxPayload:65536});
+      ws.on('open',()=>{try {send(session.session_update);}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
       // A VAD commit can win the race with release's final manual commit.
@@ -26,8 +27,6 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
       if(e.type==='error' || e.type==='conversation.item.input_audio_transcription.failed'){fail();return;}
       if(e.type==='session.updated'){ready=true;clearTimeout(timer);resolveReady();}
       if(e.type==='input_audio_buffer.speech_stopped'){
-        // VAD timestamps are on the session audio clock. Preserve audio already
-        // appended after this boundary instead of clearing a newer speech tail.
         bytes=Math.min(bytes,Math.max(0,totalBytes-Math.round(e.audio_end_ms*48)));
         vadItems.add(e.item_id);
         if(!segments.has(e.item_id))segments.set(e.item_id,{index:next++,text:'',done:false});
@@ -45,7 +44,8 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
       }
     }catch{fail();}});
     ws.on('error',fail);ws.on('close',()=>{if(!closed)fail();});
-    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws.terminate();};
+    }).catch(fail);
+    const abort=()=>{closed=true;clearTimeout(timer);rejectReady(Error('Cancelled'));wake?.();ws?.terminate();};
     signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
     return {
       async append(pcm){if(!Buffer.isBuffer(pcm) || !pcm.length || pcm.length>4800 || pcm.length%2)throw Error('Invalid PCM frame');await readiness;signal?.throwIfAborted();if(failed || closed)throw failed??Error('Closed');
@@ -61,9 +61,9 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
           const left=end-Date.now();if(left<=0)throw Error('Realtime final timeout');
           await new Promise(resolve=>{const t=setTimeout(resolve,left);wake=()=>{clearTimeout(t);resolve();};});
         }
-        if(!ready || !text())throw Error('Empty transcript');return isASRPromptEcho(text(),biased)?'':text();
+        if(!ready || !text())throw Error('Empty transcript');return text();
       },
-      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws.terminate();},
+      close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws?.terminate();},
     };
   };
 }
