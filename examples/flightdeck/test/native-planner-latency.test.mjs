@@ -54,14 +54,14 @@ test('capabilities, learned skills and Factory guidance change only user context
 
 test('budget includes final provider required fields at the boundary', () => {
   const schema = { type: 'object', properties: { reply: { type: 'string' }, action: { type: 'null' } }, required: [] };
-  assert.throws(() => plannerMessages(JSON.stringify('x'.repeat(47900)), { ...schema, properties: Object.fromEntries(Array.from({ length: 20 }, (_, i) => ['field' + i, { type: 'string' }])) }), /budget/);
+  assert.throws(() => plannerMessages(JSON.stringify('x'.repeat(PLANNER_PROMPT_BYTES - 100)), { ...schema, properties: Object.fromEntries(Array.from({ length: 20 }, (_, i) => ['field' + i, { type: 'string' }])) }), /budget/);
   const doc = { ...base, adapter_receipts_json: ['old'.repeat(16000), 'latest'] };
   const result = plannerMessages(JSON.stringify(doc), schema);
   const wireSchema = { ...schema, required: Object.keys(schema.properties) };
   assert.ok(Buffer.byteLength(result.systemPrompt + result.userPrompt + JSON.stringify(wireSchema)) < PLANNER_PROMPT_BYTES);
 });
 
-test('50 skills, 50 timeline entries and 20 builds remain below 48KB including schema; evict oldest deterministically', () => {
+test('50 skills, 50 timeline entries and 20 builds remain below 64KB including schema; evict oldest deterministically', () => {
   const doc = { ...base, adapter_receipts_json: Array.from({ length: 50 }, (_, i) => `${i}:` + 'r'.repeat(1000)),
     recent_timeline: { entries: Array.from({ length: 50 }, (_, i) => ({ text: `${i}:` + 't'.repeat(500) })) },
     world_memory: { builds: Array.from({ length: 20 }, (_, i) => ({ name: `build-${i}`, note: 'b'.repeat(100) })) } };
@@ -78,7 +78,7 @@ test('50 skills, 50 timeline entries and 20 builds remain below 48KB including s
   assert.equal(user.skill_memory.length, 50);
   assert.equal('data' in user.skill_memory[0], false);
   assert.equal(doc.adapter_receipts_json.length, 50, 'projection cannot mutate guest evidence');
-  assert.throws(() => plannerMessages(JSON.stringify({ ...base, observation_wire_json: 'x'.repeat(50000) }), {}), /essential context/);
+  assert.throws(() => plannerMessages(JSON.stringify({ ...base, observation_wire_json: 'x'.repeat(PLANNER_PROMPT_BYTES) }), {}), /essential context/);
 });
 
 test('dense state samples fit beside latest receipt without losing mandatory grounding', () => {
@@ -88,7 +88,7 @@ test('dense state samples fit beside latest receipt without losing mandatory gro
     near: [], entities: [],
   } } };
   const wire = JSON.stringify(observation), receipt = JSON.stringify({ source: 'adapter', result: { status: 'done', code: 'queried', evidence: { note: 'r'.repeat(7900) } } });
-  const input = JSON.stringify({ ...base, architecture_guidance: 'g'.repeat(9000), observation_wire_json: wire, adapter_receipts_json: [receipt] });
+  const input = JSON.stringify({ ...base, architecture_guidance: 'g'.repeat(25000), observation_wire_json: wire, adapter_receipts_json: [receipt] });
   const result = plannerMessages(input, NATIVE_DECISION_SCHEMA);
   const user = JSON.parse(result.userPrompt), state = JSON.parse(user.observation_wire_json);
   assert.ok(Buffer.byteLength(result.systemPrompt + result.userPrompt + JSON.stringify(NATIVE_DECISION_SCHEMA)) < PLANNER_PROMPT_BYTES);
@@ -98,6 +98,98 @@ test('dense state samples fit beside latest receipt without losing mandatory gro
   assert.ok(state.params.data.scan.length > 0 && state.params.data.scan.length < observation.params.data.scan.length);
   assert.equal(user.adapter_receipts_json[0], receipt);
   assert.equal(JSON.parse(input).observation_wire_json, wire);
+});
+
+test('multi-episode landmarks, advisory plans and a single large receipt fit without changing evidence', () => {
+  const receipt = { op: 'mc.query', prompt_summary: 'Observed the site, not completed the build',
+    outcome: { source: 'adapter', result: { status: 'done', code: 'queried', summary: 'Site sampled',
+      evidence: { samples: '雪'.repeat(30000) } } } };
+  const doc = { ...base,
+    world_memory: { builds: Array.from({ length: 10 }, (_, i) => ({ name: `episode-${i}` })),
+      landmarks: Array.from({ length: 30 }, (_, i) => ({ name: `landmark-${i}`, notes: '木'.repeat(2000) })) },
+    build_plan: { kind: 'site_plan', advisory: true, request: 'Build a house',
+      anchor: { x: 1, y: 64, z: 2 }, dimensions: { width: 9, depth: 11 },
+      zones: ['detail'.repeat(15000)] },
+    finishing_plan: { kind: 'finishing_pass', brief: { notes: 'detail'.repeat(15000) } },
+    adapter_receipts_json: [JSON.stringify(receipt)] };
+  const input = JSON.stringify(doc);
+  const result = plannerMessages(input, NATIVE_DECISION_SCHEMA);
+  const user = JSON.parse(result.userPrompt);
+  const wireSchema = { ...NATIVE_DECISION_SCHEMA, required: Object.keys(NATIVE_DECISION_SCHEMA.properties) };
+  assert.equal(PLANNER_PROMPT_BYTES, 64000);
+  assert.ok(Buffer.byteLength(result.systemPrompt + result.userPrompt + JSON.stringify(wireSchema)) < PLANNER_PROMPT_BYTES);
+  assert.ok(user.world_memory.landmarks.length < doc.world_memory.landmarks.length);
+  assert.deepEqual(user.build_plan.anchor, doc.build_plan.anchor);
+  assert.deepEqual(user.build_plan.dimensions, doc.build_plan.dimensions);
+  assert.equal(user.build_plan.zones, undefined);
+  assert.equal(user.build_plan.truncated, true);
+  assert.equal(user.finishing_plan.brief, undefined);
+  const compact = JSON.parse(user.adapter_receipts_json[0]);
+  assert.equal(compact.op, receipt.op);
+  assert.equal(compact.prompt_summary, receipt.prompt_summary);
+  assert.equal(compact.outcome.source, 'adapter');
+  assert.equal(compact.outcome.result.status, 'done');
+  assert.equal(compact.outcome.result.code, 'queried');
+  assert.equal(compact.outcome.result.summary, 'Site sampled');
+  assert.equal(compact.truncated, true);
+  assert.deepEqual(user.command_owner_snapshot, base.command_owner_snapshot);
+  assert.equal(user.observation_wire_json, base.observation_wire_json);
+  assert.equal(user.active_request, base.active_request);
+  assert.equal(JSON.stringify(doc), input);
+  assert.deepEqual(result, plannerMessages(input, NATIVE_DECISION_SCHEMA));
+});
+
+test('last oversized landmark is optional and newest landmarks survive oldest-first eviction', () => {
+  const landmarks = Array.from({ length: 30 }, (_, i) => ({ name: `landmark-${i}`, notes: '木'.repeat(2000) }));
+  const user = JSON.parse(plannerMessages(JSON.stringify({ ...base, world_memory: { landmarks } }), NATIVE_DECISION_SCHEMA).userPrompt);
+  assert.ok(user.world_memory.landmarks.length > 0 && user.world_memory.landmarks.length < landmarks.length);
+  assert.deepEqual(user.world_memory.landmarks, landmarks.slice(-user.world_memory.landmarks.length));
+  const single = JSON.parse(plannerMessages(JSON.stringify({ ...base, world_memory: { landmarks: [{ notes: '木'.repeat(30000) }] } }), NATIVE_DECISION_SCHEMA).userPrompt);
+  assert.deepEqual(single.world_memory.landmarks, []);
+});
+
+test('oversized latest receipt projections preserve terminal truth for supported JSON envelopes', () => {
+  for (const status of ['done', 'partial', 'uncertain', 'timed_out', 'refused']) {
+    const result = { status, code: 'observed_code', summary: 'Not proof of full completion',
+      evidence: { completed: 3, changed: 2, skipped: [{ code: 'blocked' }], samples: 'r'.repeat(90000) } };
+    for (const receipt of [{ op: 'mc.fill', result }, { op: 'mc.fill', outcome: { source: 'adapter', result } }, { op: 'mc.fill', ...result }]) {
+      const raw = JSON.stringify(receipt);
+      const user = JSON.parse(plannerMessages(JSON.stringify({ ...base, adapter_receipts_json: [raw] }), NATIVE_DECISION_SCHEMA).userPrompt);
+      const projected = JSON.parse(user.adapter_receipts_json[0]);
+      const outcome = projected.outcome?.result ?? projected.result ?? projected;
+      assert.equal(projected.op, 'mc.fill');
+      assert.equal(outcome.status, status);
+      assert.equal(outcome.code, result.code);
+      assert.equal(outcome.summary, result.summary);
+      assert.equal(outcome.evidence.completed, 3);
+      assert.equal(outcome.evidence.changed, 2);
+      assert.equal(outcome.evidence.skipped_samples, 1);
+      assert.equal(outcome.evidence.truncated, true);
+    }
+  }
+  for (const raw of ['not-json'.repeat(10000), JSON.stringify({ op: 'mc.query', summary: 's'.repeat(90000) })])
+    assert.throws(() => plannerMessages(JSON.stringify({ ...base, adapter_receipts_json: [raw] }), {}), /essential context/);
+});
+
+test('bounded native timeout receipt retains exact action and verification geometry under pressure', () => {
+  const args = { x: 1, y: 64, z: 2, x2: 5, y2: 68, z2: 6, block: 'minecraft:stone' };
+  const receipt = { op: 'mc.fill_area', action_id: 'a'.repeat(32), args_json: JSON.stringify(args),
+    outcome: { source: 'adapter', result: { status: 'timed_out', code: 'deadline',
+      evidence: { changed: Array.from({ length: 100 }, (_, x) => ({ x, y: 64, z: 2 })), completed: 2 } } } };
+  assert.ok(Buffer.byteLength(JSON.stringify(receipt.outcome)) <= 8192, 'real native outcome bound');
+  const baseline = plannerMessages(JSON.stringify(base), NATIVE_DECISION_SCHEMA);
+  const schema = { ...NATIVE_DECISION_SCHEMA, required: Object.keys(NATIVE_DECISION_SCHEMA.properties) };
+  const used = Buffer.byteLength(baseline.systemPrompt + baseline.userPrompt + JSON.stringify(schema));
+  const input = JSON.stringify({ ...base, architecture_guidance: 'g'.repeat(PLANNER_PROMPT_BYTES - used - 1000),
+    adapter_receipts_json: [JSON.stringify(receipt)] });
+  const result = plannerMessages(input, NATIVE_DECISION_SCHEMA);
+  const projected = JSON.parse(JSON.parse(result.userPrompt).adapter_receipts_json[0]);
+  assert.equal(projected.truncated, true);
+  assert.equal(projected.action_id, receipt.action_id);
+  assert.equal(projected.args_json, receipt.args_json);
+  assert.deepEqual(JSON.parse(projected.args_json), args);
+  assert.equal(projected.outcome.result.status, 'timed_out');
+  assert.equal(projected.outcome.result.code, 'deadline');
 });
 
 test('system prefix stays byte-identical across rounds/turns through the real model port and SSE request; cached usage is metered', async () => {

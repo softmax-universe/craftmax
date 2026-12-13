@@ -99,9 +99,35 @@ final class PCMOutput {
     }
 }
 
+// Device-free timing reducer, shared by the real key path and CI boundary probes.
+struct OptionGesture {
+    var pressedAt: TimeInterval?
+    var firstRelease: TimeInterval?
+    var second = false
+    mutating func press(_ now: TimeInterval) -> Bool {
+        pressedAt = now
+        second = firstRelease.map { now - $0 <= 0.400 } == true
+        firstRelease = nil
+        return second
+    }
+    mutating func release(_ now: TimeInterval) -> (tap: Bool, cycle: Bool) {
+        let tap = pressedAt.map { now - $0 < 0.250 } ?? false
+        let cycle = tap && second
+        pressedAt = nil; second = false
+        firstRelease = tap && !cycle ? now : nil
+        return (tap, cycle)
+    }
+}
+
 final class Driver: NSObject {
     let key: CGKeyCode
     var held = false
+    var gesture = OptionGesture()
+    var gestureTimer: Timer?
+    func resetGesture() {
+        gesture = OptionGesture()
+        gestureTimer?.invalidate(); gestureTimer = nil
+    }
     var active = false
     var sequence = 0
     var playbackGate = 0
@@ -142,7 +168,7 @@ final class Driver: NSObject {
             fencePlayback()
             emit(["type": "focus", "active": now, "gate": playbackGate])
             diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
-            if !now { finish(send: false) }
+            if !now { resetGesture(); finish(send: false) }
         }
     }
     func event(_ type: CGEventType, _ event: CGEvent) {
@@ -165,13 +191,38 @@ final class Driver: NSObject {
             if down && event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return }
         }
         focus()
-        if !down { held = false; finish(send: active); return }
+        if !down {
+            guard held else { return }
+            held = false
+            gestureTimer?.invalidate(); gestureTimer = nil
+            let now = ProcessInfo.processInfo.systemUptime
+            let result = gesture.release(now)
+            if key == 61 && active && result.tap {
+                finish(send: false) // A tap is never an empty STT turn.
+                if result.cycle {
+                    emit(["type": "cycle_helper"])
+                }
+                return
+            }
+            resetGesture()
+            finish(send: active); return
+        }
         guard !held else { return }
         held = true // includes foreign-app presses: focus switching cannot inherit a hold
         guard active else { return }
         // V with shortcuts is never a voice gesture.
         if key == 9 && !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty { return }
-        start(pressedAt: Date().timeIntervalSince1970 * 1000)
+        let now = ProcessInfo.processInfo.systemUptime
+        let candidate = gesture.press(now)
+        if key == 61 && candidate {
+            finish(send: false)
+            // Delay only the potential second tap. A longer hold is still PTT.
+            gestureTimer = Timer.scheduledTimer(withTimeInterval: 0.250, repeats: false) { [weak self] _ in
+                guard let self = self, self.held, self.active else { return }
+                self.gesture.second = false
+                self.start(pressedAt: Date().timeIntervalSince1970 * 1000)
+            }
+        } else { start(pressedAt: Date().timeIntervalSince1970 * 1000) }
     }
     // A generation fences queued microphone callbacks on blur/new press.
     var capturing: Int?
@@ -254,6 +305,7 @@ final class Driver: NSObject {
         }
     }
     func shutdown(_ code: Int32 = 0) -> Never {
+        resetGesture()
         fencePlayback()
         finish(send: false)
         poll?.invalidate(); poll = nil
@@ -309,6 +361,24 @@ final class Driver: NSObject {
     var signals: [DispatchSourceSignal] = []
 }
 
+if CommandLine.arguments.contains("--check-gestures") {
+    func check(_ first: Double, _ gap: Double, _ second: Double, _ expected: Bool) {
+        var g = OptionGesture()
+        assert(!g.press(0)); assert(!g.release(first).cycle)
+        _ = g.press(first + gap)
+        assert(g.release(first + gap + second).cycle == expected)
+    }
+    check(0.1, 0.2, 0.1, true)
+    check(0.1, 0.4, 0.1, true)
+    check(0.25, 0.1, 0.1, false)
+    check(0.1, 0.401, 0.1, false)
+    check(0.1, 0.1, 0.25, false)
+    var g = OptionGesture()
+    _ = g.press(0); _ = g.release(0.1); g = OptionGesture() // blur
+    assert(!g.press(0.2)); assert(!g.release(0.3).cycle)
+    diagnostic("Option gesture boundary checks passed (no device access).")
+    exit(0)
+}
 if CommandLine.arguments.contains("--check-pipe") {
     do { try readCommands { emit($0) }; exit(0) }
     catch { exit(1) }

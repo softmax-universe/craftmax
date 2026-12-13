@@ -187,15 +187,15 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
     seed:'2,64,3',cells:['2,64,3'],mode:'retry'};
   await deck.controls.chat('Dot, build');
   await entered.h_dot.promise;
+  await deck.controls.chat('Build'); // A sibling build does not block this helper.
+  await entered.h_pip.promise;
   pick.scope = sidecar.view.status.steering_scope;
   await assert.rejects(deck.controls.steer('',pick),/busy/);
   holds.h_dot.resolve();
   await until(() => events.some(e => e.body === 'h_dot' && e.kind === 'body.receipt'));
 
-  // Let the sibling turn settle, then hold the selected helper's build.
+  // The selected helper remains independently busy.
   await new Promise(setImmediate);
-  await deck.controls.chat('Build');
-  await entered.h_pip.promise;
   const result = await deck.controls.steer('keep the eaves', {...pick,mode:'steer'});
   assert.equal(result.steering,true);
   await until(() => events.some(e => e.kind === 'user.steer'));
