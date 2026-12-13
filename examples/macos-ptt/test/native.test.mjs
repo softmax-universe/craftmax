@@ -54,6 +54,18 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
       event(start+first+gap,true),event(start+first+gap+second,false)]);
     assert.equal(result[3].cycle,expected,JSON.stringify({first,gap,second}));
   }
+  // Exact cutoffs at nonzero uptime must not depend on Double subtraction.
+  for(const start of [2_100_000_000,10_000_000_000,86_400_000_000_000]) {
+    for(const [first,gap,second,expected] of [
+      [300_000_000,200_000_000,100_000_000,false],
+      [100_000_000,450_000_000,100_000_000,true],
+      [100_000_000,200_000_000,300_000_000,false],
+    ]) {
+      const result=await replay([event(start,true),event(start+first,false),
+        event(start+first+gap,true),event(start+first+gap+second,false)]);
+      assert.equal(result[3].cycle,expected,JSON.stringify({start,first,gap,second}));
+    }
+  }
   const synthetic=await replay([event(0,true,1),event(0,false,1.1),
     event(0,true,1.3),event(0,false,1.4)]);
   assert.equal(synthetic[1].time,1.1);assert.equal(synthetic[3].cycle,true);

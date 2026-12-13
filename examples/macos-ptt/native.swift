@@ -109,20 +109,25 @@ func gestureTime(_ event: CGEvent, uptime: @autoclosure () -> TimeInterval = Pro
 struct OptionGesture {
     static let tapSeconds: TimeInterval = 0.300
     static let gapSeconds: TimeInterval = 0.450
-    var pressedAt: TimeInterval?
-    var firstRelease: TimeInterval?
+    // Normalize seconds back to nanosecond ticks before subtracting: absolute
+    // Double seconds otherwise round an exact 300/450 ms boundary either way.
+    private func ticks(_ seconds: TimeInterval) -> Int64 { Int64((seconds * 1_000_000_000).rounded()) }
+    var pressedAt: Int64?
+    var firstRelease: Int64?
     var second = false
     mutating func press(_ now: TimeInterval) -> Bool {
-        pressedAt = now
-        second = firstRelease.map { now - $0 <= Self.gapSeconds } == true
+        let time = ticks(now)
+        pressedAt = time
+        second = firstRelease.map { time - $0 >= 0 && time - $0 <= 450_000_000 } == true
         firstRelease = nil
         return second
     }
     mutating func release(_ now: TimeInterval) -> (tap: Bool, cycle: Bool) {
-        let tap = pressedAt.map { now - $0 < Self.tapSeconds } ?? false
+        let time = ticks(now)
+        let tap = pressedAt.map { time - $0 >= 0 && time - $0 < 300_000_000 } ?? false
         let cycle = tap && second
         pressedAt = nil; second = false
-        firstRelease = tap && !cycle ? now : nil
+        firstRelease = tap && !cycle ? time : nil
         return (tap, cycle)
     }
 }
