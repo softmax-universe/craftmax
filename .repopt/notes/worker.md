@@ -2,8 +2,6 @@
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
-- Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
-- Build: 32-step batches; fill <=2 writes/tick.
 - Build: batches32; fill≤2 writes/tick.
 - Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
