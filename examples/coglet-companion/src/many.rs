@@ -34,11 +34,11 @@ fn role_setup(
         "/code/body-worker.json"
     };
     let original = include_bytes!("../.build/fast-loop-work.wasm");
-    let provenance = json!({"version":"2.0","source_tree":include_str!("../.build/source-tree.txt").trim(),"recipe_sha256":super::digest(b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"),"policy_sha256":super::digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":super::digest(original),"rewritten_sha256":super::digest(code),"transform_sha256":super::digest(include_bytes!("normalize.rs"))});
+    let provenance = json!({"version":"2.0","source_tree":include_str!("../.build/source-tree.txt").trim(),"recipe_sha256":coglet_runtime::digest(b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"),"policy_sha256":coglet_runtime::digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":coglet_runtime::digest(original),"rewritten_sha256":coglet_runtime::digest(code),"transform_sha256":coglet_runtime::digest(include_bytes!("normalize.rs"))});
     let mut files = BTreeMap::from([
         (
             "/code/build/provenance.cbor".to_owned(),
-            hex::encode(super::cbor(&provenance)?),
+            hex::encode(coglet_runtime::cbor(&provenance)?),
         ),
         ("/code/bin/step.wasm".to_owned(), hex::encode(code)),
         (
@@ -52,7 +52,7 @@ fn role_setup(
     );
     let grants = manifest["required_capabilities"].clone();
     Ok(
-        json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef","coglet":id,"grants":grants,"budgets":budgets}}),
+        json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef","coglet":id,"grants":grants,"budgets":budgets,"boundary":[]}}),
     )
 }
 impl Host {
