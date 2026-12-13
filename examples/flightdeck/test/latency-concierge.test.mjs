@@ -21,7 +21,12 @@ async function fixture(t) {
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
     sidecar,
     modelPort: { dispatch: async (message, options={}) => {
-      await new Promise(resolve=>setTimeout(resolve,20));
+      // Node timers can wake just before their nominal delay; measure the
+      // lower bound that this fixture asks the ledger to preserve.
+      const started = performance.now();
+      while (performance.now() - started < 20) {
+        await new Promise(resolve=>setTimeout(resolve,2));
+      }
       options.onMetrics?.({llm_ttft_ms:10,prompt_tokens:30,cached_tokens:10});
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');
