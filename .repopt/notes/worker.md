@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Build cadence: minecraft-product accepts 32 validated sequential actions and an optional <=2048-byte advisory build_brief beside the first batch; local planning skills remain standalone. Run cargo test --manifest-path coglets/minecraft-product/Cargo.toml with the pinned companion source. Fabric creative area placement opts into two guarded commits/tick (40/sec ceiling at 20 TPS); core AreaCreativePlaceTest is a tick benchmark, CreativeAreaPlacementTest exercises native mocked ports, neither proves live TPS. Paper/survival/single-place pacing stays unchanged.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
