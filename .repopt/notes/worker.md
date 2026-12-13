@@ -11,6 +11,7 @@
 - Complete CI catalogs: `demo/story-shards.mjs plan/run/aggregate` partitions every executable ID across fresh baseline/claims-off/restored Paper fixtures under original per-story budgets. Planner and executors pin the same head. `CRAFTMAX_STORY_RESULTS` reuses aggregate baseline rows only after exact Git SHA, full membership and score validation; PR full-story reuse acquires no new Paper. Ordinary PR execution still requires explicit `pr-smoke`. Missing/stale artifacts fail closed; never refresh D1b hashes without six real public CLI qualifications.
 - CI catalogs: `demo/story-shards.mjs plan/run/aggregate` covers every executable ID on fresh baseline/claims-off/restored Paper with original budgets. Pin planner/executors to one head. `CRAFTMAX_STORY_RESULTS` requires exact SHA/full membership/scores; PR reuse boots no Paper, ordinary PR execution requires `pr-smoke`. Missing/stale refuses; D1b needs six real CLIs.
 - `demo/story-shards.mjs plan/run/aggregate`: all executable IDs, fresh baseline/claims-off/restored Paper, original budgets, same planner/executor head. `CRAFTMAX_STORY_RESULTS`: exact SHA/full membership/scores; PR reuse boots no Paper, ordinary PR requires `pr-smoke`. Missing/stale refuses; D1b needs six real CLIs.
+- `demo/story-shards.mjs`: plan/run/aggregate all executable IDs, fresh baseline/claims-off/restored Paper, original budgets, one head. `CRAFTMAX_STORY_RESULTS`: exact SHA/full membership/scores; PR reuse boots no Paper, else `pr-smoke`. Missing/stale refuses; D1b: six real CLIs.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
@@ -87,6 +88,7 @@
 - Pip E2E: `evals/pip-e2e/README.md`; `node --test evals/test/pip-e2e*.test.mjs`. Fixture≠live. Live needs owned host/usage/EULA; after bridge stop, `helper status` must be disconnected/idle (RCON corroborates). Publish digests only, no raw traces/inference keys in Actions.
 
 - Gateway guides also mirror `docs/cogent-guide.md`; Village out-of-scope changes require manual dispatch. Packaging/CI rules above remain binding.
+- CB-3: trusted preview/digest/lease approval, saturated-cache Stop reserve; details below.
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+): isolated package. Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
 - CB-3: `connector/creative-build.README.md`; validate CB-1 part-label SHA-256 pre-projection; bind cells/source/bounds into digest/lease approval; bound recovery. AIDE cap4096/wire unchanged. Paginate receipts/retain failed IDs/fresh recovery. Serialize deliveries; scoped Stop fences successors, bare Stop bypasses held work/full cache. Test connector/driver+owned Paper; pace queries.
