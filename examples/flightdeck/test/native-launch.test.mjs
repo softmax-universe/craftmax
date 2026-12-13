@@ -116,13 +116,13 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal(runtime.sidecar.view.chat.find(m => m.text === 'Native Face answer').receipt, true);
   assert.equal(adapter.applications.find(m => m.method === 'mc.reply').params.args.text, 'Native Face answer');
   assert.ok(capture.some(e => e.guest === 'face' && e.kind === 'face.say'));
-  assert.ok(hudCommands.every(command => command.endsWith(' clear')), 'Face answer never fills ActionBar');
+  assert.ok(hudCommands.filter(command=>command.startsWith('helper hud')).every(command => command.endsWith(' clear')), 'Face answer never fills ActionBar');
   const trace = await (await get('/api/trace')).json();
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
   await wait(() => hudCommands.some(command => command.includes('🎙️ ▌')));
-  assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)));
+  assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)||command.startsWith(`helper mood ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
   abort.abort();
@@ -176,8 +176,8 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   };
   const response = await runtime.post('/api/chat', { text: 'Hello' });
   assert.equal(response.status, 200);
-  await until(() => runtime.sidecar.view.chat.some(message => message.text === shown));
-  assert.ok(labels.every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
+  await until(() => runtime.sidecar.view.chat.some(message => message.shown_text === shown));
+  assert.ok(labels.filter(label=>label.startsWith('helper hud')).every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.equal(adapter.applications.length, 1);
   const frame = adapter.applications[0];
@@ -186,11 +186,11 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   assert.equal(frame.params.args.text, dataClass === 'adult' ? proposals[0] : replyRules.fallback);
   const replies = runtime.sidecar.view.chat.filter(message => message.role === 'cogent');
   assert.deepEqual(replies.map(message => [message.text, message.receipt, message.message_id]),
-    [[original, undefined, response.data.id], [shown, true, response.data.id]]);
-  assert.equal(replies[1].source, 'adapter');
-  assert.equal(replies[1].supplemental, true);
-  assert.equal(replies[1].body, bodyId(1));
-  assert.notEqual(replies[0].id, replies[1].id);
+    [[original, false, response.data.id]]);
+  assert.equal(replies[0].shown_text, shown);
+  assert.equal(replies[0].source, 'adapter');
+  assert.equal(replies[0].supplemental, undefined);
+  assert.equal(replies[0].body, bodyId(1));
 });
 
 test('native HTTP restart restores scoped public history without delivering it again', async t => {
@@ -233,7 +233,7 @@ test('native HTTP restart restores scoped public history without delivering it a
   await until(() => runtime.sidecar.view.status.connected);
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.deepEqual(await history(), before);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(call => call.payload.purpose !== 'native-fast-concierge').length, 1);
   assert.equal(events.some(event => event.kind === 'user.request' || event.guest === 'face'), false);
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply']);
 });
@@ -515,6 +515,111 @@ for (const revoke of [false, true]) test('native HUD fences delayed RCON and pub
   await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
   assert.equal(fixture.commands.some(command => command.endsWith('🎙️ ▌')), !revoke);
   assert.ok(hud().every(event => event.data.source !== 'voice'));
+});
+
+test('native launch fences Clear at final Connector admission and projects Paper fleet, claim and scoped floor', {timeout:7000}, async t => {
+  const root=mkdtempSync(join(tmpdir(),'native-spatial-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const body=bodyId(1), sibling=bodyId(2), owner='p_19c2b04d', epoch='stop-1';
+  const adapter=await endpoint(t,{bodies:[body,sibling],ops:['mc.preview','mc.clear_area','mc.place','mc.stop']});
+  const box={min:{x:1,y:63,z:2},max:{x:3,y:65,z:2}};
+  const publishState=(target,pos,claim,stop_epoch=epoch)=>{
+    const ws=adapter.latest;
+    ws.send(JSON.stringify({jsonrpc:'2.0',method:'mc.state',params:{body:target,seq:++ws.seq,at:Date.now(),
+      data:{pos,claim,hp:20,inventory:[],near:[],scan:[],entities:[],owner:{player:owner,online:true,stop_epoch},task:null}}}));
+  };
+  let draft={state:'draft',id:'initial',digest:'b'.repeat(64),source:null,revision:'r1',count:3,
+    owner_stop_epoch:epoch,expires_at:Date.now()+6_000,bbox:box,cells:[],cursor:0,next_cursor:null};
+  const response=(ws,m,result)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{note:'',...result}}));
+  let held;
+  adapter.respond=(ws,m)=>{
+    if (m.method==='mc.preview') {
+      const preview=m.params.args.op==='cancel' ? {state:'cancelled'} : draft;
+      return response(ws,m,{status:'done',code:'previewed',evidence:{preview}});
+    }
+    if (m.method==='mc.clear_area') { held={ws,m}; return; }
+    return response(ws,m,{status:'rejected',code:'out_of_reach',evidence:{}});
+  };
+  const token=join(root,'token');writeFileSync(token,adapter.config.token);
+  const requests=[];
+  const runtime=await launch({CRAFTMAX_BODY:body,CRAFTMAX_OWNER:owner,ADAPTER_TOKEN_FILE:token,
+    ADAPTER_URL:adapter.config.url,COMMAND_DECK_PORT:'0',CRAFTMAX_STATE_ROOT:root,LLM_MODEL:'fixture'},{
+    createHost:()=>({boot:async()=>{},close(){},trace:()=>[],async event(_guest,event){
+      if(event.kind==='user.request')requests.push(event.payload.intent);
+    }}), modelPort:{dispatch:async()=>{throw Error('Unexpected model dispatch');}},
+  });
+  t.after(()=>runtime.close());
+  const {connector,sidecar}=runtime;
+  const get=async path=>(await fetch(runtime.origin+path,{signal:t.signal})).json();
+  const post=(path,data)=>fetch(runtime.origin+path,{method:'POST',signal:t.signal,
+    headers:{origin:runtime.origin,'content-type':'application/json'},body:JSON.stringify(data)});
+  await until(()=>sidecar.view.bodies.length===2);
+  publishState(body,{x:1,y:64,z:2},box);
+  publishState(sibling,{x:8,y:66,z:3},null);
+  await until(()=>sidecar.view.bodies.find(item=>item.body===sibling)?.pos?.x===8);
+  const overview=await get('/api/overview');
+  assert.equal(overview.state.body,body);
+  assert.deepEqual(overview.bodies.find(item=>item.body===sibling).pos,{x:8,y:66,z:3});
+  assert.deepEqual((await get('/api/build-plan')).spatial.claim,box);
+  publishState(body,{x:1,y:64,z:2},null);
+  await until(()=>sidecar.spatialFor(body).claim===null);
+
+  const action=(op,args)=>connector.act(op,body,args,{waitForPacing:true});
+  assert.equal((await action('mc.preview',{op:'status'})).source,'adapter');
+  const tuple={decision:'clear',body,preview_id:draft.id,digest:draft.digest,owner_stop_epoch:epoch};
+  assert.equal((await post('/api/preview',{...tuple,decision:'approve'})).status,400);
+  const log=connector.options.log, clock=connector.options.now;
+  let replaceAtFinalClock=false, finalClockReached=false;
+  connector.options.log=entry=>{
+    log(entry);
+    if(entry.direction==='to_adapter' && entry.message.method==='mc.preview' && entry.message.params.args.op==='cancel')
+      replaceAtFinalClock=true;
+  };
+  connector.options.now=()=>{
+    if(replaceAtFinalClock) {
+      replaceAtFinalClock=false;finalClockReached=true;
+      draft={...draft,id:'successor'};
+      sidecar.emit('trace.action',{phase:'result',body,op:'mc.preview',receipt:{source:'adapter',
+        result:{status:'done',code:'previewed',evidence:{preview:draft}}}});
+    }
+    return clock();
+  };
+  assert.equal((await post('/api/preview',tuple)).status,400);
+  assert.equal(finalClockReached,true);
+  assert.equal(adapter.applications.filter(m=>m.params.args.op==='cancel').length,0);
+  connector.options.log=log;connector.options.now=clock;
+  assert.equal((await post('/api/preview',{...tuple,preview_id:draft.id})).status,200);
+  assert.deepEqual(adapter.applications.find(m=>m.params.args.op==='cancel').params.args,
+    {op:'cancel',preview_id:'successor',digest:draft.digest,owner_stop_epoch:epoch});
+  assert.equal((await get('/api/build-plan')).spatial.preview,null);
+
+  const clear=action('mc.clear_area',{x:3,y:65,z:2,x2:1,y2:63,z2:2,floor_y:63});
+  await until(()=>held);
+  assert.deepEqual((await get('/api/build-plan')).spatial.floor_bounds,box);
+  response(held.ws,held.m,{status:'rejected',code:'not_in_claim',evidence:{}});
+  await clear;
+  assert.equal((await get('/api/build-plan')).spatial.floor_y,null);
+
+  for(const x of [0,1,4]) await action('mc.place',{x,y:64,z:0,block:'minecraft:stone'});
+  const plan=await get('/api/build-plan');
+  let steer={body,scope:plan.steering_scope,revision:plan.revision,job_id:plan.job_id??null,mode:'retry',
+    seed:'0,64,0',part_id:null,cells:['0,64,0','1,64,0']};
+  assert.equal((await post('/api/helper',{body:sibling})).status,200);
+  assert.equal((await post('/api/chat',{text:'Retry',steer})).status,400);
+  assert.equal((await post('/api/helper',{body})).status,200);
+  assert.equal((await post('/api/chat',{text:'Retry',steer})).status,400);
+  steer={...steer,scope:(await get('/api/build-plan')).steering_scope};
+  assert.equal((await post('/api/chat',{text:'Retry',steer:{...steer,cells:[...steer.cells,'4,64,0']}})).status,400);
+  assert.equal((await post('/api/chat',{text:'Retry',steer})).status,200);
+  assert.equal((await post('/api/chat',{text:'Retry',steer})).status,400);
+  await until(()=>requests.length===1);
+  assert.match(requests[0],/"cells":\["0,64,0","1,64,0"\]/);
+  await action('mc.place',{x:2,y:64,z:0,block:'minecraft:stone'});
+  assert.equal((await post('/api/chat',{text:'Steer',steer:{...steer,mode:'steer'}})).status,400);
+  adapter.gone(adapter.latest,sibling);
+  await until(()=>!sidecar.view.bodies.some(row=>row.body===sibling));
+  assert.equal((await get('/api/overview')).bodies.length,1);
+  assert.equal(requests.length,1);
 });
 
 for (const race of ['shutdown', 'startup cleanup']) test(`native HUD clear survives held RCON during ${race}`, async t => {

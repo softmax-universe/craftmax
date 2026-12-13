@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`ec14f14f32c92c58e2412e94c305baea4963e6d8`. It does not launch `cogletd`, widen its
+`8a92adc514f135e0b30c9f396c7b01043074292f`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -70,6 +70,14 @@ source policy before creating the runtime, and commits a real Wasm inspect step.
 The output includes the exact migration digest, code hash and owner. Backups and
 trial state are retained. A partial initialization fails closed; it is not
 silently reset. There is no default-success replay or migration verifier.
+
+**Product guest setup change.** The Minecraft product guest manifest now also
+subscribes to `world.surprise`. The guest's setup is pinned in its WAL, so a
+product state directory initialized before this change is refused at reopen
+(fail closed, no implicit migration or recreation). Such developer state is
+disposable: move it aside and initialize a new state directory with `--init
+--approve-bootstrap`. No retained product conversation or world authority is
+carried across; the owner simply asks again.
 
 The ticket source has a separate identity from the running Factory owner; using
 the same source for initial inspection and runtime inbox wakes causes the pinned

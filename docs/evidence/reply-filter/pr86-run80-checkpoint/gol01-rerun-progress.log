@@ -1,0 +1,2 @@
+{"id":"US-GOL-01","dataClass":"adult","status":"failed","elapsedMs":96537,"failure":"US-GOL-01/adult: CLI exit\n\n1 !== 0\n","stderr":"GOL01 private Paper state retained: /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/product-gol01-paper-KrrNHa\nGOL01 private trace retained: /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/product-gol01-eqKlQs/wire.jsonl\n"}
+{"sourceCommit":"7070db6d14a905931d2df55d1f7bb28d197c9665","complete":false,"count":2}

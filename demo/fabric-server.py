@@ -272,7 +272,8 @@ def up():
     max_helpers = os.environ.get('CRAFTMAX_MAX_HELPERS_PER_OWNER') or ('8' if creative else '1')
     if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
         raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\n')
+    flightdeck_spawn = str(os.environ.get('CRAFTMAX_DECK_SPAWN') == '1').lower()
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

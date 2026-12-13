@@ -1,0 +1,33 @@
+name: pip-curriculum
+on:
+  pull_request:
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - 'docs/skills/pip-curriculum/**'
+      - 'evals/build-quality/catalog/**'
+      - '.github/workflows/pip-curriculum.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - '.github/workflows/pip-curriculum.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install observer browser regression dependencies
+        run: |
+          npm --prefix scripts/smoke-coglet ci --no-audit --no-fund
+          node scripts/smoke-coglet/node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: node --test scripts/pip-curriculum/test/*.test.mjs
+        env:
+          PLAYWRIGHT_USE_BUNDLED: '1'
+      - run: node scripts/pip-curriculum/run.mjs --dry-run --level L3

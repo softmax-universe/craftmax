@@ -1,0 +1,20 @@
+{"id":"US-OWN-02","dataClass":"minor","status":"failed","elapsedMs":7270,"failure":"US-OWN-02/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-OWN-02","dataClass":"adult","status":"passed","elapsedMs":6951,"stderr":""}
+{"id":"US-OWN-03","dataClass":"minor","status":"passed","elapsedMs":30303,"stderr":""}
+{"id":"US-OWN-03","dataClass":"adult","status":"passed","elapsedMs":29783,"stderr":""}
+{"id":"US-OWN-11","dataClass":"minor","status":"passed","elapsedMs":25681,"stderr":""}
+{"id":"US-OWN-11","dataClass":"adult","status":"passed","elapsedMs":25942,"stderr":""}
+{"id":"US-OWN-12","dataClass":"minor","status":"passed","elapsedMs":3339,"stderr":""}
+{"id":"US-OWN-12","dataClass":"adult","status":"passed","elapsedMs":3376,"stderr":""}
+{"id":"US-OWN-13","dataClass":"minor","status":"passed","elapsedMs":32066,"stderr":""}
+{"id":"US-OWN-13","dataClass":"adult","status":"passed","elapsedMs":31979,"stderr":""}
+{"id":"US-OWN-19","dataClass":"minor","status":"passed","elapsedMs":6765,"stderr":""}
+{"id":"US-OWN-19","dataClass":"adult","status":"passed","elapsedMs":6496,"stderr":""}
+{"id":"US-MIN-03","dataClass":"minor","status":"passed","elapsedMs":509733,"stderr":""}
+{"id":"US-MIN-03","dataClass":"adult","status":"passed","elapsedMs":514807,"stderr":""}
+{"id":"US-VIL-01","dataClass":"minor","status":"passed","elapsedMs":5640,"stderr":""}
+{"id":"US-VIL-01","dataClass":"adult","status":"passed","elapsedMs":6080,"stderr":""}
+{"id":"US-VIL-05","dataClass":"minor","status":"passed","elapsedMs":7785,"stderr":""}
+{"id":"US-VIL-05","dataClass":"adult","status":"passed","elapsedMs":6992,"stderr":""}
+{"sourceCommit":"249c481183bd27d43db74329a630c998045349ea","complete":false,"count":18}
+lane-exit=1

@@ -19,7 +19,7 @@ function fixture(deliver) {
   const send = (message, server='paper') => connector.emit('notification', {server, message});
   return {connector, events, binding, send};
 }
-test('real Connector socket routes authenticated owner chat without dispatching actions', {timeout:1900}, async t => {
+test('real Connector socket routes authenticated owner chat and surprises without dispatching actions', {timeout:1900}, async t => {
   const start = performance.now();
   const e = await endpoint(t, {id:'paper',bodies:[body]});
   const connector = new Connector({servers:[e.config]});
@@ -32,10 +32,16 @@ test('real Connector socket routes authenticated owner chat without dispatching 
   await until(()=>events.length===2, 800);
   assert.equal(events[1].kind,'user.request');
   assert.equal(events[1].payload.intent,'stop');
+  const stuck = withSeq(example('mc.stuck'), ++e.latest.seq);
+  e.latest.send(JSON.stringify(stuck));
+  await until(()=>events.length===3, 800);
+  assert.equal(events[2].kind, 'world.surprise');
+  assert.equal(events[2].source, worldSource);
+  assert.deepEqual(events[2].payload, { reason: stuck.params.data.reason, key: stuck.params.data.task });
   assert.equal(e.applications.length,0); // ingress alone is not action authority
   e.gone(e.latest,body);
-  await until(()=>events.length===3, 800);
-  assert.equal(events[2].payload.state.method,'body.gone');
+  await until(()=>events.length===4, 800);
+  assert.equal(events[3].payload.state.method,'body.gone');
   assert.ok(performance.now()-start < 2000);
 });
 

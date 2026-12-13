@@ -83,7 +83,7 @@ test('actual #231 observations regrade; corrupt world cannot be hidden by passed
 test('story deferrals cannot become passes; executable failures name the exact story',()=>{
   // Comparator fixture, not a claimed Paper run.
   const rows=c.stories.map(s=>({id:s.id,status:Object.hasOwn(s,'manual')?'skipped':'passed',transcript:(s.steps??[]).map(()=>({ok:true}))}));
-  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,30);
+  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,37);
   const deferred=rows.find(r=>r.status==='skipped');deferred.status='passed';assert.throws(()=>storyMetrics(c,rows),/deferral/);
   deferred.status='skipped';
   const failed=rows.find(r=>c.members.executable.includes(r.id));failed.status='failed';failed.transcript[0].ok=false;
@@ -144,7 +144,7 @@ test('required workflows run under merge_group with the queue base/head, not PR-
   const filter=demo.jobs.changes.steps.find(s=>s.id==='filter');
   assert.match(filter.env.BASE_SHA,queueBase);assert.match(filter.env.HEAD_SHA,queueHead);
   assert.match(filter.run,/merge_group/);
-  assert.match(demo.jobs.changes.steps[0].if,/merge_group/);
+  assert.equal(demo.jobs.changes.steps[0].if,undefined,'catalog planning needs checkout on all events');
   // Heavy push/schedule-only steps must stay out of the queue path, like PRs.
   for(const s of demo.jobs['driver-unit'].steps.filter(s=>/ops\/(load|fleet)/.test(s.run??'')))
     assert.match(s.if,/merge_group/);
@@ -157,7 +157,9 @@ test('CI runs offline and physical gates before landing; retains full shards',as
   assert.ok(workflow.jobs.demo.needs.includes('regression-gate'));
   assert.match(workflow.jobs.demo.steps[0].run,/needs\.regression-gate\.result/);
   const physical=workflow.jobs['regression-gate-physical'];
-  assert.equal(physical.if,undefined);assert.equal(physical.strategy,undefined);
+  assert.match(physical.if,/needs\.changes\.result == 'success'/);
+ assert.match(physical.if,/needs\.changes\.outputs\.full_suite != 'true' \|\| needs\.story-comparison\.result == 'success'/);
+ assert.ok(physical.needs.includes('story-comparison'));assert.equal(physical.strategy,undefined);
   assert.ok(physical['timeout-minutes']<=15);
   assert.equal(physical.steps[0].with['fetch-depth'],0);
   assert.match(physical.steps[0].with.ref,/head\.sha/);
@@ -167,7 +169,7 @@ test('CI runs offline and physical gates before landing; retains full shards',as
   assert.equal(measurement.if,"steps.scope.outputs.physical == 'true'");
   assert.ok(physical.steps.some(s=>s.run==='demo/server.sh down'&&s.if.startsWith('always()')));
   assert.ok(workflow.jobs.demo.needs.includes('regression-gate-physical'));
-  const aggregate=workflow.jobs.demo.steps[0].run;
+  const aggregate=workflow.jobs.demo.steps[0].run.replace(/\$\{\{ needs\.changes\.outputs\.full_suite \}\}/g,'true');
   for(const result of ['success','failure','cancelled','skipped','']) {
     const script=aggregate.replace(/\$\{\{ needs\.regression-gate-physical\.result \}\}/g,result)
       .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');

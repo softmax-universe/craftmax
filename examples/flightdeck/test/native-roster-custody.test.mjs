@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -19,10 +20,13 @@ async function setup(t, { plan = false, bootDot, createHud } = {}) {
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner, createHud,
     sidecar: {
       thread: 'roster', view: {}, projectPresence() {}, error(error) { errors.push(error.message); },
-      emit(type, data) { if (type === 'state.update') selected = data.status.body; },
+      emit(type, data) { if (type === 'state.update' && data.status) selected = data.status.body; },
     },
     modelPort: { async dispatch(request) {
-      prompts.push(JSON.parse(request.payload.prompt));
+      if (request.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
+      const {recent_requests, ...prompt} = JSON.parse(request.payload.prompt);
+      assert.ok(recent_requests.some(r => r.status === "active"));
+      prompts.push(prompt);
       return { kind: 'llm.reply', correlation_id: request.correlation_id, payload: { reply: null } };
     } },
     createHost: ({ stateRoot, onOutput }) => {
@@ -103,6 +107,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
   send(dot, 'mc.heard', { player: owner, text: 'Look here' });
   send(dot, 'mc.state', state(2));
   send(pip, 'mc.heard', { player: owner, text: 'Competing input' });
+  await tick(); // Concierge inference precedes Slow startup admission.
   await assert.rejects(deck.controls.selectHelper(dot), /Stop active work/);
   boot.resolve();
   await tick();
@@ -117,7 +122,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
 test('in-game Stop retires a named turn already waiting on cold startup', async t => {
   const boot = Promise.withResolvers();
   const { deck, send, prompts, requests } = await setup(t, { plan: true, bootDot: boot.promise });
-  const rejected = assert.rejects(deck.controls.chat('Dot, stale'), /custody changed during startup/);
+  const rejected = assert.rejects(deck.controls.chat('Dot, stale'), /custody changed during (startup|concierge)/);
   send(dot, 'body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
   const state = { owner: { ...presence, stop_epoch: 'after', pos: { x: 3, y: 64, z: 0 } } };
   send(dot, 'mc.state', state);
@@ -142,7 +147,9 @@ test('planner sees only current-route state on initial chat and receipt continua
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
     sidecar: { thread: 'state-slot', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e); } },
     modelPort: { async dispatch(message) {
-      prompts.push(JSON.parse(message.payload.prompt));
+      const {recent_requests, ...prompt} = JSON.parse(message.payload.prompt);
+      assert.ok(recent_requests.some(r => r.status === "active"));
+      prompts.push(prompt);
       if (prompts.length === 2) continued.resolve();
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: null } };
     } },
@@ -196,7 +203,8 @@ test('authoritative removal retires listeners and waits for journal owner before
   const directory = mkdtempSync(join(tmpdir(), 'native-remove-'));
   const connector = new EventEmitter(), calls = [], guestEvents = [];
   const closing = Promise.withResolvers(), stopped = Promise.withResolvers();
-  const stateRoot = join(directory, pip), journal = join(stateRoot, 'journal');
+  const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner })).digest('hex');
+  const stateRoot = join(directory, 'coworld', scope, pip), journal = join(stateRoot, 'journal');
   connector.routes = new Map([[pip, { server: 'paper', generation: 1 }]]);
   connector.act = async (op, body, _args, options) => {
     assert.equal(options.admit()(), true);
@@ -221,7 +229,7 @@ test('authoritative removal retires listeners and waits for journal owner before
   const send = (method, seq, data) => connector.emit('notification', { server: 'paper',
     message: { method, params: { body: pip, seq, data } } });
   send('body.appeared', 1, { owner: presence });
-  mkdirSync(stateRoot);
+  mkdirSync(stateRoot, { recursive: true });
   writeFileSync(journal, 'retained journal');
   connector.routes.delete(pip);
   send('body.gone', 2, { reason: 'removed' });

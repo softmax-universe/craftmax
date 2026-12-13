@@ -49,10 +49,13 @@ test('Fast Loop ticks reach the timeline even while the Slow Loop is idle, and t
   assert.ok(prompt.includes(TIMELINE_INSTRUCTION));
   assert.match(prompt, /- \[0s ago\] You walked about 12 blocks east, from \(0, 64, 0\) to \(12, 64, 0\)\./);
   assert.doesNotMatch(prompt, /What happened recently\?”/, 'the in-flight question is not recalled as history');
-  // The question and Pip's answer are history for the next turn.
+  // Face drafts are not speech history until the adapter confirms shown text.
+  assert.ok(!timeline.entries.some(e => e.data.role === 'self'));
+  timeline.observeReply({ source: 'adapter', result: { status: 'done', code: 'shown', evidence: { shown: 'Actual shown reply.' } } });
   await product.chat('And before that?', { correlation_id: '5'.repeat(32) });
   assert.match(prompts[1], /You told me: “What happened recently\?”/);
-  assert.match(prompts[1], /I answered: “You walked east\.”/);
+  assert.match(prompts[1], /I answered: “Actual shown reply\.”/);
+  assert.doesNotMatch(prompts[1], /I answered: “You walked east\.”/);
 });
 
 test('a JSON planner prompt stays valid JSON and carries recent_timeline as a field', async t => {

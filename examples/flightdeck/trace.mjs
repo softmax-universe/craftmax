@@ -45,7 +45,7 @@ export function observeTraceConnector(sidecar,body,ownedRoute) {
       const route=ownedRoute?.(target);
       if(ownedRoute && !route)return;
       const data={id:message.id,op:message.method,args:message.params.args,body:message.params.body,phase:'dispatch-attempt',source:'connector',status:'unconfirmed'};
-      pending.set(message.id,{...data,started:performance.now(),route});
+      pending.set(message.id,{...data,started:performance.now(),route,keepsPreview:message.params.preview_lease!==undefined});
       while(pending.size>sidecar.limit)pending.delete(pending.keys().next().value);
       sidecar.emit('trace.action',data);
     },
@@ -62,9 +62,9 @@ export function observeTraceConnector(sidecar,body,ownedRoute) {
             value.generation !== route.generation) return;
       } else if (value.body !== selected()) return;
       pending.delete(value.id);
-      if(value.op==='mc.query' && ownedRoute && start && start.route!==ownedRoute(value.body))return;
+      if(['mc.query','mc.preview','mc.clear_area','mc.stop'].includes(value.op) && ownedRoute && start && start.route!==ownedRoute(value.body))return;
       const r=value.result ?? value.error ?? {};
-      sidecar.emit('trace.action',{id:value.id,body:value.body,op:value.op,args:start?.args,phase:'result',source:value.source,
+      sidecar.emit('trace.action',{id:value.id,body:value.body,op:value.op,args:start?.args,phase:'result',source:value.source,keepsPreview:start?.keepsPreview,
         status:r.status ?? (value.error?'error':'unknown'),code:r.code,note:r.note ?? r.message,
         changed:value.source==='adapter' && Array.isArray(r.evidence?.changed)?r.evidence.changed.length:undefined,
         skipped:value.source==='adapter' && Array.isArray(r.evidence?.skipped)?r.evidence.skipped.length:undefined,

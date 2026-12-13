@@ -383,7 +383,7 @@ test('model -> committed policy action -> FSF receipt -> next model -> committed
   assert.deepEqual(JSON.parse(receipt.payload.outcome_json), outcome);
   assert.equal(f.modelCalls.length, 2);
   assert.equal(f.modelCalls[0].message.payload.prompt, 'native prompt');
-  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action']);
+  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action', 'disposition']);
   assert.equal(f.outputs[0].type, 'speech.speak_chunk');
   assert.equal(f.outputs[0].action.args.text, 'I arrived.');
   assert.ok(f.events.every(e => e.correlation_id === corr));
@@ -902,9 +902,9 @@ test('only the authenticated route supplies planner operations', async t => {
   const f = fixture(t, {
     dispatch(message) {
       const action = message.payload.schema.properties.action.anyOf[1];
-      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'expand_build_brief', 'compose_site_plan', 'refine_build_details', 'kb_search', 'kb_read']);
+      assert.deepEqual(action.properties.skill.enum, ['request_capability', 'factory_ticket', 'query', 'place', 'blueprint', 'expand_build_brief', 'compose_site_plan', 'refine_build_details', 'kb_search', 'kb_read']);
       assert.deepEqual(message.payload.schema.properties.actions.anyOf[1].items.properties.skill.enum,
-        ['query', 'place', 'blueprint', 'kb_search', 'kb_read']);
+        ['request_capability', 'factory_ticket', 'query', 'place', 'blueprint', 'kb_search', 'kb_read']);
       return { action: null };
     },
   });

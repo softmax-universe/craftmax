@@ -1,0 +1,33 @@
+up: paper 29600, rcon 29610, adapter 29615 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/b37069e5-1aa0-4ad2-ba1a-a294380a8fb2/work/paper-5
+US-OWN-08/minor FAILED: US-OWN-08/minor: CLI exit
+
+null !== 0
+
+US-OWN-08/adult FAILED: US-OWN-08/adult: CLI exit
+
+null !== 0
+
+US-OWN-18/minor FAILED: US-OWN-18/minor: CLI exit
+
+null !== 0
+
+US-OWN-18/adult FAILED: US-OWN-18/adult: CLI exit
+
+null !== 0
+
+US-MIN-05/minor FAILED: US-MIN-05/minor: CLI exit
+
+null !== 0
+
+US-MIN-05/adult FAILED: US-MIN-05/adult: CLI exit
+
+null !== 0
+
+US-VIL-05/minor FAILED: US-VIL-05/minor: CLI exit
+
+null !== 0
+
+US-VIL-05/adult FAILED: US-VIL-05/adult: CLI exit
+
+null !== 0
+

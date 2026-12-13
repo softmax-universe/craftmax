@@ -44,10 +44,10 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
     modelPort: { dispatch: async message => {
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
       assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1 ? 'Can you answer now?' : intent);
-      assert.equal(prompt.catalog.skills[0].id, 'come');
+      assert.ok(prompt.catalog.skills.some(s => s.id === 'come'));
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
-        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null };
+        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null, disposition: 'done' };
       if (!invalidSkill && !dense && prompts.length === 2) {
         const receipt = JSON.parse(prompt.adapter_receipts_json[0]);
         assert.equal(receipt.outcome.source, 'adapter');
@@ -79,10 +79,14 @@ test('real product Wasm commits model request, installed action, exact FSF recei
   assert.equal(observation.params.body, 'h_pip');
   assert.equal(observation.params.data.pos.x, 1.25);
   const trace = product.trace();
-  assert.deepEqual(trace.map(e => `${e.guest}:${e.kind}`), ['product:world.observation', 'product:user.request',
+  // Coworld indexing, observation and read-through lookups now commit alongside
+  // product/Face steps; preserve the exact policy sequence independently.
+  const policyTrace = trace.filter(e => e.guest !== 'coworld');
+  assert.deepEqual(policyTrace.map(e => `${e.guest}:${e.kind}`), ['product:world.observation', 'product:user.request',
     'product:model.result', 'product:body.receipt', 'product:model.result', 'face:face.say']);
+  assert.ok(trace.some(e => e.guest === 'coworld' && e.kind === 'memory.command'));
   assert.ok(trace.every(e => /^[a-f0-9]{64}$/.test(e.record_hash)));
-  assert.equal(trace[1].llm_requests.length, 1);
+  assert.equal(policyTrace[1].llm_requests.length, 1);
   assert.equal(outputs.find(o => o.type === 'speech.speak_chunk').action.args.text, 'I arrived beside you.');
   assert.equal(outputs.find(o => o.type === 'speech.speak_chunk').guest, 'face');
   assert.equal(outputs.filter(o => o.type === 'product.report').at(-1).action.args.status, 'answered');

@@ -142,7 +142,7 @@ Commands are written `… --suite x` for `npm --prefix driver run conformance --
 
 | Test | Passes when | Command | Built by |
 | --- | --- | --- | --- |
-| `T-LOAD-aide-scale` | 100, 300 and 1,000 minds on one AIDE instance, measured against the stated bar. Current partial implementation uses a recorded adapter at all sizes; 100/300 reference-adapter confirmation remains. | `ops/aide-scale/run.mjs`, `node --test ops/aide-scale/*.test.mjs` | [aide-scale-check](ideas/aide-scale-check.md) |
+| `T-LOAD-aide-scale` (retired) | Historical AIDE measurements only; not native runtime acceptance. | [Archived evidence](evidence/aide-scale/README.md); harness removed | [aide-scale-check](ideas/aide-scale-check.md) |
 | `T-LOAD-fleet` | 3,000 helpers with every measurable gate holding. | `ops/load/run.sh --size 3000` | [load-and-soak](ideas/load-and-soak.md) |
 | `T-LOAD-recovery` | Runtime restart, server restart, kill-all and release, model outage: back to all-working inside the gate. | `ops/load/run.sh --scenario recovery` | [resume-from-state](ideas/resume-from-state.md), [load-and-soak](ideas/load-and-soak.md) |
 | `T-SOAK-24h` | 24 hours at 1,000 helpers: no memory or handle growth, zero helpers lost. | `ops/load/run.sh --soak 24h` | [load-and-soak](ideas/load-and-soak.md) |

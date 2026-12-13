@@ -73,7 +73,7 @@ function nativeLayers(prompt,clean,{hello,selected,bodyRows,names,guides,board,t
       owner_request:prompt?.owner_request??null,
       owner_snapshot:snapshot(prompt?.command_owner_snapshot)},
     {id:'L4',title:'World Observation & Remembered Builds',...(prompt?{available:true,
-      observation:decoded(prompt.observation_wire_json)??null}:waiting),
+      observation:decoded(prompt.observation_wire_json)??null, recent_requests:prompt.recent_requests??[]}:waiting),
       blackboard:blackboard(board),shared_files:sharedFiles(root,thread,clean)},
     {id:'L5',title:'Adapter Receipts',...(prompt?{available:true,
       receipts:(Array.isArray(prompt.adapter_receipts_json)?prompt.adapter_receipts_json:[]).slice(-16).map(decoded)}

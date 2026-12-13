@@ -1,0 +1,2 @@
+{"id":"US-MIN-01","status":"failed","reason":"Cannot read properties of undefined (reading 'map')","transcript":[]}
+{"summary":{"stories":1,"passed":0,"failed":1,"skipped":0}}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,14 +19,17 @@ const deferred = () => {
 async function setup(t, { retained = false, discovery = false, delayDispatch = false,
   stopAtAppearance = false, holdHud = false, failFirstCancel = false, holdGoto = false, retryStop = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-races-'));
-  if (retained) mkdirSync(join(directory, body));
+  if (retained) {
+    const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner: owner.player })).digest('hex');
+    mkdirSync(join(directory, 'coworld', scope, body), { recursive: true });
+  }
   const connector = new EventEmitter();
   const calls = [], guestEvents = [], errors = [], chats = [], statuses = [];
   const entered = deferred(), receipt = deferred(), boot = deferred(), bootEntered = deferred();
   const dispatchEntered = deferred(), dispatch = deferred();
   const gotoReceipt = deferred();
   const hudEntered = deferred(), hudRelease = deferred(), hudAdmission = deferred(), retryReceipt = deferred();
-  let deck, bootStarted = false, hostCloses = 0;
+  let deck, bootStarted = false, hostCloses = 0, hostFailure;
   t.after(async () => {
     boot.resolve();
     dispatch.resolve();
@@ -75,8 +79,9 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
         hudAdmission.resolve(admit());
       },
     }) : undefined,
-    createHost: ({ onOutput }) => ({
+    createHost: ({ onOutput, onFailure }) => ({
       async boot() {
+        hostFailure ??= onFailure;
         bootStarted = true;
         bootEntered.resolve();
         if (discovery) await boot.promise;
@@ -106,7 +111,7 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
   return { deck, controls: deck.controls, product: deck.products.get(body),
     calls, guestEvents, errors, chats, statuses, entered, receipt, notify, connector,
     boot, bootEntered, dispatchEntered, dispatch, appearanceStop, gotoReceipt,
-    hudEntered, hudRelease, hudAdmission, retryReceipt, hostCloses: () => hostCloses };
+    hudEntered, hudRelease, hudAdmission, retryReceipt, hostCloses: () => hostCloses, failHost: () => hostFailure() };
 }
 
 test('same-route rejoin recovers fresh chat while the retired goto receipt is held', { timeout: 2000 }, async t => {
@@ -128,6 +133,20 @@ test('same-route rejoin recovers fresh chat while the retired goto receipt is he
   await new Promise(setImmediate);
   assert.deepEqual(f.guestEvents, ['user.request', 'host.cancel', 'user.request']);
   assert.deepEqual(f.chats, ['Establish a lease', 'Come here.']);
+});
+
+test('a guest runtime failure never revokes an in-flight owner Stop', { timeout: 2000 }, async t => {
+  const f = await setup(t);
+  await f.controls.chat('Establish a lease');
+  await new Promise(setImmediate);
+  const stopping = f.controls.cancel();
+  await f.entered.promise;
+  f.failHost();
+  assert.equal(f.product.closed, false, 'teardown waits for the Stop receipt');
+  f.receipt.resolve(stopReceipt);
+  assert.equal((await stopping).paused, true);
+  await new Promise(setImmediate);
+  assert.equal(f.product.closed, true, 'the failed host is torn down after Stop settles');
 });
 
 test('shutdown commits an admitted boot Stop before closing the guest', { timeout: 2000 }, async t => {
@@ -173,7 +192,7 @@ test('same-route in-game Stop revokes a held shutdown HUD clear', { timeout: 200
   const closing = f.deck.close();
   const admitClear = await f.hudEntered.promise;
   assert.equal(admitClear(), true);
-  const projections = f.statuses.length;
+  const projections = f.statuses.filter(Boolean).length;
   f.notify('body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
   f.notify('mc.state', { owner: { ...owner, stop_epoch: 'after' } });
   f.notify('mc.heard', { player: owner.player, text: 'Chat during drain' });
@@ -181,7 +200,7 @@ test('same-route in-game Stop revokes a held shutdown HUD clear', { timeout: 200
   f.hudRelease.resolve();
   assert.equal(await f.hudAdmission.promise, false);
   await closing;
-  assert.equal(f.statuses.length, projections);
+  assert.equal(f.statuses.filter(Boolean).length, projections);
   assert.deepEqual(f.guestEvents, []);
 });
 

@@ -147,3 +147,73 @@ for (const mode of ['reply', 'rapid']) test(`steering fences obsolete ${mode} ou
   assert.deepEqual(prompts, ['initial', 'latest']);
   assert.equal(f.outputs.filter(o => o.type === 'speech.speak_chunk').length, 0);
 });
+
+test('Deck spatial steering reaches the active guest and a rejected retry stays available', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-spatial-steering-'));
+  const connector = new EventEmitter(), events = [], errors = [];
+  connector.routes = new Map(['h_pip','h_dot'].map(body => [body,{server:'paper'}]));
+  const holds = {h_pip:Promise.withResolvers(), h_dot:Promise.withResolvers()};
+  const entered = {h_pip:Promise.withResolvers(), h_dot:Promise.withResolvers()};
+  connector.act = async (_op, body) => {
+    entered[body].resolve();
+    await holds[body].promise;
+    return outcome;
+  };
+  const voxel = {x:2,y:64,z:3,part:'roof',state:'refused',code:'out_of_reach'};
+  const plan = {revision:1,job_id:'job',parts:[{id:'roof',name:'Spruce Roof'}],voxels:[voxel]};
+  const sidecar = {thread:'spatial',view:{status:{}},buildSnapshot:() => plan,
+    emit(type,data) { if (type === 'state.update') this.view = data; },
+    projectPresence(){},error(e){ errors.push(e); }};
+  const deck = await nativeDeck({env:{LLM_MODEL:'test'},directory,connector,body:'h_pip',owner:'p_owner',sidecar,
+    modelPort:{dispatch:async()=>{throw Error('unexpected inference');}},
+    createHost:({stateRoot,onOutput}) => {
+      const body = stateRoot.endsWith('h_dot') ? 'h_dot' : 'h_pip';
+      return {boot:async()=>({}),close(){},trace:()=>[],async event(_guest,event) {
+        events.push({body,...event});
+        if (event.kind === 'user.request' && !event.payload.intent.startsWith('[Retry'))
+          onOutput({type:'minecraft.act',guest:'product',action:{id:actionId,
+            correlation_id:event.correlation_id,args:{op:'mc.fill_area',args_json:'{}'}}});
+      }};
+    }});
+  t.after(async () => {
+    for (const hold of Object.values(holds)) hold.resolve();
+    await deck.close();
+    rmSync(directory,{recursive:true,force:true});
+  });
+  for (const [body,name] of [['h_pip','Pip'],['h_dot','Dot']])
+    connector.emit('notification',{server:'paper',message:{method:'body.appeared',params:{
+      body,seq:1,data:{name,owner:{player:'p_owner',online:true}}}}});
+  const pick = {body:'h_pip',revision:1,job_id:'job',part_id:'roof',
+    seed:'2,64,3',cells:['2,64,3'],mode:'retry'};
+  await deck.controls.chat('Dot, build');
+  await entered.h_dot.promise;
+  pick.scope = sidecar.view.status.steering_scope;
+  await assert.rejects(deck.controls.steer('',pick),/busy/);
+  holds.h_dot.resolve();
+  await until(() => events.some(e => e.body === 'h_dot' && e.kind === 'body.receipt'));
+
+  // Let the sibling turn settle, then hold the selected helper's build.
+  await new Promise(setImmediate);
+  await deck.controls.chat('Build');
+  await entered.h_pip.promise;
+  const result = await deck.controls.steer('keep the eaves', {...pick,mode:'steer'});
+  assert.equal(result.steering,true);
+  await until(() => events.some(e => e.kind === 'user.steer'));
+  const bounds = {min:{x:2,y:64,z:3},max:{x:2,y:64,z:3}};
+  const context = JSON.stringify({part:'Spruce Roof',bounds,cells:pick.cells});
+  const steering = events.find(e => e.kind === 'user.steer');
+  assert.equal(steering.body,'h_pip');
+  assert.equal(steering.payload.text,`[Steer ${context}] keep the eaves`);
+  assert.equal(events.filter(e => e.body === 'h_pip' && e.kind === 'user.request').length,1);
+  holds.h_pip.resolve();
+  await until(() => !sidecar.view.status.busy);
+
+  const accepted = deck.controls.steer('',pick);
+  await assert.rejects(deck.controls.steer('',pick),/Retry already requested/);
+  assert.equal((await accepted).accepted,true);
+  await assert.rejects(deck.controls.steer('',pick),/Retry already requested/);
+  await until(() => events.some(e => e.payload?.intent?.startsWith('[Retry')));
+  const retry = events.find(e => e.payload?.intent?.startsWith('[Retry'));
+  assert.equal(retry.payload.intent,`[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`);
+  assert.deepEqual(errors,[]);
+});

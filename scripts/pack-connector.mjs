@@ -44,17 +44,14 @@ try {
   const connector = JSON.parse(readFileSync(path.join(root, 'connector/package.json'), 'utf8'));
   const manifest = {
     name: 'craftmax-connector', version, type: 'module', license: 'MIT',
-    description: 'CraftMax Connector and multi-owner AIDE gateway',
+    description: 'CraftMax Connector and native host capability catalog',
     engines: { node: '>=24' },
     exports: {
       '.': './connector/index.mjs',
-      './gateway': './connector/gateway/gateway.mjs',
-      './cogent': './connector/gateway/cogent.mjs',
       './capability-catalog': './connector/capability-catalog.mjs',
       './traces-shipper': './connector/traces-shipper.mjs',
       './adapter-transport': './connector/adapter-transport.mjs',
     },
-    bin: { 'craftmax-gateway': './connector/gateway/gateway.mjs' },
     dependencies: { ...connector.dependencies, '@softmax/craftmax-client': 'file:./sdk/js' },
     // Materialize and bundle the local SDK. Consumers need neither symlinks nor prepare scripts.
     bundleDependencies: ['@softmax/craftmax-client'],

@@ -31,7 +31,7 @@ const push = (list, item, limit) => { list.push(item); while (list.length > limi
 export const NATIVE_COGLETS = Object.freeze([
   ['deck', 'Interface', 'Flightdeck edge: owner chat, Face text and SSE projection'],
   ['product', 'Interface', 'Minecraft product policy guest (planner and actuation)'],
-  ['fast', 'Interface', 'Fast loop: primitive operations and body receipts'],
+  ['fast', 'Interface', 'Fast concierge: tiny owner prompts, immediate Face replies and asynchronous Slow routing'],
   ['slow', 'Interface', 'Slow loop: owner request planning through the model port'],
   ['face', 'Interface', 'Face guest: speech chunks to the owner'],
   ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
@@ -147,6 +147,11 @@ export class NativeTelemetry {
     this.publish();
   }
   goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }
+  modelUsage(body, usage) {
+    if (!usage) return;
+    this.ctx(body).model_usage = { calls: usage.calls, input_count: usage.prompt_tokens, cached_count: usage.cached_tokens };
+    this.publish();
+  }
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
@@ -168,7 +173,7 @@ export class NativeTelemetry {
         active_request: input.active_request, owner_request: input.owner_request,
         recent_user_requests: input.recent_user_requests,
       } : input?.owner_request],
-      ['L4', 'World observation & remembered builds', input?.world_memory ? { memory_world: input.world_memory, observation: input.observation_wire_json } : input?.observation_wire_json],
+      ['L4', 'World observation, remembered builds & recent requests', input ? {observation:input.observation_wire_json, memory_world:input.world_memory, recent_requests:input.recent_requests??[]} : undefined],
       ['L5', 'Adapter receipts', input?.adapter_receipts_json],
     ];
     ctx.xray = { source: 'native planner input', total_est: Math.ceil(bytes / 4), layers: sections.map(([id, title, content]) => ({
@@ -251,7 +256,8 @@ export class NativeTelemetry {
     this.gapsAt = undefined;
     const request = record?.request ?? {};
     const state = record?.state ?? 'queued';
-    const task = { id: ticket, title: clip(request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
+    let details; try { details = JSON.parse(request.goal); } catch { /* operator prose */ }
+    const task = { id: ticket, title: clip(details?.title ?? request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
       status: FACTORY_STATUS[state] ?? 'queued', phase: FACTORY_PHASE[state] ?? 'cond',
       progress: { percent: FACTORY_PROGRESS[state] ?? 0 }, target: clip(request.target ?? '', 24), updated_at: this.clock() };
     const previous = this.factory.get(ticket);
@@ -264,7 +270,9 @@ export class NativeTelemetry {
       if (state === 'failed') this.result({ kind: 'verifier', ticket, outcome: 'failed',
         summary: clip(record.failure ?? task.title, 120) });
     }
-    this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
+    // A committed verifier rejection is a successful Factory command, not a
+    // runtime failure. Keep the task/result failed without poisoning coglet health.
+    this.hop('product', 'factory', 'factory.' + state, task.title, { ms, correlation_id: ticket });
   }
   // Count installed skills that reached committed primitive dispatch.
   skillUsed(skill) {
@@ -325,14 +333,14 @@ export class NativeTelemetry {
     const last = [...ctx.receipts].reverse();
     return {
       body: this.body() ?? null,
-      fast_loop: { active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
+      fast_loop: { concierge: this.coglets.get('fast').context, active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
         motion: ctx.motion ? { ...ctx.motion, at: undefined } : null,
         tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
           : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
         receipts: last },
       slow_loop: { active_goal: ctx.goal ? { title: this.goalLabel(ctx.goal), status: ctx.goal.status,
         ...(ctx.goal.progress && { progress: ctx.goal.progress }) } : null,
-        prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
+        model_usage: ctx.model_usage, prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
         observations: [...ctx.observations].reverse(), plan: ctx.plan ? { ...ctx.plan, at: undefined } : null },
       factory: this.factorySnapshot(),
     };

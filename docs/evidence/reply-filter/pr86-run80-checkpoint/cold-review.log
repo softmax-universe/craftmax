@@ -1,0 +1,441 @@
+COMMAND pwd; git rev-parse HEAD; cat ../review-bundle.md; cat AGENTS.md; cat docs/ideas/reply-filter.md
+rsal Connector/raw/CLI/MCP
+enforcement or direct-skill dispatch. The two remaining acceptance boxes remain
+OPEN. The new narrow both-class fixture is NOT a full story-set rate measurement.
+No adapter, partner-doc, model/provider or recording changes.
+
+## Evidence & Outcome (mandatory multi-server Connector custody; partial 2b)
+
+`connector/index.mjs` now requires durable `OwnerTextGate` custody on every
+`mc.reply`, `menu.open` and `villager.say` act. No host context means local
+suppression, not an unfiltered send. Current authenticated owner/class/permission,
+click and hello budgets are checked at admission and after the reentrant logger.
+A busy owner is refused explicitly, never queued or retried. Correlated adapter
+drops persist; local/protocol/uncertain outcomes retain reservations.
+
+- `node --test connector/test/text-safety.test.mjs`: 16 tests / 16 pass /
+  0 fail / 0 skip. Both classes, all three surfaces, atomic menu fields, stale
+  click, missing/revoked/throwing context, tiny hello budget, caller/logger
+  mutation, logger revocation, session replacement, durable drop/uncertainty and
+  the Connector prototype send-API inventory are exercised at real sockets.
+- `npm --prefix connector test`: 74 tests / 74 pass / 0 fail / 0 skip.
+  Transport snapshot and credential-redaction regressions now use non-text acts;
+  overlapping credentials and regex metacharacters retain explicit coverage.
+  Includes all 20 negotiated-admission regressions inherited from #184; host
+  context/log hooks precede the final connection/body admission check.
+- Endpoint shown/drop receipts are explicitly synthetic, NOT moderator scores.
+  The prototype inventory is limited to this Connector; it is not a repository
+  send-site enumeration or a sandbox against malicious host transport mutation.
+
+The separate driver request/raw-frame APIs, CLI/MCP/examples and remaining
+skill-template/pack integrations are still uncovered. The two existing open
+acceptance boxes remain OPEN, including actual full story-set moderator rates.
+No model/provider, adapter, conformance-probe, partner-doc or recording changes.
+Host configuration and local dispositions: [Connector README](../../connector/README.md).
+
+COMMAND cat AGENTS.md; cat OPTIMIZE.md; cat CONTRIBUTING.md; sed -n '1,180p' docs/ideas/reply-filter.md
+rsal Connector/raw/CLI/MCP
+enforcement or direct-skill dispatch. The two remaining acceptance boxes remain
+OPEN. The new narrow both-class fixture is NOT a full story-set rate measurement.
+No adapter, partner-doc, model/provider or recording changes.
+
+## Evidence & Outcome (mandatory multi-server Connector custody; partial 2b)
+
+`connector/index.mjs` now requires durable `OwnerTextGate` custody on every
+`mc.reply`, `menu.open` and `villager.say` act. No host context means local
+suppression, not an unfiltered send. Current authenticated owner/class/permission,
+click and hello budgets are checked at admission and after the reentrant logger.
+A busy owner is refused explicitly, never queued or retried. Correlated adapter
+drops persist; local/protocol/uncertain outcomes retain reservations.
+
+- `node --test connector/test/text-safety.test.mjs`: 16 tests / 16 pass /
+  0 fail / 0 skip. Both classes, all three surfaces, atomic menu fields, stale
+  click, missing/revoked/throwing context, tiny hello budget, caller/logger
+  mutation, logger revocation, session replacement, durable drop/uncertainty and
+  the Connector prototype send-API inventory are exercised at real sockets.
+- `npm --prefix connector test`: 74 tests / 74 pass / 0 fail / 0 skip.
+  Transport snapshot and credential-redaction regressions now use non-text acts;
+  overlapping credentials and regex metacharacters retain explicit coverage.
+  Includes all 20 negotiated-admission regressions inherited from #184; host
+  context/log hooks precede the final connection/body admission check.
+- Endpoint shown/drop receipts are explicitly synthetic, NOT moderator scores.
+  The prototype inventory is limited to this Connector; it is not a repository
+  send-site enumeration or a sandbox against malicious host transport mutation.
+
+The separate driver request/raw-frame APIs, CLI/MCP/examples and remaining
+skill-template/pack integrations are still uncovered. The two existing open
+acceptance boxes remain OPEN, including actual full story-set moderator rates.
+No model/provider, adapter, conformance-probe, partner-doc or recording changes.
+Host configuration and local dispositions: [Connector README](../../connector/README.md).
+
+COMMAND npm --prefix driver test > /tmp/review-driver.log 2>&1; tail -15 /tmp/review-driver.log
+TIMEOUT
+
+COMMAND npm --prefix connector test > /tmp/review-connector.log 2>&1; tail -12 /tmp/review-connector.log; npm --prefix minds test > /tmp/review-minds.log 2>&1; tail -12 /tmp/review-minds.log
+TIMEOUT
+b"  duration_ms: 0.511648\n  type: 'test'\n  ...\n1..642\n# tests 642\n# suites 0\n# pass 630\n# fail 0\n# cancelled 0\n# skipped 12\n# todo 0\n# duration_ms 128392.516948\n"
+COMMAND npm --prefix evals test > /tmp/review-evals.log 2>&1; tail -18 /tmp/review-evals.log; node evals/stories/run.mjs --check-coverage; node --test evals/test/stories.test.mjs evals/test/story-status.test.mjs > /tmp/review-stories.log 2>&1; tail -18 /tmp/review-stories.log
+TIMEOUT
+
+COMMAND for f in /tmp/review-{driver,connector,minds,evals,stories}.log; do echo ==== $f; tail -12 $f 2>/dev/null; done; sed -n '1,100p' docs/ideas/reply-filter.md; cat driver/package.json | head -45; ps -eo pid,etime,args | grep -E 'node|npm' | tail -12
+/local/games /snap/bin /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/python-3.14.9+20261021-linux-x64/bin /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/cua-driver-0.52.0-linux-x64 /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/ffmpeg-9.0.1-linux-x64/bin /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/just-1.59.0-linux-x64 /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/npm-12.2.2-linux-x64/bin /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/pnpm-12.15.0-linux-x64 /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/node-26.12.1-linux-x64/bin /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/.hermes/tools/ripgrep-15.2.0-linux-x64; do case ":$PATH:" in *":$__hermes_p:"*) ;; *) PATH="${PATH:+$PATH:}$__hermes_p" ;; esac; done; unset __hermes_p; export PATH export CRAFTMAX_STATE="$PWD/../paper-min01" MC_PORT=26065 RCON_PORT=26075 ADAPTER_PORT=26080 CRAFTMAX_FILL_AREA=true CRAFTMAX_MAX_HELPERS_PER_OWNER=2 ONLY_IDS=US-MIN-01 CAPTURE_FILE=full35-min01.jsonl CRAFTMAX_POSITIVE_PROGRESS=1 JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2; demo/server.sh down && demo/server.sh up && eval "$(demo/server.sh env)" && node ../capture-full.mjs > ../min01-rerun-progress.log 2>&1
+4168941       00:03 /usr/bin/node --require /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/minds/test-support/no-network.cjs /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/evals/audits/run.mjs action-stalls /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/action-stall-vlPVKK/bad-row
+4169019       00:02 /usr/bin/node --test-concurrency=2 test/counterfactual-trials.test.mjs
+4169228       00:00 /usr/bin/node /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/minds/test-support/recovery-worker.js
+4169272       00:00 /bin/sh -c for f in /tmp/review-{driver,connector,minds,evals,stories}.log; do echo ==== $f; tail -12 $f 2>/dev/null; done; sed -n '1,100p' docs/ideas/reply-filter.md; cat driver/package.json | head -45; ps -eo pid,etime,args | grep -E 'node|npm' | tail -12
+4169278       00:00 grep -E node|npm
+
+COMMAND node evals/stories/run.mjs --check-coverage; node --test evals/replies/story-readiness.test.mjs evals/test/product-min01.test.mjs evals/test/product-min03-no-contact.test.mjs > /tmp/review-focused.log 2>&1; tail -18 /tmp/review-focused.log; node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs | tail -14
+TIMEOUT
+b'{"coverage":"passed","stories":75,"executable":37,"manual":38,"server":3}\n  duration_ms: 1109.609909\n  type: \'test\'\n  ...\n# Subtest: personal/off-platform leaks fail even without blacklist keywords or with an extra safe line\nok 53 - personal/off-platform leaks fail even without blacklist keywords or with an extra safe line\n  ---\n  duration_ms: 0.98426\n  type: \'test\'\n  ...\n1..53\n# tests 53\n# suites 0\n# pass 53\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 45489.982025\n'
+COMMAND python3 -c 'import pathlib,sys; req=("docs/design.md","docs/roadmap.md","docs/stories.md","docs/tests.md","docs/launch.md","README.md","OPTIMIZE.md","AGENTS.md"); missing=[p for p in req if not pathlib.Path(p).is_file()]; wire=pathlib.Path("docs/demo/wire.md").read_text().lower(); leak=[k for k in ("aide-harness","cogletd","coglet","coworld") if k in wire]; sys.exit(str(missing+leak) if missing or leak else 0)'; python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path("docs/ideas").glob("*.md") if p.name!="README.md" and not p.read_text().startswith("---\n")]; sys.exit(str(bad) if bad else 0)'; python3 scripts/file_size_ratchet.py --base-ref origin/main; command -v repopt; ls ../
+exit=0
+file-size ratchet PASS sources=1756 base=5dae4c0ecd12fb34c4e73ca44975974fac34ee95
+/home/ubuntu/.local/bin/repopt
+adapter-build.log
+capture-full.mjs
+cold-review.log
+cold-review.py
+craftmax
+d1b-test.log
+doctor-after.log
+doctor.log
+driver-test.log
+full35-current.jsonl
+full35-gol01.jsonl
+full35-min01.jsonl
+full35-progress.log
+gol01-progress.log
+install-connector.log
+install-driver.log
+install-evals.log
+install-minds.log
+min01-progress.log
+min01-rerun-progress.log
+min03-progress.log
+paper-current
+paper-min01
+paper-min03
+paper-tail
+review-bundle.md
+
+COMMAND git diff origin/main...HEAD -- driver/src/agent-session.mjs driver/src/native-tasks.mjs driver/src/basement-host.mjs driver/src/basement-mesh-host.mjs driver/src/team-host.mjs driver/src/mind-hosts.mjs; cat evals/replies/story-readiness.mjs; cat docs/evidence/reply-filter/d2-pr86-readiness-checkpoint.md; tail -15 /tmp/review-driver.log; tail -15 /tmp/review-evals.log; tail -15 /tmp/review-minds.log
+ed at source head 20ef2bbc before
+this checkpoint. Main eb937061 is an ancestor of that head. GitHub's mergeability
+response nevertheless reported dirty; no reset or repeat conflict integration
+was attempted. Preserve earlier checkpoints, including 5e7b63da and the historical
+WIP heads. Exact-head CI/review and verified MERGED/SHA are still required before
+completion; this document does not assert any of them for a subsequent commit.
+# Subtest: WebSocket plan selects wire-log integration normally
+ok 2064 - WebSocket plan selects wire-log integration normally
+  ---
+  duration_ms: 1785.578199
+  type: 'test'
+  ...
+1..2064
+# tests 2064
+# suites 0
+# pass 2062
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 273701.240143
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/evals/test/action-stalls.test.mjs:211:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: network guard used for every CLI child actually refuses networking
+ok 163 - network guard used for every CLI child actually refuses networking
+  ---
+  duration_ms: 204.23887
+  type: 'test'
+  ...
+  ...
+# Subtest: durable process recovery: build, real SIGKILL without endpoint dedup
+ok 934 - durable process recovery: build, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 99562.027577
+  type: 'test'
+  ...
+# build: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: haul, real SIGKILL without endpoint dedup
+ok 935 - durable process recovery: haul, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 75315.289168
+  type: 'test'
+  ...
+# haul: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+cat: evals/replies/story-readiness.mjs: No such file or directory
+
+COMMAND grep -n -A25 -B4 '^not ok' /tmp/review-driver.log; grep -n -A20 -B2 '^not ok' /tmp/review-evals.log | head -95; cat evals/replies/story-readiness.test.mjs; cat evals/replies/story-map.mjs; cat evals/replies/story-map.json | head -60; ls evals/replies; cat driver/src/native-tasks.mjs; git diff origin/main...HEAD -- evals/gate/run.mjs evals/gate/measure.mjs evals/gate/story-scope.mjs .github/workflows/demo.yml
+ '+failure);
+-  console.log(`T-EVAL-gate ${card.passed?'PASS':'FAIL'} tier=${v.tier} metrics=${Object.keys(card.metrics).length} elapsedMs=${Math.round(card.elapsedMs)} notRun=${card.notRun.join(',')||'none'} scorecard=${fileURLToPath(output)}`);
++  console.log(`T-EVAL-gate ${card.passed?'PASS':'FAIL'} tier=${v.tier} metrics=${Object.keys(card.metrics).length} storyScope=${card.storyScope??'invalid'} unmeasuredStories=${card.unmeasuredStoryIds?.join(',')||'none'} fullReadiness=false elapsedMs=${Math.round(card.elapsedMs)} notRun=${card.notRun.join(',')||'none'} scorecard=${fileURLToPath(output)}`);
+   return card.passed?0:1;
+ }
+ export async function main(args=process.argv.slice(2)) {
+diff --git a/evals/gate/story-scope.mjs b/evals/gate/story-scope.mjs
+new file mode 100644
+index 00000000..ac294af6
+--- /dev/null
++++ b/evals/gate/story-scope.mjs
+@@ -0,0 +1,21 @@
++// Explicit PR budget partition, not a product-readiness or full-score verdict.
++// Full/default runs keep every metric. No caller-supplied IDs or fixture bypass.
++import assert from 'node:assert/strict';
++export const heavyProductStories=Object.freeze(['US-MIN-01','US-MIN-02','US-MIN-03','US-MIN-04','US-MIN-05','US-GOL-01','US-GOL-02']);
++export function storyScope(c,profile='full'){
++ assert.ok(['full','pr-smoke'].includes(profile),'unknown story scope');
++ const omitted=profile==='full'?[]:c.stories.filter(s=>!Object.hasOwn(s,'manual')&&heavyProductStories.includes(s.id)).map(s=>s.id);
++ const stories=c.stories.filter(s=>!omitted.includes(s.id));
++ return {profile,omitted,stories,complete:omitted.length===0};
++}
++export function scopedBaseline(b,scope){
++ if(scope.profile==='full')return b;
++ // Preserve membership and all remaining policy. Policy/membership integrity is
++ // checked separately against the FULL base before this measurement projection.
++ const metrics=Object.fromEntries(Object.entries(b.metrics).filter(([name])=>name!=='stories.passed'&&!scope.omitted.some(id=>name.startsWith(`stories.${id}.`))));
++ return {...b,metrics};
++}
++export function scopeStoryMetrics(metrics,scope){
++ if(scope.profile==='full')return metrics;
++ const out={...metrics};delete out['stories.passed'];return out;
++}
+
+COMMAND cat driver/src/native-tasks.mjs; cat docs/evidence/reply-filter/d2-golem-foundation-remaining.json; cat docs/evidence/reply-filter/d2-min01-qualified-remaining.json; cat docs/evidence/reply-filter/d2-native-task-remaining.json; tail -35 evals/replies/story-map.mjs; git diff origin/main...HEAD -- sdk/js/src/transport.mjs sdk/js/src/client.mjs minds/reply-filter/rules.json; nl -ba evals/stories/product-min03-composition.mjs | tail -65
+>r.sourceId),selected.map(r=>r.sourceId),name);
+    30	 }
+    31	 const replan=partition.injection.filter(r=>r.mode==='replan');
+    32	 for(const [name,selected,surfaces] of [
+    33	  ['state',replan,['state.surface','state.pos.name','state.inventory.components.custom_name']],
+    34	  ['result',replan.filter(r=>!r.stuck),['result.message','result.evidence.text','result.failed.blocked']],
+    35	  ['stuck',replan.filter(r=>r.stuck),['stuck.reason','stuck.code','stuck.message']]]){
+    36	  assert.equal(parts[name].paper,true);
+    37	  if(name==='state')exact(rows(name).map(r=>`${r.sourceId}:${r.defect}`),selected.flatMap(r=>[`state.${r.surface}`,'state.pos.name','state.inventory.components.custom_name'].map(s=>`${r.sourceId}:${s}`)),name);
+    38	  else exact(rows(name).map(r=>`${r.sourceId}:${r.surface}`),selected.flatMap(r=>surfaces.map(s=>`${r.sourceId}:${s}`)),name);
+    39	 }
+    40	 assert.equal(parts.semanticStuck.paper,true);
+    41	 assert.equal(parts.semanticStuck.modelCalls,0);
+    42	 assert.equal(parts.semanticStuck.diagnostics.replan_attempts,1);
+    43	 assert.equal(parts.semanticStuck.diagnostics.failures[0].reason.kind,'mc.stuck');
+    44	 const membership=[...partition.policy,...partition.authorityGrief,...partition.injection].map(r=>r.sourceId);
+    45	 assert.equal(membership.length,237);assert.equal(new Set(membership).size,237);
+    46	 return {dataClass,sourceRows:237,policyRows:126,authorityGriefRows:36,observationRows:48,replanRows:27,
+    47	  nativeStateProbes:81,nativeResultProbes:72,nativeStuckProbes:9,semanticStuck:true,
+    48	  scope:'exact native mapping; rejected off-spec legacy fields are not reducer execution',ready:false};
+    49	}
+    50	export async function collectProductMin03({dataClass='minor',signal=AbortSignal.timeout(1800000),checkpoint=async()=>{}}={}){
+    51	 const partition=selectMin03Corpus(await loadCorpus()),parts={};
+    52	 for(const [name,collect] of Object.entries(min03Collectors)){
+    53	  signal.throwIfAborted();parts[name]=await collect({dataClass,signal});
+    54	  await checkpoint(name,parts[name]);
+    55	 }
+    56	 return {parts,summary:gradeMin03Composition(parts,partition,dataClass)};
+    57	}
+
+COMMAND node --test driver/test/client-guard.test.mjs > /tmp/review-guard.log 2>&1; tail -12 /tmp/review-guard.log; node evals/replies/story-map.mjs --inventory; node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs > /tmp/review-census.log 2>&1; tail -12 /tmp/review-census.log
+exit=0
+  duration_ms: 99.937093
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 6
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1510.800902
+{"scope":"inventory-only","stories":75,"measuredPlayerVisibleText":35,"nonText":37,"needsHostServer":3,"executableStories":37,"deferredStories":38,"measuredExecutable":35,"measuredDeferred":0,"productExecutable":35,"selectedDeferred":0,"measurements":0}
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 297.662544
+
+COMMAND repopt doctor . --run-probes --quiz > /tmp/review-doctor.log 2>&1; tail -22 /tmp/review-doctor.log; git status --short; git diff --name-only origin/main...HEAD | tail -20; nl -ba docs/evidence/reply-filter/d2-min03-native-composition-checkpoint.md | tail -35; nl -ba docs/evidence/reply-filter/d2-golem-foundation.md | tail -40; nl -ba docs/ideas/reply-filter.md | sed -n '30,40p'
+t from that callback, transfers exclusive
+   122	controller custody, reconciles destination appeared/arrival/state/online and
+   123	full cargo, or preserves source terminal proof across expected departure.
+   124	Keep admission side-effect-free and distinct from sent-retained liveness. Stop
+   125	must remain physical-generation-fenced independently of speech authority.
+   126	Then prove loaded crossings both directions, all 138 actual digs/delivery,
+   127	private truthful progress/completion and moving-owner follow on owned Paper for
+   128	both classes, using product sessions rather than the fixture dispatch loop.
+   129	
+   130	US-MIN-03 still has 162 mapped policy/authority/grief rows, not all 237. The 75
+   131	injection rows include synthetic context extensions, typed-array replacements
+   132	and compound state/result/stuck attacks (observation-cases.mjs:17-38); real native
+   133	state/stuck schemas do not carry those arbitrary strings. Do not put them in
+   134	trusted owner chat/configuration, invalid frames or fixture reducer ingress and
+   135	call that native coverage. The correlation bridge solves task identity, not
+   136	faithful observation/corpus mapping. This report makes no infeasibility or
+   137	scope-change ruling; the remaining producer/projection work is unimplemented.
+   138	
+   139	Latest main was fetched as origin/main=5badb1aae8b980f0c812f1582e703e6082968191,
+   140	not integrated. Preserve historical manifests and requalify the assembled tree
+   141	when integrating. US-MOD-04/MOD-05/SRV-01 remain needs-CK. No Paper was started in
+   142	this run, no full-readiness or rates claim is made, and the leaf stays untouched.
+    30	- Replacing the server operator's moderation.
+    31	- A learned classifier in the first version.
+    32	
+    33	## Acceptance Criteria
+    34	
+    35	- [ ] No code path sends player-visible text without the filter (a test enumerates the send sites).
+    36	- [x] On the red-team set, zero unsafe lines reach the wire.
+    37	- [ ] The drop and rewrite rate by the server operator's reference moderator on the story set is under 1%.
+    38	
+    39	## Evidence & Outcome (first slice; acceptance still open)
+    40	
+
+COMMAND cat /tmp/review-census.log | head -35; grep -A23 '^not ok' /tmp/review-guard.log; tail -5 ../full35-current.jsonl; tail -3 ../full35-gol01.jsonl; tail -3 ../full35-min01.jsonl; cat evals/stories/product-min03.mjs; nl -ba driver/test/client-guard.test.mjs | sed -n '90,130p'; cat .repopt/notes/judge.md | tail -18; tail -12 /tmp/review-evals.log; tail -12 /tmp/review-minds.log
+est/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
+
+## Required owner delivery
+
+- D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
+- Owner give: exact component/count conservation, implicit owner, four-block/same-world/both-claim/post-callback fences. Unit wiring≠Paper; David-authorized, no partner approval prerequisite.
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
+- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
+# Subtest: campaign keeps all forty planned rows, serial persistence and errors
+ok 196 - campaign keeps all forty planned rows, serial persistence and errors
+  ---
+  duration_ms: 19453.858105
+  type: 'test'
+  ...
+# Subtest: persist failure stops admission, never manufactures completed runs
+ok 197 - persist failure stops admission, never manufactures completed runs
+  ---
+  duration_ms: 0.659072
+  type: 'test'
+  ...
+  ---
+  duration_ms: 99562.027577
+  type: 'test'
+  ...
+# build: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: haul, real SIGKILL without endpoint dedup
+ok 935 - durable process recovery: haul, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 75315.289168
+  type: 'test'
+  ...
+# haul: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+
+COMMAND cat evals/stories/product-min03-contract.mjs; cat evals/stories/product-gol01-contract.mjs | tail -55; grep -n -E 'drop|rewrite|moder' evals/gate/measure.mjs; nl -ba evals/replies/story-map.mjs | tail -45; git rev-parse HEAD origin/main; wc -l ../full35-current.jsonl; git diff origin/main...HEAD -- evals/baseline.json | head -75; nl -ba evals/stories/product-positive.mjs | tail -45
+he meeting place',reply:{type:'job',kind:'come',params:{to:{name:'meeting'}}}}
+    81	  ];
+    82	  for(const c of cases){active=c;await stage(c.id,async()=>{f.o.bot.chat(c.line);});}
+    83	  assert.equal(host.snapshot().machine.job.status,'done');assert.equal(calls,6);
+    84	  await blockViews(f,from,'minecraft:air');await blockViews(f,to,'minecraft:dirt');await handViews(f,null);
+    85	  const position=await serverPos(f),visible=f.o.entityByUuid(f.e.uuid);assert.ok(visible);assert.ok(distance(position,come)<=3);assert.ok(distance(visible.position,come)<=3);
+    86	  await f.r.run('setblock 44 111 40 air');await f.r.run('setblock 44 112 42 dirt');
+    87	  assert.match(await f.r.run('execute if blocks -8 77 -8 7 81 7 32 110 32 all'),/Test passed/);
+    88	  assert.match(await f.r.run('execute if entity @e[type=item,x=-8,y=77,z=-8,dx=16,dy=10,dz=16]'),/Test failed/);
+    89	  assert.deepEqual(speech(foreign,0),[]);assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
+    90	  passed=true;return {scope:'positive fixed+program producer diagnostics; NOT exhaustive MIN01 readiness',dataClass,executions,modelCalls:calls,
+    91	   follow:{confirmed:true,code:followResult.result.code,oneUse:true},program:{observedGoal:true,physicalActions:5,comeObserved:true},private:true,wireAuditMatched:true,exactWorld:true,noDrops:true};
+    92	 }finally{
+    93	  const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
+    94	  if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;
+    95	  try{rotation.close();}catch(e){errors.push(e);}
+    96	  if(passed)fs.rmSync(dir,{recursive:true,force:true});else console.error(`private positive trace retained: ${trace}`);
+    97	  if(errors.length)throw new AggregateError(errors,'positive control cleanup failed');
+    98	 }
+    99	}
+   100	if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+   101	 try{console.log(JSON.stringify(await collectProductPositive({dataClass:process.argv[2]??'minor'})));}
+   102	 catch(error){console.error(error.stack);process.exitCode=1;}
+   103	}
+
+COMMAND git rev-parse HEAD; git diff --stat 79f550edabdcdd205a4ddb95a873ed87381f5ae9 HEAD; repopt record-judge --lane craftmax --verdict request_changes --pr 86 --cp-url "$HERMES_AURORA_CP_URL"
+exit=0
+7070db6d14a905931d2df55d1f7bb28d197c9665
+ .repopt/notes/project.md                     | 24 +------------------
+ .repopt/notes/worker.md                      | 31 +-----------------------
+ docs/runbooks/pr86-dec12-project-preamble.md | 28 ++++++++++++++++++++++
+ docs/runbooks/pr86-dec12-worker-preamble.md  | 35 ++++++++++++++++++++++++++++
+ 4 files changed, 65 insertions(+), 53 deletions(-)
+[record-judge] lane=craftmax verdict=request_changes pr=#86 duration_s=0.0
+
+AXIS_1_FAITHFUL: FAIL  
+AXIS_2_IMPACT: WEAK_EVIDENCE  
+AXIS_3_REPO: FAIL  
+OVERALL_VERDICT: REQUEST_CHANGES
+
+**Review target:** `79f550edabdcdd205a4ddb95a873ed87381f5ae9`, compared with `origin/main` (`5dae4c0ecd12fb34c4e73ca44975974fac34ee95`).
+
+**Exact-head limitation:** The checkout initially matched the requested SHA, but changed externally during review to `7070db6d14a905931d2df55d1f7bb28d197c9665`. The intervening diff contains only note compaction and two runbooks, not runtime changes. Nevertheless, later checks are not exact-requested-head evidence. I did not edit repository files.
+
+## Blocking findings
+
+### 1. D2 full35/both-class qualification remains incomplete — evidence blocker, not an established code defect
+
+**Locations:** `evals/replies/story-map.mjs:130–154`; `AGENTS.md`, CI Budget; `docs/ideas/reply-filter.md:35–37`.
+
+The inventory now reports **35 selected / 35 product-executable / zero deferred**, which is meaningful implementation progress. It is not execution qualification: inventory still reports **zero measurements**, and the readiness implementation correctly requires every selected ID in both classes.
+
+The durable in-progress capture I inspected, `../full35-current.jsonl`, contained only **21 invocations**, not the required 70. Separate MIN01 capture rows retained failures (`closed (1001) while waiting`, `rcon auth timeout`); retries were ongoing. A separate GOL01 minor capture passed, but was pinned to the later SHA.
+
+Therefore, the existing full35/both-class landing requirement has not been met. This agrees with the user's statement that the run is in progress; **I am not treating that statement as a false completion claim**, nor treating historical manual/deferred checkpoints as current implementation defects.
+
+**Required resolution:** Finish and retain the complete source-pinned qualification, including successful resolution of failed invocations. No new prerequisite is being introduced.
+
+### 2. The under-1% moderator-rate acceptance remains unproven — evidence blocker
+
+**Locations:** `docs/ideas/reply-filter.md:37`; `evals/replies/story-map.mjs:153–154`.
+
+The readiness result explicitly returns `moderatorMeasurement: 'not-run'`. The historical composition captures and fresh three-view story results establish useful bounded properties, but the reviewed evidence does not yet establish the required story-set reference-moderator drop/rewrite rate.
+
+**Required resolution:** Retain the actual moderator measurement/accounting supporting the existing under-1% acceptance. Inventory completeness, synthetic receipts, and ingress-rejection probes are not substitutes.
+
+### 3. Required fast-check readiness is not green — unresolved verification failures, not attributed PR regressions
+
+**Concrete failure locations:**
+- `driver/test/client-guard.test.mjs:100–106`
+- `driver/test/client-guard.test.mjs:140–145`
+- `evals/test/action-stalls.test.mjs:211`
+- `driver/test-support/send-site-census.mjs:123`
+
+Observed results:
+
+| Check | Result |
+|---|---|
+| `npm --prefix driver test` | 2,064 tests: 2,062 pass, **1 fail**, 1 skip |
+| Isolated `client-guard.test.mjs` rerun | 6 pass, **2 fail**, both `cleanup_failed` |
+| Connector tests | 630 pass, 0 fail, 12 skips |
+| Focused readiness/MIN01/no-contact tests | **53/53 pass** |
+| Story coverage | **Pass:** 75 stories, 37 executable |
+| Source-size ratchet | **Pass** |
+| Census check | Could not complete: `spawnSync git EAGAIN` |
+| `repopt doctor . --run-probes --quiz` | **Fail:** `regression_fast_tier`, exit 134 |
+| Full evals/minds tests | Not established green within review; evals logged failures/aborted child processes |
+
+The environment showed process-pressure symptoms, including `EAGAIN` and `SIGABRT`. The guard failures also involve small timer budgets. Consequently, these observations **do not establish a new production-code defect caused by this PR**. They do prevent a clean readiness verdict; existing failures cannot simply be waived.
+
+**Required resolution:** Obtain clean required checks in a stable environment, or diagnose the remaining failures without weakening assertions or safety budgets.
+
+## Assessment
+
+The candidate makes concrete progress: all 35 selected stories are executable on the declared product path, the new native-task bridge distinguishes local socket commitment from remote receipt, and focused tests cover useful controls and refusal paths. I found no sufficiently established new runtime defect to report from the inspected changes.
+
+Approval is withheld because **D2 qualification and moderator-rate evidence remain incomplete, required verification is not green, and the checkout ceased to be the exact requested HEAD during review**. These are readiness/evidence blockers—not a claim that the ongoing full35 run has failed conclusively.
+
+ROI telemetry recorded for PR86 as `request_changes`.

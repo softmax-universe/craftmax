@@ -34,6 +34,7 @@ abstract class HelperBodiesFixture {
     protected World world;
     protected Player owner;
     protected MockedStatic<Bukkit> bukkit;
+    protected boolean mobSpawnValid = true;
     protected final List<Mob> spawned = new ArrayList<>();
     protected final List<BlockDisplay> displays = new ArrayList<>();
     protected final List<TextDisplay> bubbles = new ArrayList<>();
@@ -81,7 +82,7 @@ abstract class HelperBodiesFixture {
             if (body instanceof Mob mob) when(mob.getEyeLocation()).thenAnswer(get -> body.getLocation().add(0, 0.5, 0));
             Location at = call.getArgument(0);
             when(body.getLocation()).thenAnswer(get -> at.clone());
-            when(body.isValid()).thenReturn(true);
+            when(body.isValid()).thenReturn(!(body instanceof Mob) || mobSpawnValid);
             when(data.has(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(get -> values.containsKey(get.getArgument(0)));
             Consumer configure = call.getArgument(2);
             configure.accept(body);

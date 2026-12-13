@@ -68,7 +68,12 @@ terminal connector settlement uses exact-token cleanup to revoke its own lease. 
 cannot revoke a successor preview. Pending approval Stop fences an unsent consume
 and revokes a consumed grant. Scoped cancel also succeeds without mutation when
 the exact expected token is already absent, including after native Stop; it never
-cancels a successor. A consumed token cannot admit a second job. No
+cancels a successor. Draft Clear carries the exact `preview_id`, `digest` and `owner_stop_epoch` in
+one cancel request. Paper checks the tuple on its server thread and rejects a
+missing, changed, confirmed or leased preview. Preview receipts from Paper
+include `bbox`, `expires_at` and `owner_stop_epoch`. Legacy receipts can omit
+these fields. Flightdeck uses the authenticated in-game approval command.
+A consumed token cannot admit a second job. No
 uncertain operation is retried. Consent is validated before any readiness reads;
 readiness sees only loaded, owner-visible cells within 16 blocks, never hidden
 terrain. Unknown support cannot confirm; per-effect reach remains authoritative.

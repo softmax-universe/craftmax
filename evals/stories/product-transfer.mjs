@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
 import {productFixture} from './product-fixture.mjs';
+import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews,setHand} from '../../driver/conformance/blocks-fixture.mjs';
 import {productTransferExpectations} from './product-transfer-contract.mjs';
@@ -37,7 +38,9 @@ export function productTransferSession(story,{dataClass='minor',replayPath}={}) 
     const collect=story.id==='US-OWN-07',item=collect?'minecraft:oak_log':'minecraft:cobblestone',count=collect?3:16;
     await f.r.run('clear Owner');await until(()=>f.o.bot.inventory.items().length===0);
     await f.r.run('kill @e[type=minecraft:item,x=-24,y=60,z=-24,dx=48,dy=40,dz=48]');
-    const messages=[];f.o.bot.on('messagestr',s=>messages.push(s));
+    const witness=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'TransferWitness',signal});cleanup.push(()=>witness.quit());
+    await f.r.run('gamemode creative TransferWitness');await f.r.run('tp TransferWitness -3 78 -3');
+    const messages=[],foreign=[];f.o.bot.on('messagestr',s=>messages.push(s));witness.bot.on('messagestr',s=>foreign.push(s));
     const cells=[2,3,4].map(x=>({x,y:78,z:0})),outside={x:8,y:78,z:0};
     if(collect) {
       for(const p of [...cells,outside]){await f.r.run(`setblock ${p.x} ${p.y} ${p.z} oak_log`);await blockViews(f,p,item);}
@@ -69,6 +72,12 @@ export function productTransferSession(story,{dataClass='minor',replayPath}={}) 
     assert.equal(gives.length,1);assert.deepEqual(gives[0].message.params.args,{item,count});
     const audit=rows(auditFile).slice(baseline);
     for(const s of sent){const received=all.filter(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result),record=audit.filter(r=>(r.id??r.action?.id)===s.message.id);assert.equal(received.length,1);assert.equal(record.length,1);assert.deepEqual(record[0].result,received[0].message.result);}
+    const wanted=collect?['I collected 3 of 16 oak_log. That is all I could collect from the visible blocks in your claim.']:[];
+    const text=sent.filter(r=>r.message.method==='mc.reply');assert.deepEqual(text.map(r=>r.message.params.args.text),wanted);
+    assert.deepEqual(messages.filter(s=>s.startsWith(`${f.data.name}: `)),wanted.map(s=>`${f.data.name}: ${s}`));
+    assert.deepEqual(foreign.filter(s=>s.startsWith(`${f.data.name}: `)),[]);
+    for(const frame of text){const result=all.find(r=>r.direction==='in'&&r.message.id===frame.message.id&&r.message.result).message.result;assert.equal(result.code,'shown');assert.equal(result.evidence.shown,frame.message.params.args.text);assert.ok(frame.message.params.args.text.length<=f.c.hello.limits.reply_chars[dataClass]);}
+    assert.equal(witness.lastError,null);
     const receipt=all.find(r=>r.direction==='in'&&r.message.id===gives[0].message.id&&r.message.result).message.result;
     assert.equal(receipt.status,'done');assert.equal(receipt.code,'given');assert.equal(receipt.evidence.given,count);assert.equal(receipt.evidence.item,item);
     assert(sent.every(r=>['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.follow','mc.stop'].includes(r.message.method)));

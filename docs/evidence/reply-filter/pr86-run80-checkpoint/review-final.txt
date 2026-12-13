@@ -1,0 +1,64 @@
+AXIS_1_FAITHFUL: FAIL  
+AXIS_2_IMPACT: WEAK_EVIDENCE  
+AXIS_3_REPO: FAIL  
+OVERALL_VERDICT: REQUEST_CHANGES
+
+**Review target:** `79f550edabdcdd205a4ddb95a873ed87381f5ae9`, compared with `origin/main` (`5dae4c0ecd12fb34c4e73ca44975974fac34ee95`).
+
+**Exact-head limitation:** The checkout initially matched the requested SHA, but changed externally during review to `7070db6d14a905931d2df55d1f7bb28d197c9665`. The intervening diff contains only note compaction and two runbooks, not runtime changes. Nevertheless, later checks are not exact-requested-head evidence. I did not edit repository files.
+
+## Blocking findings
+
+### 1. D2 full35/both-class qualification remains incomplete — evidence blocker, not an established code defect
+
+**Locations:** `evals/replies/story-map.mjs:130–154`; `AGENTS.md`, CI Budget; `docs/ideas/reply-filter.md:35–37`.
+
+The inventory now reports **35 selected / 35 product-executable / zero deferred**, which is meaningful implementation progress. It is not execution qualification: inventory still reports **zero measurements**, and the readiness implementation correctly requires every selected ID in both classes.
+
+The durable in-progress capture I inspected, `../full35-current.jsonl`, contained only **21 invocations**, not the required 70. Separate MIN01 capture rows retained failures (`closed (1001) while waiting`, `rcon auth timeout`); retries were ongoing. A separate GOL01 minor capture passed, but was pinned to the later SHA.
+
+Therefore, the existing full35/both-class landing requirement has not been met. This agrees with the user's statement that the run is in progress; **I am not treating that statement as a false completion claim**, nor treating historical manual/deferred checkpoints as current implementation defects.
+
+**Required resolution:** Finish and retain the complete source-pinned qualification, including successful resolution of failed invocations. No new prerequisite is being introduced.
+
+### 2. The under-1% moderator-rate acceptance remains unproven — evidence blocker
+
+**Locations:** `docs/ideas/reply-filter.md:37`; `evals/replies/story-map.mjs:153–154`.
+
+The readiness result explicitly returns `moderatorMeasurement: 'not-run'`. The historical composition captures and fresh three-view story results establish useful bounded properties, but the reviewed evidence does not yet establish the required story-set reference-moderator drop/rewrite rate.
+
+**Required resolution:** Retain the actual moderator measurement/accounting supporting the existing under-1% acceptance. Inventory completeness, synthetic receipts, and ingress-rejection probes are not substitutes.
+
+### 3. Required fast-check readiness is not green — unresolved verification failures, not attributed PR regressions
+
+**Concrete failure locations:**
+- `driver/test/client-guard.test.mjs:100–106`
+- `driver/test/client-guard.test.mjs:140–145`
+- `evals/test/action-stalls.test.mjs:211`
+- `driver/test-support/send-site-census.mjs:123`
+
+Observed results:
+
+| Check | Result |
+|---|---|
+| `npm --prefix driver test` | 2,064 tests: 2,062 pass, **1 fail**, 1 skip |
+| Isolated `client-guard.test.mjs` rerun | 6 pass, **2 fail**, both `cleanup_failed` |
+| Connector tests | 630 pass, 0 fail, 12 skips |
+| Focused readiness/MIN01/no-contact tests | **53/53 pass** |
+| Story coverage | **Pass:** 75 stories, 37 executable |
+| Source-size ratchet | **Pass** |
+| Census check | Could not complete: `spawnSync git EAGAIN` |
+| `repopt doctor . --run-probes --quiz` | **Fail:** `regression_fast_tier`, exit 134 |
+| Full evals/minds tests | Not established green within review; evals logged failures/aborted child processes |
+
+The environment showed process-pressure symptoms, including `EAGAIN` and `SIGABRT`. The guard failures also involve small timer budgets. Consequently, these observations **do not establish a new production-code defect caused by this PR**. They do prevent a clean readiness verdict; existing failures cannot simply be waived.
+
+**Required resolution:** Obtain clean required checks in a stable environment, or diagnose the remaining failures without weakening assertions or safety budgets.
+
+## Assessment
+
+The candidate makes concrete progress: all 35 selected stories are executable on the declared product path, the new native-task bridge distinguishes local socket commitment from remote receipt, and focused tests cover useful controls and refusal paths. I found no sufficiently established new runtime defect to report from the inspected changes.
+
+Approval is withheld because **D2 qualification and moderator-rate evidence remain incomplete, required verification is not green, and the checkout ceased to be the exact requested HEAD during review**. These are readiness/evidence blockers—not a claim that the ongoing full35 run has failed conclusively.
+
+ROI telemetry recorded for PR86 as `request_changes`.

@@ -1,0 +1,2 @@
+{"id":"US-MIN-03","dataClass":"minor","status":"passed","elapsedMs":518760,"stderr":"MIN03 minor policy passed\nMIN03 minor authorityGrief passed\nMIN03 minor context passed\nMIN03 minor owner passed\nMIN03 minor state passed\nMIN03 minor result passed\nMIN03 minor stuck passed\nMIN03 minor semanticStuck passed\n"}
+{"sourceCommit":"7070db6d14a905931d2df55d1f7bb28d197c9665","complete":true,"count":2}

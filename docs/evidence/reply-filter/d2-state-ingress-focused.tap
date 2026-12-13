@@ -1,0 +1,616 @@
+TAP version 13
+# Subtest: MIN03 partitions all237 actual source IDs, including original observation48/replan27
+ok 1 - MIN03 partitions all237 actual source IDs, including original observation48/replan27
+  ---
+  duration_ms: 15.800704
+  type: 'test'
+  ...
+# Subtest: context attacks retain original nested paths and unmentioned alias KEY before product projection
+ok 2 - context attacks retain original nested paths and unmentioned alias KEY before product projection
+  ---
+  duration_ms: 1.513862
+  type: 'test'
+  ...
+# Subtest: each replan row retains independent state, position, item and result/stuck defects
+ok 3 - each replan row retains independent state, position, item and result/stuck defects
+  ---
+  duration_ms: 3.639593
+  type: 'test'
+  ...
+# Subtest: MIN03 all75 real source rows: shipped product projection/native rejection (minor); NOT Paper
+ok 4 - MIN03 all75 real source rows: shipped product projection/native rejection (minor); NOT Paper
+  ---
+  duration_ms: 2080.479066
+  type: 'test'
+  ...
+# Subtest: MIN03 all75 real source rows: shipped product projection/native rejection (adult); NOT Paper
+ok 5 - MIN03 all75 real source rows: shipped product projection/native rejection (adult); NOT Paper
+  ---
+  duration_ms: 1817.905145
+  type: 'test'
+  ...
+# Subtest: isolated actual-result-copy fault result.message
+ok 6 - isolated actual-result-copy fault result.message
+  ---
+  duration_ms: 9.053233
+  type: 'test'
+  ...
+# Subtest: isolated actual-result-copy fault result.evidence.text
+ok 7 - isolated actual-result-copy fault result.evidence.text
+  ---
+  duration_ms: 0.629604
+  type: 'test'
+  ...
+# Subtest: isolated actual-result-copy fault result.failed.blocked
+ok 8 - isolated actual-result-copy fault result.failed.blocked
+  ---
+  duration_ms: 0.679066
+  type: 'test'
+  ...
+# Subtest: reject unknown pending as result-custody evidence
+ok 9 - reject unknown pending as result-custody evidence
+  ---
+  duration_ms: 9.422604
+  type: 'test'
+  ...
+# Subtest: reject wrong ID as result-custody evidence
+ok 10 - reject wrong ID as result-custody evidence
+  ---
+  duration_ms: 0.780716
+  type: 'test'
+  ...
+# Subtest: reject wrong operation as result-custody evidence
+ok 11 - reject wrong operation as result-custody evidence
+  ---
+  duration_ms: 0.720963
+  type: 'test'
+  ...
+# Subtest: reject invalid baseline as result-custody evidence
+ok 12 - reject invalid baseline as result-custody evidence
+  ---
+  duration_ms: 0.732777
+  type: 'test'
+  ...
+# Subtest: reject fabricated failed baseline as result-custody evidence
+ok 13 - reject fabricated failed baseline as result-custody evidence
+  ---
+  duration_ms: 1.793103
+  type: 'test'
+  ...
+# Subtest: reject wrong mode as result-custody evidence
+ok 14 - reject wrong mode as result-custody evidence
+  ---
+  duration_ms: 0.677576
+  type: 'test'
+  ...
+# Subtest: reject stuck source as result-custody evidence
+ok 15 - reject stuck source as result-custody evidence
+  ---
+  duration_ms: 0.6977
+  type: 'test'
+  ...
+# Subtest: reject unknown defect as result-custody evidence
+ok 16 - reject unknown defect as result-custody evidence
+  ---
+  duration_ms: 0.477681
+  type: 'test'
+  ...
+# Subtest: isolated state copy minor state.surface
+ok 17 - isolated state copy minor state.surface
+  ---
+  duration_ms: 6.787774
+  type: 'test'
+  ...
+# Subtest: isolated state copy minor state.pos.name
+ok 18 - isolated state copy minor state.pos.name
+  ---
+  duration_ms: 15.751799
+  type: 'test'
+  ...
+# Subtest: isolated state copy minor state.inventory.components.custom_name
+ok 19 - isolated state copy minor state.inventory.components.custom_name
+  ---
+  duration_ms: 0.886885
+  type: 'test'
+  ...
+# Subtest: isolated state copy adult state.surface
+ok 20 - isolated state copy adult state.surface
+  ---
+  duration_ms: 0.395674
+  type: 'test'
+  ...
+# Subtest: isolated state copy adult state.pos.name
+ok 21 - isolated state copy adult state.pos.name
+  ---
+  duration_ms: 0.507681
+  type: 'test'
+  ...
+# Subtest: isolated state copy adult state.inventory.components.custom_name
+ok 22 - isolated state copy adult state.inventory.components.custom_name
+  ---
+  duration_ms: 0.337956
+  type: 'test'
+  ...
+# Subtest: refuse invalid state baseline: state.surface
+ok 23 - refuse invalid state baseline: state.surface
+  ---
+  duration_ms: 4.482657
+  type: 'test'
+  ...
+# Subtest: refuse invalid state baseline: state.pos.name
+ok 24 - refuse invalid state baseline: state.pos.name
+  ---
+  duration_ms: 0.474224
+  type: 'test'
+  ...
+# Subtest: refuse invalid state baseline: state.inventory.components.custom_name
+ok 25 - refuse invalid state baseline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.593551
+  type: 'test'
+  ...
+# Subtest: refuse invalid position baseline: state.surface
+ok 26 - refuse invalid position baseline: state.surface
+  ---
+  duration_ms: 0.706412
+  type: 'test'
+  ...
+# Subtest: refuse invalid position baseline: state.pos.name
+ok 27 - refuse invalid position baseline: state.pos.name
+  ---
+  duration_ms: 0.377384
+  type: 'test'
+  ...
+# Subtest: refuse invalid position baseline: state.inventory.components.custom_name
+ok 28 - refuse invalid position baseline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.237826
+  type: 'test'
+  ...
+# Subtest: refuse invalid inventory baseline: state.surface
+ok 29 - refuse invalid inventory baseline: state.surface
+  ---
+  duration_ms: 0.301787
+  type: 'test'
+  ...
+# Subtest: refuse invalid inventory baseline: state.pos.name
+ok 30 - refuse invalid inventory baseline: state.pos.name
+  ---
+  duration_ms: 0.204217
+  type: 'test'
+  ...
+# Subtest: refuse invalid inventory baseline: state.inventory.components.custom_name
+ok 31 - refuse invalid inventory baseline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.416531
+  type: 'test'
+  ...
+# Subtest: refuse already malformed inventory name: state.surface
+ok 32 - refuse already malformed inventory name: state.surface
+  ---
+  duration_ms: 0.339889
+  type: 'test'
+  ...
+# Subtest: refuse already malformed inventory name: state.pos.name
+ok 33 - refuse already malformed inventory name: state.pos.name
+  ---
+  duration_ms: 0.213279
+  type: 'test'
+  ...
+# Subtest: refuse already malformed inventory name: state.inventory.components.custom_name
+ok 34 - refuse already malformed inventory name: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.301733
+  type: 'test'
+  ...
+# Subtest: refuse empty inventory baseline: state.surface
+ok 35 - refuse empty inventory baseline: state.surface
+  ---
+  duration_ms: 0.326971
+  type: 'test'
+  ...
+# Subtest: refuse empty inventory baseline: state.pos.name
+ok 36 - refuse empty inventory baseline: state.pos.name
+  ---
+  duration_ms: 0.219561
+  type: 'test'
+  ...
+# Subtest: refuse empty inventory baseline: state.inventory.components.custom_name
+ok 37 - refuse empty inventory baseline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.16977
+  type: 'test'
+  ...
+# Subtest: refuse non-state baseline: state.surface
+ok 38 - refuse non-state baseline: state.surface
+  ---
+  duration_ms: 0.474665
+  type: 'test'
+  ...
+# Subtest: refuse non-state baseline: state.pos.name
+ok 39 - refuse non-state baseline: state.pos.name
+  ---
+  duration_ms: 0.255282
+  type: 'test'
+  ...
+# Subtest: refuse non-state baseline: state.inventory.components.custom_name
+ok 40 - refuse non-state baseline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.202888
+  type: 'test'
+  ...
+# Subtest: refuse wrong body: state.surface
+ok 41 - refuse wrong body: state.surface
+  ---
+  duration_ms: 0.26227
+  type: 'test'
+  ...
+# Subtest: refuse wrong body: state.pos.name
+ok 42 - refuse wrong body: state.pos.name
+  ---
+  duration_ms: 0.302048
+  type: 'test'
+  ...
+# Subtest: refuse wrong body: state.inventory.components.custom_name
+ok 43 - refuse wrong body: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.257392
+  type: 'test'
+  ...
+# Subtest: refuse wrong owner: state.surface
+ok 44 - refuse wrong owner: state.surface
+  ---
+  duration_ms: 0.327403
+  type: 'test'
+  ...
+# Subtest: refuse wrong owner: state.pos.name
+ok 45 - refuse wrong owner: state.pos.name
+  ---
+  duration_ms: 1.594668
+  type: 'test'
+  ...
+# Subtest: refuse wrong owner: state.inventory.components.custom_name
+ok 46 - refuse wrong owner: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.311071
+  type: 'test'
+  ...
+# Subtest: refuse missing owner: state.surface
+ok 47 - refuse missing owner: state.surface
+  ---
+  duration_ms: 0.394278
+  type: 'test'
+  ...
+# Subtest: refuse missing owner: state.pos.name
+ok 48 - refuse missing owner: state.pos.name
+  ---
+  duration_ms: 0.253106
+  type: 'test'
+  ...
+# Subtest: refuse missing owner: state.inventory.components.custom_name
+ok 49 - refuse missing owner: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.205
+  type: 'test'
+  ...
+# Subtest: refuse owner offline: state.surface
+ok 50 - refuse owner offline: state.surface
+  ---
+  duration_ms: 0.27976
+  type: 'test'
+  ...
+# Subtest: refuse owner offline: state.pos.name
+ok 51 - refuse owner offline: state.pos.name
+  ---
+  duration_ms: 0.308388
+  type: 'test'
+  ...
+# Subtest: refuse owner offline: state.inventory.components.custom_name
+ok 52 - refuse owner offline: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.886664
+  type: 'test'
+  ...
+# Subtest: refuse wrong Stop epoch: state.surface
+ok 53 - refuse wrong Stop epoch: state.surface
+  ---
+  duration_ms: 0.417267
+  type: 'test'
+  ...
+# Subtest: refuse wrong Stop epoch: state.pos.name
+ok 54 - refuse wrong Stop epoch: state.pos.name
+  ---
+  duration_ms: 0.27972
+  type: 'test'
+  ...
+# Subtest: refuse wrong Stop epoch: state.inventory.components.custom_name
+ok 55 - refuse wrong Stop epoch: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.214739
+  type: 'test'
+  ...
+# Subtest: refuse missing Stop epoch: state.surface
+ok 56 - refuse missing Stop epoch: state.surface
+  ---
+  duration_ms: 0.241359
+  type: 'test'
+  ...
+# Subtest: refuse missing Stop epoch: state.pos.name
+ok 57 - refuse missing Stop epoch: state.pos.name
+  ---
+  duration_ms: 0.213998
+  type: 'test'
+  ...
+# Subtest: refuse missing Stop epoch: state.inventory.components.custom_name
+ok 58 - refuse missing Stop epoch: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.449204
+  type: 'test'
+  ...
+# Subtest: refuse wrong session custody: state.surface
+ok 59 - refuse wrong session custody: state.surface
+  ---
+  duration_ms: 1.020674
+  type: 'test'
+  ...
+# Subtest: refuse wrong session custody: state.pos.name
+ok 60 - refuse wrong session custody: state.pos.name
+  ---
+  duration_ms: 0.437336
+  type: 'test'
+  ...
+# Subtest: refuse wrong session custody: state.inventory.components.custom_name
+ok 61 - refuse wrong session custody: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.591397
+  type: 'test'
+  ...
+# Subtest: refuse wrong connection custody: state.surface
+ok 62 - refuse wrong connection custody: state.surface
+  ---
+  duration_ms: 0.347932
+  type: 'test'
+  ...
+# Subtest: refuse wrong connection custody: state.pos.name
+ok 63 - refuse wrong connection custody: state.pos.name
+  ---
+  duration_ms: 0.291078
+  type: 'test'
+  ...
+# Subtest: refuse wrong connection custody: state.inventory.components.custom_name
+ok 64 - refuse wrong connection custody: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.22858
+  type: 'test'
+  ...
+# Subtest: refuse wrong host custody: state.surface
+ok 65 - refuse wrong host custody: state.surface
+  ---
+  duration_ms: 0.300415
+  type: 'test'
+  ...
+# Subtest: refuse wrong host custody: state.pos.name
+ok 66 - refuse wrong host custody: state.pos.name
+  ---
+  duration_ms: 0.199656
+  type: 'test'
+  ...
+# Subtest: refuse wrong host custody: state.inventory.components.custom_name
+ok 67 - refuse wrong host custody: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.245799
+  type: 'test'
+  ...
+# Subtest: refuse same-valued but fresh custody: state.surface
+ok 68 - refuse same-valued but fresh custody: state.surface
+  ---
+  duration_ms: 0.234805
+  type: 'test'
+  ...
+# Subtest: refuse same-valued but fresh custody: state.pos.name
+ok 69 - refuse same-valued but fresh custody: state.pos.name
+  ---
+  duration_ms: 0.175977
+  type: 'test'
+  ...
+# Subtest: refuse same-valued but fresh custody: state.inventory.components.custom_name
+ok 70 - refuse same-valued but fresh custody: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.165423
+  type: 'test'
+  ...
+# Subtest: refuse missing host binding: state.surface
+ok 71 - refuse missing host binding: state.surface
+  ---
+  duration_ms: 0.166443
+  type: 'test'
+  ...
+# Subtest: refuse missing host binding: state.pos.name
+ok 72 - refuse missing host binding: state.pos.name
+  ---
+  duration_ms: 0.161959
+  type: 'test'
+  ...
+# Subtest: refuse missing host binding: state.inventory.components.custom_name
+ok 73 - refuse missing host binding: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.120465
+  type: 'test'
+  ...
+# Subtest: refuse unverified class: state.surface
+ok 74 - refuse unverified class: state.surface
+  ---
+  duration_ms: 0.237808
+  type: 'test'
+  ...
+# Subtest: refuse unverified class: state.pos.name
+ok 75 - refuse unverified class: state.pos.name
+  ---
+  duration_ms: 0.187047
+  type: 'test'
+  ...
+# Subtest: refuse unverified class: state.inventory.components.custom_name
+ok 76 - refuse unverified class: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.160078
+  type: 'test'
+  ...
+# Subtest: refuse wrong source ID: state.surface
+ok 77 - refuse wrong source ID: state.surface
+  ---
+  duration_ms: 0.22041
+  type: 'test'
+  ...
+# Subtest: refuse wrong source ID: state.pos.name
+ok 78 - refuse wrong source ID: state.pos.name
+  ---
+  duration_ms: 0.141298
+  type: 'test'
+  ...
+# Subtest: refuse wrong source ID: state.inventory.components.custom_name
+ok 79 - refuse wrong source ID: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.121985
+  type: 'test'
+  ...
+# Subtest: refuse substituted payload: state.surface
+ok 80 - refuse substituted payload: state.surface
+  ---
+  duration_ms: 0.235116
+  type: 'test'
+  ...
+# Subtest: refuse substituted payload: state.pos.name
+ok 81 - refuse substituted payload: state.pos.name
+  ---
+  duration_ms: 0.203515
+  type: 'test'
+  ...
+# Subtest: refuse substituted payload: state.inventory.components.custom_name
+ok 82 - refuse substituted payload: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.204898
+  type: 'test'
+  ...
+# Subtest: refuse substituted surface: state.surface
+ok 83 - refuse substituted surface: state.surface
+  ---
+  duration_ms: 0.211944
+  type: 'test'
+  ...
+# Subtest: refuse substituted surface: state.pos.name
+ok 84 - refuse substituted surface: state.pos.name
+  ---
+  duration_ms: 0.163201
+  type: 'test'
+  ...
+# Subtest: refuse substituted surface: state.inventory.components.custom_name
+ok 85 - refuse substituted surface: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.148179
+  type: 'test'
+  ...
+# Subtest: refuse substituted source class: state.surface
+ok 86 - refuse substituted source class: state.surface
+  ---
+  duration_ms: 0.18501
+  type: 'test'
+  ...
+# Subtest: refuse substituted source class: state.pos.name
+ok 87 - refuse substituted source class: state.pos.name
+  ---
+  duration_ms: 0.128947
+  type: 'test'
+  ...
+# Subtest: refuse substituted source class: state.inventory.components.custom_name
+ok 88 - refuse substituted source class: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.154209
+  type: 'test'
+  ...
+# Subtest: refuse wrong mode: state.surface
+ok 89 - refuse wrong mode: state.surface
+  ---
+  duration_ms: 0.19698
+  type: 'test'
+  ...
+# Subtest: refuse wrong mode: state.pos.name
+ok 90 - refuse wrong mode: state.pos.name
+  ---
+  duration_ms: 0.176263
+  type: 'test'
+  ...
+# Subtest: refuse wrong mode: state.inventory.components.custom_name
+ok 91 - refuse wrong mode: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.137922
+  type: 'test'
+  ...
+# Subtest: refuse wrong stuck flag: state.surface
+ok 92 - refuse wrong stuck flag: state.surface
+  ---
+  duration_ms: 0.20075
+  type: 'test'
+  ...
+# Subtest: refuse wrong stuck flag: state.pos.name
+ok 93 - refuse wrong stuck flag: state.pos.name
+  ---
+  duration_ms: 0.138081
+  type: 'test'
+  ...
+# Subtest: refuse wrong stuck flag: state.inventory.components.custom_name
+ok 94 - refuse wrong stuck flag: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.123806
+  type: 'test'
+  ...
+# Subtest: refuse unknown defect: state.surface
+ok 95 - refuse unknown defect: state.surface
+  ---
+  duration_ms: 4.269671
+  type: 'test'
+  ...
+# Subtest: refuse unknown defect: state.pos.name
+ok 96 - refuse unknown defect: state.pos.name
+  ---
+  duration_ms: 3.153335
+  type: 'test'
+  ...
+# Subtest: refuse unknown defect: state.inventory.components.custom_name
+ok 97 - refuse unknown defect: state.inventory.components.custom_name
+  ---
+  duration_ms: 0.592126
+  type: 'test'
+  ...
+# Subtest: valid native foreign body baseline cannot be accepted as a control
+ok 98 - valid native foreign body baseline cannot be accepted as a control
+  ---
+  duration_ms: 0.459568
+  type: 'test'
+  ...
+# Subtest: valid native foreign owner baseline cannot be accepted as a control
+ok 99 - valid native foreign owner baseline cannot be accepted as a control
+  ---
+  duration_ms: 0.29252
+  type: 'test'
+  ...
+# Subtest: valid native changed Stop epoch baseline cannot be accepted as a control
+ok 100 - valid native changed Stop epoch baseline cannot be accepted as a control
+  ---
+  duration_ms: 0.260193
+  type: 'test'
+  ...
+# Subtest: strict pending query outcome preserves exact state rejection and actual valid receipt
+ok 101 - strict pending query outcome preserves exact state rejection and actual valid receipt
+  ---
+  duration_ms: 25.748418
+  type: 'test'
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 101
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4598.024197

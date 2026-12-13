@@ -1,0 +1,8 @@
+{"id":"US-OWN-05","dataClass":"minor","exitCode":0,"elapsedSeconds":167.286,"sourceFiles":787,"validationError":null}
+{"id":"US-OWN-05","dataClass":"adult","exitCode":0,"elapsedSeconds":159.867,"sourceFiles":787,"validationError":null}
+{"id":"US-OWN-07","dataClass":"minor","exitCode":0,"elapsedSeconds":12.589,"sourceFiles":787,"validationError":null}
+{"id":"US-OWN-07","dataClass":"adult","exitCode":0,"elapsedSeconds":12.22,"sourceFiles":787,"validationError":null}
+{"id":"US-OWN-20","dataClass":"minor","exitCode":0,"elapsedSeconds":2.363,"sourceFiles":787,"validationError":null}
+{"id":"US-OWN-20","dataClass":"adult","exitCode":0,"elapsedSeconds":2.23,"sourceFiles":787,"validationError":null}
+{"invocations":6,"failed":0}
+d1b-exit=0

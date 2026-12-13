@@ -11,7 +11,8 @@ test('CI evals checkout retains original objects for historical evidence, withou
  const workflow=parse(fs.readFileSync(new URL('.github/workflows/demo.yml',root),'utf8'));
  const checkout=workflow.jobs['evals-unit'].steps.find(s=>s.uses?.startsWith('actions/checkout@'));
  assert.equal(checkout.with['fetch-depth'],0);
- assert.equal(workflow.jobs.changes.steps.find(s=>s.id==='filter').run.includes('echo "full_suite=false"'),true);
+ const filter=workflow.jobs.changes.steps.find(s=>s.id==='filter').run;
+ assert.match(filter,/full_suite=\$\(has_match '\^demo\/story-shards/,'only scheduler edits opt PRs into full Paper phases');
 });
 test('D1 retains main quickstart requalification separately with its actual source identity',()=>{
  const path='docs/evidence/reply-filter/d1-main-3458af5-product-stories.jsonl';

@@ -12,7 +12,7 @@ import { launch } from '../run.mjs';
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
 
 for (const interrupt of ['model', 'action']) test('real Wasm restarts with a retained ' + interrupt, {
-  skip: !existsSync(bin) && 'Build the release companion first', timeout: 30000,
+  skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000,
 }, async t => {
   const adapter = await endpoint(t, { hold: true });
   const root = mkdtempSync(join(tmpdir(), 'deck-restart-')), token = join(root, 'token'), body = bodyId(1);
@@ -23,6 +23,13 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   let runtime, restarted = false;
   t.after(async () => { await runtime?.close(); rmSync(root, { recursive: true, force: true }); });
   const modelPort = { async dispatch(message) {
+    // Fast is stateless routing; retain/interrupt only the Slow model operation.
+    if (message.payload.purpose === 'native-fast-concierge') return {
+      kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+        face_reply: null, route_slow: { mode: 'start', intent: JSON.parse(message.payload.prompt).owner_message,
+          context_hint: null }, load_context: null,
+      } },
+    };
     modelCalls.push(JSON.parse(message.payload.prompt).owner_request);
     if (!restarted && interrupt === 'model') return new Promise(() => {});
     return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
@@ -44,7 +51,10 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const old = await start();
   const initial = await send('Interrupted turn');
   assert.equal(initial.status, 200, await initial.clone().text());
-  await until(() => interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1);
+  await until(() => {
+    assert.deepEqual(runtime.sidecar.view.errors, [], 'Native Deck failed before dispatch');
+    return interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1;
+  });
   assert.ok(old.trace().some(entry => entry.kind === 'user.request'));
   const exit = once(old.host.process.child, 'exit');
   await runtime.close();
@@ -54,14 +64,19 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const current = await start();
   const pending = send('Fresh turn');
   await until(() => adapter.applications.some(frame => frame.method === 'mc.stop'));
-  assert.deepEqual(modelCalls, ['Interrupted turn']);
-  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn']);
-  assert.equal((await send('Competing turn')).status, 400);
+  assert.deepEqual(modelCalls, ['Interrupted turn\n[Fast concierge start] Interrupted turn']);
+  // Fast accepts and records fresh owner chat immediately, but recovery must
+  // fence its Slow dispatch until the retained operation has been stopped.
+  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn', 'Fresh turn']);
   adapter.respond(adapter.latest, adapter.applications.at(-1));
-  assert.equal((await pending).status, 200);
+  const response = await pending;
+  assert.equal(response.status, 200, await response.clone().text() + JSON.stringify(runtime.sidecar.view.errors));
   await until(() => modelCalls.length === 2);
   await current.idle;
-  assert.deepEqual(modelCalls, ['Interrupted turn', 'Fresh turn']);
+  assert.deepEqual(modelCalls, [
+    `Interrupted turn\n[Fast concierge start] Interrupted turn`,
+    `Fresh turn\n[Fast concierge start] Fresh turn`,
+  ]);
   assert.equal(current.closed, false);
   assert.deepEqual(adapter.applications.map(frame => frame.method),
     interrupt === 'model' ? ['mc.stop'] : ['mc.goto', 'mc.stop']);

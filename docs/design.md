@@ -38,6 +38,16 @@ Key decisions on Softmax's side:
 - **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
 - **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click.
 
+## Local Flightdeck helper spawning
+
+An opt-in Flightdeck launcher can ask its local server to add an Allay or
+Silicon Golem for the already pinned owner. The HTTP edge checks exact loopback
+Host and Origin. The server resolves the opaque player ID and enforces native
+spawn policy. The Deck uses the console result to correlate the request with a
+fresh authenticated body announcement. Only the normal owned fleet observation
+can enroll the helper or allow target-lock selection.
+[Flightdeck launcher configuration](../examples/aide-command-deck/README.md#local-helper-spawning)
+
 ## Optional browser voice ingress
 
 `connector/voice/` supplies an opt-in browser audio ingress, not a second action
@@ -471,7 +481,16 @@ One contract, two kinds of adapter. A coglet sees the same `mc.*` operations and
 
 **The connector.** The wire format is in [interface.md](interface.md#how-the-pieces-connect). The connector is runtime-agnostic: it turns the wire into `mc.*` events and actions for whichever runtime is behind it (see below), and never assumes a local Unix socket. Because it terminates a partner's network link inside the runtime, and the runtime may itself run on a partner's machines, it needs an ADR for the security boundary (what a partner-run runtime may hold: model credentials, memory, factory access); the coglet repo's AIDE relay adapter idea (issue #327) is a starting point.
 
-#### The helper runtime: AIDE at launch, Wasm coglets next
+#### The helper runtime: native Coglet only
+
+**Current decision (Dec 12, 2026).** CraftMax uses the native Coglet runtime, not
+AIDE V4. The relay gateway, AIDE npm dependency and scale harness are retired.
+See [native host](../examples/aide-command-deck/README.md) and
+[Coglet smoke CI](../.github/workflows/smoke-coglet.yml) for current execution.
+The prior decision, measurements and transition plan below are historical context,
+not permission to deploy AIDE or evidence of native runtime capacity.
+
+##### Historical launch plan (superseded)
 
 **Decision (Dec 4, 2026).** Helpers launch on the AIDE backend that drives coworld-minecraft today. The target is the `coglet` repo's architecture: sandboxed Wasm coglets on a hub. Moving there is the next transition after launch, not part of it. the host server sees the same endpoint and messages throughout, so none of this changes what the host server builds.
 

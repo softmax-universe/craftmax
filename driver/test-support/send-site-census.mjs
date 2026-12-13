@@ -43,6 +43,7 @@ const fixtureTools = new Set([
   'examples/flightdeck/native-deck.mjs', 'examples/flightdeck/native-models.mjs',
   'examples/flightdeck/native-conversation.mjs',
   'examples/flightdeck/run.mjs', 'examples/flightdeck/controls.mjs',
+  'examples/flightdeck/helper-spawn.mjs',
   'examples/flightdeck/sidecar.mjs',
   'examples/flightdeck/ui.mjs',
   'examples/flightdeck/voice.mjs', 'examples/flightdeck/voice-ui.mjs',
@@ -61,6 +62,7 @@ const fixtureTools = new Set([
     // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
   'examples/coglet-companion/product_smoke.mjs',
+  'examples/coglet-companion/factory_smoke.mjs',
 
 
 ]);
@@ -87,7 +89,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
+    || /^connector\/(?:runtime|voice)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
 // Check ancestors too: a tracked directory replaced by a symlink must not turn
@@ -197,7 +199,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     }
     if (!specifier.startsWith('.') && !specifier.startsWith('/')) return null; // package/builtin boundary
     // record-aide copies this fixture beside a published core/ directory.
-    const file = ['minds/wasm/aide-policy.mjs','ops/aide-scale/policy.mjs'].includes(from) && specifier === './core/index.js'
+    const file = from === 'minds/wasm/aide-policy.mjs' && specifier === './core/index.js'
       ? 'minds/core/index.js'
       : path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier.split(/[?#]/)[0]));
     if (specifier.startsWith('/') || file.startsWith('../')) { errors.push(`${from}: import escapes repository: ${specifier}`); return null; }

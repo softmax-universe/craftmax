@@ -47,6 +47,12 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
     ADAPTER_TOKEN_FILE: tokenFile, ADAPTER_URL: endpoint.url, COMMAND_DECK_PORT: '0',
     CRAFTMAX_STATE_ROOT: directory, CRAFTMAX_INIT: '1', LLM_MODEL: 'authored-test-model' }, {
     modelPort: { dispatch: async message => {
+      if (message.payload.purpose === 'native-fast-concierge') return {
+        kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+          face_reply: null, route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: null },
+          load_context: null,
+        } },
+      };
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
       const receipts = prompt.adapter_receipts_json.map(value => JSON.parse(value));
       if (receipts.length) {
@@ -54,7 +60,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
         assert.equal(receipts.at(-1).outcome.result.code, 'arrived');
       }
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
-        reply: receipts.length ? { reply: replyText, action: null }
+        reply: receipts.length ? { reply: replyText, action: null, disposition: 'done' }
           : { reply: '', action: { skill: 'come', args_json: '{}' } } } };
     } },
   });

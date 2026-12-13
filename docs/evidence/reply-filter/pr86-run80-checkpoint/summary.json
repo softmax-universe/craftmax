@@ -1,0 +1,16 @@
+{
+  "sourceCommits": [
+    "7070db6d14a905931d2df55d1f7bb28d197c9665",
+    "79f550edabdcdd205a4ddb95a873ed87381f5ae9"
+  ],
+  "invocations": 73,
+  "distinctPassingPairs": 47,
+  "full35RequiredPairs": 70,
+  "accepted": false,
+  "baselineChanged": false,
+  "reviewVerdict": "request_changes",
+  "telemetryRecorded": true,
+  "prHeadPublished": "7070db6d14a905931d2df55d1f7bb28d197c9665",
+  "mainMergeProbe": "2ba7df3c: conflicts test_session.py modify/delete, canonical D1b capture and evidence test; aborted",
+  "note": "Raw invocations only; sourceCommit differs between parallel captures. No source-hash promotion, no moderator measurement or universal acceptance claimed."
+}

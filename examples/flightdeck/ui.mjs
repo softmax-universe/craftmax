@@ -141,7 +141,7 @@ ${diagnosticsHTML}
             observeNativeModels(data.status);
             overview.status = {...object(overview.status), ...object(data.status)};
           }
-          for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          for (const key of ['bodies','state','intent','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
@@ -158,6 +158,8 @@ ${diagnosticsHTML}
             [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
           break;
         }
+        case 'turn.ack': case 'turn.latency':
+          overview.latency=[...list(overview.latency).filter(t=>t.id!==data.id),data].slice(-200); break;
         case 'memory.world': break; // reflected by the following memory.update snapshot
         case 'native.context': overview.native = data; break;
         case 'task.update':
@@ -179,6 +181,7 @@ ${diagnosticsHTML}
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
+        case 'spatial.update': applySpatial(data); break;
         case 'presence.update':
           if (data.body == null || data.body === selectedId()) overview.presence = data;
           break;
@@ -198,7 +201,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline','memory.world'])
+  for (const type of ['turn.ack','turn.latency','state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
@@ -219,6 +222,17 @@ ${diagnosticsHTML}
       $('voice-mirror').hidden = false;
     } catch { clearMirror(); }
   });
+  function renderLatency() {
+    const turns=list(overview.latency), fmt=n=>Number.isFinite(n)?Math.round(n)+'ms':'—';
+    const samples=turns.map(t=>t.submit_to_first_reply_ms).filter(Number.isFinite).sort((a,b)=>a-b);
+    const last=turns.at(-1);
+    $('latency-badge').textContent=last?'Ack '+fmt(last.submit_to_ack_ms)+' / Reply '+fmt(last.submit_to_first_reply_ms)+' · p50/p95 '+fmt(samples[Math.ceil(samples.length*.5)-1])+'/'+fmt(samples[Math.ceil(samples.length*.95)-1]):'';
+    for(const {node:article} of chatNodes.values()) for(const node of article.turnAck ? [article.turnAck] : []){
+      const t=turns.find(t=>t.id===node.dataset.turnAck);
+      if(t)node.textContent=t.submit_to_first_reply_ms===null?'Received · 💭 Thinking… '+fmt(Date.now()-t.acked_at):'Received · Reply '+fmt(t.submit_to_first_reply_ms);
+    }
+  }
+  setInterval(renderLatency,100);
   window.addEventListener('pagehide', () => stream.close());
   render();
   setInterval(() => { if (mirrorAt && Date.now() - mirrorAt > 3500) clearMirror(); renderDiagnostics(); syncVoice(); refreshSlow(); }, 4000);

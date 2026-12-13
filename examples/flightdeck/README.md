@@ -19,7 +19,7 @@ Controller, relay, workspace registry or orchestrator database is used.
   routes. Change the lock while idle or prefix chat with a helper name to address
   it once. Each helper retains separate native state and lease identity.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
-  authoritative. Direct controls never use RCON or bypass the Connector.
+  authoritative. Direct gameplay controls use the Connector.
 - HTTP success means local admission, not model completion or world success.
   Chat admits immediately while idle; concurrent turns are explicitly refused,
   not silently queued or replayed. Controls stream their actual receipts. Never replay an
@@ -264,9 +264,9 @@ Fast model/UI regression (no Paper or inference):
 
 Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
-the Deck works normally and opens no RCON connection. Keep RCON private; these
-are staff credentials, never browser settings. Only `helper hud <pinned-body>`
-is sent; direct controls still use Connector. The action bar is blank when idle:
+the Deck works normally and opens no RCON connection. Keep these staff
+credentials private in the launcher environment. The subtitle path sends
+`helper hud <pinned-body>`. The action bar is blank when idle:
 helper tasks, thoughts, movement, completion and Face replies never fill it.
 On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
 The final transcript shows `🎙️ words` for two seconds, then clears to blank,
@@ -276,6 +276,7 @@ microphone/cursor. Stalled listening/partials expire after three seconds; client
 refresh while held. Browser SpeechRecognition supplies optional live previews;
 server STT still owns admission (browsers without it show listening then final).
 Helper presence remains in the browser's roster/mission diagnostics, not the HUD.
+
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
 `listening`, `partial`, `final`, `sent`, legacy `sending`, or `clear`.
 Exact Host and Origin are required. The companion/browser supplies an opaque turn
@@ -326,6 +327,40 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Local helper spawning
+
+Set `CRAFTMAX_DECK_SPAWN=1` in the Deck launcher environment alongside
+`RCON_PORT` and `RCON_PASSWORD`. Use an adapter WebSocket on the literal loopback address and
+`MC_HOST=127.0.0.1` (the default) or `MC_HOST=::1` for RCON on the same server
+host. Set `flightdeck-spawn: true` in Paper's adapter config or
+`flightdeck-spawn=true` in Fabric's `adapter.properties`, and restart the
+server and Deck. The Paper and Fabric demo launchers write the server opt-in
+when started with `CRAFTMAX_DECK_SPAWN=1`. Set `max-helpers-per-owner` above the
+current fleet size (`CRAFTMAX_MAX_HELPERS_PER_OWNER` with the demo launchers).
+The owner pinned by `CRAFTMAX_OWNER` must be online with a selected live helper
+so the Deck can read its authenticated owner state and capacity advertisement. Set
+`CRAFTMAX_INIT=1` when the native Deck should initialize state for newly
+spawned helpers and automatically switch to them.
+
+**+ Helper** accepts Allay or Silicon Golem. The optional name is 1–16 ASCII
+letters or digits and must be on the server's approved list. Leaving it blank
+uses the first approved name. The Villager card is disabled because the
+reference villager commands create unowned fixtures. The console hook resolves
+the exact pinned wire owner, matches the adapter hello nonce and selected
+helper's presence epoch, and applies native spawn policy, including capacity
+consumed by unloaded helpers. The browser sends an exact-Origin JSON POST with
+`kind` and optional `name`. Disabled or refused requests return
+`403 spawn_unavailable`.
+
+The Deck waits for a matching owned `body.appeared` from the authenticated
+adapter before confirming the request. An owner presence change revokes a
+pending spawn confirmation or target lock, including a quick logout and rejoin
+that still appears online. The normal fleet stream supplies the new pill.
+If confirmation expires, the Deck reports an unconfirmed request. Check the
+live roster or server before requesting another spawn.
+
+Run the fixtures with `node --test examples/flightdeck/test/helper-spawn.test.mjs`.
 
 ## Memory navigation and search
 
@@ -519,3 +554,34 @@ Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only p
 skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
 (timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
 recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.
+
+## Coworld World-Memory / Skill-Memory bridge
+
+`coworld-memory.mjs` builds `memory.command` events for Coglet's coworld-scoped
+Memory guest (`coglets/memory`, FSF-2/FSF-5). It is a trusted-local helper and
+confers no authority; the embedding supplies host-authenticated Connector data
+and the `deliver` path (labels and prior writes are not permission).
+
+- `observeState(mc.state params)`: incremental voxel diffs from `data.scan`/`data.near`
+  (air is explicit emptiness), chunked to 256 voxels, plus a ground-plane estimate.
+  The local mirror advances only after the guest commits.
+- `recordReceipt({id, op, result})`: only `done` receipts with `evidence.changed`
+  become `verified_world` writes pinned to the action id; placements add one
+  representative `agent_block` attribution per receipt. All changed voxels remain
+  in the occupancy diff; attribution does not add a per-voxel guest replay loop.
+- Native boot indexes CB-1 cow/castle-tower/tree declarative drafts, the CB-2
+  palette, CB-3 controller metadata and the Cogent skill pack (digest-only; no loader).
+  Confirmed `mc.blueprint` receipts also index bounded reusable relative voxel data.
+  Indexed drafts do not approve a revision, promise stock or authorize placement.
+- `onOutcome` (ExpectedDelta `stall_detected`) and `noteProgress` (goal watchdog)
+  write `set_aside`; `lookupSkills` filters set-aside skills and falls back to a local
+  index if the guest is unreachable. A CAS conflict fails the write and resyncs.
+
+NativeProduct coalesces authenticated Paper state into the compiled `coworld`
+guest, records adapter receipts, injects lookup results into planner context and
+excludes set-aside actions from live admission. Boot restores the scoped safety
+snapshot before indexing; observations remain advisory, not visibility grants.
+
+Offline: `node --test examples/flightdeck/test/{coworld-memory,native-coworld}.test.mjs` (<2s).
+Native qualification: build the release companion, then run
+`node --test examples/flightdeck/test/coworld-native.test.mjs` (real Wasm + reopen; no Paper/live-model claim).

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
+export const COGLET_REVISION = '8a92adc514f135e0b30c9f396c7b01043074292f';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -12,11 +12,12 @@ export const fitsCogletRequest = (command, maxBytes = COGLET_REQUEST_BYTES) =>
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
+  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
     this.maxPending = maxPending;
+    this.onFailure = onFailure;
     this.pending = new Map();
     this.nextId = 0;
     this.buffer = Buffer.alloc(0);
@@ -31,6 +32,10 @@ export class CogletProcess {
   }
 
   fail(error) {
+    if (this.shutdown(error)) this.onFailure(error);
+  }
+
+  shutdown(error) {
     if (this.closed) return;
     this.closed = true;
     for (const { reject, timer } of this.pending.values()) {
@@ -39,6 +44,7 @@ export class CogletProcess {
     }
     this.pending.clear();
     this.child.kill();
+    return true;
   }
 
   receive(chunk) {
@@ -63,25 +69,26 @@ export class CogletProcess {
     if (this.buffer.length >= this.maxResponseBytes) this.fail(new Error('oversized coglet response'));
   }
 
-  request(command) {
+  request(command, timeoutMs = this.timeoutMs) {
     if (this.closed) return Promise.reject(new Error('coglet process closed'));
     if (this.pending.size >= this.maxPending) return Promise.reject(new Error('coglet queue full'));
     const id = ++this.nextId;
     const line = requestLine(command, id);
     if (Buffer.byteLength(line) > this.maxBytes) return Promise.reject(new Error('oversized coglet request'));
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), this.timeoutMs);
+      const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       this.child.stdin.write(line);
     });
   }
 
   close() {
-    this.fail(new Error('coglet process closed; effects uncertain'));
+    this.shutdown(new Error('coglet process closed; effects uncertain'));
     return this.exited;
   }
 }
 
+const COWORLD_COLD_MS = 60000;
 const digest = /^[0-9a-f]{64}$/;
 const eventKinds = new Set(['user.request', 'world.observation', 'world.surprise']);
 
@@ -104,6 +111,7 @@ export class CogletHost {
     if (result?.revision !== COGLET_REVISION || result.state !== 'ready') {
       this.close(); throw Error('native Coglet revision/readiness mismatch');
     }
+    this.productBase = result.product_base;
     this.ready = true;
     return result;
   }
@@ -111,7 +119,7 @@ export class CogletHost {
     if (!this.ready) throw Error('native host not booted');
     // Serialize before awaiting: callers cannot mutate admitted request identity.
     const input = structuredClone(event);
-    if (!['fast', 'slow', 'face', 'memory', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+    if (!['fast', 'slow', 'face', 'memory', 'coworld', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
         !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
         (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
     // One admitted event owns delivery until all outputs settle. Refuse rather
@@ -120,7 +128,11 @@ export class CogletHost {
     this.active = true;
     let result;
     try {
-      result = await this.process.request({ op: 'event', guest, event: input });
+      // The first coworld step after open loads the full voxel/skill state and compiles the guest;
+      // measured at >10s on a loaded runner. Later steps keep the normal deadline.
+      const cold = guest === 'coworld' && !this.coworldWarm;
+      result = await this.process.request({ op: 'event', guest, event: input }, cold ? Math.max(this.process.timeoutMs, COWORLD_COLD_MS) : undefined);
+      if (guest === 'coworld') this.coworldWarm = true;
       if (!this.ready || this.process.closed) throw Error('native host closed during event');
       const journal = result?.committed?.journal;
       if (result?.revision !== COGLET_REVISION || result.guest !== guest || journal?.status !== 'committed' ||
@@ -194,6 +206,7 @@ export class CogletHost {
     await this.close();
     check();
     this.process = new CogletProcess(this.processOptions);
+    this.coworldWarm = false; // Module/replay cache belongs to the replaced process.
     try {
       await this.boot();
       check();

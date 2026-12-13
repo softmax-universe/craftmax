@@ -83,12 +83,22 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     await Promise.all((events.get(type) ?? []).map(fn => fn(event)));
     return prevented;
   }
-  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1],attr[2]);
-    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
-    node.checked = /(?:^|\s)checked(?:\s|$)/.test(match[2]);
-    nodes.set(match[3],node);
+  const stack = [];
+  // Model real ancestry so shared panel retention is exercised, not disconnected id nodes.
+  const markup = page.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<style[\s\S]*?<\/style>/g,'');
+  for (const token of markup.matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
+    const [,closing,tag,attrs] = token;
+    if (closing) { while (stack.length && stack.pop().tagName !== tag.toUpperCase()) {} continue; }
+    const node = new Node(tag);
+    for (const attr of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) {
+      node.setAttribute(attr[1],attr[2]);
+      if (attr[1] === 'id') node.id = attr[2];
+      if (attr[1] === 'class') node.className = attr[2];
+    }
+    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(attrs);
+    node.checked = /(?:^|\s)checked(?:\s|$)/.test(attrs);
+    if (stack.length) stack.at(-1).append(node);
+    if (!['input','meta','link','br','hr','img'].includes(tag.toLowerCase())) stack.push(node);
   }
   // Preserve the static Timeline nesting used by Memory search traversal.
   nodes.get('memory-timeline').append(nodes.get('timeline-list'));

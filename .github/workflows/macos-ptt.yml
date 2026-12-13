@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install server voice dependencies
+        run: npm --prefix connector ci --ignore-scripts
       - name: Portable HTTP and state-machine tests (no device access)
         run: node --test examples/macos-ptt/test/*.test.mjs
       - name: Compile and run native driver without GUI or microphone access

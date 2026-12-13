@@ -83,6 +83,7 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
+      story_matrix: ${{ steps.story-plan.outputs.matrix }}
       driver: ${{ steps.filter.outputs.driver }}
       connector: ${{ steps.filter.outputs.connector }}
       minds: ${{ steps.filter.outputs.minds }}
@@ -92,8 +93,8 @@ jobs:
       full_suite: ${{ steps.filter.outputs.full_suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
           fetch-depth: 0
       - id: filter
         shell: bash
@@ -129,13 +130,22 @@ jobs:
           }
 
           # Driver census traverses connector; connector imports driver/src schemas and transport.
-          echo "driver=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|docs/evidence/aide-scale/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "driver=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "connector=$(has_match '^(sdk/js/|connector/|driver/src/|spec/|scripts/check\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "minds=$(has_match '^(minds/|packs/|evals/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "adapter=$(has_match '^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "evals=$(has_match '^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|ops/aide-scale/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "full_suite=false" >> "$GITHUB_OUTPUT"
+          echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          # Scheduling changes must exercise the full phase matrix before landing.
+          echo "full_suite=$(has_match '^demo/story-shards\.mjs$')" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plan complete story membership
+        id: story-plan
+        run: |
+          npm --prefix evals ci --no-audit --no-fund
+          echo "matrix=$(node demo/story-shards.mjs plan)" >> "$GITHUB_OUTPUT"
 
   # Always-on recorded scores, including documentation-only PRs. No Paper here.
   regression-gate:
@@ -174,6 +184,8 @@ jobs:
   # One owned fresh Paper measurement per head. Known prose-only changes report
   # success without booting Paper; unknown paths run the gate (fail closed).
   regression-gate-physical:
+    needs: [changes, story-comparison]
+    if: always() && !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.full_suite != 'true' || needs.story-comparison.result == 'success')
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
@@ -231,11 +243,20 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes CRAFTMAX_ISOLATION_PAPER=1 node --test --test-name-pattern='elevated mine spawn' evals/jobs/isolation-paper.test.mjs
-      - name: Gate all 384 scores against exact base and candidate baseline
+      - uses: actions/download-artifact@v4
+        if: steps.scope.outputs.physical == 'true' && needs.changes.outputs.full_suite == 'true'
+        with:
+          name: complete-story-baseline
+          path: evals/out/sharded
+      - name: Gate recorded scores (PR smoke, full on main/dispatch)
         if: steps.scope.outputs.physical == 'true'
         run: |
           eval "$(demo/server.sh env)"
-          CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke
+          else
+            CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          fi
       - name: Stop owned Paper
         if: always() && steps.scope.outputs.physical == 'true'
         run: demo/server.sh down
@@ -270,14 +291,12 @@ jobs:
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
-      - name: Command Deck local AIDE relay, safe DOM and sidecar regression tests
+      - name: Command Deck native host, safe DOM and sidecar regression tests
         run: node --test examples/flightdeck/test/*.test.mjs
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs
       - name: Offline spatial inspector trace and plan checks
         run: node --test ops/inspector/*.test.mjs
-      - name: AIDE scale fixture contract and committed evidence
-        run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: ops/load/run.sh --scenario alerts
@@ -790,15 +809,81 @@ jobs:
         if: always()
         run: demo/server.sh down
 
+  story-shard:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.story_matrix) }}
+    env:
+      CRAFTMAX_FILL_AREA: 'true'
+      CRAFTMAX_BLUEPRINT: 'false'
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: 2
+      CRAFTMAX_CLAIM_RADIUS: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Fresh isolated phase and public story CLIs
+        run: node demo/story-shards.mjs run '${{ matrix.phase }}' '${{ matrix.shard }}' evals/out/shards
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story-shard-${{ matrix.phase }}-${{ matrix.shard }}
+          path: evals/out/shards/*.json
+          if-no-files-found: error
+
+  story-comparison:
+    needs: [changes, story-shard]
+    if: always() && !cancelled() && needs.changes.outputs.full_suite == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: test '${{ needs.story-shard.result }}' = success
+      - run: npm --prefix evals ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: story-shard-*
+          merge-multiple: true
+          path: evals/out/shards
+      - name: Full catalog comparison (only NBR01 fails; restored recovers)
+        run: node demo/story-shards.mjs aggregate evals/out/shards
+      - uses: actions/upload-artifact@v4
+        with:
+          name: complete-story-baseline
+          path: evals/out/shards/baseline.json
+          if-no-files-found: error
+
   paper-stories-and-soak:
+    needs: [changes, story-comparison]
     env:
       # Both complete catalog runners exercise required + optional roof paths.
       # Job scope also reaches the mutation harness's three fresh Paper starts.
       CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
       CRAFTMAX_BLUEPRINT: 'false'
-      # Only the connector kill-all rehearsal uses a second helper.
-      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
-    needs: changes
+      # Connector kill-all and complete catalogs (US-GOL-02 team) need two helpers.
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ (matrix.group == 'connector' || matrix.group == 'stories' || matrix.group == 'mutation') && 2 || 1 }}
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     # Mutation owns three catalogs; stories also owns the separate BQ-3 worlds.
@@ -806,11 +891,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [connector, programs, stories, mutation, soak]
+        group: [connector, programs, stories, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -872,11 +958,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_REAL_OWNER=1 node --test evals/test/player.test.mjs
-      - name: Real Paper scale bridge smoke (no AIDE backend in this CI step)
-        if: matrix.group == 'soak'
-        run: |
-          eval "$(demo/server.sh env)"
-          AIDE_SCALE_DISPOSABLE_WORLD=yes CRAFTMAX_REAL_REFERENCE_BRIDGE=1 node --test ops/aide-scale/reference.test.mjs
       - name: Twenty hand-written programs against Paper (no model)
         if: matrix.group == 'programs'
         run: |
@@ -914,11 +995,16 @@ jobs:
           name: cb7-recorded-paper
           path: evals/out/cb7/
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        if: matrix.group == 'stories'
+        with:
+          name: complete-story-baseline
+          path: evals/out/sharded
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |
           eval "$(demo/server.sh env)"
-          bash scripts/check.sh stories
+          CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json bash scripts/check.sh stories
       - uses: actions/upload-artifact@v4
         if: always() && matrix.group == 'stories'
         with:
@@ -932,9 +1018,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only guard
-      - name: Claims-off story mutation (disposable baseline, mutant, restored adapter)
-        if: matrix.group == 'mutation'
-        run: node evals/stories/claims-mutation.mjs
       - name: Allay-control spike (method A, 60s soak)
         if: matrix.group == 'soak'
         run: |
@@ -1133,6 +1216,7 @@ jobs:
       - adapter-unit
       - paper-smoke
       - paper-conformance-shard
+      - story-comparison
       - paper-stories-and-soak
       - paper-team
       - paper-golem
@@ -1151,6 +1235,10 @@ jobs:
           # or cancelled physical gate is never a landing waiver.
           if [ "${{ needs.regression-gate-physical.result }}" != "success" ]; then
             echo "Required physical regression gate did not pass"
+            exit 1
+          fi
+          if [ "${{ needs.changes.outputs.full_suite }}" = "true" ] && [ "${{ needs.story-comparison.result }}" != "success" ]; then
+            echo "Complete claims comparison did not pass"
             exit 1
           fi
           for res in \

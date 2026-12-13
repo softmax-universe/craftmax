@@ -1,0 +1,1 @@
+{"id":"US-MIN-01","dataClass":"minor","status":"failed","elapsedMs":619921,"failure":"US-MIN-01/minor: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-team-50dez4/wire.jsonl\n"}

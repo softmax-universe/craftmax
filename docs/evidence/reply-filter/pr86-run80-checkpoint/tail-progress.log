@@ -1,0 +1,27 @@
+{"id":"US-MIN-02","dataClass":"minor","status":"passed","elapsedMs":174208,"stderr":""}
+{"id":"US-MIN-02","dataClass":"adult","status":"passed","elapsedMs":172260,"stderr":""}
+{"id":"US-MIN-04","dataClass":"minor","status":"passed","elapsedMs":168291,"stderr":""}
+{"id":"US-MIN-04","dataClass":"adult","status":"passed","elapsedMs":169184,"stderr":""}
+{"id":"US-MIN-05","dataClass":"minor","status":"passed","elapsedMs":38084,"stderr":""}
+{"id":"US-MIN-05","dataClass":"adult","status":"failed","elapsedMs":31064,"failure":"US-MIN-05/adult: CLI exit\n\n1 !== 0\n","stderr":"private injected-drop trace retained: /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/product-drop-V3byDr/wire.jsonl\n"}
+{"id":"US-NBR-02","dataClass":"minor","status":"failed","elapsedMs":2237,"failure":"US-NBR-02/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-NBR-02","dataClass":"adult","status":"failed","elapsedMs":2391,"failure":"US-NBR-02/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-NBR-03","dataClass":"minor","status":"failed","elapsedMs":2278,"failure":"US-NBR-03/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-NBR-03","dataClass":"adult","status":"failed","elapsedMs":2285,"failure":"US-NBR-03/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-NBR-04","dataClass":"minor","status":"failed","elapsedMs":2235,"failure":"US-NBR-04/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-NBR-04","dataClass":"adult","status":"failed","elapsedMs":2491,"failure":"US-NBR-04/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-01","dataClass":"minor","status":"failed","elapsedMs":1989,"failure":"US-VIL-01/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-01","dataClass":"adult","status":"failed","elapsedMs":2000,"failure":"US-VIL-01/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-02","dataClass":"minor","status":"failed","elapsedMs":1962,"failure":"US-VIL-02/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-02","dataClass":"adult","status":"failed","elapsedMs":1757,"failure":"US-VIL-02/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-03","dataClass":"minor","status":"failed","elapsedMs":1753,"failure":"US-VIL-03/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-03","dataClass":"adult","status":"failed","elapsedMs":1748,"failure":"US-VIL-03/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-04","dataClass":"minor","status":"failed","elapsedMs":1827,"failure":"US-VIL-04/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-04","dataClass":"adult","status":"failed","elapsedMs":1789,"failure":"US-VIL-04/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-05","dataClass":"minor","status":"failed","elapsedMs":1758,"failure":"US-VIL-05/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-VIL-05","dataClass":"adult","status":"failed","elapsedMs":1759,"failure":"US-VIL-05/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-GOL-02","dataClass":"minor","status":"failed","elapsedMs":1651,"failure":"US-GOL-02/minor: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/product-team-Gq45yf/wire.jsonl\n"}
+{"id":"US-GOL-02","dataClass":"adult","status":"failed","elapsedMs":1739,"failure":"US-GOL-02/adult: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/tmp/product-team-JdSCim/wire.jsonl\n"}
+{"id":"US-GOL-03","dataClass":"minor","status":"failed","elapsedMs":1815,"failure":"US-GOL-03/minor: CLI exit\n\n1 !== 0\n","stderr":""}
+{"id":"US-GOL-03","dataClass":"adult","status":"failed","elapsedMs":1981,"failure":"US-GOL-03/adult: CLI exit\n\n1 !== 0\n","stderr":""}
+{"sourceCommit":"7070db6d14a905931d2df55d1f7bb28d197c9665","complete":false,"count":26}

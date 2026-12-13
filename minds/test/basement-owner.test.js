@@ -77,6 +77,32 @@ test('reply receipts cannot advance excavation and moderation drops ban repeats'
  const o=start(),ack=o.actions.find(a=>a.kind==='mc.reply');
  const n=step(ev('mc.result',{status:'rejected',code:'moderation_dropped'},ack.correlation_id),o.memory);assert.deepEqual(n.memory.core,o.memory.core);assert.equal(n.actions.length,0);assert.deepEqual(n.memory.banned,[lines.ack]);
 });
+test('private unsent retirement binds exact body, reply ID and text without a receipt or work credit',()=>{
+ const o=start(),ack=o.actions.find(a=>a.kind==='mc.reply'),query=o.actions.find(a=>a.kind==='mc.query');
+ const e=ev('reply.unsent',{text:ack.payload.text},ack.correlation_id),saved=cp(o.memory);
+ for(const invalid of [
+  {...e,body:'other'}, {...e,correlation_id:'unknown'}, {...e,correlation_id:query.correlation_id},
+  {...e,correlation_id:ack.correlation_id.replace('session-1','session-2')},
+  {...e,payload:null}, {...e,payload:{}}, {...e,payload:{text:'changed'}},
+  {...e,payload:{text:ack.payload.text,code:'moderation_dropped'}},
+ ])assert.deepEqual(step(invalid,o.memory),{actions:[],memory:saved});
+ const n=step(e,o.memory),expected=cp(saved);delete expected.replies[ack.correlation_id];
+ assert.deepEqual(n,{actions:[],memory:expected});assert.deepEqual(o.memory,saved);
+ assert.deepEqual(step(cp(e),cp(saved)),n);assert.deepEqual(step(e,n.memory),n);
+ assert.deepEqual(n.memory.core,saved.core);assert.deepEqual(n.memory.banned,[]);
+ assert.equal(dispatchable(ack,n.memory),false);assert.equal(dispatchable(query,n.memory),true);
+});
+test('private unsent retirement frees the bounded reply ledger for fresh status',()=>{
+ let m=init();const replies=[];
+ for(let i=0;i<32;i++){const o=step(instruction('Pip, status',`status:${i}`),m);replies.push(o.actions[0]);m=o.memory;}
+ assert.equal(Object.keys(m.replies).length,32);
+ const full=step(instruction('Pip, status','full'),m);assert.deepEqual(full.actions,[]);
+ const a=replies[0],retired=step(ev('reply.unsent',{text:a.payload.text},a.correlation_id),full.memory);
+ assert.equal(Object.keys(retired.memory.replies).length,31);
+ const fresh=step(instruction('Pip, status','fresh'),retired.memory);assert.equal(fresh.actions.length,1);
+ assert.notEqual(fresh.actions[0].correlation_id,a.correlation_id);assert.equal(Object.keys(fresh.memory.replies).length,32);
+ assert.deepEqual(fresh.memory.banned,[]);
+});
 test('last-hop fence discards pending model, physical query and old ack after stop',()=>{
  const pending=step(instruction(),init());assert.equal(dispatchable(pending.actions[0],pending.memory),true);
  const stopped=step(instruction('Pip, stop','stop'),pending.memory);assert.equal(dispatchable(pending.actions[0],stopped.memory),false);

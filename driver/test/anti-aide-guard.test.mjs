@@ -18,17 +18,8 @@ const FORBIDDEN = [
 ];
 // Historical narrative, not active source.
 const HISTORICAL = [/^docs\//, /^\.repopt\/notes\//, /^\.repopt\/pop-quiz\.jsonl$/];
-// The published AIDE SDK is still the real transport of the per-owner cogent
-// gateway. Only these files may name that package; nothing else may.
-const SDK_USERS = new Set([
-  'connector/gateway/cogent.mjs',
-  'connector/gateway/gateway.mjs',
-  'connector/gateway/episode.test.mjs',
-  'connector/package.json',
-  'connector/package-lock.json',
-  'scripts/test-pack-connector.mjs',
-  'driver/test-support/send-site-census/connector.json',
-]);
+// Consumer packaging asserts that the retired dependency is absent; no import runs.
+const LEGACY_ABSENCE_ASSERTIONS = new Set(['scripts/test-pack-connector.mjs']);
 
 // The smoke audit deliberately lists stale UI strings it must reject in the
 // rendered Flightdeck, including the old speaker ref. Those literals are the
@@ -54,7 +45,7 @@ test('active source files do not reintroduce purged AIDE V4 names', () => {
     if (bytes.includes(0)) continue;
     const text = bytes.toString('utf8');
     for (const [name, re] of FORBIDDEN) {
-      if (name === '@softmax-universe/aide' && SDK_USERS.has(file)) continue;
+      if (name === '@softmax-universe/aide' && LEGACY_ABSENCE_ASSERTIONS.has(file)) continue;
       if (name === 'refs/heads/speaker' && STALE_UI_DENYLIST.has(file)) continue;
       if (re.test(text)) hits.push(`${file}: ${name}`);
     }
@@ -64,7 +55,7 @@ test('active source files do not reintroduce purged AIDE V4 names', () => {
 
 test('guard exempts only files that still exist', () => {
   const tracked = new Set(activeFiles());
-  for (const file of [...SDK_USERS, ...STALE_UI_DENYLIST]) assert.ok(tracked.has(file), `stale SDK_USERS entry: ${file}`);
+  for (const file of [...LEGACY_ABSENCE_ASSERTIONS, ...STALE_UI_DENYLIST]) assert.ok(tracked.has(file), `stale LEGACY_ABSENCE_ASSERTIONS entry: ${file}`);
 });
 
 test('examples/aide-command-deck stays renamed', () => {

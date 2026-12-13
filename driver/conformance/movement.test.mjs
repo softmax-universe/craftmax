@@ -8,7 +8,12 @@ test('goto reaches its radius and state agrees with both independent world views
   const r=await f.c.act('mc.goto',f.body,{...target,r:2});
   assert.equal(r.result.status,'done'); assert.equal(r.result.code,'arrived');
   await agree(f,target,2.05);
-  const state=await idleState(f); assert.deepEqual(state.pos,r.result.evidence.pos);
+  // Idle notifications queued before goto are valid historical observations, not
+  // its terminal state. Wait for the exact receipt position without changing the
+  // observation deadline or either independent world-view assertion.
+  const state=(await f.c.next(m=>m.method==='mc.state' && m.params.body===f.body &&
+    m.params.data.task===null && distance(m.params.data.pos,r.result.evidence.pos)===0)).params.data;
+  assert.deepEqual(state.pos,r.result.evidence.pos);
   await agree(f,state.pos);
 });
 

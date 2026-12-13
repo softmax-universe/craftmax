@@ -217,6 +217,16 @@ public final class BuildPreview {
         return e == null ? Optional.empty() : Optional.of(e.preview);
     }
 
+    /** Remove only the exact live draft; consent and leases require their own custody. */
+    public synchronized boolean cancelDraft(Binding binding, String previewId, String digest) {
+        tick();
+        Entry e = bodies.get(binding.body());
+        if (e == null || e.confirmed || e.lease != null || !e.preview.binding().equals(binding)
+                || !e.preview.id().equals(previewId) || !e.preview.digest().equals(digest)) return false;
+        revoke(binding.body());
+        return true;
+    }
+
     /** Use for Stop, body removal, owner changes, or any claim revision change. */
     public synchronized void cancel(String body) { revoke(body); }
 

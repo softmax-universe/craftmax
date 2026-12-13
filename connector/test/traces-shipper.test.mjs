@@ -15,7 +15,7 @@ import path from 'node:path';
 import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify } from 'jose';
 import { deriveOtelTraceId, deriveSpanId } from '@softmax-universe/traces-sdk/otel';
 import { Connector } from '../index.mjs';
-import { archiveWireLog, recoverArchivedWireLogs } from '../gateway/wire-log-recovery.mjs';
+import { archiveWireLog, recoverArchivedWireLogs } from '../wire-log-recovery.mjs';
 import { WireLog } from '../wire-log.mjs';
 import {
   WireLogTracesShipper,

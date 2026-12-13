@@ -1,1 +1,1 @@
-{"name":"craftmax-ops","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test inspector/*.test.mjs timeline/*.test.mjs fleet/*.test.mjs load/*.test.mjs metrics/*.test.mjs aide-scale/*.test.mjs report/*.test.mjs oncall/*.test.mjs"}}
+{"name":"craftmax-ops","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test inspector/*.test.mjs timeline/*.test.mjs fleet/*.test.mjs load/*.test.mjs metrics/*.test.mjs report/*.test.mjs oncall/*.test.mjs"}}

@@ -137,7 +137,7 @@ export class DirectMindHost {
     // Receipts never enter through this notification path. Only the private
     // actual dispatch continuation below can advance a physical operation.
     if(message.params?.body!==this.#body||this.#closed)return;
-    if(message.method==='body.gone' || message.method==='body.appeared')this.close();
+    if(['body.gone','body.departed','body.appeared'].includes(message.method))this.close();
     if(message.method==='mc.state'){
       const out=this.#advance({kind:'mc.state',body:this.#body,payload:clone(message.params.data)});
       this.#memory=out.memory;
@@ -147,6 +147,21 @@ export class DirectMindHost {
           .finally(()=>this.#background.delete(task));
         this.#background.add(task);
       }
+    }
+  }
+  // Only AgentSession's private, actually-sent wire task mapping calls this.
+  // Public notification ingress deliberately does not accept logical IDs.
+  nativeStuck(event) {
+    const c=this.#context(this.#body);
+    const pending=this.#memory.inFlight;
+    if(this.#closed || c?.custody!==this.#custody
+      || event.body!==this.#body || event.kind!=='mc.stuck'
+      || (pending?.action??pending)?.correlation_id!==event.correlation_id)return;
+    const out=this.#advance(clone(event));
+    if(out.actions.length){
+      const task=this.#effects(out.actions).catch(e=>{this.#fault=e;this.close();})
+        .finally(()=>this.#background.delete(task));
+      this.#background.add(task);
     }
   }
   async start(job) {
@@ -243,7 +258,7 @@ export class DirectMindHost {
       if(!admit()){this.#outcomes.push({logical_id:a.correlation_id,disposition:'suppressed',reason:'superseded'});continue;}
       const entry={logical_id:a.correlation_id,kind:a.kind,structured_facts:facts,custody:this.#custody};
       this.#save(entry); // Durable uncertainty BEFORE effect, never trusted text.
-      const event=await this.#deliver(a,this.#custody,admit);
+      const event=await this.#deliver(a,this.#custody,admit,e=>this.nativeStuck(e));
       this.#save(null,a.correlation_id);
       this.#outcomes.push({logical_id:a.correlation_id,disposition:event.kind==='mc.result'?'receipt':'suppressed',
         ...(event.kind==='mc.result'?{status:event.payload.status,code:event.payload.code}:{reason:event.reason})});

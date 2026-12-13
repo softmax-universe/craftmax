@@ -8,12 +8,17 @@ export async function openDeck(origin) {
   const candidates = [process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   const executablePath = process.env.PLAYWRIGHT_USE_BUNDLED === '1' ? undefined : candidates.find(existsSync);
   const browser = await chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
-  const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
-  const pageErrors = [];
-  page.on('pageerror', e => pageErrors.push(String(e)));
-  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#chat-list', { state: 'attached' });
-  return { browser, page, pageErrors, close: () => browser.close() };
+  try {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+    const pageErrors = [];
+    page.on('pageerror', e => pageErrors.push(String(e)));
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#chat-list', { state: 'attached' });
+    return { browser, page, pageErrors, close: () => browser.close() };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
 }
 
 const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
@@ -66,7 +71,12 @@ export async function uiHygiene(page, { expect = {} } = {}) {
 // Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and
 // toggle back; on a fresh boot (nothing thought yet) the pill must at least flip its pressed state.
 export async function thoughtReplyFilter(page, hasThoughts) {
-  const chat = () => page.$eval('#chat-list', n => n.innerText);
+  // Receipt elapsed counters keep ticking independently of the Thought filter.
+  const chat = () => page.$eval('#chat-list', n => {
+    let text = n.innerText;
+    n.querySelectorAll('[data-turn-ack]').forEach(node => { text = text.replace(node.innerText, ''); });
+    return text;
+  });
   const pressed = () => page.$eval('#filter-thought', n => n.getAttribute('aria-pressed'));
   const before = await chat(), p0 = await pressed();
   await page.click('#filter-thought');

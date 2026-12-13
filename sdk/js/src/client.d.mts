@@ -1,3 +1,4 @@
+import { networkSocket } from './transport.mjs';
 export type EndpointConfig = {
     host?: string;
     port?: number;
@@ -55,6 +56,7 @@ export declare class Connector {
     diagnosticId: string;
     tls: import("tls").ConnectionOptions;
     WebSocket: new (...args: any[]) => any;
+    socketFactory: typeof networkSocket;
     token: string;
     strict: boolean;
     pace: boolean;
@@ -73,15 +75,16 @@ export declare class Connector {
     ws: any;
     hello: any;
     /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
-     * @param {{url: string, token?: string, tls?: import('node:tls').ConnectionOptions, strict?: boolean, pace?: boolean, WebSocket?: new (...args: any[]) => any, textSafety?: {root: string, context: (body: string) => any}}} options
+     * @param {{url: string, token?: string, tls?: import('node:tls').ConnectionOptions, strict?: boolean, pace?: boolean, WebSocket?: new (...args: any[]) => any, socketFactory?: typeof networkSocket, textSafety?: {root: string, context: (body: string) => any}}} options
      */
-    constructor({ url, token, tls, strict, pace, WebSocket, textSafety }: {
+    constructor({ url, token, tls, strict, pace, WebSocket, socketFactory, textSafety }: {
         url: string;
         token?: string;
         tls?: import('node:tls').ConnectionOptions;
         strict?: boolean;
         pace?: boolean;
         WebSocket?: new (...args: any[]) => any;
+        socketFactory?: typeof networkSocket;
         textSafety?: {
             root: string;
             context: (body: string) => any;

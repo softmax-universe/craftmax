@@ -1,4 +1,5 @@
 export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-relevant="additions text"></div>
+  <small id="latency-badge" role="status"></small>
   <div id="hud-whisper" hidden></div>
   <div id="voice-mirror" class="voice-mirror" role="status" aria-live="polite" hidden><b id="voice-mirror-badge"></b> <span id="voice-mirror-text"></span></div>
   <form id="chat-form" class="composer">
@@ -17,6 +18,7 @@ export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-
       </span>
     </div>
     <div id="voice-status" class="notice" role="status" hidden></div>
+    <div id="steer-context" class="row" hidden><span id="steer-pill" class="badge"></span><button id="steer-clear" type="button" aria-label="Clear steer target">✕</button></div>
     <div id="chat-notice" class="notice" role="status"></div>
   </form>`;
 
@@ -126,6 +128,10 @@ export const chatScript = String.raw`
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    if (user) {
+      const turn=list(overview.latency).find(t=>t.id===message.id);
+      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);node.turnAck=ack;}
+    }
     if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
     node.append(header,markdown(message.text ?? message.title ?? message.task));
@@ -252,17 +258,29 @@ export const chatScript = String.raw`
       event.preventDefault(); $('chat-form').requestSubmit();
     }
   });
-  let sending = false;
+  let sending = false, steerTarget = null;
+  const bboxText = box => box ? [box.min.x,box.min.y,box.min.z].join(',') + '..' + [box.max.x,box.max.y,box.max.z].join(',') : 'unknown';
+  function setSteerTarget(target) {
+    steerTarget = target ?? null;
+    $('steer-context').hidden = !steerTarget;
+    $('steer-pill').textContent = steerTarget ? 'Steer · ' + steerTarget.name + ' · ' + bboxText(steerTarget.bbox) : '';
+    if (steerTarget) { input.focus(); }
+  }
+  $('steer-clear').addEventListener('click',() => setSteerTarget(null));
   $('chat-form').addEventListener('submit',async event => {
     event.preventDefault();
-    const message = input.value.trim();
-    if (!message || sending) return;
+    const typed = input.value.trim(), target = steerTarget;
+    if (!typed || sending) return;
+    if (target && !currentSteer(target.request)) {
+      $('chat-notice').textContent = 'Steering target changed. Select it again or clear it.';
+      return;
+    }
     sending = true; $('send').disabled = true;
     $('chat-notice').textContent = 'Sending…';
     voice.interrupt();
     try {
-      await post('/api/chat',{text:message});
-      if (input.value.trim() === message) { input.value = ''; resizeInput(); }
+      await post('/api/chat',{text:typed,...(target ? {steer:{...target.request,mode:'steer'}} : {})});
+      if (input.value.trim() === typed) { input.value = ''; resizeInput(); if (steerTarget === target) setSteerTarget(null); }
       $('chat-notice').textContent = '';
     } catch(error) {
       $('chat-notice').textContent = error.message;
