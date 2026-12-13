@@ -1,4 +1,20 @@
 # Session gotchas: bounded scouts
+
+## Session-friction recurrence, 2026-12-13
+
+Required invariants:
+
+- An invalid or timed-out Vetter response is no verdict: preserve the owning hold and explicit restrictions. Repeated `note_rationale.nonempty_strings` or `wait.typed_explicit_target_or_deadline` errors are infrastructure evidence, not permission to retry the unchanged builder, raise caps, fabricate a deadline/target, or escalate an internal routing fault as a human decision.
+- Merged/green work and card settlement are different operations. A stale DAG edge that rejects completion is not unfinished implementation. Preserve the verified merged head/check receipt; reconcile the edge through its control-plane owner instead of reopening the PR or repeatedly calling the same rejected completion.
+- Manual queue removal and an internal owner-routing failure do not authorize re-enqueue. Preserve reviewed head, approvals and queue state until explicit queue-manager intent or canonical routing restoration is verified. Honor existing no-redispatch/no-mutation restrictions even when a hold is cleared automatically.
+
+Suggested mechanisms (not new gates):
+
+- Re-read exact card status, latest owner directive and typed hold/wait before acting. Group failed attempts by card and error family before proposing product changes: aggregate friction counts are not distinct root causes, and released/waiting runs are not failed tests.
+- Keep genuine pending external conditions on explicit typed waits; internal operational reconciliation belongs with its existing owner. Do not manufacture target/deadline fields merely to satisfy a validator.
+
+Evidence boundary: the 23:03Z digest reported 310 friction runs (236 failed, 64 timed out, 10 vetter), versus 313 at intake; overlapping categories are not additive unique incidents. Six bounded card histories contained 361 unique runs in that exact 24h window: 119 failed, 28 timed out, 55 blocked, 108 released and 51 done. Of the sampled runs, 23 reported invalid nonempty rationale and 3 invalid typed wait target/deadline. These are observed error labels, not diagnosed implementation causes. Two independent histories retained explicit no-redispatch restrictions; a third documented merged/green work with completion rejected by a stale edge, then archival. Private run/card references remain in the Scout handoff, not public Git. CP session search returned manager sessions; transcript discovery failed HTTP 500 and `deja` was unavailable, so transcript/friction coverage is incomplete. No runtime, manifest, workflow or hold changes; no new proposal duplicates existing infrastructure ownership or the existing D1b source guard.
+
 - Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
 
 ## Required invariants
