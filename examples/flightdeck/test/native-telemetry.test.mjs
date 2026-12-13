@@ -21,6 +21,30 @@ function fixture(clock = () => 1_800_000_000_000, extra = {}) {
 }
 const coglet = (sidecar, name) => sidecar.view.coglets.find(item => item.name === name);
 
+test('goal titles unwrap resolved concierge intent on every writer, retaining raw planner input', () => {
+  const { sidecar, telemetry } = fixture();
+  const title = 'Dig the requested 5-by-5 hole, 20 tiles deep.';
+  const raw = `Five. by 5, 20. 20 tiles deep.\n[Fast concierge start] ${title}\nContext hint: Owner clarified depth`;
+  const check = () => {
+    assert.equal(sidecar.view.goals[0].title, title);
+    assert.equal(sidecar.view.native.slow_loop.active_goal.title, title);
+    assert.equal(coglet(sidecar, 'product').internal.context.active_goal, title);
+  };
+  telemetry.goal('h_pip', raw, corr); check();
+  telemetry.goal('h_pip', 'raw fragment', corr);
+  telemetry.plannerRequest('h_pip', JSON.stringify({ active_request: raw }));
+  telemetry.publish(); check();
+  assert.equal(telemetry.plannerInput('h_pip').active_request, raw);
+  telemetry.acceptedGoal('h_pip', { goal_title: raw }, corr); check();
+  for (const mode of ['steer','cancel']) {
+    telemetry.goal('h_pip', raw.replace('concierge start', `concierge ${mode}`), corr); check();
+  }
+  telemetry.goal('h_pip', 'Build a house\nContext hint: not a title', corr);
+  assert.equal(sidecar.view.goals[0].title, 'Build a house');
+  telemetry.goal('h_pip', 'Yes, exactly', corr);
+  assert.equal(sidecar.view.goals[0].title, 'Build a house');
+});
+
 test('ready publishes every native coglet with health, status and structured internals', () => {
   const { sidecar, telemetry } = fixture();
   telemetry.start();

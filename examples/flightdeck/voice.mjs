@@ -19,6 +19,19 @@ export const voiceFailure=(kind,error,tail,log=console.warn)=>{
   log(`[voice] ${kind} failed: status=${status??'none'} attempts=${error?.attempts??1} ${error?.message??error}`);
   return Error(`${kind} failed${status?` (HTTP ${status})`:''}; ${tail}`);
 };
+// Retry only before audio headers/body have been sent. Provider-owned exhausted
+// retries must not multiply into another series of requests.
+const transientTTS = error => (error?.status >= 500 && error.status < 600) ||
+  (!error?.status && (error instanceof TypeError || ['ECONNRESET','ECONNREFUSED','ETIMEDOUT','EAI_AGAIN'].includes(error?.code ?? error?.cause?.code)));
+async function speakWithRetry(provider,text,options,valid) {
+  for (let attempt=0; ; attempt++) {
+    options.signal.throwIfAborted();
+    if (!valid()) throw Error('Conversation changed; discarded speech');
+    try {return await provider(text,options);} catch (error) {
+      if (attempt || options.signal.aborted || error?.attempts > 1 || !transientTTS(error)) throw error;
+    }
+  }
+}
 export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs,log=console.warn}) {
   const busy=new Set(), recordings=new Map();
   return async (req,res,json) => {
@@ -86,7 +99,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
         const message=sidecar.view.chat.find(m=>m.id===p.id && m.thread===thread);
         if (!message || !['cogent','assistant'].includes(message.role) || typeof message.text !== 'string' ||
             !message.text.trim() || message.text.length>4096)throw Error('Expected a retained helper reply (max 4096 characters)');
-        let audio; try {audio=await provider(message.text,{signal,format});} catch(error) {throw voiceFailure('TTS',error,'check server configuration',log);}
+        let audio; try {audio=await speakWithRetry(provider,message.text,{signal,format},()=>sidecar.thread===thread);} catch(error) {throw voiceFailure('TTS',error,'check server configuration',log);}
         if (format === 'pcm') {
           signal.throwIfAborted();
           // pipeline owns drain/backpressure, upstream cancellation and socket
