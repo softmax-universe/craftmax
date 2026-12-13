@@ -65,10 +65,26 @@ test('routing note reaches only the Slow planner prompt, and clears on the next 
   await product.chat('Build.', { correlation_id:corr, concierge_route:route });
   const prompt = JSON.parse(prompts[0]);
   assert.equal(prompt.owner_request, 'Build.');
-  assert.deepEqual(prompt.fast_concierge, route);
+  assert.deepEqual(prompt.fast_concierge, [route]);
   assert.ok(!JSON.stringify(timeline.entries).includes('Private context'));
   await product.chat('Next.', { correlation_id:'5'.repeat(32) });
   assert.equal(JSON.parse(prompts[1]).fast_concierge, undefined);
+});
+
+test('plain Slow prompts keep routing notes and steering preserves earlier route context', async t => {
+  const timeline = new EpisodicTimeline();
+  const { product, prompts } = fixture(t, timeline);
+  const first = {mode:'start',intent:'Resolved first',context_hint:'First context'};
+  await product.chat('Build.', {correlation_id:corr,concierge_route:first});
+  assert.match(prompts[0], /First context/);
+  // Keep the existing native steering path, but hold its commit to inspect prompt assembly.
+  product.turnBusy = true; product.requestCommitted = false;
+  const second = {mode:'steer',intent:'Resolved second',context_hint:'Second context'};
+  await product.steer('Blue.', {concierge_route:second});
+  await product.steer('Taller.');
+  assert.deepEqual(JSON.parse(product.recallPrompt('{}')).fast_concierge, [first,second]);
+  product.turnBusy = false;
+  assert.ok(!JSON.stringify(timeline.entries).includes('First context'));
 });
 
 test('a JSON planner prompt stays valid JSON and carries recent_timeline as a field', async t => {

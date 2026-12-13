@@ -23,6 +23,20 @@ test('consecutive HUD ticks update the same DOM row, retaining chat boundaries',
   assert.equal(pills(h).length, 2);
 });
 
+test('clear ends a HUD run without rendering a clear chip', async () => {
+  const h = harness(); await h.$('filter-hud').click();
+  h.event('hud.update', {body:'h_a',text:'First'}, 1);
+  h.event('hud.update', {body:'h_a',text:'clear'}, 2);
+  h.event('hud.update', {body:'h_a',text:'Second'}, 3);
+  assert.equal(pills(h).length, 2);
+  assert.ok(!h.$('chat-list').textContent.includes('clear'));
+  h.event('hud.update', {body:'h_a',text:'Label it [Fast concierge]'}, 4);
+  assert.ok(pills(h)[1].textContent.includes('[Fast concierge]'));
+});
+test('literal concierge phrase is owner text, not a legacy routing suffix', () => {
+  assert.equal(voiceHudLabel({state:'final', text:'Label it [Fast concierge]'}), '🎙️ Label it [Fast concierge]');
+});
+
 test('HUD projection strips legacy handoff metadata before truncation', () => {
   assert.equal(voiceHudLabel({state:'final', text:'Build.\n[Fast concierge start] private Context hint: secret'}), '🎙️ Build.');
 });

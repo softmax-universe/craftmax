@@ -1,5 +1,5 @@
 // Player subtitle projection; the caller owns the optional staff HUD transport.
-const text = value => typeof value === 'string' ? value.toWellFormed().split(/\[Fast concierge\b/i)[0].replace(/[\p{Cc}\p{Cf}\u2028\u2029§]/gu,' ').replace(/\s+/g,' ').trim() : '';
+const text = value => typeof value === 'string' ? value.toWellFormed().split(/\[Fast concierge (?:start|steer|cancel)\]/i)[0].replace(/[\p{Cc}\p{Cf}\u2028\u2029§]/gu,' ').replace(/\s+/g,' ').trim() : '';
 
 // Budget the whole label, including microphone/cursor; never split a word when
 // there is a usable boundary, or leave a dangling UTF-16 surrogate.

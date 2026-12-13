@@ -764,7 +764,7 @@ export class NativeProduct {
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
     this.activeGoal = text;
-    this.conciergeRoute = concierge_route;
+    this.conciergeRoutes = concierge_route ? [concierge_route] : [];
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -858,7 +858,7 @@ export class NativeProduct {
       throw Error('Too many owner steering messages');
     const epoch = this.epoch;
     this.activeGoal += `\nOwner adjustment: ${text}`;
-    this.conciergeRoute = concierge_route;
+    if (concierge_route) this.conciergeRoutes = [...(this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);

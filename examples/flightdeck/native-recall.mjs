@@ -9,10 +9,12 @@ export function recallPrompt(prompt) {
     const document = JSON.parse(prompt);
     this.factoryCatalog = document.catalog;
     this.factoryGrounding = { observation_wire_json: document.observation_wire_json, command_owner_snapshot: document.command_owner_snapshot, play_profile: this.playProfile };
-    if (this.conciergeRoute) document.fast_concierge = this.conciergeRoute;
+    if (this.conciergeRoutes?.length) document.fast_concierge = this.conciergeRoutes;
     document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
     prompt = JSON.stringify(document);
-  } catch { /* custom non-JSON prompt */ }
+  } catch {
+    if (this.conciergeRoutes?.length) prompt += `\n\nFast concierge routing notes (advisory): ${JSON.stringify(this.conciergeRoutes)}`;
+  }
   let recent = [], world = null;
   try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
   try { world = this.registry?.recall() ?? null; } catch { /* best effort */ }
