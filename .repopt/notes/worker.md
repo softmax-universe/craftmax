@@ -1,14 +1,13 @@
 # CraftMax workers
 
-- Slow prompt: native-planner-prompt.mjs budgets split messages plus final provider schema under 48KB; standing catalog in system, capability/learned/Factory deltas in user. Advisory local-index recall avoids serialized guest I/O at admission; changed observations always commit and newer unchanged samples refresh after 2s. Tests: native-planner-latency.test.mjs (in-process, not live 5x proof).
+- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
-- Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
-- Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
+- Rack: localStorage, never jobs (`ui-panels.test.mjs`).
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
@@ -104,7 +103,6 @@
 ## Deck voice
 
 - Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
-- PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
 - PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
