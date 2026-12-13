@@ -4,6 +4,7 @@ import {createHudSync,hudLabel,voiceHudLabel,voiceHudMirror,truncateHud} from '.
 import {Sidecar} from '../sidecar.mjs';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {hudRconSender} from '../hud-rcon.mjs';
 
 test('launcher RCON wiring publishes only normalized successful changes, including reconnect and repeated clear',async()=>{
   const source=readFileSync(new URL('../run.mjs',import.meta.url),'utf8');
@@ -13,7 +14,7 @@ test('launcher RCON wiring publishes only normalized successful changes, includi
   const sidecar=new Sidecar(), commands=[], body='h_pip';
   const context={sidecar,target:body,capture:()=>()=>true,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
     createHudSync:options=>createHudSync({...options,debounceMs:0}),
-    Rcon:{connect:async()=>({run:async command=>{commands.push(command);return '';},close(){}})}};
+    hudRconSender:config=>hudRconSender(config,async()=>({run:async command=>{commands.push(command);return '';},close(){}}))};
   const hud=vm.runInNewContext('(function(){\n'+source.slice(start,end)+'\n})()',context);
   try {
     hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();

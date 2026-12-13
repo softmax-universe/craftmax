@@ -1,5 +1,5 @@
 // Host I/O only: deadlines never enter reducer state or recording keys.
-import {accountCall} from './usage.js';
+import {accountCall, parseUsage} from './usage.js';
 export const systemClock = Object.freeze({
   now: () => performance.now(),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
@@ -29,8 +29,8 @@ export async function completeModel(backend, request, options = {}) {
   return accountCall({component:'model-port', ...backend.usageMetadata},
     onUsage => completeWithLimits(backend, request, {...options, onUsage: usage => {
       onUsage(usage);
-      options.onMetrics?.({prompt_tokens:usage.prompt_tokens ?? usage.input_tokens,
-        cached_tokens:usage.prompt_tokens_details?.cached_tokens ?? usage.input_tokens_details?.cached_tokens});
+      const tokens = parseUsage(usage);
+      options.onMetrics?.({prompt_tokens:tokens.prompt_tokens, cached_tokens:tokens.cached_tokens});
     }}),
     {logger:options.usageLogger, onUsage:options.onUsage});
 }

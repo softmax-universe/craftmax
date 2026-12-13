@@ -1955,16 +1955,16 @@
   },
   "minds/model-port/stream.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4af23392355bc3ad2813535aa90b573169488939568e20735bb9cfde99a74c39",
-    "callsSignature": "884602eda6e22ac93153c85b5b1b9e3000346b9ce5c477c44b6b78d3c5e77803",
-    "callCount": 72,
+    "executableSignature": "32fa9d6430aa3e7aa685cb94d083a733e7062c8968b77fa269fa2c05a8f66046",
+    "callsSignature": "f06522adec2d1b1b53032fc5dd7d8eb45f1c7fb288fcb6878134dff59a725407",
+    "callCount": 73,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./usage.js",
         "target": "minds/model-port/usage.js",
-        "signature": "9bde732e7e084de3d389aeebb8e80b6b1630952776c355c184217b32e0e091a0"
+        "signature": "abb0ac8f25bfc0fe98fdf222629a2132f5dd03878e0a54d7613878d94ea71825"
       }
     ]
   },
