@@ -5,7 +5,7 @@ const areaOps = new Set(['mc.fill_area', 'mc.clear_area']);
 const done = receipt => receipt?.source === 'adapter' && receipt.result?.status === 'done';
 const stopped = () => ({ source: 'local', result: { status: 'cancelled', code: 'parcel_interrupted' } });
 
-export function areaBox(op, args) {
+export function areaBox(op, args, maxVolume = 96) {
   if (!areaOps.has(op) || !args || args.hollow === true) return;
   const box = { ...args };
   let volume = 1;
@@ -17,7 +17,7 @@ export function areaBox(op, args) {
     box[end] = Math.max(a, b);
     volume *= box[end] - box[axis] + 1;
   }
-  if (volume <= 96) return box;
+  if (volume <= maxVolume) return box;
 }
 
 const intersects = (a, b) => ['x', 'z'].every(k => a[k] <= b[k + '2'] && b[k] <= a[k + '2']);
@@ -25,7 +25,8 @@ const intersects = (a, b) => ['x', 'z'].every(k => a[k] <= b[k + '2'] && b[k] <=
 const pointOps = new Set(['mc.place', 'mc.dig']);
 
 function effectBox(op, args) {
-  if (areaOps.has(op)) return areaBox(op, { ...args, hollow: false });
+  // Collision bounds are independent of the conservative parcel-size budget.
+  if (areaOps.has(op)) return areaBox(op, { ...args, hollow: false }, Infinity);
   if (!pointOps.has(op) && op !== 'mc.blueprint') return;
   const box = {};
   for (const axis of axes) {
