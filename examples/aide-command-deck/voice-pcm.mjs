@@ -44,7 +44,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
       valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       const finalText=text.trim();
-      const receipt=await admit(finalText,{source:'voice',timing,receipt_id:ack?.id},turn);valid();send({type:'result',text:finalText,...receipt});res.end();
+      const receipt=await admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn);valid();send({type:'result',text:finalText,...receipt});res.end();
     } catch {if(!res.destroyed){res.end(JSON.stringify({type:'error',error:'Voice failed; do not replay an uncertain turn'})+'\n');}}
     finally {abort.abort();stream?.close();clearTimeout(timer);res.off('close',disconnected);busy=false;}
   };

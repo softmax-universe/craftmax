@@ -227,7 +227,7 @@ ${diagnosticsHTML}
     const samples=turns.map(t=>t.submit_to_first_reply_ms).filter(Number.isFinite).sort((a,b)=>a-b);
     const last=turns.at(-1);
     $('latency-badge').textContent=last?'Ack '+fmt(last.submit_to_ack_ms)+' / Reply '+fmt(last.submit_to_first_reply_ms)+' · p50/p95 '+fmt(samples[Math.ceil(samples.length*.5)-1])+'/'+fmt(samples[Math.ceil(samples.length*.95)-1]):'';
-    for(const {node:article} of chatNodes.values()) for(const node of article.querySelectorAll?.('[data-turn-ack]') ?? []){
+    for(const {node:article} of chatNodes.values()) for(const node of article.turnAck ? [article.turnAck] : []){
       const t=turns.find(t=>t.id===node.dataset.turnAck);
       if(t)node.textContent=t.submit_to_first_reply_ms===null?'Received · 💭 Thinking… '+fmt(Date.now()-t.acked_at):'Received · Reply '+fmt(t.submit_to_first_reply_ms);
     }

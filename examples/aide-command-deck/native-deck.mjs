@@ -493,7 +493,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
     const pending = product.steer(text, { ownerSnapshotJson });
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
-    product.turnCorrelation=correlation;product.turnStarted=performance.now();
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
     pending.catch(fail);
@@ -671,7 +670,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return helpers.some(b => b.body === gaze.id) && ownedRoute(gaze.id) ? gaze.id : undefined;
   }
   function receipt(options={}, turn, target=activeBody) {
-    if(!isLive(target) || transitioning)throw Error('Pinned helper/owner is not live');
+    if(!isLive(target))throw Error('Pinned helper/owner is not live');
     if(options.receipt_id && sidecar.latency.turns.has(options.receipt_id))return {id:options.receipt_id};
     const id=randomBytes(16).toString('hex');
     const row=sidecar.latency.ack({id,body:target,voice_turn:turn,timing:options.timing,source:options.source});
@@ -686,7 +685,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (voiceCustody && !voiceCustody.get(target)?.())
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     const ack=receipt(options,turn,target);
-    return chatTo(target, text, turn,undefined,{receipt:ack});
+    try { return await chatTo(target, text, turn,undefined,{receipt:ack}); }
+    catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
   async function chatTo(target, text, turn, ownerSnapshotJson, { drain = false, receipt } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');

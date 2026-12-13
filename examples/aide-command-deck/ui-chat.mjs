@@ -130,7 +130,7 @@ export const chatScript = String.raw`
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
     if (user) {
       const turn=list(overview.latency).find(t=>t.id===message.id);
-      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);}
+      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);node.turnAck=ack;}
     }
     if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
