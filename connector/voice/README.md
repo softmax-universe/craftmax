@@ -92,8 +92,13 @@ policy/expiry and stale grant rejection.
 
 ## Wispr-style pipeline
 
-1. `voice-context.mjs` builds a compact live-scene dictionary (helper names, goal, last 2 chat turns, gaze block,
-   remembered builds, Minecraft vocabulary). It is passed as `prompt` to Realtime STT `session.update` and WAV transcription.
-2. `transcript-cleaner.mjs` `cleanTranscript({raw,context,dictionary,modelPort|fetchImpl})` strips fillers/stutters, resolves
-   spoken backtracks and fixes scene homophones. Fail-open: any error/timeout (default 600 ms) returns `raw`.
+1. `voice-context.mjs` sends only concise proper helper names (e.g. `Pip, Dot.`, at most 64 characters) as
+   `asr_prompt` to Realtime STT and WAV transcription. No goal, chat, block/build names, command vocabulary or prose:
+   transcription prompts are preceding transcript tokens and can be echoed as speech, not obeyed as instructions.
+2. The full multi-line scene (goal, last 2 chat turns, gaze, remembered builds) and vocabulary ground only the Stage 2
+   LLM system prompt. `transcript-cleaner.mjs` `cleanTranscript({raw,context,dictionary,modelPort|fetchImpl})` strips
+   fillers/stutters, resolves spoken backtracks and fixes scene homophones. Provider errors/timeouts (default 600 ms)
+   fail open to `raw`. Exception: a known `ChatGPT,`-prefixed empty/prompt echo returns empty `cleaned` with
+   `error: 'asr prompt echo'`; voice admission rejects it, never falling back to raw. Ordinary commands remain intact.
+
    Env: `VOICE_CLEANER_MODEL` (default `gpt-4.1-mini`), `VOICE_CLEANER_TIMEOUT_MS`, `VOICE_CLEANER=off`.
