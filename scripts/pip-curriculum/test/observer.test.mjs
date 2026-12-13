@@ -48,6 +48,13 @@ test('snapshot overlap, repeated frames, chat upserts and mirrored receipts are 
   c=evaluateEpisode(ep);assert.equal(c.reliability.duplicateChatBubbles,0);
 });
 
+test('partial usage coverage is incomplete, not a full token accounting pass',async()=>{
+  const ep=await load('passing');ep.usage=ep.usage.slice(0,1);
+  const card=evaluateEpisode(ep);
+  assert.equal(card.status,'incomplete');assert.equal(card.passed,false);
+  assert.ok(card.coverage.missing.includes('prompt token usage'));
+});
+
 test('native product uncertain receipt uses intent_status',async()=>{
   const ep=await load('passing');
   ep.events.push({id:'uncertain-native',type:'bus',data:{publisher:'native/product',event:{args:{intent_status:'uncertain'}}}});

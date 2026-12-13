@@ -60,7 +60,7 @@ export function evaluateEpisode(episode) {
   if (durationMs===null) missing.push('wall-clock duration');
   const usage = array(episode.usage).filter(u=>u.component==='model-port' && (!Number.isFinite(start) || time(u.timestamp)>=start) && (!Number.isFinite(end) || time(u.timestamp)<=end));
   const prompts = usage.map(u=>u.prompt_tokens).filter(finite);
-  if (!usage.length || prompts.length!==usage.length) missing.push('prompt token usage');
+  if (!usage.length || prompts.length!==usage.length || usage.length!==rounds.length) missing.push('prompt token usage');
   // Only adapter-source receipts count as effects. trace.action and action.result may mirror the same wire ID.
   const receipts = new Map();
   for (const e of events) {

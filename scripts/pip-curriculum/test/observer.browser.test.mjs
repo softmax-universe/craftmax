@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {spawn} from 'node:child_process';
 import {nativeSidecarHTML} from '../../../examples/aide-command-deck/ui.mjs';
 import {openDeck} from '../../smoke-coglet/dom.mjs';
 import {inspectPage} from '../ui-observer.mjs';
@@ -33,4 +34,20 @@ test('observer invokes S8 on real Flightdeck and checks JSON memory parity, goal
   const bad=await inspectPage(deck.page,{settleMs:50});
   assert.equal(bad.goalSynthesized,false);assert.equal(bad.checked,false);
   assert.ok(bad.violations.some(v=>v.check==='S8'));
+});
+test('failed navigation closes browser and allows bounded process exit',async()=>{
+  const server=http.createServer();
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const url=`http://127.0.0.1:${server.address().port}`;
+  await new Promise(r=>server.close(r));
+  const code=`import {inspectUI} from './scripts/pip-curriculum/ui-observer.mjs';
+    try {await inspectUI(${JSON.stringify(url)});process.exitCode=2;}catch(e){console.error(e.message);}`;
+  const child=spawn(process.execPath,['--input-type=module','-e',code],{stdio:['ignore','ignore','pipe']});
+  let stderr='';child.stderr.on('data',d=>stderr+=d);
+  const timer=setTimeout(()=>child.kill('SIGTERM'),8000);
+  try {
+    const [status,signal]=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',(...args)=>resolve(args));});
+    assert.equal(signal,null,'navigation leaked browser handles: '+stderr);
+    assert.equal(status,0,stderr);assert.match(stderr,/ERR_CONNECTION_REFUSED/);
+  } finally {clearTimeout(timer);}
 });
