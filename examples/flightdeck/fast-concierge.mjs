@@ -10,10 +10,11 @@ export const FAST_CONTEXTS = Object.freeze(['memory/world', 'memory/timeline', '
 const LOOKUP_BYTES = 1200;
 
 export const FAST_SCHEMA = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['face_reply', 'route_slow', 'load_context'],
+  type: 'object', additionalProperties: false, required: ['face_reply', 'route_slow', 'load_context', 'waiting_on_user'],
   properties: {
+    waiting_on_user: { type: 'boolean', description: 'True when face_reply asks for clarification or confirmation and work must wait for the owner answer. route_slow MUST be null.' },
     face_reply: { description: 'Immediate spoken/chat reply or acknowledgement to the owner, or null.', anyOf: [{ type: 'string', minLength: 1, maxLength: 300 }, { type: 'null' }] },
-    route_slow: { description: 'Hand real work (build, move, edit, any Minecraft action) to the Slow loop; null for pure chat/status.',
+    route_slow: { description: 'Hand real work (build, move, edit, any Minecraft action) to the Slow loop; null for pure chat/status or while waiting for clarification/confirmation.',
       anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['mode', 'intent', 'context_hint'], properties: {
         mode: { type: 'string', enum: ['start', 'steer', 'cancel'] },
         intent: { type: 'string', minLength: 1, maxLength: 240 },
@@ -26,8 +27,10 @@ export const FAST_SCHEMA = Object.freeze({
 
 const INSTRUCTION = 'You are Pip\'s Fast concierge. Route the owner message in at most 2 steps. ' +
   'face_reply: answer chat/status questions yourself from the context below, or acknowledge work in one short friendly sentence. ' +
-  'route_slow: set for ANY request to build/move/dig/place/change/stop something (mode start for new work, steer to adjust current work, cancel to stop). ' +
-  'Do both when work is requested: acknowledge AND route. Never invent facts; if a status answer needs data not shown, use load_context once ' +
+  'route_slow: set for an actionable request to build/move/dig/place/change/stop something (mode start for new work, steer to adjust current work, cancel to stop). ' +
+  'If the request is ambiguous or garbled, ask one short clarifying question in face_reply, set waiting_on_user=true and route_slow=null. ' +
+  'Never wake Slow to clarify the same request. Wait for the owner answer, then route the resolved intent using recent_exchanges. ' +
+  'Otherwise set waiting_on_user=false. Do both when actionable work is requested: acknowledge AND route. Never invent facts; if a status answer needs data not shown, use load_context once ' +
   '(memory/world builds, memory/timeline events, memory/minecraft facts). Reply with JSON only.';
 
 const clip = (value, max) => {
@@ -75,7 +78,7 @@ export async function runConcierge({ dispatch, lookup, context, text, correlatio
       payload: { purpose: FAST_PURPOSE, prompt, schema: FAST_SCHEMA, reasoningEffort: reasoningEffort ?? 'low' } }, { signal }), signal);
     if (reply?.kind !== 'llm.reply' || reply.payload?.error || !reply.payload?.reply || typeof reply.payload.reply !== 'object')
       throw Error('fast concierge model failure');
-    if (!['face_reply', 'route_slow', 'load_context'].some(key => key in reply.payload.reply)) throw Error('invalid concierge decision');
+    if (!['face_reply', 'route_slow', 'load_context', 'waiting_on_user'].some(key => key in reply.payload.reply)) throw Error('invalid concierge decision');
     decision = normalize(reply.payload.reply);
     // The one allowed read-only hop: only when Fast has nothing else to do yet and a second turn remains.
     if (decision.load_context && !decision.face_reply && !decision.route_slow && turns < FAST_MAX_TURNS) {
@@ -101,9 +104,10 @@ function bounded(promise, signal) {
 }
 
 function normalize(raw) {
-  const face_reply = typeof raw.face_reply === 'string' && raw.face_reply.trim() ? raw.face_reply.trim().slice(0, 300) : null;
+  const face_reply = typeof raw.face_reply === 'string' && raw.face_reply.trim() ? raw.face_reply.trim().slice(0, 300)
+    : raw.waiting_on_user === true ? 'Could you clarify what you want me to do?' : null;
   const slow = raw.route_slow && typeof raw.route_slow === 'object' ? raw.route_slow : null;
-  const route_slow = slow && ['start', 'steer', 'cancel'].includes(slow.mode) && typeof slow.intent === 'string' && slow.intent.trim()
+  const route_slow = raw.waiting_on_user !== true && slow && ['start', 'steer', 'cancel'].includes(slow.mode) && typeof slow.intent === 'string' && slow.intent.trim()
     ? { mode: slow.mode, intent: slow.intent.trim().slice(0, 240), context_hint: typeof slow.context_hint === 'string' ? slow.context_hint.slice(0, 240) : null } : null;
   const ctx = raw.load_context && FAST_CONTEXTS.includes(raw.load_context.coglet) && typeof raw.load_context.query === 'string'
     ? { coglet: raw.load_context.coglet, query: raw.load_context.query.slice(0, 120) } : null;

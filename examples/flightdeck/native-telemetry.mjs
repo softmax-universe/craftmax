@@ -17,6 +17,12 @@ export const isConfirmation = text => {
   const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   return words.length > 0 && words.length <= 12 && words.every(word => FILLER.has(word)) && words.some(word => CONFIRM.has(word));
 };
+// Only the display title is unwrapped; raw planner context remains intact.
+const goalTitle = value => {
+  const raw = String(value ?? '');
+  const resolved = /(?:^|\n)\[Fast concierge (?:start|steer|cancel)\]([^]*?)(?=\nContext hint:|$)/.exec(raw);
+  return (resolved ? resolved[1] : raw.split(/(?:^|\n)Context hint:/)[0]).trim();
+};
 // Progress such as "2/5 stories complete, starting story 3/5" -> "2/5" (the completed count).
 const progressOf = thought => { const m = /(\d{1,3})\s*\/\s*(\d{1,3})/.exec(String(thought ?? '')); return m && +m[2] > 0 && +m[1] <= +m[2] ? `${m[1]}/${m[2]}` : undefined; };
 const round = ms => Number.isFinite(ms) ? Math.max(0, Math.round(ms)) : null;
@@ -130,6 +136,7 @@ export class NativeTelemetry {
   }
   goal(body, text, correlation_id) {
     const ctx = this.ctx(body), previous = ctx.goal;
+    text = goalTitle(text);
     // Never show a raw confirmation as the goal: keep the request it confirms.
     const carried = isConfirmation(text) && previous?.title ? previous : undefined;
     ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: carried ? carried.title : isConfirmation(text) ? 'Awaiting goal context' : clip(text, 240), status: 'active', at: this.clock(),
@@ -159,7 +166,7 @@ export class NativeTelemetry {
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
     // The guest pins the original request across confirmations; show that as the goal.
-    const pinned = typeof input?.active_request === 'string' ? input.active_request.trim() : '';
+    const pinned = typeof input?.active_request === 'string' ? goalTitle(input.active_request) : '';
     if (pinned && ctx.goal?.status === 'active' && !ctx.goal.synthesized && ctx.goal.title !== clip(pinned, 240) && !isConfirmation(pinned)) {
       ctx.goal = { ...ctx.goal, title: clip(pinned, 240) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
@@ -205,8 +212,8 @@ export class NativeTelemetry {
     const ctx = this.ctx(body);
     if (ctx.goal?.id !== `goal-${correlation_id}`) return;
     const progress = progressOf(decision?.text);
-    const title = typeof decision?.goal_title === 'string' && decision.goal_title.trim()
-      && !isConfirmation(decision.goal_title) ? clip(decision.goal_title.trim(), 240) : undefined;
+    const resolved = goalTitle(decision?.goal_title);
+    const title = resolved && !isConfirmation(resolved) ? clip(resolved, 240) : undefined;
     if (ctx.goal?.status === 'active' && (title || progress)) {
       ctx.goal = { ...ctx.goal, ...(title && { title, synthesized: true }), ...(progress && { progress }) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
