@@ -2,7 +2,7 @@ import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { selectEpisodes } from './curriculum.mjs';
-import { perturb, validateConfig } from './perturbations.mjs';
+import { perturb, validateConfig, gazeFor } from './perturbations.mjs';
 
 export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
@@ -118,7 +118,7 @@ export async function run(options, config = {}) {
       add('episode_started', { definition: episode });
       try {
         if (episode.requires) await player.requireHelper(episode.requires, ctx);
-        if (episode.gaze) await player.gaze(config.gaze, ctx);
+        if (episode.gaze) await player.gaze(gazeFor(config, episode), ctx);
         const before = new Set((await ctx.observe()).chat?.map(m => m.id));
         ctx.episodeTraceSeq = traceSeq;
         let outcome;
