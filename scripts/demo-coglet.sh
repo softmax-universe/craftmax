@@ -69,13 +69,13 @@ joiner=$!
 echo "Run: $RUN"
 if [[ "${1:-}" == --smoke ]]; then
   # Fresh isolated world + Deck; assertions in scripts/smoke-coglet-demo.mjs (live mode, no fake adapter).
-  node examples/aide-command-deck/run.mjs &
+  node examples/flightdeck/run.mjs &
   deck=$!
   smoke_rc=0
   CRAFTMAX_SMOKE_ORIGIN="http://127.0.0.1:$COMMAND_DECK_PORT" node scripts/smoke-coglet-demo.mjs --mode live --scenario s0-boot,s8-ui-hygiene || smoke_rc=$?
   exit "$smoke_rc"
 fi
 echo "Join Minecraft at 127.0.0.1:$MC_PORT, claim/spawn a helper, then open http://127.0.0.1:$COMMAND_DECK_PORT"
-node examples/aide-command-deck/run.mjs &
+node examples/flightdeck/run.mjs &
 deck=$!
 wait "$deck"

@@ -88,19 +88,21 @@
 - Deck intent: receipts, pre-action report, atomic selection, runtime loss, overflow clear.
 - Custody controls: verify reads preserve pointer/goal/outbox, reconcile lost receipts from fresh state/query, and fence delayed model admission after pause/cancel, including initial idle. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
-- Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
+- Deck duplex: run `examples/flightdeck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
 - Creative: Paper smoke needs native properties and stock checks in both modes. `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
 - CB-3 tamper/bounds/hash/receipt/late-Stop: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
+- Receipt: ack<250ms w/ delayed model; 💭≠PTT HUD; missing stages=null.
+
 ## Required owner delivery
 
 - D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
 - Owner give: exact component/count conservation, implicit owner, four-block/same-world/both-claim/post-callback fences. Unit wiring≠Paper; David-authorized, no partner approval prerequisite.
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
-- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+- Settings acceptance: `examples/flightdeck/model-settings.md`.
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.

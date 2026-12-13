@@ -71,7 +71,12 @@ export async function uiHygiene(page, { expect = {} } = {}) {
 // Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and
 // toggle back; on a fresh boot (nothing thought yet) the pill must at least flip its pressed state.
 export async function thoughtReplyFilter(page, hasThoughts) {
-  const chat = () => page.$eval('#chat-list', n => n.innerText);
+  // Receipt elapsed counters keep ticking independently of the Thought filter.
+  const chat = () => page.$eval('#chat-list', n => {
+    let text = n.innerText;
+    n.querySelectorAll('[data-turn-ack]').forEach(node => { text = text.replace(node.innerText, ''); });
+    return text;
+  });
   const pressed = () => page.$eval('#filter-thought', n => n.getAttribute('aria-pressed'));
   const before = await chat(), p0 = await pressed();
   await page.click('#filter-thought');

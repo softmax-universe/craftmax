@@ -40,6 +40,12 @@ export function evaluateEpisode(episode) {
   const hops = events.filter(e=>e.type==='bus').map(e=>e.data?.event).filter(Boolean);
   const rounds = hops.filter(h=>h.to==='model-port' && h.type==='llm.complete');
   const latencies = rounds.map(h=>h.ms).filter(finite);
+  const turnRows=new Map(array(episode.initial?.latency).map(t=>[t.id,t]));
+  for(const e of events)if(e.type==='turn.latency')turnRows.set(e.data.id,e.data);
+  const turnLatency=Object.fromEntries(['input_to_hud_ms','submit_to_ack_ms','submit_to_first_reply_ms','submit_to_first_action_ms','preflight_ms','llm_ttft_ms','llm_total_ms','prompt_tokens','cached_tokens','adapter_ms'].map(key=>{
+    const values=[...turnRows.values()].map(t=>t[key]).filter(finite);
+    return [key,{samples:values.length,p50:quantile(values,.5),p95:quantile(values,.95)}];
+  }));
   const errors = events.filter(e=>e.type==='error').length;
   const failedHops = hops.filter(h=>h.ok===false).length;
   const coglets = new Map(array(episode.initial?.coglets).map(c=>[c.name,c]));
@@ -104,7 +110,7 @@ export function evaluateEpisode(episode) {
   return {version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
     reliability:{planValidationAborts,ownerTextGateRewrites,uncertainReceiptHardStops,duplicateChatBubbles,
       totalErrors:errors,failedBusHops:failedHops,cogletHealth:health},
-    efficiency:{durationMs,llmRounds:rounds.length,modelPortLatencyMs:{samples:latencies.length,p50:quantile(latencies,.5),p95:quantile(latencies,.95)},
+    efficiency:{turnLatency,durationMs,llmRounds:rounds.length,modelPortLatencyMs:{samples:latencies.length,p50:quantile(latencies,.5),p95:quantile(latencies,.95)},
       promptTokens:{samples:prompts.length,total:prompts.length?prompts.reduce((a,b)=>a+b,0):null,first:prompts[0]??null,last:prompts.at(-1)??null,
         growth:prompts.length?prompts.at(-1)-prompts[0]:null,peak:prompts.length?Math.max(...prompts):null},
       blocksChanged,blocksPerSecond:durationMs>0?blocksChanged/(durationMs/1000):null,queryRounds,wastedQueryRounds,

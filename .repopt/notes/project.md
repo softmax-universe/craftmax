@@ -6,14 +6,13 @@
 - Deck restart preserves custody, rotates credentials, rejects ambiguity. Chat pins owner/body/adapter. Retained helpers require Paper Stop+guest cancel first. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases until the authenticated owner epoch matches.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
-- Preflight: `minds/core/build.README.md`.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Require loaded+claimed before reads, fixed floor exclusion, six-face summary (64 offset/8192 candidates), no mutations or authority grant. Use gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
-- Face: `examples/aide-command-deck/face-presence.md`; pure reducer, authenticated FSF+Loop/Connector, bounded milestones. Moods need supported-adapter opt-in; plain HUD compatible.
+- Face: `examples/flightdeck/face-presence.md`; pure reducer, authenticated FSF+Loop/Connector, bounded milestones. Moods need supported-adapter opt-in; plain HUD compatible.
 - AIDE2 typed jobs bind terminal outbox records to the app ID and hello thread at job start. Reconnect can deliver settled observations after the matching actuator registers again. Router admission carries only job ID/status/kind/code and grants no physical replay.
 - World-Memory: opt-in `CRAFTMAX_WORLD` pins per-world/owner advisory Blackboard (10 builds,32 facts/places). Confirmed partial/cancelled/timed-out area effects count; clear prunes confirmed cells only. `connector/test/world-memory.test.mjs` guards pure Node; integration adds WebSocket/AIDE. Native Deck `build-registry.mjs` persists owner/world structures, injects Slow `world_memory`, emits `memory.world`. Memory grants no visibility/modification authority.
 - Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar is PTT-only. Listening faces nearby same-world owner eyes.
 - Deck trace: README.
-- FSF: `examples/aide-command-deck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission/IntentReport projection; Factory returns tested patches only. Runtime/Face wiring and Factory remain open; no v4 task shim.
+- FSF: `examples/flightdeck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission/IntentReport projection; Factory returns tested patches only. Runtime/Face wiring and Factory remain open; no v4 task shim.
 - Deck ActionBar: staff RCON, pinned body/owner; PTT subtitles only, cursor/partials/final 2s/blank. No helper status fallback. Live TTL 3s; admission preserves final; cancelled turns never revive.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
@@ -30,7 +29,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md#project-relocated-2026-12-11`; relocated verbatim, all remain active.
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 - Movement: omitted target follows owner; entity/player IDs resolve live same-world targets. State/query include bounded custom names + e_UUID. Creative goto ignores claims, not protection/roam/world limits. `driver/smoke/entity-movement.test.mjs` verifies Dot +256-block travel.
-- Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion. Duplex VAD cancels speech only, never jobs; Realtime has no action tools.
+- Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/flightdeck/README.md`, single craftmax frontend/thread; local admission is not completion. Duplex VAD cancels speech only, never jobs; Realtime has no action tools.
 
 ## Safety, bodies and fixtures
 
@@ -80,9 +79,10 @@
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
 
+- Deck: deterministic receipt before model; helper mood≠PTT HUD. `turn-latency.mjs`: observed stages, SSE/JSONL.
+
 ## D2 product readiness
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.
 
 - Gateway episode joins: ready owner links tag wire rows; matching progress/receipts inherit the action episode across reconnects. Archived logs resume from acknowledged cursors after restart. `connector/gateway/README.md`.
-- Catalog plans: `node evals/build-quality/run.mjs --plan --tier 5`.

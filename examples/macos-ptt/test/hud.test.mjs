@@ -30,7 +30,7 @@ test('PTT start/partial/sending/completion and blur/cancel/exit clear with late 
   assert.equal(sent.at(-1).state,'listening');
   s.device({type:'partial',id:1,text:'tower'});await c.advance(150);assert.equal(sent.at(-1).state,'partial');
   const turn=sent.at(-1).turn;
-  s.device({type:'transcript',id:1,text:'build tower'});await c.advance(150);assert.deepEqual(sent.at(-1),{state:'sending',text:'build tower',turn});assert.deepEqual(turns,['build tower']);
+  s.device({type:'transcript',id:1,text:'build tower'});await c.advance(150);assert.deepEqual(sent.at(-1),{state:'sending',text:'build tower',turn,t_ptt_press:s.timing.t_ptt_press});assert.deepEqual(turns,['build tower']);
   finish({text:'build tower'});await s.pending;await tick();assert.equal(sent.at(-1).state,'clear');
   for(const [id,end] of [[2,()=>s.device({type:'cancel',id:2})],[3,()=>s.device({type:'focus',active:false})],[4,()=>s.close()]]){
     s.device({type:'focus',active:true});s.device({type:'start',id});await c.advance(150);end();await tick();await c.advance(150);assert.equal(sent.at(-1).state,'clear');
