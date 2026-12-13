@@ -1,6 +1,5 @@
 # CraftMax worker notes
 
-- Class/away before spawn. Deck selection follows same-transport boots; never replay chat. `native-startup-*.test.mjs`: injected-host/HTTP, not Paper.
 - Build: 32-step batches; fill <=2 writes/tick.
 - Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 
