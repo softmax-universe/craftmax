@@ -448,6 +448,8 @@ fn request<H: Host>(
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
             "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
+            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. Use short follow slices (at most 5 seconds) so new commands remain responsive. ",
+            "After a successful query, use its fresh evidence for concrete actions; never repeat an identical query without intervening world work. If evidence is insufficient, ask a specific question rather than spinning. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",
             "Reply in English unless the player clearly asks for another language. ",
@@ -673,8 +675,23 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if job.intent.len() + adjustment.len() + 80 > 16384 {
                 return Err(HostError::ResourceExhausted);
             }
-            job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
-            job.intent.push_str(adjustment);
+            if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) {
+                job.intent = adjustment.into();
+                job.active_request = adjustment.into();
+                job.receipts.clear();
+                job.rounds = 0;
+                job.validation_errors.clear();
+                job.last_done = None;
+                job.build_plan = None;
+                job.finishing_plan = None;
+            } else {
+                job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+                job.intent.push_str(adjustment);
+                job.active_request = job.intent.clone();
+            }
+            s.goal = Some(job.active_request.clone());
+            s.goal_snapshot = snapshot.clone();
+            s.goal_receipts.clear();
             job.command_owner_snapshot = snapshot;
             job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
