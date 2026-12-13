@@ -1,10 +1,7 @@
 # CraftMax worker notes
 
-- Factory: authored `factory_smoke.mjs` ≠ live/Paper. Rejection≠failure. Receipt verifier facts≠prompt summaries (`receipt_completion.rs`); FSF observations ground recipes.
+- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
-- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
-
-- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
