@@ -414,9 +414,7 @@ fn request<H: Host>(
     compact_receipts(&mut prompt_receipts);
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
-    catalog["skills"]
-        .as_array_mut()
-        .ok_or_else(bad)?
+    catalog["skills"].as_array_mut().ok_or_else(bad)?
         .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
     for recipe in learned {
         if recipe
@@ -427,6 +425,7 @@ fn request<H: Host>(
             catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
         }
     }
+    let body = receipts::body_observation(observation);
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
@@ -469,6 +468,8 @@ fn request<H: Host>(
         "command_owner_snapshot": job.command_owner_snapshot,
         "play_profile": job.play_profile,
         "catalog": catalog,
+        "body_kind": body.get("kind"),
+        "moves": body.pointer("/capabilities/moves"),
         "observation_wire_json": observation,
         "recent_world_surprises": surprises,
         "adapter_receipts_json": prompt_receipts,

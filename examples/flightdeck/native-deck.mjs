@@ -10,7 +10,7 @@ import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
-import { runConcierge } from './fast-concierge.mjs';
+import { runConcierge, summarizeRequests } from './fast-concierge.mjs';
 import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
@@ -33,7 +33,6 @@ import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
-
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, sendSpawn, createHud = () => null, faceReplyTimeoutMs = 5000 }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
@@ -52,8 +51,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
-  let steering = {};
-  const observedRoutes = new Map(), voiceTurns = new Map(), custody = new Map();
+  let steering = {}; const observedRoutes = new Map(), voiceTurns = new Map(), custody = new Map();
   const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     scope: target => sidecar.inspectorScope?.(target), emit: (type, data, scope) => sidecar.emit(type, data, scope),
@@ -278,7 +276,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!live()) return;
       // First reply is recorded only after adapter-confirmed delivery below.
       void hudFor(target)?.thinking?.(false);
-      const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
+      const message = { id: `${value.action.correlation_id}:${value.action.id}`, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string'; if (shown) sidecar.latency.milestone(value.action.correlation_id,'submit_to_first_reply_ms');
@@ -329,7 +327,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         // The undelivered answer is not progress: reconcile counts and phase with the downgraded status.
         const p = value.action.args.progress;
         const progress = p && typeof p === 'object' ? { ...p, done: Math.max(0, Math.min(p.done, p.total - 1)), phase: 'needs help' } : p;
-        value = { ...value, action: { ...value.action, args: { ...value.action.args, intent_status: 'needs_help', progress } } };
+        value = { ...value, action: { ...value.action, args: { ...value.action.args, status: 'needs_help', intent_status: 'needs_help', progress } } };
       }
       const { intent: _owner, ...busArgs } = value.action.args ?? {};
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
@@ -355,7 +353,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
             refresh(); // Presence tick, then the held label over the generic completion text.
           }
         }
-      }
+      } return value;
     }
   };
   function productFor(target) {
@@ -696,11 +694,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           if (!live()) throw Error('Concierge custody revoked');
           telemetry.hop('fast', coglet, 'load_context', 'targeted read-only lookup', { correlation_id: correlation });
           const matches = items => items.filter(item => JSON.stringify(item).toLowerCase().includes(query.toLowerCase())).slice(-3);
+          if (coglet === 'factory') return JSON.stringify(summarizeRequests(matches([...telemetry.factory.values()])));
+          if (coglet === 'memory/profile') return JSON.stringify(summarizeRequests(matches(products.get(target)?.requestMemory?.snapshot().requests ?? [])));
           if (coglet === 'memory/world') return JSON.stringify(matches(buildRegistry.summary()));
           if (coglet === 'memory/timeline') return JSON.stringify(matches(brain.timeline.entries ?? []).map(e => e.text));
           return JSON.stringify(kbSkill('kb_search', { q: query, k: 1 }));
         },
-        context: { roster: roster().filter(b => isLive(b.body)).map(b => ({
+        context: { factory: [...telemetry.factory.values()], requests: products.get(target)?.requestMemory?.snapshot().requests ?? [], roster: roster().filter(b => isLive(b.body)).map(b => ({
           name: b.name, body: b.body, assignment: busy(b.body) ? 'active' : 'idle',
           goal: parcels.goal(b.body) ?? telemetry.ctx(b.body).goal?.title,
         })), addressed_body: target, doing: { goal: ctx.goal?.title, phase: plan.phase ?? ctx.goal?.status, progress: ctx.goal?.progress, active_op: ctx.active_op?.op,

@@ -306,7 +306,7 @@ test('offline route replacement retires the old turn and gates fresh chat on Sto
   oldTurn.resolve();
   await tick();
   assert.equal(boots, 1);
-  assert.deepEqual(goals.at(-1), { id: 'goal-' + interrupted.id, title: 'Old turn', status: 'interrupted' });
+  assert.deepEqual(goals.at(-1), { id: 'goal-' + interrupted.id, title: 'Old turn', status: 'aborted' });
 
   announce(true);
   const fresh = deck.controls.chat('Fresh turn');

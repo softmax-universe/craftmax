@@ -2,6 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 const standingCatalog = JSON.parse(readFileSync(new URL('../../coglets/minecraft-product/catalog.json', import.meta.url)));
+// mc.state omits appearance metadata; merge only the current owned body observation.
+export function groundBodyObservation(message, body) {
+  if (message?.params?.data && (body?.kind || body?.moves)) {
+    message.params.data = { ...message.params.data, ...(body.kind && {kind: body.kind}),
+      ...(body.moves && {capabilities: { ...message.params.data.capabilities, moves: body.moves }}) };
+  }
+  return JSON.stringify(message);
+}
+export const goalOutcome = status => ({ answered: 'done', cancelled: 'aborted', failed: 'failed', refused: 'failed', uncertain: 'paused', bounded: 'paused', needs_help: 'paused' })[status];
 export const PLANNER_PROMPT_BYTES = 64_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
 const bytes = value => Buffer.byteLength(value, 'utf8');

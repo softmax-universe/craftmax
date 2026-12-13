@@ -103,3 +103,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
+- Required: `docs/runbooks/session-projections.md`.

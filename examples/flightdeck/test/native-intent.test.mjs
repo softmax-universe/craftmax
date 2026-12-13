@@ -372,6 +372,19 @@ test('rejected terminal reports cannot promote a held Face reply', async t => {
   assert.notEqual(f.sidecar.view.presence.mood, 'done');
 });
 
+test('a refused answer cannot complete goal or request memory', async t => {
+  const f = await setup(t);
+  f.connector.act = async op => ({source:'adapter',result:op === 'mc.reply'
+    ? {status:'rejected',code:'text_refused'} : {status:'done',code:'stopped'}});
+  await f.say(emit => {
+    emit({type:'speech.speak_chunk',guest:'face',action:{id:'b'.repeat(32),correlation_id:mission,args:{text:'Finished'}}});
+    emit(report('answered','done',1,1,'answered'));
+  });
+  assert.equal(slow(f.sidecar.view).status,'needs_help');
+  assert.equal(f.sidecar.view.goals.at(-1).status,'paused');
+  assert.notEqual(f.deck.products.get('h_pip').requestMemory.snapshot().requests.at(-1).status,'completed');
+});
+
 test('Face and the inspector consume the same sanitized progress prose', async t => {
   const f = await setup(t);
   await f.say(emit => {

@@ -9,7 +9,7 @@ import { nativeDeck } from '../native-deck.mjs';
 import { Sidecar } from '../sidecar.mjs';
 
 const tick = () => new Promise(setImmediate);
-async function setup(t, reply, { thoughtOnly = false, faceText = 'Face authored text' } = {}) {
+async function setup(t, reply, { thoughtOnly = false, faceText = 'Face authored text', reusedActionId = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-face-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), calls = [], hudLabels = [], requests = [], sidecar = new Sidecar();
@@ -33,7 +33,7 @@ async function setup(t, reply, { thoughtOnly = false, faceText = 'Face authored 
         }
         if (thoughtOnly && event.kind === 'face.say') assert.fail('Thought reached Face');
         if (event.kind === 'user.request') options.onOutput({ type: 'speech.speak_chunk', guest: 'face',
-          action: { id: `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: faceText } } });
+          action: { id: reusedActionId ? 'face-1' : `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: faceText } } });
       } }),
   });
   t.after(async () => { await deck.close(); sidecar.close(); });
@@ -42,6 +42,17 @@ async function setup(t, reply, { thoughtOnly = false, faceText = 'Face authored 
   appear();
   return { deck, connector, sidecar, calls, appear, hudLabels, requests };
 }
+
+test('twenty-four multi-turn chat entries survive reused guest action IDs', async t => {
+  const f = await setup(t, () => ({source:'adapter',result:{status:'done',code:'shown',evidence:{shown:'Reply'}}}), {reusedActionId:true});
+  for(let i=0;i<12;i++) {
+    await f.deck.controls.chat(`Question ${i}`);
+    await f.deck.products.get('h_pip').idle;
+  }
+  assert.equal(f.sidecar.snapshot().chat.length,24);
+  assert.equal(new Set(f.sidecar.snapshot().chat.map(m=>m.id)).size,24);
+  assert.equal(f.sidecar.snapshot().chat[0].text,'Question 0');
+});
 
 test('only exact adapter shown evidence is projected with a receipt badge', async t => {
   const f = await setup(t, () => ({ source: 'adapter', result: { status: 'done', code: 'shown',
