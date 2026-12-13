@@ -17,6 +17,10 @@ const anchors={plot:p(1),containers:[p(4)]};
 const bindings={plot:p(11),containers:{container1:p(18)},materials:{material1:stone},chat:raw};
 const event=(kind,payload,correlation_id)=>({body,kind,payload,correlation_id});
 const state=(x,block)=>({pos:{...p(x),name:raw},near:block?[{pos:{...p(x),sign:raw},block,book:raw}]:[],chat:raw});
+const denseCells=(length,x,block)=>[
+  ...Array.from({length:length-1},(_,i)=>({pos:p(50+i),block:air})),
+  {pos:p(x),block}
+];
 const receipt=(kind,x,b)=>kind==='mc.goto'
   ? {status:'done',code:'arrived',evidence:{pos:{...p(x),name:raw},chat:raw}}
   : {status:'done',code:kind==='mc.dig'?'broken':'placed',evidence:{changed:[{pos:p(x),
@@ -95,6 +99,34 @@ test('mid-run guard trip uses existing model-port recording and resumes only the
   const [place]=observe(host,16,air);assert.equal(place.kind,'mc.place');
   assert.deepEqual(finish(host,place,stone),[]);assert.deepEqual(observe(host,16,stone),[]);
   assert.equal(observe(host,16,stone)[0].kind,'mc.reply');
+});
+
+test('dense near and scan witnesses verify recorded and replayed guards through the wire limit',()=>{
+  for (const field of ['near','scan']) {
+    const host=fresh(),dig=entry('mc.dig',5,dirt);
+    dig.before={[field]:denseCells(4096,5,dirt)};
+    dig.after={[field]:denseCells(4096,5,air)};
+    const draft=host.draft(recording(dig),{anchors});
+    host.confirm({owner,draftId:draft.id});
+    assert.deepEqual(host.replay(bindings,context).actions,[]);
+    const actions=host.accept(event('mc.state',{[field]:denseCells(4096,15,stone)}),context).actions;
+    assert.equal(actions.length,1);
+    assert.equal(actions[0].kind,'mc.dig');
+    assert.deepEqual(actions[0].payload,{...p(15),expectedBlock:stone});
+  }
+});
+
+test('cross-array conflicts and oversized observations cannot authorize a dig',()=>{
+  const host=setup();
+  firstRegion(host);
+  for (const [field,other,length] of [['scan','near',129],['scan','near',4097],['near','scan',4097]]) {
+    const dig=entry('mc.dig',5,dirt);
+    dig.before={[other]:[{pos:p(5),block:dirt}],[field]:denseCells(length,5,stone)};
+    assert.throws(()=>fresh().draft(recording(dig),{anchors}),/invalid/);
+    const observation={[other]:[{pos:p(15),block:stone}],[field]:denseCells(length,15,dirt)};
+    assert.deepEqual(host.accept(event('mc.state',observation),context).actions,[]);
+  }
+  assert.equal(observe(host,15,stone)[0].kind,'mc.dig');
 });
 
 test('failed postcondition follows the pinned source suffix without repeating the completed dig',()=>{

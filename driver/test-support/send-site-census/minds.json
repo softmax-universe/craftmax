@@ -1995,6 +1995,91 @@
       }
     ]
   },
+  "minds/programs/capsule-compile.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "5dc2c612519afb3bfe25a643316a6da345f01dfa966977147759a6516ea390bd",
+    "callsSignature": "faae74c94d80238643fdada58138633a4675b93aa5f4d4d5b67fea1f398d633e",
+    "callCount": 170,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/programs/index.js",
+        "signature": "29fd7c2f29cfb73a5ecfca0a52036f830955038ca34008f3901de48b14060dad"
+      }
+    ]
+  },
+  "minds/programs/capsule.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "77e0281d93f559357432c66da5af4973a7524e2b1fd1a0a01c63a944f4b9b183",
+    "callsSignature": "2048c9529af5a8741ab18600bc5d9ae5800db9e3e70b98259952c0f56984cac3",
+    "callCount": 39,
+    "sendSites": [
+      {
+        "context": "<module>/CapsuleLearning/replay/actions",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "5fc1271ee39cd46b34cda372a0fe9215815ab360863115de1a6fa3ebe3f731d8"
+      },
+      {
+        "context": "<module>/CapsuleLearning/replay",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "07025397e21b12be8b1423e40fcec6642cd0d9df713ade40f7cc12d39427825a"
+      },
+      {
+        "context": "<module>/CapsuleLearning/accept",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "c7c5dbbaa0adf242708c01ec447713481ca60967c3e089912ecdb43569c1c2f5"
+      },
+      {
+        "context": "<module>/CapsuleLearning/accept/actions",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "4c62a4ddbfe878287abda81e0abfa576fa6c9083f81df25e2f71697b2521c572"
+      },
+      {
+        "context": "<module>/CapsuleLearning/accept",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "026c0d05f37f74081ba65398b4954899805ea7599828117973a9db6d54f4bca1"
+      },
+      {
+        "context": "<module>/CapsuleLearning/accept",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "d57ea05f4f60fd2019bee0f2758fe764b0229e4af8cdfff4e52b7bbcabe575c5"
+      },
+      {
+        "context": "<module>/CapsuleLearning/accept",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "77c7f8ff081c6265cb8ae2cca9b473a36df8e569637c52943df2350162dae548"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/programs/index.js",
+        "signature": "5003098d9442e24f1acc38553b9321bdbeab33a0589b01d9efcc26857d5e9ba2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capsule-compile.js",
+        "target": "minds/programs/capsule-compile.js",
+        "signature": "1ca4391581db755481de701e1302442cdfc8f4d2db48d6c808f10eb48cd8fcaa"
+      }
+    ]
+  },
   "minds/programs/demonstration.js": {
     "classification": "pure-reducer",
     "executableSignature": "4928c03d551347340904220ed7cb81cdacce292ee3b01823cfceda4e9402214d",
@@ -2018,9 +2103,9 @@
   },
   "minds/programs/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "5c9ef293cef42ebd2d141d0082895a148935d1014ef2770368a170abcb47b2e4",
-    "callsSignature": "447a4cef88049ac2ceb35e25c406698e2d226696f76a0c4c579261c7def1651f",
-    "callCount": 164,
+    "executableSignature": "3300636108f176469ca2dc9692f7a19e0c81cdb41aeeeb20571a5c4d8f2e473f",
+    "callsSignature": "a5bb60cff22570ae1515d71c2d5063e425b04995760c7fe5c3e7f3e942cd3789",
+    "callCount": 191,
     "sendSites": [],
     "imports": []
   },

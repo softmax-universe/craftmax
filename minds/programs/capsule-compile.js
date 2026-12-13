@@ -2,6 +2,7 @@ import {checkKit, matches, observedCondition, parseProgram} from './index.js';
 
 const axes = ['x','y','z'];
 const air = 'minecraft:air';
+const stateBlockLimit = 4096; // mc.state wire limit per near or scan array
 const point = p => ({x:p.x,y:p.y,z:p.z});
 const xyz = p => p && axes.every(k => Number.isSafeInteger(p[k]))
   && Math.abs(p.x)<=30000000 && Math.abs(p.z)<=30000000 && p.y>=-2048 && p.y<=2047;
@@ -22,10 +23,13 @@ export function projectContext(c) {
 }
 
 export function projectState(s) {
+  const fields=['near','scan'];
+  // Treat the whole observation as unknown if either array could hide a conflict.
+  if (fields.some(k=>Array.isArray(s?.[k]) && s[k].length>stateBlockLimit)) return {};
   const out={};
   if (xyz(s?.pos)) out.pos=point(s.pos);
-  for (const k of ['near','scan']) {
-    if (bounded(s?.[k],64)) out[k]=s[k].filter(b=>xyz(b.pos)&&material(b.block))
+  for (const k of fields) {
+    if (bounded(s?.[k],stateBlockLimit)) out[k]=s[k].filter(b=>xyz(b.pos)&&material(b.block))
       .map(b=>({pos:point(b.pos),block:b.block}));
   }
   return out;
