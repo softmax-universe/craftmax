@@ -34,6 +34,7 @@ for (const real of [false, true]) test(`Flightdeck Factory HTTP lifecycle (real 
       },
     }) }),
     modelPort: { async dispatch(message) {
+      if (message.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
       calls.push(message.payload);
       if (heldGeneration) await heldGeneration.promise;
       const reply = message.payload.purpose === 'native-factory-skill-guidance'
