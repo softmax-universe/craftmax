@@ -103,6 +103,26 @@ test('sabotage is observed before request and repair is independently corroborat
   await assert.rejects(perturb(selectEpisodes({ episode:'repair' })[0],c,new Set()), /wrong wall/);
 });
 
+test('sabotage awaits gaze at the damaged wall before setting air', async () => {
+  const calls = [], pos = { x:78,y:66,z:2 }, block = 'minecraft:stone_bricks';
+  let gazed = false;
+  const c = ctx({ config: { sabotage: { pos, block } }, player: {
+    assertBlock: async (p,b) => calls.push(['assert',p,b]),
+    gaze: async (p,context) => {
+      assert.equal(p,pos); assert.equal(context,c);
+      calls.push(['gaze',p]);
+      await Promise.resolve();
+      gazed = true;
+    },
+    setAir: async (p,context) => {
+      assert.equal(p,pos); assert.equal(context,c); assert.equal(gazed,true);
+      calls.push(['air',p]);
+    } },
+    say: async () => {}, settle: async () => ({ overview: {}, replies: [] }) });
+  await perturb(selectEpisodes({ episode:'repair' })[0],c,new Set());
+  assert.deepEqual(calls.map(c => c[0]), ['assert','gaze','air','assert','assert']);
+});
+
 test('live validation refuses missing ownership, gaze, sabotage and unsupported Factory hooks', () => {
   for (const [config, episodes] of [[{},[]],[{ownedFixture:true},selectEpisodes({level:'L1'})],
     [{ownedFixture:true},selectEpisodes({episode:'repair'})],[{ownedFixture:true},selectEpisodes({level:'L5'})]])
