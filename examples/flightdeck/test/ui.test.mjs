@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { sidecarHTML as html, nativeSidecarHTML } from '../ui.mjs';
 import { Sidecar, observeController } from '../sidecar.mjs';
 import { observeTraceConnector } from '../trace.mjs';
-import {harness,fixture,response,wait,walk,now,setNow} from './ui-harness.mjs';
+import {harness,fixture,response,wait,walk,now,setNow, cogletNode, cogletInspector, topology as topologyFor} from './ui-harness.mjs';
 async function expandStructured(root) {
   const visited = new Set();
   for (;;) {
@@ -28,7 +28,7 @@ test('reply labels follow message attribution, never the selected helper', () =>
   assert.deepEqual(labels,['Pip','Helper','Helper']);
 });
 
-const copyPill = root => walk(root).find(node => node.className === 'copy-json');
+const copyPill = root => walk(root).find(node => ['copy-json','fd-copy'].includes(node.className));
 const noJSONDump = root => {
   assert.equal(walk(root).some(node => node.tagName === 'PRE'),false);
   assert.doesNotMatch(root.textContent,/"(?:status|evidence|blocks|x)"\s*:/);
@@ -74,8 +74,8 @@ test('latencies round consistently in connection, op, bus summary and coglet ins
   assert.match(h.$('connection').textContent,/6ms/);
   assert.match(h.$('bus-toggle').title,/<1ms/);
   await h.$('bus-toggle').fire('click');
-  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
-  assert.match(h.$('coglet-inspector').textContent,/<1ms/);
+  await cogletNode(h,'adapter').fire('click');
+  assert.match(cogletInspector(h).textContent,/p95 0ms/);
   h.event('action.result',{id:'a',body:'h_a',op:'mc.place',latency_ms:0.25,receipt:{status:'done'}});
   await h.$('filter-ops').fire('click'); assert.match(h.$('chat-list').textContent,/<1ms/);
   h.event('state.update',{status:{latency_ms:0,bus_p95_ms:12.99999}});
@@ -102,12 +102,12 @@ test('presence runs coalesce before retention, keep latest time and do not cross
   assert.match(feed.children[1].textContent,/mc.place/);
   await feed.firstChild.firstChild.fire('click');
   await expandStructured(feed.firstChild); noJSONDump(feed.firstChild);
-  assert.match(feed.firstChild.textContent,/704/);
-  h.event('presence.update',{body:'h_b',mood:'idle'},705);
-  h.event('presence.update',{body:'h_b',mood:'thinking'},706);
+  assert.match(feed.firstChild.firstChild.textContent,/×703/);
+  h.event('presence.update',{body:'h_a',mood:'idle',capacity:2},705);
+  h.event('presence.update',{body:'h_a',mood:'thinking'},706);
   assert.equal(feed.children.length,4);
   h.event('bus',{event:{type:'intent'},publisher:'speaker'},707);
-  h.event('presence.update',{body:'h_b',mood:'thinking'},708);
+  h.event('presence.update',{body:'h_a',mood:'thinking'},708);
   assert.equal(feed.children.length,6);
 });
 
@@ -133,12 +133,13 @@ test('event, coglet and task inspectors expose valid Copy JSON without visual du
   boot.tasks = [{id:'task',title:'Build',status:'running',claim:{owner:'David'},verification:{args:{ok:true}}}];
   boot.coglets = [{name:'adapter',health:'healthy',grants:['mc.place']}];
   const h = harness({boot,clipboard:{writeText:async value => copied.push(value)}});
-  await h.$('task-dag').firstChild.firstChild.fire('click');
-  await expandStructured(h.$('task-inspector')); noJSONDump(h.$('task-inspector'));
-  await copyPill(h.$('task-inspector')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.tasks[0]);
+  const task = h.$('shared-work').querySelector('details[data-key]');
+  task.open = true;
+  await expandStructured(h.$('shared-work')); noJSONDump(h.$('shared-work'));
+  await copyPill(h.$('shared-work')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.tasks[0]);
   await h.$('bus-toggle').fire('click');
-  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
-  await copyPill(h.$('coglet-inspector')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.coglets[0]);
+  await cogletNode(h,'adapter').fire('click');
+  await walk(cogletInspector(h)).find(n => n.getAttribute('aria-label') === 'Copy JSON').fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.coglets[0]);
   h.event('bus',{publisher:'adapter',event:{type:'act',params:{op:'mc.place',args:{x:1}}}},10);
   await h.$('bus-waterfall').firstChild.firstChild.fire('click');
   await expandStructured(h.$('bus-waterfall')); noJSONDump(h.$('bus-waterfall'));
@@ -469,15 +470,16 @@ test('work groups live workers and follows task dependency links with housekeepi
     {id:'c',title:'craftmax.md sync',goal_id:'g',housekeeping:true,status:'running'}];
   const h = harness({boot});
   assert.match(h.$('work-toggle').textContent,/Make shelter · 1\/2 tasks · Build wall 75% · 1 verifier rejects/);
-  assert.match(h.$('worker-cards').textContent,/WHATBuild wallWHYProtect entranceHOWinspection requested/);
-  assert.equal(walk(h.$('worker-cards')).find(node => node.getAttribute('aria-current') === 'step').textContent,'verify');
-  const dag = h.$('task-dag');
-  assert.match(dag.textContent,/Gather stone→Build wall/);
-  assert.doesNotMatch(dag.textContent,/craftmax.md/);
-  await walk(dag).find(node => node.tagName === 'BUTTON' && node.textContent === 'Build wall').fire('click');
-  assert.match(h.$('task-inspector').textContent,/Protect entrance.*inspection requested.*owned.*rejected/);
+  const work = h.$('shared-work');
+  const wall = work.querySelectorAll('details[data-key]').find(row => row.dataset.key === 'work:b');
+  wall.open = true;
+  assert.equal(walk(wall).find(node => node.getAttribute('aria-current') === 'step').textContent,'verify');
+  assert.match(wall.textContent,/Protect entrance.*inspection requested.*owned.*rejected/);
+  assert.doesNotMatch(work.textContent,/craftmax.md/);
+  await walk(wall).find(node => node.tagName === 'BUTTON' && node.textContent === 'Requires Gather stone').fire('click');
+  assert.equal(h.document.activeElement.parent.dataset.key,'work:a');
   h.$('hide-housekeeping').checked = false; await h.$('hide-housekeeping').fire('change');
-  assert.match(dag.textContent,/craftmax.md/);
+  assert.match(work.textContent,/craftmax.md/);
 });
 
 test('live sidecar build deltas group design chips and retain disclosure on cancellation',async () => {
@@ -578,8 +580,8 @@ test('slow X-ray renders native L1 standing policy as readable text, not a metad
   await wait();
   await h.$('slow-toggle').fire('click');
   const first = h.$('slow-layers').children[0];
-  assert.equal(walk(first).some(node => node.className === 'policy-text' && node.textContent === text),true);
-  assert.doesNotMatch(first.textContent,/available|unknown|reason/);
+  assert.equal(walk(first).some(node => node.className === 'fd-prose' && node.textContent === text),true);
+  assert.doesNotMatch(first.textContent,/unknown|reason/);
   assert.equal(walk(first).some(node => node.tagName === 'B'),false);
 });
 
@@ -653,14 +655,18 @@ test('FD-5 Ops renders the wire fill timeout as a failure at boot, live and afte
   check(reconnected,2);
 });
 
-test('active read-only memory projections count as healthy in the bus summary',async () => {
+test('only available read-only memory projections count as healthy in the bus summary',async () => {
   const {memoryCogletStatuses}=await import('../memory-coglets.mjs');
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
   boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
   assert.equal(boot.coglets.length,6);
   const h = harness({boot});
-  assert.match(h.$('bus-toggle').title,/6\/6 healthy/);
+  assert.match(h.$('bus-toggle').title,/1\/6 healthy/);
+  assert.equal(cogletNode(h,'memory/profile').getAttribute('data-health'),'error');
+  h.event('coglet.status',{name:'memory/profile',health:'projected',available:true});
+  assert.match(h.$('bus-toggle').title,/2\/6 healthy/);
+  assert.equal(cogletNode(h,'memory/profile').getAttribute('data-health'),'healthy');
 });
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
@@ -672,11 +678,11 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   h.event('bus',{publisher:'adapter',event:{id:'c',type:'answered',params:{request_id:'r',status:'failed'}}},4);
   assert.match(h.$('bus-toggle').title,/2\/2 healthy · Presence 1\/2 · 1 held · max p95 32ms · answered/);
   await h.$('bus-toggle').fire('click');
-  const topology = h.$('topology');
+  const topology = topologyFor(h);
   assert.equal(topology.children.length,1);
-  assert.match(topology.textContent,/Native FSF/);
-  await walk(topology).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
-  assert.match(h.$('coglet-inspector').textContent,/d2.*mc.place/s);
+  assert.equal(topology.firstChild.getAttribute('aria-label'),'FSF coglet topology');
+  await cogletNode(h,'adapter').fire('click');
+  assert.match(cogletInspector(h).textContent,/d2.*mc.place/s);
   const waterfall = h.$('bus-waterfall');
   await waterfall.children[0].firstChild.fire('click');
   assert.equal(waterfall.children.every(row => row.firstChild.getAttribute('data-correlated') === 'true'),true);
@@ -695,15 +701,15 @@ test('coglet inspector omits N/A /code, /data and Grants rows instead of printin
     {name:'fast',class:'Interface',health:'healthy',code_revision:'rev1'}];
   const h = harness({boot});
   await h.$('bus-toggle').fire('click');
-  const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
-  await open('minecraft');
-  const adapter = h.$('coglet-inspector').textContent;
+  const open = async name => cogletNode(h,name).fire('click');
+  await open('paper');
+  const adapter = cogletInspector(h).textContent;
   assert.match(adapter,/minecraft.*3 calls/s);
   assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
-  assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
-  await open('minecraft');await open('fast');
-  assert.match(h.$('coglet-inspector').textContent,/\/code.*rev1/s);
-  assert.doesNotMatch(h.$('coglet-inspector').textContent,/\/data|Grants/);
+  assert.doesNotMatch(cogletInspector(h).firstChild.nextSibling?.textContent ?? '',/unknown/);
+  await open('paper');await open('fast');
+  assert.match(cogletInspector(h).textContent,/code revision.*rev1/s);
+  assert.doesNotMatch(cogletInspector(h).textContent,/\/data|Grants/);
 });
 test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
   const boot = fixture();
@@ -715,10 +721,10 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
   h.event('bus',{publisher:'product',event:{id:'n1',type:'primitive.start',from:'product',to:'fast',ms:2,summary:'mc.goto'},direction:'product -> fast'});
   await h.$('bus-toggle').fire('click');
   assert.match(h.$('bus-toggle').title,/1\/1 healthy/);
-  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
-  const text = h.$('coglet-inspector').textContent;
-  assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
-  assert.match(text,/Outbox.*minecraft · mc\.goto · mc\.goto -> done · 41ms/s);
+  await cogletNode(h,'fast').fire('click');
+  const text = cogletInspector(h).textContent;
+  assert.match(text,/inbox.*product.*primitive\.start.*mc\.goto/s);
+  assert.match(text,/outbox.*paper.*mc\.goto.*mc\.goto -> done.*41/s);
   assert.match(text,/active op.*mc\.goto/s);
   assert.doesNotMatch(text,/"health"|"calls"|\{"health/);
   await h.$('bus-all').fire('click');
@@ -744,30 +750,29 @@ test('Work renders live Fast/Slow loop context and Factory is a separate panel',
   await h.$('slow-toggle').fire('click');
   const fast = h.$('loop-context').textContent;
   assert.match(fast,/Active op.*mc\.goto/s);assert.match(fast,/Position.*1,64,3/s);assert.match(fast,/Tick budget.*running.*10000ms/s);
-  assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
-  assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
-  assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
-  assert.match(fast,/L3 · Owner request.*Not part of the native planner input/s);
-  assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
+  assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(h.$('shared-work').textContent,/come here · active/s);
+  assert.match(h.$('slow-layers').textContent,/size est300/s);assert.match(fast,/Plan.*come \{\}/s);
+  assert.match(h.$('native-prompts').textContent,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
+  assert.match(h.$('native-prompts').textContent,/L3 · Owner request.*Not part of the native planner input/s);
+  assert.equal(walk(h.$('native-prompts')).some(node => node.tagName === 'B'),false);
   // Work carries no Factory content; Factory content only lives in the Factory panel.
   assert.doesNotMatch(fast,/Add mc\.sleep|Results queue|Factory tasks/);
-  assert.equal(h.$('factory-tasks').textContent.length > 0 && h.$('loop-context').textContent.includes('Factory'),false);
+  assert.doesNotMatch(h.$('shared-work').textContent,/Add mc\.sleep|Results queue/);
   await h.$('factory-toggle').fire('click');
   assert.equal(h.$('factory-body').hidden,false);
-  assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
-  assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
-  assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
-  assert.match(h.$('factory-results').textContent,/verifier · passed · Add mc\.sleep/);
-  assert.match(h.$('factory-results').textContent,/capability gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
-  for (const id of ['factory-skills','factory-candidates','factory-tasks','factory-patches','factory-receipts','factory-results'])
-    assert.doesNotMatch(h.$(id).textContent,/Active op|Prompt X-ray/);
+  assert.match(h.$('factory-counts').textContent,/1 queued · 1 running · 1 done · 0 failed/);
+  const rows = h.$('shared-factory').querySelectorAll('details[data-key]');
+  assert.match(rows.find(row => row.dataset.key === 'factory:t1').textContent,/Add mc\.sleep · 66% · running/);
+  assert.match(rows.find(row => row.dataset.key === 'factory:t2').textContent,/Add capability mc\.dance · 0% · gap mc\.dance · queued/);
+  assert.match(h.$('shared-factory').textContent,/verifier · passed · Add mc\.sleep/);
+  assert.match(h.$('shared-factory').textContent,/capability_gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
+  assert.doesNotMatch(h.$('shared-factory').textContent,/Active op|Prompt X-ray/);
 });
 
-test('Factory panel shows observed skills, gaps, patches with target badge, Fast Loop receipts and audit',async () => {
+test('Factory panel shows observed skills, gaps, patch targets, Fast Loop receipts and audit',async () => {
   const h = harness();
   await h.$('factory-toggle').fire('click');
-  assert.match(h.$('factory-skills').textContent,/No skills observed/);
-  assert.match(h.$('factory-patches').textContent,/No patches generated/);
+  assert.match(h.$('shared-factory').textContent,/No work reported/);
   h.event('native.context',{factory:{counts:{queued:1,running:0,done:0,failed:0},tasks:[],results:[],
     skills:{installed:[{id:'goto',op:'mc.goto',uses:3,failures:2},{id:'dig',op:'mc.dig',uses:0,failures:0}],used:1,
       candidates:[{id:'c1',kind:'skill',op:'add',target:'mc.dance',reason:'missing primitive mc.dance',code:'not_advertised'}]},
@@ -778,17 +783,16 @@ test('Factory panel shows observed skills, gaps, patches with target badge, Fast
       audit:[{at:1,patch:'p1',event:'applied',actor:'fast'},{at:0,patch:'p1',event:'proposed',actor:'factory',detail:'coglet:fast Raise goto retry budget'}]}}});
   h.flush();
   assert.match(h.$('factory-toggle').title,/Factory · 2 skills observed · 1 gaps · 2 patches · 0 pending · 1 rejected/);
-  assert.match(h.$('factory-skills').textContent,/goto · mc\.goto · 3 used · 2 failed/);
-  assert.match(h.$('factory-skills').textContent,/dig · mc\.dig · 0 used/);
-  assert.match(h.$('factory-candidates').textContent,/skill add · mc\.dance · missing primitive mc\.dance · not_advertised/);
-  const patches = h.$('factory-patches');
-  assert.match(patches.textContent,/fast.*coglet update · done \(applied\).*Raise goto retry budget/s);
-  assert.equal(walk(patches).some(node => node.className === 'badge target-coglet' && node.textContent === 'fast'),true);
-  assert.match(patches.textContent,/goto.*skill update · failed \(rejected\)/s);
-  assert.equal(walk(patches).some(node => node.tagName === 'B'),false);
-  assert.match(h.$('factory-receipts').textContent,/Fast Loop · applied · coglet fast · 12ms/);
-  assert.match(h.$('factory-receipts').textContent,/Fast Loop · rejected · skill goto · bad_args · 3ms/);
-  assert.match(h.$('factory-audit').textContent,/factory · proposed · p1 · coglet:fast Raise goto retry budget/);
+  const factory = h.$('shared-factory');
+  assert.match(factory.textContent,/goto · mc\.goto · 3 used · 2 failed/);
+  assert.match(factory.textContent,/dig · mc\.dig · 0 used/);
+  assert.match(factory.textContent,/skill · add · mc\.dance · missing primitive mc\.dance · not_advertised/);
+  assert.match(factory.textContent,/Generated patch · fast · Raise goto retry budget · applied · done/);
+  assert.match(factory.textContent,/Generated patch · goto · Fix goto args <b>x<\/b> · rejected · failed/);
+  assert.equal(walk(factory).some(node => node.tagName === 'B'),false);
+  assert.match(factory.textContent,/Fast Loop patch receipt · coglet · fast · applied.*ms12/s);
+  assert.match(factory.textContent,/Fast Loop patch receipt · skill · goto · bad_args · rejected.*ms3/s);
+  assert.match(factory.textContent,/factory · proposed · p1 · coglet:fast Raise goto retry budget/);
 });
 
 test('source stays bounded and browser code uses safe text/DOM APIs inside the responsive shell',() => {

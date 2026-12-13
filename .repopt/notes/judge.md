@@ -96,7 +96,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 - D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
 - Owner give: exact component/count conservation, implicit owner, four-block/same-world/both-claim/post-callback fences. Unit wiring≠Paper; David-authorized, no partner approval prerequisite.
-- Settings acceptance: `examples/flightdeck/model-settings.md`.
+- Deck settings: `examples/flightdeck/model-settings.md`. Shared Inspector and Pip parity: `.github/workflows/pip-observer.yml`. Assert unavailable projected Memory stays unhealthy and scope changes clear retained inspection data.
 
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
 `repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
