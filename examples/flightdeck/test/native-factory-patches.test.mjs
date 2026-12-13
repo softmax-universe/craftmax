@@ -8,6 +8,47 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
 import { launch } from '../run.mjs';
+import { NativeFactoryPatches } from '../native-factory-patches.mjs';
+
+for (const stringify of [false, true]) test(`Factory guidance accepts JSON replies (stringified=${stringify})`, async () => {
+  const factory = new NativeFactoryPatches(), applied = [];
+  const guidance = 'Confirm the destination with fresh state.';
+  const receipt = await factory.propose({ generate_skill: 'goto' }, {
+    product: { body: bodyId(1), dispatchAbort: new AbortController(),
+      hasInstalledSkill: id => id === 'goto', setSkillGuidance: (...args) => applied.push(args) },
+    live: () => true, observedSkills: [{ id: 'goto', uses: 0, failures: 0 }], notify() {},
+    async dispatch(message) {
+      // Keep provider-facing schema structural; enforce text bounds on the host.
+      assert.deepEqual(message.payload.schema, {
+        type: 'object', additionalProperties: false, required: ['guidance'],
+        properties: { guidance: { type: 'string' } },
+      });
+      const reply = { guidance };
+      return { kind: 'llm.reply', correlation_id: message.correlation_id,
+        payload: { reply: stringify ? JSON.stringify(reply) : reply } };
+    },
+  });
+  assert.equal(receipt.status, 'applied');
+  assert.deepEqual(applied, [['goto', guidance]]);
+});
+
+for (const reply of ['not JSON', 'null', '"text"', '[]', '{}',
+  { guidance: ' ' }, { guidance: 'é'.repeat(257) }, { guidance: 'valid', extra: true },
+  JSON.stringify({ guidance: ' ' }), JSON.stringify({ guidance: 'é'.repeat(257) }),
+  JSON.stringify({ guidance: 'valid', extra: true })]) {
+  test(`Factory rejects invalid guidance reply ${JSON.stringify(reply)}`, async () => {
+    const factory = new NativeFactoryPatches();
+    await assert.rejects(factory.propose({ generate_skill: 'goto' }, {
+      product: { body: bodyId(1), dispatchAbort: new AbortController(),
+        hasInstalledSkill: () => true, setSkillGuidance() { assert.fail('invalid guidance applied'); } },
+      live: () => true, observedSkills: [{ id: 'goto' }], notify() {},
+      async dispatch(message) {
+        return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
+      },
+    }), /Factory skill generation failed/);
+    assert.equal(factory.snapshot().receipts.length, 0);
+  });
+}
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
 

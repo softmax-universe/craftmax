@@ -1401,9 +1401,9 @@
   },
   "examples/flightdeck/native-factory-patches.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "68e935ba06ba177ea41f6bcd573198114e295ffb1d2bc5430932ba2615a7f15e",
-    "callsSignature": "7f579bec178efa1133a855fbaafb4fd123ebfa888a2dc40391f62af1b9d3432c",
-    "callCount": 68,
+    "executableSignature": "22a9303be53ea41097c9c51a0408b8002d7399cd7b4cdfc38361e165629aabed",
+    "callsSignature": "eb305c82e0f82c208dacac1c8b12d50b3b7b15553c2e34640c085d94330f9582",
+    "callCount": 70,
     "sendSites": [
       {
         "context": "<module>/NativeFactoryPatches/#draftGuidance",
