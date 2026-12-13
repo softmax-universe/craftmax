@@ -17,6 +17,6 @@ export function captureVoiceAdmission({target, live, helpers, pinHelper, chat, g
 export function flightdeckVoiceContext({helpers, goal, owner, chat = [], builds}) {
   return buildVoiceContext({helpers, goal,
     history: chat.filter(h => ['user', 'assistant', 'cogent'].includes(h.role)).slice(-2),
-    gaze: owner?.snapshot?.looking_at ?? owner?.looking_at ?? owner?.block ?? owner?.entity,
+    gaze: owner?.snapshot?.looking_at ?? owner?.snapshot?.entity ?? owner?.looking_at ?? owner?.block ?? owner?.entity,
     builds});
 }

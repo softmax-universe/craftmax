@@ -1118,9 +1118,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5826aef5a470811d37c256f2bc2e8be4cc89d54e400783b114ec39be1b3e09fb",
-    "callsSignature": "3f23446dacc7025c8cffc103c8dfbb9ac3ad696b5f107b976f521cc5b4c61608",
-    "callCount": 864,
+    "executableSignature": "fdcc764728965d3d59f1ecbe9a546db02b104b3b76ac3f2151c131a8a54617bb",
+    "callsSignature": "1a3ccf1892ed31cb4603855daa0c68a2fb6b7c849990f4415bae26224d56a5b8",
+    "callCount": 865,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -2455,8 +2455,8 @@
   },
   "examples/flightdeck/voice-context.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1360be886c232b81cb1705ff6c1b893141ca805c03d2e2fab40830666b49114b",
-    "callsSignature": "394ffa98fc5ca9505f48bef6402fa52bc92f204382da6af6686eb943c615d934",
+    "executableSignature": "a86c461687296ee43e8a74cc43a1d0060e0001562f104356327aae2036eb20d2",
+    "callsSignature": "caaeda8ec6b4da8ac51dcff8525c840c9e927833691dd6d39bcb7155f32a5e7c",
     "callCount": 15,
     "sendSites": [],
     "imports": [

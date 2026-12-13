@@ -2181,15 +2181,15 @@
   },
   "connector/voice/transcript-cleaner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9c535ad1d6b79e80349c865e8159bb0ef5acb23fe8b182acff8229aa6f723884",
-    "callsSignature": "cc817697633d6b3ac2e2827e2cbc47368ae2709082f2da5f594b4001ba90e7b2",
-    "callCount": 54,
+    "executableSignature": "00231f5e6cacdc7df8eee743d8f4d586facf2a706c0be89b0715475f4f8f7e6e",
+    "callsSignature": "452ce230c2b8e22d766373056215f0b7f1934eecd2ae7f6b512e58e3ea20f8c3",
+    "callCount": 58,
     "sendSites": [
       {
         "context": "<module>/viaPort/reply",
         "callee": "modelPort.dispatch",
         "type": "CallExpression",
-        "signature": "318846733ecdf145bc0c63007c14fd02498330fec40593585fb5c2d2d8ceb917"
+        "signature": "a218855143130c064aff7b3780d7037a812c92f9521481b96ed495950012b9dd"
       },
       {
         "context": "<module>/viaFetch/response",
@@ -2198,7 +2198,14 @@
         "signature": "39d1d5a3b1aa5de4e200b8d60e6dc4fbdb7bb30ee93ce754f45c0663f56f27a9"
       }
     ],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      }
+    ]
   },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",

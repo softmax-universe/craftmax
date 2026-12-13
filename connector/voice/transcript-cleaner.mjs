@@ -1,6 +1,7 @@
 // Stage 2 of the Wispr-style voice pipeline: a reusable, fail-open transcript cleaner.
 // Strips fillers/stutters, resolves spoken backtracks, repairs context-obvious homophones, preserves intent.
 // Provider-neutral: pass `modelPort` (host `dispatch` port) or `fetchImpl` + `apiKey` (OpenAI-compatible chat).
+import {randomUUID} from 'node:crypto';
 export const CLEANER_TIMEOUT_MS = 600;
 export const DEFAULT_CLEANER_MODEL = 'gpt-4.1-mini';
 export const CLEANER_PURPOSE = 'voice-transcript-cleaner';
@@ -35,16 +36,20 @@ const parse = value => {
 const needsEffort = model => /^(gpt-5|o\d)/.test(model);
 
 async function viaPort(modelPort, prompt, signal, reasoningEffort) {
-  const reply = await modelPort.dispatch({ kind: 'llm.complete', payload: { purpose: CLEANER_PURPOSE, system: CLEANER_SYSTEM, prompt,
+  const reply = await modelPort.dispatch({ kind: 'llm.complete', correlation_id: randomUUID(), payload: { purpose: CLEANER_PURPOSE, systemPrompt: CLEANER_SYSTEM, prompt,
     schema: { type: 'object', additionalProperties: false, required: ['cleaned'], properties: { cleaned: { type: 'string' } } }, reasoningEffort } }, { signal });
   if (reply?.kind !== 'llm.reply' || reply.payload?.error) throw Error('cleaner model failure');
   return parse(reply.payload?.reply);
 }
 async function viaFetch({ fetchImpl, apiKey, endpoint, model, reasoningEffort }, prompt, signal) {
-  const body = { model, temperature: 0, max_tokens: 600, response_format: { type: 'json_object' },
+  const body = { model, temperature: 0, ...(needsEffort(model) ? {max_completion_tokens: 600} : {max_tokens: 600}), response_format: { type: 'json_object' },
     messages: [{ role: 'system', content: CLEANER_SYSTEM }, { role: 'user', content: prompt }],
     ...(needsEffort(model) ? { reasoning_effort: reasoningEffort } : {}) };
-  if (needsEffort(model)) delete body.temperature;
+  if (needsEffort(model)) {
+    delete body.temperature;
+    if (reasoningEffort === 'none' && /^gpt-5(?:-mini|-nano)?(?:-20\d\d-\d\d-\d\d)?$/.test(model)) body.reasoning_effort = 'minimal';
+    if (reasoningEffort === 'none' && /^o\d/.test(model)) body.reasoning_effort = 'low';
+  }
   const response = await fetchImpl(endpoint, { method: 'POST', signal, headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) }, body: JSON.stringify(body) });
   if (!response.ok) throw Error('cleaner HTTP ' + response.status);
   const data = await response.json();

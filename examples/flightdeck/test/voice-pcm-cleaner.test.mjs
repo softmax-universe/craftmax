@@ -12,6 +12,7 @@ test('live adapter reads nested owner gaze, assistant replies and current scene 
     chat:[{role:'user',text:'old'},{role:'user',text:'make it taller'},{role:'assistant',text:'Two stories'}]});
   for(const term of ['Pip','Dot','dig a hole','stone_bricks','Unicorn Castle','make it taller','Two stories'])assert.ok(ctx.asr_prompt.includes(term),term);
   assert.deepEqual(ctx.history,['make it taller','Two stories']);
+  assert.equal(flightdeckVoiceContext({owner:{snapshot:{looking_at:null,entity:{type:'minecraft:cow'}}}}).gaze,'minecraft:cow');
 });
 test('extracted voice admission retains helper pins and refuses changed custody',()=>{
   let live=true;const calls=[],helpers=[{body:'pip'}],pin=()=>true;

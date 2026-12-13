@@ -745,6 +745,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         Promise.resolve(pending).catch(fail);
       });
     }
+    if (turn) hud?.admitTurn(turn, text);
     telemetry.publish();
     return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };
   }

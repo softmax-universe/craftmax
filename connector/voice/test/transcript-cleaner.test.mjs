@@ -6,6 +6,12 @@ import {cleanTranscript,createTranscriptCleaner,CLEANER_SYSTEM} from '../transcr
 import {buildVoiceContext} from '../voice-context.mjs';
 import {realtimeSTT} from '../realtime-stt.mjs';
 import {providerSTT} from '../sidecar.mjs';
+import {createModelPort} from '../../../minds/model-port/index.js';
+test('real host model port receives cleaner system instructions and a unique correlation',async()=>{
+  const seen=[];const modelPort=createModelPort({backend:{complete:async request=>{seen.push(request);return {cleaned:'Stop'};}}});
+  const result=await cleanTranscript({raw:'um stop',modelPort});
+  assert.equal(result.ok,true);assert.equal(result.cleaned,'Stop');assert.equal(seen[0].systemPrompt,CLEANER_SYSTEM);
+});
 
 // Deterministic stand-in for the fast model: maps a transcript to its cleaned form like the real prompt asks.
 const CASES={
@@ -21,6 +27,7 @@ const fetchModel=(seen=[])=>async(url,init)=>{
   return Response.json({choices:[{message:{content:JSON.stringify({cleaned:CASES[raw]??raw})}}]});
 };
 const portModel=(seen=[])=>({dispatch:async(message)=>{seen.push(message);
+  assert.ok(message.correlation_id);assert.equal(message.payload.systemPrompt,CLEANER_SYSTEM);
   const raw=JSON.parse(message.payload.prompt.split('Transcript: ')[1]);
   return {kind:'llm.reply',payload:{reply:{cleaned:CASES[raw]??raw}}};}});
 
@@ -44,7 +51,9 @@ test('repairs homophones from scene context; context and dictionary reach the mo
   assert.match(CLEANER_SYSTEM,/Never add a request/);
   // Reasoning-family models get an explicit "none" effort.
   const gpt5=[];await cleanTranscript({raw:'x',fetchImpl:fetchModel(gpt5),apiKey:'k',model:'gpt-5-mini'});
-  assert.equal(gpt5[0].body.reasoning_effort,'none');
+  assert.equal(gpt5[0].body.reasoning_effort,'minimal');assert.equal(gpt5[0].body.max_completion_tokens,600);assert.equal('max_tokens' in gpt5[0].body,false);
+  const o3=[];await cleanTranscript({raw:'x',fetchImpl:fetchModel(o3),model:'o3'});
+  assert.equal(o3[0].body.reasoning_effort,'low');assert.equal(o3[0].body.max_completion_tokens,600);
   const port=[];await cleanTranscript({raw:'x',modelPort:portModel(port)});assert.equal(port[0].payload.reasoningEffort,'none');
 });
 test('fail-open to raw on timeout, HTTP error, bad JSON, invented output and missing provider',async()=>{
