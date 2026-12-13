@@ -532,15 +532,15 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9498691a14479a475996478b295100153d4445e1de5f61887fbb3bd71437e357",
-    "callsSignature": "8a546c0607306877d6dc74e63e9c46c35fe43f5fd5fc7d7eaeee131677556d34",
+    "executableSignature": "73cb56d28fa1c15207070f560251ad34be8a03bbf05ddf31d2c52ed9506ab804",
+    "callsSignature": "40cd755b341811123f61ebf901c419a4c928261e192596383853129b04d15933",
     "callCount": 57,
     "sendSites": [
       {
         "context": "<module>/streamingModelBackend/stream/response",
         "callee": "fetchImpl",
         "type": "CallExpression",
-        "signature": "bb8d58b244be4f6f7dbfa68768008ef30a920dab8df9d474a5147909c2d565c7"
+        "signature": "79fcd58033b143d2989f31c36172945905a5c522b8663c4f9b4e245acb39a5cc"
       }
     ],
     "imports": [

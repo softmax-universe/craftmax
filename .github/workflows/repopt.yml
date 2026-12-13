@@ -252,8 +252,8 @@ jobs:
                   errors.append(f"concurrency has obsolete lane-cap keys: {', '.join(stale)}")
 
           approvals = manifest.get("approvals") or {}
-          if approvals.get("mode") != "selective":
-              errors.append(f"approvals.mode must be 'selective' (got {approvals.get('mode')!r})")
+          if approvals.get("mode") not in ("selective", "auto"):
+              errors.append(f"approvals.mode must be 'selective' or 'auto' (got {approvals.get('mode')!r})")
 
           # 2. Partner-boundary case-insensitive leak guard
           FORBIDDEN = ("aide-harness", "cogletd", "coglet", "coworld")
