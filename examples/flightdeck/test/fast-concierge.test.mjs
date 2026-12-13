@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
+import { createServer } from 'node:http';
+import { createSidecarHandler } from '../sidecar.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,8 +36,69 @@ async function fixture(t, decide) {
   t.after(async () => { release(); await deck.close(); });
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1, data: { name: 'Pip', owner: { player: 'p_owner', online: true } } } } });
   await tick();
-  return { deck, calls, events, requests, release, errors };
+  return { deck, connector, calls, events, requests, release, errors };
 }
+// Exercise the real HTTP and PCM admission paths, with only model/guest execution injected.
+for (const source of ['web', 'voice']) for (const fallback of [false, true])
+test(`${source}: live owner.snapshot grounds Fast and ${fallback ? 'fallback' : 'route_slow'} Slow`, { timeout: 3000 }, async t => {
+  const prompts = [];
+  const f = await fixture(t, (text, prompt) => {
+    prompts.push(prompt);
+    if (fallback) throw Error('provider unavailable');
+    // An observation arriving during inference must not change this turn's grounding.
+    observe({ ...snapshot, looking_at: { x: 999, y: 76, z: 14 } });
+    return { route_slow: { mode: 'start', intent: text } };
+  });
+  const snapshot = { version: 1, captured_at: 123, pos: { x: 78, y: 76, z: 14 },
+    looking_at: { x: 80, y: 76, z: 14 }, yaw: 0, pitch: 0,
+    look: { x: 1, y: 0, z: 0 }, entity: null, under_feet: null };
+  let seq = 1;
+  const observe = value => f.connector.emit('notification', { server: 'paper', message: {
+    method: 'mc.state', params: { body: 'h_pip', seq: ++seq,
+      data: { owner: { player: 'p_owner', online: true, snapshot: value } } } } });
+  observe(snapshot);
+  const sidecar = { thread: 'fast', view: {} };
+  let handler;
+  const server = createServer((req, res) => handler(req, res));
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const text = 'Build a furnished cottage here';
+  handler = createSidecarHandler(sidecar, { origin, ...f.deck.controls,
+    voice: { transcribe: async () => text } });
+  const response = await fetch(origin + (source === 'voice' ? '/api/voice/pcm' : '/api/chat'), {
+    method: 'POST', signal: t.signal, headers: { origin,
+      'content-type': source === 'voice' ? 'application/x-ndjson' : 'application/json',
+      ...(source === 'voice' ? { 'x-craftmax-voice-turn': 'v1' } : {}) },
+    body: source === 'voice' ? JSON.stringify({ type: 'pcm', audio: 'AAA=' }) + '\n' +
+      JSON.stringify({ type: 'commit' }) + '\n' : JSON.stringify({ text }),
+  });
+  assert.equal(response.status, 200);
+  const result = source === 'voice' ? (await response.text()).trim().split('\n').map(JSON.parse).at(-1) : await response.json();
+  assert.equal(result.accepted, true, JSON.stringify(result));
+  await tick();
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(JSON.parse(prompts[0].owner_doing.position), snapshot.pos);
+  assert.deepEqual(JSON.parse(prompts[0].owner_doing.gaze), snapshot.looking_at);
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(JSON.parse(f.requests[0].payload.owner_snapshot_json), snapshot);
+});
+test('captured in-game snapshot takes precedence over the live state snapshot', async t => {
+  const captured = { pos: { x: 1, y: 70, z: 2 }, looking_at: { x: 3, y: 70, z: 2 } };
+  const f = await fixture(t, (text, prompt) => {
+    assert.deepEqual(JSON.parse(prompt.owner_doing.position), captured.pos);
+    assert.deepEqual(JSON.parse(prompt.owner_doing.gaze), captured.looking_at);
+    return { route_slow: { mode: 'start', intent: text } };
+  });
+  f.connector.emit('notification', { server: 'paper', message: { method: 'mc.state', params: {
+    body: 'h_pip', seq: 2, data: { owner: { player: 'p_owner', online: true,
+      snapshot: { pos: { x: 999, y: 76, z: 14 } } } } } } });
+  f.connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
+    body: 'h_pip', seq: 3, data: { player: 'p_owner', text: 'Build here', owner_snapshot: captured } } } });
+  await tick(); await tick();
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(JSON.parse(f.requests[0].payload.owner_snapshot_json), captured);
+});
 test('active Slow build survives Fast status, with no new Slow request or Stop', async t => {
   const f = await fixture(t);
   await f.deck.controls.chat('Build a house'); await tick();
