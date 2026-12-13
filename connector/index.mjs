@@ -636,10 +636,10 @@ export class Connector extends EventEmitter {
         if (dispatchSignal?.aborted) return refuse('authority_revoked');
         if (!this.running || s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route)
           return refuse('disconnected');
-        const delay = pacingDelay(this.options.now());
-        if (delay <= 0 || s.pending.size >= this.options.maxPending) break;
         const remaining = until - performance.now();
         if (remaining <= 0) return refuse('paced');
+        const delay = pacingDelay(this.options.now());
+        if (delay <= 0 || s.pending.size >= this.options.maxPending) break;
         try { await sleep(Math.min(Math.ceil(delay) + 1, remaining), undefined, { signal: dispatchSignal }); }
         catch (error) {
           if (error.name !== 'AbortError') throw error;

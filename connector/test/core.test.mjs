@@ -108,6 +108,19 @@ test('opt-in pacing wait is bounded and never retries a pending send', async t =
   assert.equal(e.applications.length, 1);
 });
 
+test('opt-in pacing wait refuses an expired call after a delayed wake', async t => {
+  const { c, e } = await setup(t, { minIntervalMs: 1200 });
+  await c.act('mc.stop', bodyId(1));
+  const waiting = c.act('mc.stop', bodyId(1), {}, { waitForPacing: true, deadline_s: 1 });
+  // Delay the timer until both the caller deadline and pacing window have passed.
+  const stalledUntil = performance.now() + 1400;
+  while (performance.now() < stalledUntil) {}
+  const outcome = await waiting;
+  assert.equal(outcome.result.code, 'paced');
+  assert.equal(c.definitelyNotSent(outcome), true);
+  assert.equal(e.applications.length, 1);
+});
+
 test('max pending bounds memory and caller promises settle on stop', async (t) => {
   const { c, e } = await setup(t, { maxPending: 1, minIntervalMs: 1 }, { hold: true });
   const p = c.act('mc.stop', bodyId(1));
