@@ -37,8 +37,10 @@ export async function openPlayer({ config, signal, watch, add, env = process.env
       async gaze(pos, ctx) {
         // Drive the real owner pose. The adapter, not this harness, computes
         // looking_at; no fabricated world.observation is injected into the guest.
-        const center = { x: pos.x + .5, y: pos.y + .5, z: pos.z + .5 };
-        await run(`execute as ${name} at ${name} run tp @s ~ ~ ~ facing ${xyz(center)}`);
+        const ownerPos = (await ctx.observe()).state?.data?.owner?.pos;
+        // Ground below the owner's feet is visible from above, not at its center.
+        const center = { x: pos.x + .5, y: pos.y + (pos.y < ownerPos?.y ? .99 : .5), z: pos.z + .5 };
+        await run(`execute as ${name} at ${name} anchored eyes run tp @s ~ ~ ~ facing ${xyz(center)}`);
         await ctx.wait(async () => {
           const o = await ctx.observe();
           const gaze = o.state?.data?.owner?.snapshot?.looking_at;
