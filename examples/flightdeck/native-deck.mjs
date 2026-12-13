@@ -32,9 +32,10 @@ import { RequestMemory } from './request-memory.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
+import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
-  createHost, sendSpawn, createHud = () => null }) {
+  createHost, sendSpawn, createHud = () => null, faceReplyTimeoutMs = 5000 }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
@@ -245,21 +246,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       hud?.syncHud({});
     }
   }
-  const output = target => async value => {
+  const output = target => async (value, signal) => {
     if (!isLive(target)) throw Error('Face helper custody lost');
     if (value.type === 'speech.speak_chunk') {
       const text = value.action.args.text;
       if (typeof text !== 'string') throw Error('Invalid native Face text');
       const product = products.get(target), epoch = product.epoch, route = connector.routes.get(target);
-      const live = () => isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
+      const live = () => !signal?.aborted && isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
       // Use the existing owner text gate, with no host-grounding bypass and no
       // retry. Only the adapter's exact shown evidence gets a shown badge.
       const limit = connector.replyLimit?.(target, bodies.get(target)?.owner?.data_class);
       const capped = limit !== undefined && text.length > limit;
       // The wire and text gate count UTF-16 units. Keep surrogate pairs intact.
       const paperText = capped ? text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit) : text;
-      const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } } : await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
-        dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
+      const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } }
+        : await boundedFaceReply(connector, product, target, paperText, live, signal, faceReplyTimeoutMs);
       if (!live()) return;
       // First reply is recorded only after adapter-confirmed delivery below.
       void hudFor(target)?.thinking?.(false);
@@ -682,8 +683,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
-  // Concierge never changes the active Slow mission merely to answer conversation.
-  // Pin route/custody/Stop generation across inference and the deferred handoff.
+  // Pin custody across Concierge inference and handoff; conversation never replaces the active mission.
   async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
@@ -725,11 +725,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
-      // Reuse Face's owner-text gate and adapter shown evidence, not a second LLM.
-      if (!products.has(target)) await productFor(target);
-      if (!live()) throw Error('Helper custody changed during concierge');
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      forwarded.concierge_reply = await output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } });
+      forwarded.concierge_reply = await conciergeFace({
+        ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
+        speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
+        warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
+      if (!live()) throw Error('Helper custody changed during concierge');
     }
     if (decision.route_slow) {
       setImmediate(() => {
@@ -750,8 +751,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!drain) { const queued = queueWhileBusy(target, text, ownerSnapshotJson, forwarded); if (queued) return queued; }
-    // A failed pump is terminal for that host, not for the live helper.
-    // Fresh chat may recover it, but never retries the failed turn.
+    // Fresh chat may recover a failed host, never retry its failed turn.
     if (products.get(target)?.closed) retire(target);
     if (!products.has(target) || startups.has(target)) {
       if (transitioning || occupied(target)) throw Error('Native product unavailable or busy');
