@@ -327,6 +327,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         boolean dig = a.op().equals("mc.dig");
         // Fabric's player break hook attributes the native protection veto to the owner.
         if ((dig || !before.isAir()) && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        // Break hooks are reentrant too: do not invoke a second native callback
+        // with a revoked actor, changed target or cancelled task.
+        if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
+            || !level().getBlockState(p).equals(before) || !active.getAsBoolean()) return interrupted("world changed during break callback");
         BlockPos supporting = dig ? null : support(a);
         // Floating creative placement still invokes owner-attributed protection on
         // the target. Never fabricate an unclaimed/unloaded support block.

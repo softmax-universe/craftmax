@@ -26,6 +26,20 @@ class CreativeReplacementTest extends FabricSandboxTest {
             verify(f.level,never()).setBlock(any(),any(),anyInt());
         } finally {veto.set(false);}
     }
+    @Test void breakCallbackCancellationCannotReachUseCallback() {
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.STONE.defaultBlockState());
+        var enabled=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var active=new java.util.concurrent.atomic.AtomicBoolean(true);
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world,owner,pos,state,be)-> {
+            if(enabled.get() && world==f.level && pos.equals(f.target)) active.set(false);
+            return true;
+        });
+        try {
+            assertEquals("interrupted",body.commit(place("minecraft:light_blue_concrete"),null,active::get).code());
+            verify(body,never()).useAllowed(any(),any());
+            verify(f.level,never()).setBlock(any(),any(),anyInt());
+        } finally {enabled.set(false);}
+    }
     @Test void refusesUnbreakableAndContainers() {
         for(var block:java.util.List.of(Blocks.BEDROCK,Blocks.BARRIER,Blocks.CHEST,Blocks.BARREL,Blocks.SHULKER_BOX)) {
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
