@@ -99,10 +99,14 @@ export class NativeTelemetry {
   }
   ctx(body = this.body()) {
     const key = body ?? '_';
-    if (!this.bodies.has(key)) this.bodies.set(key, { goal: null, goals: [], plan: null, active_op: null,
+    const scope = this.scope(body);
+    const existing = this.bodies.get(key);
+    if (existing && existing.scope === scope) return existing;
+    this.bodies.set(key, { scope, goal: null, goals: [], plan: null, active_op: null,
       receipts: [], observations: [], motion: null, prompt: null, xray: null });
     return this.bodies.get(key);
   }
+  retire(body) { this.bodies.delete(body ?? '_'); }
   start() { this.set('deck', { health: 'healthy', status: 'serving' }); this.publish(); }
   set(name, patch) { Object.assign(this.coglets.get(name) ?? {}, patch); }
   setContext(name, context) { const item = this.coglets.get(name); if (item) item.context = { ...item.context, ...context }; }
@@ -211,7 +215,10 @@ export class NativeTelemetry {
     this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
   }
   // Latest live planner input for a body, or null before its first planner request.
-  plannerInput(body = this.body()) { return this.bodies.get(body ?? '_')?.input ?? null; }
+  plannerInput(body = this.body()) {
+    const ctx = this.bodies.get(body ?? '_');
+    return ctx?.scope === this.scope(body) ? ctx?.input ?? null : null;
+  }
   clearPlannerInput(body) { const ctx = this.bodies.get(body ?? '_'); if (ctx) ctx.input = null; }
   xrayLayers() {
     const view = this.xray();
@@ -384,17 +391,18 @@ export class NativeTelemetry {
   }
   // Emit only changed projections; safe to call after every mutation.
   publish() {
+    const scope = this.scope(this.body());
     for (const item of this.coglets.values()) {
       const view = this.coglet(item), stamp = JSON.stringify(view);
       if (this.stamps.get(item.name) !== stamp) { this.stamps.set(item.name, stamp); this.emit('coglet.status', view); }
     }
-    const snapshot = this.snapshot(), scope = this.scope(), stamp = JSON.stringify([scope, snapshot]);
-    if (stamp !== this.contextStamp) { this.contextStamp = stamp; this.emit('native.context', snapshot); }
+    const snapshot = this.snapshot(), stamp = JSON.stringify([scope, snapshot]);
+    if (stamp !== this.contextStamp) { this.contextStamp = stamp; this.emit('native.context', snapshot, scope); }
     const ctx = this.ctx();
     const tasks = snapshot.factory.tasks.map(task => ({ id: task.id, title: task.title, status: task.status,
       goal_id: ctx.goal?.id, depends_on: [], progress: task.progress, loop: { phase: task.phase, worker: 'factory' } }));
     const goals = ctx.goal ? [ctx.goal].map(goal => ({ id: goal.id, title: this.goalLabel(goal), status: goal.status })) : [];
     const tasksStamp = JSON.stringify([scope, snapshot.body, tasks, goals]);
-    if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { body:snapshot.body, tasks, goals }); }
+    if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { body:snapshot.body, tasks, goals }, scope); }
   }
 }

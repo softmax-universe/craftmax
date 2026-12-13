@@ -318,6 +318,9 @@ export const inspectorScript = String.raw`
     projection.factory = factoryProjection(native?.factory,projection.factory);
     const key = JSON.stringify([projection,[...changedLayers]]);
     if (key !== inspectorPaint) {
+      const workBody = promptBody('work'), active = document.activeElement;
+      const dependencyFocus = workBody.contains(active) && active.closest('details')?.open &&
+        active.dataset.focusKey?.startsWith('dependency:') ? active.dataset.focusKey : null;
       inspectorPaint = key;
       inspector.update(projection);
       describeProjectionAvailability();
@@ -326,6 +329,8 @@ export const inspectorScript = String.raw`
       }
       decorateSkills(projection.memory);
       decorateWork(projection.work);
+      if (dependencyFocus) Array.from(workBody.querySelectorAll('[data-focus-key]'))
+        .find(node => node.dataset.focusKey === dependencyFocus)?.focus({preventScroll:true});
       syncMemorySearch();
       decorateBusEvents(hops,visible);
     }

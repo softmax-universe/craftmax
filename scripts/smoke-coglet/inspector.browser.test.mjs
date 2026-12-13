@@ -20,7 +20,11 @@ test('compact inspector, red transient failure, recovered health and retained di
   sidecar.emit('native.context',{...sidecar.snapshot().native,factory:{tasks:[
     {id:'patch',title:'Patch for Pip',status:'queued'},
   ],patches:{audit:[{actor:'factory',event:'proposed',patch:'p1',detail:'Pip audit evidence'}]}}});
-  sidecar.emit('task.update',{body:'h_a',tasks:[{id:'work',title:'Work for Pip',status:'running'}],goals:[]});
+  const publishWork = status => sidecar.emit('task.update',{body:'h_a',tasks:[
+    {id:'work',title:'Work for Pip',status:'running',depends_on:['base']},
+    {id:'base',title:'Base',status},
+  ],goals:[]});
+  publishWork('pending');
   sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',text:'Pip timeline evidence'}]});
   sidecar.emit('bus',{publisher:'fast',event:{type:'mc.goto',params:{correlation_id:'pip-receipt'}}});
   const server = http.createServer(); await new Promise(r => server.listen(0,'127.0.0.1',r));
@@ -64,6 +68,21 @@ test('compact inspector, red transient failure, recovered health and retained di
       assert.equal(await page.locator(selector).count(),1);
       assert.ok((await page.locator(selector).textContent()).includes(value),value);
     }
+    await page.click('#build-toggle');
+    await page.click('#work-toggle');
+    const work = page.locator(rendered[0][0]);
+    await work.locator('summary').click();
+    const dependency = work.getByRole('button',{name:'Requires Base'});
+    await dependency.focus();
+    assert.equal(await dependency.evaluate(n => n === document.activeElement),true);
+    publishWork('done');
+    const base = page.locator('#shared-work [data-key="work:base"]');
+    await page.waitForFunction(() => document.querySelector('#shared-work [data-key="work:base"]').textContent.includes('done'));
+    assert.equal(await work.evaluate(n => n.open),true);
+    assert.equal(await dependency.evaluate(n => n === document.activeElement),true);
+    await page.keyboard.press('Enter');
+    assert.equal(await base.evaluate(n => n.open && n.firstChild === document.activeElement),true);
+    await page.click('#bus-toggle');
     const asset = await page.request.get(origin + '/flightdeck-inspector/index.mjs');
     assert.equal(asset.ok(),true);
     assert.match(asset.headers()['content-type'],/^text\/javascript/);

@@ -106,7 +106,7 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
 - PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
-- Deck: counts≠ACKs; visible Errors only. Shared UI checks/pins: Deck README. Publish native work/context after selection; deduplicate per inspector scope.
+- Deck: counts≠ACKs; visible Errors only. UI checks/pins: Deck README. Retire native context on owner transfer. Publish after selection with inspector scope.
 
 - Deck: `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper. Stop pins owner/route; reconnect drops inventory.
 

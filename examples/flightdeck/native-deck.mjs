@@ -56,7 +56,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
-    scope: () => sidecar.inspectorScope?.(), emit: (type, data) => sidecar.emit(type, data),
+    scope: target => sidecar.inspectorScope?.(target), emit: (type, data, scope) => sidecar.emit(type, data, scope),
     xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
     skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
@@ -544,6 +544,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       return;
     }
+    if (['body.appeared', 'mc.state'].includes(message.method) && data?.owner?.player && data.owner.player !== owner) telemetry.retire(target);
     if (message.method === 'body.appeared') {
       // Changed authenticated metadata or owner presence can revoke custody
       // on the same route. Retire the journal owner before booting its successor.
@@ -556,10 +557,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         return JSON.stringify(copy);
       };
       const metadataChanged = previous && workMetadata(previous.message.params.data) !== workMetadata(data);
-      if (data?.owner?.player === owner && (
-        (priorRoute && priorRoute !== route) ||
-        !ownerCanWork(data.owner) ||
-        (ownerCanWork(data.owner) && (product?.closed || metadataChanged)))) {
+      const owned = data?.owner?.player === owner;
+      if ((priorRoute && (!owned || priorRoute !== route)) ||
+          (owned && (!ownerCanWork(data.owner) || product?.closed || metadataChanged))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);

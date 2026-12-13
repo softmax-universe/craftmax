@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {harness,fixture,walk,wait,response, cogletNode, cogletInspector} from './ui-harness.mjs';
 import {nativeSidecarHTML} from '../ui.mjs';
 import {Sidecar} from '../sidecar.mjs';
+import {NativeTelemetry} from '../native-telemetry.mjs';
 
 const disclosure = (root,key) => walk(root).find(n => n.tagName === 'DETAILS' && n.dataset.key === key);
 const open = async node => { assert.ok(node); node.open = true; await node.fire('toggle'); };
@@ -188,4 +189,35 @@ test('foreign helper telemetry cannot replace the selected helper on SSE or reco
   for (const entry of update('h_b','Dot work')) forward(entry);
   assert.match(h.$('shared-work').textContent,/Dot work/);
   assert.match(h.$('shared-factory').textContent,/Dot work/);
+});
+
+for (const update of ['roster', 'reading']) test('same-helper ' + update + ' transfer clears Work before and after native publish', () => {
+  const sidecar = new Sidecar(), body = 'h_a';
+  const roster = player => [{body,owner:{player}}];
+  const reading = player => ({body,data:{owner:{player,uuid:'uuid-' + player}}});
+  sidecar.emit('state.update',{status:{body},bodies:[{body,owner:reading('old').data.owner}],state:reading('old')});
+  const telemetry = new NativeTelemetry({body:() => body,scope:target => sidecar.inspectorScope(target),
+    emit:(...args) => sidecar.emit(...args)});
+  telemetry.goal(body,'Previous owner goal','old-goal');
+  telemetry.plannerRequest(body,JSON.stringify({active_request:'Previous owner goal'}));
+  const oldScope = sidecar.inspectorScope(), oldContext = sidecar.snapshot().native;
+  const h = harness({boot:sidecar.snapshot()});
+  assert.match(h.$('shared-work').textContent,/Previous owner goal/);
+
+  const partial = update === 'roster' ? {bodies:roster('new')} : {state:{body,data:{owner:{player:'new'}}}};
+  sidecar.emit('state.update',partial);
+  h.event('state.update',partial);
+  assert.equal(JSON.parse(sidecar.inspectorScope())[1],'new');
+  assert.doesNotMatch(h.$('shared-work').textContent,/Previous owner goal/);
+  assert.equal(sidecar.snapshot().native,null);
+  assert.deepEqual(sidecar.snapshot().goals,[]);
+  assert.equal(sidecar.emit('native.context',oldContext,oldScope),null);
+  assert.equal(sidecar.emit('task.update',{body,goals:[{title:'Late goal'}]},oldScope),null);
+  assert.equal(telemetry.plannerInput(body),null);
+  telemetry.clearPlannerInput(body);
+  telemetry.publish();
+  assert.equal(sidecar.snapshot().native.slow_loop.active_goal,null);
+  assert.deepEqual(sidecar.snapshot().goals,[]);
+  telemetry.goal(body,'Current owner goal','new-goal');
+  assert.equal(sidecar.snapshot().goals[0].title,'Current owner goal');
 });

@@ -1,4 +1,5 @@
 import { inspectorAssets } from './ui-inspector.mjs';
+import { mergeObservedOwner, reconcileRosterReadings } from './inspector-custody.mjs';
 import {TurnLatency} from './turn-latency.mjs';
 import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
@@ -411,16 +412,16 @@ export class Sidecar {
     return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
       'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
   }
-  inspectorOwner() {
-    const {status,bodies,state} = this.view, body = bodyId(status.body) ?? null;
-    const roster = bodies.find(row => row.body === body) ?? status.body;
+  inspectorOwner(body = bodyId(this.view.status.body) ?? null) {
+    const {status,bodies,state} = this.view;
+    const roster = bodies.find(row => row.body === body) ?? (bodyId(status.body) === body ? status.body : null);
     const reading = Array.isArray(state?.bodies) ? state.bodies.find(row => row.body === body)
-      : state?.body && state.body !== body ? null : state;
-    return {...roster?.owner,...(reading?.data ?? reading)?.owner};
+      : (state?.body ?? bodyId(status.body) ?? null) === body ? state : null;
+    return mergeObservedOwner(roster?.owner,(reading?.data ?? reading)?.owner);
   }
-  inspectorScope() {
-    const owner = this.inspectorOwner();
-    return JSON.stringify([this.serverSession,owner.uuid ?? owner.player,bodyId(this.view.status.body) ?? null]);
+  inspectorScope(body = bodyId(this.view.status.body) ?? null) {
+    const owner = this.inspectorOwner(body);
+    return JSON.stringify([this.serverSession,owner.uuid ?? owner.player,body]);
   }
   snapshot() {
     const memory=this.memorySnapshot();
@@ -466,6 +467,8 @@ export class Sidecar {
       ...(conversation_text===undefined ? {} : {text:conversation_text,shown_text:data.text})}, shownAuthority);
   }
   emit(type, data, authority) {
+    if ((type === 'native.context' || type === 'task.update') &&
+        authority !== undefined && authority !== this.inspectorScope()) return null;
     const chat = type === 'chat.message' || type === 'chat.thought';
     if (chat && !this.acceptThread(data.thread)) return null;
     if (type === 'chat.thought') data = {...data,role:'thought'};
@@ -505,6 +508,9 @@ export class Sidecar {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       if (d.bodies) {
+        const state = Object.hasOwn(d,'state') ? d.state : v.state;
+        const reconciled = reconcileRosterReadings(state,d.bodies,bodyId(status.body));
+        if (reconciled !== state) d.state = reconciled;
         const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
         if (changed.size) {
           v.chat=v.chat.filter(m=>!changed.has(m.body));

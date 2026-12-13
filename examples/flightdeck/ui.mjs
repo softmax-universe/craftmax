@@ -1,4 +1,5 @@
 import { inspectorScript } from './ui-inspector.mjs';
+import { differentOwners, mergeObservedOwner, reconcileRosterReadings } from './inspector-custody.mjs';
 import { nativeModelsHTML, nativeModelsScript } from './ui-native-models.mjs';
 // CraftMax owns the Deck controller. The Inspector assets load from the same sidecar origin.
 import { mountVoice } from './voice-ui.mjs';
@@ -41,6 +42,9 @@ function startCraftMaxDeck(modules) {
   const {createFlightdeck,fromCraftMax,health,latencySummary} = modules;
   const $ = id => document.getElementById(id);
   const LIMIT = 600;
+  ${differentOwners.toString()}
+  ${mergeObservedOwner.toString()}
+  ${reconcileRosterReadings.toString()}
   let overview = {}, messages = [], errors = [], seen = new Set();
   let streamStale = false, transport = 'Connecting', lastEventAt = null, snapshots = 0;
   let actions = new Map();
@@ -146,6 +150,7 @@ function startCraftMaxDeck(modules) {
             overview.status = {...object(overview.status), ...object(data.status)};
           }
           for (const key of ['bodies','state','intent','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          if (Object.hasOwn(data,'bodies')) overview.state = reconcileRosterReadings(overview.state,data.bodies,selectedId());
           if (beforeScope !== deckInspectorScope()) {
             resetInspectorScope();
             overview.native = null;
