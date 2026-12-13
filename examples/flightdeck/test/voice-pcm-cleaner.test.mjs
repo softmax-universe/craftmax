@@ -5,6 +5,22 @@ import {once} from 'node:events';
 import {pcmVoiceRoute} from '../voice-pcm.mjs';
 import {TurnLatency} from '../turn-latency.mjs';
 import {buildVoiceContext} from '../../../connector/voice/voice-context.mjs';
+import {flightdeckVoiceContext, captureVoiceAdmission} from '../voice-context.mjs';
+test('live adapter reads nested owner gaze, assistant replies and current scene names',()=>{
+  const ctx=flightdeckVoiceContext({helpers:[{name:'Pip'},{name:'Dot'}],goal:{title:'dig a hole'},
+    owner:{snapshot:{looking_at:{block:'stone_bricks'}}},builds:[{name:'Unicorn Castle'}],
+    chat:[{role:'user',text:'old'},{role:'user',text:'make it taller'},{role:'assistant',text:'Two stories'}]});
+  for(const term of ['Pip','Dot','dig a hole','stone_bricks','Unicorn Castle','make it taller','Two stories'])assert.ok(ctx.asr_prompt.includes(term),term);
+  assert.deepEqual(ctx.history,['make it taller','Two stories']);
+});
+test('extracted voice admission retains helper pins and refuses changed custody',()=>{
+  let live=true;const calls=[],helpers=[{body:'pip'}],pin=()=>true;
+  const captured=captureVoiceAdmission({target:'pip',live:()=>live,helpers,pinHelper:()=>pin,pressedAt:1,
+    chat:(...args)=>calls.push(args),gazeTarget:()=> 'pip',receipt:(...args)=>args});
+  captured('build',{},'turn');assert.equal(calls[0][3].get('pip'),pin);assert.equal(calls[0][4],'pip');
+  assert.deepEqual(captured.receipt({},'turn'),[{},'turn','pip']);
+  live=false;assert.throws(()=>captured('build',{},'turn'),/changed/);assert.throws(()=>captured.receipt({},'turn'),/changed/);
+});
 
 async function turn(t,{cleanTranscript,text='Um, build another. another unicorn, uh, right here',voiceContext,noStream}) {
   const latency=new TurnLatency(),admitted=[],seen={};

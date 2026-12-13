@@ -62,7 +62,8 @@ export async function cleanTranscript({ raw, context, dictionary, modelPort, fet
   if (typeof raw !== 'string' || !raw.trim() || raw.length > MAX_RAW) return done(raw, false, 'skipped');
   if (!modelPort?.dispatch && typeof fetchImpl !== 'function') return done(raw, false, 'no model');
   const deadline = new AbortController(), combined = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
-  const timer = setTimeout(() => deadline.abort(), Math.max(1, timeoutMs)); // ref'd: the deadline must fire even with an idle loop
+  const budget = Number.isFinite(timeoutMs) ? Math.min(CLEANER_TIMEOUT_MS, Math.max(1, timeoutMs)) : CLEANER_TIMEOUT_MS;
+  const timer = setTimeout(() => deadline.abort(), budget); // ref'd: the deadline must fire even with an idle loop
   try {
     const prompt = cleanerPrompt({ raw: raw.trim(), context, dictionary });
     const work = modelPort?.dispatch ? viaPort(modelPort, prompt, combined, reasoningEffort) : viaFetch({ fetchImpl, apiKey, endpoint, model, reasoningEffort }, prompt, combined);
