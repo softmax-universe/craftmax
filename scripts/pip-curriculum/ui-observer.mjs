@@ -36,21 +36,12 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
     const raw=Array.isArray(overview.chat)?overview.chat.filter(m=>m.role==='user').map(m=>m.text):[];
     const goalFields=await page.$$eval('#work-body dt',nodes=>nodes.filter(n=>n.textContent==='Goal').map(n=>n.nextElementSibling?.textContent));
     result.goalSynthesized=!!goal?.title && !isConfirmation(goal.title) && !raw.includes(goal.title) && goalFields.some(text=>text?.includes(goal.title));
-    // Keep actual disclosures open across periodic Flightdeck paints; newly inserted rows are not old rows collapsing.
+    // Observe a real periodic refresh before checking replacement disclosure identities.
     await page.click('#memory-tab-world');
-    const opened=await page.evaluate(()=>[...document.querySelectorAll('#memory-world details')].map((d,i)=>{
-      d.open=true; d.dataset.observerDetail=String(i); return String(i);
-    }));
-    await page.waitForTimeout(settleMs);
-    result.detailsStable=await page.evaluate(ids=>ids.every(id=>{
-      const d=document.querySelector(`[data-observer-detail="${id}"]`);
-      // A replaced detail is matched by its stable summary text below instead.
-      return !d || d.open;
-    }),opened);
-    // UI retainUI uses stable keys/summaries; check replacements too.
     const before=await page.$$eval('#memory-world details',nodes=>nodes.map(n=>{n.open=true;return n.querySelector('summary')?.textContent;}));
+    await page.waitForResponse(r=>new URL(r.url()).pathname==='/api/introspect/slow-loop' && r.ok(),{timeout:10000});
     await page.waitForTimeout(settleMs);
-    result.detailsStable &&= await page.$$eval('#memory-world details',(nodes,titles)=>nodes.every(n=>!titles.includes(n.querySelector('summary')?.textContent)||n.open),before);
+    result.detailsStable=await page.$$eval('#memory-world details',(nodes,titles)=>titles.every(title=>nodes.some(n=>n.querySelector('summary')?.textContent===title && n.open)),before);
     result.snapshots=await page.evaluate(()=>[{label:'observer-final',text:document.body.innerText}]);
   } catch(error) { result.violations.push({check:'parity',reason:error.message}); }
   return result;

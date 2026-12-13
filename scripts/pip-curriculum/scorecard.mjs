@@ -29,7 +29,7 @@ export function evaluateEpisode(episode) {
   const planValidationAborts = countText(/I couldn['’]t use that plan/i);
   const ownerTextGateRewrites = countText(/inside your claim/i);
   const uncertainReceiptHardStops = events.filter(e=>(e.type==='intent.report' && e.data?.status==='uncertain') ||
-    (e.type==='bus' && e.data?.publisher==='native/product' && e.data?.event?.args?.status==='uncertain')).length;
+    (e.type==='bus' && e.data?.publisher==='native/product' && e.data?.event?.args?.intent_status==='uncertain')).length;
   // A chat ID is an upsert, not another bubble. Different IDs with the same request/body/role/text are duplicates.
   const bubbles = new Map(), bubbleKeys = new Set(); let duplicateChatBubbles = 0;
   for (const [i,m] of replies.entries()) bubbles.set(m.id ?? `event-${i}`,m);

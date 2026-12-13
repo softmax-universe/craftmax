@@ -48,6 +48,12 @@ test('snapshot overlap, repeated frames, chat upserts and mirrored receipts are 
   c=evaluateEpisode(ep);assert.equal(c.reliability.duplicateChatBubbles,0);
 });
 
+test('native product uncertain receipt uses intent_status',async()=>{
+  const ep=await load('passing');
+  ep.events.push({id:'uncertain-native',type:'bus',data:{publisher:'native/product',event:{args:{intent_status:'uncertain'}}}});
+  assert.equal(evaluateEpisode(ep).reliability.uncertainReceiptHardStops,1);
+});
+
 test('real build-quality calibration scans: passing cottage, negative outside-region and malformed evidence',async()=>{
   const ep=await load('passing');
   const base=new URL('../../../evals/build-quality/',import.meta.url);
