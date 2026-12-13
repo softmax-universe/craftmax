@@ -17,6 +17,7 @@ export async function* pcmChunks(body,signal) {
   } finally {await body.cancel().catch(()=>{});}
 }
 
+import {capturePCM} from './capture.mjs';
 import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
@@ -37,6 +38,7 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(timeoutMs)])});
   }
+  capture(options) {return capturePCM(this.origin,options);}
   async prewarm(signal) {
     const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
     return JSON.parse((await bounded(r,4096)).toString());

@@ -798,8 +798,8 @@ jobs:
       # Job scope also reaches the mutation harness's three fresh Paper starts.
       CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
       CRAFTMAX_BLUEPRINT: 'false'
-      # Only the connector kill-all rehearsal uses a second helper.
-      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
+      # Connector kill-all and complete catalogs (US-GOL-02 team) need two helpers.
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ (matrix.group == 'connector' || matrix.group == 'stories' || matrix.group == 'mutation') && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404

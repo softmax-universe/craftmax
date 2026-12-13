@@ -2,7 +2,7 @@
 # Pinned native library embedding; never selects a daemon fixture backend.
 set -euo pipefail
 cd "$(dirname "$0")"
-revision=ec14f14f32c92c58e2412e94c305baea4963e6d8
+revision=8a92adc514f135e0b30c9f396c7b01043074292f
 source_dir="$PWD/.source/coglet"
 export RUSTUP_TOOLCHAIN=1.100.0
 if [[ ! -d "$source_dir/.git" ]]; then
@@ -30,6 +30,11 @@ for guest in fast-loop fast-loop-work face memory; do
   [[ "$guest" != memory ]] || artifact=coglet_memory_guest.wasm
   cp "target/factory/wasm32-wasip1/release/$artifact" ".build/$guest.wasm"
 done
+# Voxel blueprints make the coworld state substantially larger than reference
+# memory. Optimize executed work, not size, to stay within its pinned compute
+# allowance as the catalog grows. Guest/runtime budgets remain unchanged.
+CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build --locked --release --target wasm32-wasip1 --features coworld --manifest-path "$source_dir/coglets/memory/Cargo.toml" >&2
+cp target/factory/wasm32-wasip1/release/coglet_memory_guest.wasm .build/coworld.wasm
 python3 source_tree.py "$source_dir" > .build/source-tree.txt
 cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
 cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm

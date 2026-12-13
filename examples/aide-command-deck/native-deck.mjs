@@ -3,7 +3,7 @@ import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -273,6 +273,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
+      try { product.timeline?.observeReply(receipt); } catch { /* advisory memory is best effort */ }
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
@@ -380,7 +381,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     await retiring.get(target);
     checkStartup();
     if (products.has(target)) return products.get(target);
-    const stateRoot = join(directory, target);
+    // Bind the entire native journal to the host-configured world and owner.
+    // Existing unscoped journals are retained, never silently adopted.
+    const scope = createHash('sha256').update(JSON.stringify({ world: env.CRAFTMAX_WORLD ?? 'default-local', owner })).digest('hex');
+    const stateRoot = join(directory, 'coworld', scope, target);
     const timeline = episodicTimeline(target);
     const requestMemory = new RequestMemory(join(stateRoot,'request-memory.json'), () => refresh());
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
@@ -389,6 +393,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (env.CRAFTMAX_INIT !== '1') throw Error('Native state missing; initialize once with CRAFTMAX_INIT=1');
       // Explicit fresh-only bootstrap. Partial state is retained on failure and
       // never deleted, retried or treated as approved recovered history.
+      mkdirSync(join(stateRoot, '..'), { recursive: true, mode: 0o700 });
       await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 30000, maxBuffer: 32768 });
     }
     checkStartup();

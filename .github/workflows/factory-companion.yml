@@ -59,6 +59,7 @@ jobs:
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix connector ci --no-audit --no-fund
           node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-capability.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
+          node --test examples/aide-command-deck/test/coworld-memory.test.mjs examples/aide-command-deck/test/native-coworld.test.mjs examples/aide-command-deck/test/native-coworld-stop.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Install Deck integration dependencies
@@ -67,7 +68,7 @@ jobs:
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
           test -x "$COGLET_BIN"
-          node --test examples/aide-command-deck/test/native-restart.test.mjs examples/aide-command-deck/test/native-factory-patches.test.mjs
+          node --test examples/aide-command-deck/test/native-restart.test.mjs examples/aide-command-deck/test/native-factory-patches.test.mjs examples/aide-command-deck/test/coworld-native.test.mjs
       - name: Build the Paper adapter
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"

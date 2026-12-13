@@ -10,6 +10,13 @@ import {createHash} from 'node:crypto';
 // Basement and away templates cannot extend answer privilege or arbitrary prose.
 test('reviewed rules preserve frozen host/menu baseline plus exact basement/away vocabulary',()=>{
   const rules=JSON.parse(readFileSync(new URL('../reply-filter/rules.json',import.meta.url),'utf8'));
+  // Factory filing is a reviewed non-completion answer as well as product speech.
+  // Subtract only this exact addition; retain both frozen baseline hashes.
+  const factory="I don't know how to do that yet. I filed a Factory ticket to add it.";
+  for(const key of ['answerApproved','productApproved']) {
+    assert.equal(rules[key].filter(s=>s===factory).length,1);
+    rules[key]=rules[key].filter(s=>s!==factory);
+  }
   // Subtract only the exact reviewed owner-grounding host vocabulary. Preserve
   // every original strict rule and its frozen hashes below; never refresh them.
   const question='Which target do you mean? Look at it and try again.';
@@ -88,7 +95,11 @@ test('product-only vocabulary cannot become an arbitrary answer, menu label or v
  for(const data_class of ['minor','adult'])for(const text of rules.productApproved){
   const policy={data_class,reply_chars:{minor:512,adult:512}};
   assert.equal(filterLine(text,policy).text,text);
-  for(const purpose of ['answer','menu-label','villager'])assert.notEqual(filterLine(text,policy,[],purpose).text,text);
+  for(const purpose of ['answer','menu-label','villager']) {
+    if(purpose==='answer' && text==="I don't know how to do that yet. I filed a Factory ticket to add it.") {
+      assert.equal(filterLine(text,policy,[],purpose).text,text);
+    } else assert.notEqual(filterLine(text,policy,[],purpose).text,text);
+  }
  }
 });
 
