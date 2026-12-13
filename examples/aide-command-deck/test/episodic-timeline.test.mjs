@@ -129,6 +129,17 @@ test('owner chat and presence are never coalesced; control characters and long t
   assert.equal(tl.entries[3].text, 'You went offline.');
 });
 
+test('self chat requires exact successful adapter shown evidence', () => {
+  const { tl } = make();
+  for (const receipt of [undefined, { source: 'local', result: { status: 'done', code: 'shown', evidence: { shown: 'local draft' } } },
+    { source: 'adapter', result: { status: 'rejected', code: 'moderation_dropped', evidence: { shown: 'rejected' } } },
+    { source: 'adapter', result: { status: 'done', code: 'shown' } },
+    { source: 'adapter', result: { status: 'done', code: 'shown', evidence: { shown: 42 } } }]) tl.observeReply(receipt);
+  assert.equal(tl.entries.length, 0);
+  tl.observeReply({ source: 'adapter', result: { status: 'done', code: 'shown', evidence: { shown: 'Actual Minecraft text' } } });
+  assert.deepEqual(texts(tl), ['I answered: “Actual Minecraft text”']);
+});
+
 test('retention keeps only the newest limit entries and recall is oldest-first with ages', () => {
   const { c, tl } = make({ limit: 5 });
   for (let i = 0; i < 12; i++) { tl.observeChat('owner', 'msg ' + i); c.tick(1000); }

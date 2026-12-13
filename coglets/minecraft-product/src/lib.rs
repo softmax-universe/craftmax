@@ -515,7 +515,7 @@ fn request<H: Host>(
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 8 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely explain the missing capability and confirm the ticket ID. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
+            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
@@ -903,17 +903,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
                 let evidence = &receipt["result"]["evidence"];
-                let ticket = evidence["ticket_id"]
+                let _ticket = evidence["ticket_id"]
                     .as_str()
                     .filter(|s| s.len() == 32)
                     .ok_or_else(bad)?;
-                let missing = evidence["requested_capability"]
+                evidence["requested_capability"]
                     .as_str()
                     .filter(|s| bounded(s, 512))
                     .ok_or_else(bad)?;
+                // Receipt prose can itself contain hashes. Keep all ticket details
+                // in structured events/UI, never interpolate them into speech.
                 say(
                     ctx,
-                    &format!("I don't have {missing} yet. I filed Factory ticket {ticket}."),
+                    "I don't know how to do that yet. I filed a Factory ticket to add it.",
                     &job.correlation,
                 )?;
                 if job.queue.is_empty() {
