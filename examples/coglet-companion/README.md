@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`8a92adc514f135e0b30c9f396c7b01043074292f`. It does not launch `cogletd`, widen its
+`f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -218,6 +218,14 @@ five-guest bridge. `queued`/`building`/`gate_running` are Factory ticket states,
 not evidence that a build, gate, Minecraft action, or human approval happened.
 Never expose this process to untrusted input as an authenticated ticket service.
 ## Authenticated recurring inbox increment
+
+The pinned runtime retains the NativeEngine across managed inbox steps when the
+schedule, code, budgets and guest-read profile are unchanged. This applies to
+Coworld/Memory's authenticated receiver path, not `guests.rs`'s direct-event
+cache. Upstream `managed_native_cache_tests` exercises 100 consecutive managed
+receiver steps and clean WAL recovery; changed admission inputs still rebuild.
+This avoids repeated native engine construction, not a demonstrated WAL replay
+fix. Advisory memory timeouts/queue isolation remain outside this pin update.
 
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
