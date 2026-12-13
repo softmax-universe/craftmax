@@ -34,9 +34,7 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
       [item.name ?? item.id,item.fact,...(item.materials ?? [])].filter(Boolean).every(value=>worldText.includes(String(value))));
     const goal=overview.native?.slow_loop?.active_goal;
     const raw=Array.isArray(overview.chat)?overview.chat.filter(m=>m.role==='user').map(m=>m.text):[];
-    if (await page.$eval('#build-body',n=>n.hidden)) await page.click('#build-toggle');
-    await page.waitForTimeout(100);
-    const goalFields=await page.$$eval('#work-body dt',nodes=>nodes.filter(n=>n.textContent==='Goal').map(n=>n.nextElementSibling?.textContent));
+    const goalFields=await page.$$eval('#current-goal',nodes=>nodes.map(n=>n.textContent));
     result.goalSynthesized=!!goal?.title && !isConfirmation(goal.title) && !raw.includes(goal.title) && goalFields.some(text=>text?.includes(goal.title));
     if (await page.$eval('#memory-body',n=>n.hidden)) await page.click('#memory-toggle');
     // Observe a real periodic refresh before checking replacement disclosure identities.
