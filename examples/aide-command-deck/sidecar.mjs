@@ -1,6 +1,7 @@
 import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
+import {pcmVoiceRoute} from './voice-pcm.mjs';
 import {projectMemory} from './memory-inspector.mjs';
 import {kbSearch,kbRead} from './minecraft-kb.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
@@ -585,6 +586,7 @@ export class Sidecar {
 export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
+  const handlePCM=pcmVoiceRoute({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
@@ -594,12 +596,16 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
+      if(path === '/api/voice/pcm') {
+        if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
+        await handlePCM(req,res,json);return true;
+      }
       if(path === '/api/voice/hud') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         if(req.method !== 'POST' || (req.headers['content-type'] ?? '').split(';')[0] !== 'application/json')throw Error('Expected JSON POST');

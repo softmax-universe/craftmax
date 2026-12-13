@@ -11,7 +11,7 @@ export class Session {
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
+  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
   device(event) {
     if(this.closed)return;
     if(event.type==='focus'){this.gate=event.gate??this.gate;this.active=event.active===true;if(!this.active)this.cancel();return;}
@@ -23,7 +23,15 @@ export class Session {
         const warm=new AbortController();this.warmAbort=warm;
         // No await/retry: warming must never gate recognition or chat admission.
         try {void Promise.resolve(this.client.prewarm?.(warm.signal)).catch(()=>{});}catch{}
-        if(this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}
+        if(this.ready){
+          this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');
+          if(event.format==='pcm16' && this.client.capture){
+            const epoch=this.epoch,id=event.id;this.captureAbort=new AbortController();
+            this.capture=this.client.capture({signal:this.captureAbort.signal,turn:this.voiceTurn,onPartial:text=>{
+              if(epoch===this.epoch)this.device({type:'partial',id,text});
+            }});
+          }
+        }
 
       }return;
     }
@@ -35,10 +43,15 @@ export class Session {
       }
       return;
     }
-    if(!['audio','transcript'].includes(event.type))return;
+    if(event.type==='pcm'){try {this.capture?.append(event.audio);}catch{this.cancel();}return;}
+    if(!['audio','transcript','commit'].includes(event.type))return;
     this.recording=null;
     let send;
-    if(event.type==='transcript') {
+    if(event.type==='commit') {
+      if(!this.capture){this.hud.update('clear');return;}
+      const capture=this.capture;this.capture=null;
+      this.hud.update('sending',this.latestText);send=()=>capture.finish();
+    } else if(event.type==='transcript') {
       if(typeof event.text!=='string' || !event.text.trim() || event.text.length>4096){this.hud.update('clear');this.log('Invalid transcript discarded');return;}
       this.hud.update('sending',event.text);
       send=signal=>this.client.chat(event.text,signal,this.voiceTurn);
