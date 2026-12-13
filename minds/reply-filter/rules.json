@@ -14,6 +14,7 @@
     "dropped": "I could not show that reply. You can still give game instructions."
   },
   "answerApproved": [
+    "I don't know how to do that yet. I filed a Factory ticket to add it.",
     "I can help with Minecraft jobs inside your claim.",
     "Point to a source block and name a destination inside your claim."
   ],
@@ -140,6 +141,7 @@
     }
   ],
   "productApproved": [
+    "I don't know how to do that yet. I filed a Factory ticket to add it.",
     "Where is the source chest and wall origin, and what width, height and material should I use?",
     "I saved that chest name for your next session.",
     "Mining reached its safe action limit. Can you check the remaining box?",

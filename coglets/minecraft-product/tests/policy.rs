@@ -665,7 +665,7 @@ fn architecture_plans_run_locally_survive_rounds_and_never_emit_block_actions() 
         h.event(USER, "user.request", json!({"intent":intent,"advertised_ops":[],"memory_context_json":json!({"world":{"builds":[{"materials":["minecraft:deepslate_bricks"]}]},"profile":{"preferences":["alpine"]}}).to_string()}), &corr).unwrap();
         let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
         assert_eq!(prompt["round"], 1);
-        assert!(prompt["architecture_guidance"].as_str().unwrap().contains("round 1 must select"));
+        assert!(prompt["architecture_guidance"].as_str().unwrap().contains("A separate planning round is optional"));
         assert!(prompt["catalog"]["skills"].as_array().unwrap().iter().any(|s| s["id"] == name));
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":{"skill":name,"args_json":"{}"}}).to_string()}), &corr).unwrap();

@@ -20,6 +20,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     if decision.goal_title.as_deref().is_some_and(|s| !bounded(s, 240) || s.chars().any(char::is_control)) {
         return Err("Decision.goal_title: nonempty, maximum 240 bytes, no control characters".into());
     }
+    if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
+        return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
+    }
     let call = calls(job, &decision, learned)?;
     Ok((decision, call))
 }

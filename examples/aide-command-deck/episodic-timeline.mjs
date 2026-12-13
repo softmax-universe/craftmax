@@ -221,6 +221,12 @@ export class EpisodicTimeline {
       m.ok += n.ok; m.failed += n.failed; m.args = n.args; m.status = n.status;
     }, previous => previous.op === d.op && previous.status === (verbal[status] ?? status) && JSON.stringify(previous.args) === JSON.stringify(clipArgs(d.args)));
   }
+  /** Record only the adapter-confirmed mc.reply, never the pre-gate Face draft. */
+  observeReply(receipt) {
+    const result = receipt?.source === 'adapter' ? receipt.result : undefined;
+    if (result?.status !== 'done' || result.code !== 'shown' || typeof result.evidence?.shown !== 'string') return;
+    return this.observeChat('self', result.evidence.shown);
+  }
   observeChat(role, text) {
     const clean = clip(text);
     if (!clean || !['owner', 'self'].includes(role)) return undefined;

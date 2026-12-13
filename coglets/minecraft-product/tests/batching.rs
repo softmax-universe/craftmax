@@ -39,18 +39,27 @@ fn local_planning_cannot_be_batched_with_physical_actions() {
 fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
     let (mut h, corr) = build_job();
     let req = h.models[0].id.clone();
-    let decision = json!({"reply":null,"action":null,"actions":[place(0), place(1), place(2)]});
+    assert_eq!(MAX_BATCH, 32);
+    let decision = json!({"reply":null,"build_brief":"Stone walls, timber trim, pitched roof; keep doorway clear.","action":null,"actions":(0..32).map(place).collect::<Vec<_>>()});
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
     assert_eq!(acts(&h), 1);
-    done(&mut h, &corr, "done");
-    done(&mut h, &corr, "done");
-    assert_eq!(acts(&h), 3);
+    for expected in 2..=32 {
+        done(&mut h, &corr, "done");
+        assert_eq!(acts(&h), expected);
+        assert_eq!(h.models.len(), 1);
+    }
     assert_eq!(h.models.len(), 1, "no planner call between batched steps");
     done(&mut h, &corr, "done");
     assert_eq!(h.models.len(), 2, "planner resumes once the batch drains");
     let ops: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
         .map(|a| a.args["args_json"].as_text().unwrap().to_string()).collect();
-    assert!(ops[0].contains("\"x\":0") && ops[1].contains("\"x\":1") && ops[2].contains("\"x\":2"));
+    for (x, args) in ops.iter().enumerate() {
+        assert_eq!(serde_json::from_str::<Value>(args).unwrap()["x"], x);
+    }
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["build_plan"]["kind"], "inline_build_brief");
+    assert_eq!(prompt["build_plan"]["advisory"], true);
+    assert!(prompt["build_plan"]["summary"].as_str().unwrap().contains("doorway"));
 }
 
 #[test]

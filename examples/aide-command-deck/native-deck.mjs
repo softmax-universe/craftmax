@@ -273,6 +273,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
+      try { product.timeline?.observeReply(receipt); } catch { /* advisory memory is best effort */ }
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
