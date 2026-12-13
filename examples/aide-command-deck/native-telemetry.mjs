@@ -265,7 +265,9 @@ export class NativeTelemetry {
       if (state === 'failed') this.result({ kind: 'verifier', ticket, outcome: 'failed',
         summary: clip(record.failure ?? task.title, 120) });
     }
-    this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
+    // A committed verifier rejection is a successful Factory command, not a
+    // runtime failure. Keep the task/result failed without poisoning coglet health.
+    this.hop('product', 'factory', 'factory.' + state, task.title, { ms, correlation_id: ticket });
   }
   // Count installed skills that reached committed primitive dispatch.
   skillUsed(skill) {
