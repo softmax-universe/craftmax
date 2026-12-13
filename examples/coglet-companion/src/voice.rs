@@ -63,15 +63,15 @@ impl Voice {
             .filter(|s| !s.trim().is_empty());
         let mut update = transcription_session_update(&context, language.as_deref())?;
         let model = std::env::var("VOICE_STT_REALTIME_MODEL")
-            .unwrap_or_else(|_| "gpt-4o-mini-transcribe".into());
+            .unwrap_or_else(|_| "gpt-4o-transcribe".into());
         if !matches!(
             model.as_str(),
             "gpt-4o-transcribe" | "gpt-4o-mini-transcribe"
         ) {
             return Err("unsupported Realtime STT model".into());
         }
-        // CraftMax is push-to-talk: the PCM transport commits explicit segments.
-        update["session"]["audio"]["input"]["turn_detection"] = Value::Null;
+        // Preserve continuous speech during a PTT hold; commit only the final tail.
+        update["session"]["audio"]["input"]["turn_detection"] = json!({"type": "server_vad"});
         update["session"]["audio"]["input"]["transcription"]["model"] = json!(&model);
         let config = RealtimeTokenConfig {
             provider: RealtimeProvider::OpenAiRealtime,
@@ -88,7 +88,7 @@ impl Voice {
             secret,
             &context,
             language.as_deref(),
-            true,
+            false,
         )?;
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)

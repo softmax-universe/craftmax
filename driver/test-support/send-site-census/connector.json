@@ -368,9 +368,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7ce2085cf33f85b44e071428934c54df646d8296719e68e9e2c29cb552ae897b",
-    "callsSignature": "9280b75c3004edfbef03660cc63ed641709f11b7d582c4b0c0ddf832f5011e38",
-    "callCount": 398,
+    "executableSignature": "61896bb99f8f6a3d916d3444474f684124f8451e03e55dba31bc8773d646e186",
+    "callsSignature": "e4eff589bcf591745291635ee560ecb47bfe2703e9eb023ea7273f5761d7dc7e",
+    "callCount": 402,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -1972,9 +1972,9 @@
   },
   "connector/voice/realtime-stt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "38dbcf57767c313b680bab68046213fb90bd1ea3a3e19e1228cbcc1451b6d420",
-    "callsSignature": "8abbe47cb02e6602b74d8989bcebb8000b0d56d0281d703c4348e33ff692779c",
-    "callCount": 105,
+    "executableSignature": "76712375bb1cf6ce24bec5916af69d299a815c6235cdce5f8ea0878bf7a8f2e7",
+    "callsSignature": "0e55c18b2a38be2fecd81ae849485b322353e09873cfb7318904c32f2560e5da",
+    "callCount": 112,
     "sendSites": [
       {
         "context": "<module>/realtimeSTT/send",

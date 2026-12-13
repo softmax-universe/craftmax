@@ -73,7 +73,7 @@ class VoiceRPC(unittest.TestCase):
             self.assertEqual(session_body["type"], "transcription")
             self.assertEqual(session_body, result["session_update"]["session"])
             audio = session_body["audio"]["input"]
-            self.assertIsNone(audio["turn_detection"])
+            self.assertEqual(audio["turn_detection"], {"type": "server_vad"})
             self.assertEqual(audio["transcription"]["model"], "gpt-4o-transcribe")
             self.assertEqual(audio["transcription"]["language"], "en")
             self.assertNotIn("private", json.dumps(minted[2]))

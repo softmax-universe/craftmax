@@ -140,7 +140,7 @@ test('cloud STT defaults to mini-transcribe and host model override remains supp
   const saved=globalThis.fetch;
   try {
     globalThis.fetch=async(_url,p)=>{assert.equal(p.body.get('model'),'configured-model');return Response.json({text:'Hello'});};
-    const {transcribe}=configuredVoice({OPENAI_API_KEY:'private',VOICE_STT_MODEL:'configured-model'});
+    const {transcribe}=configuredVoice({OPENAI_API_KEY:'private',VOICE_STT_MODEL:'configured-model',VOICE_STT_REALTIME_MODEL:'gpt-4o-mini-transcribe'});
     assert.equal(await transcribe(Buffer.from('audio'),{signal:AbortSignal.timeout(1000)}),'Hello');
   } finally {globalThis.fetch=saved;}
 });
