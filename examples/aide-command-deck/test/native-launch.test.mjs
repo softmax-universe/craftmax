@@ -116,13 +116,13 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal(runtime.sidecar.view.chat.find(m => m.text === 'Native Face answer').receipt, true);
   assert.equal(adapter.applications.find(m => m.method === 'mc.reply').params.args.text, 'Native Face answer');
   assert.ok(capture.some(e => e.guest === 'face' && e.kind === 'face.say'));
-  assert.ok(hudCommands.every(command => command.endsWith(' clear')), 'Face answer never fills ActionBar');
+  assert.ok(hudCommands.filter(command=>command.startsWith('helper hud')).every(command => command.endsWith(' clear')), 'Face answer never fills ActionBar');
   const trace = await (await get('/api/trace')).json();
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
   await wait(() => hudCommands.some(command => command.includes('🎙️ ▌')));
-  assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)));
+  assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)||command.startsWith(`helper mood ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
   abort.abort();
@@ -177,7 +177,7 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   const response = await runtime.post('/api/chat', { text: 'Hello' });
   assert.equal(response.status, 200);
   await until(() => runtime.sidecar.view.chat.some(message => message.shown_text === shown));
-  assert.ok(labels.every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
+  assert.ok(labels.filter(label=>label.startsWith('helper hud')).every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.equal(adapter.applications.length, 1);
   const frame = adapter.applications[0];
@@ -233,7 +233,7 @@ test('native HTTP restart restores scoped public history without delivering it a
   await until(() => runtime.sidecar.view.status.connected);
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.deepEqual(await history(), before);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(call => call.payload.purpose !== 'native-fast-concierge').length, 1);
   assert.equal(events.some(event => event.kind === 'user.request' || event.guest === 'face'), false);
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply']);
 });

@@ -104,6 +104,8 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
   assert.deepEqual(slow.prompt_xray.layers.map(layer => [layer.id, layer.available]),
     [['L1', true], ['L2', true], ['L3', true], ['L4', true], ['L5', true]]);
   assert.equal(slow.prompt_xray.source, 'native planner input');
+  telemetry.modelUsage('h_pip', { calls: 2, prompt_tokens: 1000, cached_tokens: 800 });
+  assert.deepEqual(sidecar.view.native.slow_loop.model_usage, { calls: 2, input_count: 1000, cached_count: 800 });
   assert.match(slow.prompt_xray.layers[0].content, /Use receipts/);
   assert.equal(telemetry.plannerInput('h_pip').owner_request, 'come here');
   assert.equal(telemetry.plannerInput('h_other'), null);

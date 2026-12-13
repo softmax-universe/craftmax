@@ -1,4 +1,5 @@
 export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-relevant="additions text"></div>
+  <small id="latency-badge" role="status"></small>
   <div id="hud-whisper" hidden></div>
   <div id="voice-mirror" class="voice-mirror" role="status" aria-live="polite" hidden><b id="voice-mirror-badge"></b> <span id="voice-mirror-text"></span></div>
   <form id="chat-form" class="composer">
@@ -127,6 +128,10 @@ export const chatScript = String.raw`
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    if (user) {
+      const turn=list(overview.latency).find(t=>t.id===message.id);
+      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);node.turnAck=ack;}
+    }
     if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
     node.append(header,markdown(message.text ?? message.title ?? message.task));

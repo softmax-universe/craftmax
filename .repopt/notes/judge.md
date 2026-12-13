@@ -95,6 +95,8 @@
 - Creative: Paper smoke needs native properties and stock checks in both modes. `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
 - CB-3 tamper/bounds/hash/receipt/late-Stop: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
+- Receipt: ack<250ms w/ delayed model; 💭≠PTT HUD; missing stages=null.
+
 ## Required owner delivery
 
 - D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.

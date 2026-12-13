@@ -31,7 +31,7 @@ const push = (list, item, limit) => { list.push(item); while (list.length > limi
 export const NATIVE_COGLETS = Object.freeze([
   ['deck', 'Interface', 'Flightdeck edge: owner chat, Face text and SSE projection'],
   ['product', 'Interface', 'Minecraft product policy guest (planner and actuation)'],
-  ['fast', 'Interface', 'Fast loop: primitive operations and body receipts'],
+  ['fast', 'Interface', 'Fast concierge: tiny owner prompts, immediate Face replies and asynchronous Slow routing'],
   ['slow', 'Interface', 'Slow loop: owner request planning through the model port'],
   ['face', 'Interface', 'Face guest: speech chunks to the owner'],
   ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
@@ -147,6 +147,11 @@ export class NativeTelemetry {
     this.publish();
   }
   goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }
+  modelUsage(body, usage) {
+    if (!usage) return;
+    this.ctx(body).model_usage = { calls: usage.calls, input_count: usage.prompt_tokens, cached_count: usage.cached_tokens };
+    this.publish();
+  }
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
@@ -328,14 +333,14 @@ export class NativeTelemetry {
     const last = [...ctx.receipts].reverse();
     return {
       body: this.body() ?? null,
-      fast_loop: { active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
+      fast_loop: { concierge: this.coglets.get('fast').context, active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
         motion: ctx.motion ? { ...ctx.motion, at: undefined } : null,
         tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
           : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
         receipts: last },
       slow_loop: { active_goal: ctx.goal ? { title: this.goalLabel(ctx.goal), status: ctx.goal.status,
         ...(ctx.goal.progress && { progress: ctx.goal.progress }) } : null,
-        prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
+        model_usage: ctx.model_usage, prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
         observations: [...ctx.observations].reverse(), plan: ctx.plan ? { ...ctx.plan, at: undefined } : null },
       factory: this.factorySnapshot(),
     };

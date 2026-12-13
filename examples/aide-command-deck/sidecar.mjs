@@ -1,3 +1,4 @@
+import {TurnLatency} from './turn-latency.mjs';
 import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
@@ -138,6 +139,7 @@ export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
+    this.latency = new TurnLatency({emit:(type,data)=>this.emit(type,data)});
     this.thread = null; this.noticePairs = [];
     this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
@@ -454,6 +456,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    if(type==='turn.latency') {v.latency=this.latency.snapshot();this.persistLatency?.(d);}
     let timelineMutated = false;
     if (chat) {
       const key = type === 'chat.thought' ? 'thoughts' : 'chat';
@@ -663,7 +666,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
           if(Object.hasOwn(p,'steer')) {
             if(!steer || req.headers.origin!==origin)throw Error('Steering requires the Flightdeck Origin');
             json(200,await steer(p.text,p.steer));
-          } else json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+          } else json(200,await chat(p.text,{source:p.source==='voice'?'voice':'web',timing:p.timing},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {
           if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
           if(!prewarm)json(503,{error:'Prewarm not configured'});
