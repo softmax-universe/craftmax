@@ -6,6 +6,8 @@ Dec 4, 2026 · This is the work list an optimizer or a person picks from
 
 ## What exists today
 
+- Rollout/rollback (#82) compatibility checkpoint: the current native companion requires Stop and fresh approved state for a changed guest; retained jobs are not replayed. PR #354 retired the product-image supervisor. Canary gating, no-lost-job rollback and version-split load evidence remain unproved; [remaining contract](ideas/rollout-and-rollback.md#compatibility-checkpoint--part-of-82).
+
 - Away builds (#57, reference-fixture scope): opt-in durable `minds/away/` parks off/capped/stuck work, suppresses offline text/model and independently delivers one verified-count return summary. Real off/on/cap three-view Paper and both-class US-OWN-17 prove the five-second window;12 items conserved. Product custody/routing remain separate (#296/#71); no new offline jobs. [Contract/evidence](../minds/away/README.md).
 
 - Helper inspector (#76): `node ops/inspector.mjs LOG --body ID --plans PLANS` produces a private offline top-down/layer view with a recorded-time slider, observed trail and digest-bound spatial plan. Actual reference roof capture shows200planned/200done; offline Chromium0console/page/network errors. Reference-side producer qualification is explicitly authorized, not operator provenance or a production host. [Contract](../ops/inspector/README.md).
@@ -278,7 +280,7 @@ The fleet can be watched, debugged, load-tested, rolled out and rolled back at l
 | [Export metrics and define the alerts](ideas/metrics-and-alerts.md) ([#79](https://github.com/softmax-universe/craftmax/issues/79)) | medium | ops, connector, minds | connector-core, mind-pure-step-loop | US-OPS-02, US-OPS-07 |
 | [Run load and soak tests with simulated owners](ideas/load-and-soak.md) ([#80](https://github.com/softmax-universe/craftmax/issues/80)) | high | ops, evals | simulated-owner, aide-shim, metrics-and-alerts | US-OPS-10, US-OPS-06 |
 | [Write the capacity and cost model from measured numbers](ideas/capacity-cost-model.md) ([#81](https://github.com/softmax-universe/craftmax/issues/81)) | medium | ops, core_design | aide-scale-check, load-and-soak | US-OPS-07 |
-| [Roll a new mind version out to a share of helpers, and roll it back](ideas/rollout-and-rollback.md) ([#82](https://github.com/softmax-universe/craftmax/issues/82)) | medium | ops, connector | runtime-image, metrics-and-alerts, regression-gate | US-OPS-05 |
+| [Roll a new mind version out to a share of helpers, and roll it back](ideas/rollout-and-rollback.md) ([#82](https://github.com/softmax-universe/craftmax/issues/82)) | medium | ops, connector | current Coglet rollout/job contract (missing; see idea), metrics-and-alerts, regression-gate | US-OPS-05 |
 
 ### M7: Silicon golem
 
