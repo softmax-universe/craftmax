@@ -1118,21 +1118,15 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e9ab4ae49f47297a450f677a1fb55bcf74b8b21407c01564d7256c9d6a3d8cd3",
-    "callsSignature": "1c361488fd3db91f1761630ca416f7ff6dc8223dbf03170f7d1538b6c65844d1",
-    "callCount": 868,
+    "executableSignature": "8def566b373a9db6cf63553d68dc8e60b1e449d8f9eb75f00050a8f17e898c58",
+    "callsSignature": "d98472e273ef3fc9ae5f408cb6f1498de422ec3a1d938d0078262b1d2c171855",
+    "callCount": 869,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
         "callee": "connector.act",
         "type": "CallExpression",
         "signature": "18d1262c22697d029b4fda853f2eb19b3df801f25afc1595e995f1d1640855d0"
-      },
-      {
-        "context": "<module>/nativeDeck/output/receipt",
-        "callee": "connector.act",
-        "type": "CallExpression",
-        "signature": "13a229739b8bfb9bfbfa2eab04129766c2bc68b615dd5f307b08d27b15adfbed"
       },
       {
         "context": "<module>/nativeDeck/startProduct",
@@ -1381,6 +1375,12 @@
         "specifier": "./diagnostic-sanitize.mjs",
         "target": "examples/flightdeck/diagnostic-sanitize.mjs",
         "signature": "3d1a449ee5449b49cba6f99bafb87cb170b05439305766f8149956f7d50f31c5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-face.mjs",
+        "target": "examples/flightdeck/concierge-face.mjs",
+        "signature": "efd9d70baf02b23951e7ec953ed526ca02465390fbd0e98ed21ff55f045e17bb"
       }
     ]
   },
@@ -2449,9 +2449,9 @@
   },
   "examples/flightdeck/voice-pcm.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d4b376e844ed877f386b904f1683c3e23f0b6777e91b073ef31735b9e247579e",
-    "callsSignature": "fe069668e22ccd3d5193d9ef9dd22c9b2344f1d15f92f92463887943fd469413",
-    "callCount": 69,
+    "executableSignature": "ab00e2dffd44d50a8c3632547d08d0dabe5b23952ebbf90fc5fe08d0fb4f0a0f",
+    "callsSignature": "f7708e7be6b043fed432cfe17a8cf6f89907b1e82038aabae6cd71f91f596b51",
+    "callCount": 70,
     "sendSites": [
       {
         "context": "<module>/pcmVoiceRoute/send",
@@ -2484,6 +2484,12 @@
         "specifier": "./native-chat-text.mjs",
         "target": "examples/flightdeck/native-chat-text.mjs",
         "signature": "7b6b6165924e74bed8da70c31a88c25fd3d6dc663bae796dad43d7a6ca65b3dc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./bounded-operation.mjs",
+        "target": "examples/flightdeck/bounded-operation.mjs",
+        "signature": "fab78623496124e885a05cacef467a22cb6ee0efc3ade09d47f772a6f5a8f021"
       }
     ]
   },
@@ -3470,6 +3476,36 @@
         "specifier": "./routing.mjs",
         "target": "examples/voice-companion/routing.mjs",
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
+      }
+    ]
+  },
+  "examples/flightdeck/bounded-operation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "c51cf99244c9f0e6864a570e2fe70f05f4e70327033a194b6d21fa02ab048870",
+    "callsSignature": "554249b63f278c9f33d7c6b363c001e02b1337c393e4ef563c2fcf298830ce32",
+    "callCount": 18,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/flightdeck/concierge-face.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f7d96d8f69630d3dfa5b5416d60202a7357b71b26cb9648ad18ca93e6eda65f9",
+    "callsSignature": "d2a534937403c67a2f9504f1be8cef8e16374c90f2931d6bfda7ecea6b64a80d",
+    "callCount": 11,
+    "sendSites": [
+      {
+        "context": "<module>/boundedFaceReply",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "476b0a2f205c9f372f871f674426d466abf6ba6b5eb605b3178c1bf6532d3856"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./bounded-operation.mjs",
+        "target": "examples/flightdeck/bounded-operation.mjs",
+        "signature": "fab78623496124e885a05cacef467a22cb6ee0efc3ade09d47f772a6f5a8f021"
       }
     ]
   }
