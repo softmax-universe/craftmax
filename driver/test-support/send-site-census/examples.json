@@ -2267,8 +2267,8 @@
   },
   "examples/flightdeck/ui-running.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1f8d190832565ca47fa6382d82c76548c1f0b59679e7101e58a57ea16caa0a7c",
-    "callsSignature": "9d55fcd82e2f2c7f232ee115fb8265d53163689c36a7e329123edd3e7e4a5227",
+    "executableSignature": "0c492c2c9dabdd7797fa717f5e0215819143c6cb66b98a145d278c1548ae3c5f",
+    "callsSignature": "3d2fe7a3720918b605b6b9231ddb6205f3b8d42c2a66e2098bb28a965fc5ed97",
     "callCount": 12,
     "sendSites": [],
     "imports": [

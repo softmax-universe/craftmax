@@ -114,7 +114,7 @@ export const rackScript = String.raw`
     const title = clean(goal.title ?? goal.name ?? task?.title).replace(/\s+\(\d+\/\d+\)$/, '');
     $('current-goal').textContent = title || 'No active goal';
     const stale = streamStale || status.connected === false;
-    const verb = stale ? 'Status unavailable' : status.hud || overview.presence?.label || selectedBody().verb || (task ? taskName(task) : 'Idle');
+    const verb = stale ? 'Status unavailable' : overview.presence?.label || selectedBody().verb || (task ? taskName(task) : 'Idle');
     $('current-verb').textContent = clean(verb) || 'Idle';
     $('current-count').textContent = stale ? '—' : hasCount ? done + '/' + total : Number.isFinite(percent) ? Math.round(percent) + '%' : '—';
     $('current-progress').value = stale || !Number.isFinite(percent) ? 0 : Math.max(0,Math.min(100,percent));

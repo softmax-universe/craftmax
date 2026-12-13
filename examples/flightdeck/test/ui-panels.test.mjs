@@ -48,7 +48,8 @@ for (const [name,page] of [['legacy',sidecarHTML],['native',nativeSidecarHTML]])
 
   test(name + ' header projects clean goal, live count, verb and disconnected state',async () => {
     const boot = {...fixture(),goals:[{title:'[internal] Build a cabin <goal>',status:'active'}],
-      build_plan:plan(1,'running'),status:{...fixture().status,hud:'Building oak planks…'}};
+      build_plan:plan(1,'running'),presence:{label:'Building oak planks…'},
+      status:{...fixture().status,hud:'Player voice transcript',hud_source:'voice'}};
     const h = harness({page,boot}); await wait();
     assert.equal(h.$('current-goal').textContent,'Build a cabin');
     assert.equal(h.$('current-count').textContent,'33/50');
