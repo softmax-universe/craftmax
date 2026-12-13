@@ -34,6 +34,11 @@ jobs:
         run: node scripts/sync-coglet-ui-observer.mjs
       - name: Offline evaluator and stream replay
         run: node --test scripts/pip-curriculum/test/observer.test.mjs
+      - name: Install Flightdeck runtime dependencies
+        run: |
+          npm --prefix driver ci
+          npm --prefix connector ci
+          npm --prefix minds ci --ignore-scripts
       - name: Install pinned browser driver
         run: |
           npm --prefix scripts/smoke-coglet ci
