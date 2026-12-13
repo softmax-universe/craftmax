@@ -125,7 +125,7 @@ test('native owner brain dispatches scoped body parcels', {
   const joined = JSON.stringify(settled.adapter_receipts_json);
   for (const action of first) assert.ok(joined.includes(action.id));
   const nativeReports = settled.adapter_receipts_json.map(text => JSON.parse(text))
-    .flatMap(receipt => receipt.result?.evidence?.reports ?? []);
+    .flatMap(receipt => receipt.outcome?.result?.evidence?.reports ?? []);
   assert.ok(nativeReports.length >= 2, 'native shared memory retains both body receipts');
   assert.equal(new Set(nativeReports.map(report => report.receipt?.assignment?.body)).size, 2,
     'shared reports retain distinct native worker identities');
@@ -140,7 +140,14 @@ test('native owner brain dispatches scoped body parcels', {
 
   for (const [strip, command] of [['north', 'Dot, stop'], ['south', 'Dot, come']]) {
     await chat('Build a strip ' + strip);
-    await wait(() => held.length === 2);
+    await wait(() => held.length === 2).catch(error => {
+      error.message += ' ' + JSON.stringify({ strip, held: held.map(a => a.params),
+        requests: plans.slice(-2).map(p => p.owner_request.split('\n')[0]),
+        errors: runtime.sidecar.view.errors.slice(-8),
+        workers: [...runtime.deck.products].map(([body, p]) => ({ body, busy: p.turnBusy,
+          recovery: p.needsRecovery, cancel: p.needsCancel, failed: p.guestFailed })) });
+      throw error;
+    });
     const pair = held.splice(0), pipWork = pair.find(a => a.params.body === pip), dotWork = pair.find(a => a.params.body === dot);
     assert.ok(pipWork && dotWork);
     assert.equal(pipWork.params.args.x, 2);
