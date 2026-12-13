@@ -23,6 +23,7 @@ async function setup(t, { plan = false, bootDot, createHud } = {}) {
       emit(type, data) { if (type === 'state.update' && data.status) selected = data.status.body; },
     },
     modelPort: { async dispatch(request) {
+      if (request.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
       const {recent_requests, ...prompt} = JSON.parse(request.payload.prompt);
       assert.ok(recent_requests.some(r => r.status === "active"));
       prompts.push(prompt);
@@ -106,6 +107,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
   send(dot, 'mc.heard', { player: owner, text: 'Look here' });
   send(dot, 'mc.state', state(2));
   send(pip, 'mc.heard', { player: owner, text: 'Competing input' });
+  await tick(); // Concierge inference precedes Slow startup admission.
   await assert.rejects(deck.controls.selectHelper(dot), /Stop active work/);
   boot.resolve();
   await tick();
@@ -120,7 +122,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
 test('in-game Stop retires a named turn already waiting on cold startup', async t => {
   const boot = Promise.withResolvers();
   const { deck, send, prompts, requests } = await setup(t, { plan: true, bootDot: boot.promise });
-  const rejected = assert.rejects(deck.controls.chat('Dot, stale'), /custody changed during startup/);
+  const rejected = assert.rejects(deck.controls.chat('Dot, stale'), /custody changed during (startup|concierge)/);
   send(dot, 'body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
   const state = { owner: { ...presence, stop_epoch: 'after', pos: { x: 3, y: 64, z: 0 } } };
   send(dot, 'mc.state', state);

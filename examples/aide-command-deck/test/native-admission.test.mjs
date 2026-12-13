@@ -333,6 +333,7 @@ test('mid-turn web, voice and heard adjustments echo immediately with steering s
   connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
     body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'Build here',
       owner_snapshot: { looking_at: { x: 9, y: 70, z: 0 } } } } } });
+  await new Promise(setImmediate); // Heard input first passes asynchronous Fast inference.
   const messages = events.filter(e => e.type === 'chat.message').map(e => e.data);
   assert.deepEqual(messages.map(m => m.text), ['Build a square', 'Make the park five times larger', 'I said larger', 'Build here']);
   assert.ok(messages.slice(1).every(m => m.steering === true));

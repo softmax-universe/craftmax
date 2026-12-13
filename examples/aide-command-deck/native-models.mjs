@@ -32,7 +32,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : undefined);
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
   const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
-  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
     return validateModelIdentifier(value, 'model identifier', 200, env);
@@ -58,7 +58,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['slow', 'factory'], note: 'Slow plans Minecraft actions. Factory drafts skill guidance on request. Fast and Face use deterministic guests.' });
+    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face renders speech; Factory drafts skills.' });
   return {
     snapshot,
     async update(value) {
@@ -72,7 +72,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
     dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(message.payload?.purpose === 'native-factory-skill' ? selected.factory : selected.slow);
+      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose === 'native-factory-skill' ? selected.factory : selected.slow);
       return target.dispatch(message, options);
     },
   };
