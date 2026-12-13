@@ -51,9 +51,18 @@ export async function perturb(episode, ctx, before) {
     const f = config.factory;
     const old = new Set(((await deck.overview()).native?.factory?.tasks ?? []).map(t => t.id));
     await ctx.say(f.request);
-    const requested = await ctx.settle(before);
-    const ticket = await ctx.wait(async () => ((await ctx.observe()).native?.factory?.tasks ?? [])
-      .find(t => !old.has(t.id) && t.capability_gap?.op === f.op));
+    await ctx.settle(before);
+    const ticket = await ctx.wait(async () => {
+      const tasks = (await ctx.observe()).native?.factory?.tasks ?? [];
+      for (const task of tasks.filter(t => !old.has(t.id))) {
+        if (task.capability_gap?.op === f.op) return task;
+        // Native factory.request projects title/target, not capability_gap.
+        // The operator must corroborate its real ticket against the request.
+        if (!task.capability_gap && typeof f.verifyTicket === 'function' &&
+            await f.verifyTicket({ ...ctx, ticket: task, op: f.op }) === true) return task;
+      }
+      return false;
+    });
     add('factory_ticket', { ticket });
     // Operator-owned install hook must produce actual patch/install evidence.
     // Current native API supports guidance update only, not arbitrary new acts.

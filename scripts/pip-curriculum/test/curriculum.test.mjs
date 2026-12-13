@@ -69,10 +69,10 @@ test('live validation refuses missing ownership, gaze, sabotage and unsupported 
 
 test('diagnostic run writes monotonic observer events; completion is not a world verdict', async t => {
   const dir = mkdtempSync(join(tmpdir(),'pip-curriculum-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
-  const o = { status: { connected:true,busy:false }, state:{body:'h_pip',data:{}}, chat:[] };
+  const o = { server_session:'session-1', status: { connected:true,busy:false }, state:{body:'h_pip',data:{}}, chat:[] };
   let stopped = 0, closed = 0;
   const deck = { overview:async () => structuredClone(o), get:async () => ({entries:[]}),
-    post:async (path,value) => { if (path === '/api/cancel') stopped++; else o.chat.push({id:'reply-'+o.chat.length,role:'cogent',text:value.text}); return {accepted:true}; } };
+    post:async (path,value) => { if (path === '/api/cancel') stopped++; else o.chat.push({id:'reply-'+o.chat.length,role:'cogent',text:value.text}); return {accepted:true,paused:true}; } };
   const report = await run({level:'L0',episode:'dance',output:dir,timeoutMs:1000}, {ownedFixture:true,deck,player:{close:async () => closed++}});
   assert.equal(report.status,'completed'); assert.equal(stopped,1); assert.equal(closed,1);
   assert.equal(report.results[0].verdict.status,'ungraded');
@@ -85,9 +85,54 @@ test('diagnostic run writes monotonic observer events; completion is not a world
 test('binding loss fails without chat replay, cancels owned work, closes player and preserves prefix', async t => {
   const dir = mkdtempSync(join(tmpdir(),'pip-curriculum-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
   let calls = 0, chats = 0, stops = 0, closed = 0;
-  const deck = { overview:async () => ({status:{connected:++calls<3,busy:false},state:{body:'h_pip'},chat:[]}),
+  const deck = { overview:async () => ({server_session:'session-1',status:{connected:++calls<3,busy:false},state:{body:'h_pip'},chat:[]}),
     get:async () => ({entries:[]}), post:async path => { if(path==='/api/chat')chats++; else stops++; return {}; } };
   const report = await run({level:'L0',episode:'dance',output:dir,timeoutMs:1000}, {ownedFixture:true,deck,player:{close:async()=>closed++}});
   assert.equal(report.status,'failed'); assert.equal(chats,0); assert.equal(stops,1); assert.equal(closed,1);
   assert.ok(readFileSync(report.events,'utf8').includes('binding lost'));
+});
+
+test('Stop admission without confirmed pause fails the run', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'pip-stop-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const o = {server_session:'s',status:{connected:true,busy:false},state:{body:'pip'},chat:[]};
+  const deck = {overview:async()=>structuredClone(o),get:async()=>({entries:[]}),post:async(path)=>{
+    if(path==='/api/chat') o.chat.push({id:'reply',role:'cogent'});
+    return {accepted:true,paused:false};
+  }};
+  const report = await run({episode:'dance',output:dir,timeoutMs:1000},{ownedFixture:true,deck,player:{}});
+  assert.equal(report.status,'failed');
+  assert.match(readFileSync(report.events,'utf8'),/cleanup_failed/);
+});
+
+test('server-session replacement and trace rollback fail before another prompt', async t => {
+  for (const mode of ['session','trace']) {
+    const dir = mkdtempSync(join(tmpdir(),'pip-restart-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
+    let reads=0, traces=0, chats=0, stops=0;
+    const deck = {
+      overview:async()=>({server_session:mode==='session' && ++reads>2?'new':'old',status:{connected:true,busy:false},state:{body:'pip'},chat:[]}),
+      get:async()=>({entries:mode==='trace' && ++traces>1?[]:[{seq:3,kind:'baseline'}]}),
+      post:async(path)=>{if(path==='/api/chat')chats++;else stops++;return {accepted:true,paused:true};}
+    };
+    const report = await run({episode:'dance',output:dir,timeoutMs:1000},{ownedFixture:true,deck,player:{}});
+    assert.equal(report.status,'failed'); assert.equal(chats,0);
+    assert.equal(stops,mode==='session'?0:1);
+    assert.match(readFileSync(report.events,'utf8'),mode==='session'?/binding lost/:/sequence rollback/);
+  }
+});
+
+test('Factory accepts corroborated native tickets and fresh adapter execution only', async () => {
+  const op='mc.new_skill', e=selectEpisodes({episode:'factory'})[0];
+  const old={id:'old',title:'old',target:'pip'}, ticket={id:'native-1',title:'new skill',target:'pip'};
+  let installed=0, said=0, verified=0, executed=true;
+  const c=ctx({config:{factory:{request:'please add a skill',op,execution:'use it',
+    verifyTicket:async({ticket:t,op:o})=>{verified++;return t.id===ticket.id && o===op;},
+    install:async()=>{installed++;return {status:'applied',patch_id:'p',install_id:'i'};}, verifyInstalled:async()=>true}},
+    deck:{overview:async()=>({native:{factory:{tasks:[old]}}}),get:async()=>({entries:said<2?[]:[{id:'execution',kind:'action',op,phase:'result',source:'adapter',status:executed?'done':'refused'}]})},
+    observe:async()=>({native:{factory:{tasks:[old,ticket]}},chat:[]}),say:async()=>{said++;},settle:async()=>({overview:{},replies:[]})});
+  await perturb(e,c,new Set()); assert.equal(installed,1); assert.equal(verified,1);
+  said=0; executed=false;
+  await assert.rejects(perturb(e,c,new Set()),/No post-install adapter execution/);
+  said=0; c.config.factory.verifyTicket=async()=>false;
+  await assert.rejects(perturb(e,c,new Set()),/predicate/);
+  assert.equal(installed,2);
 });

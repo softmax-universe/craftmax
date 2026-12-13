@@ -106,7 +106,11 @@ execution, install and verifyInstalled. install receives the real fresh ticket
 and must run the actual approved Factory/skill patch/Fast Loop installation,
 returning {status:'applied', patch_id, install_id}; verifyInstalled must read back
 the installed artifact/capability, returning true only on confirmation. Hooks
-receive signal and must honor cancellation. Missing hooks refuse before effects.
+receive signal and must honor cancellation. Native factory.request tasks expose
+title/target rather than capability_gap.op: supply verifyTicket({ticket, op, ...})
+to read back and corroborate that fresh native ticket against the requested
+capability. Without it only exact capability_gap.op tickets match. Missing
+installation hooks refuse before effects.
 This extension point does not grant authority to alter adapters or bypass
 advertised capabilities. Deployments without that install path cannot finish L5;
 a local ticket is only a request, not builder admission or installation proof.

@@ -53,7 +53,7 @@ export async function run(options, config = {}) {
   const signal = controller.signal;
   const deck = config.deck ?? httpDeck(options.origin, signal);
   const cleanupDeck = config.deck ?? httpDeck(options.origin, new AbortController().signal);
-  let player, active = false, traceSeq = null, body;
+  let player, active = false, traceSeq = null, body, serverSession;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
   const ctx = { deck, signal, timeoutMs: options.timeoutMs, config, add,
     wait: fn => until(fn, { signal, timeoutMs: options.timeoutMs }),
@@ -61,6 +61,7 @@ export async function run(options, config = {}) {
       const trace = await deck.get('/api/trace');
       const entries = trace.entries ?? [];
       const baseline = traceSeq === null;
+      if (traceSeq !== null && (entries.at(-1)?.seq ?? 0) < traceSeq) throw Error('Flightdeck trace sequence rollback; no replay');
       if (traceSeq !== null && entries.length && entries[0].seq > traceSeq + 1) throw Error('Flightdeck trace gap; evidence incomplete');
       for (const row of entries.filter(e => traceSeq === null || e.seq > traceSeq)) {
         if (!baseline) {
@@ -74,7 +75,7 @@ export async function run(options, config = {}) {
       }
       if (traceSeq === null) traceSeq = 0;
       const o = await deck.overview();
-      if (!o.status?.connected || (body && o.state?.body !== body)) throw Error('Flightdeck binding lost or selected helper changed; no replay');
+      if (!o.status?.connected || (body && o.state?.body !== body) || o.server_session !== serverSession) throw Error('Flightdeck binding lost or selected helper changed; no replay');
       add('body_state', { params: o.state });
       return o;
     },
@@ -105,6 +106,8 @@ export async function run(options, config = {}) {
       return o.status?.connected && !o.status.busy && o.state?.body ? o : false;
     });
     body = initial.state.body;
+    serverSession = initial.server_session;
+    if (typeof serverSession !== 'string' || !serverSession) throw Error('Flightdeck server session missing');
     ctx.body = body;
     await ctx.observe();
     add('run_started', { minecraft: '26.4', runtime: 'native-coglet', watch: Boolean(options.watch), body });
@@ -148,8 +151,10 @@ export async function run(options, config = {}) {
     // Do not leave admitted jobs running when a perturbation/timeout fails.
     try {
       if (body) {
+        const current = await cleanupDeck.overview();
+        if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Cleanup binding changed');
         const stop = await cleanupDeck.post('/api/cancel', { body });
-        if (stop.accepted !== true) throw Error('Stop not accepted');
+        if (stop.accepted !== true || stop.paused !== true) throw Error('Stop unconfirmed');
       }
     }
     catch { status = 'failed'; add('cleanup_failed', { reason: 'Stop unconfirmed; inspect Flightdeck before another run' }); }
