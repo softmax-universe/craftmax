@@ -9,7 +9,7 @@
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack: localStorage, never jobs (`ui-panels.test.mjs`).
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
-- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA. `paper-soak.yml` owns extended Paper acceptance and produces its own run-local story baseline; never add it to required `demo` dependencies.
+- `paper-soak.yml`: non-blocking; own exact-SHA baseline.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
