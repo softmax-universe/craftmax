@@ -1064,8 +1064,8 @@
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5128368e6878346b488a59a7f737d7135e939a3a2e989b259535822f96225539",
-    "callsSignature": "082205ae9e82f38f2380d412d12ba8a5bbe42d1f3b71bd80fd2c132f052b5241",
+    "executableSignature": "69d56ef53f6a5495f4b49dc9e548477155c5414d80c5f8e6327e2d8957ef9ca8",
+    "callsSignature": "4341054ba2364c11fbad6ff27a792eb3339d734769075305373d0667e08932bc",
     "callCount": 113,
     "sendSites": [
       {
@@ -1838,9 +1838,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "53043ede50c0c7f48a1877fcb77f08a89bbf103553dfe15d8573e9a603460160",
-    "callsSignature": "bf786062adff381d2fd1916f08d3f6ef94bd5c89a3ee73029138366dc19a2df7",
-    "callCount": 535,
+    "executableSignature": "dfd67388bd459c7c9cbae11e8f56816b81f0e798a36b36e85f54a15322ad0ded",
+    "callsSignature": "dde6e8a9bcf6d63a96556bd817557d338b0d9db03f6698655f07b09c7ed56603",
+    "callCount": 537,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2016,7 +2016,7 @@
   },
   "examples/flightdeck/native-recall.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "89d100d06a6036739ac5a2daed8b53ee55f71f5ae19c072a7c8588b773adcc4f",
+    "executableSignature": "29f307d7a6f1ac8354eef6013cf5c3a3821c1cf276ca913b405873cf30f99d4d",
     "callsSignature": "f4d313e8ea2e42ad56ce6226db58540604c24d7e05aad0070cc42fc9060db7cf",
     "callCount": 17,
     "sendSites": [],
@@ -2591,8 +2591,8 @@
   },
   "examples/flightdeck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3fa1adca97c8e09bbbafaec86e977d39348f051a4d6d5ff1259048f29a909a28",
-    "callsSignature": "9daea4a48cc207441e5de845b4e787f588636fbeb3e78450f4b6f20ff2d78cb8",
+    "executableSignature": "637b813c81800e36c4b47c9011deeb2e37dec2135ff069e1acc5b5f05e92847b",
+    "callsSignature": "390c791d44ac0d3d0eb7bed2202b2d43f2b37effbdd447cf765c3138b77214fb",
     "callCount": 2,
     "sendSites": [],
     "imports": []

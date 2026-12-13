@@ -151,7 +151,7 @@ export const chatScript = String.raw`
         if (!layers.scope && (body == null || body !== selectedId())) continue;
         const milestone = entry.type === 'presence.update' && data.milestoneText;
         if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
-        const label = (milestone || data.text).split(/\[Fast concierge (?:start|steer|cancel)\]/i)[0].trim();
+        const label = (milestone || data.text).split(/\n\[Fast concierge (?:start|steer|cancel)\]/i)[0].trim();
         if (!label || label.toLowerCase() === 'clear') {
           rows.push({kind:'hud-clear',time:stamp(entry),order:Number(entry.id) || 0});
           continue;
@@ -241,7 +241,7 @@ export const chatScript = String.raw`
   }
   function renderWhisper() {
     const status = object(overview.status);
-    const whisper = (status.hud_source === 'voice' ? status.hud : overview.presence?.label || status.hud)?.split(/\[Fast concierge (?:start|steer|cancel)\]/i)[0].trim();
+    const whisper = (status.hud_source === 'voice' ? status.hud : overview.presence?.label || status.hud)?.split(/\n\[Fast concierge (?:start|steer|cancel)\]/i)[0].trim();
     const verb = rosterVerb(selectedBody());
     $('hud-whisper').hidden = !whisper || whisper === 'clear' || whisper === verb;
     $('hud-whisper').textContent = whisper ?? '';

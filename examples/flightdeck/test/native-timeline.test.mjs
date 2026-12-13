@@ -62,10 +62,15 @@ test('routing note reaches only the Slow planner prompt, and clears on the next 
   const timeline = new EpisodicTimeline();
   const { product, prompts } = fixture(t, timeline, undefined, intent => JSON.stringify({ owner_request:intent }));
   const route = { mode:'start', intent:'Resolved intent', context_hint:'Private context' };
+  const published = [];
+  product.telemetry = { plannerRequest: (_body, prompt) => published.push(prompt) };
   await product.chat('Build.', { correlation_id:corr, concierge_route:route });
   const prompt = JSON.parse(prompts[0]);
   assert.equal(prompt.owner_request, 'Build.');
   assert.deepEqual(prompt.fast_concierge, [route]);
+  assert.equal(published.length, 1);
+  assert.ok(!published[0].includes('Private context'));
+  assert.ok(!published[0].includes('Resolved intent'));
   assert.ok(!JSON.stringify(timeline.entries).includes('Private context'));
   await product.chat('Next.', { correlation_id:'5'.repeat(32) });
   assert.equal(JSON.parse(prompts[1]).fast_concierge, undefined);
@@ -77,6 +82,7 @@ test('plain Slow prompts keep routing notes and steering preserves earlier route
   const first = {mode:'start',intent:'Resolved first',context_hint:'First context'};
   await product.chat('Build.', {correlation_id:corr,concierge_route:first});
   assert.match(prompts[0], /First context/);
+  assert.ok(!product.recallPrompt('custom', { routing:false }).includes('First context'));
   // Keep the existing native steering path, but hold its commit to inspect prompt assembly.
   product.turnBusy = true; product.requestCommitted = false;
   const second = {mode:'steer',intent:'Resolved second',context_hint:'Second context'};

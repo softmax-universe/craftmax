@@ -9,7 +9,7 @@ test('consecutive HUD ticks update the same DOM row, retaining chat boundaries',
   await h.$('filter-hud').click();
   h.event('hud.update', { body:'h_a', text:'Revising plan…' }, 1);
   const row = pills(h)[0];
-  for (const [index,text] of ['🎙️ [->Oak] Build a unicorn.', '🎙️ [->Oak] Build a unicorn. [Fast concierge start] private', '🎙️ [->Oak] ▌'].entries()) {
+  for (const [index,text] of ['🎙️ [->Oak] Build a unicorn.', '🎙️ [->Oak] Build a unicorn.\n[Fast concierge start] private', '🎙️ [->Oak] ▌'].entries()) {
     h.event('hud.update', { body:'h_a', text }, index + 2);
     assert.equal(pills(h).length, 1);
     assert.equal(pills(h)[0], row, 'in-place DOM update');
@@ -35,6 +35,7 @@ test('clear ends a HUD run without rendering a clear chip', async () => {
 });
 test('literal concierge phrase is owner text, not a legacy routing suffix', () => {
   assert.equal(voiceHudLabel({state:'final', text:'Label it [Fast concierge]'}), '🎙️ Label it [Fast concierge]');
+  assert.equal(voiceHudLabel({state:'final', text:'Label it [Fast concierge start] please'}), '🎙️ Label it [Fast concierge start] please');
 });
 
 test('HUD projection strips legacy handoff metadata before truncation', () => {

@@ -23,7 +23,7 @@ async function fixture(t, decide) {
   const slow = new Promise(resolve => { release = resolve; });
   const admissions = [], sidecar = { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
-    sidecar, createHud: () => ({ admitTurn: (turn,text) => admissions.push({turn,text}), syncHud() {}, invalidate() {}, close() {} }),
+    sidecar, createHud: () => ({ admitTurn: (turn,text) => admissions.push({turn,text}), syncHud() {}, voiceHud() {}, invalidate() {}, close() {} }),
     modelPort: { dispatch: async message => {
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');

@@ -4,16 +4,16 @@ const coordText = p => `${p.x},${p.y},${p.z}`;
 
 // Slow Loop recall: add the bounded observed timeline and remembered builds to the planner prompt as extra
 // JSON fields (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
-export function recallPrompt(prompt) {
+export function recallPrompt(prompt, { routing = true } = {}) {
   try {
     const document = JSON.parse(prompt);
     this.factoryCatalog = document.catalog;
     this.factoryGrounding = { observation_wire_json: document.observation_wire_json, command_owner_snapshot: document.command_owner_snapshot, play_profile: this.playProfile };
-    if (this.conciergeRoutes?.length) document.fast_concierge = this.conciergeRoutes;
+    if (routing && this.conciergeRoutes?.length) document.fast_concierge = this.conciergeRoutes;
     document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
     prompt = JSON.stringify(document);
   } catch {
-    if (this.conciergeRoutes?.length) prompt += `\n\nFast concierge routing notes (advisory): ${JSON.stringify(this.conciergeRoutes)}`;
+    if (routing && this.conciergeRoutes?.length) prompt += `\n\nFast concierge routing notes (advisory): ${JSON.stringify(this.conciergeRoutes)}`;
   }
   let recent = [], world = null;
   try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
