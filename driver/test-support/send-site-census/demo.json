@@ -103,5 +103,68 @@
         "signature": "69a3013ef7598b7f2a3c328399f119e3abcb90774addc415d68b2ad4eab25c3b"
       }
     ]
+  },
+  "demo/story-shards.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "d5807736d731a87f7e85d938237eeb321f81c4f22b3e39b37b070194368d0f2c",
+    "callsSignature": "c7021347ba110db41699faf8014f8cf7dd35fee7289ecfa88f8740c9ede5a0f3",
+    "callCount": 116,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "16bfc4e5ae61fc634ee498ed3355aa40697f2a275c37da1211c7280cc77ba74b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "34daf5e270bf5613c707289a0c8ec34a93daa8d8fb59e54d2f6857bec2088547"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "0bdf075a14c436719fe9296e8aa76693c00b2c8ae7ad704062d482937c6aba22"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../evals/stories/catalog.mjs",
+        "target": "evals/stories/catalog.mjs",
+        "signature": "f950d101c6d8d10da82c287a6c9c9d0a0be1bea2b1e76b7ecffa521b78a7adc0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../evals/stories/execute.mjs",
+        "target": "evals/stories/execute.mjs",
+        "signature": "707e07eb9d9f001334f28a141b139776f961f3d0f2414a199ecd8aaed7325db7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../evals/stories/claims-mutation.mjs",
+        "target": "evals/stories/claims-mutation.mjs",
+        "signature": "92481cb9f874c6a42a7791efd43326d542980715d3c5aa53af7658d3e41d520e"
+      }
+    ]
   }
 }

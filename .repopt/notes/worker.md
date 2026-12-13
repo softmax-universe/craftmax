@@ -8,6 +8,7 @@
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
+- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 

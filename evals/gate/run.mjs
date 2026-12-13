@@ -19,7 +19,7 @@ async function run(args) {
   if(!['fast','jobs','stories','full'].includes(v.tier))throw Error('tier must be fast|jobs|stories|full');
   if(!['full','pr-smoke'].includes(v['story-scope']))throw Error('story-scope must be full|pr-smoke');
   if(v['story-scope']==='pr-smoke'&&!['full','stories'].includes(v.tier))throw Error('pr-smoke requires stories/full tier');
-  if(process.env.GITHUB_EVENT_NAME==='pull_request'&&['full','stories'].includes(v.tier)&&v['story-scope']!=='pr-smoke')throw Error('PR physical runs require explicit pr-smoke; full heavy stories run locally/main/dispatch');
+  if(process.env.GITHUB_EVENT_NAME==='pull_request'&&['full','stories'].includes(v.tier)&&v['story-scope']!=='pr-smoke'&&!process.env.CRAFTMAX_STORY_RESULTS)throw Error('PR physical runs require explicit pr-smoke; full heavy stories run locally/main/dispatch');
   if(v['instruction-cases']&&v.tier!=='fast')throw Error('--instruction-cases is only for the offline tier');
   const selected=v.tier==='full'?['fast','jobs','stories']:[v.tier],started=performance.now();
   const output=new URL(`../out/scorecard${v.tier==='fast'||v.tier==='full'?'':'-'+v.tier}.json`,import.meta.url);
