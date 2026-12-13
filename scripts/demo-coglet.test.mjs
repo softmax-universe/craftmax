@@ -51,7 +51,7 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
   assert.deepEqual(options, { host: '127.0.0.1', port: 25875, password: 'pw' });
   const script = readFileSync('scripts/demo-coglet.sh', 'utf8');
   assert.ok(script.indexOf('demo-coglet-owner.mjs') < script.indexOf('demo-coglet-setup.mjs'));
-  assert.ok(script.indexOf('demo-coglet-setup.mjs') < script.indexOf('examples/aide-command-deck/run.mjs'));
+  assert.ok(script.indexOf('demo-coglet-setup.mjs') < script.indexOf('examples/flightdeck/run.mjs'));
   assert.match(script, /demo-coglet-setup\.mjs --join &/);
   assert.ok(script.includes('CRAFTMAX_AWAY_WORK="${CRAFTMAX_AWAY_WORK:-on}"'));
 });

@@ -41,8 +41,8 @@ test('ignored native source clones stay out but force-tracked ignored paths rema
   put('examples/coglet-companion/.gitignore', '.source/\n');
   put(prefix + 'upstream/invalid.js', 'not valid JavaScript {');
   fs.symlinkSync('missing', path.join(root, prefix, 'upstream/dangling.mjs'));
-  put('examples/aide-command-deck/native-product.mjs');
-  assert.deepEqual([...collectSources(root).keys()], ['examples/aide-command-deck/native-product.mjs']);
+  put('examples/flightdeck/native-product.mjs');
+  assert.deepEqual([...collectSources(root).keys()], ['examples/flightdeck/native-product.mjs']);
   put(prefix + 'owned.mjs');
   git('add', '-f', prefix + 'owned.mjs');
   assert(collectSources(root).has(prefix + 'owned.mjs'));

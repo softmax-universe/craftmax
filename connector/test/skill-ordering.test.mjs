@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Connector} from '../index.mjs';
 import {endpoint,until,bodyId} from './endpoint.mjs';
-import {deckControls} from '../../examples/aide-command-deck/controls.mjs';
+import {deckControls} from '../../examples/flightdeck/controls.mjs';
 
 test('query barrier excludes pre-result state, retains immediate post-result frame',async t=>{
   const body=bodyId(1),e=await endpoint(t,{ops:['mc.query']});

@@ -18,7 +18,7 @@ EXACT = {
     'minds/package.json', 'connector/test/endpoint.mjs',
     'minds/village-director/dialogue.js',
     'connector/runtime/requirements.txt', 'connector/runtime/upstream.json',
-    # Connector skill-controller/aide2 imports, their transitive runtime modules,
+    # Connector skill-controller imports, their transitive runtime modules,
     # and built-in policies loaded by library.mjs. Keep these exact: a tracked
     # config, generated skill, test fixture or arbitrary JS is not a build input.
     'skills/cogent/package.json',
