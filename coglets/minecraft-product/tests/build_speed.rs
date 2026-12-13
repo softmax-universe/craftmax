@@ -25,7 +25,11 @@ fn edits_repairs_and_story_extensions_need_no_planning_round() {
         let guidance = p["architecture_guidance"].as_str().unwrap();
         assert!(guidance.contains("do not force expand_build_brief"));
         assert!(!guidance.contains("round 1 must"));
-        assert!(p["instruction"].as_str().unwrap().contains("up to 32"));
+        let instruction = p["instruction"].as_str().unwrap();
+        for rule in ["up to 32", "NEVER emit manual mc.goto before mc.fill_area or mc.place",
+            "auto-approach handles positioning", "serpentine order", "finish one contiguous zone"] {
+            assert!(instruction.contains(rule), "missing build guidance: {rule}");
+        }
         decide(&mut h, &corr, json!({"action":place()}));
         assert_eq!(acts(&h), 1);
         assert_eq!(h.models.len(), 1);

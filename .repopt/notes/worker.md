@@ -1,6 +1,11 @@
 # CraftMax workers
 
 - Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
+# CraftMax worker notes
+
+- `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
+
+- Slow: native-planner-prompt.mjs <48KB; catalog/system, availability/user. Local recall; changed samples commit, unchanged refresh2s; tests≠live5x.
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
@@ -8,14 +13,18 @@
 - Build: batches32; fill≤2 writes/tick.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack: pinned header+tabs; pref≠jobs (`ui-panels.test.mjs`). S8/observer select each parent tab before its fields/disclosures; completed-goal assertions use Prompts (header is active-only). Memory coglet inspection selects Memory, so browser loops must reselect Bus per click.
+- Rack: localStorage, never jobs (`ui-panels.test.mjs`).
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
+- Required: [active notes](../../docs/runbooks/pr86-relocated-worker-notes.md).
 # Worker notes
 
+
+- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
 ## Required invariants
 
 - Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.
@@ -32,8 +41,14 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
+## Face/voice recovery
+
+Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
+
 ## Suggested commands
 
 Install driver normally (SDK prepare required), minds and evals per `.github/workflows/repopt.yml`; connector for connector tests. Node22+ (image/AIDE paths may require Node24). Set `CRAFTMAX_GATE_BASE` to exact base SHA.
 
 `repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
+
+Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.

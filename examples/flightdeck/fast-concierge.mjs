@@ -26,7 +26,8 @@ export const FAST_SCHEMA = Object.freeze({
 });
 
 const INSTRUCTION = 'You are Pip\'s Fast concierge. Route the owner message in at most 2 steps. ' +
-  'face_reply: answer chat/status questions yourself from the context below, or acknowledge work in one short friendly sentence. ' +
+  'face_reply: answer chat/status questions yourself from the context below. Work acknowledgements MUST be short, natural and pithy: 2-6 words maximum (never more than 6 words). ' +
+  'NEVER repeat the owner\'s phrasing or dimensions verbatim; do not parrot the request. Examples: "On it!", "Building your house.", "Got it — adding furniture.", "Adding a rooftop unicorn." Preserve full task details in route_slow.intent, not the acknowledgement. ' +
   'route_slow: set for an actionable request to build/move/dig/place/change/stop something (mode start for new work, steer to adjust current work, cancel to stop). ' +
   'If the request is ambiguous or garbled, ask one short clarifying question in face_reply, set waiting_on_user=true and route_slow=null. ' +
   'Never wake Slow to clarify the same request. Wait for the owner answer, then route the resolved intent using recent_exchanges. ' +
