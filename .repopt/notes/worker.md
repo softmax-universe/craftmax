@@ -1,7 +1,8 @@
-# CraftMax worker notes
+# CraftMax workers
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
+- Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
