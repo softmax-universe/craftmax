@@ -106,7 +106,7 @@ test('dynamic prompt is sent in Realtime session.update and fallback WAV transcr
   t.after(()=>stream.close());await stream.append(Buffer.alloc(4800));
   assert.equal(frames[0].session.audio.input.transcription.prompt,prompt);
   const none=realtimeSTT({key:'k',timeoutMs:100,connect:()=>new WebSocket(`ws://127.0.0.1:${wss.address().port}`)})();t.after(()=>none.close());await none.append(Buffer.alloc(4800));
-  assert.equal('prompt' in frames.find((e,i)=>i>0&&e.type==='session.update').session.audio.input.transcription,false);
+  assert.match(frames.find((e,i)=>i>0&&e.type==='session.update').session.audio.input.transcription.prompt,/Minecraft.*Pip.*ceiling/);
   const forms=[];const stt=providerSTT({key:'k',silenceRms:0,transport:async(_u,p)=>{forms.push(p.body);return Response.json({text:'ok'});}});
   await stt(Buffer.from('a'),{contentType:'audio/wav',prompt});await stt(Buffer.from('a'),{contentType:'audio/wav'});
   assert.equal(forms[0].get('prompt'),prompt);assert.equal(forms[1].get('prompt'),'Pip, Dot.');
