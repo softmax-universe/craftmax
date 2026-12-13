@@ -1,5 +1,25 @@
+# CraftMax worker notes
+
+- `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
+
+- Slow: native-planner-prompt.mjs <48KB; catalog/system, availability/user. Local recall; changed samples commit, unchanged refresh2s; tests≠live5x.
+
+- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
+
+- Pip: docs/skills/pip-curriculum/.
+- Build: batches32; fill≤2 writes/tick.
+- Coach: `docs/skills/pip-coach/SKILL.md`.
+- Rack: localStorage, never jobs (`ui-panels.test.mjs`).
+- Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
+- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
+
+- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
+
+- Required: [active notes](../../docs/runbooks/pr86-relocated-worker-notes.md).
 # Worker notes
 
+
+- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
 ## Required invariants
 
 - Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.

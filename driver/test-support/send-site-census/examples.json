@@ -843,7 +843,7 @@
   },
   "examples/flightdeck/fast-concierge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7b3cfc027054d6c832fd01f18118b8cd8ca4b56b1c20e10ade2b912efde5dc55",
+    "executableSignature": "7457bb7e9266be75440e908f205381d8194393941658981b75380641bcbfd1cf",
     "callsSignature": "8c5a50262caaf9e0a25af665a598ae0faa3d77d3dff7ece6e55e04d4d615353d",
     "callCount": 69,
     "sendSites": [
@@ -1080,6 +1080,21 @@
     "callCount": 18,
     "sendSites": [],
     "imports": []
+  },
+  "examples/flightdeck/native-build-order.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "48e79469ed8e7ab418e8f7cf5c53b4062b3519b31b48dacba7bb41806d8600b8",
+    "callsSignature": "1950c6b30e388569382c3fbe80c14b9d2249317f2b704df8dfb2922a278a60cf",
+    "callCount": 48,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-approach.mjs",
+        "target": "examples/flightdeck/native-approach.mjs",
+        "signature": "1c9322413b0ad07ab5fc652dba1ef752910d75ccdb86c6c8ccff59e08f70a249"
+      }
+    ]
   },
   "examples/flightdeck/native-chat-text.mjs": {
     "classification": "reviewed-runtime",
@@ -1517,9 +1532,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "59c4ef46c7d5163ad4cefee0e667c5a7eaf88679e7bb462a58496760792cf943",
-    "callsSignature": "0145ba77f2f8c0daf152401f64bbe134bdf022669553eeacbe403519a55b0fc8",
-    "callCount": 517,
+    "executableSignature": "173c034c19d94d532eb76b3dfe58d2c55fa5d5cfcf03fb4b502175e2dda01e84",
+    "callsSignature": "d1941251a699541d27812520b03d8b0978dc9dab91411b1028753fffc7e97e0c",
+    "callCount": 519,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1618,6 +1633,12 @@
         "specifier": "./native-approach.mjs",
         "target": "examples/flightdeck/native-approach.mjs",
         "signature": "ed3a930c7775407e699c438230496383e3a551ba4f68f7b54343cf0bad92cdd2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-build-order.mjs",
+        "target": "examples/flightdeck/native-build-order.mjs",
+        "signature": "48797fef710d23a9fd899372dcd7001960dfbbccd846020162339a4600e96c42"
       },
       {
         "kind": "ImportDeclaration",
