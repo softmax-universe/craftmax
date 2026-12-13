@@ -60,13 +60,19 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     ws.send(JSON.stringify(event));
   };
   const held = [], stopped = [], movements = [];
+  let heldStop, holdStop = false;
   adapter.respond = (ws, action) => {
     if (action.method === 'mc.fill_area') held.push(action);
     else if (action.method === 'mc.stop') {
       stopped.push(action.params.body);
-      result(ws, action, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
+      if (holdStop) heldStop = action;
+      else result(ws, action, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
     } else if (action.method === 'mc.goto') {
       movements.push(action);
+    } else if (action.method === 'mc.reply') {
+      result(ws, action, { status: 'done', code: 'shown', note: '', evidence: {
+        shown: action.params.args.text, moderation: 'passed',
+      } });
     }
   };
   const root = mkdtempSync(join(tmpdir(), 'craftmax-multi-body-')), token = join(root, 'token');
@@ -93,7 +99,10 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
           reply.actions = [modelStep('fill_area', fill(2, 2, 1)), modelStep('fill_area', fill(5, 5, 1))];
         if (first && text.startsWith('Build a strip'))
           reply.action = modelStep('fill_area', fill(2, 5, text.endsWith('north') ? 3 : 4));
-        if (first && text === 'Dot, come') reply.action = modelStep('come', {});
+        if (first && (text === 'Dot, come' || text === 'Pip, come')) reply.action = modelStep('come', {});
+        if (text.startsWith('Build timeout') && plans.filter(p => p.owner_request.startsWith(text)).length <= 2) {
+          reply.action = first || text.endsWith('parcel') ? modelStep('fill_area', fill(2, 5, 6)) : modelStep('come', {});
+        }
       }
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
     } },
@@ -157,6 +166,48 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     await wait(() => idle(pip) && idle(dot));
   }
   assert.deepEqual(movements.map(action => action.params.body), [dot]);
+
+  for (const retry of ['parcel', 'normal']) {
+    await chat('Build timeout ' + retry);
+    await wait(() => held.length === 2);
+    const pair = held.splice(0), pipWork = pair.find(a => a.params.body === pip), dotWork = pair.find(a => a.params.body === dot);
+    const before = adapter.applications.length;
+    const retries = () => adapter.applications.slice(before).filter(action => action.method !== 'mc.reply');
+    result(adapter.latest, pipWork, { status: 'timed_out', code: 'deadline', note: '', evidence: {
+      changed: [], skipped: [], completed: 0,
+    } });
+    await wait(() => runtime.deck.products.get(pip).needsRecovery);
+    assert.equal(runtime.deck.products.get(dot).needsRecovery, false);
+    completeFill(adapter.latest, dotWork);
+    await wait(() => idle(pip) || retries().length);
+    assert.ok(plans.filter(p => p.owner_request.startsWith('Build timeout ' + retry)).length >= 2);
+    assert.deepEqual(retries(), [], 'same-turn retry must never reach the adapter');
+
+    const previousMoves = movements.length;
+    await chat('Dot, come');
+    await wait(() => movements.length === previousMoves + 1);
+    assert.equal(movements.at(-1).params.body, dot);
+    result(adapter.latest, movements.at(-1), { status: 'done', code: 'arrived', note: '', evidence: {
+      pos: { x: 8, y: 78, z: 8 },
+    } });
+    holdStop = true;
+    heldStop = undefined;
+    const stopping = runtime.deck.controls.cancel({ body: pip });
+    await wait(() => heldStop);
+    assert.equal(runtime.deck.products.get(pip).needsRecovery, true);
+    assert.throws(() => runtime.deck.controls.action('mc.query', { what: 'owner' }), /Stop before replacing/);
+    result(adapter.latest, heldStop, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
+    await stopping;
+    holdStop = false;
+    assert.equal(runtime.deck.products.get(pip).needsRecovery, false);
+    await chat('Pip, come');
+    await wait(() => movements.length === previousMoves + 2);
+    assert.equal(movements.at(-1).params.body, pip);
+    result(adapter.latest, movements.at(-1), { status: 'done', code: 'arrived', note: '', evidence: {
+      pos: { x: 8, y: 78, z: 8 },
+    } });
+    await wait(() => idle(pip) && idle(dot));
+  }
   for (const name of ['body/Pip', 'body/Dot']) {
     const worker = runtime.sidecar.view.coglets.find(node => node.name === name);
     assert.deepEqual(worker.internal.context.upstream, ['fast', 'slow', 'face', 'factory', 'memory']);

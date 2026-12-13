@@ -402,7 +402,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     products.set(target, product);
     let appearance;
     try {
-      await product.boot();
+      await product.boot({ retained });
       const stopped = bootStops.get(target);
       const stopFence = () => stopped && bootStops.get(target) === stopped && hasLiveOwner(target) &&
         ownedRoute(target) === stopped.route && custody.get(target) === stopped.generation;
@@ -918,7 +918,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const reservation = { live: pinHelper(target) };
       const ownsReservation = () => directWork.get(target) === reservation;
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
-        product.current(epoch) && !product.pausing;
+        product.current(epoch) && !product.pausing && !product.needsRecovery;
       if (op !== 'mc.stop') directWork.set(target, reservation);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Minecraft' });
       const run = async () => {

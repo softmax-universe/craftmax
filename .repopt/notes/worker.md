@@ -40,7 +40,7 @@
 - Timeline: `test/{episodic-timeline,native-timeline}.test.mjs`, retained projection/SSE. Same-cell changes only. Absence/proximity≠air/authorship.
 - Stale WAL: deploy fresh. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Factory release proves Memory commit; omit audit payload. UI retained-state test.
-- Deck: owned prefixes, optional body, fenced voice/HUD. Tests: helper selection, multi-body, owner services.
+- Deck: owned prefixes, optional body, fenced voice/HUD. Tests: helper selection, multi-body, owner services. Parcel uncertainty fences that body through confirmed Stop. Owner upgrade retains legacy files and excludes ambiguous worldless timelines.
 - SDK: `npm --prefix driver ci` refreshes schemas. Plain hello bad_args retries once/same socket; pose opt-in.
 - FSF `fsf-body.md`, `test/fsf-*.test.mjs`: bind pre-start, preserve floats/epochs, no replay. Reserve mutations until terminal/Stop/gone, Follow60s. Transport loss retains uncertainty. Reads release. Inventory pins route/epoch/seq; HUD needs exact shown; validate IDs early.
 - BQ `evals/build-quality/{PAPER,README}.md`: named WAL/custody on restart, ended protocol, owned RCON port/reporter, catalog network guard. Pending≠terminal.

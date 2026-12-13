@@ -86,9 +86,7 @@ function decisionSchema(advertisedOps, learned = []) {
 
 export { nativeModelPortFromConfig } from './native-model-port.mjs';
 
-/** Product policy runs in real Wasm; this class only transports committed model,
- * skill, receipt and Face messages. No external backend, natural-language routing,
- * direct model-to-Connector path, action retry, or reference body.advance. */
+// Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
     createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, brain, parcels, timeline = brain?.timeline, telemetry, registry, requestMemory = brain?.requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
@@ -96,9 +94,7 @@ export class NativeProduct {
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
     Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, brain, parcels, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
-    // FSF owns its lease/route fence. Add the narrower product presence/epoch
-    // fence to its final callback: mc.state can revoke custody after Connector
-    // hooks ran but before the wire send, without replacing the route object.
+    // Recheck product custody and recovery at FSF’s final dispatch callback.
     this.fencedConnector = {
       routes: connector.routes,
       on: connector.on.bind(connector), off: connector.off.bind(connector),
@@ -110,7 +106,7 @@ export class NativeProduct {
           const final = options.admit();
           return () => {
             if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
-            const allowed=final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
+            const allowed=final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch) && (options.safetyStop || !this.needsRecovery));
             if(allowed && !options.safetyStop)this.onAction('turn.dispatch',{id:this.parcels?.correlation(body) ?? this.turnCorrelation,op});
             return allowed;
           };
@@ -258,12 +254,13 @@ export class NativeProduct {
     if (this.closed || (epoch !== undefined && !this.current(epoch, stopFence))) throw Error('native product custody revoked');
   }
   memoryEvent(...args) { return this.native(...args); }
-  async boot() {
+  async boot({ retained = false } = {}) {
     this.check();
     const result = await this.host.boot();
     this.hasCoworldMemory = result?.coworld === true;
     if (!this.hasCoworldMemory) return result; // Custom hosts must opt in to the coworld transport.
     if (this.brain) {
+      if (retained) this.brain.adoptRetainedState();
       this.brain.coworldMemory ??= this.coworldMemory;
       this.coworldMemory = this.brain.coworldMemory;
       return this.brain.memoryReady ??= this.bootMemory();
@@ -271,7 +268,6 @@ export class NativeProduct {
     return this.bootMemory();
   }
   async bootMemory() {
-    // Query first: reopen never assumes revision zero or overwrites set-aside state.
     const reply = await (this.brain ?? this).memoryEvent('coworld', NATIVE_PRODUCT_SOURCES.user, 'memory.command',
       { method: 'memory.query', coworld: 'craftmax', query: { kind: 'safety' } }, id());
     if (!Number.isSafeInteger(reply?.memory_reply?.revision) || reply.memory_reply.error)
@@ -293,8 +289,7 @@ export class NativeProduct {
   }
   async rememberReceipt(op, args, receipt, trackProgress = true) {
     if (!this.hasCoworldMemory) return;
-    // Connector supplies its original action identity and result; local/refused
-    // outcomes can retire a skill, but can never become verified world writes.
+    // Only adapter receipts can become verified world writes.
     if (receipt?.source === 'adapter')
       await this.coworldMemory.recordReceipt({ id: receipt.id, op, result: receipt.result, body: this.body });
     if (!trackProgress) return;
@@ -637,6 +632,12 @@ export class NativeProduct {
             }, output.action.correlation_id);
             continue;
           }
+          if (this.needsRecovery) {
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+              action_id: output.action.id, outcome_json: guestReceipt({ source: 'local', result: { status: 'cancelled', code: 'awaiting_recovery' } }),
+            }, output.action.correlation_id);
+            continue;
+          }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
           const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
@@ -670,8 +671,7 @@ export class NativeProduct {
             signal.addEventListener('abort', abandonReceipt, { once: true });
           });
           try {
-            // The successor reconciles with Paper Stop. A late receipt must not
-            // hold the retired journal owner open or reach the guest.
+            // Retire pending receipts before a successor reconciles with Paper Stop.
             const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
             outcome = await Promise.race([retired,
               (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,

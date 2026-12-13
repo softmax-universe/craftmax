@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { CogletHost } from './coglet-host.mjs';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { RequestMemory } from './request-memory.mjs';
+import { mergeOwnerHistory } from './native-owner-history.mjs';
 
 export async function initializeNativeRoot(stateRoot, bin, approved) {
   if (!approved) throw Error('Native state missing; initialize once with CRAFTMAX_INIT=1');
@@ -17,7 +18,7 @@ export class NativeOwner {
   constructor({ owner, directory, env, bin, createHost, emit, refresh }) {
     const scope = createHash('sha256').update(JSON.stringify({ world: env.CRAFTMAX_WORLD ?? 'default-local', owner })).digest('hex');
     this.root = join(directory, 'coworld', scope);
-    Object.assign(this, { bin, env, createHost });
+    Object.assign(this, { bin, env, createHost, directory, owner });
     this.requestMemory = new RequestMemory(join(this.root, 'owner', 'requests.json'), refresh);
     this.skillGuidance = new Map();
     this.profile = {};
@@ -39,11 +40,16 @@ export class NativeOwner {
       this.profile[key] = structuredClone(profile[key].slice(-32));
     }
   }
+  // The retained body companion has already opened and checked its local state.
+  adoptRetainedState() {
+    mergeOwnerHistory(this);
+    this.retainedState = true;
+  }
   boot() {
     return this.ready ??= (async () => {
       const stateRoot = join(this.root, 'owner-services');
       if (!this.createHost && !existsSync(stateRoot))
-        await initializeNativeRoot(stateRoot, this.bin, this.env.CRAFTMAX_INIT === '1');
+        await initializeNativeRoot(stateRoot, this.bin, this.retainedState || this.env.CRAFTMAX_INIT === '1');
       this.host = (this.createHost ?? (options => new CogletHost(options)))({ stateRoot, bin: this.bin,
         maxResponseBytes: 1024 * 1024, onOutput: output => {
           if (!this.output) throw Error('Unexpected owner service output');

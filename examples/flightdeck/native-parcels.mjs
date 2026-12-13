@@ -77,7 +77,8 @@ export class NativeParcels {
       this.assignments.set(leader, mission);
     }
     const goal = leader.activeGoal;
-    const mayDispatch = () => leader.current(epoch) && !leader.pausing && goal === leader.activeGoal;
+    const leaderCurrent = () => leader.current(epoch) && !leader.pausing && goal === leader.activeGoal;
+    const mayDispatch = () => leaderCurrent() && !leader.needsRecovery;
     const eligible = () => this.workers(leader, op).filter(worker => !mission.excluded.has(worker.body));
     const workers = [leader, ...eligible()];
     const parts = divide(boxes, workers.length);
@@ -95,7 +96,7 @@ export class NativeParcels {
           const worker = j === 0 || eligible().includes(candidate) ? candidate : null;
           if (!worker) return Promise.resolve({ body: candidate.body, args: box, receipt: stopped() });
           mission.members.add(worker.body);
-          return this.assign(worker, action, op, box, i + j, mayDispatch, goal);
+          return this.assign(worker, action, op, box, i + j, leaderCurrent, goal);
         });
         rows.push(...await Promise.all(wave));
         if (rows.some(row => !done(row.receipt))) break;
@@ -113,7 +114,7 @@ export class NativeParcels {
     });
   }
 
-  assign(worker, action, op, args, index, mayDispatch, goal) {
+  assign(worker, action, op, args, index, leaderCurrent, goal) {
     const { body, epoch, route } = worker;
     const id = action.id + '-' + index, turn = action.correlation_id;
     let interrupt;
@@ -123,25 +124,33 @@ export class NativeParcels {
     queueMicrotask(this.changed);
     const run = async () => {
       const current = () => worker.current(epoch) && !worker.pausing && this.active.get(body) === assignment;
-      const admit = () => current() && mayDispatch();
+      // An uncertain receipt fences its body. A sibling already reserved in this wave keeps its own lease.
+      const admit = () => current() && !worker.needsRecovery && leaderCurrent();
       if (!admit() || !worker.advertisedOps?.includes(op)) return stopped();
       const start = performance.now();
       const detail = { id, op, args, body, message_id: turn };
       worker.observeAction('action.start', detail);
       worker.onAction('action.start', { ...detail, status: 'running', direction: '-> Minecraft' });
       worker.tel('actionStart', body, detail);
+      const track = receipt => {
+        if (current() && ((receipt.source !== 'adapter' && !worker.connector.definitelyNotSent?.(receipt)) ||
+          receipt.result?.status === 'timed_out')) worker.needsRecovery = true;
+        return receipt;
+      };
+      const unknown = () => track({ source: 'local', result: { status: 'timed_out', code: 'parcel_receipt_unknown' } });
       let receipt;
       try {
         worker.lease ??= worker.bodyBinding.acquire('slow');
         const binding = worker.bodyBinding, lease = worker.lease;
-        const act = (op, args, deadline_s) => {
+        const act = async (op, args, deadline_s) => {
           if (!admit()) return stopped();
-          return binding.act(lease, op, args, { deadline_s, admit });
+          try { return track(await binding.act(lease, op, args, { deadline_s, admit })); }
+          catch (error) { return error.steeringNotDispatched ? stopped() : unknown(); }
         };
         receipt = await actWithApproach({ act, op, args, deadline_s: 10,
           playProfile: worker.playProfile, shouldContinue: admit });
       } catch {
-        receipt = { source: 'local', result: { status: 'timed_out', code: 'parcel_receipt_unknown' } };
+        receipt = unknown();
       }
       worker.timeline?.active.delete(id);
       worker.tel('actionResult', body, { id, op, receipt, ms: performance.now() - start });
@@ -150,9 +159,6 @@ export class NativeParcels {
       worker.observeBuild({ op, args, receipt, turn });
       worker.onAction('action.result', { ...detail, receipt, direction: '<- Minecraft' });
       if (receipt.source === 'adapter') await worker.rememberReceipt(op, args, receipt, current());
-      if (current() && ((receipt.source !== 'adapter' && !worker.connector.definitelyNotSent?.(receipt)) ||
-        receipt.result?.status === 'timed_out') && receipt.result?.code !== 'parcel_interrupted')
-        worker.needsRecovery = true;
       return receipt;
     };
     const pending = Promise.resolve().then(run);
