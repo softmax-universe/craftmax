@@ -99,14 +99,25 @@ test('diagnostic run writes monotonic observer events; completion is not a world
   assert.throws(() => transcript(dir,'second'),/EEXIST/);
 });
 
-test('binding loss fails without chat replay, cancels owned work, closes player and preserves prefix', async t => {
+test('binding loss before admission fails without chat replay, never stops owner work, closes player and preserves prefix', async t => {
   const dir = mkdtempSync(join(tmpdir(),'pip-curriculum-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
   let calls = 0, chats = 0, stops = 0, closed = 0;
   const deck = { overview:async () => ({server_session:'session-1',status:{connected:++calls<3,busy:false},state:{body:'h_pip'},chat:[]}),
     get:async () => ({entries:[]}), post:async path => { if(path==='/api/chat')chats++; else stops++; return {}; } };
   const report = await run({level:'L0',episode:'dance',output:dir,timeoutMs:1000}, {ownedFixture:true,deck,player:{close:async()=>closed++}});
-  assert.equal(report.status,'failed'); assert.equal(chats,0); assert.equal(stops,1); assert.equal(closed,1);
+  assert.equal(report.status,'failed'); assert.equal(chats,0); assert.equal(stops,0); assert.equal(closed,1);
   assert.ok(readFileSync(report.events,'utf8').includes('binding lost'));
+});
+
+test('timeout waiting for idle before admitting any turn never sends POST /api/cancel', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'pip-busy-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const posts = [];
+  const deck = { overview:async () => ({server_session:'s',status:{connected:true,busy:true},state:{body:'pip'},chat:[]}),
+    get:async () => ({entries:[]}), post:async (path,value) => { posts.push(path); return {accepted:true,paused:true}; } };
+  const report = await run({episode:'dance',output:dir,timeoutMs:50},{ownedFixture:true,deck,player:{}});
+  assert.equal(report.status,'failed'); assert.deepEqual(report.results,[]);
+  assert.deepEqual(posts,[]);
+  assert.doesNotMatch(readFileSync(report.events,'utf8'),/cleanup_failed/);
 });
 
 test('Stop admission without confirmed pause fails the run', async t => {
@@ -132,7 +143,7 @@ test('server-session replacement and trace rollback fail before another prompt',
     };
     const report = await run({episode:'dance',output:dir,timeoutMs:1000},{ownedFixture:true,deck,player:{}});
     assert.equal(report.status,'failed'); assert.equal(chats,0);
-    assert.equal(stops,mode==='session'?0:1);
+    assert.equal(stops,0);
     assert.match(readFileSync(report.events,'utf8'),mode==='session'?/binding lost/:/sequence rollback/);
   }
 });
