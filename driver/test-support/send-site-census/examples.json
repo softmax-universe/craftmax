@@ -1614,6 +1614,28 @@
       }
     ]
   },
+  "examples/flightdeck/native-owner-pause.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7348f176adabf174a1462f8db96e8312b2b060383f63e374ab69e842ff9b7c8e",
+    "callsSignature": "873f5dbc5bb39cb3f501d9248cc2385f731451bf1368104f9439e0e974bc60eb",
+    "callCount": 17,
+    "sendSites": [
+      {
+        "context": "<module>/ownerEmergencyPause/binding",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "8b8e73767614fa7c90c2a7f734e1357e9f03e05d16af048c96fa43ab5c8469b0"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fsf-body.mjs",
+        "target": "examples/flightdeck/fsf-body.mjs",
+        "signature": "0d2151dd880619f296330c1894bae541070c3a06053589dcb09c13935cf5f2d2"
+      }
+    ]
+  },
   "examples/flightdeck/native-owner.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "adf1fd5d1c31f788f2ed3cca1fdfcafb85d2e293d270a0751addcdf48bc1b4dd",
@@ -1722,9 +1744,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "fcb215e9b184c2b662f54a5c7a8babc22310332679321907f35959ecd1771fb6",
-    "callsSignature": "93a43998df33e40644e1985e76d9b37753148df2b754eb45f593ae949c23720e",
-    "callCount": 547,
+    "executableSignature": "6017a8ffd65e0afe50892f2b949a8e57eab643fd9f3480f8ccf1dfd38939aa65",
+    "callsSignature": "74e5721ee47995f0549fb05f1ec05541bcc62e89fb26eda525dba60350a2c6d4",
+    "callCount": 531,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -1755,12 +1777,6 @@
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
         "signature": "4362a78913efa8e991eb708325ddb7226e8f1f18b9a1061f6aaae1adc7ce0c2e"
-      },
-      {
-        "context": "<module>/NativeProduct/pause/binding",
-        "callee": "this.connector.act",
-        "type": "CallExpression",
-        "signature": "c25f80c2a11f5cefe339559bfedb8a947182759aa127eecbfa160e4e1c2ccbb6"
       },
       {
         "context": "<module>/NativeProduct/pause",
@@ -1853,6 +1869,12 @@
         "specifier": "./fsf-body.mjs",
         "target": "examples/flightdeck/fsf-body.mjs",
         "signature": "0d2151dd880619f296330c1894bae541070c3a06053589dcb09c13935cf5f2d2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-owner-pause.mjs",
+        "target": "examples/flightdeck/native-owner-pause.mjs",
+        "signature": "0713cdea28057102d539a588f5fd97885697ec88db5e1209340f6c31d6b6dc8c"
       },
       {
         "kind": "ImportDeclaration",

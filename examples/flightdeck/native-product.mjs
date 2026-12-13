@@ -12,6 +12,7 @@ import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
+import { ownerEmergencyPause } from './native-owner-pause.mjs';
 import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
@@ -901,25 +902,7 @@ export class NativeProduct {
     if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
     if (this.pausing) {
       if (!explicit || this.pauseStopEpoch === undefined) return this.pausing;
-      // An epoch-scoped watchdog barrier cannot consume the owner's bare Stop.
-      // Preserve producer retirement custody, but dispatch the emergency barrier
-      // independently so a revoked scoped request cannot swallow owner intent.
-      if (this.ownerPausing) return this.ownerPausing;
-      const route = authority?.route ?? this.route;
-      const permitted = authority?.admit ?? (() => this.live && this.route === route);
-      if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
-      const binding = bindFsfBody({ body: this.body, connector: {
-        routes: this.connector.routes, on: this.connector.on.bind(this.connector), off: this.connector.off.bind(this.connector),
-        act: (op, body, args, options) => this.connector.act(op, body, args, { ...options,
-          admit: () => { const fence = options.admit(); return () => fence() && permitted() && this.connector.routes.get(body) === route; } }),
-      } });
-      const pending = this.pausing;
-      const emergency = binding.pause(binding.acquire('slow'));
-      this.ownerPausing = Promise.all([pending, emergency]).then(([retired, stopped]) => ({
-        ...retired, paused: retired.paused === true && stopped.paused === true,
-      })).finally(() => { binding.close(); this.ownerPausing = undefined; this.pausing = undefined; this.stopFence = undefined; });
-      this.pausing = this.ownerPausing;
-      return this.ownerPausing;
+      return ownerEmergencyPause(this, authority);
     }
     const route = authority?.route ?? this.route;
     const stopArgs = authority?.stopEpoch === undefined ? {} : { owner_stop_epoch: authority.stopEpoch };
