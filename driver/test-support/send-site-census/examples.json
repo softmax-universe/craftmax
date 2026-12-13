@@ -2065,10 +2065,16 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "556e75b8066be3daeef7d161d6b046c24be2f6c22f53c3bb663baef40f2914af",
-    "callsSignature": "e1b5a6d049eebf5f5f6202475cc75a3cf7a30778c3f027f33e31eb63867aef97",
-    "callCount": 81,
+    "executableSignature": "54103f7751a5f9f27eec338c4f6410f7f46d9f575988b4563adf7f5a19a64ebb",
+    "callsSignature": "7cab0a4c39a8011b726dce9361d13dab4dc820667e3e6cbbeec21661a8609cf8",
+    "callCount": 86,
     "sendSites": [
+      {
+        "context": "<module>",
+        "callee": "product.deliver",
+        "type": "CallExpression",
+        "signature": "fea32f5148138b4ac5246d5875e026569baa2582d3034732b57fc6b1a37471a1"
+      },
       {
         "context": "<module>",
         "callee": "product.chat",
@@ -2135,7 +2141,7 @@
         "kind": "ImportDeclaration",
         "specifier": "../aide-command-deck/native-product.mjs",
         "target": "examples/aide-command-deck/native-product.mjs",
-        "signature": "0d6d0e4f5c200de6fa964384b17517a034db737c7688895f042b629cd639b39f"
+        "signature": "e6f393029d227579bfea06395037ee963e9728b5ede752cedf08752ee1bfd3c8"
       },
       {
         "kind": "ImportDeclaration",
