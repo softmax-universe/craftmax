@@ -1,6 +1,7 @@
 # Worker notes
 - Build: 32-step batches; fill <=2 writes/tick.
 - Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
+- Pip: `docs/skills/pip-curriculum/` (from main #425).
 - Coach: `docs/skills/pip-coach/SKILL.md` (from main #424).
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
