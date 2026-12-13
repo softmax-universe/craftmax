@@ -102,10 +102,11 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
       origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ state, text, turn: 'paper-ptt' }) });
     assert.equal(response.status, 200);
   };
-  await subtitle('listening');await until(() => actionBars.includes('🎙️ ▌'));
-  await subtitle('partial', 'Come beside');await until(() => actionBars.includes('🎙️ Come beside ▌'));
-  await subtitle('final', 'Come beside me.');await until(() => actionBars.includes('🎙️ Come beside me.'));
-  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === '🎙️ Come beside me.'));
+  const voicePrefix = `🎙️ [->${f.data.name.replace(/^\[AI\]\s*/, '')}] `;
+  await subtitle('listening');await until(() => actionBars.includes(`${voicePrefix}▌`));
+  await subtitle('partial', 'Come beside');await until(() => actionBars.includes(`${voicePrefix}Come beside ▌`));
+  await subtitle('final', 'Come beside me.');await until(() => actionBars.includes(`${voicePrefix}Come beside me.`));
+  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === `${voicePrefix}Come beside me.`));
   // Match the server's helper UUID tag against the display UUID observed in the owner's metadata packet.
   const displaySelector = `@e[type=minecraft:text_display,nbt={BukkitValues:{"craftmaxadapter:helper_bubble":"${f.e.uuid}"}},limit=1]`;
   const displayUuid = await until(async () => {
