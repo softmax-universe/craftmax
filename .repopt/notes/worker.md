@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Build speed: 32-step batches + advisory build_brief. Fabric creative fill/blueprint: <=2 guarded writes/tick. AreaCreativePlaceTest benchmarks ticks, not live TPS.
+- Build: 32-step batches, advisory build_brief; Fabric creative fill <=2 guarded writes/tick (AreaCreativePlaceTest: ticks≠TPS).
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
