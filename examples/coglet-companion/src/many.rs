@@ -52,7 +52,7 @@ fn role_setup(
     );
     let grants = manifest["required_capabilities"].clone();
     Ok(
-        json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef","coglet":id,"grants":grants,"budgets":budgets,"boundary":[]}}),
+        json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef","seed":1,"coglet":id,"grants":grants,"budgets":budgets,"boundary":[]}}),
     )
 }
 impl Host {
