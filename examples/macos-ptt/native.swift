@@ -108,23 +108,24 @@ func gestureTime(_ event: CGEvent, uptime: @autoclosure () -> TimeInterval = Pro
 // Device-free timing reducer, shared by the real key path and CI boundary probes.
 struct OptionGesture {
     static let tapSeconds: TimeInterval = 0.300
-    static let gapSeconds: TimeInterval = 0.450
-    // Normalize seconds back to nanosecond ticks before subtracting: absolute
-    // Double seconds otherwise round an exact 300/450 ms boundary either way.
-    private func ticks(_ seconds: TimeInterval) -> Int64 { Int64((seconds * 1_000_000_000).rounded()) }
-    var pressedAt: Int64?
-    var firstRelease: Int64?
+    // Preserve raw HID ticks for exact cutoffs even after months of uptime.
+    // Synthetic events use the same zero-only fallback as gestureTime.
+    private func ticks(_ seconds: TimeInterval, _ timestamp: UInt64) -> UInt64 {
+        timestamp == 0 ? UInt64((seconds * 1_000_000_000).rounded()) : timestamp
+    }
+    var pressedAt: UInt64?
+    var firstRelease: UInt64?
     var second = false
-    mutating func press(_ now: TimeInterval) -> Bool {
-        let time = ticks(now)
+    mutating func press(_ now: TimeInterval, timestamp: UInt64 = 0) -> Bool {
+        let time = ticks(now, timestamp)
         pressedAt = time
-        second = firstRelease.map { time - $0 >= 0 && time - $0 <= 450_000_000 } == true
+        second = firstRelease.map { time >= $0 && time - $0 <= 450_000_000 } == true
         firstRelease = nil
         return second
     }
-    mutating func release(_ now: TimeInterval) -> (tap: Bool, cycle: Bool) {
-        let time = ticks(now)
-        let tap = pressedAt.map { time - $0 >= 0 && time - $0 < 300_000_000 } ?? false
+    mutating func release(_ now: TimeInterval, timestamp: UInt64 = 0) -> (tap: Bool, cycle: Bool) {
+        let time = ticks(now, timestamp)
+        let tap = pressedAt.map { time >= $0 && time - $0 < 300_000_000 } ?? false
         let cycle = tap && second
         pressedAt = nil; second = false
         firstRelease = tap && !cycle ? time : nil
@@ -209,7 +210,7 @@ final class Driver: NSObject {
             held = false
             gestureTimer?.invalidate(); gestureTimer = nil
             let now = gestureTime(event)
-            let result = gesture.release(now)
+            let result = gesture.release(now, timestamp: event.timestamp)
             if key == 61 && active && result.tap {
                 finish(send: false) // A tap is never an empty STT turn.
                 if result.cycle {
@@ -227,7 +228,7 @@ final class Driver: NSObject {
         // V with shortcuts is never a voice gesture.
         if key == 9 && !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty { return }
         let now = gestureTime(event)
-        let candidate = gesture.press(now)
+        let candidate = gesture.press(now, timestamp: event.timestamp)
         if key == 61 && candidate {
             finish(send: false)
             // Delay only the potential second tap. A longer hold is still PTT.
@@ -386,9 +387,9 @@ if CommandLine.arguments.contains("--check-gesture-events") {
                   let event = CGEvent(keyboardEventSource: nil, virtualKey: 61, keyDown: down) else { exit(1) }
             event.timestamp = timestamp
             let now = gestureTime(event, uptime: uptime)
-            if down { emit(["candidate": gesture.press(now), "time": now]) }
+            if down { emit(["candidate": gesture.press(now, timestamp: event.timestamp), "time": now]) }
             else {
-                let result = gesture.release(now)
+                let result = gesture.release(now, timestamp: event.timestamp)
                 emit(["tap": result.tap, "cycle": result.cycle, "time": now])
             }
         }
