@@ -1,0 +1,27 @@
+name: pip-curriculum
+on:
+  pull_request:
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - 'docs/skills/pip-curriculum/**'
+      - 'evals/build-quality/catalog/**'
+      - '.github/workflows/pip-curriculum.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - '.github/workflows/pip-curriculum.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/pip-curriculum/test/*.test.mjs
+      - run: node scripts/pip-curriculum/run.mjs --dry-run --level L3
