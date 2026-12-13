@@ -692,9 +692,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
     const forwarded = { echoed: false, correlation, stillCurrent };
-    const ctx = telemetry.ctx(target), plan = ctx.plan ?? {};
-    let snapshot;
-    try { snapshot = ownerSnapshotJson ? JSON.parse(ownerSnapshotJson) : states.get(target)?.data?.owner; } catch { /* no owner grounding */ }
+    const ctx = telemetry.ctx(target), plan = ctx.plan ?? {}; let snapshot;
+    const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
+    try { snapshot = effectiveOwnerSnapshotJson ? JSON.parse(effectiveOwnerSnapshotJson) : undefined; } catch { /* no owner grounding */ }
     const history = (sidecar.snapshot?.().chat ?? []).filter(h => h.body === target && ['user', 'cogent'].includes(h.role))
       .slice(-6).map(h => ({ role: h.role === 'user' ? 'owner' : 'pip', text: h.text }));
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
@@ -716,7 +716,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
-      return slowChatTo(target, text, turn, ownerSnapshotJson, forwarded);
+      return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
     }
     if (!live()) throw Error('Helper custody changed during concierge');
     telemetry.setContext('fast', { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns });
@@ -739,7 +739,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         const route = decision.route_slow;
         const handoff = `${text}\n[Fast concierge ${route.mode}] ${route.intent}${route.context_hint ? `\nContext hint: ${route.context_hint}` : ''}`;
         const pending = route.mode === 'cancel' ? stop(target)
-          : slowChatTo(target, handoff, turn, ownerSnapshotJson, forwarded);
+          : slowChatTo(target, handoff, turn, effectiveOwnerSnapshotJson, forwarded);
         Promise.resolve(pending).catch(fail);
       });
     }

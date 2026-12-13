@@ -1163,9 +1163,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4db269dafc4f75b6bb4b1afce9c9c3c4a70eaf90d0f4e0ebb79ec8664a30548e",
-    "callsSignature": "a89ce4847559ad7cf96e321df3c31dfe3c3ebb8880b46adc7edec236e964fdf8",
-    "callCount": 864,
+    "executableSignature": "943156123720ccb94e82f62da7371de28cc6f63aab554f427a9cc33cfa2a6ac6",
+    "callsSignature": "4a9160baa8164b85ea30889689c2921147993c472624e0e3bb4e0df1ff82406a",
+    "callCount": 866,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
