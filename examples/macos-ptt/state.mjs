@@ -19,7 +19,10 @@ export class Session {
     if(event.type==='cycle_helper'){if(this.active && !this.switching){this.cancel();void this.cycleHelper();}return;}
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
-      this.lastId=event.id;this.gate=event.gate??this.gate;this.cancel(false);
+      this.lastId=event.id;this.gate=event.gate??this.gate;
+      // A helper POST may already be in flight. Do not capture for its old target.
+      if(this.switching)return;
+      this.cancel(false);
       if(this.active){
         const warm=new AbortController();this.warmAbort=warm;
         // No await/retry: warming must never gate recognition or chat admission.

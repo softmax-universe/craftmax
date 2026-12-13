@@ -903,7 +903,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = explicitBody ?? activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied(target) || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
       if (['mc.follow', 'mc.goto'].includes(op) && bodies.get(target)?.owner?.online !== true)
         throw Error('Owner-targeted movement requires an online owner');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');

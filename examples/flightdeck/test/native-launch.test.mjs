@@ -693,8 +693,16 @@ test('switching during a Slow build preserves its turn and routes fresh chat/voi
   await until(()=>events.some(([body,kind])=>body===dot && kind==='user.request'));
   assert.equal((await runtime.deck.controls.captureVoiceChat()('Fresh voice')).accepted,true);
   await until(()=>events.some(([body,kind,text])=>body===dot && kind==='user.request' && text==='Fresh voice'));
+  const dotProduct=runtime.deck.products.get(dot);
+  await until(()=>!dotProduct.turnBusy);
+  // Idle Dot's direct controls remain usable while Pip builds.
+  adapter.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,
+    result:{status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}}}));
+  assert.equal(runtime.deck.controls.action('mc.query',{what:'inventory'}).accepted,true);
+  assert.equal(product.turnBusy,true);
   // Selecting the busy helper must not wait for its idle promise either.
-  assert.equal((await runtime.post('/api/helper',{body:pip})).status,200);
+  const back=await runtime.post('/api/helper',{body:pip});
+  assert.equal(back.status,200,JSON.stringify(back.data));
   assert.equal(product.turnBusy,true);
   assert.equal(events.some(([,kind])=>kind==='host.cancel'),false);
   assert.equal(adapter.applications.some(f=>f.method==='mc.stop'),false);

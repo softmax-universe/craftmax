@@ -33,3 +33,21 @@ test('helper switch failures are visible and repeated gestures serialize',async(
   assert.equal(calls,1);resolve({bodies:[{body:'h_pip',live:true}]});await tick();
   assert.ok(logs.includes('Helper switch failed: Deck HTTP 400'));s.close();
 });
+test('recording cannot start while helper POST is pending or send into its new selection',async()=>{
+  const selected=Promise.withResolvers(),logs=[];let captures=0,chats=0;
+  const s=new Session({client:{
+    roster:async()=>({status:{body:'pip'},bodies:[{body:'pip'},{body:'dot',name:'Dot'}]}),
+    selectHelper:()=>selected.promise,
+    capture:()=>{captures++;return {cancel(){},append(){},finish(){throw Error('unexpected capture');}};},
+    chat:async()=>{chats++;},
+  },log:m=>logs.push(m)});
+  s.device({type:'focus',active:true});s.device({type:'cycle_helper'});await tick();
+  s.device({type:'start',id:1,format:'pcm16'});
+  s.device({type:'transcript',id:1,text:'old target'});
+  assert.equal(captures,0);assert.equal(chats,0);assert.equal(s.recording,null);
+  selected.resolve({});await tick();
+  assert.ok(logs.includes('Switched to Dot'));
+  s.device({type:'commit',id:1});assert.equal(chats,0);
+  s.device({type:'start',id:2,format:'pcm16'});assert.equal(captures,1);
+  s.close();
+});
