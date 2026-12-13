@@ -28,7 +28,7 @@ async function turn(t,{cleanTranscript,text='Um, build another. another unicorn,
   const sidecar={thread:'t',latency};
   const admit=async(value,meta)=>{admitted.push({value,meta});return {id:'r1'};};
   admit.receipt=(options)=>latency.ack({id:'r1',body:'b',voice_turn:'v1',timing:options.timing,source:'voice'});
-  const route=pcmVoiceRoute({sidecar,chat:admit,captureVoiceChat:()=>admit,cleanTranscript,voiceContext,
+  const route=pcmVoiceRoute({sidecar,chat:admit,captureVoiceChat:()=>admit,cleanTranscript:cleanTranscript && (args=>cleanTranscript(args,sidecar)),voiceContext,
     streamTranscribe:noStream?undefined:({prompt})=>{seen.streamPrompt=prompt;return {append:async()=>{},finish:async()=>text,close(){}};},
     transcribe:async(_a,o)=>{seen.walPrompt=o.prompt;return text;}});
   const server=createServer((req,res)=>{route(req,res,(code,body)=>res.writeHead(code).end(JSON.stringify(body))).catch(()=>res.destroy());});
@@ -52,6 +52,18 @@ test('cleaner failure or throw fails open to the raw transcript; voice never blo
   for(const cleanTranscript of [async args=>({raw:args.raw,cleaned:args.raw,cleaner_ms:600,ok:false,error:'timeout'}),async()=>{throw Error('boom');}]){
     const r=await turn(t,{cleanTranscript,text:'build a house'});
     assert.equal(r.admitted[0].value,'build a house');assert.equal(r.result.text,'build a house');assert.equal('raw' in r.result,false);
+  }
+});
+test('conversation changes during cleaning refuse admission even when the cleaner throws',async t=>{
+  for(const throws of [false,true]){
+    const r=await turn(t,{text:'build a house',cleanTranscript:async(args,sidecar)=>{
+      sidecar.thread='replacement';
+      if(throws)throw Error('cleaner unavailable');
+      return {raw:args.raw,cleaned:'Build a house',cleaner_ms:10};
+    }});
+    assert.equal(r.admitted.length,0);
+    assert.equal(r.result,undefined);
+    assert.equal(r.lines.at(-1).type,'error');
   }
 });
 test('without a cleaner or context the route is unchanged; context throw does not block; WAV fallback gets the prompt',async t=>{

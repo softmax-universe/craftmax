@@ -54,6 +54,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(next && next.length<=4096 && !unsupportedChatControl.test(next))finalText=next;
         if(ack?.id){sidecar.latency?.stage?.(ack.id,{cleaner_ms:cleaned.cleaner_ms});sidecar.latency?.transcript?.(ack.id,{raw:cleaned.raw,cleaned:finalText});}
       } catch {signal.throwIfAborted();}
+      valid(); // Cleaner failure may fail open; conversation changes must never do so.
       const receipt=await admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn);valid();send({type:'result',text:finalText,...(cleaned&&finalText!==text.trim()?{raw:text.trim()}:{}),...receipt});res.end();
     } catch {if(!res.destroyed){res.end(JSON.stringify({type:'error',error:'Voice failed; do not replay an uncertain turn'})+'\n');}}
     finally {abort.abort();stream?.close();clearTimeout(timer);res.off('close',disconnected);busy=false;}

@@ -2476,9 +2476,9 @@
   },
   "examples/flightdeck/voice-pcm.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f842dca498ebbe99772f00a0d8267f0d4e96434ab2d85808fc6f3ba994ef3ddc",
-    "callsSignature": "9edca4b704797a84981721628f68e51785808dcf31b66180c23f86a3761b2755",
-    "callCount": 79,
+    "executableSignature": "908d9fe8e8100a66590741dc88d54472961662914fdfd9454dd53373bc37bd01",
+    "callsSignature": "b337aa43508a3e39b9a171345612c553dc2c2d55ab98325d885d05a6df602728",
+    "callCount": 80,
     "sendSites": [
       {
         "context": "<module>/pcmVoiceRoute/send",
