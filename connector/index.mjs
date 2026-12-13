@@ -627,20 +627,25 @@ export class Connector extends EventEmitter {
       return s.pending.size >= this.options.maxPending ||
         pacingDelay(at) > 0;
     };
-    // Native turns can wait out the current time window before their first
-    // dispatch. Pending limits and all subsequent pacing checks still refuse.
+    // Opt-in native calls wait only BEFORE their one send. Another body may
+    // consume the connection window while we sleep; re-read it without replay.
+    // Bound contention by the caller's deadline; pending limits still refuse.
     if (waitForPacing === true && !safetyStop) {
-      const delay = pacingDelay(this.options.now());
-      if (delay > 0 && s.pending.size < this.options.maxPending) {
-        try { await sleep(Math.ceil(delay) + 1, undefined, { signal: dispatchSignal }); }
+      const until = performance.now() + deadline_s * 1000;
+      for (;;) {
+        if (dispatchSignal?.aborted) return refuse('authority_revoked');
+        if (!this.running || s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route)
+          return refuse('disconnected');
+        const delay = pacingDelay(this.options.now());
+        if (delay <= 0 || s.pending.size >= this.options.maxPending) break;
+        const remaining = until - performance.now();
+        if (remaining <= 0) return refuse('paced');
+        try { await sleep(Math.min(Math.ceil(delay) + 1, remaining), undefined, { signal: dispatchSignal }); }
         catch (error) {
           if (error.name !== 'AbortError') throw error;
           return refuse('authority_revoked');
         }
       }
-      if (dispatchSignal?.aborted) return refuse('authority_revoked');
-      if (!this.running || s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route)
-        return refuse('disconnected');
     }
     if (paced()) return refuse('paced');
     const dispatch = (verify) => {
