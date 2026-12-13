@@ -1,14 +1,12 @@
-# CraftMax worker notes
+# CraftMax workers
 
 - Pip: docs/skills/pip-curriculum/.
-
-- Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 - Build: 32-step batches; fill <=2 writes/tick.
-- Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
+- Rack: user localStorage, not job state; `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
-- Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
+- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 # Worker notes
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
