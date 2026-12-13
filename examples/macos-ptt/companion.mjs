@@ -6,7 +6,8 @@ import {reconnectStream} from './reconnect.mjs';
 import {terminalLog} from './output.mjs';
 import {PCMPlayer} from './playback.mjs';
 import {FrameReader} from './frames.mjs';
-import {MAX_NATIVE_FRAME} from './limits.mjs';
+// Native capture now emits <=100 ms PCM frames, never whole-turn WAVs.
+const MAX_NATIVE_FRAME=8192;
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
 const log=terminalLog(process.stderr);

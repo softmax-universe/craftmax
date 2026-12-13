@@ -4,9 +4,6 @@ export const buildScript = String.raw`
   const spatialTarget = ${spatialTarget.toString()};
   const plans = new Map();
   const voxelKey = cell => [cell.x,cell.y,cell.z].join(',');
-  function rememberBuildDisclosure(open) {
-    if (buildJob) savePref('build-job',{job:buildJob,open});
-  }
   let planRequest = 0, planUnavailable = false, buildJob, buildPart, buildY, buildPaint;
   const VIEW = {yaw:45,pitch:30,zoom:1,minPitch:10,maxPitch:80,minZoom:0.4,maxZoom:6,step:1.25,dragPx:4,degPerPx:0.5};
   let viewYaw = VIEW.yaw, viewPitch = VIEW.pitch, viewZoom = VIEW.zoom, suppressClick = false;
@@ -102,10 +99,7 @@ export const buildScript = String.raw`
     const {upserts,base_revision,reset,...summary} = delta;
     for (const cell of list(upserts)) voxels.set(voxelKey(cell),cell);
     plans.set(delta.body,{...summary,voxels:[...voxels.values()]});
-    if (reset && delta.body === selectedId()) {
-      buildJob = undefined;
-      savePref('build-job',null);
-    }
+    if (reset && delta.body === selectedId()) buildJob = undefined;
   }
   function paintColor(cell, colors) {
     const rgb = colors.get(cell.block);
@@ -317,11 +311,7 @@ export const buildScript = String.raw`
       : plan.job_status === 'running';
     const job = active ? JSON.stringify([plan.body,plan.job_id ?? parts.map(part => part.id)]) : null;
     if (job !== buildJob) {
-      const oldJob = buildJob;
       buildJob = job; buildPart = buildY = selectedVoxel = undefined;
-      const saved = loadPref('build-job',null);
-      if (job || oldJob) setDisclosure('build',job === saved?.job ? saved.open : Boolean(job),false);
-      if (!job) savePref('build-job',null);
     }
     const partNames = new Map(parts.map(part => [part.id,part.name]));
     const byPart = buildPart == null ? cells : cells.filter(cell => partNames.get(cell.part) === buildPart);

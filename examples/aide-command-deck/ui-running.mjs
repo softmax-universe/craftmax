@@ -42,10 +42,8 @@ export const rackScript = String.raw`
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
     $(id + '-toggle').setAttribute('aria-expanded',String(open));
     if (id !== 'vitals') panelOpen[id] = open;
-    if (persist) {
-      savePref(id,open);
-      if (id === 'build') rememberBuildDisclosure(open);
-    }
+    // Layout belongs to the user, not the current build/job or SSE snapshot.
+    if (persist) savePref(id,open);
   }
   setDisclosure('vitals',loadPref('vitals',false) === true,false);
   $('vitals-toggle').addEventListener('click',() => { setDisclosure('vitals',$('vitals').hidden); renderVitals(); });

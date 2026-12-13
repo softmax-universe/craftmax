@@ -354,7 +354,7 @@ for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(n
   assert.equal(h.calls.some(call => call.path === '/api/action'),false);
 });
 
-test('voxel deltas open a new build, retain manual collapse, and render receipt-aware canvases and parts',async () => {
+test('voxel deltas respect manual disclosure and render receipt-aware canvases and parts',async () => {
   const h = harness();
   const material = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
   const part = {id:'wall',name:'West wall'};
@@ -364,7 +364,8 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
     counts:{refused:1},parts:[part],materials:[material],upserts:[placed,refused,
       {x:1,y:64,z:0,block:material.block,state:'planned',part:part.id}]};
   h.event('voxel.delta',delta);
-  assert.equal(h.$('build-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,true);
+  await h.$('build-toggle').fire('click');
   assert.match(h.$('build-toggle').textContent,/West wall · 1\/2 blocks \(50%\).*1 refused/);
   assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill' && call[1] === 'rgb(125,125,125)'),true);
   assert.match(h.$('material-list').textContent,/1 placed/);
@@ -378,11 +379,12 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,upserts:[]});
   assert.equal(h.$('build-body').hidden,true);
   h.event('voxel.delta',{...delta,job_id:'job2',revision:3});
-  assert.equal(h.$('build-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,true);
 });
 
 test('3D build view: drag rotates, wheel/pinch zoom is bounded, reset restores without toolbar clutter',async () => {
   const h = harness();
+  await h.$('build-toggle').fire('click');
   const cells = [64,65].map(y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'}));
   h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
     counts:{},parts:[],materials:[],upserts:cells});
@@ -412,6 +414,7 @@ test('3D build view: drag rotates, wheel/pinch zoom is bounded, reset restores w
 
 test('3D build view: a click selects a voxel but a drag past 4px does not; full build and active floor remain available',async () => {
   const h = harness();
+  await h.$('build-toggle').fire('click');
   const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
   const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'refused',code:'not_in_claim'},{x:1,y:64,z:0,block:stone.block,state:'planned'}];
   h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:3,done:1,counts:{refused:1},
@@ -470,7 +473,7 @@ test('work groups live workers and follows task dependency links with housekeepi
   assert.match(dag.textContent,/craftmax.md/);
 });
 
-test('live sidecar build deltas group design chips and close the cancelled build summary',async () => {
+test('live sidecar build deltas group design chips and retain disclosure on cancellation',async () => {
   const sidecar = new Sidecar(), observe = observeController(sidecar);
   sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
   const h = harness({boot:sidecar.snapshot()});
@@ -489,14 +492,14 @@ test('live sidecar build deltas group design chips and close the cancelled build
     design:{revision:'v1',origin:{x:10,y:64,z:20},cells}}});
   assert.equal(h.$('build-body').hidden,true);
   build('ack','answered',{request_id:'r',result:{source:'controller',job_id:'j',status:'running',total:3,cells:[]}});
-  assert.equal(h.$('build-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,true);
+  await h.$('build-toggle').fire('click');
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
   await h.$('build-parts').children[1].fire('click');
   assert.equal(h.$('build-y'),undefined);
   sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
   assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
-  assert.equal(h.$('build-body').hidden,true);
-  await h.$('build-toggle').fire('click');
+  assert.equal(h.$('build-body').hidden,false);
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
 });
 
@@ -808,18 +811,19 @@ test('a voxel revision gap requests an authoritative snapshot without applying p
   assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill'),true);
 });
 
-test('completed voxel history is idle and a subsequent anonymous build opens afresh', async () => {
+test('completed voxel history is idle and a subsequent anonymous build stays collapsed', async () => {
   const h = harness();
   const cell = {x:0,y:64,z:0,block:'minecraft:stone',state:'inflight'};
   const delta = {body:'h_a',base_revision:0,revision:1,reset:true,total:1,done:0,parts:[],materials:[],upserts:[cell]};
   h.event('voxel.delta',delta);
-  assert.equal(h.$('build-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,true);
+  await h.$('build-toggle').fire('click');
   await h.$('build-toggle').fire('click');
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,done:1,upserts:[{...cell,state:'confirmed'}]});
   assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,true);
   h.event('voxel.delta',{...delta,reset:false,base_revision:2,revision:3});
-  assert.equal(h.$('build-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,true);
 });
 
 test('launcher-shaped adapter URL never invents Fabric identity', () => {

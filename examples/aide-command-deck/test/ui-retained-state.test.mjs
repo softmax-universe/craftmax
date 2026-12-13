@@ -88,6 +88,7 @@ test('Memory tab, skill disclosure, and scroll remain selected when memory chang
 
 test('Build voxel inspector and Materials remain expanded on voxel deltas',async () => {
   const h = harness();
+  await h.$('build-toggle').fire('click');
   const cell = {x:0,y:64,z:0,block:'minecraft:stone',state:'planned',proof:{receipt:{status:'waiting'}}};
   const delta = {body:'h_a',job_id:'job',revision:1,base_revision:0,reset:true,total:1,done:0,parts:[],materials:[],upserts:[cell]};
   h.event('voxel.delta',delta);
