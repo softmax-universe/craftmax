@@ -85,33 +85,7 @@ function decisionSchema(advertisedOps, learned = []) {
   return schema;
 }
 
-/** Explicit host-side live provider composition. No fake/recorded fallback and
- * no credentials in native prompts, argv or guest state. Custom hosts may supply
- * their existing modelPort instead. Uses the existing bounded SSE + usage port. */
-export async function nativeModelPortFromConfig({ env = process.env, fetchImpl = fetch, usageLogger } = {}) {
-  const [{ createModelPort }, { streamingModelBackend }] = await Promise.all([
-    import('../../minds/model-port/port.js'), import('../../connector/model-stream.mjs'),
-  ]);
-  // Custom adapters remain host-owned: inject modelPort rather than importing an
-  // arbitrary module into the statically reviewed product closure.
-  if (env.CRAFTMAX_MODEL_ADAPTER) throw Error('Inject a host-configured modelPort for custom adapters');
-  const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
-  if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
-  const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
-  const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
-    headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
-    inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
-  // Strict provider schemas require every property. Null represents omission
-  // on that wire, while the guest and model-port also accept absent text fields.
-  const backend = { ...provider, stream(request, options) {
-    return provider.stream({ ...request,
-      reasoningEffort: request.purpose === 'native-minecraft-plan'
-        ? (env.CRAFTMAX_NATIVE_REASONING_EFFORT ?? request.reasoningEffort ?? 'low') : request.reasoningEffort, schema: {
-      ...request.schema, required: Object.keys(request.schema.properties),
-    } }, options);
-  } };
-  return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
-}
+export { nativeModelPortFromConfig } from './native-model-port.mjs';
 
 /** Product policy runs in real Wasm; this class only transports committed model,
  * skill, receipt and Face messages. No external backend, natural-language routing,
@@ -688,6 +662,7 @@ export class NativeProduct {
           this.observeBuild({ op, args, receipt: outcome, turn: output.action.correlation_id });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
+          this.check(epoch);
           await this.flushObservation(output.action.correlation_id);
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
@@ -921,19 +896,42 @@ export class NativeProduct {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
     if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
-    if (this.pausing) return this.pausing;
+    if (this.pausing) {
+      if (!explicit || this.pauseStopEpoch === undefined) return this.pausing;
+      // An epoch-scoped watchdog barrier cannot consume the owner's bare Stop.
+      // Preserve producer retirement custody, but dispatch the emergency barrier
+      // independently so a revoked scoped request cannot swallow owner intent.
+      if (this.ownerPausing) return this.ownerPausing;
+      const route = authority?.route ?? this.route;
+      const permitted = authority?.admit ?? (() => this.live && this.route === route);
+      if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
+      const binding = bindFsfBody({ body: this.body, connector: {
+        routes: this.connector.routes, on: this.connector.on.bind(this.connector), off: this.connector.off.bind(this.connector),
+        act: (op, body, args, options) => this.connector.act(op, body, args, { ...options,
+          admit: () => { const fence = options.admit(); return () => fence() && permitted() && this.connector.routes.get(body) === route; } }),
+      } });
+      const pending = this.pausing;
+      const emergency = binding.pause(binding.acquire('slow'));
+      this.ownerPausing = Promise.all([pending, emergency]).then(([retired, stopped]) => ({
+        ...retired, paused: retired.paused === true && stopped.paused === true,
+      })).finally(() => { binding.close(); this.ownerPausing = undefined; this.pausing = undefined; this.stopFence = undefined; });
+      this.pausing = this.ownerPausing;
+      return this.ownerPausing;
+    }
     const route = authority?.route ?? this.route;
+    const stopArgs = authority?.stopEpoch === undefined ? {} : { owner_stop_epoch: authority.stopEpoch };
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
     if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
     const pinned = () => this.connector.routes.get(this.body) === route && permitted();
+    this.pauseStopEpoch = authority?.stopEpoch;
+    this.stopFence = pinned;
     if (this.closed) {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
       // Reuse FSF's existing receipt and route fencing, not a second stop path.
       if (!authority) throw Error('closed native Stop requires fresh owner authority');
-      this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
+      this.pausing = Promise.resolve().then(() => binding.pause(lease, stopArgs)).then(result => {
         if (result.paused && pinned()) authority.onConfirmed?.();
         return result;
       })
@@ -954,7 +952,7 @@ export class NativeProduct {
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
       if (binding !== this.bodyBinding) return { paused: false, superseded: true };
-      const result = await binding.pause(lease);
+      const result = await binding.pause(lease, stopArgs);
       // In-game Stop retires the binding even if matching state has already
       // restored the route. Its successor still needs to commit cancellation.
       if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };
@@ -977,7 +975,9 @@ export class NativeProduct {
       await this.confirmGuestCancellation(epoch, stopFence);
       return result;
     };
-    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });
+    this.pausing = Promise.resolve().then(operation).finally(() => {
+      if (!this.ownerPausing) { this.pausing = undefined; this.stopFence = undefined; }
+    });
     return this.pausing;
   }
   trace() { return this.host.trace(); }

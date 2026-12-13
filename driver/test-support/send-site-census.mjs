@@ -41,7 +41,7 @@ const fixtureTools = new Set([
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
   'examples/flightdeck/native-deck.mjs', 'examples/flightdeck/native-models.mjs',
-  'examples/flightdeck/native-conversation.mjs',
+  'examples/flightdeck/native-conversation.mjs', 'examples/flightdeck/native-watchdog.mjs',
   'examples/flightdeck/run.mjs', 'examples/flightdeck/controls.mjs',
   'examples/flightdeck/helper-spawn.mjs',
   'examples/flightdeck/sidecar.mjs',
@@ -54,6 +54,8 @@ const fixtureTools = new Set([
   'examples/flightdeck/ui-running.mjs', 'examples/flightdeck/ui-messages.mjs',
   'examples/flightdeck/ui-dom.mjs',
   'examples/flightdeck/activity.mjs',
+  'examples/flightdeck/watchdog.mjs', 'examples/flightdeck/watchdog-control.mjs',
+  'examples/flightdeck/watchdog-control-coglet.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',

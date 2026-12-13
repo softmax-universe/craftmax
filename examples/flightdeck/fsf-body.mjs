@@ -25,7 +25,7 @@ export function bindFsfBody({ connector, body }) {
     // receives no lease, and callers cannot override admission or safety flags.
     return connector.act(op, body, args, { deadline_s, admit: () => () => owns(state) });
   }
-  function pause(token) {
+  function pause(token, stopArgs = {}) {
     const state = leases.get(token);
     if (state && live(state) && state.phase === 'pausing') return state.pending;
     if (!state || !owns(state)) throw Error('body lease revoked');
@@ -33,7 +33,7 @@ export function bindFsfBody({ connector, body }) {
     // Publish pending before Connector callbacks can reenter pause().
     state.pending = Promise.resolve().then(async () => {
       try {
-        const outcome = await connector.act('mc.stop', body, {}, {
+        const outcome = await connector.act('mc.stop', body, stopArgs, {
           deadline_s: 1, safetyStop: true,
           admit: () => () => live(state) && state.phase === 'pausing',
         });

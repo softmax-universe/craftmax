@@ -23,6 +23,7 @@ import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'j
 import { buildPlanSummary } from './architectural-summary.mjs';
 import { projectMemory } from './memory-inspector.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
+import { watchNativeTurn, emitNativeWatchdogAction, settleNativeTurn } from './native-watchdog.mjs';
 import { BuildRegistry, WORLD_COGLET } from './build-registry.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
@@ -63,7 +64,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set(), watchdogTurns = new Map();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     telemetry.clearPlannerInput(target);
@@ -78,7 +79,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     retirement.then(() => { if (retiring.get(target) === retirement) retiring.delete(target); }, fail);
     return true;
   }
-  const occupied = (body) => [...directWork].some(([target, work]) => (!body || target === body) && work.live() && !work.stopping) ||
+  const occupied = (body) => [...watchdogTurns].some(([target, turn]) => (!body || target === body) && turn.retiring) ||
+    [...directWork].some(([target, work]) => (!body || target === body) && work.live() && !work.stopping) ||
     [...products.values()].some(p => (!body || p.body === body) && isLive(p.body) && (p.turnBusy || p.pausing));
   const stop = async (target, { recovery = false, scoped = false } = {}) => {
     if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
@@ -238,7 +240,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     // A shown reply is not mission completion: never paint `done` over a mission that needs help or failed.
     const missionStatus = intents.snapshot(activeBody)?.inspectors.find(i => i.id === 'slow')?.status;
-    if (faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody) &&
+    if (!sidecar.view.status?.watchdog && faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody) &&
       missionStatus !== 'needs_help' && missionStatus !== 'failed')
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
@@ -412,11 +414,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       onUnavailable: () => { if (products.get(target) === product) intents.close(target); },
       onAdmit: mission => intents.admit(target, mission),
       requestMemory, stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
-      onAction: (type, value) => {
-        if(type==='turn.stage'){sidecar.latency.stage(value.id,value);return;}
-        if(type==='turn.dispatch'){sidecar.latency.milestone(value.id,'submit_to_first_action_ms');return;}
-        sidecar.emit(type, { ...value,
-        ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
+      onAction: (type, value) => emitNativeWatchdogAction({ watchdogTurns, target, product, sidecar, refresh }, type, value) });
     products.set(target, product);
     let appearance;
     try {
@@ -529,14 +527,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
       context: { body: target, command_id: correlation, source: 'native', owner, owner_snapshot } });
     faceLabel = undefined;
-    const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } },
-      ...sidecar.memoryContext });
+    const watch = watchNativeTurn(target, product, correlation, { sidecar, ownedRoute, bodies, watchdogTurns,
+      products, isLive, directWork, refresh, isClosing: () => closing, isActive: target => target === activeBody, clearFace: () => { faceLabel = undefined; } });
+    const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } }, ...sidecar.memoryContext });
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
-    if (turn) hud?.admitTurn(turn, text);
-    refresh();
-    pending.catch(fail).finally(refresh);
+    if (turn) hud?.admitTurn(turn, text); refresh();
+    pending.catch(error => { if (!watch.retiring) fail(error); }).finally(() => settleNativeTurn({ watchdogTurns, target, watch, sidecar, refresh }));
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -986,6 +984,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         telemetry.closed();
         connector.off('notification', notification); connector.off('transport-closed', disconnected);
         for (const binding of ingresses.values()) binding.close();
+        for (const turn of watchdogTurns.values()) turn.watchdog.close();
+        watchdogTurns.clear();
         intents.closeAll();
         const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
