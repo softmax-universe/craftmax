@@ -7,7 +7,7 @@
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
-- Rack: pinned header+tabs; pref≠jobs (`ui-panels.test.mjs`). S8/observer select each parent tab before its fields/disclosures; goal assertions use pinned #current-goal. Memory coglet inspection selects Memory, so browser loops must reselect Bus per click.
+- Rack: pinned header+tabs; pref≠jobs (`ui-panels.test.mjs`). S8/observer select each parent tab before its fields/disclosures; completed-goal assertions use Prompts (header is active-only). Memory coglet inspection selects Memory, so browser loops must reselect Bus per click.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 

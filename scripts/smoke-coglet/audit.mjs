@@ -129,6 +129,14 @@ const pageAudit = async () => {
     if (!name) throw Error('audit coglet row lacks runtime identity');
     const label = 'coglet ' + (inspected.size + 1) + ' ' + node.getAttribute('aria-label');
     if (node.getAttribute('aria-pressed') !== 'true') { click(node); await tick(40); }
+    // Memory nodes deliberately route to the Memory tab; audit that destination,
+    // then return to Bus to inspect the same selected node's runtime fields.
+    if (name.startsWith('memory/')) {
+      const memory = document.getElementById('memory-body');
+      if (!shown(memory)) throw Error('audit could not open Memory for ' + label);
+      await snap(label + ' Memory');
+      await disclose('bus-toggle','Coglets & Bus');
+    }
     const selected = nodes().find(n => n.dataset.cogletName === name);
     if (!selected || selected.getAttribute('aria-pressed') !== 'true' ||
         !shown(document.getElementById('coglet-inspector'))) throw Error('audit could not open ' + label);
