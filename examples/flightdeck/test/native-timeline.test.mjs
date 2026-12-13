@@ -58,6 +58,19 @@ test('Fast Loop ticks reach the timeline even while the Slow Loop is idle, and t
   assert.doesNotMatch(prompts[1], /I answered: “You walked east\.”/);
 });
 
+test('routing note reaches only the Slow planner prompt, and clears on the next plain turn', async t => {
+  const timeline = new EpisodicTimeline();
+  const { product, prompts } = fixture(t, timeline, undefined, intent => JSON.stringify({ owner_request:intent }));
+  const route = { mode:'start', intent:'Resolved intent', context_hint:'Private context' };
+  await product.chat('Build.', { correlation_id:corr, concierge_route:route });
+  const prompt = JSON.parse(prompts[0]);
+  assert.equal(prompt.owner_request, 'Build.');
+  assert.deepEqual(prompt.fast_concierge, route);
+  assert.ok(!JSON.stringify(timeline.entries).includes('Private context'));
+  await product.chat('Next.', { correlation_id:'5'.repeat(32) });
+  assert.equal(JSON.parse(prompts[1]).fast_concierge, undefined);
+});
+
 test('a JSON planner prompt stays valid JSON and carries recent_timeline as a field', async t => {
   const timeline = new EpisodicTimeline();
   const { product, notify, prompts } = fixture(t, timeline, undefined, intent => JSON.stringify({ instruction: 'plan', owner_request: intent }));

@@ -9,6 +9,7 @@ export function recallPrompt(prompt) {
     const document = JSON.parse(prompt);
     this.factoryCatalog = document.catalog;
     this.factoryGrounding = { observation_wire_json: document.observation_wire_json, command_owner_snapshot: document.command_owner_snapshot, play_profile: this.playProfile };
+    if (this.conciergeRoute) document.fast_concierge = this.conciergeRoute;
     document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
     prompt = JSON.stringify(document);
   } catch { /* custom non-JSON prompt */ }

@@ -146,17 +146,14 @@ export const chatScript = String.raw`
         rows.push({key:'op:' + action.id,value:action,kind:'op',time:stamp(action),order:Number(action.first_event) || 0});
     }
     if (layers.hud) {
-      const previous = new Map();
       for (const entry of messages) {
         const data = object(entry.data), body = data.body ?? null;
         if (!layers.scope && (body == null || body !== selectedId())) continue;
         const milestone = entry.type === 'presence.update' && data.milestoneText;
         if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
-        const label = milestone || data.text;
+        const label = (milestone || data.text).split(/\[Fast concierge\b/i)[0].trim();
         if (!label || label.trim().toLowerCase() === 'clear') continue;
-        if (!milestone && previous.get(body) === label) continue;
-        if (!milestone) previous.set(body,label);
-        rows.push({key:'hud:' + (entry.id ?? rows.length),value:{label,mood:data.mood ?? (milestone ? 'done' : 'working')},
+        rows.push({key:'hud:' + (entry.id ?? rows.length),value:{body,label,milestone:!!milestone,mood:data.mood ?? (milestone ? 'done' : 'working')},
           kind:'hud',time:stamp(entry),order:Number(entry.id) || 0});
       }
     }
@@ -165,6 +162,12 @@ export const chatScript = String.raw`
     const builder = row => row?.kind === 'op' ? /^factory\/builder\/([^/]+)$/.exec(row.value.publisher ?? '')?.[1] : null;
     for (let i = 0; i < rows.length;) {
       const first = rows[i++], task = builder(first), burst = [first];
+      if (first.kind === 'hud' && !first.value.milestone) {
+        let latest = first;
+        while (rows[i]?.kind === 'hud' && !rows[i].value.milestone && rows[i].value.body === first.value.body) latest = rows[i++];
+        display.push({...first,value:latest.value});
+        continue;
+      }
       if (task) while (builder(rows[i]) === task) burst.push(rows[i++]);
       if (burst.length === 1) display.push(first);
       else {
@@ -187,6 +190,12 @@ export const chatScript = String.raw`
     for (const row of rows) {
       const signature = JSON.stringify(row.value);
       let cached = chatNodes.get(row.key);
+      if (row.kind === 'hud' && cached && cached.signature !== signature) {
+        cached.node.dataset.tone = statusTone(row.value.mood);
+        cached.node.replaceChildren(feedMark('●',row.value.mood),make('span',row.value.label));
+        cached.signature = signature;
+        changed = true;
+      }
       if (cached?.signature !== signature) {
         const old = cached?.node;
         if (old) {
@@ -228,7 +237,7 @@ export const chatScript = String.raw`
   }
   function renderWhisper() {
     const status = object(overview.status);
-    const whisper = status.hud_source === 'voice' ? status.hud : overview.presence?.label || status.hud;
+    const whisper = (status.hud_source === 'voice' ? status.hud : overview.presence?.label || status.hud)?.split(/\[Fast concierge\b/i)[0].trim();
     const verb = rosterVerb(selectedBody());
     $('hud-whisper').hidden = !whisper || whisper === 'clear' || whisper === verb;
     $('hud-whisper').textContent = whisper ?? '';

@@ -21,8 +21,9 @@ async function fixture(t, decide) {
   };
   let release;
   const slow = new Promise(resolve => { release = resolve; });
+  const admissions = [], sidecar = { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
-    sidecar: { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } },
+    sidecar, createHud: () => ({ admitTurn: (turn,text) => admissions.push({turn,text}), syncHud() {}, invalidate() {}, close() {} }),
     modelPort: { dispatch: async message => {
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');
@@ -37,7 +38,7 @@ async function fixture(t, decide) {
   t.after(async () => { release(); await deck.close(); });
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1, data: { name: 'Pip', owner: { player: 'p_owner', online: true } } } } });
   await tick();
-  return { deck, connector, calls, events, requests, release, errors };
+  return { deck, connector, calls, events, requests, release, errors, admissions, sidecar };
 }
 // Exercise the real HTTP and PCM admission paths, with only model/guest execution injected.
 for (const source of ['web', 'voice']) for (const fallback of [false, true])
@@ -121,7 +122,8 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
     await tick();
   }
   assert.ok(f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
-  assert.ok(JSON.stringify(f.requests).includes('[Fast concierge start] Build a house'));
+  assert.equal(f.requests[0].payload.intent, 'Build a house');
+  assert.ok(!JSON.stringify(f.requests).includes('[Fast concierge'));
   assert.ok(f.requests.every(e => e.payload.concierge_reply === 'Got it!'), 'delivered ack survives start and steering handoffs');
   f.release(); await tick();
   assert.deepEqual(f.errors, []);
@@ -140,6 +142,21 @@ test('clarification speaks once without Slow, then the owner answer routes resol
   assert.ok(!f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
   await f.deck.controls.chat('Five by five, 20 tiles deep.'); await tick();
   assert.equal(f.requests.length, 1);
-  assert.ok(JSON.stringify(f.requests).includes(intent));
+  assert.equal(f.requests[0].payload.intent, 'Five by five, 20 tiles deep.');
+});
+test('Fast handoff keeps HUD, request memory and timeline text clean for start and steering', async t => {
+  const f = await fixture(t, () => ({ route_slow: { mode:'start', intent:'Resolved private intent', context_hint:'Private context' } }));
+  for (const text of ['Build a unicorn sculpture.', 'Make it blue.']) {
+    await f.deck.controls.chat(text, {}, 'voice-turn'); await tick();
+  }
+  assert.ok(f.admissions.length >= 2);
+  assert.ok(f.admissions.every(a => ['Build a unicorn sculpture.', 'Make it blue.'].includes(a.text)));
+  const memory = f.sidecar.memoryContext.requestMemory.snapshot();
+  assert.equal(memory.requests[0].text, 'Build a unicorn sculpture.');
+  assert.ok(!JSON.stringify(memory).includes('Private context'));
+  assert.ok(!JSON.stringify(f.events.filter(([type]) => ['chat.message','memory.timeline'].includes(type))).includes('Resolved private intent'));
+  assert.ok(!JSON.stringify(f.events).includes('[Fast concierge'));
+  f.release(); await tick(); await tick();
+  assert.deepEqual(f.requests.map(e => e.payload.intent ?? e.payload.text), ['Build a unicorn sculpture.', 'Make it blue.']);
 });
 const reply = decision => ({ kind: 'llm.reply', payload: { reply: decision } });
