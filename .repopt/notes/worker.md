@@ -1,7 +1,5 @@
 # CraftMax worker notes
 
-- Pip observer: `node --test scripts/pip-curriculum/test/observer.test.mjs`; browser parity uses existing smoke-coglet Playwright install and `PLAYWRIGHT_USE_BUNDLED=1 node --test scripts/pip-curriculum/test/observer.browser.test.mjs`. Transcript/scorecard v1 lives in `docs/skills/pip-observer/SKILL.md`; missing telemetry is incomplete, never pass.
-
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
