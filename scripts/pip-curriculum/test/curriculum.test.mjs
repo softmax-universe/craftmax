@@ -52,6 +52,33 @@ test('requireHelper accepts bare and AI display names only for live helpers', as
     await assert.rejects(player.requireHelper('Dot', ctx({ observe: async () => ({ bodies }) })), /Spawn owned helper Dot/);
 });
 
+test('gaze anchors facing at eyes and aims below-feet targets at their top face', async t => {
+  const commands = [], events = [];
+  t.mock.method(Rcon, 'connect', async () => ({
+    run: async command => { commands.push(command); return 'Players online: Owner'; }, close() {},
+  }));
+  const player = await openPlayer({ config: { playerName: 'Owner', rconPort: 25575 },
+    signal: new AbortController().signal, watch: true, add: (...args) => events.push(args), env: {} });
+  t.after(() => player.close());
+  for (const [y, aimY] of [[76, 76.99], [77, 77.5], [78, 78.5]]) {
+    const pos = { x: 5, y, z: 9 };
+    let lookingAt = { ...pos, x: 14 };
+    await player.gaze(pos, ctx({
+      observe: async () => ({ state: { data: { owner: {
+        pos: { x: 1.5, y: 77, z: 9.5 }, snapshot: { looking_at: lookingAt },
+      } } } }),
+      wait: async fn => {
+        assert.equal(await fn(), false, 'RCON acknowledgement is not grounded gaze');
+        assert.equal(events.length, y - 76);
+        lookingAt = pos;
+        assert.equal(await fn(), true);
+      },
+    }));
+    assert.equal(commands.at(-1), `execute as Owner at Owner anchored eyes run tp @s ~ ~ ~ facing 5.5 ${aimY} 9.5`);
+    assert.deepEqual(events.at(-1), ['gaze_grounded', { looking_at: pos, source: 'adapter-owner-snapshot' }]);
+  }
+});
+
 test('steering waits for an in-flight mutation and requires steering admission', async () => {
   const calls = [], e = selectEpisodes({ episode: 'steering' })[0];
   const c = ctx({ observe: async () => ({ status: { busy: true } }),
