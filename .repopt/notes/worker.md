@@ -3,6 +3,8 @@
 - Pip: docs/skills/pip-curriculum/.
 
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
+- Build: 32-step batches; fill <=2 writes/tick.
+- Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
