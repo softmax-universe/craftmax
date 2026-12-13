@@ -4,8 +4,10 @@ repo: softmax-universe/craftmax
 lane: craftmax
 manager_session: project_inbox_craftmax
 base_branch: main
-merge_mode: pr
-merge_command: "gh pr merge --squash"
+# GitHub's main-merge-queue ruleset owns the squash strategy and merge-group CI.
+# Enqueue reviewed PRs; use native merge_queue waits (>=3h backstop), not main push CI.
+merge_mode: merge_queue
+merge_command: "gh pr merge --merge"
 
 concurrency:
   min: 1
