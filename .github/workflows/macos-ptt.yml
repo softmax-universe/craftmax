@@ -1,10 +1,10 @@
 name: macos-ptt
 on:
   pull_request:
-    paths: ['examples/macos-ptt/**', 'examples/aide-command-deck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
   push:
     branches: [main]
-    paths: ['examples/macos-ptt/**', 'examples/aide-command-deck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
   workflow_dispatch:
 permissions:
   contents: read

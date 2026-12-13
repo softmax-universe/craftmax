@@ -9,7 +9,7 @@ created: 2026-12-11
 # Flightdeck: Interactive `Build Plan` spatial controls, `mc.preview` ghost approval bar & pre-flight `claim`/`floor_y` overlay
 
 - **Subsystem:** examples, connector
-- **Depends on:** [2026-12-11-flightdeck-redesign.md](../specs/active/2026-12-11-flightdeck-redesign.md) (`FD-3`, `FD-5`), [2026-12-09-creative-build.md](../specs/active/2026-12-09-creative-build.md) (`CB-5`), `examples/aide-command-deck/build-approval.mjs`
+- **Depends on:** [2026-12-11-flightdeck-redesign.md](../specs/active/2026-12-11-flightdeck-redesign.md) (`FD-3`, `FD-5`), [2026-12-09-creative-build.md](../specs/active/2026-12-09-creative-build.md) (`CB-5`), `examples/flightdeck/build-approval.mjs`
 - **Tracking issue:** [#310](https://github.com/softmax-universe/craftmax/issues/310)
 
 ## Problem / Motivation
@@ -42,7 +42,7 @@ With `FD-3` (`build-plan.mjs`) and `FD-5`, Flightdeck renders a live 3D Isometri
 - [x] Sidecar, Connector admission and Paper verify draft Clear against the exact `(body, preview_id, digest, owner_stop_epoch)`.
 - [x] UI tests verify clicking a Part chip or refused voxel populates a structured part/cell steer target in the composer and renders all live owner helpers' 4.0 m reach circles on the 2D floorplan.
 - [x] Canvas projection tests verify `claim` boundary rectangles, `floor_y` datum lines, and out-of-claim `looking_at` warnings render accurately when claim/floor metadata is present and hide cleanly when claims are off.
-- [x] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [x] `node --test examples/flightdeck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
 
 ## Current status
 

@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from '../../examples/aide-command-deck/run.mjs';
+import { launch } from '../../examples/flightdeck/run.mjs';
 import { FakeWorld, startFakeAdapter, OWNER, BODY } from './world.mjs';
 import { mockPlanner } from './planner.mjs';
 

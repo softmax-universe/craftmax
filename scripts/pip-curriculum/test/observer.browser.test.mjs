@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {spawn} from 'node:child_process';
-import {nativeSidecarHTML} from '../../../examples/aide-command-deck/ui.mjs';
+import {nativeSidecarHTML} from '../../../examples/flightdeck/ui.mjs';
 import {openDeck} from '../../smoke-coglet/dom.mjs';
 import {inspectPage} from '../ui-observer.mjs';
 
