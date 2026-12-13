@@ -65,9 +65,53 @@ fn architecture_catalog_and_input_validation_match_native_skills() {
         assert!(entry["tags"].as_array().unwrap().len() >= 2);
         assert!(entry["input_schema"].is_object() && entry["output_schema"].is_object());
         validate(id, &json!({})).unwrap();
-        assert!(validate(id, &json!({"command":"op owner"})).is_err());
+        validate(id, &json!({"command":"op owner"})).unwrap(); // ignored advisory key, never executed
     }
-    for args in [json!({"palette":["minecraft:stone"]}),json!({"anchor":{"x":1,"floor_y":null,"z":2}}),json!({"anchor":{"x":30000000,"floor_y":64,"z":2}}),json!({"style":"bad\u{0000}"})] {
+    for args in [json!({"palette":[]}),json!({"anchor":{"x":1,"floor_y":null,"z":2}}),json!({"anchor":{"x":30000000,"floor_y":64,"z":2}}),json!({"style":"bad\u{0000}"})] {
         assert!(validate("expand_build_brief", &args).is_err());
     }
+}
+#[test]
+fn real_world_advisory_variations_normalize_without_world_authority() {
+    use craftmax_minecraft_product::{Step, skill};
+    for id in SKILLS {
+        let args = json!({"anchor":{"x":0,"y":77,"z":5,"extra":true},
+            "dimensions":{"width":5,"depth":5,"height":12,"stories":3},
+            "style":"é".repeat(150),"roof":"r".repeat(200),"facing":"f".repeat(200),
+            "palette":["minecraft:stone","minecraft:stone","minecraft:glass"],
+            "missing_details":["windows"],"explanation":"Extend existing stone-brick house"});
+        validate(id, &args).unwrap();
+        let (op, normalized) = skill(&Step {skill:id.into(),args_json:args.to_string()}).unwrap();
+        assert_eq!(op, "local.plan");
+        assert!(normalized.get("explanation").is_none());
+        let brief = plan(id, "Add two more stories", &args, None, None);
+        assert_eq!(brief["advisory"], true);
+        if id == "refine_build_details" {
+            assert_eq!(brief["assessed_missing_details"], json!(["windows"]));
+        } else {
+            for key in ["style", "roof", "facing"] { assert_eq!(brief[key].as_str().unwrap().chars().count(), 128); }
+            assert_eq!(brief["anchor"], json!({"x":0,"floor_y":77,"z":5}));
+            assert_eq!(brief["palette"], json!(["minecraft:stone","minecraft:glass"]));
+            assert_eq!(brief["dimensions"], json!({"width":5,"depth":5,"height":12}));
+        }
+    }
+    for n in [1, 12] {
+        let palette: Vec<_> = (0..n).map(|i| format!("test:block_{i}")).collect();
+        validate("expand_build_brief", &json!({"palette":palette})).unwrap();
+    }
+    let too_many: Vec<_> = (0..13).map(|i| format!("test:block_{i}")).collect();
+    assert!(validate("expand_build_brief", &json!({"palette":too_many})).is_err());
+    validate("expand_build_brief", &json!({"anchor":null})).unwrap();
+    let args = json!({"style":format!("{}x", " ".repeat(128)),
+        "anchor":{"x":0,"floor_y":77,"z":5},"palette":["minecraft:glass"]});
+    let (_, normalized) = skill(&Step {skill:"expand_build_brief".into(),args_json:args.to_string()}).unwrap();
+    let brief = plan("expand_build_brief", "house", &normalized, None, None);
+    assert_eq!(brief["anchor"], args["anchor"]);
+    assert_eq!(brief["palette"], args["palette"]);
+    assert_eq!(brief["style"], "x");
+    let mut palette: Vec<_> = (0..12).map(|i| format!("test:block_{i}")).collect();
+    palette.push("test:block_0".into());
+    let args = json!({"palette":palette});
+    let (_, normalized) = skill(&Step {skill:"expand_build_brief".into(),args_json:args.to_string()}).unwrap();
+    assert_eq!(normalized["palette"].as_array().unwrap().len(), 12);
 }
