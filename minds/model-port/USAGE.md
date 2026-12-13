@@ -9,7 +9,7 @@ header or credential is retained in these records.
 
 Suggested mechanism: `usage.js` shares a process/session logger. Each JSONL row
 contains timestamp, session, component, provider, actual reported model,
-prompt_tokens, completion_tokens, reasoning_tokens, estimated_usd, billing_mode,
+prompt_tokens, cached_tokens, completion_tokens, reasoning_tokens, estimated_usd, billing_mode,
 status and cumulative totals. OpenAI prompt/completion and Anthropic input/output
 counts are parsed; Anthropic prompt totals include cache creation/read tokens.
 Reasoning tokens are a subset of completion, not charged twice.

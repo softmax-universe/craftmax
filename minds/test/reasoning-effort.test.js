@@ -15,7 +15,7 @@ test('live model-port routes routine replies, planning/repair and program/skill 
   for (const [purpose, expected] of [
     ['owner-how-to', 'none'], ['owner-status', 'none'], ['villager-line', 'none'], ['village-conversation', 'none'],
     ['instruction-grounding', 'medium'], ['move-block-replan', 'medium'], ['program-owner-grounding', 'medium'],
-    ['arc-program', 'high'], ['program-repair', 'high'], ['skill-synthesis', 'high'], ['unknown', undefined],
+    ['native-minecraft-plan', 'low'], ['arc-program', 'high'], ['program-repair', 'high'], ['skill-synthesis', 'high'], ['unknown', undefined],
   ]) {
     assert.deepEqual((await port.dispatch(action(purpose))).payload, { reply: {} });
     assert.equal(seen.at(-1).reasoningEffort, expected);
@@ -32,7 +32,9 @@ test('optional hints are validated before backend use, snapshotted and forwarded
   const result = port.dispatch(a); a.payload.reasoningEffort = 'none';
   assert.deepEqual((await result).payload, { reply: {} });
   assert.equal(seen.reasoningEffort, 'high');
-  for (const invalid of [null, '', 'low', 'HIGH', 1, {}, ['high']]) {
+  assert.deepEqual((await port.dispatch(action('test', 'low'))).payload, { reply: {} });
+  assert.equal(seen.reasoningEffort, 'low');
+  for (const invalid of [null, '', 'minimal', 'HIGH', 1, {}, ['high']]) {
     const before = seen;
     await assert.rejects(port.dispatch(action('test', invalid)), /Invalid reasoningEffort/);
     assert.equal(seen, before);

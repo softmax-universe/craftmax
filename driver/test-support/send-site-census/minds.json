@@ -1904,9 +1904,9 @@
   },
   "minds/model-port/port.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "311a39ef02c0514ab1d6a23e1bfaa4d09a636da58b1964617820b3bb5dfcb8ba",
-    "callsSignature": "3e903270d767099ae884cc7989dfc96ba3262c2ca8f1f9a4a17fc3d9e5c28dbe",
-    "callCount": 78,
+    "executableSignature": "24b699fe4f0e2c49e22402ae16ad133b53e55337b6123f4484f393a5c674256c",
+    "callsSignature": "7a6dabf8ecf9c624e56d23cd9f1b561eaf834dd466bdee6ff35eb44ed8640a05",
+    "callCount": 79,
     "sendSites": [],
     "imports": [
       {
@@ -1970,9 +1970,9 @@
   },
   "minds/model-port/usage.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2f63ea79c948d64fcb321e022061ca1ade50967e815edc99b64b5d20fb413178",
-    "callsSignature": "5fb5b21803a5aca24aad88d378ee46f98ec483d60d2fad9eeda21f711cdd7ef9",
-    "callCount": 53,
+    "executableSignature": "3bdc138f16bb654d74cca68d75b1e1e4eb00a7880e7b3675b14147bbead4dbc3",
+    "callsSignature": "611da2a1f909d11f3fe471f2bf6ec2561a59fc57fdc57f07441ae97abfd9a1d1",
+    "callCount": 54,
     "sendSites": [],
     "imports": [
       {
