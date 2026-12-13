@@ -1780,8 +1780,8 @@
   },
   "examples/aide-command-deck/ui-running.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "398564fe5d8100ac7b3e6289b75505b0122cd926ca0808f13a1740abb4217009",
-    "callsSignature": "ce26cd884af3955dbbf0f0277f173d2f04a761cf6725ba6c4dda251dd98542f2",
+    "executableSignature": "e8d3e006ce5ae04533f7332e6afc1b4fa3233b205b2663d0ca0a0af16f34d842",
+    "callsSignature": "adeb7a37dc72f9e1b12d6ee814a441931625df04a0049d32ed724d7ef2001139",
     "callCount": 7,
     "sendSites": [],
     "imports": [
