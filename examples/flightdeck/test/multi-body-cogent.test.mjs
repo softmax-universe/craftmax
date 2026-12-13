@@ -117,7 +117,9 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   });
   t.after(async () => { await runtime.close(); rmSync(root, { recursive: true, force: true }); });
   const chat = text => runtime.deck.controls.chat(text);
-  const wait = condition => until(condition, real ? 30_000 : 4000);
+  // CI runs this socket/model fixture alongside the entire Deck suite. Wall-clock
+  // scheduling slack is not the parallelism proof: receipts stay held until BOTH sends arrive.
+  const wait = condition => until(condition, real ? 30_000 : 15_000);
   const idle = body => !runtime.deck.products.get(body)?.turnBusy;
   await wait(() => runtime.deck.isLive(pip) && runtime.deck.isLive(dot));
   await chat('Build two foundations');
@@ -219,7 +221,13 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   for (const retry of ['parcel', 'normal']) {
     const request = 'Build follower timeout ' + retry;
     await chat(request);
-    await wait(() => held.length === 2);
+    await wait(() => held.length === 2).catch(error => {
+      error.message += ' ' + JSON.stringify({ request, sends: held.map(a => a.params.body),
+        plans: plans.slice(-3).map(p => p.owner_request.split('\n')[0]),
+        workers: [...runtime.deck.products].map(([body, p]) => ({ body, busy: p.turnBusy,
+          recovery: p.needsRecovery, cancel: p.needsCancel, pausing: !!p.pausing })) });
+      throw error;
+    });
     const pair = held.splice(0);
     const pipWork = pair.find(a => a.params.body === pip), dotWork = pair.find(a => a.params.body === dot);
     assert.deepEqual([dotWork.params.args.x, dotWork.params.args.x2], [4, 5]);
