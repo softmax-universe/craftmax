@@ -52,8 +52,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   let steering = {};
-  const observedRoutes = new Map();
-  const voiceTurns = new Map(), custody = new Map();
+  const observedRoutes = new Map(), voiceTurns = new Map(), custody = new Map();
   const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     scope: target => sidecar.inspectorScope?.(target), emit: (type, data, scope) => sidecar.emit(type, data, scope),
@@ -987,10 +986,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       finally {
         await stops;
         closed = true;
-        telemetry.closed();
-        connector.off('notification', notification); connector.off('transport-closed', disconnected);
-        for (const binding of ingresses.values()) binding.close();
-        intents.closeAll();
+        telemetry.closed(); connector.off('notification', notification); connector.off('transport-closed', disconnected);
+        for (const binding of ingresses.values()) binding.close(); intents.closeAll();
         const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
         await brain.close();
