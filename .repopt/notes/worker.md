@@ -1,8 +1,8 @@
 # CraftMax worker notes
 
-- Native batch travel: `examples/flightdeck/native-build-order.mjs` orders before guest admission (the guest emits one receipt-gated action at a time). Restrict goto elision/reordering to creative-sandbox, where `actWithApproach` can reposition; preserve dependency barriers and guest validation. `node --test examples/flightdeck/test/native-build-order*.test.mjs examples/flightdeck/test/fast-concierge.test.mjs` covers transport wiring and prompt limits; target-centre travel is not physical flight-distance evidence.
+- `native-build-order.mjs`: creative-only, before guest admission; preserve barriers. `native-build-order*.test.mjs` tests wiring; target-centre distance≠physical proof.
 
-- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
+- Slow: native-planner-prompt.mjs <48KB; catalog/system, availability/user. Local recall; changed samples commit, unchanged refresh2s; tests≠live5x.
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
@@ -15,7 +15,7 @@
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
-- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
+- Required: [active notes](../../docs/runbooks/pr86-relocated-worker-notes.md).
 # Worker notes
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
@@ -33,7 +33,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
 
 
-- Required: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md), all active.
+- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation/triage `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
