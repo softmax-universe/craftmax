@@ -102,7 +102,10 @@ Staff may project volatile status with
 or clear it with `clear`. External Face status wins over action status, then idle.
 The owner receives full text in the ActionBar and a private, non-persistent,
 Unicode-safe head TextDisplay (at eye +1.25, at most 28 code points/two lines).
-Idle hides the bubble. Listening faces nearby owner eyes; thinking/revising bounce
+Automatic action bubbles remain for up to 20 ticks after work ends so short gaps
+between operations reuse the display; sustained idle hides it. Explicit Face status,
+Stop, disconnect and privacy teardown do not wait for this grace window.
+Listening faces nearby owner eyes; thinking/revising bounce
 and spin only while idle, around a fixed collision-safe anchor. Active tasks never
 share cosmetic motion. Stop, disconnect, absence and retirement clear the projection.
 Display entities do not obstruct placement; real bodies still do.

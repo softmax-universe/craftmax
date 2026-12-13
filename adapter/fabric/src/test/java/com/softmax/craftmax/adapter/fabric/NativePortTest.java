@@ -556,7 +556,7 @@ class NativePortTest {
     @Test void placementConsumesExactlyOne() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(true);
         assertEquals("placed",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
-        verify(level).setBlock(target,Blocks.DIRT.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_CLIENTS); assertEquals(2,hand.get().getCount());
+        verify(level).setBlock(target,Blocks.DIRT.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_ALL); assertEquals(2,hand.get().getCount());
     }
     @Test void actualFabricUseVetoProtectsPlacementAndContainerView() {
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,h,hit)->
