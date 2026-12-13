@@ -544,7 +544,7 @@ export class NativeProduct {
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
-          this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted});
+          if (!this.preflightRecorded) { this.preflightRecorded = true; this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted}); }
           this.tel('plannerRequest', this.body, prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
@@ -782,7 +782,7 @@ export class NativeProduct {
       (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
         `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
   }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -794,7 +794,6 @@ export class NativeProduct {
     this.admitted.add(correlation_id);
     this.onAdmit(correlation_id);
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
-    this.turnStarted = performance.now();
     this.turnCorrelation = correlation_id;
     this.activeGoal = text;
     this.steering = [];
@@ -805,6 +804,7 @@ export class NativeProduct {
       this.currentChat = this.recordChat(text);
       this.requestMemory?.start(correlation_id,text);
       if (this.busy) await this.idle;
+      this.turnStarted = performance.now(); this.preflightRecorded = false;
       this.check(epoch);
       if (this.needsRecovery || this.guestFailed) throw Error('native product awaiting recovery Stop');
       if (this.needsCancel && this.lease) {
@@ -828,7 +828,7 @@ export class NativeProduct {
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;
-        const payload = { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+        const payload = { intent: text, ...(concierge_reply && { concierge_reply }), play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
           ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) };
         if (memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384) {
           const seq = Number.MAX_SAFE_INTEGER;
@@ -867,7 +867,7 @@ export class NativeProduct {
     }
   }
   processFactory(epoch) { return processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
-  steer(text, { ownerSnapshotJson } = {}) {
+  steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
@@ -878,7 +878,7 @@ export class NativeProduct {
     this.abort?.abort();
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);
-    this.steering.push({ text, ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
+    this.steering.push({ text, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
     // The host is idle while a model/adapter request runs. Serialize only guest
     // commits, not the entire turn, so the remaining batch is dropped now.
     const pending = this.requestCommitted ? this.flushSteering(epoch) : Promise.resolve();

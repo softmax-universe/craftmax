@@ -8,6 +8,8 @@ import { LEVELS, selectEpisodes, plan } from '../curriculum.mjs';
 import { options } from '../run.mjs';
 import { perturb, validateConfig } from '../perturbations.mjs';
 import { run, transcript, httpDeck } from '../runner.mjs';
+import { openPlayer } from '../player.mjs';
+import { Rcon } from '../../../driver/src/rcon.mjs';
 const cli = new URL('../run.mjs', import.meta.url);
 
 test('six progressive levels reference the 30-entry catalog without fabricated blueprints', () => {
@@ -34,6 +36,21 @@ test('dry-run CLI is credential-free, emits JSON, selects episodes and rejects m
 
 const ctx = extra => ({ config: {}, add() {}, deck: {}, player: {},
   wait: async fn => { const v = await fn(); if (!v) throw Error('predicate not satisfied'); return v; }, ...extra });
+
+test('requireHelper accepts bare and AI display names only for live helpers', async t => {
+  t.mock.method(Rcon, 'connect', async () => ({ run: async () => 'Players online: Owner', close() {} }));
+  const player = await openPlayer({ config: { playerName: 'Owner', rconPort: 25575 },
+    signal: new AbortController().signal, watch: true, add() {}, env: {} });
+  t.after(() => player.close());
+  for (const name of ['Dot', '[AI] Dot']) {
+    for (const body of [{ name }, { data: { name }, live: true }]) {
+      await player.requireHelper('Dot', ctx({ observe: async () => ({ bodies: [body] }) }));
+      await assert.rejects(player.requireHelper('Dot', ctx({ observe: async () => ({ bodies: [{ ...body, live: false }] }) })), /Spawn owned helper Dot/);
+    }
+  }
+  for (const bodies of [undefined, [], [{ name: '[AI] Pip' }], [{ name: '[AI] Dotty' }]])
+    await assert.rejects(player.requireHelper('Dot', ctx({ observe: async () => ({ bodies }) })), /Spawn owned helper Dot/);
+});
 
 test('steering waits for an in-flight mutation and requires steering admission', async () => {
   const calls = [], e = selectEpisodes({ episode: 'steering' })[0];

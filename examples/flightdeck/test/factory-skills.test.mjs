@@ -57,3 +57,14 @@ test('valid failed verdict keeps Factory healthy, runtime errors still fail it',
   assert.equal(telemetry.coglets.get('factory').health,'failed');
   assert.equal(telemetry.coglets.get('factory').errors,1);
 });
+test('five jumps synthesize all ten grounded waypoints, not an eight-step rejection', async () => {
+  const jumps = {id:'learned_jump',description:'Five jumps',steps:Array.from({length:10},(_,i)=>({skill:'goto',args_json:JSON.stringify({x:10,y:i%2?70:72,z:10,r:1})}))};
+  const port = {async dispatch(m) {
+    const p = JSON.parse(m.payload.prompt);
+    for (const word of ['jump','hop','bounce','bob','spin','circle','orbit','dance']) assert.ok(p.instruction.includes(word), word);
+    assert.match(p.instruction,/ten goto steps/);
+    assert.equal(m.payload.schema.properties.skill.anyOf[1].properties.steps.maxItems,32);
+    return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{skill:jumps}}};
+  }};
+  assert.deepEqual(await generateSkill(port,ticket,{user_intent:'Jump up and down five times'},catalog,grounding),jumps);
+});

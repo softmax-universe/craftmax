@@ -68,6 +68,8 @@ struct Job {
     command_owner_snapshot: Option<Value>,
     #[serde(default)]
     memory_context: Option<Value>,
+    #[serde(default)]
+    concierge_reply: Option<String>,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     rounds: u64,
@@ -148,29 +150,13 @@ pub struct Step {
 const RECENT_REQUESTS: usize = 4;
 const RECENT_REQUEST_CHARS: usize = 1024;
 
-/// True for a short reply that only confirms or clarifies the previous request
-/// ("Yes, that's what I meant") rather than stating a new one. Every word must
-/// be confirmation filler, so "yes, build a castle" stays a new request.
-pub fn is_confirmation(intent: &str) -> bool {
-    const FILLER: [&str; 50] = [
-        "yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "correct", "right", "exactly",
-        "absolutely", "definitely", "affirmative", "indeed", "please", "do", "it", "go", "ahead",
-        "that", "that's", "thats", "this", "is", "was", "what", "i", "meant", "mean", "want",
-        "wanted", "thanks", "thank", "you", "so", "just", "the", "one", "sir", "thing", "proceed", "continue", "of",
-        "sounds", "good", "great", "fine", "perfect", "alright",
-    ];
-    let norm = intent.to_lowercase().replace('\u{2019}', "'");
-    let words: Vec<&str> = norm
-        .split(|c: char| !(c.is_alphanumeric() || c == '\''))
-        .filter(|w| !w.is_empty())
-        .collect();
-    !words.is_empty()
-        && words.len() <= 12
-        && words.iter().all(|w| FILLER.contains(w))
-        && words.iter().any(|w| matches!(*w, "yes" | "yeah" | "yep" | "yup" | "ya" | "ok" | "okay" | "sure"
-            | "correct" | "right" | "exactly" | "absolutely" | "definitely" | "affirmative" | "indeed"
-            | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed" | "continue"
-            | "good" | "great" | "fine" | "perfect" | "alright"))
+mod confirmation;
+pub use confirmation::is_confirmation;
+fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
+    e.payload.get("concierge_reply").map(|v| {
+        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+        Ok(reply.to_owned())
+    }).transpose()
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
@@ -479,14 +465,14 @@ fn request<H: Host>(
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose flying away and back, bouncing, orbiting, spinning and dancing directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For 20 bounces, continue batches across rounds until 20 complete up/down pairs are receipt-confirmed; batch size 8 is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
             "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
-            "On Round 1, include a brief immediate owner-facing mc.reply via the reply field alongside your first action or query (for example, I will check the site and start building). This is an acknowledgement, never a completion claim. Do not wait through planning or query rounds before acknowledging. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
+            "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
             "Start a bounded chunk of large requests, then continue with remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
@@ -504,6 +490,8 @@ fn request<H: Host>(
         "plan_validation_errors": job.validation_errors,
         "validation_guidance": "Rejected plans sent no actions. Correct the named skill/Decision using the validation reason and catalog, then continue the same request. These local errors are not adapter receipts or completion evidence.",
         "memory_context": job.memory_context,
+        "concierge_acked": job.concierge_reply.is_some(),
+        "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
@@ -518,7 +506,7 @@ fn request<H: Host>(
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
-            "reply": "Concise first-person text only when explicitly speaking to the owner. On Round 1 acknowledge briefly alongside the first action/query; use null for later intermediate steps.",
+            "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
             "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
             "disposition": "done or needs_help",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
@@ -670,6 +658,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let mut job = Job {
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
+                concierge_reply: concierge_reply(e)?,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
@@ -716,6 +705,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
             job.intent.push_str(adjustment);
             job.command_owner_snapshot = snapshot;
+            job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
