@@ -11,6 +11,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
 import { runConcierge } from './fast-concierge.mjs';
+import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
@@ -734,6 +735,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         Promise.resolve(pending).catch(fail);
       });
     }
+    if (turn) hud?.admitTurn(turn, text);
     telemetry.publish();
     return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };
   }
@@ -826,17 +828,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         return admission;
       } finally { scope.pending.delete(key); }
     },
+    voiceContext: () => flightdeckVoiceContext({helpers: roster(), goal: telemetry.ctx(activeBody).goal,
+      owner: states.get(activeBody)?.data?.owner, chat: sidecar.snapshot().chat, builds: buildRegistry.summary()}),
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live() || transitioning) throw Error('Selected helper unavailable');
-      const helpers = roster();
-      const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)])), pressedAt = Date.now();
-      const captured = (text, options, turn) => {
-        if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
-        return chat(text, turn, helpers, pins, gazeTarget(helpers, pressedAt),options);
-      };
-      captured.receipt=(options,turn)=>{if(!live())throw new StaleVoiceCapture('Helper custody changed');return receipt(options,turn,target);};
-      return captured;
+      return captureVoiceAdmission({target, live, helpers: roster(), pinHelper, chat, gazeTarget, receipt});
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     ...(spawnAuthorized ? { spawnHelper: spawns.spawn } : {}),

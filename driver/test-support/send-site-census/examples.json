@@ -1178,9 +1178,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8cfef4c343570d6806c399a6242a93f65cf786393754390a280e9804cd5bcb7c",
-    "callsSignature": "c46d60ab84d5262495e34f601a5639a694ccffe175b387a88dc49b2616c9403f",
-    "callCount": 898,
+    "executableSignature": "b0f4f1fd0b6ee8056a24b35cf42caf3651181a56fa06ea09c840cb9f1be51c19",
+    "callsSignature": "2fa0792907f93f9edc6c8839dd9cd35380da13ce89a8123e4991fb5511b1ccd0",
+    "callCount": 895,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -1309,6 +1309,12 @@
         "specifier": "./fast-concierge.mjs",
         "target": "examples/flightdeck/fast-concierge.mjs",
         "signature": "a0d57f79d35a5b29acb00de043fd3c4eb464b36545174eed2e52b1d03d222749"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./voice-context.mjs",
+        "target": "examples/flightdeck/voice-context.mjs",
+        "signature": "77ebec4d7b5f243c2183038938b29fdf6db3a5f653700363b9147a74b7e64acc"
       },
       {
         "kind": "ImportDeclaration",
@@ -2095,8 +2101,8 @@
   },
   "examples/flightdeck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f00f9c1b40f1d9a702476e37350ba6f8b5fd491c2cba4e7c11c9aad6e8267480",
-    "callsSignature": "c8d7addceecaf37f4a724c5b3420445cac4a576061ae1763154f0d984999743d",
+    "executableSignature": "6241db74e59f4bb26db77044ebc79887ff5f634e445c0fb4df581d8082042779",
+    "callsSignature": "515e4f72de77c6881da6e2755ef5c657ea280b9e1712da4ae1c6a387eca54393",
     "callCount": 591,
     "sendSites": [
       {
