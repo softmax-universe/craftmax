@@ -437,13 +437,18 @@ export class Sidecar {
       this.traceTasks=next;
     }
   }
-  shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
+  shown({conversation_text,...data}) {
+    // A capped reply keeps its full conversation text, not a second flattened
+    // bubble. Never badge the unshown suffix as adapter-confirmed speech.
+    return this.emit('chat.message', {...data,receipt:conversation_text===undefined,
+      ...(conversation_text===undefined ? {} : {text:conversation_text,shown_text:data.text})}, shownAuthority);
+  }
   emit(type, data, authority) {
     const chat = type === 'chat.message' || type === 'chat.thought';
     if (chat && !this.acceptThread(data.thread)) return null;
     if (type === 'chat.thought') data = {...data,role:'thought'};
     if(type==='chat.message' && authority!==shownAuthority) {
-      const {receipt,source,command_id,...ordinary}=data;
+      const {receipt,source,command_id,shown_text,conversation_text,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
     }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};

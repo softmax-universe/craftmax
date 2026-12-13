@@ -530,6 +530,7 @@ fn request<H: Host>(
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
+            "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",
@@ -882,8 +883,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            // A local start/admission/observation is never terminal success. No
-            // continuation on an uncertain result, even if it resembles done.
+            // Only the expected source can return a receipt. Uncertain adapter
+            // outcomes go back to Slow for verification, never to the batch.
             let source_ok = if flight.op == "factory.request" {
                 receipt["source"] == "factory"
             } else if flight.op.starts_with("kb.") {
@@ -897,6 +898,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     receipt["result"]["status"].as_str(),
                     Some(
                         "done"
+                            | "uncertain"
                             | "rejected"
                             | "cancelled"
                             | "failed"
@@ -909,7 +911,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             {
                 say(
                     ctx,
-                    "The action outcome is unconfirmed. I stopped this request without retrying.",
+                    "I couldn't confirm what happened, so I paused. Please check the world before we continue.",
                     &job.correlation,
                 )?;
                 return report(ctx, &job, "uncertain");
