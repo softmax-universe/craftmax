@@ -12,6 +12,7 @@ import { nativeSidecarHTML } from './ui.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import { hudRconSender } from './hud-rcon.mjs';
 import { ownerTraceConnector } from './trace.mjs';
 import { redactor } from '../../connector/security.mjs';
 import { spawnKind, spawnToken, validName } from './helper-spawn.mjs';
@@ -85,14 +86,7 @@ export async function launch(env = process.env, dependencies = {}) {
         return createHudSync({ body: target, capture, supportsMood: env.CRAFTMAX_HUD_MOODS === '1',
           onUpdate: update => sidecar.emit('hud.update', update),
           onError: () => sidecar.error({ message: 'HUD sync failed; check RCON and helper ownership' }),
-          send: async (command, admit) => {
-            if (!admit()) throw Error('HUD helper not live');
-            const rcon = await Rcon.connect({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD, timeoutMs: 1000 });
-            try {
-              const response = (await rcon.run(command, admit)).trim();
-              if (response && response !== 'helper: HUD updated') throw Error('HUD command rejected');
-            } finally { rcon.close(); }
-          } });
+          send: hudRconSender({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD }) });
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
