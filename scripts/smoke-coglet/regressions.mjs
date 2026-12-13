@@ -51,7 +51,7 @@ export async function preserveOpenState(page) {
 export async function inspectorSummary(page) {
   const summary = page.locator('#coglet-inspector .coglet-summary');
   assert.equal(await summary.count(), 1, 'one compact coglet header (no duplicate State wall)');
-  assert.equal(await summary.locator('button', { hasText: 'Copy JSON' }).count(), 1);
+  assert.equal(await summary.locator('button[aria-label="Copy JSON"] svg').count(), 1);
   assert.equal(await page.locator('#coglet-inspector svg.coglet-sparkline').count(), 2, 'latency and in/out activity sparklines');
   const recent = page.locator('#coglet-inspector details.coglet-recent');
   assert.equal(await recent.count(), 1, 'one Recent messages disclosure');

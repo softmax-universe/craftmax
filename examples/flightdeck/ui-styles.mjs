@@ -26,7 +26,12 @@ small,.muted,.empty {color:var(--muted)}
 .model-table select,.model-table input {width:100%;min-width:0;max-width:100%}
 .model-table label {display:block;font-size:.8rem;color:var(--muted)}
 .inspection {padding:6px 0;min-width:0}
-.copy-json {display:block;width:auto !important;border-radius:999px;font-size:.78rem;padding:2px 8px;margin:0 0 6px auto;color:var(--accent)}
+.copy-json,.icon-button {display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;width:22px !important;height:22px;padding:3px;border-radius:4px;background:transparent;color:var(--muted);vertical-align:middle}
+.copy-json {margin:0 0 6px auto}
+.copy-json:hover,.icon-button:hover {color:var(--text);background:var(--raised)}
+.copy-json[data-copy-state=success] {color:#63ce94}
+.copy-json[data-copy-state=error] {color:var(--error,#ed7979)}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .structured {font-size:.88rem;min-width:0;gap:4px 10px}
 ol.structured {padding-left:20px;margin:0}
 .structured dd {min-width:0;border-bottom:1px solid #35445555;padding-bottom:3px}
@@ -166,7 +171,9 @@ figcaption {font-size:.85rem;color:var(--muted)}
 #errors,#errors * {overflow-wrap:break-word;word-break:normal}
 #errors .error-code {font-family:monospace;color:var(--accent)}
 .popover-close {float:right;min-width:0;padding:0 8px;line-height:1.4;font-size:1.1rem}
-.mem-head {align-items:center}
+.mem-toolbar {display:flex;align-items:center;gap:6px;min-width:0}
+.mem-toolbar .mem-tabs {flex:1;min-width:0}
+.mem-toolbar .copy-json {margin:0}
 .mem-tabs {display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:2px 0 4px;border-bottom:1px solid var(--line)}
 .mem-tab {display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;border-radius:6px 6px 0 0;border-color:transparent;background:transparent;color:var(--muted);border-bottom:2px solid transparent}
 .mem-tab[aria-selected=true] {color:var(--text);background:var(--mem-tint,var(--raised));border-bottom-color:var(--mem,var(--accent))}
@@ -189,7 +196,7 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .mem-pane {display:grid;gap:6px;padding:6px 0;min-width:0}
 .mem-pane-head {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .mem-pane-head h3 {flex:1;min-width:0}
-.mem-pane-head .badge {order:3;margin-inline-start:auto}
+.mem-pane-head .copy-json {order:3;margin-inline-start:auto}
 .mem-group {display:grid;gap:4px}
 .mem-group > h4 {margin:2px 0 0;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mem,var(--muted))}
 .mem-card,.mem-row,.skill-row,.update-row {background:var(--mem-tint,var(--raised));border-inline-start:3px solid var(--mem,var(--line));border-radius:5px;padding:4px 8px;min-width:0;overflow-wrap:anywhere}

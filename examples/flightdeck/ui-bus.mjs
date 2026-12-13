@@ -233,6 +233,27 @@ export const busScript = String.raw`
       node.setAttribute('aria-pressed',String(key === pickedHop));
     }
   }
+  function busInspection(entry) {
+    const root = make('div',undefined,'inspection bus-inspection');
+    // Keep the lossless envelope on the clipboard, not between users and the event.
+    const metadataKeys = new Set(['id','type','kind','time','at','correlation_id','request_id','publisher','_feedKey','_repeat']);
+    const meaningful = source => Object.fromEntries(Object.entries(object(source)).filter(([key]) => !metadataKeys.has(key)));
+    const data = object(entry.data), event = object(data.event);
+    const {event:ignoredEvent,...outer} = meaningful(data);
+    const {params,payload,...inner} = meaningful(event);
+    const values = {...outer,...inner,...object(params ?? payload)};
+    if (values.from === undefined && data.publisher !== undefined) values.from = data.publisher;
+    if (!Object.keys(values).length) values.message = 'No event payload';
+    root.append(copyJSON(entry),structured(values));
+    const metadata = make('details',undefined,'bus-metadata'); metadata.dataset.key = 'bus-metadata:' + entry.id;
+    metadata.append(make('summary','Raw metadata'));
+    const raw = {};
+    for (const [label,source] of [['envelope',entry],['data',data],['event',event]]) {
+      const fields = Object.fromEntries(Object.entries(object(source)).filter(([key]) => metadataKeys.has(key)));
+      if (Object.keys(fields).length) raw[label] = fields;
+    }
+    metadata.append(structured(raw)); root.append(metadata); return root;
+  }
   function renderBus() { return retainUI($('bus-body'),paintBus); }
   function paintBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
@@ -281,7 +302,7 @@ export const busScript = String.raw`
       button.addEventListener('pointerleave',() => { hoverHop = undefined; highlightHops(busHops()); });
       hopButtons.set(hop.key,button);
       row.append(button);
-      if (hop.key === pickedHop) row.append(inspection(entry));
+      if (hop.key === pickedHop) row.append(busInspection(entry));
       return row;
     }));
     if (!visible.length) empty(target,'No matching bus events');

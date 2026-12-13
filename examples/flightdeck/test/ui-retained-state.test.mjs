@@ -110,9 +110,9 @@ test('Coglet inspector has one compact summary, real SVG histories and collapsed
   await walk(h.$('topology')).find(n => n.getAttribute('aria-label') === 'speaker').fire('click');
   const inspector = h.$('coglet-inspector'), nodes = walk(inspector);
   const summary = nodes.filter(n => n.className === 'coglet-summary');
-  assert.equal(summary.length,1); assert.match(summary[0].textContent,/speaker.*7 calls.*1 errors.*p95 620ms.*last 12ms.*Copy JSON/);
+  assert.equal(summary.length,1); assert.match(summary[0].textContent,/speaker.*7 calls.*1 errors.*p95 620ms.*last 12ms/);
   assert.equal(inspector.children.filter(n => n.tagName === 'DL').flatMap(walk).filter(n => n.tagName === 'DT' && /^(Calls|State|p95|health|errors|last ms)$/.test(n.textContent)).length,0);
-  const charts = nodes.filter(n => n.tagName === 'SVG'); assert.equal(charts.length,2);
+  const charts = nodes.filter(n => n.tagName === 'SVG' && n.getAttribute('class') === 'coglet-sparkline'); assert.equal(charts.length,2);
   assert.deepEqual(charts.map(n => n.getAttribute('aria-label')),['Message latency','Inbox / Outbox activity']);
   assert.ok(nodes.some(n => n.tagName === 'LINE'));
   for (const color of ['#77c9ff','#ffc568','#6ee7b7']) assert.ok(nodes.some(n => n.tagName === 'LINE' && n.getAttribute('stroke') === color));
