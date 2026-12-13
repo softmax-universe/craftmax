@@ -33,7 +33,13 @@ fn role_setup(
     } else {
         "/code/body-worker.json"
     };
+    let original = include_bytes!("../.build/fast-loop-work.wasm");
+    let provenance = json!({"version":"2.0","source_tree":include_str!("../.build/source-tree.txt").trim(),"recipe_sha256":super::digest(b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"),"policy_sha256":super::digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":super::digest(original),"rewritten_sha256":super::digest(code),"transform_sha256":super::digest(include_bytes!("normalize.rs"))});
     let mut files = BTreeMap::from([
+        (
+            "/code/build/provenance.cbor".to_owned(),
+            hex::encode(super::cbor(&provenance)?),
+        ),
         ("/code/bin/step.wasm".to_owned(), hex::encode(code)),
         (
             path.to_owned(),

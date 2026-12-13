@@ -4,7 +4,7 @@ import { actWithApproach } from './native-approach.mjs';
 
 const principal = (kind, value) => `${kind}:${createHash('sha256').update(value).digest('hex')}`;
 const done = r => r?.source === 'adapter' && r.result?.status === 'done';
-const terminal = r => r?.source === 'adapter' && ['done','failed'].includes(r.result?.status);
+const terminal = r => r?.source === 'adapter' && ['done','failed','rejected','cancelled'].includes(r.result?.status);
 const stopped = () => ({source:'local',result:{status:'cancelled',code:'parcel_interrupted'}});
 function split(boxes, n) {
   const parts=[...boxes];
