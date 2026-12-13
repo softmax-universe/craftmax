@@ -90,6 +90,9 @@ export function watchdogJobRetirement(bridge,body,checkOwned=()=>{}) {
 export function ownerWatchdogs({sidecar,startWatchdog,bridge,owner,isOwned,pause,resolveTask}) {
   const original=sidecar.emit;
   const entries=new Map();
+  // Deck selection scopes sidecar.view.tasks/goals; Stop custody must not.
+  // Retain the last published work projection independent of selection.
+  let work;
   let closing;
   function ensure(body) {
     if(closing)return;
@@ -100,7 +103,7 @@ export function ownerWatchdogs({sidecar,startWatchdog,bridge,owner,isOwned,pause
     // A private emit hook lets each detector subscribe independently. Publish
     // its output to the shared Deck once, without replaying its input there.
     const observer={
-      get view(){return sidecar.view;},
+      get view(){return work ? Object.create(sidecar.view,{tasks:{value:work.tasks},goals:{value:work.goals}}) : sidecar.view;},
       get thread(){return sidecar.thread;},
       emit(type,data){if(type==='watchdog.stall' || type==='watchdog.clear')sidecar.emit(type,data);},
       error:data=>sidecar.error(data),
@@ -128,6 +131,10 @@ export function ownerWatchdogs({sidecar,startWatchdog,bridge,owner,isOwned,pause
   };
   sidecar.emit=function(type,data,...authority) {
     const result=original.call(this,type,data,...authority);
+    if(type==='task.update' || type==='state.update' && (Object.hasOwn(data,'goals') || Object.hasOwn(data,'tasks'))) {
+      work={tasks:Object.hasOwn(data,'tasks') ? data.tasks : work?.tasks ?? sidecar.view.tasks,
+        goals:Object.hasOwn(data,'goals') ? data.goals : work?.goals ?? sidecar.view.goals};
+    }
     if((type==='action.start' || type==='action.result') && data.task_id) {
       const entry=ensure(data.body);
       if(entry)observe(entry,type,data);

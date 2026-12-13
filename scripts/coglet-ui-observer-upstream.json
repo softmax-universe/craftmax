@@ -1,0 +1,30 @@
+{
+  "repository": "https://github.com/softmax-universe/coglet",
+  "commit": "f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6",
+  "files": {
+    "examples/flightdeck/vendor/coglet/craftmax.mjs": {
+      "source": "surfaces/flightdeck-ui/craftmax.mjs",
+      "sha256": "c8060360531ce0cfd2d36b388fd5e23e7602c9f5e36cbb2899c117fa15b91a93"
+    },
+    "examples/flightdeck/vendor/coglet/index.mjs": {
+      "source": "surfaces/flightdeck-ui/index.mjs",
+      "sha256": "5b02aaa88a8b362734cb1a3d594d6aebec794ddc60e0f6209963012a6874ae3a"
+    },
+    "examples/flightdeck/vendor/coglet/model.mjs": {
+      "source": "surfaces/flightdeck-ui/model.mjs",
+      "sha256": "a86a1b723c09c22883474625d6e25e544d291fc173c3f3a5950318d1f46e29ba"
+    },
+    "examples/flightdeck/vendor/coglet/styles.css": {
+      "source": "surfaces/flightdeck-ui/styles.css",
+      "sha256": "5a64943732dd96df8c0ea72410a5a978c2a364ea409e6c926de27604d9224f23"
+    },
+    "scripts/pip-curriculum/vendor/coglet/observer.mjs": {
+      "source": "tools/observer/observer.mjs",
+      "sha256": "36d1a1086608d5059fe50f989ce92d11dc2e0e9bd44763929e29d622924e8a65"
+    },
+    "scripts/pip-curriculum/vendor/coglet/scorecard.mjs": {
+      "source": "tools/observer/scorecard.mjs",
+      "sha256": "fdc9ae6ed1a77441b268c2d3a3ce1e2ba973ef14565ce2a845de467eac3e27fb"
+    }
+  }
+}

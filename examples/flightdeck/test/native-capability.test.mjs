@@ -16,6 +16,7 @@ test('unsupported request commits Factory ticket, projects queue and retains wai
   connector.routes = new Map([['h_pip',{server:'paper'}]]);
   connector.act = () => assert.fail('unsupported request must not reach Minecraft');
   const telemetry = new NativeTelemetry({emit:(type,data)=>sidecar.emit(type,data),body:()=> 'h_pip'});
+  sidecar.emit('state.update',{status:{body:'h_pip'}});
   telemetry.start();
   let emit, record, filed = false, panelChecked = false;
   const host = {productBase:'a'.repeat(64), boot:async()=>{}, close(){}, trace:()=>[],
@@ -42,9 +43,9 @@ test('unsupported request commits Factory ticket, projects queue and retains wai
     factoryWorker:async()=>{
       assert.equal(memory.snapshot().requests[0].status,'waiting_for_factory');
       assert.equal(memory.snapshot().requests[0].factory_ticket_id,ticket);
-      const ui = harness({boot:{...fixture(),native:sidecar.view.native}});
+      const ui = harness({boot:{...fixture(),...sidecar.snapshot()}});
       await ui.$('factory-toggle').fire('click');
-      assert.match(ui.$('factory-tasks').textContent,/Follow mobs/);
+      assert.match(ui.$('shared-factory').textContent,/Follow mobs/);
       panelChecked = true;
       return null; // World/entity support cannot be invented by a data recipe.
     }});

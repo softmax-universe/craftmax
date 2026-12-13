@@ -37,7 +37,7 @@ export async function steeringSmoke(stack, { deck }) {
     const o = await stack.overview();
     assert.equal(o.status.busy, true, 'old op still held');
     assert.ok(o.chat.some(m => m.text === adjustment && m.steering === true), 'immediate Flightdeck chat');
-    await deck.page.getByText(adjustment, { exact: true }).waitFor({ timeout: 5000 });
+    await deck.page.locator('#chat-list').getByText(adjustment, { exact: true }).waitFor({ timeout: 5000 });
     await deck.page.locator('.steering-badge').getByText('steering', { exact: true }).waitFor({ timeout: 5000 });
     release();
     await until(async () => !(await stack.overview()).status.busy, 'steered turn settles');

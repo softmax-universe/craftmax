@@ -29,7 +29,7 @@ export const vitalsScript = String.raw`
     return object(reading?.data ?? reading);
   }
   const selectedState = () => stateFor(selectedId());
-  const liveOwner = () => ({...object(selectedBody().owner), ...object(selectedState().owner)});
+  const liveOwner = () => mergeObservedOwner(selectedBody().owner, selectedState().owner);
   function position(value) {
     const p = Array.isArray(value) ? {x:value[0],y:value[1],z:value[2]} : object(value);
     return [p.x,p.y,p.z].every(Number.isFinite) ? {x:p.x,y:p.y,z:p.z} : null;

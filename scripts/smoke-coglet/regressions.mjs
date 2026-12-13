@@ -30,13 +30,13 @@ export async function preserveOpenState(page) {
   assert.equal(await skill.evaluate(n => n.open), false, 'skill starts collapsed');
   await skill.evaluate(n => { n.open = true; });
   await panelText(page, 'bus');
-  const coglet = page.locator('#topology .topology-node').first();
+  const coglet = page.locator('.fd-topology .fd-node').first();
   await coglet.click();
-  await page.locator('#coglet-inspector').waitFor({ state: 'visible' });
+  await page.locator('.fd-coglet-inspector').waitFor({ state: 'visible' });
   await inspectorSummary(page);
-  const detail = page.locator('#coglet-inspector details').first();
+  const detail = page.locator('.fd-coglet-inspector details').first();
   await detail.evaluate(n => { n.open = true; });
-  const names = await page.locator('#coglet-inspector .coglet-summary strong').allTextContents();
+  const names = await page.locator('.fd-coglet-inspector .fd-coglet-line strong').allTextContents();
   await page.evaluate(() => {
     window.__smokeStream = new EventSource('/api/stream'); window.__smokeTicks = 0;
     for (const kind of ['snapshot','state.update','native.context','coglet.status']) window.__smokeStream.addEventListener(kind, () => window.__smokeTicks++);
@@ -47,18 +47,18 @@ export async function preserveOpenState(page) {
     assert.equal(await policy.evaluate(n => n.open), true, 'L1 survives live SSE');
     assert.equal(await skill.evaluate(n => n.open), true, 'skill survives live SSE');
     assert.equal(await detail.evaluate(n => n.open), true, 'inspector disclosure survives live SSE');
-    assert.equal(await page.locator('#coglet-inspector').isVisible(), true, 'inspector remains selected');
-    assert.deepEqual(await page.locator('#coglet-inspector .coglet-summary strong').allTextContents(), names);
+    assert.equal(await page.locator('.fd-coglet-inspector').isVisible(), true, 'inspector remains selected');
+    assert.deepEqual(await page.locator('.fd-coglet-inspector .fd-coglet-line strong').allTextContents(), names);
   } finally { await page.evaluate(() => window.__smokeStream.close()); }
 }
 
 export async function inspectorSummary(page) {
-  const summary = page.locator('#coglet-inspector .coglet-summary');
+  const summary = page.locator('.fd-coglet-inspector .fd-coglet-line');
   assert.equal(await summary.count(), 1, 'one compact coglet header (no duplicate State wall)');
-  assert.equal(await summary.locator('button', { hasText: 'Copy JSON' }).count(), 1);
-  assert.equal(await page.locator('#coglet-inspector svg.coglet-sparkline').count(), 2, 'latency and in/out activity sparklines');
-  const recent = page.locator('#coglet-inspector details.coglet-recent');
-  assert.equal(await recent.count(), 1, 'one Recent messages disclosure');
+  assert.equal(await summary.getByRole('button', { name: 'Copy JSON' }).count(), 1);
+  assert.equal(await page.locator('.fd-coglet-inspector svg.fd-spark').count(), 2, 'inbox and outbox latency sparklines');
+  const recent = page.locator('.fd-coglet-inspector details');
+  assert.equal(await recent.count(), 1, 'one All fields disclosure');
   assert.equal(await recent.evaluate(n => n.open), false, 'Inbox/Outbox start collapsed');
   const header = await summary.evaluate(n => ({ display: getComputedStyle(n).display, wrap: getComputedStyle(n).flexWrap }));
   assert.deepEqual(header, { display: 'flex', wrap: 'nowrap' }, 'compact single-row header');

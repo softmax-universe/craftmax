@@ -40,9 +40,14 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
         assert.equal(memory.snapshot().requests[0].status,'waiting_for_factory');
         const task = sidecar.view.native.factory.tasks[0];
         assert.equal(task.title,details.title);
-        const ui = harness({boot:{...fixture(),native:sidecar.view.native}});
-      await ui.$('factory-toggle').fire('click');
-        assert.match(ui.$('factory-tasks').textContent,/Dance/);
+        const boot = fixture();
+        boot.status.body = 'h_pip';
+        boot.bodies = [{body:'h_pip',name:'Pip'}];
+        boot.state.bodies[0].body = 'h_pip';
+        boot.native = sidecar.view.native;
+        const ui = harness({boot});
+        await ui.$('factory-toggle').fire('click');
+        assert.match(ui.$('shared-factory').textContent,/Dance/);
         assert.equal(JSON.parse(message.payload.prompt).ticket,memory.snapshot().requests[0].factory_ticket_id);
         const input = JSON.parse(message.payload.prompt);
         assert.match(input.grounding.observation_wire_json,/70/);

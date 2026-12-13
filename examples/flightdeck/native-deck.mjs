@@ -53,11 +53,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   let steering = {};
-  const observedRoutes = new Map();
-  const voiceTurns = new Map(), custody = new Map();
+  const observedRoutes = new Map(), voiceTurns = new Map(), custody = new Map();
   const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
-    emit: (type, data) => sidecar.emit(type, data),
+    scope: target => sidecar.inspectorScope?.(target), emit: (type, data, scope) => sidecar.emit(type, data, scope),
     xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
     skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
@@ -226,7 +225,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (live) observedRoutes.set(item.body,ownedRoute(item.body));
       return {...item,pos:data?.pos ?? null,claim:data?.claim ?? null,live,assignment:busy(item.body) ? 'active' : 'idle'};
     });
-    telemetry.roster(fleet.filter(item => item.live));
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
     const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
@@ -236,12 +234,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     const models = port.snapshot();
+    const previousScope = telemetry.scope();
     sidecar.emit('state.update', { status: { ...spawns.status(), body: activeBody, steering_scope: isLive(activeBody) ? steering.scope : null, mode: 'coglet', connected: isLive(activeBody),
       busy: busy(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: fleet, state: projected ?? null,
       ...(publishSelection ? { intent: intents.select(activeBody) } : {}) });
+    // Publish against the newly selected helper, after the sidecar has adopted it.
+    telemetry.roster(fleet.filter(item => item.live));
+    if (previousScope !== telemetry.scope()) telemetry.publish();
     sidecar.projectPresence('tick');
     if (hudCustody && !hudCustody()) {
       hud?.invalidate();
@@ -552,6 +554,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       return;
     }
+    if (['body.appeared', 'mc.state'].includes(message.method) && data?.owner?.player && data.owner.player !== owner) telemetry.retire(target);
     if (message.method === 'body.appeared') {
       // Changed authenticated metadata or owner presence can revoke custody
       // on the same route. Retire the journal owner before booting its successor.
@@ -565,10 +568,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         return JSON.stringify(copy);
       };
       const metadataChanged = previous && workMetadata(previous.message.params.data) !== workMetadata(data);
-      if (data?.owner?.player === owner && (
-        (priorRoute && priorRoute !== route) ||
-        !ownerCanWork(data.owner) ||
-        (ownerCanWork(data.owner) && (product?.closed || metadataChanged)))) {
+      const owned = data?.owner?.player === owner;
+      if ((priorRoute && (!owned || priorRoute !== route)) ||
+          (owned && (!ownerCanWork(data.owner) || product?.closed || metadataChanged))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);
@@ -711,7 +713,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
     }
     if (!live()) throw Error('Helper custody changed during concierge');
-    telemetry.setContext('fast', { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns });
+    ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
@@ -982,12 +984,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       finally {
         await stops;
         closed = true;
-        telemetry.closed();
-        connector.off('notification', notification); connector.off('transport-closed', disconnected);
+        telemetry.closed(); connector.off('notification', notification); connector.off('transport-closed', disconnected);
         for (const binding of ingresses.values()) binding.close();
         for (const turn of watchdogTurns.values()) turn.watchdog.close();
-        watchdogTurns.clear();
-        intents.closeAll();
+        watchdogTurns.clear(); intents.closeAll();
         const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
         await brain.close();

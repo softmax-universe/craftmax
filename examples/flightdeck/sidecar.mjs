@@ -1,3 +1,5 @@
+import { inspectorAssets } from './ui-inspector.mjs';
+import { mergeObservedOwner, reconcileRosterReadings } from './inspector-custody.mjs';
 import {TurnLatency} from './turn-latency.mjs';
 import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
@@ -375,8 +377,12 @@ export class Sidecar {
     // Only host-bound context may select disk-backed diagnostic sources. The
     // launch(env) workspace can differ from process.env; guessing can show a
     // different workspace as though it were the live helper's prompt.
-    const command=this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context);
-    const admitted=command?.thread===this.thread ? command : null;
+    const owner = this.inspectorOwner().player;
+    const matches = command => command?.thread === this.thread && command?.context &&
+      (command.context.body == null || command.context.body === body) &&
+      (owner == null || command.context.owner == null || command.context.owner === owner);
+    const admitted = matches(this.lastCommand) ? this.lastCommand :
+      v.chat.findLast(message => message.role === 'user' && matches(message));
     // The projector derives its conversation scope from lastCommand.thread.
     // Pin that scope even before the first command; until pinning, do not open
     // disk sources that otherwise fall back to workspace-wide conversations.
@@ -407,9 +413,23 @@ export class Sidecar {
     return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
       'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
   }
+  inspectorOwner(body = bodyId(this.view.status.body) ?? null) {
+    const {status,bodies,state} = this.view;
+    const roster = bodies.find(row => row.body === body) ?? (bodyId(status.body) === body ? status.body : null);
+    const reading = Array.isArray(state?.bodies) ? state.bodies.find(row => row.body === body)
+      : (state?.body ?? bodyId(status.body) ?? null) === body ? state : null;
+    return mergeObservedOwner(roster?.owner,(reading?.data ?? reading)?.owner);
+  }
+  inspectorScope(body = bodyId(this.view.status.body) ?? null) {
+    const owner = this.inspectorOwner(body);
+    return JSON.stringify([this.serverSession,owner.uuid ?? owner.player,body]);
+  }
   snapshot() {
     const memory=this.memorySnapshot();
-    return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+    const scope = this.inspectorScope();
+    const work = this.workInspectorScope === scope ? {} : {tasks:[],goals:[]};
+    const native = this.nativeInspectorScope === scope ? {} : {native:null};
+    return structuredClone({...this.view,...work,...native,inspector_since:this.inspectorSince,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
   }
   traceSnapshot() {
     const body=this.view.status.body;
@@ -448,6 +468,8 @@ export class Sidecar {
       ...(conversation_text===undefined ? {} : {text:conversation_text,shown_text:data.text})}, shownAuthority);
   }
   emit(type, data, authority) {
+    if ((type === 'native.context' || type === 'task.update') &&
+        authority !== undefined && authority !== this.inspectorScope()) return null;
     const chat = type === 'chat.message' || type === 'chat.thought';
     if (chat && !this.acceptThread(data.thread)) return null;
     if (type === 'chat.thought') data = {...data,role:'thought'};
@@ -470,6 +492,8 @@ export class Sidecar {
       v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
+    if (['bus','error','action.start','action.result','presence.update','trace.action'].includes(type))
+      event.inspector_scope = this.inspectorScope();
     this.recordTrace(type,d,event.time);
     // Share the action feed envelope with the browser while keeping transport
     // observations on their existing trace, presence and build projection paths.
@@ -481,9 +505,13 @@ export class Sidecar {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
     if (type === 'state.update') {
+      const previousScope = this.inspectorScope();
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       if (d.bodies) {
+        const state = Object.hasOwn(d,'state') ? d.state : v.state;
+        const reconciled = reconcileRosterReadings(state,d.bodies,bodyId(status.body));
+        if (reconciled !== state) d.state = reconciled;
         const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
         if (changed.size) {
           v.chat=v.chat.filter(m=>!changed.has(m.body));
@@ -492,6 +520,22 @@ export class Sidecar {
         }
       }
       Object.assign(v,d);v.status=status;
+      const scope = this.inspectorScope();
+      if (previousScope !== scope) {
+        this.nativeInspectorScope = this.workInspectorScope = undefined;
+        v.native = null;
+        v.tasks = []; v.goals = [];
+        if (!Object.hasOwn(d,'intent') && Object.hasOwn(v,'intent')) v.intent = null;
+        this.inspectorSince = event.id;
+        const [,previousOwner,previousBody] = JSON.parse(previousScope);
+        const [,owner] = JSON.parse(scope);
+        if (previousOwner !== owner && v.memory?.['memory/timeline']) {
+          const timelines = {...v.memory['memory/timeline']};
+          delete timelines.owner;
+          delete timelines[previousBody];
+          v.memory = {...v.memory,'memory/timeline':timelines};
+        }
+      }
       for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
         if (state?.body) this.observeMemory(state.body);
       }
@@ -503,9 +547,11 @@ export class Sidecar {
       v.status.hud=d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;
     }
     if (type === 'presence.update') v.presence = d;
-    if (type === 'memory.update') {
+    const selected = bodyId(v.status.body);
+    const matchesHelper = selected == null || d.body == null || d.body === selected;
+    if (type === 'memory.update' && matchesHelper) {
       v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
-      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(v.memory)];
     }
     // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
     if (type === 'memory.timeline' && typeof d.body === 'string') {
@@ -520,8 +566,12 @@ export class Sidecar {
       timelineMutated = owner && this.memoryUpdates.observeTimeline(target,snapshot.entries) > 0;
     }
     if (['state.update','watchdog.stall','watchdog.clear','action.start'].includes(type))projectWatchdog(v,type,d);
-    if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
-    if (type === 'native.context') v.native = d;
+    if (type === 'task.update' && matchesHelper) {
+      if (Object.hasOwn(d,'tasks')) v.tasks = d.tasks;
+      if (Object.hasOwn(d,'goals')) v.goals = d.goals;
+      this.workInspectorScope = this.inspectorScope();
+    }
+    if (type === 'native.context' && matchesHelper) {v.native = d; this.nativeInspectorScope = this.inspectorScope();}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
@@ -602,17 +652,22 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
+    const asset = req.method === 'GET' && inspectorAssets(path);
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
     if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!asset && !traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if (asset) {
+        res.writeHead(200,{'content-type':asset[0]+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+        res.end(asset[1]);return true;
+      }
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/pcm') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
