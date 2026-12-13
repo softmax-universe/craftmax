@@ -16,6 +16,18 @@ test('voice facade lazily routes both RPCs through a dedicated process without c
   assert.ok(!JSON.stringify(calls).includes('host-only'));
   await voice.close();assert.equal(closed,true);
 });
+test('terminal companion failure is not replayed; only a fresh turn replaces it',async()=>{
+  let spawns=0,calls=0;
+  const voice=cogletVoice({createProcess:()=>{
+    const child={closed:false,request:async()=>{calls++;if(spawns===1){child.closed=true;throw Error('terminal');}return {cleaned:'fresh'};},close:()=>{child.closed=true;}};
+    spawns++;return child;
+  }});
+  await assert.rejects(voice.cleanTranscript({raw:'first'}),/terminal/);
+  assert.equal(calls,1);assert.equal(spawns,1);
+  assert.equal((await voice.cleanTranscript({raw:'fresh'})).cleaned,'fresh');
+  assert.equal(spawns,2);assert.equal(calls,2);
+  await voice.close();await assert.rejects(voice.cleanTranscript({raw:'closed'}),/Voice closed/);assert.equal(spawns,2);
+});
 test('configured voice delegates cleaner and STT configuration rather than constructing prompts',async()=>{
   const calls=[];const companion={realtimeSession:async a=>{calls.push(a);return {};},cleanTranscript:async a=>{calls.push(a);return {cleaned:a.raw};},close(){}};
   const voice=configuredVoice({OPENAI_API_KEY:'test'},companion);

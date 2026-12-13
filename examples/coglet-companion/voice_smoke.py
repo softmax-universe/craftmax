@@ -24,6 +24,7 @@ class VoiceRPC(unittest.TestCase):
                 requests.append((self.path, self.headers.get("Authorization"), body))
                 status = 200
                 if self.path == "/token":
+                    status = 503 if mode.get("token") == "failure" else 200
                     result = {"value": "ephemeral-test", "expires_at": int(time.time()) + 60}
                 elif mode["cleaner"] == "failure":
                     status, result = 503, {}
@@ -76,6 +77,15 @@ class VoiceRPC(unittest.TestCase):
             self.assertEqual(audio["transcription"]["model"], "gpt-4o-transcribe")
             self.assertEqual(audio["transcription"]["language"], "en")
             self.assertNotIn("private", json.dumps(minted[2]))
+
+            mode["token"] = "failure"
+            before = len(requests)
+            refused = rpc("voice.realtime_session", context=context)
+            self.assertTrue(refused["ok"])
+            self.assertTrue(refused["result"]["unavailable"])
+            self.assertEqual(refused["result"]["asr_prompt"], "Pip, Oak.")
+            self.assertNotIn("token", refused["result"])
+            self.assertEqual(len(requests), before + 1)
 
             raw = "um build five actually six oak blocks"
             cleaned = rpc("voice.clean_transcript", raw=raw, context=context)

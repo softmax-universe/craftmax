@@ -58,7 +58,9 @@ impl Voice {
     }
     pub fn realtime_session(&mut self, context: Context) -> Result<Value, String> {
         let context = VoiceContext::from(context);
-        let language = std::env::var("VOICE_STT_LANGUAGE").ok();
+        let language = std::env::var("VOICE_STT_LANGUAGE")
+            .ok()
+            .filter(|s| !s.trim().is_empty());
         let mut update = transcription_session_update(&context, language.as_deref())?;
         let model = std::env::var("VOICE_STT_REALTIME_MODEL")
             .unwrap_or_else(|_| "gpt-4o-mini-transcribe".into());
@@ -92,8 +94,12 @@ impl Voice {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| "invalid host clock")?
             .as_secs();
-        let token = minter.mint(now)?;
-        let mut result = token.to_json();
+        // Preserve library-built hints for same-turn WAV fallback even if minting
+        // fails. No retry: the provider may already have consumed the request.
+        let mut result = match minter.mint(now) {
+            Ok(token) => token.to_json(),
+            Err(_) => json!({"unavailable":true}),
+        };
         result["session_update"] = update;
         result["asr_prompt"] = json!(context.asr_prompt());
         Ok(result)

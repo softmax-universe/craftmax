@@ -28,6 +28,8 @@ test('real WS receives PCM before finish, commits during hold and emits ordered 
   assert.equal(f.frames.filter(e=>e.type==='input_audio_buffer.append').length,10);
   assert.equal(f.connection().url,'wss://api.openai.com/v1/realtime?intent=transcription');
   assert.equal(f.connection().options.headers.Authorization,'Bearer test-key');
+  assert.equal(f.connection().options.maxPayload,65536);
+  assert.equal(f.connection().options.handshakeTimeout,100);
   assert.equal(f.frames[0].session.audio.input.turn_detection,null);
   // All speech is already final: release returns cached text without another message.
   const count=f.frames.length;assert.equal(await f.stream.finish(),'word1');assert.equal(f.frames.length,count);

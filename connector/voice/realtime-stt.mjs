@@ -17,7 +17,8 @@ export function realtimeSTT({realtimeSession,connect=(url,options)=>new WebSocke
     const timer=setTimeout(fail,timeoutMs);timer.unref();
     Promise.resolve(session ?? realtimeSession({context,signal})).then(session=>{
       if(closed || failed || signal?.aborted)return;
-      ws=connect(session.url,{headers:{Authorization:`Bearer ${session.token}`}});
+      if(session.unavailable)throw Error('Realtime mint unavailable');
+      ws=connect(session.url,{headers:{Authorization:`Bearer ${session.token}`},handshakeTimeout:timeoutMs,maxPayload:65536});
       ws.on('open',()=>{try {send(session.session_update);}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
