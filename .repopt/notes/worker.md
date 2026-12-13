@@ -1,11 +1,3 @@
-# CraftMax worker notes
-
-- Build: 32-step batches; fill <=2 writes/tick.
-- Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
-
-- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
-
-- Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
 # Worker notes
 
 ## Required invariants

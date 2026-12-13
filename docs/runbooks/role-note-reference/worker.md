@@ -1,5 +1,6 @@
 # Worker notes
-- Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
+- Build: 32-step batches; fill <=2 writes/tick.
+- Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`.
