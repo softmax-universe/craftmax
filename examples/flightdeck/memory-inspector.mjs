@@ -3,7 +3,7 @@ const rows = value => Array.isArray(value) ? value : [];
 const pick = (value, keys) => Object.fromEntries(keys.filter(k => value?.[k] !== undefined).map(k => [k,value[k]]));
 const compact = value => pick(value,['id','name','kind','fact','bbox','center','floor_y','doorway','materials','built_at','taught_at','complete','distance','gaze']);
 import {kbProjection} from './minecraft-kb.mjs';
-export function projectMemory({view, worldMemory, buildRegistry, skills = [], requestMemory, owner:boundOwner, forLog = false} = {}) {
+export function projectMemory({view, worldMemory, buildRegistry, skills = [], requestMemory, ownerProfile, owner:boundOwner, forLog = false} = {}) {
   const body = typeof view?.status?.body === 'string' ? view.status.body : view?.status?.body?.body;
   const metadata = rows(view?.bodies).find(b => b.body === body);
   const states = Array.isArray(view?.state?.bodies) ? view.state.bodies : [view?.state];
@@ -27,6 +27,7 @@ export function projectMemory({view, worldMemory, buildRegistry, skills = [], re
     outcomes:executions.filter(e => e.message_id === m.id).map(e => ({op:e.op,status:e.status,at:e.at})),
     replies:episodes.filter(e => e.message_id === m.id && ['assistant','cogent'].includes(e.role)).map(e => e.text)}));
   const exposed = matches ? state?.data?.memory : null;
+  const profile = (matches && ownerProfile) || exposed?.profile;
   // Native memory/world registry: recorded by the runtime from adapter build receipts, owner-wide.
   const native = buildRegistry?.projection?.() ?? null, nativeRows = rows(native?.landmarks);
   const windowed = (items,cap) => forLog ? rows(items) : cap > 0 ? rows(items).slice(0,cap) : rows(items).slice(cap);
@@ -37,9 +38,9 @@ export function projectMemory({view, worldMemory, buildRegistry, skills = [], re
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},
     skills:{available:!!exposed?.skills,learned:windowed(remembered?.skills ?? exposed?.skills?.learned,-32).map(s => pick(s,['id','description','status','verified_at'])),known:windowed(skills,128).map(s => pick(s,['id','version','op','description','category','tags','input_schema','output_schema'])),recalls,executions},
-    profile:{available:!!remembered || !!exposed?.profile,
-      preferences:windowed(exposed?.profile?.preferences,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
-      rules:windowed(exposed?.profile?.rules,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},
+    profile:{available:!!remembered || !!profile,
+      preferences:windowed(profile?.preferences,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
+      rules:windowed(profile?.rules,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},
     episodes,
     minecraft:kbProjection(),
     note:'Advisory observations only. Installed skills are not verified skills; selections are not successful executions. No retrieval history or inbox database is inferred.'};

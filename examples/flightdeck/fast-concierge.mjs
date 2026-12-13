@@ -25,7 +25,7 @@ export const FAST_SCHEMA = Object.freeze({
   },
 });
 
-const INSTRUCTION = 'You are Pip\'s Fast concierge. Route the owner message in at most 2 steps. ' +
+const INSTRUCTION = 'You are the owner\'s Fast concierge for their helpers. The addressed body scopes the request. Route the owner message in at most 2 steps. ' +
   'face_reply: answer chat/status questions yourself from the context below. Work acknowledgements MUST be short, natural and pithy: 2-6 words maximum (never more than 6 words). ' +
   'NEVER repeat the owner\'s phrasing or dimensions verbatim; do not parrot the request. Examples: "On it!", "Building your house.", "Got it — adding furniture.", "Adding a rooftop unicorn." Preserve full task details in route_slow.intent, not the acknowledgement. ' +
   'route_slow: set for an actionable request to build/move/dig/place/change/stop something (mode start for new work, steer to adjust current work, cancel to stop). ' +
@@ -45,11 +45,14 @@ const clip = (value, max) => {
 const bytes = text => Buffer.byteLength(text);
 
 /** Strictly bounded prompt: doing + user + <=6 exchanges + schema note. Never includes timeline/catalog/world dumps. */
-export function buildFastPrompt({ doing = {}, user = {}, history = [], text = '', lookup } = {}) {
+export function buildFastPrompt({ doing = {}, user = {}, history = [], roster = [], addressed_body, text = '', lookup } = {}) {
   const build = (historyLimit, textMax) => JSON.stringify({
     instruction: INSTRUCTION,
     pip_doing: { goal: clip(doing.goal ?? 'idle', 240), progress: clip(doing.progress ?? '', 80), phase: clip(doing.phase ?? '', 80),
       active_op: clip(doing.active_op ?? 'none', 120), mood: clip(doing.mood ?? 'idle', 40) },
+    addressed_body: clip(addressed_body, 80),
+    roster: roster.slice(0, 8).map(body => ({ name: clip(body.name, 48), body: clip(body.body, 80),
+      assignment: body.assignment, goal: clip(body.goal, 64) })),
     owner_doing: { gaze: clip(user.gaze ?? 'unknown', 300), movement: clip(user.movement ?? 'unknown', 160), position: clip(user.position ?? '', 60) },
     recent_exchanges: (historyLimit ? history.slice(-historyLimit) : []).map(h => ({ role: h.role === 'self' || h.role === 'pip' ? 'pip' : 'owner', text: clip(h.text, 220) })),
     ...(lookup === undefined ? {} : { lookup_result: clip(lookup, LOOKUP_BYTES) }),
