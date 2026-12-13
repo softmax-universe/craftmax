@@ -82,6 +82,15 @@ test('latencies round consistently in connection, op, bus summary and coglet ins
   assert.match(h.$('connection').textContent,/0ms/); assert.match(h.$('bus-toggle').textContent,/p95 13ms/);
 });
 
+test('Fast concierge latency uses rounded display without losing telemetry precision', () => {
+  const boot = fixture();
+  boot.native = {fast_loop:{concierge:{ms:5.5565829999881357,turns:1,prompt_bytes:800,size_est:200}}};
+  const h = harness({page:nativeSidecarHTML,boot});
+  assert.match(h.$('loop-context').textContent,/6ms · 1\/2 turns/);
+  assert.doesNotMatch(h.$('loop-context').textContent,/\b\d+\.\d+\s?ms\b/);
+  assert.equal(boot.native.fast_loop.concierge.ms,5.5565829999881357);
+});
+
 test('presence runs coalesce before retention, keep latest time and do not cross real events or changed payloads',async () => {
   const h = harness(); await h.$('bus-toggle').fire('click');
   await h.$('bus-presence').fire('click');

@@ -233,7 +233,7 @@ test('native HTTP restart restores scoped public history without delivering it a
   await until(() => runtime.sidecar.view.status.connected);
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.deepEqual(await history(), before);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(call => call.payload.purpose !== 'native-fast-concierge').length, 1);
   assert.equal(events.some(event => event.kind === 'user.request' || event.guest === 'face'), false);
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply']);
 });
