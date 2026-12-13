@@ -35,8 +35,8 @@ async function fixture(t, { stallReply = false, stallAdmission = false, speechTu
     body: 'h_pip', owner: 'p_owner', faceReplyTimeoutMs: 100,
     modelPort: { dispatch: async m => {
       if (m.payload.purpose === 'native-minecraft-plan') return new Promise(() => {}); // Deliberately ignores abort.
-      const text = JSON.parse(m.payload.prompt).owner_message;
-      return { kind: 'llm.reply', payload: { reply: { ...(text === 'busy build' ? {} : { face_reply: 'On my way.' }), route_slow: { mode: 'start', intent: text } } } };
+      const text = JSON.parse(m.payload.prompt).request.intent;
+      return { kind: 'llm.reply', payload: { reply: { face_reply: {kind:'ack',text:'On my way.'}, route_slow: { mode: 'start', intent: text,context_hint:'' } } } };
     } },
     createHost: options => ({ boot: async () => {}, close() {}, trace: () => [],
       async event(guest, event) {

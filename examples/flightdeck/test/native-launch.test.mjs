@@ -87,8 +87,10 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
     ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root,
     LLM_MODEL: 'model-one', CRAFTMAX_MODELS: 'model-one,model-two' },
   { createHost: hostFactory(capture), createHud: target => createHudSync({ body: target, delayMs: 1, minDwellMs: 0,
-    send: async command => { hudCommands.push(command); } }), modelPort: { dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
-    payload: { reply: { reply: 'Native Face answer', action: null } } }) } });
+    send: async command => { hudCommands.push(command); } }), modelPort: { dispatch: async m => {
+    if (m.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
+    return { kind: 'llm.reply', correlation_id: m.correlation_id,
+      payload: { reply: { reply: 'Native Face answer', action: null } } }; } } });
   t.after(() => runtime.close());
   await wait(() => runtime.sidecar.view.status.connected);
   const get = path => fetch(runtime.origin + path, { signal });
@@ -166,8 +168,10 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   const runtime = await launchWithAdapter(t, adapter, hostFactory([]), {
     createHud: body => createHudSync({ body, delayMs: 1, minDwellMs: 0,
       send: async command => { labels.push(command); } }),
-    modelPort: { dispatch: async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
-      payload: { reply: { reply: original, action: null } } }) },
+    modelPort: { dispatch: async message => {
+      if (message.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
+      return { kind: 'llm.reply', correlation_id: message.correlation_id,
+        payload: { reply: { reply: original, action: null } } }; } },
   });
   const proposals = [], act = runtime.connector.act.bind(runtime.connector);
   runtime.connector.act = (op, target, args, options) => {
@@ -204,6 +208,7 @@ test('native HTTP restart restores scoped public history without delivering it a
   const events = [], calls = [];
   const dependencies = { createHost: hostFactory(events), modelPort: { async dispatch(message) {
     calls.push(message);
+    if (message.payload.purpose === 'native-fast-concierge') throw Error('fixture has no Fast model');
     return { kind: 'llm.reply', correlation_id: message.correlation_id,
       payload: { reply: { reply: 'Public answer', action: null } } };
   } } };

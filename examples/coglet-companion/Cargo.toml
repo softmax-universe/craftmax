@@ -9,6 +9,10 @@ exclude = [".source/coglet"]
 
 [dependencies]
 coglet-proto = { path = ".source/coglet/crates/coglet-proto" }
+coglet-trace = { path = ".source/coglet/crates/coglet-trace" }
+coglet-fast-loop-reference = { path = ".source/coglet/coglets/fast-loop" }
+coglet-guest-rust = { path = ".source/coglet/sdk/guest-rust" }
+coglet-types = { path = ".source/coglet/crates/coglet-types" }
 iroh = { version = "=1.5.0", default-features = false, features = ["tls-ring"] }
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
 coglet-hub = { path = ".source/coglet/crates/coglet-hub", features = ["optimizer-operator"] }

@@ -87,9 +87,9 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
       let reply;
       if (message.payload.purpose === 'native-fast-concierge') {
         concierge.push(prompt);
-        const text = prompt.owner_message;
-        reply = { face_reply: null, waiting_on_user: false, load_context: null,
-          route_slow: { mode: text === 'Dot, stop' ? 'cancel' : 'start', intent: text, context_hint: null } };
+        const text = prompt.request.intent;
+        reply = { face_reply: {kind:'ack',text:'On it!'},
+          route_slow: { mode: text === 'Dot, stop' ? 'cancel' : 'start', intent: text, context_hint: "" } };
       } else {
         plans.push(prompt);
         const text = prompt.owner_request.split('\n')[0];
@@ -125,7 +125,7 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   await chat('Build two foundations');
   await wait(() => held.length === 2);
   assert.equal(plans.length, 1, 'workers share the first planning round');
-  assert.deepEqual(concierge[0].roster.map(body => body.assignment), ['idle', 'idle']);
+  assert.equal(JSON.parse(concierge[0].user_state).body, pip, 'core prompt is scoped to the addressed helper');
   const first = held.splice(0);
   assert.deepEqual(first.map(a => a.params.body).sort(), [pip, dot]);
   assert.deepEqual(first.map(a => a.params.args.x).sort(), [2, 5]);
@@ -160,7 +160,7 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     if (command.endsWith('come')) await wait(() => movements.length === 1);
     assert.ok(stopped.every(body => body === dot));
     assert.equal(idle(pip), false);
-    assert.deepEqual(concierge.at(-1).roster.map(b => [b.body, b.assignment]), [[pip, 'active'], [dot, 'active']]);
+    assert.equal(JSON.parse(concierge.at(-1).user_state).body, dot, 'addressed replacement stays helper-local');
     // Release the old Dot receipt while both Pip's build and Dot's replacement
     // movement are still held at the adapter.
     result(adapter.latest, dotWork, { status: 'cancelled', code: 'stopped', note: '', evidence: {
@@ -252,7 +252,11 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     completeFill(adapter.latest, held.shift());
     await wait(() => idle(pip));
 
+    const plansBeforeFence = plans.length;
     await chat('Pip, fill test cells again');
+    // Core routing is asynchronous, and this request repeats across retry cases.
+    // Observe THIS turn's plan, not a retained match from an earlier turn.
+    await wait(() => plans.slice(plansBeforeFence).some(p => p.owner_request.startsWith('Pip, fill test cells again')));
     await wait(() => idle(pip) || held.length);
     assert.deepEqual(held, [], 'pending Stop must not release the region fence');
     result(adapter.latest, heldStop, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
