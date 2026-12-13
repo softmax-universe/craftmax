@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
 mod receipts;
+mod validation;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
@@ -72,6 +73,8 @@ struct Job {
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     rounds: u64,
+    #[serde(default)]
+    validation_errors: Vec<Value>,
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
@@ -176,8 +179,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
     if architecture::is_planning(&step.skill) {
-        architecture::validate(&step.skill, &args)?;
-        return Ok(("local.plan", args));
+        return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
@@ -393,47 +395,6 @@ fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
 }
 
-/// Validate a decision's step(s) into `(op, args)` pairs for this job.
-fn calls(
-    job: &Job,
-    decision: &Decision,
-    learned: &[learned::Recipe],
-) -> Result<Vec<(&'static str, Value)>, HostError> {
-    let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
-        (Some(_), Some(batch)) if !batch.is_empty() => return Err(bad()),
-        (Some(step), _) => vec![step],
-        (None, Some(batch)) if batch.len() <= MAX_BATCH => batch.iter().collect(),
-        (None, Some(_)) => return Err(bad()),
-        (None, None) => vec![],
-    };
-    let mut expanded = Vec::new();
-    for step in steps {
-        if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
-            if step.args_json != "{}" {
-                return Err(bad());
-            }
-            expanded.extend(recipe.steps.iter());
-        } else {
-            expanded.push(step);
-        }
-    }
-    if expanded.len() > MAX_BATCH {
-        return Err(bad());
-    }
-    expanded
-        .into_iter()
-        .map(|step| {
-            let call = skill(step)?;
-            if call.0 == "local.plan" {
-                // Local planners consume one round and cannot share a physical batch.
-                if decision.action.is_none() { return Err(bad()); }
-                Ok(call)
-            } else {
-                job.supports(call.0).then_some(call).ok_or_else(bad)
-            }
-        })
-        .collect()
-}
 fn dispatch<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
@@ -502,6 +463,7 @@ fn request<H: Host>(
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
             "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
@@ -526,6 +488,8 @@ fn request<H: Host>(
         ),
         "architecture_guidance": architecture::GUIDANCE,
         "round": job.rounds,
+        "plan_validation_errors": job.validation_errors,
+        "validation_guidance": "Rejected plans sent no actions. Correct the named skill/Decision using the validation reason and catalog, then continue the same request. These local errors are not adapter receipts or completion evidence.",
         "memory_context": job.memory_context,
         "concierge_acked": job.concierge_reply.is_some(),
         "concierge_reply": job.concierge_reply,
@@ -707,6 +671,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 play_profile,
                 advertised_ops,
                 rounds: 0,
+                validation_errors: vec![],
                 model: None,
                 flight: None,
                 receipts: s.goal_receipts.clone(),
@@ -768,33 +733,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "failed");
             }
-            let decision = serde_json::from_str::<Decision>(text(e, "decision_json")?);
-            let validated = decision.map_err(|_| bad()).and_then(|decision| {
-                if decision.reply.as_deref().is_some_and(|reply| {
-                    reply.len() > 1024 || reply.chars().any(|c| c.is_control() && c != '\n')
-                }) || decision.thought.as_deref().is_some_and(|thought| {
-                    thought.trim().is_empty()
-                        || thought.chars().count() > 160
-                        || thought.chars().any(char::is_control)
-                }) {
-                    return Err(bad());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
+            let (decision, call) = match validated {
+                Ok(valid) => valid,
+                Err(reason) => {
+                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
+                    if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
+                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                        s.active = Some(job);
+                        return Ok(());
+                    }
+                    say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
+                    return report(ctx, &job, "refused");
                 }
-                if decision.goal_title.as_deref().is_some_and(|title| {
-                    !bounded(title, 240) || title.chars().any(char::is_control)
-                }) {
-                    return Err(bad());
-                }
-                if decision.build_brief.as_deref().is_some_and(|brief| !bounded(brief, 2048) || brief.chars().any(char::is_control)) { return Err(bad()); }
-                let call = calls(&job, &decision, &s.learned)?;
-                Ok((decision, call))
-            });
-            let Ok((decision, call)) = validated else {
-                say(
-                    ctx,
-                    "I couldn't use that plan. No further actions were sent.",
-                    &job.correlation,
-                )?;
-                return report(ctx, &job, "refused");
             };
             if let Some(brief) = &decision.build_brief {
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));

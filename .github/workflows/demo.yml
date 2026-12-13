@@ -136,8 +136,13 @@ jobs:
           echo "adapter=$(has_match '^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "evals=$(has_match '^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
-          # Scheduling changes must exercise the full phase matrix before landing.
-          echo "full_suite=$(has_match '^demo/story-shards\.mjs$')" >> "$GITHUB_OUTPUT"
+          # Queue runs consume complete-story-baseline, so always produce it.
+          # PRs retain smoke scope unless scheduling changes require full coverage.
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            echo "full_suite=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full_suite=$(has_match '^demo/story-shards\.mjs$')" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22

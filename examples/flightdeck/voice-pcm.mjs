@@ -1,7 +1,8 @@
 // One full-duplex loopback HTTP turn. Credentials never reach the companion.
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
-export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,streamTranscribe,transcribe,timeoutMs=150000}) {
+import {boundedOperation} from './bounded-operation.mjs';
+export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,streamTranscribe,transcribe,timeoutMs=150000,admissionTimeoutMs=10000}) {
   let busy=false;
   return async (req,res,json)=>{
     if(req.method!=='POST' || req.headers['content-type']!=='application/x-ndjson')throw Error('Expected PCM stream');
@@ -45,7 +46,8 @@ export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,str
       valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       const finalText=text.trim();
-      const receipt=await admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn);valid();send({type:'result',text:finalText,...receipt});res.end();
+      const receipt=await boundedOperation(()=>admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn),
+        {timeoutMs:admissionTimeoutMs,signal,message:'Voice admission timed out; do not replay'});valid();send({type:'result',text:finalText,...receipt});res.end();
     } catch {if(!res.destroyed){res.end(JSON.stringify({type:'error',error:'Voice failed; do not replay an uncertain turn'})+'\n');}}
     finally {abort.abort();stream?.close();clearTimeout(timer);res.off('close',disconnected);busy=false;}
   };

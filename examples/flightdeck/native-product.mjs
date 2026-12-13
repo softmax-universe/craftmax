@@ -7,6 +7,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
+import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 import { WORLD_INSTRUCTION } from './build-registry.mjs';
@@ -568,7 +569,8 @@ export class NativeProduct {
           const correlation_id = request.correlation_id;
           const payload = { request_id: request.id };
           if (!reply.payload?.error) {
-            const decision_json = JSON.stringify(reply.payload?.reply ?? null);
+            const decision_json = JSON.stringify(orderBuildBatch(reply.payload?.reply ?? null, {
+              position: this.observation && JSON.parse(this.observation).params?.data?.pos, playProfile: this.playProfile }));
             const seq = Number.MAX_SAFE_INTEGER; // Reserve both event counters at their widest.
             const event = { source, kind, payload: { ...payload, decision_json }, correlation_id, seq, logical_time: seq };
             if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))

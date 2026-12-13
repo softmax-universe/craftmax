@@ -43,7 +43,12 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
   product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', bin, stateRoot, timeoutMs: 30000,
     modelPort: { dispatch: async message => {
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
-      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1 ? 'Can you answer now?' : intent);
+      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 2 ? 'Can you answer now?' : intent);
+      if (invalidSkill && prompts.length === 2) {
+        assert.match(JSON.stringify(prompt.plan_validation_errors), /not_an_installed_skill/);
+        assert.match(JSON.stringify(prompt.plan_validation_errors), /invalid arguments/);
+        assert.deepEqual(prompt.adapter_receipts_json, []);
+      }
       assert.ok(prompt.catalog.skills.some(s => s.id === 'come'));
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
@@ -101,17 +106,19 @@ test('real product Wasm refuses a local done-shaped outcome without continuation
   assert.ok(!outputs.some(o => o.action.args.text === 'I arrived beside you.'));
 });
 
-test('real product Wasm commits an invalid skill refusal and accepts the next turn', async t => {
+test('real product Wasm retries an invalid skill with feedback and accepts the next turn', async t => {
   const { product, outputs, calls, prompts } = await trial(t, { invalidSkill: true });
   assert.equal(product.closed, false);
   assert.deepEqual(calls, []);
-  const refusal = product.trace().find(e => e.kind === 'model.result');
-  assert.match(refusal.record_hash, /^[a-f0-9]{64}$/);
-  assert.deepEqual(refusal.actions.map(action => action.capability), ['face.say', 'product.report']);
-  assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'refused');
-  assert.match(outputs.find(o => o.type === 'speech.speak_chunk').action.args.text, /couldn't use that plan/);
-  await product.chat('Can you answer now?');
+  const rejected = product.trace().find(e => e.kind === 'model.result');
+  assert.match(rejected.record_hash, /^[a-f0-9]{64}$/);
+  assert.deepEqual(rejected.actions, []);
+  assert.equal(rejected.llm_requests.length, 1, 'rejected plan commits a correction request, not effects');
   assert.equal(prompts.length, 2);
+  assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
+  assert.ok(!outputs.some(o => o.action.args.text?.includes("couldn't use that plan")));
+  await product.chat('Can you answer now?');
+  assert.equal(prompts.length, 3);
   assert.deepEqual(calls, []);
   assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
   assert.equal(outputs.findLast(o => o.type === 'speech.speak_chunk').action.args.text, 'Yes, I can answer.');
