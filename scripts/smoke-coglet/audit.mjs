@@ -84,18 +84,18 @@ const pageAudit = async () => {
     return button;
   };
 
-  // Discover rack disclosures so newly added panels cannot silently escape S8.
-  const panels = [...document.querySelectorAll('#instrument-rack button[aria-controls], #vitals-toggle')];
+  // Select each exclusive rack tab before discovering its nested disclosures/tabs.
+  const panels = [...document.querySelectorAll('#instrument-rack > [role="tablist"] button[aria-controls], #vitals-toggle')];
   if (!panels.length) throw Error('audit found no panel disclosures');
-  for (const button of panels) await disclose(button.id, 'panel ' + button.id.replace(/-toggle$/, ''));
-
-  // Walk every rendered tab (including Memory's lazily rebuilt tab panes).
-  const tabs = [...document.querySelectorAll('[role="tab"]')].filter(shown).map(n => n.id);
-  for (const id of tabs) {
-    const tab = document.getElementById(id);
-    click(tab); await tick(40);
-    if (document.getElementById(id)?.getAttribute('aria-selected') !== 'true') throw Error('audit could not select tab ' + id);
-    await snap('tab ' + id);
+  for (const button of panels) {
+    await disclose(button.id, 'panel ' + button.id.replace(/-toggle$/, ''));
+    const tabs = [...document.querySelectorAll('[role="tab"]')]
+      .filter(n => shown(n) && !panels.includes(n)).map(n => n.id);
+    for (const id of tabs) {
+      click(document.getElementById(id)); await tick(40);
+      if (document.getElementById(id)?.getAttribute('aria-selected') !== 'true') throw Error('audit could not select tab ' + id);
+      await snap('tab ' + id);
+    }
   }
 
   // Enable every chat layer together so fleet-scope rows are included too. Restore the initial filters.
@@ -109,6 +109,8 @@ const pageAudit = async () => {
   }
   for (const button of changedFilters) click(button);
   await tick(40);
+
+  await disclose('bus-toggle','Coglets & Bus');
 
   // Live boot updates can add/reorder topology nodes while the audit runs. Follow stable runtime names,
   // not positions or display labels (which can collide), and include newly arriving nodes before finishing.
@@ -150,6 +152,8 @@ const pageAudit = async () => {
     click(b); await tick(10);
     await snap('bus hop ' + i);
   }
+
+  await disclose('build-toggle','Build Plan');
 
   // Work & Factory task graph nodes, Build Plan parts.
   const tasks = document.querySelectorAll('#task-dag button').length;
