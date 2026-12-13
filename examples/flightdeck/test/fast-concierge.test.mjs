@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
 import { buildFastPrompt, runConcierge, FAST_MAX_TURNS } from '../fast-concierge.mjs';
 const tick = () => new Promise(setImmediate);
-async function fixture(t) {
+async function fixture(t, decide) {
   const directory = mkdtempSync(join(tmpdir(), 'concierge-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), events = [], requests = [], calls = [], errors = [];
@@ -19,11 +19,12 @@ async function fixture(t) {
   let release;
   const slow = new Promise(resolve => { release = resolve; });
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
-    sidecar: { thread: 'fast', view: {}, shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } },
+    sidecar: { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } },
     modelPort: { dispatch: async message => {
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');
       const text = JSON.parse(message.payload.prompt).owner_message;
+      if (decide) return reply(decide(text, JSON.parse(message.payload.prompt)));
       return reply(/working on/.test(text) ? { face_reply: 'Building your house.' }
         : { face_reply: 'Got it!', route_slow: { mode: 'start', intent: text } });
     } },
@@ -59,6 +60,28 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
   assert.ok(JSON.stringify(f.requests).includes('[Fast concierge start] Build a house'));
   f.release(); await tick();
   assert.deepEqual(f.errors, []);
+});
+test('clarification speaks once without Slow, then the owner answer routes resolved work', async t => {
+  const intent = 'Dig the requested 5-by-5 hole, 20 tiles deep.';
+  const f = await fixture(t, (text, prompt) => {
+    assert.match(prompt.instruction, /waiting_on_user=true and route_slow=null/);
+    if (text === '555-22') return { face_reply: 'How many blocks deep did you mean?', waiting_on_user: true,
+      route_slow: { mode: 'start', intent: 'Dig a hole' } };
+    assert.ok(prompt.recent_exchanges.some(h => h.text.includes('How many blocks deep')));
+    return { face_reply: 'Got it, 20 deep.', waiting_on_user: false, route_slow: { mode: 'start', intent } };
+  });
+  await f.deck.controls.chat('555-22'); await tick();
+  assert.equal(f.requests.length, 0);
+  assert.equal(f.calls.filter(op => op === 'mc.reply').length, 1);
+  assert.ok(!f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
+  await f.deck.controls.chat('Five by five, 20 tiles deep.'); await tick();
+  assert.equal(f.requests.length, 1);
+  assert.ok(JSON.stringify(f.requests).includes(intent));
+});
+test('waiting decision without prose cannot trigger the empty-decision Slow fallback', async () => {
+  const result = await runConcierge({ text: 'garbled', dispatch: async () => reply({ waiting_on_user: true }) });
+  assert.equal(result.decision.route_slow, null);
+  assert.match(result.decision.face_reply, /clarify/);
 });
 const reply = decision => ({ kind: 'llm.reply', payload: { reply: decision } });
 test('tiny prompt excludes rich memory even with large world, timeline and catalog', () => {
