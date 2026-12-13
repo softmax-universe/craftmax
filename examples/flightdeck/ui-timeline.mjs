@@ -5,7 +5,10 @@ export const timelineHTML = `<div class="row"><button id="timeline-copy" type="b
 
 export const timelineScript = String.raw`
   let timelinePaint;
-  const timelineOf = () => object(object(object(overview.memory)['memory/timeline'])[selectedId()]);
+  const timelineOf = () => {
+    const timelines = object(object(overview.memory)['memory/timeline']);
+    return object(timelines.owner ?? timelines[selectedId()]);
+  };
   function renderTimeline() {
     const snapshot = timelineOf(), entries = list(snapshot.entries);
     const latest = entries.at(-1);

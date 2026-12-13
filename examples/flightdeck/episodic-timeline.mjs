@@ -1,26 +1,12 @@
 // Fast Loop episodic narrative memory: diffs consecutive mc.state ticks and adapter/chat events
 // into a bounded, coalesced timeline. Advisory recall only: it never grants Minecraft authority.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { dirname } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export const TIMELINE_LIMIT = 100;
 export const TIMELINE_COGLET = 'memory/timeline';
 export const TIMELINE_TITLE = 'Recent Timeline';
-// One bounded advisory file per owner/body, beside World-Memory under the state root.
-export function createEpisodicTimeline({ target, owner, directory, env, sidecar, isClosing }) {
-  const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
-  const publish = snapshot => {
-    if (isClosing()) return;
-    sidecar.emit('memory.timeline', { body: target, ...snapshot });
-    sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
-      calls: snapshot.entries.length, data_revision: snapshot.revision });
-  };
-  const timeline = new EpisodicTimeline({ file: join(directory, 'episodic-timeline', `${key}.json`), onChange: publish,
-    limit: Number(env.CRAFTMAX_TIMELINE_LIMIT ?? TIMELINE_LIMIT) });
-  publish(timeline.snapshot());
-  return timeline;
-}
 export const TIMELINE_INSTRUCTION = 'Observed recent events (oldest first), distilled by the Fast Loop from ticks, ' +
   'block changes, gaze, my actions and chat. When the owner asks what happened recently or what they were just doing, ' +
   'answer in natural first person using only these entries. Never invent events; if nothing relevant is listed, say I have not noticed anything.';
