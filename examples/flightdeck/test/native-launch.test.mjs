@@ -121,7 +121,7 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
-  await wait(() => hudCommands.some(command => command.includes('🎙️ ▌')));
+  await wait(() => hudCommands.some(command => command.includes('🎙️ [->Pip] ▌')));
   assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)||command.startsWith(`helper mood ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
@@ -329,7 +329,7 @@ test('real Connector releases bad_args before reconnect but retains an uncertain
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.follow']);
 });
 
-test('real Connector body.gone releases a pending direct Follow for helper selection', async t => {
+test('real Connector helper selection preserves direct Follow until body.gone', async t => {
   const first = bodyId(1), second = bodyId(2);
   const adapter = await endpoint(t, { bodies: [first, second], hold: true });
   const runtime = await launchWithAdapter(t, adapter, () => ({
@@ -340,18 +340,15 @@ test('real Connector body.gone releases a pending direct Follow for helper selec
   });
   assert.equal((await follow()).status, 200);
   await until(() => adapter.applications.length === 1 && runtime.deck.isLive(second));
-  assert.match((await runtime.post('/api/helper', { body: second })).data.error, /Stop active work/);
+  assert.equal((await runtime.post('/api/helper', { body: second })).status, 200);
+  assert.equal(adapter.applications.length, 1, 'switch does not stop the previous Follow');
   adapter.gone(adapter.latest, first);
   await until(() => !runtime.deck.isLive(first));
-  adapter.bodies.shift();
-  const route = runtime.connector.routes.get(second);
-  adapter.latest.terminate();
-  await until(() => runtime.deck.isLive(second) && runtime.connector.routes.get(second) !== route);
+  assert.equal(runtime.sidecar.view.status.body, second);
+  assert.equal(runtime.sidecar.view.status.busy, false);
   assert.equal((await runtime.post('/api/helper', { body: second })).status, 200);
-  assert.equal((await follow()).status, 200);
-  await until(() => adapter.applications.length === 2);
   assert.deepEqual(adapter.applications.map(frame => [frame.method, frame.params.body]),
-    [['mc.follow', first], ['mc.follow', second]]);
+    [['mc.follow', first]]);
 });
 
 test('same-route owner Stop clears direct work and waits for state with the new stop epoch', async t => {
@@ -513,7 +510,7 @@ for (const revoke of [false, true]) test('native HUD fences delayed RCON and pub
     fixture.releaseAuth();
   }
   await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
-  assert.equal(fixture.commands.some(command => command.endsWith('🎙️ ▌')), !revoke);
+  assert.equal(fixture.commands.some(command => command.endsWith('🎙️ [->Pip] ▌')), !revoke);
   assert.ok(hud().every(event => event.data.source !== 'voice'));
 });
 
@@ -635,7 +632,7 @@ for (const race of ['shutdown', 'startup cleanup']) test(`native HUD clear survi
   const clear = `helper hud ${first} clear`;
   await until(() => fixture.commands.includes(clear));
   runtime.deck.voiceHud({ state: 'listening', turn: 'held-clear' });
-  await until(() => fixture.commands.at(-1)?.endsWith('🎙️ ▌'));
+  await until(() => fixture.commands.at(-1)?.endsWith('🎙️ [->Pip] ▌'));
   if (race === 'startup cleanup') {
     const ws = adapter.latest, message = structuredClone(appearance);
     Object.assign(message.params, { body: first, seq: ++ws.seq, at: Date.now() });
@@ -666,4 +663,50 @@ for (const race of ['shutdown', 'startup cleanup']) test(`native HUD clear survi
     await closing;
   }
   assert.equal(fixture.commands.filter(command => command === clear).length, before + 1);
+});
+// Real loopback HTTP + NativeProduct orchestration; deferred guest stands in for Slow build.
+test('switching during a Slow build preserves its turn and routes fresh chat/voice to next helper', {timeout:5000}, async t => {
+  const adapter=await endpoint(t), pip=bodyId(1), dot=bodyId(2);
+  const announce=adapter.announce;
+  adapter.announce=(ws,body)=>{announce(ws,body);if(body===pip)announce(ws,dot);};
+  const build=Promise.withResolvers(), events=[];
+  t.after(()=>build.resolve());
+  const runtime=await launchWithAdapter(t,adapter,({stateRoot})=>{
+    const body=stateRoot.split('/').at(-1);
+    return {boot:async()=>{},close(){},trace:()=>[],async event(_guest,event){
+      events.push([body,event.kind,event.payload.intent]);
+      if(body===pip && event.kind==='user.request')await build.promise;
+    }};
+  });
+  await until(()=>runtime.sidecar.view.bodies.length===2);
+  assert.equal((await runtime.post('/api/chat',{text:'Build a 50x50 house'})).status,200);
+  await until(()=>runtime.deck.products.get(pip)?.turnBusy);
+  const product=runtime.deck.products.get(pip),epoch=product.epoch;
+  const voice=runtime.deck.controls.captureVoiceChat();
+  assert.equal((await runtime.post('/api/helper',{body:dot})).status,200);
+  assert.equal(runtime.sidecar.view.status.body,dot);
+  assert.equal(product.turnBusy,true);
+  assert.equal(product.epoch,epoch);
+  assert.equal(product.closed,false);
+  assert.throws(()=>voice('Old recording'),/discarded transcript/);
+  assert.equal((await runtime.post('/api/chat',{text:'Hello next helper'})).status,200);
+  await until(()=>events.some(([body,kind])=>body===dot && kind==='user.request'));
+  assert.equal((await runtime.deck.controls.captureVoiceChat()('Fresh voice')).accepted,true);
+  await until(()=>events.some(([body,kind,text])=>body===dot && kind==='user.request' && text==='Fresh voice'));
+  const dotProduct=runtime.deck.products.get(dot);
+  await until(()=>!dotProduct.turnBusy);
+  // Idle Dot's direct controls remain usable while Pip builds.
+  adapter.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,
+    result:{status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}}}));
+  assert.equal(runtime.deck.controls.action('mc.query',{what:'inventory'}).accepted,true);
+  assert.equal(product.turnBusy,true);
+  // Selecting the busy helper must not wait for its idle promise either.
+  const back=await runtime.post('/api/helper',{body:pip});
+  assert.equal(back.status,200,JSON.stringify(back.data));
+  assert.equal(product.turnBusy,true);
+  assert.equal(events.some(([,kind])=>kind==='host.cancel'),false);
+  assert.equal(adapter.applications.some(f=>f.method==='mc.stop'),false);
+  build.resolve();
+  await until(()=>!product.turnBusy);
+  assert.equal(product.epoch,epoch);
 });

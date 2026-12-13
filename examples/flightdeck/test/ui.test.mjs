@@ -72,20 +72,21 @@ test('latencies round consistently in connection, op, bus summary and coglet ins
   boot.coglets = [{name:'adapter',health:'healthy',p95_ms:0.25}];
   const h = harness({boot});
   assert.match(h.$('connection').textContent,/6ms/);
-  assert.match(h.$('bus-toggle').textContent,/<1ms/);
+  assert.match(h.$('bus-toggle').title,/<1ms/);
   await h.$('bus-toggle').fire('click');
   await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'adapter').fire('click');
   assert.match(h.$('coglet-inspector').textContent,/<1ms/);
   h.event('action.result',{id:'a',body:'h_a',op:'mc.place',latency_ms:0.25,receipt:{status:'done'}});
   await h.$('filter-ops').fire('click'); assert.match(h.$('chat-list').textContent,/<1ms/);
   h.event('state.update',{status:{latency_ms:0,bus_p95_ms:12.99999}});
-  assert.match(h.$('connection').textContent,/0ms/); assert.match(h.$('bus-toggle').textContent,/p95 13ms/);
+  assert.match(h.$('connection').textContent,/0ms/); assert.match(h.$('bus-toggle').title,/p95 13ms/);
 });
 
-test('Fast concierge latency uses rounded display without losing telemetry precision', () => {
+test('Fast concierge latency uses rounded display without losing telemetry precision', async () => {
   const boot = fixture();
   boot.native = {fast_loop:{concierge:{ms:5.5565829999881357,turns:1,prompt_bytes:800,size_est:200}}};
   const h = harness({page:nativeSidecarHTML,boot});
+  await h.$('slow-toggle').fire('click');
   assert.match(h.$('loop-context').textContent,/6ms · 1\/2 turns/);
   assert.doesNotMatch(h.$('loop-context').textContent,/\b\d+\.\d+\s?ms\b/);
   assert.equal(boot.native.fast_loop.concierge.ms,5.5565829999881357);
@@ -204,29 +205,25 @@ test('JSON tool output and JSON chat code fences use structured rendering, not s
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const iso = ms => new Date(1797000000000 + ms).toISOString();
 const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
-test('keyboard and pointer splitter updates persist, and panel disclosures remain independent',async () => {
+test('keyboard and pointer splitter updates persist independently of right-pane tab choice',async () => {
   const h = harness();
-  assert.equal(h.$('build-body').hidden,true);
-  assert.equal(h.$('work-body').hidden,false);
+  assert.equal(h.$('build-body').hidden,false);
   await h.$('splitter').fire('keydown',{key:'ArrowLeft'});
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'48');
   await h.$('splitter').fire('pointerdown',{button:0,pointerId:1});
   await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
-  for (const id of ['memory','build','factory','slow','bus']) await h.$(id+'-toggle').fire('click');
-  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
-  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
-  for (const id of ['build','work','factory','bus']) await h.$(id+'-toggle').fire('click');
+  await h.$('slow-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
   const reloaded = harness({storage:h.storage});
   assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
-  assert.equal(reloaded.$('slow-toggle').getAttribute('aria-expanded'),'true');
-  assert.equal(reloaded.$('work-body').hidden,true);
+  assert.equal(reloaded.$('slow-toggle').getAttribute('aria-selected'),'true');
+  assert.equal(reloaded.$('build-body').hidden,true);
   assert.equal(reloaded.$('vitals').hidden,false);
   await reloaded.$('slow-toggle').fire('click');
-  assert.equal(reloaded.$('slow-body').hidden,true);
-  assert.equal(reloaded.$('memory-body').hidden,false);
+  assert.equal(reloaded.$('slow-body').hidden,false);
+  assert.equal(reloaded.$('memory-body').hidden,true);
 });
 
 test('roster shortcut targets the owner body and unified Stop always attempts cancel plus scoped actions',async () => {
@@ -365,6 +362,7 @@ for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(n
 
 test('voxel deltas respect manual disclosure and render receipt-aware canvases and parts',async () => {
   const h = harness();
+  await h.$('memory-toggle').fire('click');
   const material = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
   const part = {id:'wall',name:'West wall'};
   const placed = {x:0,y:64,z:0,block:material.block,state:'confirmed',outcome:'placed',part:part.id};
@@ -375,7 +373,7 @@ test('voxel deltas respect manual disclosure and render receipt-aware canvases a
   h.event('voxel.delta',delta);
   assert.equal(h.$('build-body').hidden,true);
   await h.$('build-toggle').fire('click');
-  assert.match(h.$('build-toggle').textContent,/West wall · 1\/2 blocks \(50%\).*1 refused/);
+  assert.match(h.$('build-toggle').title,/West wall · 1\/2 blocks \(50%\).*1 refused/);
   assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill' && call[1] === 'rgb(125,125,125)'),true);
   assert.match(h.$('material-list').textContent,/1 placed/);
   await h.$('build-parts').children[1].fire('click');
@@ -384,7 +382,7 @@ test('voxel deltas respect manual disclosure and render receipt-aware canvases a
   assert.match(h.$('voxel-hover').textContent,/64.*confirmed/);
   await h.$('build-floor').fire('click',{clientX:330,clientY:160});
   assert.match(h.$('voxel-inspection').textContent,/confirmed/);
-  await h.$('build-toggle').fire('click');
+  await h.$('memory-toggle').fire('click');
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,upserts:[]});
   assert.equal(h.$('build-body').hidden,true);
   h.event('voxel.delta',{...delta,job_id:'job2',revision:3});
@@ -486,6 +484,7 @@ test('live sidecar build deltas group design chips and retain disclosure on canc
   const sidecar = new Sidecar(), observe = observeController(sidecar);
   sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
   const h = harness({boot:sidecar.snapshot()});
+  await h.$('memory-toggle').fire('click');
   sidecar.clients.add({writableLength:0,write(frame){
     const {type,data,id} = JSON.parse(frame.split('data: ')[1]);
     if (type === 'voxel.delta') h.event(type,data,id);
@@ -507,7 +506,7 @@ test('live sidecar build deltas group design chips and retain disclosure on canc
   await h.$('build-parts').children[1].fire('click');
   assert.equal(h.$('build-y'),undefined);
   sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
-  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.match(h.$('build-toggle').title,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,false);
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
 });
@@ -556,14 +555,14 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   });
   const h = harness({fetcher:request => request.path.includes('slow-loop') ? response(feed()) : undefined});
   await wait();
-  assert.match(h.$('slow-toggle').textContent,/model\/speaker · 170 est. tok .* 0 changed · 1 steer queued/);
+  assert.match(h.$('slow-toggle').title,/model\/speaker · 170 est. tok .* 0 changed · 1 steer queued/);
   await h.$('slow-toggle').fire('click');
   assert.equal(h.$('grounding').children.length,3);
   assert.equal(h.$('slow-layers').children.every(node => !node.open),true);
   command = 'two'; x = 2;
   h.event('chat.message',{id:'new',role:'user',text:'Look here'});
   await wait();
-  assert.match(h.$('slow-toggle').textContent,/2 \/ 64 \/ 1 · 1 changed/);
+  assert.match(h.$('slow-toggle').title,/2 \/ 64 \/ 1 · 1 changed/);
   assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('Changed'))
     .map(node => node.firstChild.textContent),['L3 · GazeChanged']);
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
@@ -661,7 +660,7 @@ test('active read-only memory projections count as healthy in the bus summary',a
   boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
   assert.equal(boot.coglets.length,6);
   const h = harness({boot});
-  assert.match(h.$('bus-toggle').textContent,/6\/6 healthy/);
+  assert.match(h.$('bus-toggle').title,/6\/6 healthy/);
 });
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
@@ -671,7 +670,7 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   h.event('bus',{publisher:'speaker',event:{id:'a',type:'intent',to:'adapter',correlation_id:'c'}},2);
   h.event('bus',{publisher:'adapter',event:{id:'b',type:'act',params:{correlation_id:'c',request_id:'r',op:'mc.place'}}},3);
   h.event('bus',{publisher:'adapter',event:{id:'c',type:'answered',params:{request_id:'r',status:'failed'}}},4);
-  assert.match(h.$('bus-toggle').textContent,/2\/2 healthy · Presence 1\/2 · 1 held · max p95 32ms · answered/);
+  assert.match(h.$('bus-toggle').title,/2\/2 healthy · Presence 1\/2 · 1 held · max p95 32ms · answered/);
   await h.$('bus-toggle').fire('click');
   const topology = h.$('topology');
   assert.equal(topology.children.length,1);
@@ -715,7 +714,7 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
       outbox:[{at:'2026-12-12T00:00:01.000Z',to:'paper',kind:'mc.goto',summary:'mc.goto -> done',ms:41}],context:{active_op:'mc.goto'}}});
   h.event('bus',{publisher:'product',event:{id:'n1',type:'primitive.start',from:'product',to:'fast',ms:2,summary:'mc.goto'},direction:'product -> fast'});
   await h.$('bus-toggle').fire('click');
-  assert.match(h.$('bus-toggle').textContent,/1\/1 healthy/);
+  assert.match(h.$('bus-toggle').title,/1\/1 healthy/);
   await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
   const text = h.$('coglet-inspector').textContent;
   assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
@@ -731,7 +730,7 @@ test('Work renders live Fast/Slow loop context and Factory is a separate panel',
   assert.equal(h.$('work-body').hidden,false);
   assert.equal(h.$('factory-body').hidden,true);
   assert.match(h.$('work-toggle').textContent,/^Work · /);
-  assert.match(h.$('factory-toggle').textContent,/^Factory · /);
+  assert.match(h.$('factory-toggle').title,/^Factory · /);
   assert.doesNotMatch(h.$('work-toggle').textContent,/Factory/);
   h.event('native.context',{
     fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
@@ -742,6 +741,7 @@ test('Work renders live Fast/Slow loop context and Factory is a separate panel',
       {id:'t2',title:'Add capability mc.dance',status:'queued',progress:{percent:0},capability_gap:{op:'mc.dance'}}],
     results:[{kind:'verifier',outcome:'passed',summary:'Add mc.sleep'},{kind:'capability_gap',outcome:'requested',summary:'Add capability mc.dance',op:'mc.dance',code:'not_advertised'}]}});
   h.flush();
+  await h.$('slow-toggle').fire('click');
   const fast = h.$('loop-context').textContent;
   assert.match(fast,/Active op.*mc\.goto/s);assert.match(fast,/Position.*1,64,3/s);assert.match(fast,/Tick budget.*running.*10000ms/s);
   assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
@@ -777,7 +777,7 @@ test('Factory panel shows observed skills, gaps, patches with target badge, Fast
       receipts:[{patch:'p1',kind:'coglet',target:'fast',status:'applied',ms:12},{patch:'p2',kind:'skill',target:'goto',status:'rejected',code:'bad_args',ms:3}],
       audit:[{at:1,patch:'p1',event:'applied',actor:'fast'},{at:0,patch:'p1',event:'proposed',actor:'factory',detail:'coglet:fast Raise goto retry budget'}]}}});
   h.flush();
-  assert.match(h.$('factory-toggle').textContent,/Factory · 2 skills observed · 1 gaps · 2 patches · 0 pending · 1 rejected/);
+  assert.match(h.$('factory-toggle').title,/Factory · 2 skills observed · 1 gaps · 2 patches · 0 pending · 1 rejected/);
   assert.match(h.$('factory-skills').textContent,/goto · mc\.goto · 3 used · 2 failed/);
   assert.match(h.$('factory-skills').textContent,/dig · mc\.dig · 0 used/);
   assert.match(h.$('factory-candidates').textContent,/skill add · mc\.dance · missing primitive mc\.dance · not_advertised/);
@@ -811,25 +811,27 @@ test('a voxel revision gap requests an authoritative snapshot without applying p
   const h = harness({boot,fetcher:request => request.path === '/api/build-plan'
     ? new Promise(resolve => { finish = resolve; }) : undefined});
   h.event('voxel.delta',{body:'h_a',base_revision:4,revision:5,total:1,done:1,upserts:[]});
-  assert.match(h.$('build-toggle').textContent,/0\/1 blocks/);
+  assert.match(h.$('build-toggle').title,/0\/1 blocks/);
   assert.equal(h.calls.filter(call => call.path === '/api/build-plan').length,2);
   finish(response({...boot.build_plan,revision:5,done:1,voxels:[{x:0,y:64,z:0,block:'minecraft:stone',state:'confirmed'}]}));
   await wait();
-  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.match(h.$('build-toggle').title,/Build Plan · Idle/);
   await h.$('build-toggle').fire('click');
   assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill'),true);
 });
 
-test('completed voxel history is idle and a subsequent anonymous build stays collapsed', async () => {
+test('completed voxel history is idle and a subsequent anonymous build stays off-tab', async () => {
   const h = harness();
+  await wait();
+  await h.$('memory-toggle').fire('click');
   const cell = {x:0,y:64,z:0,block:'minecraft:stone',state:'inflight'};
   const delta = {body:'h_a',base_revision:0,revision:1,reset:true,total:1,done:0,parts:[],materials:[],upserts:[cell]};
   h.event('voxel.delta',delta);
   assert.equal(h.$('build-body').hidden,true);
   await h.$('build-toggle').fire('click');
-  await h.$('build-toggle').fire('click');
+  await h.$('memory-toggle').fire('click');
   h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,done:1,upserts:[{...cell,state:'confirmed'}]});
-  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.match(h.$('build-toggle').title,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,true);
   h.event('voxel.delta',{...delta,reset:false,base_revision:2,revision:3});
   assert.equal(h.$('build-body').hidden,true);

@@ -31,7 +31,7 @@ test('workflow requires complete comparison; no serial mutation owner or deadlin
  const jobs=parse(readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8')).jobs;
  const ref=jobs.changes.steps[0].with.ref;
  assert.match(ref,/github.event.pull_request.head.sha/);assert.match(ref,/github.event.merge_group.head_sha/);
- for(const name of ['story-shard','story-comparison','paper-stories-and-soak'])assert.equal(jobs[name].steps[0].with.ref,ref);
+ for(const name of ['story-shard','story-comparison'])assert.equal(jobs[name].steps[0].with.ref,ref);
  assert.equal(jobs['story-shard']['timeout-minutes'],35);
  assert.equal(jobs['story-shard'].strategy['fail-fast'],false);
  assert.ok(jobs['story-comparison'].needs.includes('story-shard'));
@@ -39,5 +39,6 @@ test('workflow requires complete comparison; no serial mutation owner or deadlin
  assert.ok(jobs['regression-gate-physical'].needs.includes('story-comparison'));
  assert.ok(jobs.demo.needs.includes('story-comparison'));
  assert.match(jobs.demo.steps[0].run,/needs.story-comparison.result.*success/);
- assert.ok(!jobs['paper-stories-and-soak'].strategy.matrix.group.includes('mutation'));
+ const soak=parse(readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8')).jobs;
+ assert.ok(!soak['paper-stories-and-soak'].strategy.matrix.group.includes('mutation'));
 });
