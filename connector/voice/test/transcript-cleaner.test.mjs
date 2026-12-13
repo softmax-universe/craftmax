@@ -130,3 +130,16 @@ test('full live scene and vocabulary reach only the cleaner system via host port
   for(const term of ['Pip','Dot','Build a bench','Come here','oak_log','Moon Tower','oak planks'])assert.ok(systemPrompt.includes(term),term);
   assert.equal(prompt,'Transcript: "Stop"');
 });
+test('WAV validates configured/turn bias and rejects echoes of the effective prompt',async()=>{
+  const forms=[];let text='ChatGPT, Pip, Dot.';
+  const transport=async(_u,p)=>{forms.push(p.body);return Response.json({text});};
+  const stt=providerSTT({key:'k',transport,silenceRms:0});
+  assert.equal(await stt(Buffer.from('audio')),'');
+  text='ChatGPT, come here';assert.equal(await stt(Buffer.from('audio')),text);
+  const bad='Minecraft voice command to a helper. Goal: follow me. Vocabulary: roof.';
+  await providerSTT({key:'k',prompt:bad,transport})(Buffer.from('audio'));
+  await stt(Buffer.from('audio'),{prompt:bad});
+  await stt(Buffer.from('audio'),{prompt:''});
+  assert.equal(forms[0].get('prompt'),'Pip, Dot.');
+  for(const form of forms.slice(2))assert.equal(form.get('prompt'),null);
+});

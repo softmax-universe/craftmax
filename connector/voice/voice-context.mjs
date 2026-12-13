@@ -44,3 +44,18 @@ export function buildVoiceContext({ helpers = [], goal, history = [], gaze, buil
   const asr = asrNames.length ? asrNames.join(', ') + '.' : '';
   return { asr_prompt: asr, scene, terms, helpers: names, goal: goalText, history: turns, gaze: gazeText, builds: buildNames };
 }
+// Accept vocabulary, never instructions or partial/truncated names, at every ASR transport boundary.
+export function properNamePrompt(value) {
+  if (typeof value !== 'string') return '';
+  const names = value.replace(/\.$/, '').split(',').map(name => name.trim());
+  if (!names.length || names.some(name => !/^\p{Lu}[\p{L}\p{M}'’-]{0,23}$/u.test(name))) return '';
+  const result = [...new Set(names)].join(', ') + '.';
+  return result.length <= 64 ? result : '';
+}
+export function isASRPromptEcho(raw, prompt = '') {
+  if (typeof raw !== 'string' || !/^\s*ChatGPT\b[\s,:.!-]*/i.test(raw)) return false;
+  const rest = raw.replace(/^\s*ChatGPT\b[\s,:.!-]*/i, '').trim();
+  const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return !normalize(rest) || /^Minecraft voice command to a helper\b/i.test(rest)
+    || (!!normalize(prompt) && normalize(rest) === normalize(prompt));
+}

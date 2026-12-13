@@ -2,6 +2,7 @@
 // Strips fillers/stutters, resolves spoken backtracks, repairs context-obvious homophones, preserves intent.
 // Provider-neutral: pass `modelPort` (host `dispatch` port) or `fetchImpl` + `apiKey` (OpenAI-compatible chat).
 import {randomUUID} from 'node:crypto';
+import {isASRPromptEcho} from './voice-context.mjs';
 export const CLEANER_TIMEOUT_MS = 600;
 export const DEFAULT_CLEANER_MODEL = 'gpt-4.1-mini';
 export const CLEANER_PURPOSE = 'voice-transcript-cleaner';
@@ -25,14 +26,7 @@ export function cleanerPrompt({ raw }) {
   return `Transcript: ${JSON.stringify(raw)}`;
 }
 
-// Narrowly reject the known ASR artifact, not real commands addressed to ChatGPT.
-function promptEcho(raw, context) {
-  if (typeof raw !== 'string' || !/^\s*ChatGPT\b[\s,:.!-]*/i.test(raw)) return false;
-  const rest = raw.replace(/^\s*ChatGPT\b[\s,:.!-]*/i, '').trim();
-  const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  return !normalize(rest) || /^Minecraft voice command to a helper\b/i.test(rest)
-    || (typeof context?.asr_prompt === 'string' && !!normalize(context.asr_prompt) && normalize(rest) === normalize(context.asr_prompt));
-}
+const promptEcho = (raw, context) => isASRPromptEcho(raw, context?.asr_prompt);
 
 // Output may be shorter (fillers/backtracks removed) but never an essay or a control-laden string.
 function acceptable(raw, cleaned) {

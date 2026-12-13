@@ -81,3 +81,10 @@ test('detected ASR hallucination never fails open into voice admission',async t=
     assert.equal(r.admitted.length,0);assert.equal(r.result,undefined);assert.equal(r.lines.at(-1).type,'error');
   }
 });
+test('ASR prompt echoes reject even with cleaner disabled',async t=>{
+  for(const text of ['ChatGPT,','ChatGPT, Pip, Dot.']){
+    const r=await turn(t,{text,voiceContext:()=>buildVoiceContext({helpers:['Pip','Dot']})});
+    assert.equal(r.admitted.length,0);assert.equal(r.lines.at(-1).type,'error');
+  }
+  const r=await turn(t,{text:'ChatGPT, come here'});assert.equal(r.admitted[0].value,'ChatGPT, come here');
+});

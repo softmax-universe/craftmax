@@ -92,6 +92,13 @@ test('browser confirmation waits for fsync AND Paper ready, browser cannot choos
   assert.equal(a.pairs.sessions.get(s.token).state,'committed');
   adapter.ws.send(JSON.stringify({type:'ready',grant:b.grant}));assert.equal((await browser.next()).type,'paired');
 });
+test('paired ingress rejects ChatGPT hallucination with a custom transcriber',async t=>{
+  const started=deferred();const a=await app(t,{transcribe:async()=>{started.resolve();return 'ChatGPT,';}});
+  const {adapter,browser}=await paired(a);const seen=[];adapter.ws.on('message',d=>seen.push(JSON.parse(d)));
+  browser.ws.send(Buffer.from('audio'));await started.promise;await new Promise(r=>setImmediate(r));
+  browser.ws.send(JSON.stringify({type:'unpair'}));assert.equal((await adapter.next()).type,'unpair');
+  assert.equal(seen.some(m=>m.type==='turn'),false);
+});
 test('offline mock STT yields a standard mc.heard turn through real grounding and reply-filter reducers',async t=>{
   let recognized=0;const a=await app(t,{transcribe:async audio=>{assert.equal(audio.toString(),'mock-audio');recognized++;return 'How can I build?';}});
   const {adapter,browser,b}=await paired(a);

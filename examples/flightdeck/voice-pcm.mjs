@@ -1,4 +1,5 @@
 // One full-duplex loopback HTTP turn. Credentials never reach the companion.
+import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {boundedOperation} from './bounded-operation.mjs';
@@ -45,7 +46,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(!transcribe)throw Error('Realtime unavailable');
         text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav',...(prompt?{prompt}:{})});
       }
-      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
+      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text,prompt))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       let finalText=text.trim(),cleaned;
       // Stage 2: fail-open cleaner. Final text (HUD subtitle, chat bubble, admission) is the cleaned one.
