@@ -69,6 +69,37 @@ test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never re
   for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'},{id:'thought'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
   assert.equal(requests.length,1);
 });
+test('TTS retries one transient failure before emitting sidecar.error, for MP3 and PCM',async t=>{
+  for (const format of ['mp3','pcm']) for (const fault of [Object.assign(Error('upstream'),{status:503}),new TypeError('fetch failed')]) {
+    const calls=[];
+    const s=await serve(t,{speak:async(text,options)=>{
+      calls.push({text,...options});
+      if(calls.length===1)throw fault;
+      return format==='pcm'?new Response('audio').body:Buffer.from('audio');
+    }});
+    const r=await s.post('tts',JSON.stringify({id:'reply',format}));
+    assert.equal(r.status,200);assert.equal(await r.text(),'audio');assert.equal(calls.length,2);
+    assert.equal(calls[0].text,'Hello, owner.');assert.equal(calls[1].text,calls[0].text);
+    assert.equal(calls[1].signal,calls[0].signal);assert.equal(calls[1].format,format);
+    assert.ok(!s.store.view.recent_events.some(e=>e.type==='sidecar.error'));
+  }
+});
+test('TTS exhaustion is bounded; auth, invalid audio, cancellation and exhausted provider retries are not replayed',async t=>{
+  for (const [error,expected] of [[Object.assign(Error('private'),{status:502}),2],
+    [Object.assign(Error('private'),{status:401}),1],[Error('private'),1],
+    [Object.assign(Error('private'),{status:503,attempts:3}),1]]) {
+    let calls=0;const s=await serve(t,{speak:async()=>{calls++;throw error;}});
+    const r=await s.post('tts',JSON.stringify({id:'reply'}));
+    assert.equal(r.status,400);assert.equal(calls,expected);assert.doesNotMatch(await r.text(),/private/);
+  }
+  let calls=0;const s=await serve(t,{speak:async()=>{calls++;return Buffer.alloc(0);}});
+  assert.equal((await s.post('tts',JSON.stringify({id:'reply'}))).status,400);assert.equal(calls,1);
+  let abortedCalls=0;const aborted=await serve(t,{timeoutMs:5,speak:async(_text,{signal})=>{
+    abortedCalls++;await new Promise(r=>signal.addEventListener('abort',r,{once:true}));throw new TypeError('fetch failed');
+  }});
+  assert.equal((await aborted.post('tts',JSON.stringify({id:'reply'}))).status,400);assert.equal(abortedCalls,1);
+});
+
 test('voice endpoints preserve Host/Origin/method/content-type and request bounds before provider work',async t=>{
   let calls=0;const s=await serve(t,{transcribe:async()=>{calls++;return 'hello';},speak:async()=>{calls++;return Buffer.from('mp3');}});
   for(const path of ['stt','tts']) {

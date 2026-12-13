@@ -19,10 +19,10 @@ export function acknowledgeTurn(sidecar, hud, target, options, turn, id) {
   return {id};
 }
 export function latencyDispatch(latency, id, dispatch) {
-  const prepared = performance.now();
+  const prepared = performance.now(); let first = true;
   return async (message, options = {}) => {
     const started = performance.now();
-    latency.stage(id, {preflight_ms:started - prepared});
+    if (first) { first = false; latency.stage(id, {preflight_ms:started - prepared}); }
     try {
       return await dispatch(message, {...options, onMetrics:metrics => {
         latency.stage(id, metrics); options.onMetrics?.(metrics);
