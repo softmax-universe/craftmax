@@ -395,7 +395,8 @@ export class Sidecar {
     this.memoryUpdates.bind(projection.body,owner);
     if (projection.owner) {
       this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
-      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      const timelines = this.view.memory?.['memory/timeline'];
+      const timeline = timelines?.owner ?? timelines?.[projection.body];
       if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
     }
     return projection;
@@ -512,9 +513,10 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
-      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
-      this.memoryUpdates.bind(body,owner);
-      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
+      const target = body === 'owner' ? bodyId(v.status.body) : body;
+      const owner=v.bodies.find(b=>b.body===target)?.owner?.player;
+      this.memoryUpdates.bind(target,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(target,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;

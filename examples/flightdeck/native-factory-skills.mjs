@@ -2,7 +2,8 @@ import { generateSkill, hash } from './factory-skills.mjs';
 
 export async function processFactory(epoch, source) {
     // Serialized after the owner turn. A queued ticket stays visible during generation.
-    const requests = this.requestMemory?.snapshot().requests.filter(r => r.status === 'waiting_for_factory') ?? [];
+    const requests = this.requestMemory?.snapshot().requests.filter(r => r.status === 'waiting_for_factory' &&
+      (r.id === this.turnCorrelation || !this.brain?.turns.has(r.id))) ?? [];
     for (const request of requests) {
       this.check(epoch);
       const ticket = request.factory_ticket_id;
@@ -31,6 +32,7 @@ export async function processFactory(epoch, source) {
         {recipe_json:JSON.stringify(recipe)},ticket),epoch);
       this.check(epoch);
       this.requestMemory.install({...recipe,ticket_id:ticket,status:'ready'});
+      this.installedRecipes.set(recipe.id, JSON.stringify(recipe));
       await this.factory(ticket,{op:'done',completion:{candidate:hash(recipe),proposal_sha256:hash(recipe),reports_sha256:hash({ticket,installed:true})}});
       this.requestMemory.update(request.id,request.id === this.turnCorrelation ? 'active' : 'completed',{resolution:'skill_ready',skill_id:recipe.id});
       this.onAction('factory.patch', {body:this.body,ticket,skill:recipe.id,message_id:request.id,status:'applied'});
