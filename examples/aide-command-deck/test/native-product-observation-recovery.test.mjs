@@ -38,14 +38,17 @@ test('600 unchanged 1Hz envelopes journal one observation, changed position reac
   assert.deepEqual(f.events.map(e=>e.kind),['world.observation','world.observation','user.request']);
 });
 
-test('turn boundary refreshes the latest deduplicated wire', async t => {
+test('turn boundary reuses fresh deduplicated wire and refreshes stale wire', async t => {
   const f=fixture(t);
   await f.observe(1);
   await f.observe(2);
   assert.equal(f.events.length,1);
   await f.product.chat('Hello');
-  assert.deepEqual(f.events.map(e=>e.kind),['world.observation','world.observation','user.request']);
-  assert.equal(JSON.parse(f.events[1].payload.wire_json).params.seq,2);
+  assert.deepEqual(f.events.map(e=>e.kind),['world.observation','user.request']);
+  f.product.observationCommittedAt -= 2001;
+  await f.product.chat('Hello again');
+  assert.deepEqual(f.events.map(e=>e.kind),['world.observation','user.request','world.observation','user.request']);
+  assert.equal(JSON.parse(f.events[2].payload.wire_json).params.seq,2);
 });
 
 test('chat waiting behind a failing observation does not close the recoverable product', async t => {

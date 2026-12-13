@@ -99,7 +99,9 @@ for (const real of [false, true]) test(`Flightdeck Factory HTTP lifecycle (real 
     .map(entry => [entry.actor, entry.event]), [['factory', 'proposed'], ['factory', 'routed'], ['fast', 'applying'], ['fast', 'applied']]);
   assert.equal((await post('/api/chat', { text: 'Tell me about navigation' })).status, 200);
   await until(() => calls.length === 2);
-  const skill = JSON.parse(calls[1].prompt).catalog.skills.find(item => item.id === 'goto');
+  // Turn-specific recipes/guidance travel in available_catalog; catalog is the static standing prefix.
+  const sent = JSON.parse(calls[1].prompt);
+  const skill = (sent.available_catalog ?? sent.catalog).skills.find(item => item.id === 'goto');
   assert.equal(skill.factory_guidance, 'Confirm the destination with fresh state.');
   assert.deepEqual(adapter.applications, []);
 

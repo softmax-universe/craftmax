@@ -1,7 +1,7 @@
 # Model-port reasoning hints
 
 `createModelPort().dispatch()` accepts the existing `llm.complete` action plus an
-optional `payload.reasoningEffort`: `none`, `medium` or `high`. Invalid values
+optional `payload.reasoningEffort`: `none`, `low`, `medium` or `high`. Invalid values
 (including null) are caller errors before backend use. The host snapshots the
 hint together with purpose/prompt/schema; it does not select a provider/model or
 change the reducer's synchronous contract. Adapters may ignore this advisory
@@ -88,3 +88,4 @@ and exact request equality; omitting images preserves text-only recording keys.
 An explicit host adapter must consume these images as vision inputs; no provider
 or live model is selected here. The bounded recorded design-critique host is
 documented in [`../design/critique.README.md`](../design/critique.README.md).
+Native Minecraft planning defaults to `low`. Its host accepts `CRAFTMAX_NATIVE_REASONING_EFFORT` as an explicit provider override. Optional `systemPrompt` and `userPrompt` fields are snapshotted and keyed alongside legacy `prompt`; omission preserves historical recording keys. The connector sends the split fields as system/user messages when provided.
