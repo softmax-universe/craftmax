@@ -1,3 +1,4 @@
+import {FlightPrimitives} from '../flight-primitives.mjs';
 // Deterministic transport/telemetry regressions, not live inference or physical proof.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -36,8 +37,9 @@ test('HUD transport retries only once, never after custody loss or command refus
   await assert.rejects(refused('helper hud h_pip clear',()=>true),/rejected/);assert.equal(calls,1);
 });
 
-test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',async()=>{
-  const latency=new TurnLatency();latency.ack({id:'turn',body:'h_pip'});
+test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',async t=>{
+  const primitives=new FlightPrimitives();t.after(()=>primitives.close());
+  const latency=new TurnLatency();latency.bind(primitives);latency.ack({id:'turn',body:'h_pip'});
   const port=await nativeModelPortFromConfig({env:{OPENAI_API_KEY:'fixture',LLM_MODEL:'test'},usageLogger:{record(){}},fetchImpl:async()=>new Response([
     'data: '+JSON.stringify({choices:[{index:0,delta:{content:'{"ok":true}'},finish_reason:null}]}),
     'data: '+JSON.stringify({choices:[],usage:{prompt_tokens:320,prompt_tokens_details:{cached_tokens:256},completion_tokens:4}}),
@@ -46,6 +48,7 @@ test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',asy
   const dispatch=latencyDispatch(latency,'turn',port.dispatch);
   const reply=await dispatch({kind:'llm.complete',correlation_id:'turn',payload:{purpose:'test',prompt:'Hi',schema:{type:'object',properties:{ok:{type:'boolean'}},required:['ok'],additionalProperties:false}}});
   assert.deepEqual(reply.payload.reply,{ok:true});
+  await latency.tail;
   const row=latency.snapshot()[0];assert.equal(row.prompt_tokens,320);assert.equal(row.cached_tokens,256);
   const preflight=row.preflight_ms;
   await new Promise(r=>setTimeout(r,20));await dispatch({kind:'llm.complete',correlation_id:'turn',payload:{purpose:'test',prompt:'Hi',schema:{type:'object'}}});
@@ -54,39 +57,26 @@ test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',asy
 
 import { EventEmitter } from 'node:events';
 import { Sidecar } from '../sidecar.mjs';
-import { buildFastPrompt, runConcierge } from '../fast-concierge.mjs';
+import { summarizeRequests, runConcierge } from '../fast-concierge.mjs';
 
-test('Factory outcome is available to Fast without raw ticket IDs', async () => {
+test('Factory outcome survives the core read-only summary hop without raw ticket IDs', async t => {
+  const primitives = new FlightPrimitives(); t.after(() => primitives.close());
   const ticket = 'a'.repeat(32);
-  const context = { doing: { goal: 'Move the unicorn' }, factory: [{ id: ticket,
-    title: 'Jump in place a specified number of times', status: 'failed',
-    outcome_summary: 'requires_new_primitive_or_world_capability' }],
-    requests: [{ id: ticket, text: 'Learn jumping', status: 'waiting_for_capability' }] };
-  const result = await runConcierge({ context, text: 'What happened to your factory request?',
-    dispatch: async ({ payload }) => {
+  const factory = summarizeRequests([{ id: ticket, title: 'Jump', status: 'failed',
+    outcome_summary: 'requires_new_primitive' }]);
+  assert.equal(JSON.stringify(factory).includes(ticket), false);
+  let calls = 0;
+  const result = await runConcierge({ primitives, correlation_id: 'd'.repeat(32),
+    context: { addressed_body: 'pip', factory_summary: JSON.stringify(factory) },
+    text: 'What happened to your factory request?', dispatch: async ({ payload }) => {
       assert.ok(!payload.prompt.includes(ticket));
-      const prompt = JSON.parse(payload.prompt);
-      assert.equal(prompt.recent_requests[0].title, 'Learn jumping');
-      const request = prompt.recent_factory[0];
-      assert.equal(request.status, 'failed');
-      assert.equal(request.outcome_summary, 'requires_new_primitive_or_world_capability');
-      return { kind: 'llm.reply', payload: { reply: { face_reply: `${request.title}: ${request.status}: ${request.outcome_summary}` } } };
+      if (++calls === 1) return { kind: 'llm.reply', payload: { reply: { load_context: true } } };
+      assert.match(payload.prompt, /Jump/); assert.match(payload.prompt, /failed/);
+      assert.match(payload.prompt, /requires_new_primitive/);
+      return { kind: 'llm.reply', payload: { reply: { face_reply: {kind:'answer', text:'Jump failed: requires a new primitive.'} } } };
     } });
-  assert.match(result.decision.face_reply, /Jump.*failed.*requires_new_primitive/);
-  assert.equal(result.decision.route_slow, null);
-  const prompt = buildFastPrompt({ factory: Array(20).fill(context.factory[0]), requests: Array(20).fill(context.requests[0]), text: '🙂'.repeat(10000) });
-  assert.ok(Buffer.byteLength(prompt) <= 10000);
-  assert.equal(JSON.parse(prompt).recent_factory.length, 3);
-});
-
-test('Fast can request one read-only Factory lookup', async () => {
-  let calls = 0, reads = 0;
-  const result = await runConcierge({ text: 'What happened to the old request?',
-    dispatch: async ({payload}) => ({kind:'llm.reply',payload:{reply: ++calls === 1
-      ? {load_context:{coglet:'factory',query:'jump'}}
-      : {face_reply:JSON.parse(payload.prompt).lookup_result}}}),
-    lookup: async ({coglet}) => { assert.equal(coglet,'factory'); reads++; return 'Jump: failed'; } });
-  assert.equal(result.decision.face_reply,'Jump: failed'); assert.equal(reads,1);
+  assert.equal(calls, 2); assert.equal(result.decision.route_slow, null);
+  assert.match(result.decision.face_reply, /Jump failed/);
 });
 
 // The native host may reuse guest-local action IDs between turns; ingress must scope them.

@@ -273,7 +273,7 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
 test('Deck close awaits superseded fresh initialization after body removal', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-init-removal-'));
   const bin = join(directory, 'init-fixture'), entered = join(directory, 'entered'), release = join(directory, 'release');
-  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nappendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
+  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nif (process.argv[2] === '--init') appendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async () => { assert.fail('unexpected action'); };

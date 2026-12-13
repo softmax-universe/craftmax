@@ -51,8 +51,9 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
     modelPort: { dispatch: async message => {
       if (message.payload.purpose === 'native-fast-concierge') return {
         kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
-          face_reply: null, route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: null },
-          load_context: null,
+          // Core routes only acknowledged work with a string context hint.
+          face_reply: { kind: 'ack', text: 'Coming beside you.' },
+          route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: '' },
         } },
       };
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
@@ -81,7 +82,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(response.status, 200, JSON.stringify({ response: await response.clone().text(), errors: runtime.sidecar.view.errors }));
   await observed(() => runtime.sidecar.view.chat.some(m =>
     m.body === f.body && m.text === replyText && m.receipt === true && m.source === 'adapter'), 30000);
-  const face = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'bus' && e.data.publisher === 'native/face');
+  const face = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'bus' &&
+    e.data.publisher === 'native/face' && e.data.receipt?.result?.evidence?.shown === replyText);
   assert.equal(face?.data.receipt.source, 'adapter');
   assert.equal(face.data.receipt.result.status, 'done');
   assert.equal(face.data.receipt.result.code, 'shown');
@@ -95,7 +97,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(state.params.body, f.body);
   assert.equal(state.params.data.owner.player, f.data.owner.player);
   await agree(f, { x: 6, y: 78, z: 0 }, 1.5);
-  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result');
+  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result' &&
+    e.data.receipt?.result?.code === 'arrived');
   assert.equal(result.data.receipt.source, 'adapter');
   assert.equal(result.data.receipt.result.code, 'arrived');
   assert.ok(!actionBars.some(text => text && /Thinking|Moving|waiting for orders|I arrived/.test(text)));

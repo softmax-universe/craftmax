@@ -11,7 +11,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
 import { runConcierge, summarizeRequests } from './fast-concierge.mjs';
-import { conciergeContext } from './native-concierge-context.mjs';
+import { FlightPrimitives } from './flight-primitives.mjs';
 import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
@@ -34,12 +34,21 @@ import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
+
+const primitiveGenerations = new WeakMap();
+function primitiveGeneration(custody) {
+  if(!custody || typeof custody !== 'object')return 'initial';
+  if(!primitiveGenerations.has(custody))primitiveGenerations.set(custody,randomBytes(16).toString('hex'));
+  return primitiveGenerations.get(custody);
+}
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, sendSpawn, createHud = () => null, faceReplyTimeoutMs = 5000 }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
   const port = await nativeModels({ env, directory, modelPort });
+  const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
+  sidecar.latency.bind(primitives);
   // memory/world: one registry per owner so every helper knows the structures any helper built.
   const buildRegistry = new BuildRegistry({ file: join(directory, 'build-registry', `${createHash('sha256').update(JSON.stringify({ owner, world: env.CRAFTMAX_WORLD ?? null })).digest('hex')}.json`),
     onUpdate: entry => { if (closing) return; sidecar.emit('memory.world', entry);
@@ -684,26 +693,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
     const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt };
-    const ctx = telemetry.ctx(target);
+    const ctx = telemetry.ctx(target), plan = ctx.plan ?? {}; let snapshot;
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
+    try { snapshot = effectiveOwnerSnapshotJson ? JSON.parse(effectiveOwnerSnapshotJson) : undefined; } catch { /* no owner grounding */ }
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
-      result = await runConcierge({ dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        lookup: async ({ coglet, query }) => {
-          if (!live()) throw Error('Concierge custody revoked');
-          telemetry.hop('fast', coglet, 'load_context', 'targeted read-only lookup', { correlation_id: correlation });
-          const matches = items => items.filter(item => JSON.stringify(item).toLowerCase().includes(query.toLowerCase())).slice(-3);
-          if (coglet === 'factory') return JSON.stringify(summarizeRequests(matches([...telemetry.factory.values()])));
-          if (coglet === 'memory/profile') return JSON.stringify(summarizeRequests(matches(products.get(target)?.requestMemory?.snapshot().requests ?? [])));
-          if (coglet === 'memory/world') return JSON.stringify(matches(buildRegistry.summary()));
-          if (coglet === 'memory/timeline') return JSON.stringify(matches(brain.timeline.entries ?? []).map(e => e.text));
-          return JSON.stringify(kbSkill('kb_search', { q: query, k: 1 }));
-        },
-        context: conciergeContext({ target, ctx, effectiveOwnerSnapshotJson, sidecar, brain, products, roster, isLive, busy, parcels, telemetry,
-          factory: [...telemetry.factory.values()] }) });
+      result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
+        context: { primitive_target:`${target}:${primitiveGeneration(custody.get(target))}`, busy:wasBusy, factory_summary: JSON.stringify({ factory: summarizeRequests([...telemetry.factory.values()]), requests: summarizeRequests(products.get(target)?.requestMemory?.snapshot().requests ?? []) }), addressed_body: target, doing: { goal: ctx.goal?.title, phase: plan.phase ?? ctx.goal?.status, progress: ctx.goal?.progress, active_op: ctx.active_op?.op,
+          mood: sidecar.view?.presence?.mood }, user: { position: snapshot?.pos, gaze: snapshot?.looking_at ?? snapshot?.block ?? snapshot?.entity,
+          }, } });
     } catch (error) {
       if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
+      if(error.message === 'concierge already pending')throw error;
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
@@ -990,6 +992,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
         await brain.close();
+        await primitives.close();
         const rejected = drained.find(result => result.status === 'rejected');
         if (rejected) throw rejected.reason;
       }

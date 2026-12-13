@@ -117,7 +117,7 @@ class FabricSandboxTest {
         var work=new BlockWork(body,dig(),100);
         assertNull(work.tick(100,()->true)); verify(f.level,never()).setBlock(any(),any(),anyInt());
         assertEquals("broken",work.tick(101,()->true).code());
-        verify(f.level).setBlock(f.target,Blocks.AIR.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        verify(f.level).setBlock(f.target,Blocks.AIR.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_ALL);
         assertEquals(64,f.hand.get().getCount()); verify(f.entity,never()).setItemSlot(any(),any());
         verify(f.level,never()).addFreshEntity(any());
     }

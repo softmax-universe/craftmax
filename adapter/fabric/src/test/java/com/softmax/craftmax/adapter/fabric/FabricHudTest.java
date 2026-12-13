@@ -93,6 +93,38 @@ class FabricHudTest {
         hud("idle","");assertEquals("Following you",body.hud.status());
         body.runner.cancel("stopped");assertEquals(FabricHud.IDLE,body.hud.status());
     }
+    @Test void backToBackActionsReuseBubbleAcrossShortIdleGapThenExpire() {
+        var first=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(first,r->{});body.hud.action(first);body.hud.tick(1);
+        assertSame(display,body.hud.bubble);
+        body.runner.cancel("finished");
+        body.hud.tick(2);body.hud.tick(10);
+        assertSame(display,body.hud.bubble);assertFalse(runtime.retiredBubbles.contains(display));
+        var second=new Action("second","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(second,r->{});body.hud.action(second);body.hud.tick(11);
+        assertSame(display,body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
+        body.runner.cancel("finished");body.hud.tick(30);
+        assertSame(display,body.hud.bubble);
+        body.hud.tick(31);assertNull(body.hud.bubble);
+        assertTrue(runtime.retiredBubbles.contains(display));verify(display,never()).discard();
+    }
+    @Test void explicitClearAndRemovedDisplaysDoNotResurrectGraceBubble() {
+        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        body.runner.cancel("finished");body.hud.tick(2);
+        hud("idle","");body.hud.tick(3);assertNull(body.hud.bubble);
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(4);
+        body.runner.cancel("finished");when(display.isRemoved()).thenReturn(true);
+        body.hud.tick(5);assertNull(body.hud.bubble);
+        verify(f.level,times(2)).addFreshEntity(display);
+    }
+    @Test void stopDuringActionBubbleGraceRetiresImmediately() {
+        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        body.runner.cancel("finished");body.hud.tick(2);assertSame(display,body.hud.bubble);
+        body.cancel("stopped");assertNull(body.hud.bubble);body.hud.tick(3);
+        assertNull(body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
+    }
     @Test void idleHasNoBubbleOrActionBarRefresh() {
         body.hud.tick(1);body.hud.tick(2);body.hud.tick(20);
         verifyNoInteractions(owner.connection);verify(f.level,never()).addFreshEntity(any());
