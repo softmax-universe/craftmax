@@ -18,7 +18,17 @@ export const LEVELS = Object.freeze([
   { id: 'L3', title: 'Live Perturbations & Chaos', episodes: [
     say('steering', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'steering', adjustment: 'make it twice as big and add furniture' }),
     say('repair', 'someone damaged the house, please repair it', { perturb: 'sabotage' }),
-    say('recent-recall', 'what happened recently?')] },
+    say('recent-recall', 'what happened recently?'),
+    // Advanced live interrupts. Each hook owns its turn sequence (see perturbations.mjs).
+    say('follow-to-build', 'follow me', { gaze: true, perturb: 'follow-to-build-preempt', interrupt: 'Build a cottage right here' }),
+    say('multi-steer', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'multi-steer',
+      steers: ['make the ceilings taller', 'switch the roof to dark oak', 'add a balcony on the front'] }),
+    say('stop-and-pivot', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'stop-and-pivot',
+      stop: 'Stop', pivot: 'Forget that, build a stone arch bridge over here' }),
+    say('multi-sabotage', 'Build a cottage here with walls, windows and a roof.', { gaze: true, perturb: 'multi-sabotage', repair: 'someone damaged the house in three places, please repair every hole' }),
+    say('gaze-shift', 'Build a small stone fountain here.', { gaze: true, perturb: 'gaze-shift-redirect', redirect: 'actually build it over here' }),
+    say('ambiguous-stop-conditional', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'ambiguous-stop', phrase: 'I want windows and doors, stop' }),
+    say('ambiguous-stop-negated', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'ambiguous-stop', phrase: "Don't stop, add a chimney" })] },
   { id: 'L4', title: 'Multi-Object Compositions', episodes:
     ['town-square', 'large-park', 'mountain-retreat-center'].map(build) },
   { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: [

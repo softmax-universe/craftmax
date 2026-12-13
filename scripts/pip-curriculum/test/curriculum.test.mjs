@@ -18,7 +18,7 @@ test('six progressive levels reference the 30-entry catalog without fabricated b
   assert.deepEqual(selectEpisodes({ level: 'L1' }).map(e => e.catalogId), ['park-bench','stone-fountain','christmas-tree']);
   assert.deepEqual(selectEpisodes({ level: 'L4' }).map(e => e.catalogId), ['town-square','large-park','mountain-retreat-center']);
   assert.match(selectEpisodes({ episode: 'stories' })[0].text, /2 more stories.*stairs/);
-  assert.deepEqual(selectEpisodes({ level: 'L3' }).map(e => e.perturb ?? null), ['steering','sabotage',null]);
+  assert.deepEqual(selectEpisodes({ level: 'L3' }).map(e => e.perturb ?? null), ['steering','sabotage',null,'follow-to-build-preempt','multi-steer','stop-and-pivot','multi-sabotage','gaze-shift-redirect','ambiguous-stop','ambiguous-stop']);
   assert.throws(() => selectEpisodes({ level: 'L6' }));
   assert.throws(() => selectEpisodes({ level: 'L1', episode: 'dance' }));
 });
@@ -135,7 +135,7 @@ test('diagnostic run writes monotonic observer events; completion is not a world
   const dir = mkdtempSync(join(tmpdir(),'pip-curriculum-')); t.after(() => rmSync(dir,{recursive:true,force:true}));
   const o = { server_session:'session-1', status: { connected:true,busy:false }, state:{body:'h_pip',data:{}}, chat:[] };
   let stopped = 0, closed = 0;
-  const deck = { overview:async () => structuredClone(o), get:async () => ({entries:[]}),
+  const deck = { overview:async () => structuredClone(o), get:async () => ({entries:o.chat.length ? [{seq:1,kind:'action',phase:'dispatch-attempt',id:'dance',op:'mc.emote'}] : []}),
     post:async (path,value) => { if (path === '/api/cancel') stopped++; else o.chat.push({id:'reply-'+o.chat.length,role:'cogent',text:value.text}); return {accepted:true,paused:true}; } };
   const report = await run({level:'L0',episode:'dance',output:dir,timeoutMs:1000}, {ownedFixture:true,deck,player:{close:async () => closed++}});
   assert.equal(report.status,'completed'); assert.equal(stopped,1); assert.equal(closed,1);
@@ -299,7 +299,7 @@ test('sequential L1 episodes receive their own resolved gaze pads before prompts
     const dir = mkdtempSync(join(tmpdir(), 'pip-pads-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
     const pads = Object.fromEntries(episodes.map((e, i) => [e.id, { x: i*30, y: 64, z: 0 }]));
     const calls = [], o = { server_session: 's', status: { connected: true, busy: false }, state: { body: 'pip' }, chat: [] };
-    const deck = { overview: async () => structuredClone(o), get: async () => ({ entries: [] }), post: async (path, value) => {
+    const deck = { overview: async () => structuredClone(o), get: async () => ({ entries: o.chat.map((m,i)=>({seq:i+1,kind:'action',phase:'dispatch-attempt',id:'a'+i,op:'mc.place'})) }), post: async (path, value) => {
       if (path === '/api/chat') { calls.push(['say', value.text]); o.chat.push({ id: `reply-${o.chat.length}`, role: 'cogent' }); }
       return { accepted: true, paused: true };
     } };
