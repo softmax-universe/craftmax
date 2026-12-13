@@ -679,11 +679,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const input = {}; latestInputs.set(target, input);
-    const pin = pinHelper(target), admission = chatAdmission, currentInput = () => latestInputs.get(target) === input;
+    const pin = pinHelper(target, isLive, false), admission = chatAdmission, currentInput = () => latestInputs.get(target) === input;
     const live = () => !closed && !closing && currentInput() && pin() && admission === chatAdmission && stillCurrent();
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
-    const forwarded = { echoed: false, correlation, stillCurrent: live, scoped, preempt };
+    const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt };
     const ctx = telemetry.ctx(target);
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
