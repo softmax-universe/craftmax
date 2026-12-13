@@ -2,7 +2,7 @@
 # Pinned native library embedding; never selects a daemon fixture backend.
 set -euo pipefail
 cd "$(dirname "$0")"
-revision=f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6
+revision=fc6b0efee9197585fbbe874d0f76a0a99ffbb951
 source_dir="$PWD/.source/coglet"
 export RUSTUP_TOOLCHAIN=1.100.0
 if [[ ! -d "$source_dir/.git" ]]; then
