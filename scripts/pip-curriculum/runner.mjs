@@ -54,6 +54,9 @@ export async function run(options, config = {}) {
   const deck = config.deck ?? httpDeck(options.origin, signal);
   const cleanupDeck = config.deck ?? httpDeck(options.origin, new AbortController().signal);
   let player, active = false, traceSeq = null, body, serverSession;
+  // True once this runner has submitted a chat turn. Until then any running work
+  // belongs to the owner, so cleanup must never send Stop.
+  let admittedByRunner = false;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
   const ctx = { deck, signal, timeoutMs: options.timeoutMs, config, add,
     wait: fn => until(fn, { signal, timeoutMs: options.timeoutMs }),
@@ -81,6 +84,8 @@ export async function run(options, config = {}) {
     },
     async say(text, { steering = false } = {}) {
       add('prompt_sent', { text });
+      // Set before the request: a failed/ambiguous POST may still have been admitted.
+      admittedByRunner = true;
       const admission = await deck.post('/api/chat', { text });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');
@@ -148,9 +153,10 @@ export async function run(options, config = {}) {
     }
   } catch (error) { status = 'failed'; add('run_failed', { reason: error.message }); }
   finally {
-    // Do not leave admitted jobs running when a perturbation/timeout fails.
+    // Do not leave admitted jobs running when a perturbation/timeout fails, but
+    // never stop pre-existing owner work if this runner admitted no turn.
     try {
-      if (body) {
+      if (body && admittedByRunner) {
         const current = await cleanupDeck.overview();
         if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Cleanup binding changed');
         const stop = await cleanupDeck.post('/api/cancel', { body });
@@ -158,6 +164,7 @@ export async function run(options, config = {}) {
       }
     }
     catch { status = 'failed'; add('cleanup_failed', { reason: 'Stop unconfirmed; inspect Flightdeck before another run' }); }
+    if (!admittedByRunner) add('cleanup_skipped', { reason: 'No turn admitted by runner; Stop not sent' });
     await player?.close?.();
     process.removeListener('SIGINT', interrupt); process.removeListener('SIGTERM', interrupt);
   }
