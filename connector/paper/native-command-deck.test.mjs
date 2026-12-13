@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fixture, until, serverPos, agree } from '../../driver/conformance/fixture.mjs';
 import { endpointConfig } from '../../driver/src/client.mjs';
-import { launch } from '../../examples/aide-command-deck/run.mjs';
+import { launch } from '../../examples/flightdeck/run.mjs';
 
 test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and head bubble',
   { skip: process.env.CRAFTMAX_NATIVE_DECK_PAPER !== '1', timeout: 120000 }, async t => {
@@ -47,6 +47,12 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
     ADAPTER_TOKEN_FILE: tokenFile, ADAPTER_URL: endpoint.url, COMMAND_DECK_PORT: '0',
     CRAFTMAX_STATE_ROOT: directory, CRAFTMAX_INIT: '1', LLM_MODEL: 'authored-test-model' }, {
     modelPort: { dispatch: async message => {
+      if (message.payload.purpose === 'native-fast-concierge') return {
+        kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+          face_reply: null, route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: null },
+          load_context: null,
+        } },
+      };
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
       const receipts = prompt.adapter_receipts_json.map(value => JSON.parse(value));
       if (receipts.length) {

@@ -1,4 +1,6 @@
 # Worker notes
+- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
+- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 - Build: 32-step batches; fill <=2 writes/tick.
 - Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 - Pip: `docs/skills/pip-curriculum/` (from main #425).

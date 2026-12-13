@@ -29,7 +29,10 @@ export async function openPlayer({ config, signal, watch, add, env = process.env
     return {
       async requireHelper(helper, ctx) {
         const o = await ctx.observe();
-        if (!o.bodies?.some(b => (b.name ?? b.data?.name) === helper)) throw Error(`Spawn owned helper ${helper} before multi-helper episode`);
+        if (!o.bodies?.some(b => {
+          const name = b.name ?? b.data?.name;
+          return b.live !== false && (name === helper || name === '[AI] ' + helper);
+        })) throw Error(`Spawn owned helper ${helper} before multi-helper episode`);
       },
       async gaze(pos, ctx) {
         // Drive the real owner pose. The adapter, not this harness, computes

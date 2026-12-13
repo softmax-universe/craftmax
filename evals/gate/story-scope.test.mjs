@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {catalog} from './measure.mjs';
 import {spawnSync} from 'node:child_process';
 import {heavyProductStories,storyScope,scopedBaseline,scopeStoryMetrics} from './story-scope.mjs';
 import {compare} from './scorecard.mjs';
@@ -48,9 +52,30 @@ test('PR default full is refused before any Paper acquisition; stale scorecards 
  const card=JSON.parse(readFileSync(new URL('../out/scorecard.json',import.meta.url)));
  assert.equal(card.passed,false);assert.deepEqual(card.metrics,{});
 });
+test('PR full-story artifact command validates exact head and complete membership without Paper',async()=>{
+ // Synthetic comparator fixture only, NOT physical story evidence.
+ const c=await catalog(),baseline=JSON.parse(readFileSync(new URL('../baseline.json',import.meta.url)));
+ const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+ const rows=c.stories.map(s=>({id:s.id,status:Object.hasOwn(s,'manual')?'skipped':'passed',transcript:Array.from({length:baseline.metrics[`stories.${s.id}.assertions`]?.value??0},()=>({ok:true}))}));
+ const dir=mkdtempSync(join(tmpdir(),'story-reuse-test-')),file=join(dir,'baseline.json');
+ const run=()=>spawnSync('bash',['scripts/check.sh','stories'],{encoding:'utf8',timeout:30000,env:{...process.env,GITHUB_EVENT_NAME:'pull_request',CRAFTMAX_STORY_RESULTS:file,CRAFTMAX_GATE_BASE:'HEAD'}});
+ try {
+  writeFileSync(file,JSON.stringify({sha,rows}));let r=run();
+  // Existing baseline may need an improvement ratchet; reuse must still measure
+  // every row and reach numeric comparison rather than fail scope/acquisition.
+  assert.ok([0,1].includes(r.status),r.stderr);assert.doesNotMatch(r.stderr,/stories.execution|PR physical runs/);
+  const card=JSON.parse(readFileSync(new URL('../out/scorecard-stories.json',import.meta.url)));
+  assert.deepEqual(card.measuredTiers,['stories']);assert.equal(card.storyScope,'full');assert.deepEqual(card.unmeasuredStoryIds,[]);
+  assert.equal(card.metrics['stories.passed'],rows.filter(r=>r.status==='passed').length);
+  for(const artifact of [{sha:'stale',rows},{sha,rows:rows.slice(1)}]){
+   writeFileSync(file,JSON.stringify(artifact));r=run();assert.equal(r.status,1);assert.match(r.stderr,/stories.execution/);
+  }
+  rmSync(file);r=run();assert.equal(r.status,1);assert.match(r.stderr,/stories.execution/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test('workflow explicitly selects PR smoke, retaining default full for other events',()=>{
  const yaml=readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
- assert.match(yaml,/if \[ "\$\{\{ github.event_name \}\}" = "pull_request" \]; then\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full --story-scope pr-smoke\s+else\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full\s+fi/);
+ assert.match(yaml,/if \[ "\$\{\{ github.event_name \}\}" = "pull_request" \]; then\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full --story-scope pr-smoke\s+else\s+CRAFTMAX_STORY_RESULTS=evals\/out\/sharded\/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full\s+fi/);
  const run=readFileSync(new URL('./run.mjs',import.meta.url),'utf8');
  assert.match(run,/card\.fullReadiness=false/);assert.match(run,/card\.unmeasuredStoryIds=scope\.omitted/);
  assert.ok(run.indexOf('const integrity=compare')<run.indexOf('scopedBaseline(baseline,scope)'));

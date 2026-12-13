@@ -21,4 +21,4 @@ negative control; its preselected effects are NOT model or Minecraft results.
 
 Live execution (`--fixture` omitted) is currently unavailable: it drove the removed
 AIDE Harness V4 bridge and has not yet been ported to the native Coglet host
-(`examples/aide-command-deck/`). Use `--fixture` until that follow-up lands.
+(`examples/flightdeck/`). Use `--fixture` until that follow-up lands.

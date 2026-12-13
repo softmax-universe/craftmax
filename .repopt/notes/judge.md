@@ -12,7 +12,7 @@
 All specialized review requirements remain active in the verbatim [judge reference](../../docs/runbooks/role-note-reference/judge.md); paths there are repository-root-relative unless a subsystem context is named. Read applicable sections before judging. Required boundary/landing audit: `docs/runbooks/preflight-review-boundaries.md`; fixture notes: `docs/judge-fixture-notes.md`; continuity/repaired-main/Deck/rendered-critique instructions: `docs/runbooks/build-quality-note-continuity.md`.
 
 - Native client/crafting/transfer: `docs/evidence/client-adapter/`, `client-adapter/README.md`; Fabric physical suite: `demo/fabric-server.md`.
-- Deck/voice/FSF: `examples/aide-command-deck/README.md` and tests; settings: `examples/aide-command-deck/model-settings.md`.
+- Deck/voice/FSF: `examples/flightdeck/README.md` and tests; settings: `examples/flightdeck/model-settings.md`.
 - Creative/build quality/preflight: `evals/creative-build/README.md`, `evals/build-quality/README.md`, `minds/core/build.README.md`; image-bound judgments are fixed-case regression only.
 - Replay/recovery: `evals/replay/README.md`, `minds/memory/custody.README.md`; product image: `ops/image/PRODUCT.md`. Roof core130 and product120/optional150 at150ms are separate gates.
 
