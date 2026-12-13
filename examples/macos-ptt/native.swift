@@ -171,12 +171,12 @@ final class Driver: NSObject {
         guard active else { return }
         // V with shortcuts is never a voice gesture.
         if key == 9 && !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty { return }
-        start()
+        start(pressedAt: Date().timeIntervalSince1970 * 1000)
     }
     // A generation fences queued microphone callbacks on blur/new press.
     var capturing: Int?
     var ending = false
-    func start() {
+    func start(pressedAt: Double) {
         guard allowedFrontmost() else { return }
         fencePlayback()
         finish(send: false)
@@ -192,7 +192,7 @@ final class Driver: NSObject {
                 throw NSError(domain: "Microphone format unavailable", code: 1)
             }
             capturing = id; ending = false; engine = audioEngine
-            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000])
+            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
             // Bound main-loop delivery rather than accumulating an utterance.
             let slots = DispatchSemaphore(value: 8)
             input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
@@ -243,12 +243,13 @@ final class Driver: NSObject {
         }
         guard !ending else { return }
         ending = true
+        let releasedAt = Date().timeIntervalSince1970 * 1000
         if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
         // Already queued chunks precede commit. No recognition/final timer on key-up.
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.capturing == id else { return }
             self.capturing = nil; self.ending = false
-            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id])
+            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id, "t_ptt_release": releasedAt])
             self.cue("Pop")
         }
     }

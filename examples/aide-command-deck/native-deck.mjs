@@ -1,4 +1,4 @@
-// Command Deck's native product edge: observations, controls and Face projection.
+import {TurnLatency, acknowledgeTurn, latencyDispatch} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
@@ -37,6 +37,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   createHost, sendSpawn, createHud = () => null }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
+  sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
   const port = await nativeModels({ env, directory, modelPort });
   // memory/world: one registry per owner so every helper knows the structures any helper built.
   const buildRegistry = new BuildRegistry({ file: join(directory, 'build-registry', `${createHash('sha256').update(JSON.stringify({ owner, world: env.CRAFTMAX_WORLD ?? null })).digest('hex')}.json`),
@@ -260,10 +261,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } } : await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
         dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
+      // First reply is recorded only after adapter-confirmed delivery below.
+      void hudFor(target)?.thinking?.(false);
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
-        typeof receipt.result.evidence?.shown === 'string';
+        typeof receipt.result.evidence?.shown === 'string'; if (shown) sidecar.latency.milestone(value.action.correlation_id,'submit_to_first_reply_ms');
       // The latest reply of a mission decides whether its owner ever saw an answer.
       // Only a mission an owner request admitted may touch display state; stray correlations are sent but never tracked.
       const owned = !value.concierge && product.admitted.has(value.action.correlation_id);
@@ -407,7 +410,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       onUnavailable: () => { if (products.get(target) === product) intents.close(target); },
       onAdmit: mission => intents.admit(target, mission),
       requestMemory, stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
-      onAction: (type, value) => { sidecar.emit(type, { ...value,
+      onAction: (type, value) => {
+        if(type==='turn.stage'){sidecar.latency.stage(value.id,value);return;}
+        if(type==='turn.dispatch'){sidecar.latency.milestone(value.id,'submit_to_first_action_ms');return;}
+        sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
     let appearance;
@@ -664,21 +670,27 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!gaze?.id || gaze.at < since - GAZE_PRESS_SKEW_MS || Date.now() - gaze.at > GAZE_FRESH_MS) return undefined;
     return helpers.some(b => b.body === gaze.id) && ownedRoute(gaze.id) ? gaze.id : undefined;
   }
-  async function chat(text, turn, voiceRoster, voiceCustody, gazed) {
+  function receipt(options={}, turn, target=activeBody) {
+    if(!isLive(target))throw Error('Pinned helper/owner is not live');
+    return acknowledgeTurn(sidecar, hudFor(target), target, options, turn, randomBytes(16).toString('hex'));
+  }
+  async function chat(text, turn, voiceRoster, voiceCustody, gazed, options={}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     const target = addressedHelper(text, voiceRoster ?? roster()) ?? gazed ?? activeBody;
     if (voiceCustody && !voiceCustody.get(target)?.())
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
-    return chatTo(target, text, turn);
+    const ack=receipt(options,turn,target);
+    try { return await chatTo(target, text, turn,undefined,{receipt:ack}); }
+    catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
   // Concierge never changes the active Slow mission merely to answer conversation.
   // Pin route/custody/Stop generation across inference and the deferred handoff.
-  async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true } = {}) {
+  async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const pin = pinHelper(target), admission = chatAdmission;
     const live = () => !closed && !closing && pin() && admission === chatAdmission && stillCurrent();
-    const correlation = randomBytes(16).toString('hex');
+    const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
     const forwarded = { echoed: false, correlation, stillCurrent };
     const ctx = telemetry.ctx(target), plan = ctx.plan ?? {};
@@ -689,7 +701,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
-      result = await runConcierge({ dispatch: port.dispatch, text, correlation_id: correlation,
+      result = await runConcierge({ dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
         lookup: async ({ coglet, query }) => {
           if (!live()) throw Error('Concierge custody revoked');
           telemetry.hop('fast', coglet, 'load_context', 'targeted read-only lookup', { correlation_id: correlation });
@@ -781,7 +793,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       try { return await port.update(value); }
       finally { transitioning = false; refresh(); }
     },
-    chat: (text, _options, turn) => chat(text, turn),
+    receipt,
+    chat: (text, options, turn) => chat(text, turn,undefined,undefined,undefined,options),
     steer: async (text, request) => {
       const target = activeBody, live = pinSelected(target), scope = steering;
       if (!request || request.body !== target || request.scope !== scope.scope ||
@@ -819,10 +832,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!live() || transitioning) throw Error('Selected helper unavailable');
       const helpers = roster();
       const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)])), pressedAt = Date.now();
-      return (text, _options, turn) => {
+      const captured = (text, options, turn) => {
         if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
-        return chat(text, turn, helpers, pins, gazeTarget(helpers, pressedAt));
+        return chat(text, turn, helpers, pins, gazeTarget(helpers, pressedAt),options);
       };
+      captured.receipt=(options,turn)=>{if(!live())throw new StaleVoiceCapture('Helper custody changed');return receipt(options,turn,target);};
+      return captured;
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     ...(spawnAuthorized ? { spawnHelper: spawns.spawn } : {}),
@@ -951,6 +966,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!voiceTurns.get(value.turn)()) return;
       }
       hud?.voiceHud(value);
+      if(value.state==='listening')sidecar.latency.listening(value.turn,value.t_ptt_press);
     },
     close: closeDeck };
 

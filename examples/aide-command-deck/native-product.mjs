@@ -136,7 +136,9 @@ export class NativeProduct {
           const final = options.admit();
           return () => {
             if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
-            return final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
+            const allowed=final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
+            if(allowed && !options.safetyStop)this.onAction('turn.dispatch',{id:this.turnCorrelation,op});
+            return allowed;
           };
         } }).then(outcome => {
           if (superseded && outcome?.source === 'local') {
@@ -542,13 +544,14 @@ export class NativeProduct {
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
+          this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted});
           this.tel('plannerRequest', this.body, prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
           try {
             reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-              payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal })]);
+              payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal, onMetrics: metrics => this.onAction('turn.stage',{id:this.turnCorrelation,...metrics}) })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
             throw error;
@@ -556,6 +559,7 @@ export class NativeProduct {
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           const modelMs = performance.now() - modelStarted;
+          this.onAction('turn.stage',{id:this.turnCorrelation,llm_total_ms:modelMs});
           this.tel('modelUsage', this.body, this.modelPort.usageTotals?.());
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
           await this.flushObservation(request.correlation_id);
@@ -674,6 +678,7 @@ export class NativeProduct {
           this.steerStop = undefined;
           this.activeOp = undefined;
           await this.flushSteering(epoch);
+          this.onAction('turn.stage',{id:this.turnCorrelation,adapter_ms:performance.now()-actStarted});
           this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: performance.now() - actStarted });
           this.check(epoch);
           await this.rememberReceipt(op, args, outcome);
@@ -789,6 +794,7 @@ export class NativeProduct {
     this.admitted.add(correlation_id);
     this.onAdmit(correlation_id);
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
+    this.turnStarted = performance.now();
     this.turnCorrelation = correlation_id;
     this.activeGoal = text;
     this.steering = [];

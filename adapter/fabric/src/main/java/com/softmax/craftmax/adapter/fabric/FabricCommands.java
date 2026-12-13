@@ -17,7 +17,7 @@ import net.minecraft.server.permissions.PermissionCheck;
 /** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
-    static final Set<String> STAFF=Set.of("open","class","kill","release","hud","spawn-for");
+    static final Set<String> STAFF=Set.of("open","class","kill","release","hud","mood","spawn-for");
     static boolean whisper(CommandSourceStack source,String command,Supplier<FabricRuntime> supplier) {
         String[] words=Commands.trimOptionalPrefix(command).strip().split("\\s+",3);
         if(words.length!=3 || !Set.of("msg","tell","w","minecraft:msg","minecraft:tell","minecraft:w").contains(words[0].toLowerCase(Locale.ROOT))) return false;
@@ -26,7 +26,7 @@ final class FabricCommands {
     }
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
-        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","spawn-for","help")) {
+        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","mood","spawn-for","help")) {
             // Staff literals remain parseable so denied chat commands receive an explicit refusal.
             // Authorization is checked at execution, never inferred from command-tree visibility.
             var node=Commands.literal(op)
@@ -121,13 +121,13 @@ final class FabricCommands {
                         message="helper: dismissed";
                     }
 
-                    case "hud" -> {
+                    case "hud", "mood" -> {
                         var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
                         var recipient=body==null?null:body.owner();
                         if(recipient==null || !r.current(body) || !r.visible(body))throw new IllegalArgumentException("helper: HUD body unavailable");
                         body.hud.set(request);
                         body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
-                        body.hud.renderSubtitle(recipient,request.text());
+                        if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
                         message="helper: HUD updated";
                     }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();

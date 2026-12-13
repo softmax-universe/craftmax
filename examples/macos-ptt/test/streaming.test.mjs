@@ -29,7 +29,7 @@ test('partials update Listening only: never submit; final posts once to real /ap
   assert.deepEqual(logs.slice(-2),[['Listening: "build"',{partial:true}],['Listening: "build a tower"',{partial:true}]]);
   final(s,'build a tower');final(s,'duplicate');partial(s,'late');await s.pending;
   assert.deepEqual(calls.filter(c=>c.url!=='/api/voice/hud'),[{url:'/api/voice/prewarm',method:'POST',origin,type:'application/json',body:{}},
-    {url:'/api/chat',method:'POST',origin,type:'application/json',body:{text:'build a tower',source:'voice'}}]);
+    {url:'/api/chat',method:'POST',origin,type:'application/json',body:{text:'build a tower',source:'voice',timing:s.timing}}]);
   assert.equal(logs.at(-1)[0],'You: "build a tower" (sent to Pip)');
 });
 test('stale/foreign/focus-lost/cancelled/closed partials and finals never admit',async()=>{
