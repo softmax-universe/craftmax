@@ -47,7 +47,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
       if(stream && !unavailable)try {text=await stream.finish();}catch {signal.throwIfAborted();unavailable=true;stream.close();}
       if(!stream || unavailable){
         if(!transcribe)throw Error('Realtime unavailable');
-        text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav',...(prompt?{prompt}:{})});
+        text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav',...(typeof prompt==='string'?{asrPrompt:prompt}:{})});
       }
       valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text,prompt))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.

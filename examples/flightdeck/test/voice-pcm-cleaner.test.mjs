@@ -25,14 +25,14 @@ test('extracted voice admission retains helper pins and refuses changed custody'
   live=false;assert.throws(()=>captured('build',{},'turn'),/changed/);assert.throws(()=>captured.receipt({},'turn'),/changed/);
 });
 
-async function turn(t,{cleanTranscript,text='Um, build another. another unicorn, uh, right here',voiceContext,noStream,realtimeSession}) {
+async function turn(t,{transcribe,cleanTranscript,text='Um, build another. another unicorn, uh, right here',voiceContext,noStream,realtimeSession}) {
   const latency=new TurnLatency(),admitted=[],seen={};
   const sidecar={thread:'t',latency};
   const admit=async(value,meta)=>{admitted.push({value,meta});return {id:'r1'};};
   admit.receipt=(options)=>latency.ack({id:'r1',body:'b',voice_turn:'v1',timing:options.timing,source:'voice'});
   const route=pcmVoiceRoute({realtimeSession,sidecar,chat:admit,captureVoiceChat:()=>admit,cleanTranscript:cleanTranscript && (args=>cleanTranscript(args,sidecar)),voiceContext,
     streamTranscribe:noStream?undefined:({session,context})=>{seen.streamPrompt=session?.asr_prompt;seen.context=context;return {append:async()=>{},finish:async()=>text,close(){}};},
-    transcribe:async(_a,o)=>{seen.walPrompt=o.prompt;return text;}});
+    transcribe:transcribe??(async(_a,o)=>{seen.walPrompt=o.asrPrompt;return text;})});
   const server=createServer((req,res)=>{route(req,res,(code,body)=>res.writeHead(code).end(JSON.stringify(body))).catch(()=>res.destroy());});
   await once(server.listen(0,'127.0.0.1'),'listening');t.after(()=>{server.closeAllConnections();server.close();});
   const body=JSON.stringify({type:'pcm',audio:Buffer.alloc(4800).toString('base64')})+'\n'+JSON.stringify({type:'commit',timing:{}})+'\n';
@@ -74,6 +74,15 @@ test('ASR prompt echoes reject with cleaner disabled on both transports',async t
     assert.equal(r.admitted.length,0);assert.equal(r.lines.at(-1).type,'error');
   }
   const r=await turn(t,{text:'ChatGPT, come here'});assert.equal(r.admitted[0].value,'ChatGPT, come here');
+});
+test('WAV fallback preserves companion hints including empty in multipart',async t=>{
+  const {providerSTT}=await import('../../../connector/voice/sidecar.mjs');
+  for(const hint of ['Iron Golem, Dot2.','']){
+    let form;
+    const transcribe=providerSTT({key:'test',silenceRms:0,transport:async(_url,options)=>{form=options.body;return new Response(JSON.stringify({text:'come here'}));}});
+    const r=await turn(t,{noStream:true,transcribe,realtimeSession:async()=>({unavailable:true,asr_prompt:hint})});
+    assert.equal(r.admitted[0].value,'come here');assert.equal(form.get('prompt'),hint||null);
+  }
 });
 test('cleaner-produced prompt echoes are never admitted',async t=>{
   const r=await turn(t,{text:'come here',cleanTranscript:async()=>({cleaned:'ChatGPT,'})});

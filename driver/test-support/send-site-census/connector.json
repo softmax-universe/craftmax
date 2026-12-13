@@ -2057,9 +2057,9 @@
   },
   "connector/voice/sidecar.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "54bdfd9ab51d51c756ee4a731d4c14e43d678eb880d8ce413f2355250e832d3f",
-    "callsSignature": "e46a694336c200a16ddc39a65b2c058c075c9475d4cf217e787b78bf3292847f",
-    "callCount": 219,
+    "executableSignature": "75a77c063a8e3cda1901fed2d2f1c280e3c7f73c76d0aa788b766c1590d50f7b",
+    "callsSignature": "0b1c087398d8051ff18c258f2bbdcf5e61c483ccbc28b70ac65e99a97eb74d1b",
+    "callCount": 220,
     "sendSites": [
       {
         "context": "<module>/send",
