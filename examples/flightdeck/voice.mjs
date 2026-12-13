@@ -1,4 +1,5 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
+import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
 import {realtimeSTT} from '../../connector/voice/realtime-stt.mjs';
 import {createTranscriptCleaner} from '../../connector/voice/transcript-cleaner.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
@@ -90,7 +91,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
       if (stt) {
         let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch(error) {throw voiceFailure('STT',error,'check server configuration or retry a new turn',log);}
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
-        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid or empty transcript');
+        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text))throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
         const receipt=await admit(text,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {

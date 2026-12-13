@@ -2,14 +2,14 @@
 
 - `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
 
-- Slow: native-planner-prompt.mjs <48KB; catalog/system, availability/user. Local recall; changed samples commit, unchanged refresh2s; tests≠live5x.
+- Slow prompt <48KB; catalog/system, availability/user. Local recall: commit changes, refresh2s; tests≠live5x.
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
-- Rack: pinned header+tabs; localStorage pref≠jobs (`ui-panels.test.mjs`). S8/observer select each parent tab before its fields/disclosures; completed-goal assertions use Prompts (header is active-only). Memory coglet inspection selects Memory, so browser loops must reselect Bus per click.
+- Rack: pinned header/tabs; localStorage≠jobs (`ui-panels.test.mjs`). S8/observer select parent tabs; completed goals use Prompts (header active-only). Memory inspection selects Memory; reselect Bus per click.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - `paper-soak.yml`: non-blocking; own exact-SHA baseline.
 
@@ -51,9 +51,7 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
-Pip curriculum gaze pads accept a point, episode-ID/default map, or synchronous
-function; use separate clear build pads for sequential objects. See
-`docs/skills/pip-curriculum/SKILL.md`; regression: `node --test scripts/pip-curriculum/test/*.test.mjs`.
+Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Face/voice recovery
 
 Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
@@ -130,3 +128,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 `repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
+- Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.

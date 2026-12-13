@@ -1,8 +1,10 @@
 // Server-only transcription socket; PCM is 24 kHz signed little-endian mono.
 import {WebSocket} from 'ws';
+import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
 export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
   if(!['gpt-4o-transcribe','gpt-4o-mini-transcribe'].includes(model))throw Error('Unsupported Realtime STT model');
   return ({onPartial=()=>{},signal,prompt}={}) => {
+    const biased=properNamePrompt(prompt);
     const ws=connect('wss://api.openai.com/v1/realtime?intent=transcription',{
       headers:{Authorization:`Bearer ${key}`},maxPayload:65536,handshakeTimeout:timeoutMs});
     let failed,ready=false,closed=false,bytes=0,next=0;
@@ -16,7 +18,7 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
     const send=value=>{if(ws.bufferedAmount>256000)throw Error('Realtime backpressure');ws.send(JSON.stringify(value));};
     const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending.push(next++);bytes=0;}};
     const timer=setTimeout(fail,timeoutMs);timer.unref();
-    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,...(typeof prompt==='string' && prompt.trim()?{prompt:prompt.slice(0,1000)}:{})},turn_detection:null}}}});}catch{fail();}});
+    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,...(biased?{prompt:biased}:{})},turn_detection:null}}}});}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
       if(e.type==='error' || e.type==='conversation.item.input_audio_transcription.failed'){fail();return;}
@@ -51,7 +53,7 @@ export function realtimeSTT({key,model='gpt-4o-mini-transcribe',connect=(url,opt
           const left=end-Date.now();if(left<=0)throw Error('Realtime final timeout');
           await new Promise(resolve=>{const t=setTimeout(resolve,left);wake=()=>{clearTimeout(t);resolve();};});
         }
-        if(!ready || !text())throw Error('Empty transcript');return text();
+        if(!ready || !text())throw Error('Empty transcript');return isASRPromptEcho(text(),biased)?'':text();
       },
       close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws.terminate();},
     };

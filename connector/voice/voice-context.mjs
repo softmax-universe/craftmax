@@ -1,12 +1,12 @@
 // Stage 1 of the Wispr-style voice pipeline: a compact, live "what is going on" dictionary.
-// The same context biases ASR (Realtime `session.update` / WAV `prompt`) and grounds the transcript cleaner.
+// ASR receives only short helper names; rich scene context belongs exclusively to the transcript cleaner.
 // Pure and synchronous: it must never block opening a voice turn.
 export const BUILD_VOCABULARY = Object.freeze([
   'oak planks', 'spruce planks', 'stone bricks', 'cobblestone', 'deepslate', 'glass panes', 'redstone', 'pistons', 'hopper',
   'torches', 'ceilings', 'taller ceiling', 'stories', 'floors', 'walls', 'roof', 'doorway', 'staircase',
   '5 by 5', '10 by 10', 'blocks deep', 'blocks wide', 'blocks tall', 'dig a hole', 'build', 'clear', 'follow me',
 ]);
-const ASR_PROMPT_MAX = 900, SCENE_MAX = 1400, TERM_MAX = 48;
+const ASR_PROMPT_MAX = 64, SCENE_MAX = 1400, TERM_MAX = 48;
 const clip = (value, max) => {
   const text = typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f]+/gu, ' ').replace(/\s+/g, ' ').trim() : '';
   return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text;
@@ -33,10 +33,29 @@ export function buildVoiceContext({ helpers = [], goal, history = [], gaze, buil
   if (turns.length) parts.push(`Recent chat: ${turns.join(' / ')}.`);
   if (gazeText) parts.push(`Looking at: ${gazeText}.`);
   if (buildNames.length) parts.push(`Remembered builds: ${buildNames.join(', ')}.`);
-  const scene = clip(parts.join('\n'), SCENE_MAX).replace(/…$/, '');
-  // ASR prompts bias spelling/vocabulary: lead with scene-specific terms so truncation drops generic words first.
-  let asr = `Minecraft voice command to a helper. ${[...names, gazeText, ...buildNames].filter(Boolean).length ? 'Names: ' + unique([...names, gazeText, ...buildNames]).join(', ') + '. ' : ''}`
-    + (goalText ? `Goal: ${goalText}. ` : '') + (turns.length ? `Recent: ${turns.join(' / ')}. ` : '') + `Vocabulary: ${vocabulary.join(', ')}.`;
-  if (asr.length > ASR_PROMPT_MAX) asr = asr.slice(0, ASR_PROMPT_MAX).replace(/[,\s]+\S*$/, '') + '.';
+  const scene = parts.join('\n').slice(0, SCENE_MAX);
+  // Transcription prompts are preceding transcript tokens, not instructions. Never include
+  // goals, chat, block IDs, build titles or command vocabulary here. Skip, never truncate, names.
+  const asrNames = [];
+  for (const name of names) {
+    if (!/^\p{Lu}[\p{L}\p{M}'’-]{0,23}$/u.test(name)) continue;
+    if ([...asrNames, name].join(', ').length + 1 <= ASR_PROMPT_MAX) asrNames.push(name);
+  }
+  const asr = asrNames.length ? asrNames.join(', ') + '.' : '';
   return { asr_prompt: asr, scene, terms, helpers: names, goal: goalText, history: turns, gaze: gazeText, builds: buildNames };
+}
+// Accept vocabulary, never instructions or partial/truncated names, at every ASR transport boundary.
+export function properNamePrompt(value) {
+  if (typeof value !== 'string') return '';
+  const names = value.replace(/\.$/, '').split(',').map(name => name.trim());
+  if (!names.length || names.some(name => !/^\p{Lu}[\p{L}\p{M}'’-]{0,23}$/u.test(name))) return '';
+  const result = [...new Set(names)].join(', ') + '.';
+  return result.length <= 64 ? result : '';
+}
+export function isASRPromptEcho(raw, prompt = '') {
+  if (typeof raw !== 'string' || !/^\s*ChatGPT\b[\s,:.!-]*/i.test(raw)) return false;
+  const rest = raw.replace(/^\s*ChatGPT\b[\s,:.!-]*/i, '').trim();
+  const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return !normalize(rest) || /^Minecraft voice command to a helper\b/i.test(rest)
+    || (!!normalize(prompt) && normalize(rest) === normalize(prompt));
 }
