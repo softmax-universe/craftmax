@@ -1,4 +1,6 @@
-# CraftMax workers
+# CraftMax worker notes
+
+- Native batch travel: `examples/flightdeck/native-build-order.mjs` orders before guest admission (the guest emits one receipt-gated action at a time). Restrict goto elision/reordering to creative-sandbox, where `actWithApproach` can reposition; preserve dependency barriers and guest validation. `node --test examples/flightdeck/test/native-build-order*.test.mjs examples/flightdeck/test/fast-concierge.test.mjs` covers transport wiring and prompt limits; target-centre travel is not physical flight-distance evidence.
 
 - Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
 
