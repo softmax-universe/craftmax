@@ -1972,9 +1972,9 @@
   },
   "connector/voice/realtime-stt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b32e968045fe98ab155b198b01cb93800c24245b3c4cdec8f17b09f5b7a59dc1",
-    "callsSignature": "a0d116e345a498e4bdce5c3e232d3d1cd304b9f7f5110a7628fae76e79abc6db",
-    "callCount": 101,
+    "executableSignature": "6f6b545f05cbcd1946e6d342f3e684187e0c422962389742c574c6180a6a1575",
+    "callsSignature": "f80978bdecc164f6738d26947d10bc8685a0aee2e1e5cd8c31820e1edcf4c109",
+    "callCount": 103,
     "sendSites": [
       {
         "context": "<module>/realtimeSTT/send",
@@ -1992,7 +1992,7 @@
         "context": "<module>/realtimeSTT",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "81c73bdb9cfd459939a750f5f40cb8289296e2121f49b019f6afb34e9b197707"
+        "signature": "44122fe23e191640e52cfc1538e931b71d31fdb8c302a6bab1089c797ce0e377"
       },
       {
         "context": "<module>/realtimeSTT",
@@ -2057,9 +2057,9 @@
   },
   "connector/voice/sidecar.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cec472a7e3ab5af37a231e8c966373226c9573540d17e97745aa8d965bd487cf",
-    "callsSignature": "fd23fe0630fa594fab99ce9b16a0e025de043acf047319ceb81f9112b9b62175",
-    "callCount": 216,
+    "executableSignature": "2c4fac1c3cca91ff510ffa04910f081a7f3adb5469657269b4687f74a0285669",
+    "callsSignature": "0d70c167d11994b30b2d22afcb47521727984c239ec4e33a9bde001b02d1a9c7",
+    "callCount": 218,
     "sendSites": [
       {
         "context": "<module>/send",
@@ -2179,11 +2179,40 @@
       }
     ]
   },
+  "connector/voice/transcript-cleaner.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9c535ad1d6b79e80349c865e8159bb0ef5acb23fe8b182acff8229aa6f723884",
+    "callsSignature": "cc817697633d6b3ac2e2827e2cbc47368ae2709082f2da5f594b4001ba90e7b2",
+    "callCount": 54,
+    "sendSites": [
+      {
+        "context": "<module>/viaPort/reply",
+        "callee": "modelPort.dispatch",
+        "type": "CallExpression",
+        "signature": "318846733ecdf145bc0c63007c14fd02498330fec40593585fb5c2d2d8ceb917"
+      },
+      {
+        "context": "<module>/viaFetch/response",
+        "callee": "fetchImpl",
+        "type": "CallExpression",
+        "signature": "39d1d5a3b1aa5de4e200b8d60e6dc4fbdb7bb30ee93ce754f45c0663f56f27a9"
+      }
+    ],
+    "imports": []
+  },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "56f84c13a00030e5350bca1bb9e6eb1c4bb3fb626d30bc27186423b33df3d105",
     "callsSignature": "e0d9eb638a1b7b79839d28dd1154e5b6cb565c00933226de67cd2656035417f8",
     "callCount": 41,
+    "sendSites": [],
+    "imports": []
+  },
+  "connector/voice/voice-context.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "49d53b4061a4e9cefbf6983994a6bd3c5628af2ab2b9801c7df520c682618e28",
+    "callsSignature": "5d9c87653fe409964e8b2b8214b95dce91d72f30c341261a2b1261eae3d88ab2",
+    "callCount": 49,
     "sendSites": [],
     "imports": []
   },
