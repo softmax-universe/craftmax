@@ -23,6 +23,13 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   let runtime, restarted = false;
   t.after(async () => { await runtime?.close(); rmSync(root, { recursive: true, force: true }); });
   const modelPort = { async dispatch(message) {
+    // Fast is stateless routing; retain/interrupt only the Slow model operation.
+    if (message.payload.purpose === 'native-fast-concierge') return {
+      kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+        face_reply: null, route_slow: { mode: 'start', intent: JSON.parse(message.payload.prompt).owner_message,
+          context_hint: null }, load_context: null,
+      } },
+    };
     modelCalls.push(JSON.parse(message.payload.prompt).owner_request);
     if (!restarted && interrupt === 'model') return new Promise(() => {});
     return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
