@@ -23,7 +23,7 @@ export function capturePCM(origin,{signal,turn,onPartial}) {
       bytes+=Buffer.from(audio,'base64').length;if(bytes>5760000 || req.writableLength>256000)throw Error('PCM backpressure');
       req.write(JSON.stringify({type:'pcm',audio})+'\n');
     },
-    finish(){if(!ended){ended=true;req.end('{"type":"commit"}\n');}return done;},
+    finish(timing){if(!ended){ended=true;req.end(JSON.stringify({type:'commit',timing})+'\n');}return done;},
     cancel(){ended=true;req.destroy();reject(Error('Cancelled'));},
   };
 }

@@ -94,7 +94,7 @@ before stopping the body; a body Stop alone does not retire Factory producers.
 
 `capability-catalog.mjs` generates the CraftMax `hello` registration (guide text,
 sensor/actuator descriptions and self-contained JSON schemas) and the Factory
-ticket actuator. The native Coglet host in `examples/aide-command-deck/` consumes this
+ticket actuator. The native Coglet host in `examples/flightdeck/` consumes this
 catalog and every world query/act still goes through `Connector.act`:
 advertised body capabilities, schema/length/deadline limits, pacing,
 `OwnerTextGate` and Paper moderation. Never retry an uncertain action or chat

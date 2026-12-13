@@ -486,7 +486,7 @@ fn request<H: Host>(
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
-            "Query other missing facts silently with reply:null, then use the receipt to start the work in this same turn. ",
+            "On Round 1, include a brief immediate owner-facing mc.reply via the reply field alongside your first action or query (for example, I will check the site and start building). This is an acknowledgement, never a completion claim. Do not wait through planning or query rounds before acknowledging. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
             "Start a bounded chunk of large requests, then continue with remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
@@ -518,7 +518,7 @@ fn request<H: Host>(
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
-            "reply": "Concise first-person text only when explicitly speaking to the owner. Use null for intermediate steps.",
+            "reply": "Concise first-person text only when explicitly speaking to the owner. On Round 1 acknowledge briefly alongside the first action/query; use null for later intermediate steps.",
             "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
             "disposition": "done or needs_help",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",

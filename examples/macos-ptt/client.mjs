@@ -51,17 +51,17 @@ export class DeckClient {
       await r.body?.cancel();
     } catch {} // Older decks and unavailable optional HUDs are harmless.
   }
-  async transcribe(audio,signal,turn) {
+  async transcribe(audio,signal,turn,timing={}) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>MAX_STT_BYTES ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
-    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal,timeoutMs:STT_DEADLINE_MS});
+    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(timing.t_ptt_press?{'X-Craftmax-Ptt-Press':String(timing.t_ptt_press),'X-Craftmax-Ptt-Release':String(timing.t_ptt_release)}:{}),...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal,timeoutMs:STT_DEADLINE_MS});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
   }
-  async chat(text,signal,turn) {
+  async chat(text,signal,turn,timing) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
-    const body=JSON.stringify({text,source:'voice'});
+    const body=JSON.stringify({text,source:'voice',timing});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
     const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());

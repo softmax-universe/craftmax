@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../aide-command-deck/native-product.mjs';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../flightdeck/native-product.mjs';
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('target/release/craftmax-coglet-companion', import.meta.url));
 const corr = '7'.repeat(32);

@@ -4,6 +4,8 @@ Relocated verbatim from .repopt/notes/worker.md at 3a26ef21. All instructions re
 
 ## Deck voice
 
+- Fast clarifications use typed `waiting_on_user` and suppress Slow until the answer; never infer routing from punctuation. Goal titles unwrap concierge handoffs only for display. TTS route retries once before headers, never partial PCM or an already-exhausted provider retry series. Guarded by Flightdeck `test/{fast-concierge,native-telemetry,voice}.test.mjs`.
+
 - Mandatory active instructions: [Deck cap continuity](../../docs/runbooks/pr86-worker-deck-cap-continuity.md). All relocated instructions remain in force.
 - PCM TTS: pre-EOF, ≤2MB, cancel reads on disconnect/deadline, hide provider errors; MP3 buffered. Deck `test/voice-pcm.test.mjs`: offline≠acoustic latency.
 - Deck offline: `*.test.mjs`; private v4: `v4.integration.mjs`.

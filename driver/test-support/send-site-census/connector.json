@@ -532,15 +532,15 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1024e56832ec0eee4f6d96328f3c3f916644edff97d78831eac2be9d84a01b8d",
-    "callsSignature": "a66903734c1835645bfa7ef2fc48942e947e210f40214b0485263aee3afacab8",
+    "executableSignature": "c4a851ccb7937f2c39d449b521716995028ae7718f065b95e2341a87624fbf0e",
+    "callsSignature": "805619b270b3bbbd59bc72c151055097023e06813d219540ba2d5204afad1101",
     "callCount": 56,
     "sendSites": [
       {
         "context": "<module>/streamingModelBackend/stream/response",
         "callee": "fetchImpl",
         "type": "CallExpression",
-        "signature": "abb3ee454e942ebfce5fd1ed64e8370f96196653f64247db3535445c5158dc95"
+        "signature": "6e43d06f0c978b328d756fd35851cda1c1af09454b1f60777dbaaf5ed2c044ab"
       }
     ],
     "imports": [
@@ -1970,6 +1970,70 @@
     "sendSites": [],
     "imports": []
   },
+  "connector/voice/realtime-stt.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b32e968045fe98ab155b198b01cb93800c24245b3c4cdec8f17b09f5b7a59dc1",
+    "callsSignature": "a0d116e345a498e4bdce5c3e232d3d1cd304b9f7f5110a7628fae76e79abc6db",
+    "callCount": 101,
+    "sendSites": [
+      {
+        "context": "<module>/realtimeSTT/send",
+        "callee": "ws.send",
+        "type": "CallExpression",
+        "signature": "6fd84757f7e114470e14f74ae9ecdfc3b1ab261a1fa365b58e7a3bba955616c7"
+      },
+      {
+        "context": "<module>/realtimeSTT/commit",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "be176d5406f337d1f396f19e88b5cf403e7332af7ed57afbe9f6cb04602d3107"
+      },
+      {
+        "context": "<module>/realtimeSTT",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "81c73bdb9cfd459939a750f5f40cb8289296e2121f49b019f6afb34e9b197707"
+      },
+      {
+        "context": "<module>/realtimeSTT",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "7f70862f6fa3f9e29de3ca4475220d8159152ffa4bf86a2f35dcabf6be26006f"
+      },
+      {
+        "context": "<module>/realtimeSTT",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "70eb205684d2ea0a4957080858962ef9ca032ff8231367ecb384dff91d45a080"
+      },
+      {
+        "context": "<module>/pcmWav",
+        "callee": "h.write",
+        "type": "CallExpression",
+        "signature": "ca53af83f5c89215c747213b933a4bc4f7e04fcdeacd74f0e7128e700f6bc20a"
+      },
+      {
+        "context": "<module>/pcmWav",
+        "callee": "h.write",
+        "type": "CallExpression",
+        "signature": "b09930dd617fe96547bd5683f8ff3549c2c5e947369eb92bd0f7739ece7159d8"
+      },
+      {
+        "context": "<module>/pcmWav",
+        "callee": "h.write",
+        "type": "CallExpression",
+        "signature": "c2053578638badc8822f7e4f2c3d9e49311d0444c9fc2c7828ff562a3abe90a4"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "ws",
+        "target": null,
+        "signature": "dd228c7ddbca2afde6eb89992ba88bf418e940ed06524930acb58f6c0243bb06"
+      }
+    ]
+  },
   "connector/voice/run.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "996f3eb0d92365a8286bdff28bd605f4c0d901e9f50df86401ddf2f8038fa2e1",
@@ -2229,70 +2293,6 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
-      }
-    ]
-  },
-  "connector/voice/realtime-stt.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "b32e968045fe98ab155b198b01cb93800c24245b3c4cdec8f17b09f5b7a59dc1",
-    "callsSignature": "a0d116e345a498e4bdce5c3e232d3d1cd304b9f7f5110a7628fae76e79abc6db",
-    "callCount": 101,
-    "sendSites": [
-      {
-        "context": "<module>/realtimeSTT/send",
-        "callee": "ws.send",
-        "type": "CallExpression",
-        "signature": "6fd84757f7e114470e14f74ae9ecdfc3b1ab261a1fa365b58e7a3bba955616c7"
-      },
-      {
-        "context": "<module>/realtimeSTT/commit",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "be176d5406f337d1f396f19e88b5cf403e7332af7ed57afbe9f6cb04602d3107"
-      },
-      {
-        "context": "<module>/realtimeSTT",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "81c73bdb9cfd459939a750f5f40cb8289296e2121f49b019f6afb34e9b197707"
-      },
-      {
-        "context": "<module>/realtimeSTT",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "7f70862f6fa3f9e29de3ca4475220d8159152ffa4bf86a2f35dcabf6be26006f"
-      },
-      {
-        "context": "<module>/realtimeSTT",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "70eb205684d2ea0a4957080858962ef9ca032ff8231367ecb384dff91d45a080"
-      },
-      {
-        "context": "<module>/pcmWav",
-        "callee": "h.write",
-        "type": "CallExpression",
-        "signature": "ca53af83f5c89215c747213b933a4bc4f7e04fcdeacd74f0e7128e700f6bc20a"
-      },
-      {
-        "context": "<module>/pcmWav",
-        "callee": "h.write",
-        "type": "CallExpression",
-        "signature": "b09930dd617fe96547bd5683f8ff3549c2c5e947369eb92bd0f7739ece7159d8"
-      },
-      {
-        "context": "<module>/pcmWav",
-        "callee": "h.write",
-        "type": "CallExpression",
-        "signature": "c2053578638badc8822f7e4f2c3d9e49311d0444c9fc2c7828ff562a3abe90a4"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "ws",
-        "target": null,
-        "signature": "dd228c7ddbca2afde6eb89992ba88bf418e940ed06524930acb58f6c0243bb06"
       }
     ]
   }
