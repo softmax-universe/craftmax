@@ -893,7 +893,14 @@ export class NativeProduct {
       throw error;
     });
   }
-  async flushSteering(epoch) {
+  flushSteering(epoch) {
+    if (this.steeringFlush) return this.steeringFlush;
+    const pending = Promise.resolve().then(() => this.drainSteering(epoch));
+    this.steeringFlush = pending;
+    pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
+    return pending;
+  }
+  async drainSteering(epoch) {
     while (this.steering?.length) {
       this.check(epoch);
       const payload = this.steering.shift();
