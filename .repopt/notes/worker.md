@@ -104,3 +104,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
+
+- Run the capsule regression with `node --test minds/test/program-capsule.test.js`. Supply ordered state after the matched receipt, and bind every recovery branch before admission.

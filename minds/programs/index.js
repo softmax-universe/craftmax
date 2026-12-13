@@ -66,7 +66,7 @@ export function initialMemory(body, owner, context) {
     inFlight:null,stop:null,available:true,killed:false,exhausted:false,banned:[]};
 }
 
-function matches(action,r) {
+export function matches(action,r) {
   if (r?.status!=='done') return false;
   const a=action.payload;
   if (action.kind==='mc.goto') {
@@ -86,10 +86,25 @@ function matches(action,r) {
     && canonical(changed[0])===canonical({pos:point(a),from:action.kind==='mc.dig'?a.expectedBlock:'minecraft:air',to:action.kind==='mc.dig'?'minecraft:air':a.block});
 }
 
+export function observedCondition(c, observation) {
+  if (c.positionAt) {
+    const p=observation?.pos;
+    // State reports floored cells: the ENTIRE cell must fit inside the sphere,
+    // not just a plausible intersection. Missing/malformed state is unknown.
+    if (!xyz(p)) return null;
+    return ['x','y','z'].reduce((s,k)=>s+Math.max(Math.abs(p[k]-c.positionAt[k]),Math.abs(p[k]+1-c.positionAt[k]))**2,0)<=c.radius**2;
+  }
+  // Unknown, clipped or contradictory observations are never a successful check.
+  const cells=[...(observation?.near??[]),...(observation?.scan??[])]
+    .filter(b=>canonical(b.pos)===canonical(c.blockAt));
+  return cells.length && cells.every(b=>b.block===cells[0].block) ? cells[0].block===c.is : null;
+}
+
 /** Opt-in host seam; deliberately not wired to the existing grounding reducer.
  * program.offer must be a checked owner instruction, not raw mc.heard/model data.
- * mc.state is schema-validated, ordered on the same stream as action receipts. */
-export function step(event, memory) {
+ * mc.state is schema-validated, ordered on the same stream as action receipts.
+ * The optional plan is a resolved, confirmed host admission, never an event field. */
+export function step(event, memory, capsule) {
   const m=copy(memory), actions=[];
   const emit = (kind,payload) => {
     const a={kind,body:m.body,correlation_id:`${m.body}:program:${++m.sequence}`,payload:copy(payload)};
@@ -97,7 +112,7 @@ export function step(event, memory) {
   };
   const say = text => emit('mc.reply',{text});
   const halt = status => {
-    if (m.job) {m.job.status=status;m.job.stack=[];}
+    if (m.job) {m.job.status=status;m.job.stack=[];delete m.job.pending;}
     if (!m.stop) m.stop=emit('mc.stop',{}).correlation_id;
   };
   const ban = key => {
@@ -106,34 +121,37 @@ export function step(event, memory) {
       else {m.exhausted=true;m.queued=null;m.job.status='needs-help';}
     }
   };
+  const allowed = (offer, context) => checkKit(offer.program,context) && (!offer.capsule
+    || (offer.capsule.anchors.every(p=>inside(p,context.claim))
+      && offer.capsule.materials.every(b=>context.allowed_blocks?.includes(b))
+      && offer.capsule.branches.every(p=>checkKit(p,context))));
+  const frames = regions => regions.flatMap(r=>[
+    {guard:r.before,recovery:r.pre}, {node:r.node}, {guard:r.after,recovery:r.post}
+  ]).reverse();
   const activate = offer => {
-    if (!checkKit(offer.program,m.context)) {say('That program is no longer allowed.');return;}
+    if (!allowed(offer,m.context)) {say('That program is no longer allowed.');return;}
     m.job={id:offer.id,program:offer.program,status:'running',stack:[{node:offer.program.do}],
       bindings:{},last:false,steps:0,failure:null};
-  };
-  const condition = c => {
-    if (c.binding) return Object.hasOwn(m.job.bindings,c.binding) ? m.job.bindings[c.binding] : null;
-    if (c.positionAt) {
-      const p=m.observation?.pos;
-      // State reports floored cells: the ENTIRE cell must fit inside the sphere,
-      // not just a plausible intersection. Missing/malformed state is unknown.
-      if (!xyz(p)) return null;
-      return ['x','y','z'].reduce((s,k)=>s+Math.max(Math.abs(p[k]-c.positionAt[k]),Math.abs(p[k]+1-c.positionAt[k]))**2,0)<=c.radius**2;
+    if (offer.capsule) {
+      m.job.capsule=offer.capsule;
+      m.job.stack=frames(offer.capsule.regions);
     }
-    // Unknown, clipped or contradictory observations are never a successful check.
-    const cells=[...(m.observation?.near??[]),...(m.observation?.scan??[])]
-      .filter(b=>canonical(b.pos)===canonical(c.blockAt));
-    return cells.length && cells.every(b=>b.block===cells[0].block) ? cells[0].block===c.is : null;
   };
+  const condition = c => c.binding
+    ? (Object.hasOwn(m.job.bindings,c.binding) ? m.job.bindings[c.binding] : null)
+    : observedCondition(c,m.observation);
   const advance = () => {
     if (!m.available||m.killed||m.exhausted||m.inFlight||m.stop||!m.job||m.job.status!=='running') return;
     const j=m.job;
     // Bound each input and the whole run, including nested repeats.
     for (let fuel=0;fuel<256;fuel++) {
-      if (++j.steps>4096) {j.status='needs-help';say('The program reached its step budget.');return;}
-      if (!checkKit(j.program,m.context)) {halt('revoked');say('The program is no longer allowed.');return;}
+      if (++j.steps>(j.capsule?.fuel ?? 4096)) {j.status='needs-help';say('The program reached its step budget.');return;}
+      if (!allowed(j,m.context)) {halt('revoked');say('The program is no longer allowed.');return;}
       if (!j.stack.length) {j.status='checking';delete m.observation;return;}
       const f=j.stack.pop();
+      if (f.guard) {
+        j.status='guarding';j.guard=f;delete m.observation;return;
+      }
       if (f.join) {
         if (f.join===';' || (f.join==='&&' && j.last) || (f.join==='||' && !j.last)) j.stack.push({node:f.right});
       } else if (f.bind) j.bindings[f.bind]=j.last;
@@ -161,7 +179,7 @@ export function step(event, memory) {
   if (event.body!==m.body) return {actions,memory:m};
   if (event.kind==='body.gone') {
     m.available=false;m.inFlight=null;m.stop=null;m.queued=null;
-    if (m.job) m.job.status='gone';
+    if (m.job) {m.job.status='gone';m.job.stack=[];delete m.job.pending;}
     return {actions,memory:m};
   }
   if (!m.available) return {actions,memory:m};
@@ -170,16 +188,16 @@ export function step(event, memory) {
     m.queued=null;halt('stopped');say('I am stopping the job.');
   } else if (event.kind==='program.context') {
     m.context=copy(event.payload);
-    if (m.job && ['running','checking'].includes(m.job.status) && !checkKit(m.job.program,m.context)) {m.queued=null;halt('revoked');}
+    if (m.job && ['running','checking','guarding','residual'].includes(m.job.status) && !allowed(m.job,m.context)) {m.queued=null;halt('revoked');}
   } else if (event.kind==='program.offer') {
     const p=event.payload;
     if (m.killed||m.exhausted||p?.player!==m.owner || typeof p.id!=='string'||!p.id||p.id.length>128||m.seen.includes(p.id)) return {actions,memory:m};
     if (m.seen.length>=128) {say('The program admission ledger is full.');return {actions,memory:m};}
     let program;
     try {program=parseProgram(p.program);} catch {say('I could not read a safe program.');return {actions,memory:m};}
-    if (!checkKit(program,m.context)) {say('That program is not allowed by your claim or kit.');return {actions,memory:m};}
+    const offer={id:p.id,program,...(capsule ? {capsule:copy(capsule)} : {})};
+    if (!allowed(offer,m.context)) {say('That program is not allowed by your claim or kit.');return {actions,memory:m};}
     m.seen.push(p.id);
-    const offer={id:p.id,program};
     if (m.inFlight||m.stop) {m.queued=offer;say('I will replace the job when the current act finishes.');}
     else {activate(offer);advance();}
   } else if (event.kind==='mc.result') {
@@ -194,6 +212,7 @@ export function step(event, memory) {
       m.job.last=matches(f.action,event.payload);
       if (!m.job.last) {
         ban(f.key);
+        if (m.job.capsule) {m.job.status='needs-help';m.job.stack=[];}
         m.job.failure={action:f.action,reason:copy(event.payload??{})};
         // Even a contradictory terminal receipt must pass the physical stop barrier.
         m.stop=emit('mc.stop',{}).correlation_id;
@@ -206,9 +225,36 @@ export function step(event, memory) {
     ban(m.inFlight.key);
     m.job.failure={action:m.inFlight.action,reason:copy(event.payload??{})};
     m.queued=null;halt('needs-help');say('The action is stuck. Please choose a new program.');
+  } else if (event.kind==='llm.reply' && m.job?.status==='residual' && !m.stop
+    && event.correlation_id===m.job.pending && allowed(m.job,m.context)) {
+    const j=m.job, reply=event.payload?.reply, paths=j.guard.recovery?.paths??[];
+    delete j.pending;
+    // Exact semantic check of the per-request enum schema, even for direct host calls.
+    if (!event.payload?.error && keys(reply,['choice']) && Number.isInteger(reply.choice)
+      && reply.choice>=0 && reply.choice<paths.length) {
+      j.stack=frames(paths[reply.choice]);j.recovering=true;j.status='running';advance();
+    } else {j.status='needs-help';say('I need help continuing this job.');}
   } else if (event.kind==='mc.state') {
     m.observation=copy(event.payload);
-    if (!m.killed && !m.exhausted && m.job?.status==='checking' && !m.inFlight && !m.stop && checkKit(m.job.program,m.context)) {
+    const j=m.job;
+    if (!m.killed && !m.exhausted && j?.status==='guarding' && !m.inFlight && !m.stop && allowed(j,m.context)) {
+      const {guard,recovery}=j.guard;
+      const ok=condition(guard);
+      if (ok===true) {j.status='running';advance();}
+      else if (ok===false) {
+        j.stack=[];
+        if (recovery?.mode==='source') {j.stack=frames(recovery.paths[0]);j.recovering=true;j.status='running';advance();}
+        else if (!j.recovering) {
+          j.status='residual';
+          const paths=recovery?.paths??[], choices=[-1,...paths.map((_,i)=>i)];
+          j.pending=emit('llm.complete',{purpose:'program-capsule-residual',
+            prompt:'Choose a prepared continuation after a failed world check, or -1 if none applies. '
+              + canonical({guard,goal:j.program.until,paths}),
+            schema:{type:'object',additionalProperties:false,required:['choice'],
+              properties:{choice:{type:'integer',enum:choices}}}}).correlation_id;
+        } else {j.status='needs-help';say('A program guard failed.');}
+      }
+    } else if (!m.killed && !m.exhausted && j?.status==='checking' && !m.inFlight && !m.stop && allowed(j,m.context)) {
       const ok=condition(m.job.program.until);
       if (ok===true) {m.job.status='done';say('The observed world matches the job goal.');}
       // False and unknown both stay checking; no model event can set done.
