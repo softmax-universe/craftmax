@@ -672,7 +672,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
-  // Concierge never changes the active Slow mission merely to answer conversation.
   // Pin route/custody/Stop generation across inference and the deferred handoff.
   async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt, scoped = true, preempt = scoped } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
