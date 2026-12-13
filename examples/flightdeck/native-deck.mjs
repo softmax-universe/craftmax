@@ -12,6 +12,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
 import { runConcierge } from './fast-concierge.mjs';
+import { buildVoiceContext } from '../../connector/voice/voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
@@ -826,6 +827,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         scope.used.add(key);
         return admission;
       } finally { scope.pending.delete(key); }
+    },
+    // Stage 1 of the voice pipeline: compact live scene dictionary for ASR conditioning and the transcript cleaner.
+    voiceContext: () => {
+      const ctx = telemetry.ctx(activeBody), owner = states.get(activeBody)?.data?.owner;
+      return buildVoiceContext({ helpers: roster(), goal: ctx.goal?.title,
+        history: (sidecar.snapshot?.().chat ?? []).filter(h => ['user', 'cogent'].includes(h.role)).slice(-2).map(h => h.text),
+        gaze: owner?.looking_at ?? owner?.block ?? owner?.entity, builds: buildRegistry.summary() });
     },
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
