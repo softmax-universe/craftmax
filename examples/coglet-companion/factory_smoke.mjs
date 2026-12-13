@@ -86,5 +86,6 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
   assert.ok(!speech.includes(ticket));
   assert.equal(prompts.length,3,'same owner turn resumes automatically after patch, then confirms all receipts');
   assert.equal(prompts[1].active_request,'Do a little dance.');
-  assert.ok(prompts[1].catalog.skills.some(s=>s.id===recipe.id));
+  assert.ok(prompts[1].available_catalog.skills.some(s=>s.id===recipe.id));
+  assert.ok(!prompts[1].catalog.skills.some(s=>s.id===recipe.id),'learned recipes must not mutate the cacheable standing catalog');
 });

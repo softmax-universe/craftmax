@@ -12,6 +12,7 @@ export function parseUsage(response) {
   const anthropicInput = input.includes(null) ? null : count(input.reduce((sum,n) => sum+n,0));
   return {
     prompt_tokens: u.prompt_tokens === undefined ? anthropicInput : count(u.prompt_tokens),
+    cached_tokens: count(u.prompt_tokens_details?.cached_tokens ?? u.cache_read_input_tokens),
     completion_tokens: count(u.completion_tokens ?? u.output_tokens),
     // OpenAI reasoning is INCLUDED in completion_tokens; never charge twice.
     reasoning_tokens: count(u.completion_tokens_details?.reasoning_tokens ?? u.output_tokens_details?.reasoning_tokens ?? u.reasoning_tokens),
@@ -36,7 +37,7 @@ export function estimateCost(tokens, price) {
 export function createUsageLogger({path, metricsPath = path && `${path}.metrics.json`,
   prices = DEFAULT_PRICES, now = Date.now, log = line => console.error(line),
   summaryCalls = 50, summaryMs = 600_000, timers = true, session = randomUUID()} = {}) {
-  const totals = {calls:0, prompt_tokens:0, completion_tokens:0, reasoning_tokens:0,
+  const totals = {calls:0, cached_tokens:0, prompt_tokens:0, completion_tokens:0, reasoning_tokens:0,
     estimated_usd:0, unknown_usage_calls:0, unknown_reasoning_calls:0, unknown_cost_calls:0};
   let lastSummary = now(), sinceSummary = 0, timer;
   const snapshot = () => ({session, ...totals, complete:totals.unknown_usage_calls === 0 && totals.unknown_reasoning_calls === 0 && totals.unknown_cost_calls === 0});
@@ -58,7 +59,7 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
         : cached ? null : estimateCost(tokens, prices[`${provider}:${model}`]);
       totals.calls++; sinceSummary++;
       if(timers && !timer){timer=setTimeout(summary,summaryMs);timer.unref();}
-      for (const field of ['prompt_tokens','completion_tokens','reasoning_tokens']) totals[field] += tokens[field] ?? 0;
+      for (const field of ['prompt_tokens','cached_tokens','completion_tokens','reasoning_tokens']) totals[field] += tokens[field] ?? 0;
       if (tokens.prompt_tokens === null || tokens.completion_tokens === null) totals.unknown_usage_calls++;
       if (tokens.reasoning_tokens === null) totals.unknown_reasoning_calls++;
       if (estimated_usd === null) totals.unknown_cost_calls++;

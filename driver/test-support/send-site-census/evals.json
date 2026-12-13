@@ -2038,9 +2038,9 @@
   },
   "evals/gate/measure.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f75098c1c27d0c55d5780e353bc42cca9649d3916b1616301d60d0f616bb3365",
-    "callsSignature": "6eca885ce6ed1e23989d77b84cf6a11f8f4846321dfa37401f6a61b45a8be828",
-    "callCount": 108,
+    "executableSignature": "7683c97f4ef828ec055b35a83580eb4a55b577faccca69a45c1dc0ebc5dcc79f",
+    "callsSignature": "d3fdefe83d7baf8bcd3031d7131f815bebf2bf5985e936186fd846df84d83351",
+    "callCount": 120,
     "sendSites": [],
     "imports": [
       {
@@ -2144,6 +2144,12 @@
         "specifier": "node:fs/promises",
         "target": null,
         "signature": "3178520a1a72b50a793d40d6e46b129e7d37f16ac6ba0cc9fd1f76001e3969cd"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "504383d3d5eb7061fa5cc5b4e4e846e0eeaaf31f4077110151d99628a6373a48"
       }
     ]
   },
@@ -2170,7 +2176,7 @@
   },
   "evals/gate/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "723c54fc3281467c2a72e2bd3d9cb3f35b476b44379dd506bc7781560ff6a40e",
+    "executableSignature": "c6fbe31c6aa7ec89aa678e2975c5171a2ff70f5e6826f090ac24e543bd6f975b",
     "callsSignature": "64c393992aafd975e11ea433fb3be2f9140ca1e167b680f2a007e68e13fdf5b3",
     "callCount": 82,
     "sendSites": [],

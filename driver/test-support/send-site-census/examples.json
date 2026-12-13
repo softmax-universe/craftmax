@@ -270,9 +270,9 @@
   },
   "examples/aide-command-deck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1436534c4de24b35dfe4dc00cdec96ae7691e4795e3dd654b0fa0a81714d6a89",
-    "callsSignature": "ccde3b9dc92894afb2f8a67b19b9aadd00fe8fb1fcc6562ad86399a9d209665d",
-    "callCount": 270,
+    "executableSignature": "2db541a8315d987b6c0bb24d280247ddf0aa923ab5876c3172e54b272e37efd1",
+    "callsSignature": "be1e74395ab0ae796740a175019c1a8ab2db783b72c296fbe12aae27bb631880",
+    "callCount": 271,
     "sendSites": [
       {
         "context": "<module>/CoworldMemoryBridge/#write/reply",
@@ -995,6 +995,21 @@
       }
     ]
   },
+  "examples/aide-command-deck/native-factory-skills.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6934898e1ee77808036324d6a3841f572823da4991928ad60317bf1fb6d5a6e9",
+    "callsSignature": "aa6795845da287526c69e4c57710c85ec05d9f2c9304d62462bdd6680ca2fcef",
+    "callCount": 30,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./factory-skills.mjs",
+        "target": "examples/aide-command-deck/factory-skills.mjs",
+        "signature": "a7fbd195f90fdcc633edc8e42eeda8e830dd4ad412d06681869915fc83f4e58a"
+      }
+    ]
+  },
   "examples/aide-command-deck/native-intent.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "c532ed6834abdc2a6e0165f3a523fae5f71ccefcef59a2ebcf0555aaa16b7822",
@@ -1056,11 +1071,32 @@
       }
     ]
   },
+  "examples/aide-command-deck/native-planner-prompt.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0cda149fea15eb200429d9f814d6edc9a96198b55d85fbe39196ad23986db32e",
+    "callsSignature": "e33afe385ddb5be6e3ddd088047fb7490005fc0e298fdc1bba6b70fdef012769",
+    "callCount": 36,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/adapter-limits.mjs",
+        "target": "driver/src/adapter-limits.mjs",
+        "signature": "4a32450f07cd66b419ba2ab5717866c0d1ae6c33da86555b9b1cda264ce68a71"
+      }
+    ]
+  },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0661f1ccb8e264073df1b4ca72c9319516bcd5f9d4bcbe093be3d24c08a4b673",
-    "callsSignature": "60e0aff03e139c08543f5c968414e76b9c5ff343496a7c69e02687c8a614971a",
-    "callCount": 495,
+    "executableSignature": "46971351774901fd49474f43d7446d8b0116feeb687eaff42f7933c49a4c8bad",
+    "callsSignature": "355bbc8c539bf4afc3858cf7cf721983ae457cd930d52f3312aaedea0f4cc04a",
+    "callCount": 510,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1090,7 +1126,7 @@
         "context": "<module>/NativeProduct/run",
         "callee": "this.modelPort.dispatch",
         "type": "CallExpression",
-        "signature": "aa91d0f012f2a7857bad53d0128943c98a5273b01c8e4adfc85af7ab41edfbb0"
+        "signature": "bf5eb4dd9ccc05f0f561638d5a98e7d8802a6e5c2f99d6a7b35e54a4030fcf48"
       },
       {
         "context": "<module>/NativeProduct/run/act",
@@ -1204,6 +1240,12 @@
       },
       {
         "kind": "ImportDeclaration",
+        "specifier": "./native-planner-prompt.mjs",
+        "target": "examples/aide-command-deck/native-planner-prompt.mjs",
+        "signature": "f303219f6eb7748554a95fa6c03914cee9ee3049b02fbab597536c201b56feca"
+      },
+      {
+        "kind": "ImportDeclaration",
         "specifier": "./native-factory-skills.mjs",
         "target": "examples/aide-command-deck/native-factory-skills.mjs",
         "signature": "d8713fe172f2260269f7e4d9c73e3dbbd37e7d01a4c0aec6751f225f679ce0dc"
@@ -1232,9 +1274,9 @@
   },
   "examples/aide-command-deck/native-telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1e370cdbc997ac5794f1f279445b10de41659ba9eecd0df7bb5ff03d74daff05",
-    "callsSignature": "5ec9e81a2283bccf5967c233c6127921ff52c97553f9fbc17ef7eb3cc2cb34a5",
-    "callCount": 274,
+    "executableSignature": "ce01d9ce65c8aabd9bfd778ed827006f79cdc9ef79a1822701fd9dd17a7dc7c0",
+    "callsSignature": "d200741b66938cae0de6ae6161e46a340477a09432d98c001f57af20b6b1d946",
+    "callCount": 276,
     "sendSites": [],
     "imports": [
       {
@@ -1976,6 +2018,46 @@
       }
     ]
   },
+  "examples/aide-command-deck/voice-pcm.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "81d2f5c7624572e16606c98393e904bca214f65c2098eef68b6cb3425be1cc18",
+    "callsSignature": "061009971caa17d7ef187d095fa8bca424fff5908a5429c41be8baa3438962ef",
+    "callCount": 67,
+    "sendSites": [
+      {
+        "context": "<module>/pcmVoiceRoute/send",
+        "callee": "res.write",
+        "type": "CallExpression",
+        "signature": "2969c7d54c2497b02b56fed96143e58390f288a8fc7615f49088ffa336450fc3"
+      },
+      {
+        "context": "<module>/pcmVoiceRoute/partial",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "7357bb6039ba5c350092f40a2e1774dec00ec0b585d0605daa0eb8d49cdcffbc"
+      },
+      {
+        "context": "<module>/pcmVoiceRoute",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "9352b354ac8cb00018f075330c5e6bdb37f3a700dda32e1400fd6ff297e111ba"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/voice/realtime-stt.mjs",
+        "target": "connector/voice/realtime-stt.mjs",
+        "signature": "e1f6267a154885e3bd3df8cb5ff865643afbeeb055848dd727f595b60ef68938"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-chat-text.mjs",
+        "target": "examples/aide-command-deck/native-chat-text.mjs",
+        "signature": "7b6b6165924e74bed8da70c31a88c25fd3d6dc663bae796dad43d7a6ca65b3dc"
+      }
+    ]
+  },
   "examples/aide-command-deck/voice-session.mjs": {
     "classification": "fixture-only",
     "executableSignature": "4f1aa25862879b32d811916029a982079f25cdbc5a4893cb26039d16571c77e1",
@@ -2148,9 +2230,9 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e8ec4ddd512a5d4c63d05970dfe2ae39cc99d5f4735586546a0989e885e02d3c",
-    "callsSignature": "bb6c5caf2066e4217787e5c39f23ad5f56a29b9cebc4d629ad6e7833f177f5ca",
-    "callCount": 97,
+    "executableSignature": "fb878b2198018a4ff6269622ddebfe415a595943094cfeeef71a57c7b1f344d7",
+    "callsSignature": "fbcc8cf7993a4c3286d8cf7f10e9c0843880c59c76222ca2fc2d889d3ef0ee62",
+    "callCount": 99,
     "sendSites": [
       {
         "context": "<module>",
@@ -2519,6 +2601,28 @@
         "specifier": "./village-presence.mjs",
         "target": "examples/village-presence.mjs",
         "signature": "7ae75cf89086ff21c1a4ea65ad0a95bf23bb5be8f872dbc45c2214c4dabc12c2"
+      }
+    ]
+  },
+  "examples/macos-ptt/capture.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b8c3e269e1f2b6f609f9ffaf8f84cba6d1d37261c6bd06408e985fc07d5a3ae3",
+    "callsSignature": "b76766542a415ac275f2cd9c0807c7dc221b09a522facb586b429d19b09606e4",
+    "callCount": 37,
+    "sendSites": [
+      {
+        "context": "<module>/capturePCM",
+        "callee": "req.write",
+        "type": "CallExpression",
+        "signature": "13f9d5500541eb2e1544c3ca060129d95f0b62780cecdd1102c11c6b8de817c3"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:http",
+        "target": null,
+        "signature": "2e8f7d6fd50b9b754ed067cf3a8af4ba94c3424eb7bb0240883ef3d75bf8203b"
       }
     ]
   },
@@ -3313,83 +3417,6 @@
         "specifier": "./routing.mjs",
         "target": "examples/voice-companion/routing.mjs",
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
-      }
-    ]
-  },
-  "examples/aide-command-deck/voice-pcm.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "81d2f5c7624572e16606c98393e904bca214f65c2098eef68b6cb3425be1cc18",
-    "callsSignature": "061009971caa17d7ef187d095fa8bca424fff5908a5429c41be8baa3438962ef",
-    "callCount": 67,
-    "sendSites": [
-      {
-        "context": "<module>/pcmVoiceRoute/send",
-        "callee": "res.write",
-        "type": "CallExpression",
-        "signature": "2969c7d54c2497b02b56fed96143e58390f288a8fc7615f49088ffa336450fc3"
-      },
-      {
-        "context": "<module>/pcmVoiceRoute/partial",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "7357bb6039ba5c350092f40a2e1774dec00ec0b585d0605daa0eb8d49cdcffbc"
-      },
-      {
-        "context": "<module>/pcmVoiceRoute",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "9352b354ac8cb00018f075330c5e6bdb37f3a700dda32e1400fd6ff297e111ba"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../connector/voice/realtime-stt.mjs",
-        "target": "connector/voice/realtime-stt.mjs",
-        "signature": "e1f6267a154885e3bd3df8cb5ff865643afbeeb055848dd727f595b60ef68938"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./native-chat-text.mjs",
-        "target": "examples/aide-command-deck/native-chat-text.mjs",
-        "signature": "7b6b6165924e74bed8da70c31a88c25fd3d6dc663bae796dad43d7a6ca65b3dc"
-      }
-    ]
-  },
-  "examples/macos-ptt/capture.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "b8c3e269e1f2b6f609f9ffaf8f84cba6d1d37261c6bd06408e985fc07d5a3ae3",
-    "callsSignature": "b76766542a415ac275f2cd9c0807c7dc221b09a522facb586b429d19b09606e4",
-    "callCount": 37,
-    "sendSites": [
-      {
-        "context": "<module>/capturePCM",
-        "callee": "req.write",
-        "type": "CallExpression",
-        "signature": "13f9d5500541eb2e1544c3ca060129d95f0b62780cecdd1102c11c6b8de817c3"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:http",
-        "target": null,
-        "signature": "2e8f7d6fd50b9b754ed067cf3a8af4ba94c3424eb7bb0240883ef3d75bf8203b"
-      }
-    ]
-  },
-  "examples/aide-command-deck/native-factory-skills.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "6934898e1ee77808036324d6a3841f572823da4991928ad60317bf1fb6d5a6e9",
-    "callsSignature": "aa6795845da287526c69e4c57710c85ec05d9f2c9304d62462bdd6680ca2fcef",
-    "callCount": 30,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./factory-skills.mjs",
-        "target": "examples/aide-command-deck/factory-skills.mjs",
-        "signature": "a7fbd195f90fdcc633edc8e42eeda8e830dd4ad412d06681869915fc83f4e58a"
       }
     ]
   }

@@ -8,12 +8,17 @@ export async function openDeck(origin) {
   const candidates = [process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   const executablePath = process.env.PLAYWRIGHT_USE_BUNDLED === '1' ? undefined : candidates.find(existsSync);
   const browser = await chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
-  const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
-  const pageErrors = [];
-  page.on('pageerror', e => pageErrors.push(String(e)));
-  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#chat-list', { state: 'attached' });
-  return { browser, page, pageErrors, close: () => browser.close() };
+  try {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+    const pageErrors = [];
+    page.on('pageerror', e => pageErrors.push(String(e)));
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#chat-list', { state: 'attached' });
+    return { browser, page, pageErrors, close: () => browser.close() };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
 }
 
 const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
