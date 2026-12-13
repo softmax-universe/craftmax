@@ -1,6 +1,5 @@
 // HUD writes are idempotent projections, so a dropped reply may be retried once.
-import { Rcon } from '../../driver/src/rcon.mjs';
-export function hudRconSender(config, connect = options => Rcon.connect(options)) {
+export function hudRconSender(config, connect) {
   return async (command, admit) => {
     // One RCON packet/Brigadier command only. Labels are sanitized by hud.mjs;
     // quotes/backslashes stay literal inside the adapter's greedy args string.

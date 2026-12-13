@@ -86,7 +86,7 @@ export async function launch(env = process.env, dependencies = {}) {
         return createHudSync({ body: target, capture, supportsMood: env.CRAFTMAX_HUD_MOODS === '1',
           onUpdate: update => sidecar.emit('hud.update', update),
           onError: () => sidecar.error({ message: 'HUD sync failed; check RCON and helper ownership' }),
-          send: hudRconSender({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD }) });
+          send: hudRconSender({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD }, options => Rcon.connect(options)) });
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
