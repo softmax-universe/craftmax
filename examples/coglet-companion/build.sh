@@ -2,7 +2,7 @@
 # Pinned native library embedding; never selects a daemon fixture backend.
 set -euo pipefail
 cd "$(dirname "$0")"
-revision=8a92adc514f135e0b30c9f396c7b01043074292f
+revision=f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6
 source_dir="$PWD/.source/coglet"
 export RUSTUP_TOOLCHAIN=1.100.0
 if [[ ! -d "$source_dir/.git" ]]; then
@@ -38,6 +38,6 @@ cp target/factory/wasm32-wasip1/release/coglet_memory_guest.wasm .build/coworld.
 python3 source_tree.py "$source_dir" > .build/source-tree.txt
 cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
 cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm
-python3 source_tree.py ../../coglets/minecraft-product Cargo.toml Cargo.lock catalog.json manifest.json upstream.revision src/lib.rs src/confirmation.rs src/learned.rs src/factory.rs src/architecture.rs src/geometry.rs src/receipts.rs src/validation.rs > .build/product-source-tree.txt
+python3 source_tree.py ../../coglets/minecraft-product Cargo.toml Cargo.lock catalog.json manifest.json upstream.revision src/lib.rs src/confirmation.rs src/learned.rs src/factory.rs src/architecture.rs src/geometry.rs src/receipts.rs src/validation.rs src/dispatch.rs > .build/product-source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS CARGO_PROFILE_RELEASE_OPT_LEVEL
 cargo build --locked "$@" >&2

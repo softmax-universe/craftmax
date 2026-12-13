@@ -1,5 +1,7 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
+mod dispatch;
+use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
 use serde::{Deserialize, Serialize};
@@ -72,6 +74,8 @@ struct Job {
     concierge_reply: Option<String>,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
+    #[serde(default)]
+    parcel_workers: bool,
     rounds: u64,
     #[serde(default)]
     validation_errors: Vec<Value>,
@@ -322,7 +326,7 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     }
 }
 fn receipt_done(row: &Value) -> bool {
-    row["outcome"]["source"] == "adapter" && row["outcome"]["result"]["status"] == "done"
+    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 fn receipt_complete(row: &Value) -> bool {
@@ -393,42 +397,6 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
 }
 fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
-}
-
-fn dispatch<H: Host>(
-    ctx: &mut Context<'_, H>,
-    job: &mut Job,
-    op: &str,
-    args_json: String,
-) -> Result<(), HostError> {
-    report(ctx, job, "working")?;
-    let id = emit(
-        ctx,
-        if op == "factory.request" {
-            "factory.request"
-        } else {
-            "minecraft.act"
-        },
-        json!({"op":op,"args_json":args_json}),
-        &job.correlation,
-    )?;
-    job.flight = Some(Flight { id, op: op.into(), args_json });
-    Ok(())
-}
-
-// Skip satisfied movement at the dispatch boundary, including inside a batch.
-fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
-    while !job.queue.is_empty() {
-        let next = job.queue.remove(0);
-        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
-            && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
-        {
-            continue;
-        }
-        dispatch(ctx, job, &next.op, next.args_json)?;
-        return Ok(true);
-    }
-    Ok(false)
 }
 
 fn request<H: Host>(
@@ -670,6 +638,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 command_owner_snapshot: s.goal_snapshot.clone(),
                 play_profile,
                 advertised_ops,
+                parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
                 validation_errors: vec![],
                 model: None,
@@ -826,7 +795,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {
-                receipt["source"] == "adapter"
+                receipt["source"] == "adapter" || (job.parcel_workers &&
+                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
             };
             if !source_ok
                 || !receipt["result"].is_object()

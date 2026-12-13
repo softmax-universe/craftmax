@@ -103,11 +103,22 @@ dt {color:var(--muted)} dd {margin:0}
 .voice-options {padding-top:5px;color:var(--muted)}
 #voice-barge[data-active=false] {display:none}
 .notice {overflow-wrap:anywhere;font-size:.88rem}.notice:empty {display:none}
-#instrument-rack {overflow:auto;padding-bottom:8px}
-.instrument {margin:12px;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px #0002}
-.instrument > header {display:flex;align-items:center;gap:8px;padding:12px}
-.instrument > header button:first-child {flex:1}
-.instrument-body {border-top:1px solid var(--line);padding:16px;display:grid;gap:12px;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+#instrument-rack {display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+#current-work {flex:none;padding:10px 12px;display:grid;gap:4px;border-bottom:1px solid var(--line)}
+#current-work .row {justify-content:space-between}
+#current-goal,#current-verb {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#current-verb {flex:1;color:var(--muted)}
+#current-count {font-variant-numeric:tabular-nums;flex:none}
+#current-progress {width:100%;height:5px;accent-color:var(--accent)}
+#rack-tabs {display:flex;flex:none;overflow-x:auto;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line)}
+#rack-tabs [role=tab] {flex:none;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;background:transparent;color:var(--muted);padding:6px}
+#rack-tabs [aria-selected=true] {border-bottom-color:var(--accent);color:var(--text);background:var(--raised)}
+.rack-badge {font-size:.75rem;border-radius:999px;padding:1px 4px;background:var(--raised);margin-left:4px}
+.rack-badge:empty {display:none}
+.rack-badge[data-health=error] {color:#ff8998;background:#391f2b}
+#rack-content {flex:1;min-height:0;overflow:hidden}
+.instrument-body {height:100%;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.instrument-body > * {flex:none}
 .instrument-body > * {min-width:0}
 .preview-bar {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 6px;border:1px solid #56d8ea;border-radius:5px;background:var(--raised)}
 .badge.warn {color:#ffd178;border:1px solid #ffd178}

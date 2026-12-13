@@ -19,14 +19,18 @@ export function realGoal(goal, parts) {
 
 // Count real stream events, not just elapsed time. A dead SSE connection must fail.
 export async function preserveOpenState(page) {
-  await panelText(page, 'slow'); await panelText(page, 'memory'); await panelText(page, 'bus');
-  await page.click('#memory-tab-skills');
+  await panelText(page, 'slow');
   const policy = page.locator('#slow-layers details').filter({ has: page.locator('summary', { hasText: 'Standing Policy' }) }).first();
+  await policy.waitFor();
+  await policy.evaluate(n => { n.open = true; });
+  await panelText(page, 'memory');
+  await page.click('#memory-tab-skills');
   const skill = page.locator('#memory-skills details.skill-row').first();
-  const coglet = page.locator('#topology .topology-node').first();
-  await policy.waitFor(); await skill.waitFor();
+  await skill.waitFor();
   assert.equal(await skill.evaluate(n => n.open), false, 'skill starts collapsed');
-  await policy.evaluate(n => { n.open = true; }); await skill.evaluate(n => { n.open = true; });
+  await skill.evaluate(n => { n.open = true; });
+  await panelText(page, 'bus');
+  const coglet = page.locator('#topology .topology-node').first();
   await coglet.click();
   await page.locator('#coglet-inspector').waitFor({ state: 'visible' });
   await inspectorSummary(page);

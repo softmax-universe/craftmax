@@ -90,7 +90,8 @@ export const busScript = String.raw`
   }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
-    const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
+    const configured = coglets.flatMap(item => (item.internal?.context?.upstream ?? []).map(from => ({from,to:item.name})));
+    const edges = [...new Map([...hops, ...configured].filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
       .map(hop => [JSON.stringify([hop.from,hop.to]),[hop.from,hop.to]])).values()];
     const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),cogletState(item)]),edges,mode,pickedCoglet]);
     if (key !== topologyPaint) {
@@ -249,6 +250,8 @@ export const busScript = String.raw`
     const latest = hops.findLast(hop => hop.entry.type === 'bus');
     const unhealthy = coglets.filter(item => !healthy(item));
     $('bus-toggle').dataset.health = unhealthy.length ? 'error' : 'healthy';
+    $('bus-badge').textContent = unhealthy.length ? String(unhealthy.length) : String(coglets.length);
+    $('bus-badge').dataset.health = unhealthy.length ? 'error' : 'healthy';
     rackSummary('bus',(coglets.length-unhealthy.length) + '/' + coglets.length + ' healthy' +
       (unhealthy.length ? ' · ' + unhealthy.length + ' unhealthy: ' + unhealthy.map(item => displayName(item.name)).join(', ') : '') + ' · Presence ' +
       (Array.isArray(present) ? present.length : present ?? '—') + '/' + (limit ?? '—') + ' · ' +

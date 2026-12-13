@@ -97,6 +97,7 @@ export const memoryScript = String.raw`
     const memory = object(overview.memory), world = object(memory.world), skills = object(memory.skills);
     const landmarks = list(world.landmarks), builds = list(world.builds), known = list(skills.known);
     rackSummary('memory',landmarks.length + ' landmarks · ' + builds.length + ' builds · ' + known.length + ' installed skills');
+    $('memory-badge').textContent = builds.length + ' builds';
     if (!panelOpen.memory) return;
     const inbox = list(slowData?.layers).find(l => l.id === 'L5');
     const key = JSON.stringify([memory,inbox,streamStale,selectedId()]);

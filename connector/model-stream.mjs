@@ -8,6 +8,11 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
   if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
       (endpoint.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))) throw new TypeError('Invalid model endpoint');
   if (typeof model !== 'string' || !model || typeof fetchImpl !== 'function') throw new TypeError('Invalid model backend');
+  // OpenAI reasoning models reject the legacy max_tokens parameter, including
+  // when addressed with an OpenAI prefix through a compatible proxy.
+  const tokenLimitKey = /^(openai\/)?(gpt-5|o[134])/.test(model) ? 'max_completion_tokens' : 'max_tokens';
+  // Completion limits include hidden reasoning tokens as well as the JSON reply.
+  const defaultMaxTokens = tokenLimitKey === 'max_completion_tokens' ? 16384 : 4096;
   const limits = modelLimits({ inactivityTimeoutMs, maxWallMs, clock });
   const suppliedHeaders = new Headers(headers);
   suppliedHeaders.set('content-type', 'application/json');
@@ -19,7 +24,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     try {
       const response = await fetchImpl(endpoint.href, {
         method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
-        body: JSON.stringify({ model, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
+        body: JSON.stringify({ model, [tokenLimitKey]: request.maxTokens ?? defaultMaxTokens, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
           ? [{ role: 'user', content: request.prompt }]
           : [...(request.systemPrompt === undefined ? [] : [{ role: 'system', content: request.systemPrompt }]),
             { role: 'user', content: request.userPrompt ?? request.prompt }],
@@ -28,7 +33,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
       });
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
         await response.body?.cancel();
-        throw new Error('Model streaming response refused');
+        throw new Error(`Model streaming response refused (HTTP ${response.status})`);
       }
       reader = response.body.getReader();
       // Abort actively releases a blocked network read, even if iterator.return

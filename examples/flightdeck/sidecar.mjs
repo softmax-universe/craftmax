@@ -395,7 +395,8 @@ export class Sidecar {
     this.memoryUpdates.bind(projection.body,owner);
     if (projection.owner) {
       this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
-      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      const timelines = this.view.memory?.['memory/timeline'];
+      const timeline = timelines?.owner ?? timelines?.[projection.body];
       if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
     }
     return projection;
@@ -512,9 +513,10 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
-      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
-      this.memoryUpdates.bind(body,owner);
-      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
+      const target = body === 'owner' ? bodyId(v.status.body) : body;
+      const owner=v.bodies.find(b=>b.body===target)?.owner?.player;
+      this.memoryUpdates.bind(target,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(target,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;
@@ -591,10 +593,10 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceContext,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
-  const handlePCM=pcmVoiceRoute({sidecar,voiceHud,chat,captureVoiceChat,...voice});
+  const handlePCM=pcmVoiceRoute({sidecar,voiceHud,chat,captureVoiceChat,voiceContext,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;

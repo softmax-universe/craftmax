@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import vm from 'node:vm';
+import {harness} from './ui-harness.mjs';
 import { NativeProduct } from '../native-product.mjs';
 import { EpisodicTimeline, TIMELINE_INSTRUCTION } from '../episodic-timeline.mjs';
 import { Sidecar } from '../sidecar.mjs';
@@ -129,45 +129,10 @@ test('aggregate Flightdeck timelines stay bounded across many helpers', () => {
   assert.ok(Buffer.byteLength(JSON.stringify(sidecar.snapshot()))<1024*1024);
 });
 
-function panelHarness(page, overview) {
-  const nodes = new Map(), copied = [];
-  class Node {
-    constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.events = new Map();
-      this.value = ''; this.style = { setProperty() {} }; this._text = ''; this.className = ''; this.hidden = false; }
-    set id(v) { this._id = v; nodes.set(v, this); } get id() { return this._id; }
-    setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k]; }
-    addEventListener(type, fn) { this.events.set(type, [...(this.events.get(type) ?? []), fn]); }
-    insertBefore(node, before) {
-      node.remove(); this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, node); node.parent = this;
-    }
-    append(...items) { for (const n of items) this.insertBefore(n, null); }
-    remove() { if (!this.parent) return; this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; }
-    get firstChild() { return this.children[0] ?? null; }
-    get nextSibling() { const s = this.parent?.children ?? []; return s[s.indexOf(this) + 1] ?? null; }
-    replaceChildren(...items) { for (const c of [...this.children]) c.remove(); this._text = ''; this.append(...items); }
-    set textContent(v) { for (const c of [...this.children]) c.remove(); this._text = String(v); }
-    get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-    querySelectorAll() { return []; } focus() {} blur() {}
-    fire(type) { return Promise.all((this.events.get(type) ?? []).map(fn => fn({ preventDefault() {} }))); }
-  }
-  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1], attr[2]);
-    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
-    nodes.set(match[3], node);
-  }
-  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
-  nodes.get('voice-mode').value = 'off';
-  const boot = new Node('script'); boot.textContent = JSON.stringify(overview); nodes.set('cm-boot-snapshot', boot);
-  class EventSource { static CLOSED = 2; constructor() { this.readyState = 0; } addEventListener() {} close() {} }
-  const context = { document: { activeElement: null, getElementById: id => nodes.get(id) ?? null, createElement: tag => new Node(tag),
-      createElementNS: (_, tag) => new Node(tag), createTextNode: v => { const n = new Node('#text'); n.textContent = v; return n; }, addEventListener() {} },
-    EventSource, AbortSignal, navigator: { clipboard: { writeText: async v => copied.push(v) } },
-    window: { addEventListener() {}, AbortController, RTCPeerConnection: class {}, AudioContext: class {},
-      navigator: { mediaDevices: { getUserMedia: () => new Promise(() => {}) } }, localStorage: { getItem: () => undefined, setItem() {} } },
-    setTimeout: () => 1, clearTimeout() {}, setInterval() {}, fetch: async () => ({ ok: false, text: async () => '{}' }) };
-  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], context, { timeout: 1000 });
-  return { $: id => nodes.get(id), copied };
+function panelHarness(page, boot) {
+  const copied = [];
+  const h = harness({page,boot,clipboard:{writeText:async value => copied.push(value)}});
+  return {...h,copied};
 }
 
 test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copies JSON via the pill', async () => {
@@ -179,7 +144,7 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     chat: [], recent_events: [], goals: [], tasks: [], coglets: [], memory: { 'memory/timeline': { h_pip: snapshot } } };
   for (const page of [sidecarHTML, nativeSidecarHTML]) {
     const h = panelHarness(page, overview);
-    assert.match(h.$('memory-toggle').textContent, /^Memory ·/);
+    assert.match(h.$('memory-toggle').title, /^Memory ·/);
     assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
@@ -200,5 +165,5 @@ test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   await h.$('memory-toggle').fire('click');
   assert.equal(h.$('memory-body').hidden, false);
   assert.match(h.$('timeline-list').textContent, /Nothing observed yet/);
-  assert.match(h.$('memory-toggle').textContent, /^Memory · 0 landmarks/);
+  assert.match(h.$('memory-toggle').title, /^Memory · 0 landmarks/);
 });

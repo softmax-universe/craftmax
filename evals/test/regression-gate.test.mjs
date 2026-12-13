@@ -186,8 +186,10 @@ test('CI runs offline and physical gates before landing; retains full shards',as
   }
   assert.match(workflow.jobs['paper-conformance-shard'].if,/full_suite/);
   assert.match(workflow.jobs['paper-conformance-shard'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh jobs/);
-  assert.match(workflow.jobs['paper-stories-and-soak'].if,/full_suite/);
-  assert.match(workflow.jobs['paper-stories-and-soak'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh stories/);
+  assert.equal(workflow.jobs['paper-stories-and-soak'],undefined);
+  const soak=parse(await readFile(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8'));
+  assert.equal(soak.jobs['paper-stories-and-soak'].needs,'story-comparison');
+  assert.match(soak.jobs['paper-stories-and-soak'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh stories/);
   const repopt=parse(await readFile(new URL('../../.github/workflows/repopt.yml',import.meta.url),'utf8'));
   assert.equal(repopt.jobs['repopt-hygiene'].steps[0].with['fetch-depth'],0);
   assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,/base\.sha/);
