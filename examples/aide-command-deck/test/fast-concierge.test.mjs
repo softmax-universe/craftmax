@@ -56,6 +56,7 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
     await tick();
   }
   assert.ok(f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
+  assert.ok(JSON.stringify(f.requests).includes('[Fast concierge start] Build a house'));
   f.release(); await tick();
   assert.deepEqual(f.errors, []);
 });

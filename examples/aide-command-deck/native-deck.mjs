@@ -680,13 +680,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const live = () => !closed && !closing && pin() && admission === chatAdmission && stillCurrent();
     const correlation = randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
-    const forwarded = { echoed: false, correlation };
+    const forwarded = { echoed: false, correlation, stillCurrent };
     const ctx = telemetry.ctx(target), plan = ctx.plan ?? {};
     let snapshot;
     try { snapshot = ownerSnapshotJson ? JSON.parse(ownerSnapshotJson) : states.get(target)?.data?.owner; } catch { /* no owner grounding */ }
     const history = (sidecar.snapshot?.().chat ?? []).filter(h => h.body === target && ['user', 'cogent'].includes(h.role))
       .slice(-6).map(h => ({ role: h.role === 'user' ? 'owner' : 'pip', text: h.text }));
-    telemetry.hop('deck', 'fast', 'user.request', 'owner concierge request', { correlation_id: correlation });
+    telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
       result = await runConcierge({ dispatch: port.dispatch, text, correlation_id: correlation,
@@ -700,7 +700,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         },
         context: { doing: { goal: ctx.goal?.title, phase: plan.phase ?? ctx.goal?.status, progress: ctx.goal?.progress, active_op: ctx.active_op?.op,
           mood: sidecar.view?.presence?.mood }, user: { position: snapshot?.pos, gaze: snapshot?.looking_at ?? snapshot?.block ?? snapshot?.entity,
-          movement: snapshot?.movement }, history } });
+          movement: snapshot?.movement ?? products.get(target)?.timeline?.entries?.findLast(e => e.category === 'move')?.text }, history } });
     } catch (error) {
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
@@ -725,15 +725,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       setImmediate(() => {
         if (!live()) return;
         telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
-        const pending = decision.route_slow.mode === 'cancel' ? stop(target)
-          : slowChatTo(target, text, turn, ownerSnapshotJson, forwarded);
+        const route = decision.route_slow;
+        const handoff = `${text}\n[Fast concierge ${route.mode}] ${route.intent}${route.context_hint ? `\nContext hint: ${route.context_hint}` : ''}`;
+        const pending = route.mode === 'cancel' ? stop(target)
+          : slowChatTo(target, handoff, turn, ownerSnapshotJson, forwarded);
         Promise.resolve(pending).catch(fail);
       });
     }
     telemetry.publish();
     return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };
   }
-  async function slowChatTo(target, text, turn, ownerSnapshotJson, { drain = false, ...forwarded } = {}) {
+  async function slowChatTo(target, text, turn, ownerSnapshotJson, { drain = false, stillCurrent = () => true, ...forwarded } = {}) {
+    if (!stillCurrent()) throw Error('Helper custody changed during concierge');
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!drain) { const queued = queueWhileBusy(target, text, ownerSnapshotJson, forwarded); if (queued) return queued; }
@@ -747,11 +750,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       try {
         const product = await productFor(target);
         await product.idle;
-        if (!live() || chatAdmission !== admission)
+        if (!live() || chatAdmission !== admission || !stillCurrent())
           throw Error('Helper custody changed during startup');
       } finally { transitioning = false; refresh(); }
     }
-    return admit(target, text, turn, ownerSnapshotJson, () => true, forwarded);
+    return admit(target, text, turn, ownerSnapshotJson, stillCurrent, forwarded);
   }
   const controls = {
     proposeFactoryPatch: async draft => {
