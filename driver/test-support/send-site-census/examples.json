@@ -1510,8 +1510,8 @@
   },
   "examples/flightdeck/native-many-bodies.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cf54a9c6b7e0ec59cc8ec33e66fd7cbbe4605bc26aa69d827caa0f0a68141a78",
-    "callsSignature": "f1b48685d9f7b96d48fef3e69ed5b33b2b9a6d4ebeeb61bd9a665de0a0d73460",
+    "executableSignature": "a50a76b18c7bea9e930ce4a7440df7d62392591064b7a9ecc5378017242b12f1",
+    "callsSignature": "b49e4a905e909079b34824194aec2984e01cff134781976c74eed37519830f82",
     "callCount": 144,
     "sendSites": [
       {
