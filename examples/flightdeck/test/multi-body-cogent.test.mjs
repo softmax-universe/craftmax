@@ -241,7 +241,13 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     await wait(() => held.length > 0);
     assert.ok(held.every(action => action.params.body === pip), 'failed follower stays excluded from this goal');
     // Deliberately scripted replanning after a zero-change timeout and confirmed Stop.
-    for (const action of held.splice(0)) completeFill(adapter.latest, action);
+    const expected = retry === 'parcel' ? 2 : 1;
+    for (let i=0; i<expected; i++) {
+      await wait(() => held.length > 0);
+      const action = held.shift();
+      assert.equal(action.params.body,pip);
+      completeFill(adapter.latest, action);
+    }
     await wait(() => idle(pip) && idle(dot));
     assert.equal(runtime.deck.products.get(dot).needsRecovery, false);
   }
