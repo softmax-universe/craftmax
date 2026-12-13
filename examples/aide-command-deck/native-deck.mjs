@@ -1,4 +1,4 @@
-import {TurnLatency, acknowledgeTurn} from './turn-latency.mjs';
+import {TurnLatency, acknowledgeTurn, latencyDispatch} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
@@ -261,12 +261,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } } : await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
         dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
-      sidecar.latency.milestone(value.action.correlation_id,'submit_to_first_reply_ms');
+      // First reply is recorded only after adapter-confirmed delivery below.
       void hudFor(target)?.thinking?.(false);
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
-        typeof receipt.result.evidence?.shown === 'string';
+        typeof receipt.result.evidence?.shown === 'string'; if (shown) sidecar.latency.milestone(value.action.correlation_id,'submit_to_first_reply_ms');
       // The latest reply of a mission decides whether its owner ever saw an answer.
       // Only a mission an owner request admitted may touch display state; stray correlations are sent but never tracked.
       const owned = !value.concierge && product.admitted.has(value.action.correlation_id);
@@ -701,7 +701,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
-      result = await runConcierge({ dispatch: port.dispatch, text, correlation_id: correlation,
+      result = await runConcierge({ dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
         lookup: async ({ coglet, query }) => {
           if (!live()) throw Error('Concierge custody revoked');
           telemetry.hop('fast', coglet, 'load_context', 'targeted read-only lookup', { correlation_id: correlation });

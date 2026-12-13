@@ -18,6 +18,18 @@ export function acknowledgeTurn(sidecar, hud, target, options, turn, id) {
   void hud?.thinking?.();
   return {id};
 }
+export function latencyDispatch(latency, id, dispatch) {
+  const prepared = performance.now();
+  return async (message, options = {}) => {
+    const started = performance.now();
+    latency.stage(id, {preflight_ms:started - prepared});
+    try {
+      return await dispatch(message, {...options, onMetrics:metrics => {
+        latency.stage(id, metrics); options.onMetrics?.(metrics);
+      }});
+    } finally { latency.stage(id, {llm_total_ms:performance.now() - started}); }
+  };
+}
 export class TurnLatency {
   constructor({clock = Date.now, emit = () => {}, limit = 200} = {}) {
     Object.assign(this,{clock,emit,limit}); this.turns = new Map(); this.hud = new Map();
