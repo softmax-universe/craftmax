@@ -1,6 +1,8 @@
 # CraftMax workers
 
 - Deck search outside SSE tabs. Smoke: `PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet/memory-ui.mjs`.
+- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
+
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
