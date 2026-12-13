@@ -119,7 +119,7 @@ campaigns:
         title: "Wasm Coglets Transition"
 
 ideation:
-  approval_required: true
+  approval_required: false
   max_open_proposals: 3
   spec_dir: "docs/specs"
   proposed_dir: "docs/specs/proposed"
@@ -198,7 +198,7 @@ scanners:
     cadence_minutes: 2880
 
 approvals:
-  mode: selective
+  mode: auto
   surface: aurora_asks
   max_open_inbox_proposals: 3
   auto_approve_limits:
