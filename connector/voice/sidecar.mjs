@@ -189,10 +189,10 @@ export function wavRms(audio) {
 export const STT_PROMPT='Pip, follow me, come here, build, clear, stop, roof, house';
 export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='gpt-4o-mini-transcribe',language='en',prompt=STT_PROMPT,silenceRms=0.003,transport=fetch}) {
   if(!key || new URL(endpoint).protocol!=='https:')throw Error('HTTPS STT and server key required');
-  return async(audio,{signal,contentType='audio/webm'})=>{
+  return async(audio,{signal,contentType='audio/webm',prompt:turnPrompt}={})=>{
     if (!['audio/webm','audio/wav'].includes(contentType)) throw Error('Unsupported STT audio');
     if(contentType==='audio/wav' && silenceRms>0 && (wavRms(audio)??Infinity)<silenceRms)return ''; // silent capture: skip the provider
-    const form=new FormData();form.set('model',model);if(language)form.set('language',language);if(prompt)form.set('prompt',prompt);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
+    const form=new FormData();form.set('model',model);if(language)form.set('language',language);const biased=typeof turnPrompt==='string' && turnPrompt.trim()?turnPrompt.slice(0,1000):prompt;if(biased)form.set('prompt',biased);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
     const r=await transport(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`},body:form,signal,redirect:'error'});
     if(!r.ok){await r.body?.cancel();throw Error('STT failed');}
     const reader=r.body.getReader();let bytes=0,parts=[];

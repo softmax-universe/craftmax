@@ -41,7 +41,7 @@ const fixtureTools = new Set([
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
   'examples/flightdeck/native-deck.mjs', 'examples/flightdeck/native-models.mjs',
-  'examples/flightdeck/native-conversation.mjs',
+  'examples/flightdeck/native-conversation.mjs', 'examples/flightdeck/voice-context.mjs',
   'examples/flightdeck/run.mjs', 'examples/flightdeck/controls.mjs',
   'examples/flightdeck/helper-spawn.mjs',
   'examples/flightdeck/sidecar.mjs',
