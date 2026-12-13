@@ -43,7 +43,9 @@ function preposition(step, next) {
  */
 export function orderBuildBatch(decision, { position, playProfile } = {}) {
   if (playProfile !== 'creative-sandbox' || decision?.action != null || !Array.isArray(decision?.actions) ||
-    decision.actions.length > 32) return decision;
+    decision.actions.length > 32 || !decision.actions.every(step => step && typeof step === 'object' &&
+      !Array.isArray(step) && Object.keys(step).every(k => ['skill', 'args_json'].includes(k)) &&
+      typeof step.skill === 'string' && typeof step.args_json === 'string')) return decision;
   const steps = decision.actions.filter((step, i, all) => !preposition(step, build(all[i + 1])));
   const ordered = [];
   let cursor = point(position) ? position : undefined;

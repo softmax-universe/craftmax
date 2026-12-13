@@ -1083,9 +1083,9 @@
   },
   "examples/flightdeck/native-build-order.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b9de44a0369e6f0f9a62000f1ddfd7946252cfa499250f4dbbe4baaea90bd5f3",
-    "callsSignature": "68a08431f931bccc6c1866ac3ada8624c4876179171653ebfef9b6428c6ee62b",
-    "callCount": 43,
+    "executableSignature": "48e79469ed8e7ab418e8f7cf5c53b4062b3519b31b48dacba7bb41806d8600b8",
+    "callsSignature": "1950c6b30e388569382c3fbe80c14b9d2249317f2b704df8dfb2922a278a60cf",
+    "callCount": 48,
     "sendSites": [],
     "imports": [
       {
