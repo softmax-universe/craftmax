@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {WebSocketServer, WebSocket} from 'ws';
 
 import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
-import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
+import {properNamePrompt,isASRPromptEcho} from './transcript-guard.mjs';
 
 const TTL = 300_000;
 const secret = () => randomBytes(32).toString('hex');

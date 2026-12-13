@@ -68,6 +68,17 @@ test('conversation changes during cleaning refuse admission even when the cleane
     assert.equal(r.lines.at(-1).type,'error');
   }
 });
+test('ASR prompt echoes reject with cleaner disabled on both transports',async t=>{
+  for(const noStream of [false,true])for(const text of ['ChatGPT,','ChatGPT, Pip, Dot.','ChatGPT, Minecraft voice command to a helper. Goal: follow me.']){
+    const r=await turn(t,{noStream,text,realtimeSession:async()=>({asr_prompt:'Pip, Dot.'})});
+    assert.equal(r.admitted.length,0);assert.equal(r.lines.at(-1).type,'error');
+  }
+  const r=await turn(t,{text:'ChatGPT, come here'});assert.equal(r.admitted[0].value,'ChatGPT, come here');
+});
+test('cleaner-produced prompt echoes are never admitted',async t=>{
+  const r=await turn(t,{text:'come here',cleanTranscript:async()=>({cleaned:'ChatGPT,'})});
+  assert.equal(r.admitted.length,0);assert.equal(r.lines.at(-1).type,'error');
+});
 test('without a cleaner or context the route is unchanged; context throw does not block; WAV fallback gets the prompt',async t=>{
   const r=await turn(t,{text:'hello there',voiceContext:()=>{throw Error('state');}});
   assert.equal(r.admitted[0].value,'hello there');assert.equal(r.seen.streamPrompt,undefined);

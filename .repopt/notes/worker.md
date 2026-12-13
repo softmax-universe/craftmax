@@ -1,7 +1,5 @@
 # CraftMax worker notes
 
-- Voice: coglet-llm via companion `--voice`; no JS policy copies. ASR names only; scene/history cleaner-only (`connector/voice/README.md`).
-
 - `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
 
 - Slow prompt <48KB; catalog/system, availability/user. Local recall: commit changes, refresh2s; tests≠live5x.
@@ -60,7 +58,7 @@ Required invariant: Face reply waits (including startup) are bounded and fail op
 
 ## Suggested commands
 
-Install driver normally (SDK prepare required), minds and evals per `.github/workflows/repopt.yml`; connector for connector tests. Node22+ (image/AIDE paths may require Node24). Set `CRAFTMAX_GATE_BASE` to exact base SHA.
+Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
 
 
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.

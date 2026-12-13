@@ -1,5 +1,5 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
-import {isASRPromptEcho} from '../../connector/voice/voice-context.mjs';
+import {isASRPromptEcho} from '../../connector/voice/transcript-guard.mjs';
 import {realtimeSTT} from '../../connector/voice/realtime-stt.mjs';
 import {cogletVoice} from './coglet-voice.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';

@@ -1,4 +1,5 @@
 // One full-duplex loopback HTTP turn. Rust owns STT policy and provider credentials.
+import {isASRPromptEcho} from '../../connector/voice/transcript-guard.mjs';
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {boundedOperation} from './bounded-operation.mjs';
@@ -48,7 +49,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(!transcribe)throw Error('Realtime unavailable');
         text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav',...(prompt?{prompt}:{})});
       }
-      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
+      valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text) || isASRPromptEcho(text,prompt))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       let finalText=text.trim(),cleaned;
       // Stage 2: fail-open cleaner. Final text (HUD subtitle, chat bubble, admission) is the cleaned one.
@@ -58,6 +59,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(next && next.length<=4096 && !unsupportedChatControl.test(next))finalText=next;
         if(ack?.id){sidecar.latency?.stage?.(ack.id,{cleaner_ms:cleaned.cleaner_ms});sidecar.latency?.transcript?.(ack.id,{raw:cleaned.raw,cleaned:finalText});}
       } catch {signal.throwIfAborted();}
+      if(isASRPromptEcho(finalText,prompt))throw Error('Invalid transcript');
       valid(); // Cleaner failure may fail open; conversation changes must never do so.
       const receipt=await boundedOperation(()=>admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn),
         {timeoutMs:admissionTimeoutMs,signal,message:'Voice admission timed out; do not replay'});valid();send({type:'result',text:finalText,...(cleaned&&finalText!==text.trim()?{raw:text.trim()}:{}),...receipt});res.end();
