@@ -14,6 +14,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
+import { plannerMessages } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
@@ -102,7 +103,9 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   // Strict provider schemas require every property. Null represents omission
   // on that wire, while the guest and model-port also accept absent text fields.
   const backend = { ...provider, stream(request, options) {
-    return provider.stream({ ...request, schema: {
+    return provider.stream({ ...request,
+      reasoningEffort: request.purpose === 'native-minecraft-plan'
+        ? (env.CRAFTMAX_NATIVE_REASONING_EFFORT ?? request.reasoningEffort ?? 'low') : request.reasoningEffort, schema: {
       ...request.schema, required: Object.keys(request.schema.properties),
     } }, options);
   } };
@@ -296,6 +299,11 @@ export class NativeProduct {
     this.memoryState = undefined;
     if (state) await this.coworldMemory.observeState(state);
   }
+  lookupPlannerSkills() {
+    return this.hasCoworldMemory
+      ? this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps)
+      : Promise.resolve({ skills: [] });
+  }
   async rememberReceipt(op, args, receipt) {
     if (!this.hasCoworldMemory) return;
     // Connector supplies its original action identity and result; local/refused
@@ -457,9 +465,10 @@ export class NativeProduct {
       const canonical = value => Array.isArray(value) ? value.map(canonical)
         : object(value) ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
       const state = JSON.stringify(canonical(data));
-      if (!(state === this.committedObservation && (!force || wire_json === this.committedWire))) {
+      if (!(state === this.committedObservation && (!force || wire_json === this.committedWire ||
+        performance.now() - this.observationCommittedAt < 2000))) {
         await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
-        if (this.current(epoch)) { this.committedObservation = state; this.committedWire = wire_json; }
+        if (this.current(epoch)) { this.committedObservation = state; this.committedWire = wire_json; this.observationCommittedAt = performance.now(); }
       }
     }
     for (const surprise of batch) {
@@ -521,15 +530,15 @@ export class NativeProduct {
           const request = output.request;
           if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
           const guided = this.guidePrompt(request.input.prompt);
-          await this.flushMemory();
-          const recall = this.hasCoworldMemory ? await this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps) : { skills: [] };
+          const pendingRecall = this.plannerRecall;
+          this.plannerRecall = undefined;
+          if (!pendingRecall) await this.flushMemory();
+          const recall = await (pendingRecall ?? this.lookupPlannerSkills());
           // Stop can revoke custody while advisory memory is awaiting I/O.
           this.check(epoch);
-          let prompt = this.recallPrompt(guided);
-          if (this.hasCoworldMemory) {
-            try { prompt = JSON.stringify({ ...JSON.parse(prompt), skill_memory: recall.skills.map(s =>
-              ({ id: s.id, description: s.description, requires: s.requires, data: s.data })) }); } catch { /* custom non-JSON guest */ }
-          }
+          const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
+          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills);
+          const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
@@ -539,8 +548,7 @@ export class NativeProduct {
           let reply;
           try {
             reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-              payload: { purpose: 'native-minecraft-plan', prompt,
-                schema: decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills) } }, { signal: abort.signal })]);
+              payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
             throw error;
@@ -548,6 +556,7 @@ export class NativeProduct {
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           const modelMs = performance.now() - modelStarted;
+          this.tel('modelUsage', this.body, this.modelPort.usageTotals?.());
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
           await this.flushObservation(request.correlation_id);
           this.check(epoch);
@@ -821,7 +830,12 @@ export class NativeProduct {
           if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
             payload.memory_context_json = memoryContextJson;
         }
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', payload, correlation_id);
+        const admission = this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', payload, correlation_id);
+        // Start lookup without awaiting admission; the shared guest journal still
+        // serializes commits, with admission first rather than behind recall I/O.
+        this.plannerRecall = this.lookupPlannerSkills();
+        this.plannerRecall.catch(() => {}); // cancellation may abandon this turn
+        await admission;
         this.requestCommitted = true;
         await this.flushSteering(epoch);
       }, epoch);
@@ -835,6 +849,7 @@ export class NativeProduct {
       if (request?.status === 'active') this.requestMemory.update(correlation_id, this.current(epoch) ? 'failed' : 'cancelled');
       throw error;
     } finally {
+      this.plannerRecall = undefined;
       this.turnBusy = false;
       this.requestCommitted = false;
       this.steering = [];

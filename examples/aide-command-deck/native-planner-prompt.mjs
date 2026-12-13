@@ -1,0 +1,54 @@
+// Host-only context projection. Trimming memory never grants action authority.
+export const PLANNER_PROMPT_BYTES = 48_000;
+const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
+const bytes = value => Buffer.byteLength(value, 'utf8');
+export const compactSkills = skills => skills.map(({ id, description, requires }) => ({ id, description, requires }));
+
+/** Stable standing policy/catalog prefix; newest evidence wins under pressure.
+ * Schema travels in response_format, not duplicated as prose. Essential current
+ * request/observation/target grounding is never silently truncated: fail closed
+ * if it alone exceeds the budget. Legacy non-JSON custom hosts remain supported.
+ */
+export function plannerMessages(prompt, schema, recalledSkills = []) {
+  let document;
+  try { document = JSON.parse(prompt); } catch {
+    if (bytes(prompt) + bytes(JSON.stringify(schema)) >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    return { prompt, userPrompt: prompt };
+  }
+  const system = {};
+  for (const key of STATIC) if (document[key] !== undefined) { system[key] = document[key]; delete document[key]; }
+  // Native memory_context repeats host recall. Keep its non-overlapping fields.
+  if (document.memory_context && typeof document.memory_context === 'object') {
+    if (document.recent_timeline) delete document.memory_context.timeline;
+    if (document.world_memory) delete document.memory_context.world;
+    delete document.memory_context.skills;
+  }
+  delete document.decisionSchema;
+  delete document.decision_schema;
+  if (recalledSkills.length) document.skill_memory = compactSkills(recalledSkills);
+  else if (Array.isArray(document.skill_memory)) document.skill_memory = compactSkills(document.skill_memory);
+  const systemPrompt = JSON.stringify(system);
+  const schemaBytes = bytes(JSON.stringify(schema));
+  const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
+  // Receipts, timeline and registry recall are chronological (oldest first).
+  const oldest = [
+    [document.adapter_receipts_json, 'shift'],
+    [document.recent_timeline?.entries, 'shift'],
+    [document.recent_requests, 'shift'],
+    [document.world_memory?.builds, 'shift'],
+    [document.recent_world_surprises, 'shift'],
+  ];
+  for (const [entries, remove] of oldest) {
+    while (!fits() && Array.isArray(entries) && entries.length > (remove === 'shift' ? 1 : 0)) entries[remove]();
+  }
+  // Optional advisory blobs may be large, but current goal, observation and last
+  // receipt remain intact. Never truncate JSON strings into invalid evidence.
+  for (const key of ['memory_context', 'skill_memory', 'recent_user_requests']) {
+    if (fits()) break;
+    delete document[key];
+  }
+  if (!fits()) throw Error('planner essential context exceeds prompt budget');
+  const userPrompt = JSON.stringify(document);
+  // Retain legacy prompt for custom ports/telemetry; provider sends only split fields.
+  return { prompt: JSON.stringify({ ...system, ...document }), systemPrompt, userPrompt };
+}
