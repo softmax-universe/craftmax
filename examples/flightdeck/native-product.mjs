@@ -910,8 +910,9 @@ export class NativeProduct {
       this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
+      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(async result => {
         if (result.paused && pinned()) {
+          await this.parcels?.cancelConfirmed?.(this.body);
           this.parcels?.recovered(this.body);
           authority.onConfirmed?.();
         }
@@ -952,6 +953,7 @@ export class NativeProduct {
       }
       this.lease = undefined;
       if (stopFence()) {
+        await this.parcels?.cancelConfirmed?.(this.body);
         this.parcels?.recovered(this.body);
         authority?.onConfirmed?.();
       }

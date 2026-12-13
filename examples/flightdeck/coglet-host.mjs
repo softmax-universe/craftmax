@@ -200,6 +200,12 @@ export class CogletHost {
       this.active = false;
     }
   }
+  // Trusted owner-local parcel composition API. These operations share the
+  // companion WAL and never retry an uncertain native commit.
+  async many(op, fields = {}) {
+    if (!this.ready || this.process.closed) throw Error('native host not booted');
+    return this.process.request({ op: `many_${op}`, ...structuredClone(fields) });
+  }
   // Explicit operator reconciliation only, after an exact adapter Stop receipt.
   // A fresh process cannot publish any old outputs; the archived WAL is retained.
   async resetProduct(check = () => {}) {

@@ -14,6 +14,7 @@ use std::{
 mod catalog;
 mod guests;
 mod inbox;
+mod many;
 mod normalize;
 mod provision;
 const REVISION: &str = "f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6";
@@ -184,9 +185,61 @@ enum Request {
         ticket: String,
         command: Value,
     },
+    #[serde(rename = "many_open")]
+    ManyOpen {
+        #[serde(rename = "id")]
+        _id: Value,
+        config: Value,
+    },
+    #[serde(rename = "many_submit")]
+    ManySubmit {
+        #[serde(rename = "id")]
+        _id: Value,
+        parcels: Vec<Value>,
+    },
+    #[serde(rename = "many_cancel")]
+    ManyCancel {
+        #[serde(rename = "id")]
+        _id: Value,
+        assignment: Value,
+    },
+    #[serde(rename = "many_step")]
+    ManyStep {
+        #[serde(rename = "id")]
+        _id: Value,
+        logical_time: u64,
+    },
+    #[serde(rename = "many_commands")]
+    ManyCommands {
+        #[serde(rename = "id")]
+        _id: Value,
+    },
+    #[serde(rename = "many_publish")]
+    ManyPublish {
+        #[serde(rename = "id")]
+        _id: Value,
+        worker: String,
+        action: String,
+        logical_time: u64,
+    },
+    #[serde(rename = "many_receipt")]
+    ManyReceipt {
+        #[serde(rename = "id")]
+        _id: Value,
+        body: String,
+        action: String,
+        receipt: Value,
+    },
+    #[serde(rename = "many_memory")]
+    ManyMemory {
+        #[serde(rename = "id")]
+        _id: Value,
+        service: String,
+    },
 }
 fn run(root: PathBuf) -> Result<()> {
     let mut companion: Option<Companion> = None;
+    let mut composition: Option<many::Host> = None;
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -276,6 +329,51 @@ fn run(root: PathBuf) -> Result<()> {
                 }
                 result
             }
+            Request::ManyOpen { config, .. } => {
+                if composition.is_some() {
+                    return Err("many composition already open".into());
+                }
+                composition = Some(many::Host::open(&root, config)?);
+                Ok(json!({"state":"ready"}))
+            }
+            Request::ManySubmit { parcels, .. } => composition
+                .as_mut()
+                .ok_or("many composition not open")?
+                .submit(parcels),
+            Request::ManyCancel { assignment, .. } => composition
+                .as_mut()
+                .ok_or("many composition not open")?
+                .cancel(assignment),
+            Request::ManyStep { logical_time, .. } => composition
+                .as_mut()
+                .ok_or("many composition not open")?
+                .step(logical_time),
+            Request::ManyCommands { .. } => Ok(composition
+                .as_ref()
+                .ok_or("many composition not open")?
+                .commands()),
+            Request::ManyPublish {
+                worker,
+                action,
+                logical_time,
+                ..
+            } => composition
+                .as_mut()
+                .ok_or("many composition not open")?
+                .publish(&worker, &action, logical_time),
+            Request::ManyReceipt {
+                body,
+                action,
+                receipt,
+                ..
+            } => composition
+                .as_mut()
+                .ok_or("many composition not open")?
+                .receipt(&body, &action, receipt),
+            Request::ManyMemory { service, .. } => composition
+                .as_ref()
+                .ok_or("many composition not open")?
+                .memory(&service),
         })();
         let response = match result {
             Ok(value) => json!({"id":id,"ok":true,"result":value}),
