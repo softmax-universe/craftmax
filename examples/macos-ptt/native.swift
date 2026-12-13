@@ -192,7 +192,7 @@ final class Driver: NSObject {
                 throw NSError(domain: "Microphone format unavailable", code: 1)
             }
             capturing = id; ending = false; engine = audioEngine
-            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000])
+            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": Date().timeIntervalSince1970 * 1000])
             // Bound main-loop delivery rather than accumulating an utterance.
             let slots = DispatchSemaphore(value: 8)
             input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
@@ -248,7 +248,7 @@ final class Driver: NSObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.capturing == id else { return }
             self.capturing = nil; self.ending = false
-            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id])
+            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id, "t_ptt_release": Date().timeIntervalSince1970 * 1000])
             self.cue("Pop")
         }
     }

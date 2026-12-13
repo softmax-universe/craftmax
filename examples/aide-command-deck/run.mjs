@@ -2,7 +2,7 @@
 // Native Coglet product composition. No external harness/workspace/controller.
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, createWriteStream } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
@@ -52,6 +52,9 @@ export async function launch(env = process.env, dependencies = {}) {
   const adapterToken = readFileSync(required(env, 'ADAPTER_TOKEN_FILE'), 'utf8').trim();
   const adapter = env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`;
   const sidecar = new Sidecar();
+  const latencyLog=createWriteStream(join(directory,'turn-latency.jsonl'),{flags:'a',mode:0o600});
+  latencyLog.on('error',()=>sidecar.error({message:'Latency log unavailable'}));
+  sidecar.persistLatency=row=>{if(!latencyLog.destroyed && latencyLog.writableLength<262144)latencyLog.write(JSON.stringify(row)+'\n');};
   let deck, handler, refreshTimer, closing;
   const trace = ownerTraceConnector(sidecar, target => deck?.ownedRoute(target));
   const connector = new Connector({ log: trace.log,
@@ -67,7 +70,7 @@ export async function launch(env = process.env, dependencies = {}) {
   const close = () => closing ??= (async () => {
     clearInterval(refreshTimer);
     await deck?.close();
-    connector.stop(); sidecar.close();
+    connector.stop(); sidecar.close();latencyLog.end();
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   })();
