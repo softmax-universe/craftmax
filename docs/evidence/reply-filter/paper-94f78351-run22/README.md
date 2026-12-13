@@ -48,3 +48,15 @@ relabeled as current-source evidence. Complete acceptance requires all 35 IDs
 under both classes on one frozen executable source and separate <1% actual
 moderator drop/rewrite rates, with no required skips. The reference fixture is
 not a production-server deliverable.
+
+## Acceptance gap and capture restriction (run 27)
+
+Full acceptance is NOT met: 57 of 70 required story/class combinations are
+qualified on source `94f78351`. The remaining 13 listed above have no permitted
+evidence path: the card directive (kanban comment 78131, preserved by 78523,
+78527, 78577) forbids another live Paper capture, broad capture, or full suite,
+and every retained candidate for them failed or pins a different source. Nothing
+here is relabelled, mixed across sources, or inferred. The spec and acceptance
+thresholds are unchanged. Closing the gap requires an explicit owning-session
+directive permitting a bounded scripted actual-Paper capture of those 13
+combinations on source `94f78351`. No capture or test was run in this step.
