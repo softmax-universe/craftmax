@@ -9,7 +9,6 @@ pub mod architecture;
 mod receipts;
 mod validation;
 pub use receipts::compact_receipts;
-
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -457,7 +456,8 @@ fn request<H: Host>(
         return Err(HostError::ResourceExhausted);
     }
     job.rounds += 1;
-    compact_receipts(&mut job.receipts);
+    let mut prompt_receipts = job.receipts.clone();
+    compact_receipts(&mut prompt_receipts);
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
     catalog["skills"]
@@ -479,7 +479,8 @@ fn request<H: Host>(
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose flying away and back, bouncing, orbiting, spinning and dancing directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For 20 bounces, continue batches across rounds until 20 complete up/down pairs are receipt-confirmed; batch size 8 is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
@@ -491,6 +492,7 @@ fn request<H: Host>(
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
+            "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",
@@ -512,7 +514,7 @@ fn request<H: Host>(
         "catalog": catalog,
         "observation_wire_json": observation,
         "recent_world_surprises": surprises,
-        "adapter_receipts_json": job.receipts,
+        "adapter_receipts_json": prompt_receipts,
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
@@ -828,8 +830,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            // A local start/admission/observation is never terminal success. No
-            // continuation on an uncertain result, even if it resembles done.
             let source_ok = if flight.op == "factory.request" {
                 receipt["source"] == "factory"
             } else if flight.op.starts_with("kb.") {
@@ -843,6 +843,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     receipt["result"]["status"].as_str(),
                     Some(
                         "done"
+                            | "uncertain"
                             | "rejected"
                             | "cancelled"
                             | "failed"
@@ -855,7 +856,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             {
                 say(
                     ctx,
-                    "The action outcome is unconfirmed. I stopped this request without retrying.",
+                    "I couldn't confirm what happened, so I paused. Please check the world before we continue.",
                     &job.correlation,
                 )?;
                 return report(ctx, &job, "uncertain");
@@ -878,13 +879,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
                 if job.queue.is_empty() {
-                    return report(ctx, &job, "waiting_for_factory");
+                    report(ctx, &job, "waiting_for_factory")?;
+                    job.flight = None;
+                    s.settled = Some(job);
+                    return Ok(());
                 }
             }
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
-            compact_receipts(&mut job.receipts);
+            receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed

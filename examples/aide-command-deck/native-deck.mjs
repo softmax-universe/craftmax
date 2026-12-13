@@ -271,11 +271,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         for (const m of set) if (!product.admitted.has(m)) set.delete(m); // bounded by the admitted set (<= 32)
         set.size ? unshown.set(target, set) : unshown.delete(target);
       }
-      if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
       try { product.timeline?.observeReply(receipt); } catch { /* advisory memory is best effort */ }
+      // One Face action is one conversation bubble, even when Paper caps or
+      // flattens it. Retain exact shown evidence without a second emission.
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
-        ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
+        ...(capped ? { conversation_text: text } : {}) });
+      else sidecar.emit('chat.message', message);
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
       telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       // Speech precedes the mission disposition: only an idle or finished mission may show the reply as `done`.

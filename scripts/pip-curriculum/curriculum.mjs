@@ -1,0 +1,39 @@
+import { CATALOG, getEntry } from '../../evals/build-quality/catalog/index.mjs';
+
+const say = (id, text, extra = {}) => ({ id, text, ...extra });
+const build = id => say(id, getEntry(id).prompt, { catalogId: id, gaze: true });
+export const LEVELS = Object.freeze([
+  { id: 'L0', title: 'Reflex, 3D Flight & Multi-Helper', episodes: [
+    say('come-here', 'come here', { check: 'near-owner' }),
+    say('follow-me', 'follow me', { perturb: 'movement' }),
+    say('follow-dot', 'follow Dot', { requires: 'Dot' }),
+    say('bounce', 'fly away and bounce 5 times'), say('dance', 'do a little dance')] },
+  { id: 'L1', title: 'Gaze Grounding & Small Objects', episodes:
+    ['park-bench', 'stone-fountain', 'christmas-tree'].map(build) },
+  { id: 'L2', title: 'Multi-Story Buildings & Memory Recall', episodes: [
+    say('cottage', 'Build a furnished cottage here with windows, a door, a bed, a table and chairs.', { gaze: true }),
+    say('stories', 'Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.', { check: 'memory-world' }),
+    say('hallway', 'Build a second furnished cottage next to the first and connect both buildings with an enclosed hallway.', { check: 'memory-world' }),
+    say('building-recall', 'Describe both buildings and how to get between all floors and through the hallway.')] },
+  { id: 'L3', title: 'Live Perturbations & Chaos', episodes: [
+    say('steering', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'steering', adjustment: 'make it twice as big and add furniture' }),
+    say('repair', 'someone damaged the house, please repair it', { perturb: 'sabotage' }),
+    say('recent-recall', 'what happened recently?')] },
+  { id: 'L4', title: 'Multi-Object Compositions', episodes:
+    ['town-square', 'large-park', 'mountain-retreat-center'].map(build) },
+  { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: [
+    say('factory', 'Use the missing capability requested by the curriculum operator.', { perturb: 'factory' })] },
+].map(level => Object.freeze({ ...level, episodes: Object.freeze(level.episodes.map(Object.freeze)) })));
+
+export function selectEpisodes({ level, episode } = {}) {
+  if (level && !LEVELS.some(l => l.id === level)) throw Error('level must be L0..L5');
+  const selected = LEVELS.filter(l => !level || l.id === level).flatMap(l => l.episodes.map(e => ({ level: l.id, ...e })));
+  if (episode && !selected.some(e => e.id === episode)) throw Error(`unknown episode for selected level: ${episode}`);
+  return selected.filter(e => !episode || e.id === episode);
+}
+export const catalogInventory = () => CATALOG.map(({ id, tier, prompt }) => ({ id, tier, prompt }));
+export function plan(options) {
+  return { schema_version: 1, kind: 'pip-curriculum', mode: 'dry-run', minecraft: '26.4',
+    runtime: 'native-coglet', watch: Boolean(options.watch), episodes: selectEpisodes(options),
+    catalog: catalogInventory(), evidence: 'plan only; no world, inference, Factory or completion claims' };
+}
