@@ -242,6 +242,15 @@ jobs:
               if not safe_rel(str(sc["lens"])).is_file():
                   errors.append(f"Scanner `{sc['id']}` missing lens file: {sc['lens']}")
 
+          # Lane concurrency must stay uncapped: red main holds non-fix merges, not builders.
+          conc = manifest.get("concurrency")
+          if not isinstance(conc, dict) or "max_concurrent_runs" not in conc or conc["max_concurrent_runs"] is not None:
+              errors.append("concurrency.max_concurrent_runs must be present and null (uncapped lane)")
+          if isinstance(conc, dict):
+              stale = sorted(set(conc) - {"max_concurrent_runs"})
+              if stale:
+                  errors.append(f"concurrency has obsolete lane-cap keys: {', '.join(stale)}")
+
           approvals = manifest.get("approvals") or {}
           if approvals.get("mode") != "selective":
               errors.append(f"approvals.mode must be 'selective' (got {approvals.get('mode')!r})")
