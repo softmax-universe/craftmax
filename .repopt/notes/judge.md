@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+- Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
+
 - Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
 
 - Mandatory active instructions: [relocated judge notes](../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
