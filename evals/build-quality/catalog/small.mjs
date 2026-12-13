@@ -55,3 +55,43 @@ export const pixelStatueCreeper=()=>{
   cells=setBlock(cells,c=>c.z===0&&c.y>=6&&((c.x===1||c.x===4)&&c.y>=8||(c.x===2||c.x===3)&&c.y>=7&&c.y<=8||(c.x===1||c.x===4)&&c.y===6||(c.x===1||c.x===4)&&c.y===7),dark);
   return setBlock(cells,c=>c.z>0&&(c.x*7+c.y*3+c.z)%11===0,B('lime_concrete'));
 };
+// Rich object curriculum: accents replace occupied voxels, never duplicate them.
+export const unicornSculpture=()=>{
+  let c=union(...[1,5].flatMap(x=>[1,3].map(z=>box(x,1,z,1,3,1,B('white_concrete')))),
+    box(1,4,1,5,2,3,B('white_concrete')),box(5,5,1,2,3,3,B('white_concrete')),
+    box(6,8,2,1,2,1,B('gold_block')),box(0,4,2,1,3,1,B('pink_concrete')));
+  c=setBlock(c,p=>p.x===5&&p.y>=6,B('purple_concrete'));
+  return setBlock(c,p=>p.x===6&&p.y===7&&(p.z===1||p.z===3),B('cyan_concrete'));
+};
+export const lanternGazebo=()=>union(gazeboMini(),box(1,4,1,1,1,1,B('lantern')),box(5,4,5,1,1,1,B('lantern')),
+  box(1,2,2,1,1,3,B('oak_stairs')),box(5,2,2,1,1,3,B('oak_stairs')));
+export const stoneArchBridge=()=>{
+  const piers=[0,10].map(x=>box(x,1,0,3,4,5,sb));
+  const arch=[3,4,5,6,7,8,9].map(x=>box(x,2+Math.min(x-3,9-x,2),0,1,3-Math.min(x-3,9-x,2),5,B('mossy_stone_bricks')));
+  return union(...piers,...arch,box(0,5,0,13,1,5,sb),...[0,4].map(z=>box(0,6,z,13,1,1,B('stone_brick_wall'))));
+};
+export const medievalWindmill=()=>union(shift(house({w:7,d:7,h:8,wall:cob,roof:spruce,post:log}),2,0,0),
+  box(5,6,7,1,7,1,oak),box(2,9,7,7,1,1,oak),
+  box(6,10,7,2,3,1,B('white_wool')),box(3,6,7,2,3,1,B('white_wool')),
+  box(2,10,7,3,2,1,B('white_wool')),box(6,7,7,3,2,1,B('white_wool')),box(5,9,7,1,1,1,log));
+export const stripedMarketStall=()=>union(...[0,6].flatMap(x=>[0,4].map(z=>box(x,1,z,1,4,1,log))),
+  ...Array.from({length:7},(_,x)=>box(x,5,0,1,1,5,B(x%2?'white_wool':'red_wool'))),
+  box(1,1,1,5,1,1,B('barrel')),box(1,2,1,2,1,1,B('melon')),box(4,2,1,2,1,1,B('pumpkin')));
+export const tentCampsite=()=>union(shift(campfireSeating(),8,0,0),
+  ...Array.from({length:4},(_,i)=>box(i,1,0,1,1+i,7,B('orange_wool')).filter(p=>p.y===1+i||p.z===0||p.z===6)),
+  ...Array.from({length:3},(_,i)=>box(4+i,1,0,1,3-i,7,B('orange_wool')).filter(p=>p.y===3-i||p.z===0||p.z===6)),
+  box(1,1,1,5,1,5,oak),box(2,2,1,2,1,3,B('red_wool')),box(3,4,0,1,1,7,log));
+export const koiPond=()=>union(ring(5,4,4,1,cob),disc(5,4,3,1,B('water')),
+  ...[[3,3],[6,5],[5,2]].map(([x,z])=>box(x,2,z,1,1,1,B('lily_pad'))),
+  box(2,1,3,1,1,1,B('orange_concrete')),box(7,1,4,1,1,1,B('white_concrete')));
+export const wishingWell=()=>union(well(),box(0,3,2,5,1,1,log),box(2,3,2,1,1,1,B('cauldron')),
+  box(0,4,2,1,1,1,B('tripwire_hook')),box(4,4,2,1,1,1,B('tripwire_hook')));
+export const pixelCat=()=>{
+  let c=union(box(1,1,1,5,4,3,B('orange_concrete')),box(0,5,0,7,3,4,B('orange_concrete')),
+    box(0,8,0,2,2,2,B('orange_concrete')),box(5,8,0,2,2,2,B('orange_concrete')),box(6,1,2,3,1,1,B('orange_concrete')),box(8,2,2,1,3,1,B('orange_concrete')));
+  c=setBlock(c,p=>p.z===0&&p.y===6&&(p.x===1||p.x===5),B('lime_concrete'));
+  return setBlock(c,p=>p.z===0&&p.y===5&&p.x===3,B('pink_concrete'));
+};
+export const gardenPergola=()=>union(...[0,8].flatMap(x=>[0,6].map(z=>box(x,1,z,1,5,1,log))),
+  ...[0,2,4,6].map(z=>box(0,6,z,9,1,1,oak)),box(0,5,0,1,1,7,oak),box(8,5,0,1,1,7,oak),
+  box(1,1,0,2,1,1,B('moss_block')),box(1,2,0,2,1,1,B('poppy')),box(6,1,6,2,1,1,B('moss_block')),box(6,2,6,2,1,1,B('dandelion')));

@@ -89,3 +89,35 @@ export const lighthouse=()=>{
   const cap=[box(2,y+3,2,5,1,5,B('red_concrete')),box(3,y+4,3,3,1,3,B('red_concrete')),box(4,y+5,4,1,1,1,B('lightning_rod'))];
   return union(cells,lantern,core,...cap);
 };
+export const twoStoryTavern=()=>union(
+  house({w:11,d:9,h:8,wall:B('white_terracotta'),roof:spruce,post:slog,windowsFront:[2,8],windowsSide:[2,6]}),
+  carve(box(1,4,1,9,1,7,oak),p=>p.x>=7&&p.z>=3),
+  ...Array.from({length:4},(_,i)=>box(8,1,2+i,1,1+i,1,B('oak_stairs'))),
+  box(1,1,1,1,13,1,B('bricks')),box(2,1,2,4,1,1,B('barrel')),box(4,1,4,1,1,1,B('oak_fence')),box(3,2,4,3,1,1,B('oak_slab')),
+  box(2,1,4,1,1,1,B('oak_stairs')),box(6,1,4,1,1,1,B('oak_stairs')),box(2,5,2,2,1,3,B('red_wool')));
+export const glassConservatory=()=>union(
+  house({w:13,d:9,h:5,wall:B('glass_pane'),roof:glass,roofMax:3,post:log,door:{x:6,w:1,h:2}}),
+  walls(0,1,0,13,1,9,sb),
+  ...[2,8].flatMap(x=>[box(x,1,2,3,1,5,B('dirt')),box(x,2,2,3,1,2,B('poppy')),box(x,2,5,3,1,2,B('dandelion'))]),
+  box(6,1,1,1,1,7,B('mossy_stone_bricks')));
+export const spiralWatchtower=()=>{
+  const stair=[[2,1],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,4],[1,3],[1,2],[1,1]];
+  return union(carve(walls(0,1,0,7,11,7,sb),p=>p.x===3&&p.z===6&&p.y<=2),
+    box(3,1,3,1,11,1,B('chiseled_stone_bricks')),
+    ...stair.map(([x,z],i)=>box(x,1+Math.floor(i*10/16),z,1,1,1,B('stone_brick_stairs'))),
+    box(0,12,0,7,1,7,sb),...Array.from({length:4},(_,i)=>[box(i*2,13,0,1,1,1,sb),box(i*2,13,6,1,1,1,sb),box(0,13,i*2,1,1,1,sb),box(6,13,i*2,1,1,1,sb)]));
+};
+export const redBarnPen=()=>union(house({w:9,d:9,h:5,wall:B('red_terracotta'),roof:spruce,post:B('white_concrete'),door:{x:3,w:3,h:3}}),
+  carve(walls(9,1,1,8,2,8,B('oak_fence')),p=>p.x===9&&p.z===4),box(10,1,2,2,2,2,B('hay_block')),box(14,1,6,2,1,1,B('water')));
+export const readingLibrary=()=>union(house({w:11,d:9,h:5,wall:sb,roof:spruce,post:log,windowsFront:[2,8],windowsSide:[4]}),
+  box(1,1,1,9,3,1,B('bookshelf')),box(1,1,2,1,3,4,B('bookshelf')),box(9,1,2,1,3,4,B('bookshelf')),
+  box(3,1,4,1,1,2,B('oak_stairs')),box(7,1,4,1,1,2,B('oak_stairs')),box(5,1,4,1,1,1,B('oak_fence')),box(4,2,4,3,1,2,B('oak_slab')),box(5,3,4,1,1,1,B('lantern')));
+export const stationPlatform=()=>union(box(0,1,0,21,1,9,sb),
+  ...[2,10,18].flatMap(x=>[0,8].map(z=>box(x,2,z,1,5,1,log))),box(1,7,0,19,1,9,spruce),
+  box(0,2,3,21,1,1,B('rail')),box(0,2,5,21,1,1,B('rail')),box(4,2,7,4,1,1,B('oak_stairs')),box(15,2,7,2,1,1,B('barrel')),
+  box(10,6,4,1,1,1,B('lantern')));
+export const beaconLighthouse=()=>union(lighthouse(),box(4,20,4,1,1,1,B('sea_lantern')));
+export const oakTreehouse=()=>union(box(6,1,6,3,10,3,log),
+  disc(7,7,6,11,B('oak_leaves')),disc(7,7,5,12,B('oak_leaves')),disc(7,7,4,13,B('oak_leaves')),
+  box(2,8,2,11,1,11,oak),shift(house({w:7,d:7,h:4,wall:oak,roof:spruce,post:log,windowsFront:[1,5]}),4,8,4),
+  ...Array.from({length:7},(_,i)=>box(7,1,i,1,1+i,1,B('oak_stairs'))),box(7,8,7,1,1,1,B('lantern')));

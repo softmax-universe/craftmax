@@ -17,13 +17,13 @@ const REQUIRED={
   5:['town-square','large-park','mountain-retreat-center','homestead-farmstead','harbor-market','connected-twin-houses']};
 const dims=cells=>Object.fromEntries(axes.map(a=>[a,Math.max(...cells.map(c=>c[a]))-Math.min(...cells.map(c=>c[a]))+1]));
 
-test('exactly 30 unique entries spanning all 5 tiers and the four size classes',()=>{
-  assert.equal(CATALOG.length,30);
-  assert.equal(new Set(CATALOG.map(e=>e.id)).size,30);
-  assert.equal(new Set(CATALOG.map(e=>e.name)).size,30);
-  assert.equal(new Set(CATALOG.map(e=>e.prompt)).size,30);
+test('51 unique entries spanning all 5 tiers and the four size classes',()=>{
+  assert.equal(CATALOG.length,51);
+  assert.equal(new Set(CATALOG.map(e=>e.id)).size,51);
+  assert.equal(new Set(CATALOG.map(e=>e.name)).size,51);
+  assert.equal(new Set(CATALOG.map(e=>e.prompt)).size,51);
   for(const [tier,ids] of Object.entries(REQUIRED)){
-    assert.deepEqual(CATALOG.filter(e=>e.tier===Number(tier)).map(e=>e.id),ids,`tier ${tier}`);
+    assert.deepEqual(CATALOG.filter(e=>e.tier===Number(tier)).map(e=>e.id).slice(0,6),ids,`tier ${tier}`);
     assert.ok(TIERS[tier]);
   }
   assert.deepEqual([...new Set(CATALOG.map(e=>e.sizeClass))].sort(),['composition','large','medium','small']);
@@ -56,7 +56,7 @@ test('every entry has valid metadata: prompt, bounds, materials and hard checks'
 
 test('size classes grow monotonically with tier (small < medium < large < composition footprint)',()=>{
   const volume=e=>Object.values(e.expectedBounds.max).reduce((a,b)=>a*b,1);
-  const avg=t=>CATALOG.filter(e=>e.tier===t).reduce((s,e)=>s+e.hardChecks.minCells,0)/6;
+  const avg=t=>CATALOG.filter(e=>e.tier===t).reduce((s,e)=>s+e.hardChecks.minCells,0)/CATALOG.filter(e=>e.tier===t).length;
   assert.ok(avg(1)<avg(2)&&avg(2)<avg(3)&&avg(3)<avg(4)&&avg(4)<avg(5));
   for(const e of CATALOG.filter(e=>e.tier===5))assert.ok(e.expectedBounds.max.x>=20&&e.expectedBounds.max.z>=8&&volume(e)>1500);
 });
@@ -139,9 +139,9 @@ test('named compositions in the brief expose the expected sub-components',()=>{
 // ---- selection / harness
 test('selectEntries supports --case and --tier and rejects unknown input',()=>{
   assert.deepEqual(selectEntries({case:'lighthouse'}).map(e=>e.id),['lighthouse']);
-  assert.deepEqual(selectEntries({tier:'5'}).map(e=>e.id),REQUIRED[5]);
+  assert.deepEqual(selectEntries({tier:'5'}).map(e=>e.id).slice(0,6),REQUIRED[5]);
   assert.deepEqual(selectEntries({tier:1}).map(e=>e.id),REQUIRED[1]);
-  assert.equal(selectEntries().length,30);
+  assert.equal(selectEntries().length,51);
   for(const bad of [0,6,'x',1.5])assert.throws(()=>selectEntries({tier:bad}),/tier/);
   assert.throws(()=>selectEntries({case:'nope'}),/unknown/);
 });
@@ -162,10 +162,10 @@ test('offline CLI rejects conflicting, duplicate, unknown and incomplete selecto
 
 test('runner CLI lists, selects and evaluates offline',()=>{
   const lines=[];
-  assert.equal(runMain(['--list'],l=>lines.push(l)),0);assert.equal(lines.length,30);
+  assert.equal(runMain(['--list'],l=>lines.push(l)),0);assert.equal(lines.length,51);
   const out=[];
   assert.equal(runMain(['--tier','2','--json'],l=>out.push(l)),0);
-  const parsed=JSON.parse(out[0]);assert.equal(parsed.length,6);assert.ok(parsed.every(r=>r.pass&&r.tier===2));
+  const parsed=JSON.parse(out[0]);assert.equal(parsed.length,15);assert.ok(parsed.every(r=>r.pass&&r.tier===2));
   assert.equal(runMain(['--case','town-square'],l=>out.push(l)),0);assert.match(out.at(-1),/^PASS town-square tier=5/);
   assert.equal(runMain([],()=>{}),2);
   assert.equal(evaluate(getEntry('well')).pass,true);
@@ -236,10 +236,29 @@ test('live harness plans catalog inventory from caseSpec while retaining the def
   assert.deepEqual(single.cases,[caseSpec(getEntry('lighthouse'))]);
   assert.deepEqual(single.scheduled,[{id:'lighthouse',caseId:'lighthouse'}]);
   const tier=planRun(['--live','--config','unused.mjs','--tier','5']);
-  assert.deepEqual(tier.cases,REQUIRED[5].map(id=>caseSpec(getEntry(id))));
-  assert.deepEqual(tier.scheduled.map(s=>s.caseId),REQUIRED[5]);
+  assert.deepEqual(tier.cases,selectEntries({tier:5}).map(caseSpec));
+  assert.deepEqual(tier.scheduled.map(s=>s.caseId),selectEntries({tier:5}).map(e=>e.id));
   assert.deepEqual(planRun(['--plan']).cases,promptSet.cases);
   for(const args of [['--case','missing'],['--tier','7'],['--case','well','--tier','1']]){
     assert.throws(()=>planRun(['--plan',...args]));
   }
+});
+test('expanded catalog retains all 21 requested builds and their defining details',()=>{
+  const required=['unicorn-sculpture','lantern-gazebo','stone-arch-bridge','medieval-windmill',
+    'striped-market-stall','tent-campsite','koi-pond','wishing-well','pixel-cat','garden-pergola',
+    'two-story-tavern','glass-conservatory','spiral-watchtower','red-barn-pen','reading-library',
+    'station-platform','beacon-lighthouse','oak-treehouse','lakeside-village','cliffside-lookout','castle-keep'];
+  assert.equal(required.length,21);
+  for(const id of required) assert.ok(getEntry(id).build().length>=50,id);
+  const unicorn=getEntry('unicorn-sculpture').build();
+  for(const [x,y,z,material] of [[6,7,0,'cyan_concrete'],[6,7,2,'cyan_concrete'],[5,6,1,'purple_concrete'],[6,9,1,'gold_block']])
+    assert.equal(unicorn.find(c=>c.x===x&&c.y===y&&c.z===z)?.block,`minecraft:${material}`);
+  assert.equal(new Set(unicorn.map(key)).size,unicorn.length,'accent replacement leaves no occupied-block duplicates');
+  const panes=getEntry('glass-conservatory').build().filter(c=>c.block==='minecraft:glass_pane');
+  assert.ok(panes.length>50);
+  assert.ok(panes.every(c=>neighbours(c).some(n=>panes.some(p=>key(p)===key(n)))),'panes have connected neighbours');
+  const bridge=getEntry('cliffside-lookout').build();
+  for(let x=7;x<16;x++)assert.ok(bridge.some(c=>c.x===x&&c.y===6&&c.z===3),'continuous elevated skybridge');
+  const village=getEntry('lakeside-village').components.map(c=>c.name);
+  for(const name of ['bakery','smithy','florist','fountain','lamp-west','lamp-east','lake'])assert.ok(village.includes(name));
 });
