@@ -61,8 +61,10 @@ for (const [model, reasoningModel] of [
   ['gpt-5.4', true], ['gpt-5.2', true], ['o1', true], ['o3-mini', true], ['o4-mini', true],
   ['openai/gpt-5.4', true], ['openai/o4-mini', true],
   ['gpt-4.1', false], ['openai/gpt-6.1-sol', false], ['other/gpt-5.4', false],
+  ['anthropic/claude-sonnet-4', false],
 ]) {
-  for (const url of ['https://api.openai.com/v1/chat/completions', 'https://example.com/chat/completions']) {
+  for (const url of ['https://api.openai.com/v1/chat/completions', 'https://example.com/chat/completions',
+    'https://openrouter.ai/api/v1/chat/completions']) {
     for (const maxTokens of [undefined, null, 1024]) {
       const tokenKey = reasoningModel ? 'max_completion_tokens' : 'max_tokens';
       test(`${model} at ${new URL(url).hostname} sends only ${tokenKey} for maxTokens ${maxTokens}`, async () => {
@@ -73,7 +75,7 @@ for (const [model, reasoningModel] of [
         assert.deepEqual(await pending, { ok: true });
         const sent = JSON.parse(f.init.body);
         assert.equal(sent.model, model);
-        assert.equal(sent[tokenKey], maxTokens ?? 4096);
+        assert.equal(sent[tokenKey], maxTokens ?? (reasoningModel ? 16384 : 4096));
         assert.equal(Object.hasOwn(sent, reasoningModel ? 'max_tokens' : 'max_completion_tokens'), false);
       });
     }
