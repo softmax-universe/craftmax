@@ -883,8 +883,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            // Only the expected source can return a receipt. Uncertain adapter
-            // outcomes go back to Slow for verification, never to the batch.
             let source_ok = if flight.op == "factory.request" {
                 receipt["source"] == "factory"
             } else if flight.op.starts_with("kb.") {
