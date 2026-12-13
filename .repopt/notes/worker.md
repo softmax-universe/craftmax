@@ -1,6 +1,5 @@
 # CraftMax workers
 
-- Deck search outside SSE tabs. Smoke: `PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet/memory-ui.mjs`.
 - Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
 
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
