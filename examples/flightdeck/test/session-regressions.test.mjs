@@ -51,3 +51,63 @@ test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',asy
   await new Promise(r=>setTimeout(r,20));await dispatch({kind:'llm.complete',correlation_id:'turn',payload:{purpose:'test',prompt:'Hi',schema:{type:'object'}}});
   assert.equal(latency.snapshot()[0].preflight_ms,preflight,'later calls do not overwrite first preflight');
 });
+
+import { EventEmitter } from 'node:events';
+import { Sidecar } from '../sidecar.mjs';
+import { buildFastPrompt, runConcierge } from '../fast-concierge.mjs';
+
+test('Factory outcome is available to Fast without raw ticket IDs', async () => {
+  const ticket = 'a'.repeat(32);
+  const context = { doing: { goal: 'Move the unicorn' }, factory: [{ id: ticket,
+    title: 'Jump in place a specified number of times', status: 'failed',
+    outcome_summary: 'requires_new_primitive_or_world_capability' }],
+    requests: [{ id: ticket, text: 'Learn jumping', status: 'waiting_for_capability' }] };
+  const result = await runConcierge({ context, text: 'What happened to your factory request?',
+    dispatch: async ({ payload }) => {
+      assert.ok(!payload.prompt.includes(ticket));
+      const prompt = JSON.parse(payload.prompt);
+      assert.equal(prompt.recent_requests[0].title, 'Learn jumping');
+      const request = prompt.recent_factory[0];
+      assert.equal(request.status, 'failed');
+      assert.equal(request.outcome_summary, 'requires_new_primitive_or_world_capability');
+      return { kind: 'llm.reply', payload: { reply: { face_reply: `${request.title}: ${request.status}: ${request.outcome_summary}` } } };
+    } });
+  assert.match(result.decision.face_reply, /Jump.*failed.*requires_new_primitive/);
+  assert.equal(result.decision.route_slow, null);
+  const prompt = buildFastPrompt({ factory: Array(20).fill(context.factory[0]), requests: Array(20).fill(context.requests[0]), text: '🙂'.repeat(10000) });
+  assert.ok(Buffer.byteLength(prompt) <= 10000);
+  assert.equal(JSON.parse(prompt).recent_factory.length, 3);
+});
+
+test('Fast can request one read-only Factory lookup', async () => {
+  let calls = 0, reads = 0;
+  const result = await runConcierge({ text: 'What happened to the old request?',
+    dispatch: async ({payload}) => ({kind:'llm.reply',payload:{reply: ++calls === 1
+      ? {load_context:{coglet:'factory',query:'jump'}}
+      : {face_reply:JSON.parse(payload.prompt).lookup_result}}}),
+    lookup: async ({coglet}) => { assert.equal(coglet,'factory'); reads++; return 'Jump: failed'; } });
+  assert.equal(result.decision.face_reply,'Jump: failed'); assert.equal(reads,1);
+});
+
+// The native host may reuse guest-local action IDs between turns; ingress must scope them.
+test('Flightdeck retains 24 messages over turns and noisy SSE snapshots', () => {
+  const sidecar = new Sidecar(); sidecar.pinThread('session');
+  for (let turn=0; turn<12; turn++) {
+    sidecar.emit('chat.message',{thread:'session',id:`u${turn}`,role:'user',text:`Request ${turn}`});
+    sidecar.emit('state.update',{status:{busy:true}});
+    sidecar.emit('chat.message',{thread:'session',id:`p${turn}`,role:'cogent',text:`Reply ${turn}`});
+    sidecar.emit('state.update',{status:{busy:false}});
+    sidecar.emit('bus',{wire:'x'.repeat(50000)});
+  }
+  assert.equal(sidecar.snapshot().chat.length,24);
+  const res = new EventEmitter(); let frame;
+  Object.assign(res,{writableLength:0,writeHead(){},write(value){frame=value;return true;}});
+  sidecar.stream({},res); res.emit('close');
+  const snapshot = JSON.parse(frame.split('data: ')[1].trim());
+  assert.equal(snapshot.chat.length,24);
+  assert.equal(snapshot.chat[0].text,'Request 0');
+  assert.ok(Buffer.byteLength(frame)<524400);
+  for(let i=0;i<120;i++) sidecar.emit('chat.message',{thread:'session',id:`extra${i}`,text:'hello'});
+  assert.equal(sidecar.snapshot().chat.length,100);
+});
+

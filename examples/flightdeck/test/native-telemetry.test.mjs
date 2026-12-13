@@ -220,7 +220,7 @@ test('NativeProduct drives live hops, loop context and a Factory command through
   assert.equal(sidecar.view.native.slow_loop.plan.action.skill, 'goto');
   assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Walk to the grounded destination (0/1)');
   assert.equal(sidecar.view.native.fast_loop.receipts[0].status, 'done');
-  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'paused'); // No committed terminal success report.
   await product.factory(ticket, { goal: 'Add mc.sleep' });
   assert.equal(sidecar.view.native.factory.tasks[0].status, 'running');
   assert.ok(sidecar.view.recent_events.some(event => event.data?.event?.type === 'factory.building'));

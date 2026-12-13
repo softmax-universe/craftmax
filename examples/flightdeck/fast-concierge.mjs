@@ -6,7 +6,7 @@ export const FAST_PROMPT_MAX_BYTES = 10000; // ~2.5k est tokens
 export const FAST_MAX_TURNS = 2;
 export const FAST_TIMEOUT_MS = 4000;
 export const FAST_HISTORY = 6;
-export const FAST_CONTEXTS = Object.freeze(['memory/world', 'memory/timeline', 'memory/minecraft']);
+export const FAST_CONTEXTS = Object.freeze(['memory/world', 'memory/timeline', 'memory/minecraft', 'memory/profile', 'factory']);
 const LOOKUP_BYTES = 1200;
 
 export const FAST_SCHEMA = Object.freeze({
@@ -32,7 +32,8 @@ const INSTRUCTION = 'You are the owner\'s Fast concierge for their helpers. The 
   'If the request is ambiguous or garbled, ask one short clarifying question in face_reply, set waiting_on_user=true and route_slow=null. ' +
   'Never wake Slow to clarify the same request. Wait for the owner answer, then route the resolved intent using recent_exchanges. ' +
   'Otherwise set waiting_on_user=false. Do both when actionable work is requested: acknowledge AND route. Never invent facts; if a status answer needs data not shown, use load_context once ' +
-  '(memory/world builds, memory/timeline events, memory/minecraft facts). Reply with JSON only.';
+  '(memory/world builds, memory/timeline events, memory/minecraft facts, memory/profile requests, factory tickets). ' +
+  'For Factory/request outcome questions, use recent_factory and recent_requests, not the current movement/build goal. Never speak ticket IDs or hashes. Reply with JSON only.';
 
 const clip = (value, max) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value ?? '');
@@ -43,9 +44,15 @@ const clip = (value, max) => {
   return text.slice(0, end) + '…';
 };
 const bytes = text => Buffer.byteLength(text);
+// Explicit allowlist: IDs and arbitrary records never reach Fast, even on lookup.
+export const summarizeRequests = items => items.slice(-3).map(item => ({
+  title: clip(String(item.title ?? item.text ?? 'Untitled request').replace(/\b(?:[a-f0-9]{16,}|cap-[a-f0-9]{16,})\b/gi, '[identifier]'), 200),
+  status: clip(item.status ?? item.state ?? 'unknown', 60),
+  outcome_summary: clip(String(item.outcome_summary ?? item.failure ?? item.resolution ?? item.description ?? '').replace(/\b(?:[a-f0-9]{16,}|cap-[a-f0-9]{16,})\b/gi, '[identifier]'), 240),
+}));
 
 /** Strictly bounded prompt: doing + user + <=6 exchanges + schema note. Never includes timeline/catalog/world dumps. */
-export function buildFastPrompt({ doing = {}, user = {}, history = [], roster = [], addressed_body, text = '', lookup } = {}) {
+export function buildFastPrompt({ doing = {}, user = {}, history = [], roster = [], addressed_body, text = '', lookup, factory = [], requests = [] } = {}) {
   const build = (historyLimit, textMax) => JSON.stringify({
     instruction: INSTRUCTION,
     pip_doing: { goal: clip(doing.goal ?? 'idle', 240), progress: clip(doing.progress ?? '', 80), phase: clip(doing.phase ?? '', 80),
@@ -54,6 +61,8 @@ export function buildFastPrompt({ doing = {}, user = {}, history = [], roster = 
     roster: roster.slice(0, 8).map(body => ({ name: clip(body.name, 48), body: clip(body.body, 80),
       assignment: body.assignment, goal: clip(body.goal, 64) })),
     owner_doing: { gaze: clip(user.gaze ?? 'unknown', 300), movement: clip(user.movement ?? 'unknown', 160), position: clip(user.position ?? '', 60) },
+    recent_factory: summarizeRequests(factory),
+    recent_requests: summarizeRequests(requests),
     recent_exchanges: (historyLimit ? history.slice(-historyLimit) : []).map(h => ({ role: h.role === 'self' || h.role === 'pip' ? 'pip' : 'owner', text: clip(h.text, 220) })),
     ...(lookup === undefined ? {} : { lookup_result: clip(lookup, LOOKUP_BYTES) }),
     owner_message: clip(text, textMax),

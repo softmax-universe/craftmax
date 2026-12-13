@@ -2,6 +2,12 @@
 use serde_json::Value;
 use crate::FULL_RECEIPTS;
 
+/// Explicit live body grounding for L4; missing metadata is never inferred.
+pub(crate) fn body_observation(observation: &Option<String>) -> Value {
+    let wire: Value = observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+    wire["params"]["data"].clone()
+}
+
 /// Target geometry comes before optional block/filter detail. Flatten blueprint
 /// dimensions, and count filter lists instead of letting them crowd out targets.
 fn summarize_args(raw: &str) -> String {

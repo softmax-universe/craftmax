@@ -205,7 +205,7 @@ export class NativeTelemetry {
         active_request: input.active_request, owner_request: input.owner_request,
         recent_user_requests: input.recent_user_requests,
       } : input?.owner_request],
-      ['L4', 'World observation, remembered builds & recent requests', input ? {observation:input.observation_wire_json, memory_world:input.world_memory, recent_requests:input.recent_requests??[]} : undefined],
+      ['L4', 'World observation, remembered builds & recent requests', input ? {body_kind:input.body_kind, moves:input.moves, observation:input.observation_wire_json, memory_world:input.world_memory, recent_requests:input.recent_requests??[]} : undefined],
       ['L5', 'Adapter receipts', input?.adapter_receipts_json],
     ];
     ctx.xray = { source: 'native planner input', total_est: Math.ceil(bytes / 4), layers: sections.map(([id, title, content]) => ({
@@ -275,7 +275,7 @@ export class NativeTelemetry {
   turnEnded(body, correlationId, outcome) {
     const ctx = this.ctx(body), goal = ctx.goal;
     if (goal?.id !== `goal-${correlationId}` || goal.status !== 'active' ||
-      !['done', 'interrupted'].includes(outcome)) return;
+      !['done', 'failed', 'aborted', 'paused', 'interrupted'].includes(outcome)) return;
     ctx.goal = { ...goal, status: outcome };
     this.publish();
   }
@@ -284,7 +284,7 @@ export class NativeTelemetry {
     const request = record?.request ?? {};
     const state = record?.state ?? 'queued';
     let details; try { details = JSON.parse(request.goal); } catch { /* operator prose */ }
-    const task = { id: ticket, title: clip(details?.title ?? request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
+    const task = { id: ticket, outcome_summary: clip(record.failure ?? (record.completion ? 'skill_ready' : ''), 240), title: clip(details?.title ?? request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
       status: FACTORY_STATUS[state] ?? 'queued', phase: FACTORY_PHASE[state] ?? 'cond',
       progress: { percent: FACTORY_PROGRESS[state] ?? 0 }, target: clip(request.target ?? '', 24), updated_at: this.clock() };
     const previous = this.factory.get(ticket);

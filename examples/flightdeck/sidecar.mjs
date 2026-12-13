@@ -487,7 +487,7 @@ export class Sidecar {
       const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
-      const next = messages.slice(-this.limit);
+      const next = messages.slice(-(type === 'chat.message' ? Math.min(100, this.limit) : this.limit));
       if (type === 'chat.message') this.persistChat?.(next);
       v[key] = next;
     }
@@ -627,9 +627,11 @@ export class Sidecar {
     const snap = this.snapshot();
     // Histories duplicate streamed data; trim the projection, never live state.
     while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
-      const histories = [snap.recent_events,snap.chat,snap.errors].filter(items=>items.length);
-      if (!histories.length) break;
-      for (const items of histories) items.splice(0,Math.ceil(items.length/2));
+      // Diagnostics can repeat large wire frames. Shed those before conversation;
+      // a busy turn must not evict the session's small chat transcript.
+      const items = [snap.recent_events,snap.errors,snap.thoughts,snap.chat].find(items=>items.length);
+      if (!items) break;
+      items.splice(0,Math.ceil(items.length/2));
     }
     this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
     this.clients.add(res);
