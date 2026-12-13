@@ -1,0 +1,127 @@
+---
+name: pip-curriculum
+description: Run Pip's progressive L0-L5 live sparring ladder on an owned Fabric 26.4 and native Coglet Flightdeck.
+---
+
+# Pip curriculum
+
+Required invariant: run only against a disposable, operator-owned Fabric 26.4
+world. Requests enter native Flightdeck chat; the harness never supplies scripted
+helper decisions or injects fabricated world observations. RCON moves the owner,
+aims their gaze and deliberately damages one explicitly configured wall/roof cell.
+It does not construct benchmark builds for Pip.
+
+## Offline inventory and tests
+
+From the CraftMax root (Node 22+, no dependencies, ports or credentials required):
+
+    node scripts/pip-curriculum/run.mjs --dry-run
+    node scripts/pip-curriculum/run.mjs --dry-run --level L3 --episode repair
+    node --test scripts/pip-curriculum/test/*.test.mjs
+
+The plan includes all 30 catalog IDs/prompts from evals/build-quality/catalog/,
+not copied blueprints or invented live results. --level L0..L5 selects one level;
+--episode selects an ID within that selection. Without either flag the runner
+attempts the ladder in order and stops at the first failed episode.
+
+## Live setup
+
+Suggested mechanism: follow demo/fabric-server.md and scripts/demo-coglet.sh
+--help to build/start an isolated creative Fabric 26.4 + native Deck. Keep the
+server/Deck running separately; this runner attaches, does not install Minecraft,
+accept an EULA, start inference, or stop somebody else's server. Install driver
+and connector dependencies with npm ci. Set CRAFTMAX_PLAYER to the offline owner
+name, evaluate the owned fixture's env locally (never log its credential output),
+and set the Deck's CRAFTMAX_OWNER to that same player's wire identity.
+
+For unattended mode do not log in a second client with that owner's name. The
+runner joins a real Mineflayer owner via MC_PORT (the pinned ViaProxy bridge),
+using the repository's Fabric tick framing. Arrange the fixture's normal
+scripts/demo-coglet-setup.mjs --join bootstrap for that owner before running; Pip
+must be selected and idle. Spawn an owned helper named Dot for follow-dot.
+
+For --watch, log into Minecraft 26.4 directly at FABRIC_MC_PORT as the configured
+owner first, open Flightdeck alongside it, and let the runner control that
+owner's pose over RCON. It does not open a competing headless login. Do not steer
+or change helper selection manually during an episode.
+
+Create a private local module, outside Git, e.g. /absolute/private/curriculum.mjs:
+
+    export default {
+      ownedFixture: true,
+      // A loaded, visible specific block, within the owner's native gaze reach.
+      gaze: {x: 4, y: 64, z: 4},
+      // Choose an actual completed house wall/roof cell, not terrain or air.
+      sabotage: {pos: {x: 4, y: 66, z: 4}, block: 'minecraft:stone_bricks'},
+    };
+
+    node scripts/pip-curriculum/run.mjs --level L0 --config /absolute/private/curriculum.mjs --output /absolute/private/l0
+    node scripts/pip-curriculum/run.mjs --watch --level L1 --config /absolute/private/curriculum.mjs --output /absolute/private/l1
+    node scripts/pip-curriculum/run.mjs --level L3 --episode repair --config /absolute/private/curriculum.mjs --output /absolute/private/repair
+
+--origin defaults to http://127.0.0.1:25800. Only loopback HTTP origins are accepted.
+--timeout is the observation budget in seconds (default 180, range 1..3600).
+Use new output directories per attempt; existing events.jsonl is never overwritten.
+Keep worlds, credentials and transcripts private. Headless owner/RCON resources
+are closed on failure; admitted work receives Stop on exit. An unconfirmed Stop
+is a failure requiring inspection, never an automatic action retry.
+
+## Ladder and evidence
+
+| Level | Episodes | Required observations |
+| --- | --- | --- |
+| L0 | come-here, follow-me, follow-dot, bounce, dance | Four-block arrival; three actual follow waypoints including vertical travel; owned Dot present; inspect flight/bounce count and dance trajectory. |
+| L1 | park-bench, stone-fountain, christmas-tree | RCON aims owner; adapter owner.snapshot.looking_at must match configured block before chat. Grade resulting small object, not a reference blueprint. |
+| L2 | cottage, stories, hallway, building-recall | Furnished cottage, two added stories with windows/stairs, second cottage plus hallway; memory/world contains builds; verify all requested parts and recall against scans. |
+| L3 | steering, repair, recent-recall | Wait for in-flight mutation dispatch, then require steering admission for “make it twice as big and add furniture”; assert wall/roof block, setblock air, corroborate hole before repair request and restored block after; compare recall with transcript. |
+| L4 | town-square, large-park, mountain-retreat-center | Tier-5 catalog prompts; independently inspect all composition parts and connectors. |
+| L5 | factory | Fresh capability ticket matching op, actual skill patch + Fast Loop install, independently observed installed capability, then a fresh adapter done receipt for execution. |
+
+Completion means sequencing finished, not that a reply proves the requested
+world effect. By default episode verdicts are ungraded; near-owner, follow,
+gaze, memory presence, steering timing and the damaged cell have automatic
+checks, but bounce counts, furniture, floors, N-part completeness, composition
+quality and truthful recall require independent observations. A config.verify
+async function receives (episode, {outcome, deck, player, ...}) and can scan/grade
+these. Return a structured verdict or throw on failure. Use
+checkCatalogCapture(capture, getEntry(episode.catalogId)) for properly scoped
+before/after scans with raw receipts, not owner prose or memory metadata.
+
+L2/L3 deliberately retain continuity on the same selected body/world. Running
+only repair requires an already built house and matching sabotage cell. Large
+catalog builds may need separate owned plots/longer budgets; the harness never
+clears other work automatically. Trace loss, disconnect or helper-selection
+change fails closed, preserving the failed prefix and not_run IDs.
+
+## Factory boundary
+
+The current native Factory API can update installed skill guidance and append
+native journal notes; it explicitly rejects arbitrary missing primitive/Manage
+promotion (examples/aide-command-deck/native-factory-patches.mjs). Do not label
+a guidance patch a newly installed capability, create a fake ticket, or pretend
+an unsupported promotion succeeded.
+
+L5 therefore requires an operator-owned factory config with request, op,
+execution, install and verifyInstalled. install receives the real fresh ticket
+and must run the actual approved Factory/skill patch/Fast Loop installation,
+returning {status:'applied', patch_id, install_id}; verifyInstalled must read back
+the installed artifact/capability, returning true only on confirmation. Hooks
+receive signal and must honor cancellation. Missing hooks refuse before effects.
+This extension point does not grant authority to alter adapters or bypass
+advertised capabilities. Deployments without that install path cannot finish L5;
+a local ticket is only a request, not builder admission or installation proof.
+
+## Observer files
+
+Each private output directory holds events.jsonl and episodes.json. Every JSONL
+row has schema_version:1, run_id, monotonic seq, numeric epoch-ms at, type,
+episode and level. Types include prompt_sent, chat_admission, chat_message,
+action_request, action_receipt, action_disposition, body_state, perturbation,
+factory_ticket, factory_install, episode_completed/failed and run_completed.
+These retain pip-e2e/pip-observer event vocabulary and distinguish connector
+attempts/local dispositions from adapter receipts; raw sanitized Deck trace
+entries/receipts are retained. No pip-observer consumer is shipped in this
+checkout: consumers can ingest JSONL directly and must not count admission or
+completed as a physical pass. episodes.json indexes results, ungraded or supplied
+verdicts, failed prefixes, and not_run inventory. Dry runs print only a plan and
+never emit live transcripts or claim Factory/world acceptance.
