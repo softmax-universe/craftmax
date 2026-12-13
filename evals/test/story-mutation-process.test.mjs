@@ -17,7 +17,7 @@ test('mutation phase watchdog covers a catalog, not one 180-second story',async(
     return {status:0,stdout:output(),stderr:''};
   });
   assert.deepEqual(result,{results,summary});
-  const workflow=await readFile(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
+  const workflow=await readFile(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8');
   const job=workflow.split('  paper-stories-and-soak:')[1].split('\n  demo:')[0];
   assert.match(job,/timeout-minutes: \$\{\{ matrix.group == 'mutation' && 35 \|\| matrix.group == 'stories' && 25 \|\| 15 \}\}/);
   assert.ok(3*PHASE_TIMEOUT_MS+5*60000<=35*60000,'reserve builds, startup and cleanup');

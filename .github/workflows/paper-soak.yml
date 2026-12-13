@@ -262,4 +262,3 @@ jobs:
             spike-A.json
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
-
