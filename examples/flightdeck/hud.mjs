@@ -77,7 +77,7 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
       const plain=`helper hud ${target} ${label || 'clear'}`;
       if(!supportsMood || !label)return send(plain,admit);
       try {await send(`helper hud ${target} --mood ${mood} ${label}`,admit);}
-      catch(error) {if (!admit()) throw error; supportsMood=false;await send(plain,admit);}
+      catch(error) {if (!admit() || !/(?:unknown|unsupported|invalid|unrecognized).*(?:--mood|HUD mood)|hud <bodyId>/i.test(error.message)) throw error; supportsMood=false;await send(plain,admit);}
     })
       .then(()=>{if(!admit())return;sent=label;sentMood=mood;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;

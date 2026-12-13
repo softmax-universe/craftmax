@@ -8,7 +8,7 @@ test('turn start, overlapping Fast/Slow handoff, completion, error and Stop own 
   const calls=[],presence=[];
   let selected='h_pip';
   const thinking=nativeThinking({hudFor:body=>({thinking:active=>calls.push([body,active])}),
-    sidecar:{emit:(_type,p)=>presence.push(p)},selected:()=>selected,refresh(){}});
+    sidecar:{view:{presence:{mood:'idle'}},emit:(_type,p)=>presence.push(p)},selected:()=>selected,refresh(){}});
   const fast=thinking.begin('h_pip');assert.deepEqual(calls,[['h_pip',true]]);
   const slow=thinking.begin('h_pip');fast();thinking.project();
   assert.equal(presence.at(-1).mood,'thinking');assert.equal(calls.length,1);
@@ -17,6 +17,9 @@ test('turn start, overlapping Fast/Slow handoff, completion, error and Stop own 
   assert.deepEqual(calls.at(-1),['h_pip',false]);
   const stale=thinking.begin('h_pip');thinking.clear('h_pip');
   const fresh=thinking.begin('h_pip');stale();assert.deepEqual(calls.at(-1),['h_pip',true]);
+  thinking.hide('h_pip');assert.deepEqual(calls.at(-1),['h_pip',false]);
+  assert.equal(thinking.active('h_pip'),true);
+  thinking.resume('h_pip');assert.deepEqual(calls.at(-1),['h_pip',true]);
   fresh();assert.deepEqual(calls.at(-1),['h_pip',false]);
   thinking.begin('h_pip');thinking.close();assert.deepEqual(calls.at(-1),['h_pip',false]);
 });

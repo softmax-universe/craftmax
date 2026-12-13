@@ -281,6 +281,24 @@ class FabricPresenceTest {
         verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
     }
 
+    @Test void subtitleClearDoesNotClobberExplicitMoodAndMicrophoneInfersListening() throws Exception {
+        var source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        var permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();FabricCommands.register(dispatcher,()->runtime);
+        assertEquals(1,dispatcher.execute("helper hud h_native 🎙️ listening",source));
+        assertEquals(HelperMood.LISTENING,presence.requested);
+        assertEquals("listening",FabricHud.inferMood("🎙️ listening"));
+        for(String mood:List.of("thinking","working","revising")) {
+            assertEquals(1,dispatcher.execute("helper mood h_native --mood "+mood+" Active mood",source));
+            assertEquals(1,dispatcher.execute("helper hud h_native clear",source));
+            assertEquals(HelperMood.parse(mood),presence.requested);assertEquals("Active mood",presence.text);
+            assertEquals("",body.hud.external);
+            assertEquals(1,dispatcher.execute("helper mood h_native --mood idle clear",source));
+            assertEquals("",presence.text);
+        }
+    }
+
     @Test void operatorCommandGrammarLegacyInferenceClearAndPermissions() throws Exception {
         var source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
         var permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);

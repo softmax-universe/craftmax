@@ -845,7 +845,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       try {
         await currentProduct(target); // Boot only; never wait for this helper's active turn.
         if (!stillAvailable()) throw Error('Helper unavailable while switching');
-        thinking.clear(activeBody); await hud?.close();
+        thinking.hide(activeBody); await hud?.close();
         if (!stillAvailable()) {
           if (!closing) {
             const previous = activeBody;
@@ -855,7 +855,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           throw Error('Helper unavailable while switching');
         }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
-        hud = hudFor(target);
+        hud = hudFor(target); thinking.resume(target);
         return { body: target };
       } finally { transitioning = false; refresh({ publishSelection: activeBody === target }); }
     },

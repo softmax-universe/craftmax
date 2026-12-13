@@ -125,8 +125,8 @@ final class FabricCommands {
                         var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
                         var recipient=body==null?null:body.owner();
                         if(recipient==null || !r.current(body) || !r.visible(body))throw new IllegalArgumentException("helper: HUD body unavailable");
-                        body.hud.set(request);
-                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()),op.equals("hud"));
+                        if(op.equals("hud"))body.hud.set(request);
+                        body.presence.status(request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()),op.equals("hud"));
                         if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
                         message="helper: HUD updated";
                     }
@@ -156,7 +156,7 @@ final class FabricCommands {
     record HudStatus(String body,String text,HelperMood mood) {}
     static HudStatus parseHud(String raw) {
         var request=FabricHud.parse(raw);
-        return new HudStatus(request.body(),request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+        return new HudStatus(request.body(),request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()));
     }
     static UUID playerId(CommandSourceStack source,String value) {
         ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);
