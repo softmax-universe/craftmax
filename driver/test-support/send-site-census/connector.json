@@ -2234,9 +2234,9 @@
   },
   "connector/voice/realtime-stt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b32e968045fe98ab155b198b01cb93800c24245b3c4cdec8f17b09f5b7a59dc1",
-    "callsSignature": "a0d116e345a498e4bdce5c3e232d3d1cd304b9f7f5110a7628fae76e79abc6db",
-    "callCount": 101,
+    "executableSignature": "bd126736ddd46c646f1c8861f2e52aae508334810413514fc3a56987159e4650",
+    "callsSignature": "34f79ee50b34710f7839b2ef219346d1b64d428d91a99c918219ccccdae1869b",
+    "callCount": 108,
     "sendSites": [
       {
         "context": "<module>/realtimeSTT/send",
@@ -2254,7 +2254,7 @@
         "context": "<module>/realtimeSTT",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "81c73bdb9cfd459939a750f5f40cb8289296e2121f49b019f6afb34e9b197707"
+        "signature": "7366298e5b5dd9ed49060b3ae8b635b48a19b9ec2da8fe71f1061e13103fce4a"
       },
       {
         "context": "<module>/realtimeSTT",

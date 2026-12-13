@@ -555,9 +555,9 @@
   },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "abee87659bcfe6646af387c0b48f56311653c389f2023af724408c312c584583",
-    "callsSignature": "e2fe566c9c5e17ed0ece4372266babc4827fa9cce8bca430e37c382a7be00950",
-    "callCount": 100,
+    "executableSignature": "191b474e54f3d3b7b24cd759673adfabb4b6100b9750c7394954954b524af247",
+    "callsSignature": "e262b13860598da38056fea16ba86a92bae4bc01a6341f83eda96663243e291d",
+    "callCount": 101,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -1403,8 +1403,8 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9e314ed641c2719dbdc55f3b59599b73d0e17610d9f5842c693d23c0e0fd7d61",
-    "callsSignature": "6300a7241be819fa2e6812e882768678afda27a906691957186e644cc339bf7f",
+    "executableSignature": "8ff1c980907ae690777915cf07e133808ddde61964653c6838ac4f1d448352cc",
+    "callsSignature": "90a9ffec00a9282eab77a0b27056a6e2eadb548916029d30cd8a7587dfffece6",
     "callCount": 585,
     "sendSites": [
       {
@@ -2016,8 +2016,8 @@
   },
   "examples/aide-command-deck/voice.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ec73e3bf929a0dd7c844e8e45d8520adcd18cef9416981fa585622637fc23c72",
-    "callsSignature": "5787335fa0f13fd7284b85abf258546d09f3d8fc03838cbcece8d75222ae7ac6",
+    "executableSignature": "58906ba094764f454c99c494af7ac06e8d5998e32d5d70a81a1fe4130dbab07c",
+    "callsSignature": "ba8c4814fcde83adf9f085fd75c407057d5866a7900d31d7b9d4e27fb176f60b",
     "callCount": 94,
     "sendSites": [],
     "imports": [
@@ -3290,9 +3290,9 @@
   },
   "examples/aide-command-deck/voice-pcm.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "81d2f5c7624572e16606c98393e904bca214f65c2098eef68b6cb3425be1cc18",
-    "callsSignature": "061009971caa17d7ef187d095fa8bca424fff5908a5429c41be8baa3438962ef",
-    "callCount": 67,
+    "executableSignature": "5f8d466803085bdf14c16e66ea661b8adf7e739ab38ddd27402fd03951895f5d",
+    "callsSignature": "2dee30d45802b865cbf65e8dda7a83047f1958818ac17cf87953723c9f9def79",
+    "callCount": 69,
     "sendSites": [
       {
         "context": "<module>/pcmVoiceRoute/send",
