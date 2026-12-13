@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Voice STT session/token and transcript conditioning live in coglet-llm, exposed by the dedicated companion `--voice` JSONL RPCs; never restore JS prompt/cleaner copies. ASR gets helper proper names only; scene/history stay cleaner-only. See `connector/voice/README.md`.
+- Voice: coglet-llm via companion `--voice`; no JS policy copies. ASR names only; scene/history cleaner-only (`connector/voice/README.md`).
 
 - `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
 
@@ -131,3 +131,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 `repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
+Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
