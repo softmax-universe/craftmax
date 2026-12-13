@@ -9,7 +9,7 @@ import { nativeDeck } from '../native-deck.mjs';
 import { Sidecar } from '../sidecar.mjs';
 
 const tick = () => new Promise(setImmediate);
-async function setup(t, reply, { thoughtOnly = false } = {}) {
+async function setup(t, reply, { thoughtOnly = false, faceText = 'Face authored text' } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-face-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), calls = [], hudLabels = [], requests = [], sidecar = new Sidecar();
@@ -33,7 +33,7 @@ async function setup(t, reply, { thoughtOnly = false } = {}) {
         }
         if (thoughtOnly && event.kind === 'face.say') assert.fail('Thought reached Face');
         if (event.kind === 'user.request') options.onOutput({ type: 'speech.speak_chunk', guest: 'face',
-          action: { id: `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: 'Face authored text' } } });
+          action: { id: `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: faceText } } });
       } }),
   });
   t.after(async () => { await deck.close(); sidecar.close(); });
@@ -63,20 +63,19 @@ test('only exact adapter shown evidence is projected with a receipt badge', asyn
   assert.deepEqual(timeline.entries.filter(e => e.category === 'chat' && e.data.role === 'self').map(e => e.data.text), ['Moderated Paper text']);
 });
 
-test('a capped Face reply keeps full chat and a supplemental shown receipt', async t => {
+test('a capped Face reply keeps full chat and exact shown evidence in one bubble', async t => {
   const f = await setup(t, () => ({ source: 'adapter', result: { status: 'done', code: 'shown',
     evidence: { shown: 'Face authored' } } }));
   f.connector.replyLimit = () => 13;
   await f.deck.controls.chat('Hello'); await f.deck.products.get('h_pip').idle;
   assert.equal(f.calls[0].args.text, 'Face authored');
-  const [answer, shown] = f.sidecar.view.chat.filter(m => m.role === 'cogent');
-  assert.equal(f.sidecar.view.chat.length, 3);
-  assert.equal(answer.text, 'Face authored text');
-  assert.equal(answer.receipt, undefined);
-  assert.equal(shown.id, `shown:${answer.id}`);
-  assert.equal(shown.text, 'Face authored');
-  assert.equal(shown.receipt, true);
-  assert.equal(shown.supplemental, true);
+  const answers = f.sidecar.view.chat.filter(m => m.role === 'cogent');
+  assert.equal(answers.length, 1);
+  assert.equal(f.sidecar.view.chat.length, 2);
+  assert.equal(answers[0].text, 'Face authored text');
+  assert.equal(answers[0].receipt, false);
+  assert.equal(answers[0].shown_text, 'Face authored');
+  assert.equal(answers[0].supplemental, undefined);
   assert.deepEqual(f.deck.products.get('h_pip').timeline.entries.filter(e => e.data.role === 'self').map(e => e.data.text), ['Face authored']);
 });
 
@@ -169,3 +168,21 @@ test('transient thoughts have a separate retention limit from persisted dialogue
   emit('chat.message', 'next', 'user');
   assert.deepEqual(writes.at(-1), ['reply', 'next']);
 });
+
+for (const capped of [false, true]) {
+  test(`multi-line Face reply has one mc.reply and one chat emission, capped=${capped}`, async t => {
+    const text = 'The first floor is ready.\n\nI am adding the next floor.';
+    const f = await setup(t, () => ({source:'adapter',result:{status:'done',code:'shown',
+      evidence:{shown:capped ? 'The first floor is ready.' : text.replace(/\s+/g, ' ')}}}), {faceText:text});
+    if (capped) f.connector.replyLimit = () => 25;
+    const frames = [];
+    f.sidecar.clients.add({writableLength:0,write(frame) {frames.push(frame);return true;},end() {}});
+    await f.deck.controls.chat('Hello'); await f.deck.products.get('h_pip').idle;
+    assert.equal(f.calls.filter(c => c.op === 'mc.reply').length, 1);
+    assert.equal(f.sidecar.view.chat.filter(m => m.role === 'cogent').length, 1);
+    assert.equal(frames.filter(frame => frame.includes('event: chat.message') && frame.includes('"role":"cogent"')).length, 1);
+    const answer = f.sidecar.view.chat.at(-1);
+    assert.equal(answer.text, capped ? text : text.replace(/\s+/g, ' '));
+    assert.equal(answer.receipt, !capped);
+  });
+}

@@ -176,7 +176,7 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   };
   const response = await runtime.post('/api/chat', { text: 'Hello' });
   assert.equal(response.status, 200);
-  await until(() => runtime.sidecar.view.chat.some(message => message.text === shown));
+  await until(() => runtime.sidecar.view.chat.some(message => message.shown_text === shown));
   assert.ok(labels.every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.equal(adapter.applications.length, 1);
@@ -186,11 +186,11 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   assert.equal(frame.params.args.text, dataClass === 'adult' ? proposals[0] : replyRules.fallback);
   const replies = runtime.sidecar.view.chat.filter(message => message.role === 'cogent');
   assert.deepEqual(replies.map(message => [message.text, message.receipt, message.message_id]),
-    [[original, undefined, response.data.id], [shown, true, response.data.id]]);
-  assert.equal(replies[1].source, 'adapter');
-  assert.equal(replies[1].supplemental, true);
-  assert.equal(replies[1].body, bodyId(1));
-  assert.notEqual(replies[0].id, replies[1].id);
+    [[original, false, response.data.id]]);
+  assert.equal(replies[0].shown_text, shown);
+  assert.equal(replies[0].source, 'adapter');
+  assert.equal(replies[0].supplemental, undefined);
+  assert.equal(replies[0].body, bodyId(1));
 });
 
 test('native HTTP restart restores scoped public history without delivering it again', async t => {
