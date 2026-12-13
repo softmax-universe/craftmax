@@ -95,7 +95,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Export metrics and define the alerts](metrics-and-alerts.md) | `shipped` | medium | [#79](https://github.com/softmax-universe/craftmax/issues/79) | [roadmap](../roadmap.md) M6 |
 | [Run load and soak tests with simulated owners](load-and-soak.md) | `in-progress` | high | [#80](https://github.com/softmax-universe/craftmax/issues/80) | [roadmap](../roadmap.md) M6 |
 | [Write the capacity and cost model from measured numbers](capacity-cost-model.md) | `idea` | medium | [#81](https://github.com/softmax-universe/craftmax/issues/81) | [roadmap](../roadmap.md) M6 |
-| [Roll a new mind version out to a share of helpers, and roll it back](rollout-and-rollback.md) | `idea` | medium | [#82](https://github.com/softmax-universe/craftmax/issues/82) | [roadmap](../roadmap.md) M6 |
+| [Roll a new mind version out to a share of helpers, and roll it back](rollout-and-rollback.md) | `in-progress` | medium | [#82](https://github.com/softmax-universe/craftmax/issues/82) | [roadmap](../roadmap.md) M6 |
 | [Write the on-call runbook and the incident process with the server operator](oncall-runbook.md) | `shipped` | low | [#83](https://github.com/softmax-universe/craftmax/issues/83) | [roadmap](../roadmap.md) M8 |
 | [Run one allay skill as a Wasm coglet and measure it (transition stage 1)](wasm-guest-spike.md) | `shipped` | low | [#84](https://github.com/softmax-universe/craftmax/issues/84) | [roadmap](../roadmap.md) M9 |
 | [Run the conformance suite, the stories and a load test on the server operator's staging server](server-staging-run.md) | `idea` | medium | [#86](https://github.com/softmax-universe/craftmax/issues/86) | [roadmap](../roadmap.md) M8 |

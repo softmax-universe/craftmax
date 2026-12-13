@@ -85,6 +85,19 @@ test('waiting decision without prose cannot trigger the empty-decision Slow fall
   assert.match(result.decision.face_reply, /clarify/);
 });
 const reply = decision => ({ kind: 'llm.reply', payload: { reply: decision } });
+test('work acknowledgement prompt requires <=6 words without parroting phrasing or dimensions', () => {
+  const { instruction, owner_message } = JSON.parse(buildFastPrompt({ text: 'Build a large house with a 50-by-50-block floor' }));
+  assert.match(instruction, /2-6 words maximum \(never more than 6 words\)/);
+  assert.match(instruction, /NEVER repeat the owner's phrasing or dimensions verbatim/);
+  assert.match(instruction, /Preserve full task details in route_slow.intent/);
+  for (const example of ['On it!', 'Building your house.', 'Got it — adding furniture.', 'Adding a rooftop unicorn.']) {
+    assert.ok(instruction.includes(example));
+    assert.ok(example.split(/\s+/).length <= 6);
+  }
+  assert.ok(!instruction.includes('50-by-50'));
+  assert.ok(owner_message.includes('50-by-50'), 'task detail is retained as data');
+});
+
 test('tiny prompt excludes rich memory even with large world, timeline and catalog', () => {
   const context = { doing: { goal: 'Build a house' }, timeline: Array(50).fill('private timeline'), builds: Array(30).fill('private build'), skills: Array(40).fill('private skill'), history: Array(100).fill({ role: 'owner', text: '🙂'.repeat(5000) }) };
   const prompt = buildFastPrompt({ ...context, text: '🙂'.repeat(10000) });

@@ -1,28 +1,25 @@
 # CraftMax judge notes
 
+- Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
+
 - Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
+## Required invariants
 
-- Mandatory active instructions: [relocated judge notes](../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
+- Blind-first: read idea/spec acceptance and run subsystem fast checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base integration need fresh approval. Record inline verdict with `repopt record-judge --lane craftmax --verdict approve|request_changes --pr N` (best effort).
+- Evidence levels are distinct: fixtures/mocks/offline replay/admission ACKs are not native callbacks, world success, live-model grounding, acoustics, launch or scale. Check actual terminal receipts plus independent client/server/material state. Unknown HUD/spend and failed prefixes never pass.
+- Test Stop/deadline/disconnect/revocation across callback/await gaps, including idle-before-first-job, stale routes and body ABA. Uncertain effects retain fences; never invent receipts, reset arbitrary replay state or retry rejected text.
+- Draft/scan/memory/preview/receipt-only proof grants no stock, claim or build authority. Keep partner boundaries and native final admission intact. Product readiness needs every selected ID under both classes, zero skips, and exact remaining IDs on partial handoff.
 
-- Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-judge-preamble.md). Relocated verbatim; all remain in force.
-## Rendered critique
+## Task-local references
 
-- CB-4: guarded `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js`; four exact PNGs/hostile replies/capped revisions/late-reply cancellation. Reviewed/exhausted outputs stay drafts; recorded geometry≠live vision/owner approval/Paper.
-- Native boot Stop evidence needs dispatch before boot resolves, a single dispatch for repeated requests, stale-route rejection, and guest cancellation before new work. Factory CI checks release restart against loopback and physical Deck behavior against owned Paper.
-- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
-- Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
-- CB-7: four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation, consumed-approval rejection. Authored judgments=fixed-case regression.
-- Fabric: verify published proxy digest, explicit 26.4 (778), no auto-detect fallback; native full-suite proof required.
-- Fabric live: `demo/fabric-server.md#one-command-creative-deck-loop`; native gaze/HUD, distant chat admission, fill receipt+client blocks, reconnect. Status fixture≠LLM grounding.
-- Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
-- BQ: `evals/build-quality/README.md`; scan-only, raw receipts + halo. Scans≠Paper proof. Catalog routes use only ground-layer path voxels.
-- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions` (all active).
+All specialized review requirements remain active in the verbatim [judge reference](../../docs/runbooks/role-note-reference/judge.md); paths there are repository-root-relative unless a subsystem context is named. Read applicable sections before judging. Required boundary/landing audit: `docs/runbooks/preflight-review-boundaries.md`; fixture notes: `docs/judge-fixture-notes.md`; continuity/repaired-main/Deck/rendered-critique instructions: `docs/runbooks/build-quality-note-continuity.md`.
 
-- Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
+- Native client/crafting/transfer: `docs/evidence/client-adapter/`, `client-adapter/README.md`; Fabric physical suite: `demo/fabric-server.md`.
+- Deck/voice/FSF: `examples/flightdeck/README.md` and tests; settings: `examples/flightdeck/model-settings.md`.
+- Creative/build quality/preflight: `evals/creative-build/README.md`, `evals/build-quality/README.md`, `minds/core/build.README.md`; image-bound judgments are fixed-case regression only.
+- Replay/recovery: `evals/replay/README.md`, `minds/memory/custody.README.md`; product image: `ops/image/PRODUCT.md`. Roof core130 and product120/optional150 at150ms are separate gates.
 
-- Required rendered-critique review instructions: `docs/runbooks/build-quality-note-continuity.md#rendered-critique`; relocated instructions remain active.
-- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
-- Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
+## Suggested verification
 
 ## Review gotchas
 
@@ -61,7 +58,6 @@
 
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
-- Blind-first/exact-head: read idea/active-spec acceptance, run subsystem fast_checks via repopt review-bundle BEFORE author summary; score AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO on final HEAD. Every fix/base merge needs fresh exact-head approval.
 - Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
 - Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
@@ -107,3 +103,4 @@
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.

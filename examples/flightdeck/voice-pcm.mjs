@@ -1,7 +1,8 @@
 // One full-duplex loopback HTTP turn. Credentials never reach the companion.
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
-export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,transcribe,cleanTranscript,voiceContext,timeoutMs=150000}) {
+import {boundedOperation} from './bounded-operation.mjs';
+export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,transcribe,cleanTranscript,voiceContext,timeoutMs=150000,admissionTimeoutMs=10000}) {
   let busy=false;
   return async (req,res,json)=>{
     if(req.method!=='POST' || req.headers['content-type']!=='application/x-ndjson')throw Error('Expected PCM stream');
@@ -55,7 +56,8 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(ack?.id){sidecar.latency?.stage?.(ack.id,{cleaner_ms:cleaned.cleaner_ms});sidecar.latency?.transcript?.(ack.id,{raw:cleaned.raw,cleaned:finalText});}
       } catch {signal.throwIfAborted();}
       valid(); // Cleaner failure may fail open; conversation changes must never do so.
-      const receipt=await admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn);valid();send({type:'result',text:finalText,...(cleaned&&finalText!==text.trim()?{raw:text.trim()}:{}),...receipt});res.end();
+      const receipt=await boundedOperation(()=>admit(finalText,{source:'voice',...(Object.keys(timing).length?{timing}:{}),...(ack?{receipt_id:ack.id}:{})},turn),
+        {timeoutMs:admissionTimeoutMs,signal,message:'Voice admission timed out; do not replay'});valid();send({type:'result',text:finalText,...(cleaned&&finalText!==text.trim()?{raw:text.trim()}:{}),...receipt});res.end();
     } catch {if(!res.destroyed){res.end(JSON.stringify({type:'error',error:'Voice failed; do not replay an uncertain turn'})+'\n');}}
     finally {abort.abort();stream?.close();clearTimeout(timer);res.off('close',disconnected);busy=false;}
   };
