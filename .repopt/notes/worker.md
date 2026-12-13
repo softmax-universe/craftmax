@@ -1,5 +1,7 @@
 # CraftMax workers
 
+- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
+
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
@@ -27,7 +29,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
 
 
-- Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md). Relocated verbatim; all remain in force.
+- Required: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md), all active.
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation/triage `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
@@ -98,7 +100,7 @@
 
 ## Deck voice
 
-- Mandatory active instructions: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md). All relocated instructions remain in force.
+- Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
 - PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
 - PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
