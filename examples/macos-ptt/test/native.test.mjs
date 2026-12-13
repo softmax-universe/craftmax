@@ -22,6 +22,41 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
   let diagnostics='';gestures.stderr.on('data',chunk=>diagnostics+=chunk);
   assert.equal((await once(gestures,'close'))[0],0,diagnostics);
   assert.match(diagnostics,/Option gesture boundary checks passed/);
+  // These are actual CGEvent.timestamp nanoseconds, not callback/dispatch time.
+  // CoreAudio can keep both releases queued for hundreds of milliseconds.
+  async function replay(events) {
+    const child=spawn(path,['--check-gesture-events'],{stdio:['pipe','pipe','pipe']});
+    let output='',errors='';
+    child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>errors+=chunk);
+    const closed=once(child,'close');
+    child.stdin.end(events.map(event=>JSON.stringify(event)).join('\n')+'\n');
+    assert.equal((await closed)[0],0,errors);
+    return output.trim().split('\n').map(line=>JSON.parse(line));
+  }
+  const event=(timestamp,down,uptime=100)=>({timestamp,down,uptime});
+  const delayed=await replay([
+    event(1_000_000_000,true,1),event(1_120_000_000,false,1.420),
+    event(1_300_000_000,true,1.600),event(1_420_000_000,false,1.950),
+  ]);
+  assert.deepEqual(delayed.map(r=>r.time),[1,1.12,1.3,1.42]);
+  assert.equal(delayed[1].tap,true);assert.equal(delayed[2].candidate,true);
+  assert.equal(delayed[3].cycle,true,'queued releases must not become holds');
+  for(const [first,gap,second,expected] of [
+    [299_999_999,200_000_000,299_999_999,true],
+    [300_000_001,200_000_000,100_000_000,false],
+    [100_000_000,449_999_999,100_000_000,true],
+    [100_000_000,450_000_001,100_000_000,false],
+    [100_000_000,200_000_000,300_000_001,false],
+    [100_000_000,200_000_000,900_000_000,false],
+  ]) {
+    const start=1_000_000_000;
+    const result=await replay([event(start,true),event(start+first,false),
+      event(start+first+gap,true),event(start+first+gap+second,false)]);
+    assert.equal(result[3].cycle,expected,JSON.stringify({first,gap,second}));
+  }
+  const synthetic=await replay([event(0,true,1),event(0,false,1.1),
+    event(0,true,1.3),event(0,false,1.4)]);
+  assert.equal(synthetic[1].time,1.1);assert.equal(synthetic[3].cycle,true);
   for(const signal of ['SIGTERM','SIGINT']) {
     const child=spawn(path,['--signal-check'],{stdio:['pipe','pipe','pipe']});
     t.after(()=>child.kill('SIGKILL'));

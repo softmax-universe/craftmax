@@ -99,19 +99,27 @@ final class PCMOutput {
     }
 }
 
+// Event time, not callback time: CoreAudio startup can block the main loop.
+// The fallback is only for synthetic events without a HID timestamp.
+func gestureTime(_ event: CGEvent, uptime: @autoclosure () -> TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval {
+    return event.timestamp == 0 ? uptime() : TimeInterval(event.timestamp) / 1_000_000_000.0
+}
+
 // Device-free timing reducer, shared by the real key path and CI boundary probes.
 struct OptionGesture {
+    static let tapSeconds: TimeInterval = 0.300
+    static let gapSeconds: TimeInterval = 0.450
     var pressedAt: TimeInterval?
     var firstRelease: TimeInterval?
     var second = false
     mutating func press(_ now: TimeInterval) -> Bool {
         pressedAt = now
-        second = firstRelease.map { now - $0 <= 0.400 } == true
+        second = firstRelease.map { now - $0 <= Self.gapSeconds } == true
         firstRelease = nil
         return second
     }
     mutating func release(_ now: TimeInterval) -> (tap: Bool, cycle: Bool) {
-        let tap = pressedAt.map { now - $0 < 0.250 } ?? false
+        let tap = pressedAt.map { now - $0 < Self.tapSeconds } ?? false
         let cycle = tap && second
         pressedAt = nil; second = false
         firstRelease = tap && !cycle ? now : nil
@@ -195,11 +203,12 @@ final class Driver: NSObject {
             guard held else { return }
             held = false
             gestureTimer?.invalidate(); gestureTimer = nil
-            let now = ProcessInfo.processInfo.systemUptime
+            let now = gestureTime(event)
             let result = gesture.release(now)
             if key == 61 && active && result.tap {
                 finish(send: false) // A tap is never an empty STT turn.
                 if result.cycle {
+                    diagnostic("cycle_helper emitted (Right Option double-tap).")
                     emit(["type": "cycle_helper"])
                 }
                 return
@@ -212,14 +221,14 @@ final class Driver: NSObject {
         guard active else { return }
         // V with shortcuts is never a voice gesture.
         if key == 9 && !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty { return }
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = gestureTime(event)
         let candidate = gesture.press(now)
         if key == 61 && candidate {
             finish(send: false)
             // Delay only the potential second tap. A longer hold is still PTT.
-            gestureTimer = Timer.scheduledTimer(withTimeInterval: 0.250, repeats: false) { [weak self] _ in
+            gestureTimer = Timer.scheduledTimer(withTimeInterval: OptionGesture.tapSeconds, repeats: false) { [weak self] _ in
                 guard let self = self, self.held, self.active else { return }
-                self.gesture.second = false
+                // Release HID time decides tap vs hold even if this timer ran first.
                 self.start(pressedAt: Date().timeIntervalSince1970 * 1000)
             }
         } else { start(pressedAt: Date().timeIntervalSince1970 * 1000) }
@@ -361,6 +370,26 @@ final class Driver: NSObject {
     var signals: [DispatchSourceSignal] = []
 }
 
+// Device-free regression bridge: real CGEvent timestamp conversion + production reducer.
+if CommandLine.arguments.contains("--check-gesture-events") {
+    var gesture = OptionGesture()
+    do {
+        try readCommands { value in
+            guard let timestamp = value["timestamp"] as? UInt64,
+                  let uptime = value["uptime"] as? Double,
+                  let down = value["down"] as? Bool,
+                  let event = CGEvent(keyboardEventSource: nil, virtualKey: 61, keyDown: down) else { exit(1) }
+            event.timestamp = timestamp
+            let now = gestureTime(event, uptime: uptime)
+            if down { emit(["candidate": gesture.press(now), "time": now]) }
+            else {
+                let result = gesture.release(now)
+                emit(["tap": result.tap, "cycle": result.cycle, "time": now])
+            }
+        }
+        exit(0)
+    } catch { exit(1) }
+}
 if CommandLine.arguments.contains("--check-gestures") {
     func check(_ first: Double, _ gap: Double, _ second: Double, _ expected: Bool) {
         var g = OptionGesture()
@@ -369,10 +398,10 @@ if CommandLine.arguments.contains("--check-gestures") {
         assert(g.release(first + gap + second).cycle == expected)
     }
     check(0.1, 0.2, 0.1, true)
-    check(0.1, 0.4, 0.1, true)
-    check(0.25, 0.1, 0.1, false)
-    check(0.1, 0.401, 0.1, false)
-    check(0.1, 0.1, 0.25, false)
+    check(0.05, 0.45, 0.1, true)
+    check(0.30, 0.1, 0.1, false)
+    check(0.1, 0.451, 0.1, false)
+    check(0.1, 0.1, 0.301, false)
     var g = OptionGesture()
     _ = g.press(0); _ = g.release(0.1); g = OptionGesture() // blur
     assert(!g.press(0.2)); assert(!g.release(0.3).cycle)
