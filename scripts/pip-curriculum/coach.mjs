@@ -12,7 +12,7 @@ const exec = promisify(execFile);
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const levels = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5'];
 const weights = { critical: 4, high: 3, medium: 2, low: 1 };
-const terminal = new Set(['done', 'archived', 'cancelled', 'closed', 'merged']);
+const terminal = new Set(['done', 'archived', 'cancelled', 'canceled', 'closed', 'merged']);
 const measured = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 const label = (value, name) => {
@@ -53,7 +53,8 @@ export function normalizeEpisodes(scorecards, transcripts = []) {
         // A typed rootCause refines a symptom; prose is never used as an identity.
         rootCause: label(defect.rootCause ?? code, 'defect.rootCause') };
     });
-    if (card.passed && defects.length) throw Error(`Passing episode ${id} contains defects`);
+    if (card.passed && defects.some(d => weights[d.severity] >= weights.high))
+      throw Error(`Passing episode ${id} contains error defects`);
     const efficiency = card.efficiency ?? {};
     const metrics = { blocksPerSecond: efficiency.blocksPerSecond,
       llmP50Ms: efficiency.modelPortLatencyMs?.p50, llmP95Ms: efficiency.modelPortLatencyMs?.p95,
@@ -189,16 +190,22 @@ export function auroraApi({ url, token, fetchImpl = fetch }) {
     return response.json();
   };
   return { async list() {
-    const cards = [], cursors = new Set();
-    let cursor;
+    const cards = [], cursors = new Set(), ids = new Set();
+    let cursor, offset = 0;
     do {
-      const page = await request(`/v1/cards?lane=craftmax&limit=500${cursor ? `&after=${encodeURIComponent(cursor)}` : ''}`);
-      if (!Array.isArray(page.cards)) throw Error('Invalid Aurora inventory');
-      cards.push(...page.cards);
+      const page = await request(`/v1/cards?lane=craftmax&limit=500${cursor ? `&after=${encodeURIComponent(cursor)}` : `&offset=${offset}`}`);
+      if (!Array.isArray(page.cards) || typeof page.has_more !== 'boolean') throw Error('Invalid Aurora inventory');
+      const fresh = page.cards.filter(card => card.id && !ids.has(card.id));
+      if (fresh.length !== page.cards.length || (page.has_more && !fresh.length))
+        throw Error('Aurora pagination made no progress');
+      for (const card of fresh) ids.add(card.id);
+      cards.push(...fresh);
       if (!page.has_more) break;
-      cursor = page.next_cursor;
-      if (!cursor || cursors.has(cursor)) throw Error('Invalid Aurora pagination');
-      cursors.add(cursor);
+      offset += fresh.length;
+      if (offset > 100_000) throw Error('Aurora inventory exceeds page budget');
+      cursor = page.next_cursor ?? undefined;
+      if (cursor && cursors.has(cursor)) throw Error('Invalid Aurora pagination');
+      if (cursor) cursors.add(cursor);
     } while (true);
     return cards;
   }, create: payload => request('/v1/cards', payload) };

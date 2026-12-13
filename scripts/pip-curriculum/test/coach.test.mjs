@@ -137,6 +137,30 @@ test('authorized end-to-end loop refreshes inventories, files once and links led
   assert.equal((await readdir(join(dir, 'ledger'))).length, 2);
 });
 
+test('passing warnings remain rankable while canceled cards do not suppress', () => {
+  const card = { ...scorecard('warn', 'L1', [defect('slow-plan', 'warning')]), passed: true, status: 'pass' };
+  const rows = normalizeEpisodes([card]);
+  const clusters = clusterDefects(rows);
+  assert.equal(buildLedger(rows, clusters).levels.L1.passRate, 1);
+  assert.equal(clusters[0].frequency, 1);
+  for (const status of ['canceled', 'cancelled']) {
+    assert.equal(deduplicate(clusters, [{ id: 'x', status, body: cardPayload(clusters[0]).body }])[0].matches.length, 0);
+  }
+});
+
+test('CP inventory fails closed without completeness or pagination progress', async () => {
+  for (const page of [{ cards: [] }, { cards: [], has_more: true }]) {
+    const api = auroraApi({ url: 'http://localhost', token: 'test', fetchImpl: async () => ({ ok: true, json: async () => page }) });
+    await assert.rejects(api.list(), /Invalid Aurora inventory|no progress/);
+  }
+  let page = 0;
+  const api = auroraApi({ url: 'http://localhost', token: 'test', fetchImpl: async url => {
+    if (page++) { assert.match(String(url), /after=cursor/); assert.doesNotMatch(String(url), /offset=/); }
+    return { ok: true, json: async () => ({ cards: [{ id: String(page) }], has_more: page === 1, next_cursor: 'cursor' }) };
+  } });
+  assert.equal((await api.list()).length, 2);
+});
+
 test('legacy titles use exact code phrases, single-word and fuzzy matches do not suppress', () => {
   const clusters = clusterDefects(normalized());
   const result = deduplicate(clusters, [{ number: 99, state: 'open', title: 'Fix duplicate chat on reconnect' }]);
@@ -148,11 +172,11 @@ test('CP API paginates, POSTS actual payload and rejects uncertain failures with
   const api = auroraApi({ url: 'http://localhost:8780', token: 'test-only', fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
     return { ok: true, json: async () => options.method === 'POST' ? { id: 't_created' } : calls.length === 1
-      ? { cards: [{ id: 'a' }], has_more: true, next_cursor: 'next' }
+      ? { cards: [{ id: 'a' }], has_more: true }
       : { cards: [{ id: 'b' }], has_more: false } };
   } });
   assert.deepEqual((await api.list()).map(c => c.id), ['a', 'b']);
-  assert.match(calls[1].url, /after=next/);
+  assert.match(calls[1].url, /offset=1/);
   const payload = cardPayload(clusterDefects(normalized())[0]);
   assert.deepEqual(await api.create(payload), { id: 't_created' });
   assert.deepEqual(JSON.parse(calls[2].options.body), payload);
