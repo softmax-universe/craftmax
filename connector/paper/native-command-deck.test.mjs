@@ -28,7 +28,9 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   await f.r.run('tp Owner 6.0 78 0.0');
   await until(() => f.o.bot.entity.position.distanceTo({ x: 6, y: 78, z: 0 }) < 0.1);
   f.c.close(); await f.c.whenClosed();
-  const replyText = 'I arrived beside you.', bubbleText = '🎙️ Come beside me.';
+  const replyText = 'I arrived beside you.';
+  // The head bubble wraps long labels with a single newline (HelperHud.bubbleText); compare the unwrapped text.
+  const bubbleText = `🎙️ [->${f.data.name.replace(/^\[AI\]\s*/, '')}] Come beside me.`;
   const prompts = [], ownerChat = [], actionBars = [], bubblePackets = [];
   // ViaProxy/Mineflayer decode NBT modified-UTF-8 surrogate pairs (6 bytes) as six U+FFFD; restore the 🎙 microphone.
   const repair = text => typeof text === 'string' ? text.replace(/\uFFFD{6}/g, '\u{1F399}') : text;
@@ -38,7 +40,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   f.o.bot.on('messagestr', (text, position) => { if (position === 'system') ownerChat.push(text); });
   f.o.bot._client.on('packet', (data, meta) => {
     if (meta.name === 'action_bar') actionBars.push(literal(data.text));
-    if (meta.name === 'entity_metadata' && data.metadata.some(field => field.key === textIndex && literal(field.value) === bubbleText)) {
+    if (meta.name === 'entity_metadata' && data.metadata.some(field => field.key === textIndex && literal(field.value)?.replace(/\n/g, ' ') === bubbleText)) {
       const display = f.o.bot.entities[data.entityId];
       if (display?.name === 'text_display') bubblePackets.push(display.uuid);
     }
