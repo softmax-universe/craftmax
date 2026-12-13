@@ -3,8 +3,6 @@
 - Build: batches32; fill≤2 writes/tick.
 - Rack: user localStorage, not jobs; `ui-panels.test.mjs`.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
-- Build: 32-step batches; fill <=2 writes/tick.
-- Rack disclosure: user localStorage, not job state; `ui-panels.test.mjs`.
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 
