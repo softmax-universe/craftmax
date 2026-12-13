@@ -117,8 +117,8 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
     const before = f.calls.length;
     const result = await f.deck.controls.chat(text);
     assert.equal(result.accepted, true);
-    assert.equal(f.calls[before], 'mc.reply');
     await tick();
+    assert.equal(f.calls[before], 'mc.reply');
   }
   assert.ok(f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
   assert.ok(JSON.stringify(f.requests).includes('[Fast concierge start] Build a house'));

@@ -33,7 +33,8 @@ import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
-import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
+import { boundedFaceReply } from './concierge-face.mjs';
+import { startConciergeFace, conciergeReflex } from './concierge-handoff.mjs';
 
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
@@ -506,7 +507,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, scoped = true } = {}) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, scoped = true } = {}) {
     const product = products.get(target);
     const check = () => {
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
@@ -545,7 +546,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const watch = watchNativeTurn(target, product, correlation, { sidecar, ownedRoute, bodies, watchdogTurns,
       products, isLive, directWork, refresh, isClosing: () => closing, isActive: target => target === activeBody, clearFace: () => { faceLabel = undefined; } });
     const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } }, ...sidecar.memoryContext });
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, teamWork: !scoped,
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, reflex, teamWork: !scoped,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     if (turn) hud?.admitTurn(turn, text); refresh();
@@ -715,15 +716,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
+    if (!wasBusy) forwarded.reflex = conciergeReflex(text, decision);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      forwarded.concierge_reply = await conciergeFace({
+      startConciergeFace({ decision, forwarded,
         ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
         speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
         warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
-      if (!live()) throw Error('Helper custody changed during concierge');
     }
     if (decision.route_slow) {
       setImmediate(() => {
