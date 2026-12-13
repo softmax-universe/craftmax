@@ -59,6 +59,22 @@ Create a private local module, outside Git, e.g. /absolute/private/curriculum.mj
     node scripts/pip-curriculum/run.mjs --watch --level L1 --config /absolute/private/curriculum.mjs --output /absolute/private/l1
     node scripts/pip-curriculum/run.mjs --level L3 --episode repair --config /absolute/private/curriculum.mjs --output /absolute/private/repair
 
+Use separate, clear build pads for sequential objects to avoid overlapping builds
+and blocked sightlines. gaze also accepts an episode-ID map with optional default:
+
+    gaze: {
+      'park-bench': {x: 4, y: 64, z: 4},
+      'stone-fountain': {x: 34, y: 64, z: 4},
+      'christmas-tree': {x: 64, y: 64, z: 4},
+      default: {x: 94, y: 64, z: 4},
+    }
+
+Alternatively use a synchronous (episode) => point function. Every selected gaze
+episode must resolve to an integer block. The harness moves owners outside the
+2..10-block horizontal range to (x-4, y+1, z) before facing; keep that vantage
+clear and supported. Upward follow teleports tolerate gravity, then require Pip
+to converge within four blocks of the observed owner, not the airborne target.
+
 --origin defaults to http://127.0.0.1:25800. Only loopback HTTP origins are accepted.
 --timeout is the observation budget in seconds (default 180, range 1..3600).
 Use new output directories per attempt; existing events.jsonl is never overwritten.

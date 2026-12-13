@@ -13,12 +13,14 @@ for (const page of [undefined,nativeSidecarHTML]) test('SSE keeps native L1–L5
   boot.native = {slow_loop:{prompt_xray:{layers},observations:[]}};
   boot.tasks = [{id:'task',title:'Build',status:'running',verification:{args:{nested:{verdict:'passed'}}}}];
   const h = harness({boot,page});
+  await h.$('slow-toggle').fire('click');
   const root = h.$('loop-context');
   for (let i=1;i<=5;i++) await open(disclosure(root,'native-layer:L' + i));
   assert.doesNotMatch(root.textContent,/\{"instruction":/);
   assert.match(root.textContent,/Ask before building/);
   assert.equal(walk(root).some(n => n.tagName === 'B'),false,'policy never creates markup');
   assert.ok(walk(root).some(n => n.tagName === 'UL'),'policy bullets are semantic lists');
+  await h.$('build-toggle').fire('click');
   const button = walk(h.$('task-dag')).find(n => n.tagName === 'BUTTON' && n.textContent === 'Build');
   await button.fire('click');
   await open(disclosure(h.$('task-inspector'),'task:task'));

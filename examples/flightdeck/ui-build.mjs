@@ -99,6 +99,7 @@ export const buildScript = String.raw`
     const {upserts,base_revision,reset,...summary} = delta;
     for (const cell of list(upserts)) voxels.set(voxelKey(cell),cell);
     plans.set(delta.body,{...summary,voxels:[...voxels.values()]});
+    if (delta.body === selectedId()) planUnavailable = false;
     if (reset && delta.body === selectedId()) buildJob = undefined;
   }
   function paintColor(cell, colors) {

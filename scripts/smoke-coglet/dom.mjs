@@ -24,6 +24,7 @@ export async function openDeck(origin) {
 const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
 
 async function expand(page, id) {
+  if (id === 'work') await expand(page, 'build');
   const hidden = await page.$eval(`#${id}-body`, n => n.hidden);
   if (hidden) await page.click(`#${id}-toggle`);
   await page.waitForFunction(i => !document.querySelector(`#${i}-body`).hidden, id);

@@ -9,7 +9,7 @@
 - Pip: docs/skills/pip-curriculum/.
 - Build: batches32; fill≤2 writes/tick.
 - Coach: `docs/skills/pip-coach/SKILL.md`.
-- Rack: localStorage, never jobs (`ui-panels.test.mjs`).
+- Rack: pinned header+tabs; localStorage pref≠jobs (`ui-panels.test.mjs`). S8/observer select each parent tab before its fields/disclosures; completed-goal assertions use Prompts (header is active-only). Memory coglet inspection selects Memory, so browser loops must reselect Bus per click.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
 - `paper-soak.yml`: non-blocking; own exact-SHA baseline.
 
@@ -18,7 +18,6 @@
 - Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 - `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
-- Required: [active notes](../../docs/runbooks/pr86-relocated-worker-notes.md).
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
 - Demo away on, `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
@@ -52,6 +51,9 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
+Pip curriculum gaze pads accept a point, episode-ID/default map, or synchronous
+function; use separate clear build pads for sequential objects. See
+`docs/skills/pip-curriculum/SKILL.md`; regression: `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Face/voice recovery
 
 Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
@@ -60,7 +62,6 @@ Required invariant: Face reply waits (including startup) are bounded and fail op
 
 Install driver normally (SDK prepare required), minds and evals per `.github/workflows/repopt.yml`; connector for connector tests. Node22+ (image/AIDE paths may require Node24). Set `CRAFTMAX_GATE_BASE` to exact base SHA.
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 ## Minds and custody

@@ -19,7 +19,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     try {
       const response = await fetchImpl(endpoint.href, {
         method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
-        body: JSON.stringify({ model, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
+        body: JSON.stringify({ model, max_tokens: request.maxTokens ?? 4096, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
           ? [{ role: 'user', content: request.prompt }]
           : [...(request.systemPrompt === undefined ? [] : [{ role: 'system', content: request.systemPrompt }]),
             { role: 'user', content: request.userPrompt ?? request.prompt }],
@@ -28,7 +28,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
       });
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
         await response.body?.cancel();
-        throw new Error('Model streaming response refused');
+        throw new Error(`Model streaming response refused (HTTP ${response.status})`);
       }
       reader = response.body.getReader();
       // Abort actively releases a blocked network read, even if iterator.return

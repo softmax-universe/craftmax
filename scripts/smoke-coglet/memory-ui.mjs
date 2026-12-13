@@ -57,8 +57,9 @@ try {
   await page.click('#memory-tab-world'); await page.click('#memory-tab-profile');
   await page.click('#memory-profile details summary');
   assert.match(await page.$eval('#memory-profile', n => n.innerText), /Palette[\s\S]*Oak[\s\S]*Ask before demolition/);
-  await page.click('#bus-toggle');
   for (const id of ['timeline','world','skills','profile','minecraft']) {
+    // Inspecting a coglet selects Memory; return to its parent tab each time.
+    await page.click('#bus-toggle');
     await page.locator('#topology [aria-label="memory/' + id + '"]').click();
     assert.ok(await page.isVisible('#memory-' + id));
     assert.equal(await page.$eval('#memory-search', n => document.activeElement === n),true);
