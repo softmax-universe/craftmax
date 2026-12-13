@@ -25,4 +25,3 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   } };
   return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
 }
-

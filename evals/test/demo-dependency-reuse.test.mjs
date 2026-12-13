@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
 
 const {jobs}=parse(readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8'));
+Object.assign(jobs,parse(readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8')).jobs);
 const install='npm --prefix minds ci --ignore-scripts --no-audit --no-fund';
 
 test('same-job minds dependencies are installed once before their first consumer',()=>{

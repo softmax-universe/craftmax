@@ -622,7 +622,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
         let body='';const timer=setTimeout(()=>req.destroy(),1000);timer.unref();
         try {for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)throw Error('Request too large');}}
         finally {clearTimeout(timer);}
-        const value=JSON.parse(body);voiceHudLabel(value);sidecar.voiceMirror?.(voiceHudMirror(value));voiceHud(value);json(200,{accepted:true});return true;
+        const value=JSON.parse(body);voiceHudLabel(value);
+        // The server's selected roster entry owns the target, not client display data.
+        value.helper=sidecar.view.bodies.find(b=>b.body===sidecar.view.status.body)?.name;
+        sidecar.voiceMirror?.(voiceHudMirror(value));voiceHud(value);json(200,{accepted:true});return true;
       }
       if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');

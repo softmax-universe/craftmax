@@ -115,7 +115,7 @@ export const shellScript = String.raw`
     selecting = true;
     voice.interrupt();
     try { await post('/api/helper',{body}); }
-    catch(error) { localError('Helper selection failed',error.message); }
+    catch(error) { $('chat-notice').textContent = 'Helper selection failed: ' + error.message; localError('Helper selection failed',error.message); }
     finally { selecting = false; }
   }
   $('stop').addEventListener('click', async event => {

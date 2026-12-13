@@ -11,9 +11,12 @@
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack: localStorage, never jobs (`ui-panels.test.mjs`).
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
-- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
+- `paper-soak.yml`: non-blocking; own exact-SHA baseline.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
+
+- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
+- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
 - Required: [active notes](../../docs/runbooks/pr86-relocated-worker-notes.md).
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
@@ -124,6 +127,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 
-- Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 `repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.

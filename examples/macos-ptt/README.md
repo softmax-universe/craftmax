@@ -19,6 +19,11 @@ bash examples/macos-ptt/launch.sh
 
 Allow microphone access, focus Minecraft, then hold Right Option and speak.
 Live text appears in the terminal and the optional Minecraft subtitle HUD.
+Double-tap Right Option to cycle the live Flightdeck helpers in roster order,
+without stopping another helper's work. Each tap must be shorter than 250 ms;
+the second press must begin within 400 ms of the first release. Quick taps are
+discarded rather than sent to STT. The helper name briefly confirms in the HUD
+and terminal. A longer second hold still records voice (after the 250 ms tap window).
 Native capture sends <=100 ms PCM16 mono 24 kHz chunks over stdout to the
 credential-free companion; the deck forwards them to OpenAI Realtime STT.
 Release commits the tail and admits one transcript. Quiet Tink/Pop cues mark

@@ -96,7 +96,9 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
   assert.equal(admit()(), true);
   async function refused() {
     await assert.rejects(c.chat('Build here'), /busy/);
-    await assert.rejects(c.selectHelper('h_dot'), /Stop active work/);
+    assert.deepEqual(await c.selectHelper('h_dot'), {body:'h_dot'});
+    assert.equal(admit()(), true, 'selection preserves Follow admission');
+    await c.selectHelper('h_pip');
     await assert.rejects(c.setModels(c.getModels().selected), /Wait for the active turn/);
     assert.throws(() => c.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
   }
@@ -154,7 +156,7 @@ test('helper boot owns admission across awaits', async t => {
   const c = deck.controls, switching = c.selectHelper('h_dot');
   await new Promise(setImmediate);
   await assert.rejects(c.chat('Old helper must not start'), /busy/);
-  await assert.rejects(c.selectHelper('h_dot'), /Stop active work/);
+  await assert.rejects(c.selectHelper('h_dot'), /switch already in progress/);
   await assert.rejects(c.setModels(c.getModels().selected), /Wait for the active turn/);
   assert.throws(() => c.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
   assert.equal(deck.products.get('h_pip').busy, false);
