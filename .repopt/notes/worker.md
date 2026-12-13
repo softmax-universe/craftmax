@@ -1,6 +1,6 @@
 # CraftMax workers
 
-- Queue landing/waits: `OPTIMIZE.md` §§1,4.
+- Queue/PR smoke: `OPTIMIZE.md` §§1,4.
 
 - Slow: native-planner-prompt.mjs messages+wire <48KB; catalog/system, availability/user. Local recall avoids guest I/O; changed samples commit, newer unchanged refresh2s. native-planner-latency.test.mjs≠live5x.
 
