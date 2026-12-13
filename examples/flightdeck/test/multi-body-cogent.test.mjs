@@ -105,6 +105,8 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   await wait(() => runtime.deck.isLive(pip) && runtime.deck.isLive(dot));
   await chat('Build two foundations');
   await wait(() => held.length === 2);
+  assert.equal(plans.length, 1, 'workers share the first planning round');
+  assert.deepEqual(concierge[0].roster.map(body => body.assignment), ['idle', 'idle']);
   const first = held.splice(0);
   assert.deepEqual(first.map(a => a.params.body).sort(), [pip, dot]);
   assert.deepEqual(first.map(a => a.params.args.x).sort(), [2, 5]);
@@ -121,7 +123,8 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   await chat('Dot, where are the foundations?');
   await wait(() => plans.some(p => p.owner_request.startsWith('Dot, where')));
   const recalled = plans.find(p => p.owner_request.startsWith('Dot, where'));
-  assert.ok(recalled.world_memory.builds.some(build => build.materials.includes('minecraft:stone')));
+  const landmarks = recalled.world_memory.builds.filter(build => build.materials.includes('minecraft:stone'));
+  assert.deepEqual(landmarks.map(build => build.bounds.min.x).sort(), [2, 5]);
   assert.ok(recalled.recent_requests.some(request => request.text.startsWith('Build two foundations')));
   await wait(() => idle(dot));
 

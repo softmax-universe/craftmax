@@ -54,6 +54,9 @@ export class NativeParcels {
     this.leaders = new Map();
     this.assignments = new WeakMap();
   }
+  hasWorkers(leader) {
+    return [...areaOps].some(op => leader.advertisedOps?.includes(op) && this.workers(leader, op).length);
+  }
   assigned(body) { return this.active.has(body); }
   goal(body) { return this.active.get(body)?.goal; }
   correlation(body) { return this.active.get(body)?.turn; }

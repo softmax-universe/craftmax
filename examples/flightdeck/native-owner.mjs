@@ -62,6 +62,7 @@ export class NativeOwner {
     const pending = (this.tail ?? Promise.resolve()).then(async () => {
       if (this.closed) throw Error('Owner services closed');
       await this.boot();
+      if (this.closed) throw Error('Owner services closed');
       return operation(this.host);
     });
     this.tail = pending.catch(() => {});
@@ -79,6 +80,7 @@ export class NativeOwner {
   async close() {
     this.closed = true;
     this.timeline.close();
+    await this.ready?.catch(() => {});
     await this.host?.close();
     await this.tail;
   }

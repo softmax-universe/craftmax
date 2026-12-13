@@ -201,3 +201,45 @@ fn compact_receipts_keep_blueprint_geometry_before_long_block_id() {
         assert!(receipts[0].contains(want), "{want} missing from {}", receipts[0]);
     }
 }
+
+#[test]
+fn parcel_group_requires_host_opt_in_and_stops_at_the_first_overlapping_footprint() {
+    let fill = |x, x2| json!({"skill":"fill_area","args_json":json!({
+        "x": x, "x2": x2, "y": 70, "y2": 70, "z": 0, "z2": 0, "block":"minecraft:stone",
+    }).to_string()});
+    for enabled in [false, true] {
+        let mut host = MemoryHost::default();
+        let correlation = "3".repeat(32);
+        host.event(USER, "user.request", json!({
+            "intent":"Build two strips, then finish the first", "advertised_ops":["mc.fill_area"],
+            "parcel_workers":enabled
+        }), &correlation).unwrap();
+        let decision = json!({"actions":[fill(2, 1), fill(3, 4), fill(2, 2)]});
+        let model = host.models[0].id.clone();
+        host.event(PLANNER, "model.result", json!({
+            "request_id":model, "decision_json":decision.to_string()
+        }), &correlation).unwrap();
+        let action = host.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+        assert_eq!(acts(&host), 1);
+        if enabled {
+            let Some(coglet_types::Value::Array(parcels)) = action.args.get("parcels") else {
+                panic!("expected an independent committed parcel");
+            };
+            assert_eq!(parcels.len(), 1, "reversed X corners still overlap the third box");
+            let id = action.id.clone();
+            let receipt = json!({"source":"coordinator","result":{
+                "status":"cancelled","code":"parcel_incomplete","evidence":{"completed":2}
+            }});
+            host.event(BODY, "body.receipt", json!({
+                "action_id":id, "outcome_json":receipt.to_string()
+            }), &correlation).unwrap();
+            assert_eq!(acts(&host), 1, "partial group cannot release its dependent successor");
+            let prompt: Value = serde_json::from_str(host.models[1].input["prompt"].as_text().unwrap()).unwrap();
+            assert!(prompt["adapter_receipts_json"][0].as_str().unwrap().contains("parcel_incomplete"));
+        } else {
+            assert!(action.args.get("parcels").is_none());
+            done(&mut host, &correlation, "done");
+            assert_eq!(acts(&host), 2);
+        }
+    }
+}

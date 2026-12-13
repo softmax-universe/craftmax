@@ -781,7 +781,7 @@ export class NativeProduct {
     // Reserve the turn before waiting for an observation commit. Stop still
     // waits only for the current guest pump and can fence this queued turn.
     this.turnBusy = true;
-    this.teamWork = teamWork;
+    this.teamWork = teamWork && this.parcels?.hasWorkers(this);
     // Only a mission the owner's request admitted may ever be displayed (bounded; oldest forgotten).
     this.admitted.add(correlation_id);
     this.onAdmit(correlation_id);
@@ -829,7 +829,7 @@ export class NativeProduct {
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;
-        const payload = { intent: text, ...(teamWork && { parcel_workers: true }), ...(concierge_reply && { concierge_reply }), play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+        const payload = { intent: text, ...(this.teamWork && { parcel_workers: true }), ...(concierge_reply && { concierge_reply }), play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
           ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) };
         if (memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384) {
           const seq = Number.MAX_SAFE_INTEGER;
