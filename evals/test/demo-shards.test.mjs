@@ -47,18 +47,18 @@ test('both complete catalog jobs enable the roof optional path across Paper rest
   const job=jobs['paper-stories-and-soak'];
   assert.equal(job.env.CRAFTMAX_FILL_AREA,"${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}");
   assert.equal(job.env.CRAFTMAX_BLUEPRINT,'false');
-  for(const name of ['Start Paper with the adapter','Three-view stories','Claims-off story mutation (disposable baseline, mutant, restored adapter)']){
+  for(const name of ['Start Paper with the adapter','Three-view stories']){
     const step=job.steps.find(s=>s.name===name);assert.ok(step,name);
     assert.equal(step.env?.CRAFTMAX_FILL_AREA,undefined,'inherit job capability, including mutation subprocesses');
   }
 });
 test('every heavy story/proxy/program/soak command has a live matrix owner',()=>{
   const job=jobs['paper-stories-and-soak'];
-  assert.deepEqual(job.strategy.matrix.group,['connector','programs','stories','mutation','soak']);
+  assert.deepEqual(job.strategy.matrix.group,['connector','programs','stories','soak']);
   const commands={
     connector:['--proxy --suite faults','npm --prefix connector run paper:faults','--suite wire-log','ops/report/paper.test.mjs','ops/oncall/kill-all.test.mjs'],
     programs:['evals/programs/paper.test.mjs','evals/programs/owner-paper.test.mjs','--only small-jobs'],
-    stories:['bash scripts/check.sh stories'],mutation:['evals/stories/claims-mutation.mjs'],
+    stories:['bash scripts/check.sh stories'],
     soak:['evals/test/player.test.mjs','--only guard','--hold-s 60'],
   };
   for(const [group,needles] of Object.entries(commands))for(const needle of needles) {
@@ -75,8 +75,9 @@ test('only multi-helper offline launchers raise capacity, with third team spawn 
   assert.equal(jobs['paper-conformance-shard'].env[cap],"${{ matrix.shard == 'owner-team' && 2 || 1 }}");
   assert.equal(jobs['paper-stories-and-soak'].env[cap],"${{ (matrix.group == 'connector' || matrix.group == 'stories' || matrix.group == 'mutation') && 2 || 1 }}");
   const owners=Object.entries(jobs).filter(([,job])=>job.env?.[cap]!==undefined).map(([name])=>name).sort();
-  assert.deepEqual(owners,['paper-conformance-shard','paper-stories-and-soak','paper-team']);
-  for(const name of owners){
+  assert.deepEqual(owners,['paper-conformance-shard','paper-stories-and-soak','paper-team','story-shard']);
+  assert.equal(jobs['story-shard'].env[cap],2);
+  for(const name of owners.filter(n=>n!=='story-shard')){
     const launches=jobs[name].steps.filter(s=>s.run==='demo/server.sh up');
     assert.equal(launches.length,1,name);
     assert.equal(launches[0].env?.[cap],undefined,'do not shadow job capacity at launch');

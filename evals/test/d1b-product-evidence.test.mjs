@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
  ['before-Factory-speech','94f78351','d1b-before-factory-speech-product-stories.jsonl'],
  ['PR284-before-current-main-requalification','5ca243a5','d1b-pr284-a2ea0f1f-product-stories.jsonl'],
  ['PR284-prior-canonical','9e2ddf21','d1b-9e2ddf21-product-stories.jsonl'],

@@ -12,10 +12,10 @@ const metadata={component:'test',provider:'openai',model:'gpt-4o-mini',billing_m
 const logger=options=>createUsageLogger({timers:false,log:()=>{},...options});
 test('OpenAI and Anthropic usage are exact; reasoning is not double billed',()=>{
   const tokens=parseUsage({usage});
-  assert.deepEqual(tokens,{prompt_tokens:1000,completion_tokens:200,reasoning_tokens:50});
+  assert.deepEqual(tokens,{prompt_tokens:1000,cached_tokens:null,completion_tokens:200,reasoning_tokens:50});
   assert.equal(estimateCost(tokens,{input:0.15,output:0.6}),0.00027);
   assert.deepEqual(parseUsage({usage:{input_tokens:10,output_tokens:20}}),
-    {prompt_tokens:10,completion_tokens:20,reasoning_tokens:null});
+    {prompt_tokens:10,cached_tokens:null,completion_tokens:20,reasoning_tokens:null});
   for(const invalid of [undefined,{}, {prompt_tokens:-1,completion_tokens:'12'}, {prompt_tokens:NaN}]) {
     assert.equal(parseUsage(invalid).prompt_tokens,null);
   }

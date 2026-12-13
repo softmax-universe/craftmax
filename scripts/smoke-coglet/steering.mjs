@@ -14,6 +14,13 @@ export async function steeringSmoke(stack, { deck }) {
   const adjustment = 'That park is way too small. Make it five times larger.';
   const prompts = [];
   stack.planner.dispatch = async message => {
+    if (message.payload.purpose === 'native-fast-concierge') {
+      const text = JSON.parse(message.payload.prompt).owner_message;
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+        face_reply: null, route_slow: { mode: text === adjustment ? 'steer' : 'start', intent: text, context_hint: null },
+        load_context: null,
+      } } };
+    }
     const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
     const decision = ++calls === 1
       ? { action: null, actions: [{ skill: 'query', args_json: '{"what":"ground"}' },

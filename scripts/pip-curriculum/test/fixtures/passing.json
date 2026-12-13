@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "id": "passing-contract-replay",
+  "level": 1,
+  "provenance": "Authored deterministic telemetry contract fixture; not live Minecraft or model acceptance. Bus/status shapes match NativeTelemetry and Sidecar SSE.",
+  "startedAt": "2026-12-01T00:00:00.000Z",
+  "endedAt": "2026-12-01T00:00:10.000Z",
+  "events": [
+    {
+      "id": "c0",
+      "type": "coglet.status",
+      "data": {
+        "name": "deck",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c1",
+      "type": "coglet.status",
+      "data": {
+        "name": "product",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c2",
+      "type": "coglet.status",
+      "data": {
+        "name": "fast",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c3",
+      "type": "coglet.status",
+      "data": {
+        "name": "slow",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c4",
+      "type": "coglet.status",
+      "data": {
+        "name": "face",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c5",
+      "type": "coglet.status",
+      "data": {
+        "name": "factory",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c6",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c7",
+      "type": "coglet.status",
+      "data": {
+        "name": "model-port",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c8",
+      "type": "coglet.status",
+      "data": {
+        "name": "paper",
+        "health": "healthy",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c9",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory/timeline",
+        "health": "projected",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c10",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory/skills",
+        "health": "projected",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c11",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory/minecraft",
+        "health": "projected",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c12",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory/world",
+        "health": "projected",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "c13",
+      "type": "coglet.status",
+      "data": {
+        "name": "memory/profile",
+        "health": "projected",
+        "available": true,
+        "errors": 0
+      }
+    },
+    {
+      "id": "b0",
+      "type": "bus",
+      "data": {
+        "event": {
+          "id": "nh-0",
+          "from": "slow",
+          "to": "model-port",
+          "type": "llm.complete",
+          "ms": 100,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "b1",
+      "type": "bus",
+      "data": {
+        "event": {
+          "id": "nh-1",
+          "from": "slow",
+          "to": "model-port",
+          "type": "llm.complete",
+          "ms": 200,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "b2",
+      "type": "bus",
+      "data": {
+        "event": {
+          "id": "nh-2",
+          "from": "slow",
+          "to": "model-port",
+          "type": "llm.complete",
+          "ms": 300,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "b3",
+      "type": "bus",
+      "data": {
+        "event": {
+          "id": "nh-3",
+          "from": "slow",
+          "to": "model-port",
+          "type": "llm.complete",
+          "ms": 400,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "q0",
+      "type": "trace.action",
+      "data": {
+        "phase": "result",
+        "source": "adapter",
+        "id": "q0",
+        "body": "pip",
+        "op": "mc.query",
+        "args": {
+          "what": "inventory"
+        },
+        "receipt": {
+          "source": "adapter",
+          "result": {
+            "status": "done",
+            "evidence": {
+              "items": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "q1",
+      "type": "trace.action",
+      "data": {
+        "phase": "result",
+        "source": "adapter",
+        "id": "q1",
+        "body": "pip",
+        "op": "mc.query",
+        "args": {
+          "what": "inventory"
+        },
+        "receipt": {
+          "source": "adapter",
+          "result": {
+            "status": "done",
+            "evidence": {
+              "items": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "place",
+      "type": "trace.action",
+      "data": {
+        "phase": "result",
+        "source": "adapter",
+        "id": "place",
+        "body": "pip",
+        "op": "mc.place",
+        "receipt": {
+          "source": "adapter",
+          "result": {
+            "status": "done",
+            "evidence": {
+              "changed": [
+                {
+                  "pos": {
+                    "x": 0,
+                    "y": 1,
+                    "z": 0
+                  },
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_planks"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "usage": [
+    {
+      "timestamp": "2026-12-01T00:00:01.000Z",
+      "session": "fixture",
+      "component": "model-port",
+      "prompt_tokens": 100,
+      "completion_tokens": 10
+    },
+    {
+      "timestamp": "2026-12-01T00:00:02.000Z",
+      "session": "fixture",
+      "component": "model-port",
+      "prompt_tokens": 200,
+      "completion_tokens": 10
+    },
+    {
+      "timestamp": "2026-12-01T00:00:03.000Z",
+      "session": "fixture",
+      "component": "model-port",
+      "prompt_tokens": 300,
+      "completion_tokens": 10
+    },
+    {
+      "timestamp": "2026-12-01T00:00:04.000Z",
+      "session": "fixture",
+      "component": "model-port",
+      "prompt_tokens": 400,
+      "completion_tokens": 10
+    }
+  ],
+  "captures": [],
+  "ui": {
+    "checked": true,
+    "snapshots": [
+      {
+        "label": "fields",
+        "text": "Goal: Build a small oak cottage\nWorld: Cottage\nTimeline: Placed oak planks"
+      }
+    ],
+    "worldParity": true,
+    "timelineParity": true,
+    "goalSynthesized": true,
+    "detailsStable": true
+  }
+}
