@@ -1,6 +1,7 @@
 # CraftMax worker notes
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
+- Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
 ## Required invariants
@@ -19,9 +20,7 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
-Pip curriculum gaze pads accept a point, episode-ID/default map, or synchronous
-function; use separate clear build pads for sequential objects. See
-`docs/skills/pip-curriculum/SKILL.md`; regression: `node --test scripts/pip-curriculum/test/*.test.mjs`.
+Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Face/voice recovery
 
 Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
@@ -102,3 +101,4 @@ Install driver normally (SDK prepare required), minds and evals per `.github/wor
 
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
+- Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.

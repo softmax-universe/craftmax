@@ -1,8 +1,10 @@
 // Server-only transcription socket; PCM is 24 kHz signed little-endian mono.
 import {WebSocket} from 'ws';
+import {properNamePrompt,isASRPromptEcho} from './voice-context.mjs';
 export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)=>new WebSocket(url,options),timeoutMs=4000}={}) {
   if(!['gpt-4o-transcribe','gpt-4o-mini-transcribe'].includes(model))throw Error('Unsupported Realtime STT model');
   return ({onPartial=()=>{},signal,prompt}={}) => {
+    const biased=properNamePrompt(prompt);
     const ws=connect('wss://api.openai.com/v1/realtime?intent=transcription',{
       headers:{Authorization:`Bearer ${key}`},maxPayload:65536,handshakeTimeout:timeoutMs});
     let failed,ready=false,closed=false,bytes=0,totalBytes=0,next=0,pending=0;
@@ -16,7 +18,7 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
     const send=value=>{if(ws.bufferedAmount>256000)throw Error('Realtime backpressure');ws.send(JSON.stringify(value));};
     const commit=()=>{if(bytes>=4800){send({type:'input_audio_buffer.commit'});pending++;bytes=0;}};
     const timer=setTimeout(fail,timeoutMs);timer.unref();
-    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,language:'en',prompt:typeof prompt==='string' && prompt.trim()?prompt.slice(0,1000):'Minecraft building commands for helper Pip: house, ceiling, taller, stories, roof, windows, door, park, benches, trees, oak planks, stone bricks, glass, hallway, tower, furniture.'},turn_detection:{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500}}}}});}catch{fail();}});
+    ws.on('open',()=>{try {send({type:'session.update',session:{type:'transcription',audio:{input:{format:{type:'audio/pcm',rate:24000},transcription:{model,language:'en',...(biased?{prompt:biased}:prompt===undefined?{prompt:'Minecraft building commands for helper Pip: house, ceiling, taller, stories, roof, windows, door, park, benches, trees, oak planks, stone bricks, glass, hallway, tower, furniture.'}:{})},turn_detection:{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:500}}}}});}catch{fail();}});
     ws.on('message',raw=>{try {
       const e=JSON.parse(raw);
       // A VAD commit can win the race with release's final manual commit.
@@ -59,7 +61,7 @@ export function realtimeSTT({key,model='gpt-4o-transcribe',connect=(url,options)
           const left=end-Date.now();if(left<=0)throw Error('Realtime final timeout');
           await new Promise(resolve=>{const t=setTimeout(resolve,left);wake=()=>{clearTimeout(t);resolve();};});
         }
-        if(!ready || !text())throw Error('Empty transcript');return text();
+        if(!ready || !text())throw Error('Empty transcript');return isASRPromptEcho(text(),biased)?'':text();
       },
       close(){closed=true;clearTimeout(timer);rejectReady(Error('Closed'));wake?.();signal?.removeEventListener('abort',abort);ws.terminate();},
     };
