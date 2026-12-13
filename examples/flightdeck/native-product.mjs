@@ -614,10 +614,10 @@ export class NativeProduct {
           }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
-          const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
+          const parallel = this.teamWork && areaBox(op, args) && await this.parcels?.run(
             this, output.action, op, args, output.action.args.parcels ?? [], epoch);
           if (parallel) {
-            const outcome = await parallel;
+            const outcome = parallel;
             this.check(epoch);
             await this.flushSteering(epoch);
             await this.flushObservation(output.action.correlation_id);
