@@ -149,11 +149,13 @@ test('only authenticated in-game owner chat carries its captured snapshot', asyn
   await tick();
   assert.equal(f.requests.length, 0);
   heard('paper', 'p_owner', 3, snapshot);
-  await tick();
+  for (const deadline = Date.now() + 5000; !f.requests.length && Date.now() < deadline;)
+    await new Promise(resolve => setTimeout(resolve, 10));
   await f.deck.products.get('h_pip').idle;
   assert.deepEqual(JSON.parse(f.requests[0].owner_snapshot_json), snapshot);
   heard('paper', 'p_owner', 4);
-  await tick();
+  for (const deadline = Date.now() + 5000; f.requests.length < 2 && Date.now() < deadline;)
+    await new Promise(resolve => setTimeout(resolve, 10));
   await f.deck.products.get('h_pip').idle;
   await f.deck.controls.chat('Clear this');
   await f.deck.products.get('h_pip').idle;

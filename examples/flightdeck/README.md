@@ -34,6 +34,18 @@ Controller, relay, workspace registry or orchestrator database is used.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Core concierge and turn latency
+
+Build `bash examples/coglet-companion/build.sh --release` before running Deck
+or `node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs`.
+Flightdeck uses the same pinned native companion for `--flight-primitives`:
+Coglet owns Fast prompt bounds, exchange history, clarification/Slow decisions,
+one read-only factory-summary hop, admission and four-milestone latency ledger.
+The Minecraft adapters project owner pose/goal, model-port requests and surface
+rows only. Stop, owner/route fencing, moderation and final effect admission stay
+in their existing Minecraft paths. The ledger is process-local, not recovery
+or world-completion evidence; missing provider samples remain null.
+
 ## Model-switch custody
 
 Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f4183b92578ddbd93dd3f3af3b82d8d237165e; remains active:

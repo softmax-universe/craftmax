@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { nativeDeck } from '../native-deck.mjs';
+import { until } from '../../../connector/test/endpoint.mjs';
 
 for (const replace of [false, true]) test(`late helper selection seeds only its retained route (replace=${replace})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-helper-selection-'));
@@ -39,11 +40,11 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   await deck.controls.selectHelper('h_dot');
   await new Promise(setImmediate);
   send('h_pip', 'mc.heard', 11, { player: 'p_owner', text: 'Unselected helper owner chat' });
-  await new Promise(setImmediate);
+  await until(() => events.filter(e => e.kind === 'user.request').length === 1);
   assert.equal(events.filter(e => e.kind === 'user.request').length, 1);
   assert.equal(events.find(e => e.kind === 'user.request').payload.intent, 'Unselected helper owner chat');
   send('h_dot', 'mc.heard', 11, { player: 'p_owner', text: 'Selected helper owner chat' });
-  await new Promise(setImmediate);
+  await until(() => events.filter(e => e.kind === 'user.request').length === 2);
   const requests = events.filter(e => e.kind === 'user.request');
   assert.equal(requests.length, 2);
   if (!replace) {

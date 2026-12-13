@@ -12,6 +12,7 @@ use std::{
 };
 
 mod catalog;
+mod flight;
 mod guests;
 mod inbox;
 mod normalize;
@@ -330,7 +331,9 @@ fn run(root: PathBuf) -> Result<()> {
 }
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let result = if args.len() == 3 && args[0] == "--init" && args[1] == "--approve-bootstrap" {
+    let result = if args.len() == 1 && args[0] == "--flight-primitives" {
+        flight::run()
+    } else if args.len() == 3 && args[0] == "--init" && args[1] == "--approve-bootstrap" {
         provision::initialize(Path::new(&args[2])).and_then(|value| {
             println!(
                 "{}",

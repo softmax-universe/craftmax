@@ -296,8 +296,7 @@ jobs:
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
-      - name: Command Deck native host, safe DOM and sidecar regression tests
-        run: node --test examples/flightdeck/test/*.test.mjs
+      # Flightdeck tests run with the pinned companion in factory-companion.yml.
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs
       - name: Offline spatial inspector trace and plan checks

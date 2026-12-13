@@ -28,7 +28,11 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
           ? [{ role: 'user', content: request.prompt }]
           : [...(request.systemPrompt === undefined ? [] : [{ role: 'system', content: request.systemPrompt }]),
             { role: 'user', content: request.userPrompt ?? request.prompt }],
-          response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
+          // Core concierge has optional mutually exclusive fields, not a strict
+          // all-properties-required provider schema. Core validates its JSON.
+          response_format: request.purpose === 'native-fast-concierge'
+            ? { type: 'json_object' }
+            : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
           ...(request.reasoningEffort === undefined ? {} : { reasoning_effort: request.reasoningEffort }) }),
       });
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
