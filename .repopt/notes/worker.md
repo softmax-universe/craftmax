@@ -1,61 +1,24 @@
-# CraftMax workers
-
-- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
-
-- Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
-
-- Pip: docs/skills/pip-curriculum/.
-- Build: batches32; fill≤2 writes/tick.
-- Coach: `docs/skills/pip-coach/SKILL.md`.
-- Rack: localStorage, never jobs (`ui-panels.test.mjs`).
-- Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
-- `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
-
-- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
-
-- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 # Worker notes
-- Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
-- Area: `docs/evidence/area-snake/qualification.md`
-- Demo away on, `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
-- Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
-- Stale WAL: deploy fresh. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload. `test/ui-retained-state.test.mjs`.
-- Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
-- SDK: `npm --prefix driver ci` refreshes schemas. Plain hello bad_args retries once/same socket; pose opt-in.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
-- BQ: `evals/build-quality/{PAPER,README}.md`; restart retains named WAL/custody. Pending≠terminal; owner uses ended protocol; RCON test owns port/reporter. Catalog tests preload network guard.
-- Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: PTT only—cursor/partials/final 2s/blank; no helper status.
-- FD-1: mc_reply multi-helper; hello owns routes; mc_heard owns speaker. Spawn fixtures pin nonce/presence (Deck README).
-- Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
-- Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
 
-
-- Required: [successor integration preamble](../../docs/runbooks/pr86-successor-worker-preamble.md), all active.
 ## Required invariants
 
-- Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation/triage `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
-- Skills: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Keep requiredOps; refuse compound prose pre-effect. Proof: act+host objectives; build/haul world proof. Retrieval≠authority.
-- `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt2020-12). Sends need trusted `textSafety`; raw probes: fixture-client. Test extracted-kit + `driver/test/text-safety.test.mjs`; AST review before census refresh.
+- Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.
+- Protocol changes update schemas/examples/codes together in `spec/v0.1/`. Credentials stay out of argv/logs/Git (`docs/adr/001-connector-security.md`). Trusted textSafety and final owner/session/body/epoch admission remain mandatory, including after reentrant callbacks.
+- Never retry uncertain POSTs, transfers or text. Stop/custody loss fences producers before replacement; retain uncertainty and durable IDs until fresh-state reconciliation. Owner-offline stops every family; explicit resume required.
+- Model behavior fixes belong in traces/prompts/schemas/grounding/evals, not regex routers or weakened safety. Source ratchet: <=1000 physical lines, <=500 in minds; existing ceilings shrink only.
+- Paper/native claims require actual owned physical execution. Node, mock, replay, smoke and admission ACKs are not world completion or acoustic evidence. Preserve failed prefixes, exact IDs and both replay classes.
 
-- Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
-- Never retry uncertain POST/transfers/text (`connector/README.md`). Delegation: trusted envelope/final admission, durable grants/immediate revocation, preserve parked work (`docs/ideas/wayfolk-owner-delegation.md`).
-- Ratchet: `scripts/file_size_ratchet.py`, `CONTRIBUTING.md#source-size-ratchet`; source≤1000/minds500/shrink-only. Install driver/minds/evals; `CRAFTMAX_GATE_BASE`=base SHA. Full: fresh owned Paper/jobs consent; only prose skips physical, bad refs/unknown paths refuse. Fix model traces/prompts/schema/grounding/evals, not regex or weaker safety/auth. actionlint; no runner in job-env.
+## Task-local references
 
-## Paper and adapter
+All detailed instructions remain active in the verbatim [worker reference](../../docs/runbooks/role-note-reference/worker.md); paths there are repository-root-relative unless a subsystem context is named. Read relevant sections before changes, plus required `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md` and `docs/runbooks/build-quality-note-continuity.md`.
 
-- Mandatory reading before Paper/adapter work: `docs/runbooks/worker-paper-adapter.md`. All relocated safety and acceptance instructions remain active.
-- Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
+- Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
+- Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
+- Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
-- Creative digging: `creative-helper=true` → `BlockWorld.breakMillis` 1ms. `CreativeDigTimingTest`≠Paper.
-- Blocks: Paper `mc.place.state` overrides facing. Fabric/client refuse it before effects. Paper `nearest_blocks` requires `include_state:true` for properties. Run `block-states-paper.test.mjs` on disposable survival and creative Paper with matching `CRAFTMAX_CREATIVE_HELPER`.
-- `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
-- Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
-- Opening: persist identity/policy, rotate stop/delegation epochs; clean both latches/reset audit baseline. Retain `CRAFTMAX_CLOSE_EVIDENCE`. Tokens/runtime closure/optional/limit fences: `docs/demo/wire.md`.
-- TLS (`OutboxTest`/`SecureEndpointTest`): drain<2s; replacement blocked despite pongs; force-close250ms/independent close/one ping. NDJSON line/write+TCP_NODELAY, retain tests. WSS: `demo/close-diagnostic.md`; EPIPE: `ops/image/PRODUCT.md`.
-- Runtime: `connector/runtime/README.md`; arm lease in the ready-consuming turn; retain watchdog/SDK pins.
+## Suggested commands
 
-## Transport and runtime
+Install driver normally (SDK prepare required), minds and evals per `.github/workflows/repopt.yml`; connector for connector tests. Node22+ (image/AIDE paths may require Node24). Set `CRAFTMAX_GATE_BASE` to exact base SHA.
 
 - `minds/core/build.README.md`: frozen RGB/membership; survival intact. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`. Dry: zero `mc.*`/scans; absent/stale stock unknown.
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
@@ -124,3 +87,4 @@
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.

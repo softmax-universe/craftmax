@@ -1,5 +1,10 @@
 # Reference demo: server, adapter, client and test driver
 
+M6 Part of #82: current Coglet code updates require Stop and fresh state, not
+lossless job rollback. The retired runtime-image supervisor is not a dependency
+contract; both original rollout acceptance boxes remain open. [Compatibility
+checkpoint](../../ideas/rollout-and-rollback.md#compatibility-checkpoint--part-of-82).
+
 M3 #57: opt-in durable [away build host](../../../minds/away/README.md) parks
 off/capped/stuck work with no offline text/model; real off/on/cap Paper and
 both-class US-OWN-17 prove one exact summary within5s. Reference fixture only;
