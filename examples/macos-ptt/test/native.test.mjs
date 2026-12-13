@@ -18,6 +18,10 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
     '-Xlinker','__info_plist','-Xlinker','Info.plist'],{cwd,stdio:['ignore','pipe','pipe']});
   let errors='';compiler.stderr.on('data',chunk=>errors+=chunk);
   assert.equal((await once(compiler,'close'))[0],0,errors);
+  const gestures=spawn(path,['--check-gestures'],{stdio:['ignore','pipe','pipe']});
+  let diagnostics='';gestures.stderr.on('data',chunk=>diagnostics+=chunk);
+  assert.equal((await once(gestures,'close'))[0],0,diagnostics);
+  assert.match(diagnostics,/Option gesture boundary checks passed/);
   for(const signal of ['SIGTERM','SIGINT']) {
     const child=spawn(path,['--signal-check'],{stdio:['pipe','pipe','pipe']});
     t.after(()=>child.kill('SIGKILL'));

@@ -1,3 +1,6 @@
+# CraftMax workers
+
+- Slow: native-planner-prompt.mjs caps messages+wire schema <48KB; static catalog/system, availability/user. Local-index recall avoids guest I/O; changed samples commit, newer unchanged refresh after 2s. native-planner-latency.test.mjs≠live 5x.
 # CraftMax worker notes
 
 - `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
@@ -11,6 +14,11 @@
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack: localStorage, never jobs (`ui-panels.test.mjs`).
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
+- `paper-soak.yml`: non-blocking; own exact-SHA baseline.
+
+- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
+
+- Required: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md), all active.
 - `demo/story-shards.mjs`: all IDs; reuse needs exact SHA.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.

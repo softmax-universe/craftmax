@@ -78,8 +78,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     retirement.then(() => { if (retiring.get(target) === retirement) retiring.delete(target); }, fail);
     return true;
   }
-  const occupied = () => [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
-    [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
+  const occupied = (body) => [...directWork].some(([target, work]) => (!body || target === body) && work.live() && !work.stopping) ||
+    [...products.values()].some(p => (!body || p.body === body) && isLive(p.body) && (p.turnBusy || p.pausing));
   const stop = async (target, { recovery = false, scoped = false } = {}) => {
     if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
     const route = ownedRoute(target), product = products.get(target);
@@ -491,9 +491,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply } = {}) {
     const product = products.get(target);
     if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
-      startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
-      [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
-      [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
+      startups.has(target) || directWork.has(target) || !product.current(product.epoch)) return undefined;
     const pending = product.steer(text, { ownerSnapshotJson, concierge_reply });
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
@@ -507,7 +505,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
       if (!isLive(target)) throw Error('Pinned helper/owner is not live');
       if (directWork.has(target)) throw Error('Native product busy; Stop the helper to reconcile outstanding work');
-      if (transitioning || occupied() || startups.has(target) || !product || !product.current(product.epoch))
+      if (transitioning || occupied(target) || startups.has(target) || !product || !product.current(product.epoch))
         throw Error('Native product unavailable or busy');
     };
     check();
@@ -756,7 +754,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     // Fresh chat may recover a failed host, never retry its failed turn.
     if (products.get(target)?.closed) retire(target);
     if (!products.has(target) || startups.has(target)) {
-      if (transitioning || occupied()) throw Error('Native product unavailable or busy');
+      if (transitioning || occupied(target)) throw Error('Native product unavailable or busy');
       const live = pinHelper(target), admission = chatAdmission;
       transitioning = true;
       try {
@@ -820,6 +818,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const key = JSON.stringify([plan.job_id,plan.revision,actual.cells]);
       if (scope.used.has(key) || scope.pending.has(key) || scope.used.size + scope.pending.size >= 128)
         throw Error('Retry already requested for this target');
+      if (occupied(target)) throw Error('Native product unavailable or busy');
       scope.pending.add(key);
       try {
         const admission = await deliver();
@@ -843,15 +842,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     ...(spawnAuthorized ? { spawnHelper: spawns.spawn } : {}),
     selectHelper: async (target, admit = () => true) => {
       if (!admit() || !isLive(target)) throw Error('Helper/owner is not live');
-      if (transitioning || occupied()) throw Error('Stop active work before switching helper');
+      if (transitioning) throw Error('Helper switch already in progress');
       if (target === activeBody && products.has(target)) return { body: target };
       const route = ownedRoute(target);
-      const stillAvailable = () => admit() && !closing && isLive(target) && ownedRoute(target) === route && !occupied();
+      const stillAvailable = () => admit() && !closing && isLive(target) && ownedRoute(target) === route;
       transitioning = true;
       try {
-        const selected = await productFor(target);
-        await selected.idle; // Initial retained observation is read-only boot work.
-        if (!stillAvailable()) throw Error('Helper unavailable or Stop active work before switching helper');
+        await productFor(target); // Boot only; never wait for this helper's active turn.
+        if (!stillAvailable()) throw Error('Helper unavailable while switching');
         await hud?.close();
         if (!stillAvailable()) {
           if (!closing) {
@@ -859,7 +857,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
             hudCustody = undefined;
             hud = previous ? hudFor(previous) : null;
           }
-          throw Error('Helper unavailable or Stop active work before switching helper');
+          throw Error('Helper unavailable while switching');
         }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
         hud = hudFor(target);
@@ -905,7 +903,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = explicitBody ?? activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied(target) || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
       if (['mc.follow', 'mc.goto'].includes(op) && bodies.get(target)?.owner?.online !== true)
         throw Error('Owner-targeted movement requires an online owner');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
