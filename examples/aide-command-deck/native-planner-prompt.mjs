@@ -1,4 +1,6 @@
 // Host-only context projection. Trimming memory never grants action authority.
+import { readFileSync } from 'node:fs';
+const standingCatalog = JSON.parse(readFileSync(new URL('../../coglets/minecraft-product/catalog.json', import.meta.url)));
 export const PLANNER_PROMPT_BYTES = 48_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
 const bytes = value => Buffer.byteLength(value, 'utf8');
@@ -15,7 +17,17 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
     if (bytes(prompt) + bytes(JSON.stringify(schema)) >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
     return { prompt, userPrompt: prompt };
   }
-  const system = {};
+  if (!document || Array.isArray(document) || typeof document !== 'object' || typeof document.instruction !== 'string' || !document.catalog) {
+    if (bytes(prompt) + bytes(JSON.stringify(schema)) >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    return { prompt, userPrompt: prompt };
+  }
+  const available = document.catalog;
+  document.catalog = standingCatalog;
+  document.available_catalog = { ...available, skills: (available.skills ?? []).map(skill => {
+    const standing = standingCatalog.skills.find(s => s.id === skill.id);
+    return standing ? { id: skill.id, ...(skill.factory_guidance && { factory_guidance: skill.factory_guidance }) } : skill;
+  }) };
+  const system = { catalog_scope: 'The standing catalog describes skills only. Select only entries in the current user available_catalog; learned recipes and Factory guidance there are turn-specific. Host capability and schema checks remain authoritative.' };
   for (const key of STATIC) if (document[key] !== undefined) { system[key] = document[key]; delete document[key]; }
   // Native memory_context repeats host recall. Keep its non-overlapping fields.
   if (document.memory_context && typeof document.memory_context === 'object') {
@@ -28,7 +40,9 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   if (recalledSkills.length) document.skill_memory = compactSkills(recalledSkills);
   else if (Array.isArray(document.skill_memory)) document.skill_memory = compactSkills(document.skill_memory);
   const systemPrompt = JSON.stringify(system);
-  const schemaBytes = bytes(JSON.stringify(schema));
+  // Match the live provider normalization before enforcing the wire budget.
+  const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
+  const schemaBytes = bytes(JSON.stringify(wireSchema));
   const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
   // Receipts, timeline and registry recall are chronological (oldest first).
   const oldest = [

@@ -1,5 +1,7 @@
 # CraftMax workers
 
+- Slow prompt: native-planner-prompt.mjs budgets split messages plus final provider schema under 48KB; standing catalog in system, capability/learned/Factory deltas in user. Advisory local-index recall avoids serialized guest I/O at admission; changed observations always commit and newer unchanged samples refresh after 2s. Tests: native-planner-latency.test.mjs (in-process, not live 5x proof).
+
 - Factory: smoke≠Paper; rejection≠failure; verifier facts≠summary (`receipt_completion.rs`).
 
 - Pip: docs/skills/pip-curriculum/.

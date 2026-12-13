@@ -301,7 +301,7 @@ export class NativeProduct {
   }
   lookupPlannerSkills() {
     return this.hasCoworldMemory
-      ? this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps)
+      ? this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps, undefined, { localOnly: true })
       : Promise.resolve({ skills: [] });
   }
   async rememberReceipt(op, args, receipt) {
@@ -465,7 +465,7 @@ export class NativeProduct {
       const canonical = value => Array.isArray(value) ? value.map(canonical)
         : object(value) ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
       const state = JSON.stringify(canonical(data));
-      if (!(state === this.committedObservation && (!force || wire_json === this.committedWire ||
+      if (!(state === this.committedObservation && (wire_json === this.committedWire ||
         performance.now() - this.observationCommittedAt < 2000))) {
         await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
         if (this.current(epoch)) { this.committedObservation = state; this.committedWire = wire_json; this.observationCommittedAt = performance.now(); }
@@ -831,8 +831,8 @@ export class NativeProduct {
             payload.memory_context_json = memoryContextJson;
         }
         const admission = this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', payload, correlation_id);
-        // Start lookup without awaiting admission; the shared guest journal still
-        // serializes commits, with admission first rather than behind recall I/O.
+        // Advisory local-index lookup overlaps admission without adding a second
+        // event to the serialized guest journal. It grants no action authority.
         this.plannerRecall = this.lookupPlannerSkills();
         this.plannerRecall.catch(() => {}); // cancellation may abandon this turn
         await admission;

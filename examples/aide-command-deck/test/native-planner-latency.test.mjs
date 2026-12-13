@@ -17,6 +17,30 @@ const base = { instruction, catalog,
   owner_request: 'Build a house', active_request: 'Build a house', command_owner_snapshot: { target: 'house' },
   observation_wire_json: '{"ground":64}', adapter_receipts_json: [] };
 
+test('custom JSON values retain prompt-only compatibility', () => {
+  for (const prompt of ['null', '42', '"custom text"', '[1,2]', '{"custom":true}'])
+    assert.deepEqual(plannerMessages(prompt, {}), { prompt, userPrompt: prompt });
+});
+
+test('capabilities, learned skills and Factory guidance change only user context', () => {
+  const a = plannerMessages(JSON.stringify(base), {});
+  const b = plannerMessages(JSON.stringify({ ...base, catalog: { ...catalog, skills: [
+    { ...catalog.skills[0], factory_guidance: 'New guidance' },
+    { id: 'learned-test', op: 'learned.recipe', description: 'learned recipe' },
+  ] } }), {});
+  assert.equal(a.systemPrompt, b.systemPrompt);
+  assert.notEqual(a.userPrompt, b.userPrompt);
+  assert.match(b.userPrompt, /New guidance/);
+});
+
+test('budget includes final provider required fields at the boundary', () => {
+  const schema = { type: 'object', properties: { reply: { type: 'string' }, action: { type: 'null' } }, required: [] };
+  const doc = { ...base, adapter_receipts_json: ['old'.repeat(16000), 'latest'] };
+  const result = plannerMessages(JSON.stringify(doc), schema);
+  const wireSchema = { ...schema, required: Object.keys(schema.properties) };
+  assert.ok(Buffer.byteLength(result.systemPrompt + result.userPrompt + JSON.stringify(wireSchema)) < PLANNER_PROMPT_BYTES);
+});
+
 test('50 skills, 50 timeline entries and 20 builds remain below 48KB including schema; evict oldest deterministically', () => {
   const doc = { ...base, adapter_receipts_json: Array.from({ length: 50 }, (_, i) => `${i}:` + 'r'.repeat(1000)),
     recent_timeline: { entries: Array.from({ length: 50 }, (_, i) => ({ text: `${i}:` + 't'.repeat(500) })) },
@@ -91,7 +115,14 @@ test('fresh observation preflight flushes memory once, overlaps lookup with admi
   // Same observed data, newer wire sequence: no forced round trip when fresh.
   product.observation = JSON.stringify({ method: 'mc.state', seq: 2, params: { data: { x: 1 } } });
   product.flushMemory = async () => { memoryCalls++; };
-  product.lookupPlannerSkills = () => lookup;
+  const originalLookup = product.coworldMemory.lookupSkills.bind(product.coworldMemory);
+  product.hasCoworldMemory = true;
+  product.coworldMemory.lookupSkills = async (...args) => {
+    const result = await originalLookup(...args);
+    assert.equal(result.source, 'local');
+    await lookup;
+    return result;
+  };
   const start = performance.now();
   await product.chat('Build a house');
   assert.ok(dispatchedAt - start < 100, `preflight ${dispatchedAt - start}ms`);
@@ -99,8 +130,8 @@ test('fresh observation preflight flushes memory once, overlaps lookup with admi
   assert.equal(observationCalls, 1);
   assert.equal(admittedWhileLookup, true);
   product.observationCommittedAt = performance.now() - 2001;
-  await product.flushObservation('0'.repeat(32), { force: true });
-  assert.equal(observationCalls, 2, 'stale observation must refresh');
+  await product.flushObservation('0'.repeat(32));
+  assert.equal(observationCalls, 2, 'later rounds also refresh aged unchanged samples');
   product.observation = JSON.stringify({ method: 'mc.state', params: { data: { x: 2 } } });
   await product.flushObservation('0'.repeat(32), { force: true });
   assert.equal(observationCalls, 3, 'changed data always commits even within 2 seconds');
