@@ -11,7 +11,7 @@ import {randomUUID} from 'node:crypto';
 export function configuredVoice(env=process.env) {
   if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL,language:env.VOICE_STT_LANGUAGE,prompt:env.VOICE_STT_PROMPT}),
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED,retries:env.VOICE_TTS_RETRIES===undefined?undefined:Number(env.VOICE_TTS_RETRIES)}),
-    streamTranscribe:realtimeSTT({key:env.OPENAI_API_KEY,model:env.VOICE_STT_REALTIME_MODEL??'gpt-4o-mini-transcribe'}),
+    streamTranscribe:realtimeSTT({key:env.OPENAI_API_KEY,model:env.VOICE_STT_REALTIME_MODEL??env.VOICE_STT_MODEL}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
 export const voiceFailure=(kind,error,tail,log=console.warn)=>{

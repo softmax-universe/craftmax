@@ -79,7 +79,10 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
     })
       .then(()=>{if(!admit())return;sent=label;sentMood=mood;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;
-        if (!closed && desired !== undefined && (fence !== pinned || desired !== label || desiredMood !== mood)) arm();
+        if (!closed && desired !== undefined && (fence !== pinned || desired !== label || desiredMood !== mood)) {
+          // Active subtitles bypass the general debounce even behind an RCON flight.
+          if(voiceLabel && !finalized)flush();else arm();
+        }
       });
   };
   const arm = () => {

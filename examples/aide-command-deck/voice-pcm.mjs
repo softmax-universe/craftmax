@@ -1,7 +1,7 @@
 // One full-duplex loopback HTTP turn. Credentials never reach the companion.
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
-export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,transcribe,timeoutMs=150000}) {
+export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,streamTranscribe,transcribe,timeoutMs=150000}) {
   let busy=false;
   return async (req,res,json)=>{
     if(req.method!=='POST' || req.headers['content-type']!=='application/x-ndjson')throw Error('Expected PCM stream');
@@ -16,8 +16,9 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
     let stream,unavailable=false,bytes=0,committed=false,tail='',text='';const chunks=[];
     const valid=()=>{signal.throwIfAborted();if(thread!==sidecar.thread)throw Error('Conversation changed');};
     const send=value=>{valid();if(res.writableLength>65536)throw Error('Voice client stalled');res.write(JSON.stringify(value)+'\n');};
-    const partial=value=>{if(unavailable || committed)return;try {valid();if(typeof value!=='string' || value.length>4096)throw Error('Invalid transcript');text=value;send({type:'partial',text});}catch{abort.abort();}};
+    const partial=value=>{if(unavailable || committed)return;try {valid();if(typeof value!=='string' || value.length>4096)throw Error('Invalid transcript');text=value;voiceHud({state:'partial',turn,text});send({type:'partial',text});}catch{abort.abort();}};
     try {
+      voiceHud({state:'listening',turn});
       res.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});res.flushHeaders();
       try {stream=streamTranscribe?.({onPartial:partial,signal});}catch{unavailable=true;}
       for await(const chunk of req){
