@@ -1073,9 +1073,9 @@
   },
   "examples/aide-command-deck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9211784cecb16ffbd7e5703ee35d87a48eb68c795e4d09542f09aa55c905a047",
-    "callsSignature": "90805c22225430e68d3355283830d3b8123e0847c363b04adac8908a2ad7ebbc",
-    "callCount": 31,
+    "executableSignature": "0cda149fea15eb200429d9f814d6edc9a96198b55d85fbe39196ad23986db32e",
+    "callsSignature": "e33afe385ddb5be6e3ddd088047fb7490005fc0e298fdc1bba6b70fdef012769",
+    "callCount": 36,
     "sendSites": [],
     "imports": [
       {
@@ -1083,6 +1083,12 @@
         "specifier": "node:fs",
         "target": null,
         "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/adapter-limits.mjs",
+        "target": "driver/src/adapter-limits.mjs",
+        "signature": "4a32450f07cd66b419ba2ab5717866c0d1ae6c33da86555b9b1cda264ce68a71"
       }
     ]
   },
@@ -2196,9 +2202,9 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e8ec4ddd512a5d4c63d05970dfe2ae39cc99d5f4735586546a0989e885e02d3c",
-    "callsSignature": "bb6c5caf2066e4217787e5c39f23ad5f56a29b9cebc4d629ad6e7833f177f5ca",
-    "callCount": 97,
+    "executableSignature": "fb878b2198018a4ff6269622ddebfe415a595943094cfeeef71a57c7b1f344d7",
+    "callsSignature": "fbcc8cf7993a4c3286d8cf7f10e9c0843880c59c76222ca2fc2d889d3ef0ee62",
+    "callCount": 99,
     "sendSites": [
       {
         "context": "<module>",

@@ -1,5 +1,6 @@
 // Host-only context projection. Trimming memory never grants action authority.
 import { readFileSync } from 'node:fs';
+import { capState } from '../../driver/src/adapter-limits.mjs';
 const standingCatalog = JSON.parse(readFileSync(new URL('../../coglets/minecraft-product/catalog.json', import.meta.url)));
 export const PLANNER_PROMPT_BYTES = 48_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
@@ -59,6 +60,16 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   for (const key of ['memory_context', 'skill_memory', 'recent_user_requests']) {
     if (fits()) break;
     delete document[key];
+  }
+  // Dense state samples and the latest query receipt can otherwise consume the
+  // budget together. Reuse the wire projection: retain mandatory pose/owner and
+  // grounding fields, trim only optional samples, and mark truncated explicitly.
+  // The committed observation and receipt themselves are never changed.
+  if (!fits() && typeof document.observation_wire_json === 'string' && bytes(document.observation_wire_json) > 8192) {
+    try {
+      const observation = JSON.parse(document.observation_wire_json);
+      document.observation_wire_json = JSON.stringify(capState(observation, 8192));
+    } catch { /* Unknown/mandatory-only state remains intact and fails below. */ }
   }
   if (!fits()) throw Error('planner essential context exceeds prompt budget');
   const userPrompt = JSON.stringify(document);

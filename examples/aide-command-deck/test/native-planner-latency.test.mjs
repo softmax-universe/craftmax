@@ -81,6 +81,25 @@ test('50 skills, 50 timeline entries and 20 builds remain below 48KB including s
   assert.throws(() => plannerMessages(JSON.stringify({ ...base, observation_wire_json: 'x'.repeat(50000) }), {}), /essential context/);
 });
 
+test('dense state samples fit beside latest receipt without losing mandatory grounding', () => {
+  const observation = { method: 'mc.state', params: { body: 'h_pip', data: {
+    pos: { x: 0, y: 70, z: 0 }, owner: { player: 'p_owner', online: true },
+    scan: Array.from({ length: 190 }, (_, x) => ({ pos: { x, y: 69, z: 0 }, block: 'minecraft:stone' })),
+    near: [], entities: [],
+  } } };
+  const wire = JSON.stringify(observation), receipt = JSON.stringify({ source: 'adapter', result: { status: 'done', code: 'queried', evidence: { note: 'r'.repeat(7900) } } });
+  const input = JSON.stringify({ ...base, architecture_guidance: 'g'.repeat(9000), observation_wire_json: wire, adapter_receipts_json: [receipt] });
+  const result = plannerMessages(input, NATIVE_DECISION_SCHEMA);
+  const user = JSON.parse(result.userPrompt), state = JSON.parse(user.observation_wire_json);
+  assert.ok(Buffer.byteLength(result.systemPrompt + result.userPrompt + JSON.stringify(NATIVE_DECISION_SCHEMA)) < PLANNER_PROMPT_BYTES);
+  assert.equal(state.params.data.truncated, true);
+  assert.deepEqual(state.params.data.pos, observation.params.data.pos);
+  assert.deepEqual(state.params.data.owner, observation.params.data.owner);
+  assert.ok(state.params.data.scan.length > 0 && state.params.data.scan.length < observation.params.data.scan.length);
+  assert.equal(user.adapter_receipts_json[0], receipt);
+  assert.equal(JSON.parse(input).observation_wire_json, wire);
+});
+
 test('system prefix stays byte-identical across rounds/turns through the real model port and SSE request; cached usage is metered', async () => {
   const calls = [], rows = [];
   const meter = createUsageLogger({ timers: false, log() {} });
