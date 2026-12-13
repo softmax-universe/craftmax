@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- `native-build-order.mjs`: creative-only, before guest admission; preserve barriers. `native-build-order*.test.mjs` tests wiring; target-centre distance≠physical proof.
+- `native-build-order.mjs`: creative-only, pre-admission; retain barriers. `native-build-order*.test.mjs`; target-centre distance≠physical proof.
 
 - Slow: native-planner-prompt.mjs <48KB; catalog/system, availability/user. Local recall; changed samples commit, unchanged refresh2s; tests≠live5x.
 
