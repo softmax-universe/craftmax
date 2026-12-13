@@ -11,11 +11,12 @@ export class Session {
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
+  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;clearTimeout(this.confirmTimer);if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
   device(event) {
     if(this.closed)return;
     if(event.type==='focus'){this.gate=event.gate??this.gate;this.active=event.active===true;if(!this.active)this.cancel();return;}
     if(event.type==='cancel'){if(event.id===this.recording)this.cancel();return;}
+    if(event.type==='cycle_helper'){if(this.active && !this.switching){this.cancel();void this.cycleHelper();}return;}
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
       this.lastId=event.id;this.gate=event.gate??this.gate;this.cancel(false);
@@ -73,6 +74,27 @@ export class Session {
     }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
       .finally(()=>{if(this.upload===controller){this.upload=null;this.hud.update('clear');}});
   }
+  async cycleHelper() {
+    if(this.switching)return;
+    const controller=new AbortController(),epoch=this.epoch;this.switching=controller;
+    try {
+      const roster=await this.client.roster(controller.signal);
+      if(!this.active || this.closed || epoch!==this.epoch)return;
+      const bodies=(roster.bodies??[]).filter(b=>typeof b.body==='string' && b.live!==false);
+      if(!bodies.length)throw Error('No live helpers');
+      const index=bodies.findIndex(b=>b.body===roster.status?.body);
+      const next=bodies[(index+1)%bodies.length];
+      await this.client.selectHelper(next.body,controller.signal);
+      if(!this.active || this.closed || epoch!==this.epoch)return;
+      const name=displayText(next.name??next.body).replace(/^\[AI\]\s*/i,'');
+      this.log(`Switched to ${name}`);
+      this.voiceTurn=randomUUID();this.hud.update('sent',name);
+      clearTimeout(this.confirmTimer);
+      this.confirmTimer=setTimeout(()=>{if(epoch===this.epoch)this.hud.update('clear');},1500);
+      this.confirmTimer.unref?.();
+    } catch(error) {if(this.active && !this.closed)this.log(`Helper switch failed: ${displayText(error.message)}`);}
+    finally {if(this.switching===controller)this.switching=null;}
+  }
   event(type,value) {
     if(this.closed)return;
     if(type==='snapshot') {
@@ -97,7 +119,7 @@ export class Session {
     finally {if(epoch===this.speechEpoch){this.speaking=false;this.speechAbort=null;void this.pump();}}
   }
   streamLost(){if(this.closed)return;this.ready=!this.tts;this.cancel();}
-  close(){this.closed=true;this.cancel();}
+  close(){this.closed=true;this.switching?.abort();this.cancel();}
 }
 // Recognition/provider text cannot inject terminal control sequences or new lines.
 function displayText(text){return text.replace(/[\r\n]+/g,' ').replace(/[\x00-\x1f\x7f-\x9f]/g,'').trim();}
