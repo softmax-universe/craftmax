@@ -603,7 +603,9 @@ export class Sidecar {
         input='action.settled';
       } else d={...data,...outcome};
     } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick','watchdog.stall','watchdog.clear'].includes(type))return;
-    const presence=this.face.consume(input,d,this.view);
+    let presence=this.face.consume(input,d,this.view);
+    if (this.view.status.thinking && this.view.status.connected !== false && !this.view.status.watchdog)
+      presence={mood:'thinking',label:'💭 Thinking…',detail:'',milestoneText:null};
     const previous=this.view.presence;
     const body=bodyId(this.view.status.body);
     if(body!==previous.body || presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)

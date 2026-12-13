@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Native thinking spans Fast inference, deferred Slow handoff and turn settlement, never clears on interim speech. `native-thinking*.test.mjs` exercises completion/Stop/error. Fabric explicit mood outranks HUD-origin subtitles/TTL clear; decorative motion retains swept-volume/task guards.
+
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 

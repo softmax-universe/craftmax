@@ -126,7 +126,7 @@ final class FabricCommands {
                         var recipient=body==null?null:body.owner();
                         if(recipient==null || !r.current(body) || !r.visible(body))throw new IllegalArgumentException("helper: HUD body unavailable");
                         body.hud.set(request);
-                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()),op.equals("hud"));
                         if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
                         message="helper: HUD updated";
                     }

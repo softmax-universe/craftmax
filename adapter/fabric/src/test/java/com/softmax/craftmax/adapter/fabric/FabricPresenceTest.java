@@ -92,6 +92,41 @@ class FabricPresenceTest {
         assertEquals("follow",body.runner.activeId());
     }
 
+    @Test void thinkingFramesSparklesAndGazeAreTickAnimatedAndOwnerPrivate() {
+        presence.status("💭 Thinking…",HelperMood.THINKING); ticks(9);
+        verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));
+        verify(presence.bubble,atLeastOnce()).show(owner,"💭 Thinking.",HelperMood.THINKING);
+        ticks(1);
+        verify(presence.bubble).show(owner,"💭 Thinking..",HelperMood.THINKING);
+        verify(owner.connection).send(argThat(p -> p instanceof ClientboundLevelParticlesPacket particles
+            && particles.particle() == net.minecraft.core.particles.ParticleTypes.ENCHANT && particles.count() == 2));
+        verify(fixture.entity,atLeastOnce()).setYHeadRot(floatThat(v -> v > 0 && v <= 12));
+        verify(fixture.entity,atLeastOnce()).setXRot(floatThat(v -> v > 0 && v <= 5));
+        ticks(10); verify(presence.bubble).show(owner,"💭 Thinking...",HelperMood.THINKING);
+        ticks(10); verify(presence.bubble,times(10)).show(owner,"💭 Thinking.",HelperMood.THINKING);
+        verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
+        presence.clear(); clearInvocations(owner.connection); ticks(30);
+        verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));
+        assertEquals("Revising..",FabricBubble.frame("Revising...",HelperMood.REVISING,10));
+        assertEquals("Working",FabricBubble.frame("Working",HelperMood.WORKING,20));
+    }
+
+    @Test void hudClearAndListeningCannotClobberExplicitMood() throws Exception {
+        var source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        var permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();FabricCommands.register(dispatcher,()->runtime);
+        for (String mood : List.of("thinking","working","revising")) {
+            dispatcher.execute("helper mood h_native --mood "+mood+" Busy",source);
+            dispatcher.execute("helper hud h_native --mood listening Subtitle",source);
+            dispatcher.execute("helper hud h_native clear",source);
+            assertEquals(HelperMood.parse(mood),presence.requested);assertEquals("Busy",presence.text);
+            verify(owner.connection,atLeastOnce()).send(argThat(p -> p instanceof ClientboundSetActionBarTextPacket bar && bar.text().getString().isEmpty()));
+            dispatcher.execute("helper mood h_native --mood idle clear",source);
+            assertEquals("",presence.text);
+        }
+    }
+
     @Test void stopClearsBothPresenceAndUpstreamHudProjection() {
         presence.status("Thinking",HelperMood.THINKING);
         body.hud.set(new FabricHud.Request(body.helper.id(),"thinking","Thinking"));
@@ -242,7 +277,7 @@ class FabricPresenceTest {
         presence.status(full,HelperMood.THINKING);ticks(1);
         presence.clear();ticks(20);
         verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
-        verify(presence.bubble).show(owner,full,HelperMood.THINKING);
+        verify(presence.bubble).show(owner,full+".",HelperMood.THINKING);
         verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
     }
 
@@ -257,7 +292,7 @@ class FabricPresenceTest {
         assertEquals(1,dispatcher.execute("helper hud h_native Listening to owner",source));assertEquals(HelperMood.LISTENING,presence.requested);
         assertEquals(1,dispatcher.execute("helper hud h_native clear",source));assertEquals("",presence.text);
         for (String token : List.of("CLEAR", "Clear", "clear")) {
-            presence.status("Thinking", HelperMood.THINKING);
+            presence.status("Thinking", HelperMood.THINKING, true);
             assertEquals(1, dispatcher.execute("helper hud h_native " + token, source));
             assertEquals("", presence.text);
         }

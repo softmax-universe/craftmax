@@ -57,7 +57,7 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
   };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
-  let fence, retargeting, closing, targetGeneration=0;
+  let fence, retargeting, closing, targetGeneration=0, thinkingUsed=false, moodFlight=Promise.resolve();
   const project = (immediate=false) => {
     fence=capture(body);
     desired=voiceLabel;desiredMood=voiceLabel?'listening':'idle';
@@ -95,9 +95,11 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
     // Separate transport: this command never writes the player's ActionBar.
     thinking(active=true) {
       if(closed || !body)return;
+      thinkingUsed=true;
       const target=body, pinned=capture(target), generation=targetGeneration;
       const admit=()=>!closed && targetGeneration===generation && pinned();
-      return Promise.resolve().then(()=>send(`helper mood ${target} --mood ${active?'thinking':'idle'} ${active?'💭 Thinking…':'clear'}`,admit)).catch(onError);
+      moodFlight=moodFlight.then(()=>{if(admit())return send(`helper mood ${target} --mood ${active?'thinking':'idle'} ${active?'💭 Thinking…':'clear'}`,admit);}).catch(onError);
+      return moodFlight;
     },
     retarget(next) {
       if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
@@ -105,8 +107,8 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
       const previous=body, admit=capture(previous);
       body=next;targetGeneration++;sent=sentMood=undefined;
       project();
-      const switching=Promise.resolve(retargeting ?? flight).then(async()=>{
-        if(previous && admit())try {await send(`helper hud ${previous} clear`,admit);}catch(error){onError(error);}
+      const switching=Promise.all([retargeting ?? flight,moodFlight]).then(async()=>{
+        if(previous && admit())try {if(thinkingUsed)await send(`helper mood ${previous} --mood idle clear`,admit);await send(`helper hud ${previous} clear`,admit);}catch(error){onError(error);}
       });
       retargeting=switching;
       switching.finally(()=>{if(retargeting===switching){retargeting=undefined;project(true);}});
@@ -158,9 +160,9 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
       const admit=capture(body, { clear: true });
       closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);
       closing=(async()=>{
-        await retargeting;await flight;
+        await retargeting;await flight;await moodFlight;
         // Clear after any in-flight update, so teardown cannot leave a stale intent.
-        try {if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
+        try {if(body && admit() && thinkingUsed)await send(`helper mood ${body} --mood idle clear`,admit);if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
       })();
       return closing;
     },
