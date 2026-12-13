@@ -108,7 +108,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
   send(dot, 'mc.state', state(2));
   send(pip, 'mc.heard', { player: owner, text: 'Competing input' });
   await tick(); // Concierge inference precedes Slow startup admission.
-  await assert.rejects(deck.controls.selectHelper(dot), /Stop active work/);
+  await assert.rejects(deck.controls.selectHelper(dot), /switch already in progress/);
   boot.resolve();
   await tick();
   assert.deepEqual(prompts, [{ text: 'Look here', state: state(2) }]);

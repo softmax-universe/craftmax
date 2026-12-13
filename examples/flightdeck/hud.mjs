@@ -41,12 +41,14 @@ export function voiceHudLabel(value) {
   if (value.state === 'clear') return '';
   const final = ['sending','final','sent'].includes(value.state);
   const suffix = final ? '' : ' ▌';
-  if (value.state === 'listening' || !words) return final ? '' : `${HUD_ICONS.listening} ▌`;
-  const prefix = `${HUD_ICONS.listening} `;
+  // Reserve space for the wrapper and cursor even for unusually long names.
+  const helper = truncateHud(text(value.helper).replace(/^\[AI\]\s*/u,''),24);
+  const prefix = `${HUD_ICONS.listening} ${helper ? `[->${helper}] ` : ''}`;
+  if (value.state === 'listening' || !words) return final ? '' : `${prefix}▌`;
   return prefix + truncateHud(words,48-prefix.length-suffix.length) + suffix;
 }
 
-export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,finalTtlMs=2000,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,finalTtlMs=2000,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (body !== undefined && !/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
   let desired, sent, displayed, desiredMood, sentMood, displayedMood, timer, flight, closed=false, voiceLabel='', expiry, admitted=false, voiceTurn, finalized=false;
   const publish = (label,source,mood='idle') => {
@@ -115,7 +117,7 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
       project();
     },
     voiceHud(value) {
-      const label=voiceHudLabel(value);
+      const label=voiceHudLabel({...value,helper:value?.helper ?? (typeof helper==='function'?helper():helper)});
       if(closed)return;
       if(value.turn) {
         if(retired.has(value.turn))return;
@@ -135,9 +137,10 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
       // The admitted transcript is authoritative even if it beats its HUD POST.
       if(turn && retired.has(turn) && !(voiceTurn===turn && finalized))return;
       if(turn && voiceTurn && voiceTurn!==turn && voiceLabel && !finalized){retire(turn);return;}
-      if(typeof text==='string' && text.trim() && voiceHudLabel({state:'final',text})!==voiceLabel) {
+      const label=typeof text==='string' && text.trim() ? voiceHudLabel({state:'final',text,helper:typeof helper==='function'?helper():helper}) : '';
+      if(label && label!==voiceLabel) {
         retire(voiceTurn);voiceTurn=turn ?? voiceTurn;
-        voiceLabel=voiceHudLabel({state:'final',text});finalized=true;
+        voiceLabel=label;finalized=true;
         if(expiry)unschedule(expiry);
         expiry=schedule(clearVoice,finalTtlMs);expiry?.unref?.();project(true);
       }

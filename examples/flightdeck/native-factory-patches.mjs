@@ -4,7 +4,7 @@ import { PatchLedger, normalizePatch } from './factory-patches.mjs';
 
 const guidanceSchema = {
   type: 'object', additionalProperties: false, required: ['guidance'],
-  properties: { guidance: { type: 'string', minLength: 1, maxLength: 512 } },
+  properties: { guidance: { type: 'string' } },
 };
 const rejected = code => ({ status: 'rejected', code });
 const textField = (payload, key, bytes) => {
@@ -39,7 +39,12 @@ export class NativeFactoryPatches {
     } }, { signal })]); }
     finally { cancellation[Symbol.dispose](); }
     if (!live()) throw Error('Factory generation custody revoked');
-    const guidance = textField(result?.payload?.reply, 'guidance', 512);
+    let reply = result?.payload?.reply;
+    if (typeof reply === 'string') {
+      try { reply = JSON.parse(reply); }
+      catch { throw Error('Factory did not generate valid skill guidance'); }
+    }
+    const guidance = textField(reply, 'guidance', 512);
     if (result?.kind !== 'llm.reply' || result.correlation_id !== correlation_id || result.payload?.error || !guidance)
       throw Error('Factory did not generate valid skill guidance');
     return { guidance };
