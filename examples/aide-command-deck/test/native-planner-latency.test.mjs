@@ -35,6 +35,7 @@ test('capabilities, learned skills and Factory guidance change only user context
 
 test('budget includes final provider required fields at the boundary', () => {
   const schema = { type: 'object', properties: { reply: { type: 'string' }, action: { type: 'null' } }, required: [] };
+  assert.throws(() => plannerMessages(JSON.stringify('x'.repeat(47900)), { ...schema, properties: Object.fromEntries(Array.from({ length: 20 }, (_, i) => ['field' + i, { type: 'string' }])) }), /budget/);
   const doc = { ...base, adapter_receipts_json: ['old'.repeat(16000), 'latest'] };
   const result = plannerMessages(JSON.stringify(doc), schema);
   const wireSchema = { ...schema, required: Object.keys(schema.properties) };

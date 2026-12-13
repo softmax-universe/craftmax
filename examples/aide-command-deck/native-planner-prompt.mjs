@@ -12,13 +12,15 @@ export const compactSkills = skills => skills.map(({ id, description, requires }
  * if it alone exceeds the budget. Legacy non-JSON custom hosts remain supported.
  */
 export function plannerMessages(prompt, schema, recalledSkills = []) {
+  const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
+  const schemaBytes = bytes(JSON.stringify(wireSchema));
   let document;
   try { document = JSON.parse(prompt); } catch {
-    if (bytes(prompt) + bytes(JSON.stringify(schema)) >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
     return { prompt, userPrompt: prompt };
   }
   if (!document || Array.isArray(document) || typeof document !== 'object' || typeof document.instruction !== 'string' || !document.catalog) {
-    if (bytes(prompt) + bytes(JSON.stringify(schema)) >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
     return { prompt, userPrompt: prompt };
   }
   const available = document.catalog;
@@ -40,9 +42,6 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   if (recalledSkills.length) document.skill_memory = compactSkills(recalledSkills);
   else if (Array.isArray(document.skill_memory)) document.skill_memory = compactSkills(document.skill_memory);
   const systemPrompt = JSON.stringify(system);
-  // Match the live provider normalization before enforcing the wire budget.
-  const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
-  const schemaBytes = bytes(JSON.stringify(wireSchema));
   const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
   // Receipts, timeline and registry recall are chronological (oldest first).
   const oldest = [

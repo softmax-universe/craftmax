@@ -593,6 +593,7 @@ export class NativeProduct {
             goal: JSON.stringify(details), expires_at: this.seq + 86_400_000_000 } });
           this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
           this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
+          await this.flushObservation(this.turnCorrelation);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
             action_id: ticket, outcome_json: JSON.stringify({source:'factory',result:{status:'done',
               evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}),
@@ -604,6 +605,7 @@ export class NativeProduct {
           this.check(epoch);
           if (output.goal !== this.activeGoal) {
             await this.flushSteering(epoch);
+            await this.flushObservation(this.turnCorrelation);
             await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
               { action_id: output.action.id }, output.action.correlation_id);
             continue;
@@ -659,6 +661,7 @@ export class NativeProduct {
             if (!error.steeringNotDispatched) throw error;
             this.check(epoch);
             await this.flushSteering(epoch);
+            await this.flushObservation(this.turnCorrelation);
             await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
               { action_id: output.action.id }, output.action.correlation_id);
             this.activeOp = undefined;
@@ -895,6 +898,7 @@ export class NativeProduct {
       this.check(epoch);
       const payload = this.steering.shift();
       this.outputs = this.outputs.filter(output => output.type !== 'llm.complete');
+      await this.flushObservation(this.turnCorrelation);
       await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.steer', payload, this.turnCorrelation);
     }
   }
