@@ -42,7 +42,7 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
         assert.equal(task.title,details.title);
         const ui = harness({boot:{...fixture(),native:sidecar.view.native}});
       await ui.$('factory-toggle').fire('click');
-        assert.match(ui.$('factory-tasks').textContent,/Dance/);
+        assert.match(ui.$('shared-factory').textContent,/Dance/);
         assert.equal(JSON.parse(message.payload.prompt).ticket,memory.snapshot().requests[0].factory_ticket_id);
         const input = JSON.parse(message.payload.prompt);
         assert.match(input.grounding.observation_wire_json,/70/);
