@@ -19,7 +19,10 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     try {
       const response = await fetchImpl(endpoint.href, {
         method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
-        body: JSON.stringify({ model, stream: true, stream_options: {include_usage:true}, messages: [{ role: 'user', content: request.prompt }],
+        body: JSON.stringify({ model, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
+          ? [{ role: 'user', content: request.prompt }]
+          : [...(request.systemPrompt === undefined ? [] : [{ role: 'system', content: request.systemPrompt }]),
+            { role: 'user', content: request.userPrompt ?? request.prompt }],
           response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
           ...(request.reasoningEffort === undefined ? {} : { reasoning_effort: request.reasoningEffort }) }),
       });

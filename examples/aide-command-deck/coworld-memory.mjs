@@ -319,8 +319,9 @@ export class CoworldMemoryBridge {
    * locally are filtered again so a not-yet-committed or unreachable guest never
    * resurfaces them. If the guest is unreachable, falls back to the local index.
    */
-  async lookupSkills(intent, capabilities, k = LIMITS.topK) {
+  async lookupSkills(intent, capabilities, k = LIMITS.topK, { localOnly = false } = {}) {
     if (!Number.isSafeInteger(k) || k < 1 || k > LIMITS.topK) throw Error('invalid k');
+    if (localOnly) return { source: 'local', skills: this.#localRank(intent, capabilities, k) };
     let hits, source = 'guest';
     try { hits = await this.#serial(() => this.#query({ kind: 'skills', intent, capabilities, k })); }
     catch { source = 'local-fallback'; hits = this.#localRank(intent, capabilities, k); }
