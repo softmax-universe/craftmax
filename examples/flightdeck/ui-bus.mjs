@@ -249,6 +249,8 @@ export const busScript = String.raw`
     const latest = hops.findLast(hop => hop.entry.type === 'bus');
     const unhealthy = coglets.filter(item => !healthy(item));
     $('bus-toggle').dataset.health = unhealthy.length ? 'error' : 'healthy';
+    $('bus-badge').textContent = unhealthy.length ? String(unhealthy.length) : String(coglets.length);
+    $('bus-badge').dataset.health = unhealthy.length ? 'error' : 'healthy';
     rackSummary('bus',(coglets.length-unhealthy.length) + '/' + coglets.length + ' healthy' +
       (unhealthy.length ? ' · ' + unhealthy.length + ' unhealthy: ' + unhealthy.map(item => displayName(item.name)).join(', ') : '') + ' · Presence ' +
       (Array.isArray(present) ? present.length : present ?? '—') + '/' + (limit ?? '—') + ' · ' +

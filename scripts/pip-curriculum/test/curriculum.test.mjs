@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LEVELS, selectEpisodes, plan } from '../curriculum.mjs';
 import { options } from '../run.mjs';
-import { perturb, validateConfig } from '../perturbations.mjs';
+import { perturb, validateConfig, gazeFor } from '../perturbations.mjs';
 import { run, transcript, httpDeck } from '../runner.mjs';
 import { openPlayer } from '../player.mjs';
 import { Rcon } from '../../../driver/src/rcon.mjs';
@@ -190,4 +190,113 @@ test('Factory accepts corroborated native tickets and fresh adapter execution on
   said=0; c.config.factory.verifyTicket=async()=>false;
   await assert.rejects(perturb(e,c,new Set()),/predicate/);
   assert.equal(installed,2);
+});
+
+async function fixturePlayer(t) {
+  const commands = [], events = [];
+  t.mock.method(Rcon, 'connect', async () => ({
+    run: async command => { commands.push(command); return 'Players online: Owner'; }, close() {} }));
+  const player = await openPlayer({ config: { playerName: 'Owner', rconPort: 25575 },
+    signal: new AbortController().signal, watch: true, add: (...args) => events.push(args), env: {} });
+  t.after(() => player.close());
+  commands.length = 0;
+  return { player, commands, events };
+}
+
+test('upward movement tolerates gravity and measures helper against observed owner', async t => {
+  const { player, commands, events } = await fixturePlayer(t);
+  const start = { x: 0, y: 64, z: 0 }, landed = { x: -8, y: 64, z: 0 };
+  let reads = 0;
+  await player.move({ x: -8, y: 3, z: 0 }, ctx({ timeoutMs: 0, observe: async () => ({ state: { data: {
+    owner: { pos: ++reads === 1 ? start : landed }, pos: { x: -8, y: 61, z: 0 } } } }) }));
+  assert.deepEqual(commands, ['tp Owner -8 67 0']);
+  assert.equal(reads, 3);
+  assert.equal(events[0][0], 'owner_moved');
+  // A helper near the requested airborne target but >4 blocks from the actual
+  // owner must not pass, even though the upward owner convergence passed.
+  reads = 0;
+  await assert.rejects(player.move({ x: -8, y: 3, z: 0 }, ctx({ timeoutMs: 0, observe: async () => ({ state: { data: {
+    owner: { pos: ++reads === 1 ? start : landed }, pos: { x: -8, y: 69, z: 0 } } } }) })), /predicate/);
+});
+
+test('level and downward movement retain 3D owner convergence', async t => {
+  const { player } = await fixturePlayer(t);
+  for (const y of [0, -3]) {
+    let reads = 0;
+    await assert.rejects(player.move({ x: 8, y, z: 0 }, ctx({ timeoutMs: 0, observe: async () => ({ state: { data: {
+      owner: { pos: ++reads === 1 ? { x: 0, y: 64, z: 0 } : { x: 8, y: 69, z: 0 } } } } }) })), /timed out/);
+    assert.equal(reads, 2);
+    reads = 0;
+    await player.move({ x: 8, y, z: 0 }, ctx({ timeoutMs: 0, observe: async () => ({ state: { data: {
+      owner: { pos: ++reads === 1 ? { x: 0, y: 64, z: 0 } : { x: 8, y: 64+y, z: 0 } },
+      pos: { x: 8, y: 64+y, z: 0 } } } }) }));
+  }
+});
+
+test('gaze uses snapshot position, preserves direct position priority and aims at the top of lower blocks', async t => {
+  const { player, commands } = await fixturePlayer(t);
+  const pos = { x: 0, y: 64, z: 0 };
+  for (const owner of [
+    { snapshot: { pos: { x: -4, y: 65, z: 0 }, looking_at: pos } },
+    { pos: { x: -4, y: 64, z: 0 }, snapshot: { pos: { x: -4, y: 65, z: 0 }, looking_at: pos } },
+  ]) await player.gaze(pos, ctx({ observe: async () => ({ state: { data: { owner } } }) }));
+  assert.deepEqual(commands, [
+    'execute as Owner at Owner anchored eyes run tp @s ~ ~ ~ facing 0.5 64.99 0.5',
+    'execute as Owner at Owner anchored eyes run tp @s ~ ~ ~ facing 0.5 64.5 0.5',
+  ]);
+});
+
+test('gaze repositions too-near and too-far owners before facing; boundaries do not teleport', async t => {
+  const { player, commands } = await fixturePlayer(t);
+  const pos = { x: 0, y: 64, z: 0 };
+  for (const x of [0, 1.9, 10.1, 30, 2, 10]) {
+    commands.length = 0;
+    let reads = 0;
+    await player.gaze(pos, ctx({ timeoutMs: 0, observe: async () => ({ state: { data: { owner: { snapshot: {
+      pos: { x: ++reads === 1 ? x : -4, y: 65, z: 0 }, looking_at: pos } } } } }) }));
+    const reposition = x < 2 || x > 10;
+    assert.deepEqual(commands, [...(reposition ? ['tp Owner -4 65 0'] : []),
+      'execute as Owner at Owner anchored eyes run tp @s ~ ~ ~ facing 0.5 64.99 0.5']);
+  }
+  await assert.rejects(player.gaze(pos, ctx({ observe: async () => ({}) })), /Owner position unavailable/);
+});
+
+test('gaze config accepts a point, per-episode map/default or function and rejects missing/invalid pads', () => {
+  const episodes = selectEpisodes({ level: 'L1' }), a = { x: 0, y: 64, z: 0 }, b = { x: 30, y: 64, z: 0 };
+  for (const gaze of [a, { 'park-bench': a, default: b }, e => e.id === 'park-bench' ? a : b]) {
+    const config = { ownedFixture: true, gaze };
+    validateConfig(config, episodes);
+    assert.deepEqual(gazeFor(config, episodes[0]), a);
+    assert.deepEqual(gazeFor(config, episodes[1]), gaze === a ? a : b);
+  }
+  for (const gaze of [{ 'park-bench': a }, () => undefined, { default: { x: 0.5, y: 64, z: 0 } }])
+    assert.throws(() => validateConfig({ ownedFixture: true, gaze }, episodes), /integer gaze block/);
+});
+
+test('sequential L1 episodes receive their own resolved gaze pads before prompts', async t => {
+  const episodes = selectEpisodes({ level: 'L1' });
+  for (const mode of ['map', 'function']) {
+    const dir = mkdtempSync(join(tmpdir(), 'pip-pads-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const pads = Object.fromEntries(episodes.map((e, i) => [e.id, { x: i*30, y: 64, z: 0 }]));
+    const calls = [], o = { server_session: 's', status: { connected: true, busy: false }, state: { body: 'pip' }, chat: [] };
+    const deck = { overview: async () => structuredClone(o), get: async () => ({ entries: [] }), post: async (path, value) => {
+      if (path === '/api/chat') { calls.push(['say', value.text]); o.chat.push({ id: `reply-${o.chat.length}`, role: 'cogent' }); }
+      return { accepted: true, paused: true };
+    } };
+    const report = await run({ level: 'L1', output: dir, timeoutMs: 1000 }, { ownedFixture: true, deck,
+      gaze: mode === 'map' ? pads : e => pads[e.id], player: { gaze: async p => calls.push(['gaze', p]) } });
+    assert.equal(report.status, 'completed');
+    assert.deepEqual(calls, episodes.flatMap(e => [['gaze', pads[e.id]], ['say', e.text]]));
+  }
+});
+
+test('CLI executes through both file and directory symlinks', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'pip-symlink-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'run.mjs'), directory = join(dir, 'curriculum');
+  symlinkSync(cli.pathname, file);
+  symlinkSync(new URL('../', import.meta.url).pathname, directory, 'dir');
+  for (const entry of [file, join(directory, 'run.mjs')]) {
+    const output = execFileSync(process.execPath, [entry, '--dry-run', '--level', 'L1'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(output).episodes.map(e => e.id), ['park-bench', 'stone-fountain', 'christmas-tree']);
+  }
 });

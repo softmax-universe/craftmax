@@ -113,7 +113,7 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-running.mjs`: coglets, policies, goals and tasks.
+- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts); Build Plan retains task details and Prompts holds Fast/Slow loop X-ray. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
 

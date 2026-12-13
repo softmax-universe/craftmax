@@ -30,6 +30,8 @@ export const factoryScript = String.raw`
       [status,(ticketCounts[status] ?? 0) + (pcounts[status] ?? 0)]));
     rackSummary('factory',[installed.length + ' skills observed',candidates.length + ' gaps',
       patchList.length + ' patches · ' + pending + ' pending',(pcounts.failed ?? 0) + ' rejected'].join(' · '));
+    $('factory-badge').textContent = installed.length + '/' + candidates.length;
+    $('factory-badge').title = installed.length + ' skills / ' + candidates.length + ' gaps';
     if (!panelOpen.factory) return;
     const key = JSON.stringify(factory);
     if (key === factoryPaint) return;

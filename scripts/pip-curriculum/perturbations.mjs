@@ -1,8 +1,14 @@
 const point = p => p && ['x','y','z'].every(k => Number.isSafeInteger(p[k]));
+export function gazeFor(config, episode) {
+  const gaze = config.gaze;
+  const pos = typeof gaze === 'function' ? gaze(episode) : point(gaze) ? gaze : gaze?.[episode.id] ?? gaze?.default;
+  if (!point(pos)) throw Error(`Configure an integer gaze block for ${episode.id}`);
+  return pos;
+}
 export function validateConfig(config, episodes) {
   if (!config || typeof config !== 'object') throw Error('config must be an object');
   if (!config.ownedFixture) throw Error('Live execution requires config.ownedFixture=true for a disposable operator-owned world');
-  if (episodes.some(e => e.gaze) && !point(config.gaze)) throw Error('Configure an integer gaze block');
+  for (const episode of episodes.filter(e => e.gaze)) gazeFor(config, episode);
   if (episodes.some(e => e.perturb === 'sabotage') && (!point(config.sabotage?.pos) || !/^minecraft:[a-z0-9_]+$/.test(config.sabotage?.block ?? '') || config.sabotage.block === 'minecraft:air'))
     throw Error('Configure sabotage.pos and its observed non-air wall/roof block');
   if (episodes.some(e => e.perturb === 'factory')) {

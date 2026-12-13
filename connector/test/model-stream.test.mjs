@@ -46,6 +46,32 @@ for (const type of ['content', 'reasoning_content', 'reasoning', 'arguments']) {
   });
 }
 
+for (const [maxTokens, expected] of [[undefined, 4096], [null, 4096], [1024, 1024]]) {
+  test(`request sends max_tokens ${expected} for maxTokens ${maxTokens}`, async () => {
+    const f = fixture();
+    const pending = f.backend.complete({ ...request, maxTokens });
+    await f.clock.flush();
+    f.delta({ content: '{"ok":true}' }); f.done();
+    assert.deepEqual(await pending, { ok: true });
+    assert.equal(JSON.parse(f.init.body).max_tokens, expected);
+  });
+}
+
+for (const status of [401, 402, 429, 500]) {
+  test(`HTTP ${status} is surfaced and the refused response body is cancelled`, async () => {
+    let cancelled = false;
+    const body = new ReadableStream({ cancel() { cancelled = true; } });
+    const f = fixture({ fetchImpl: async () => new Response(body, {
+      status, headers: { 'content-type': 'application/json' },
+    }) });
+    await assert.rejects(f.backend.complete(request), {
+      message: `Model streaming response refused (HTTP ${status})`,
+    });
+    assert.equal(cancelled, true);
+    assert.equal(f.clock.timers.size, 0);
+  });
+}
+
 test('silent SSE stalls release reader, abort request, return structured timeout without partial output', async () => {
   const f = fixture();
   const port = createModelPort({ mode: 'live', backend: f.backend, clock: f.clock, inactivityTimeoutMs: 10, maxWallMs: 50 });

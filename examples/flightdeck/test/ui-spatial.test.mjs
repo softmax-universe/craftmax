@@ -115,11 +115,11 @@ test('floorplan draws every roster helper reach circle plus claim and floor_y, a
   assert.equal(labels().some(text => /^floor_y 64 · datum layer/.test(text)),true);
   assert.equal(h.$('build-floor').canvasCalls.some(call => call[0] === 'strokeRect'),true);
   // looking_at x=40 is outside the claim: amber badge on the Gaze Anchor chip and rack summary.
-  assert.match(h.$('slow-toggle').textContent,/outside claim/);
+  assert.match(h.$('slow-toggle').title,/outside claim/);
   await h.$('slow-toggle').fire('click');
   assert.equal(walk(h.$('grounding')).some(node => node.dataset.badge === 'gaze-claim'),true);
   h.event('spatial.update',{body:'h_a',preview:null,claim:{min:{x:30,y:60,z:-8},max:{x:50,y:90,z:12}},floor_y:null});
-  assert.doesNotMatch(h.$('slow-toggle').textContent,/outside claim/);
+  assert.doesNotMatch(h.$('slow-toggle').title,/outside claim/);
   assert.equal(walk(h.$('grounding')).some(node => node.dataset.badge === 'gaze-claim'),false);
 });
 
