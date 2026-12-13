@@ -37,6 +37,7 @@ export async function perturb(episode, ctx, before) {
   if (episode.perturb === 'sabotage') {
     const { pos, block } = config.sabotage;
     await player.assertBlock(pos, block, ctx);
+    if (typeof player.gaze === 'function') await player.gaze(pos, ctx);
     add('sabotage_before', { pos, block });
     const response = await player.setAir(pos, ctx);
     await player.assertBlock(pos, 'minecraft:air', ctx);
