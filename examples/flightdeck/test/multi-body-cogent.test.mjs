@@ -100,6 +100,14 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
         if (first && text.startsWith('Build a strip'))
           reply.action = modelStep('fill_area', fill(2, 5, text.endsWith('north') ? 3 : 4));
         if (first && (text === 'Dot, come' || text === 'Pip, come')) reply.action = modelStep('come', {});
+        if (text.startsWith('Build follower timeout') && plans.filter(p => p.owner_request.startsWith(text)).length <= 2) {
+          if (first) reply.action = modelStep('fill_area', fill(2, 5, 7));
+          else if (text.endsWith('parcel'))
+            reply.actions = [modelStep('fill_area', fill(5, 5, 7)), modelStep('fill_area', fill(4, 4, 7))];
+          else reply.action = modelStep('fill_area', { ...fill(5, 4, 7), hollow: true });
+        }
+        if (first && text.startsWith('Pip, fill test cells'))
+          reply.action = modelStep('fill_area', fill(4, 5, text.endsWith('nearby') ? 8 : 7));
         if (text.startsWith('Build timeout') && plans.filter(p => p.owner_request.startsWith(text)).length <= 2) {
           reply.action = first || text.endsWith('parcel') ? modelStep('fill_area', fill(2, 5, 6)) : modelStep('come', {});
         }
@@ -206,6 +214,46 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     result(adapter.latest, movements.at(-1), { status: 'done', code: 'arrived', note: '', evidence: {
       pos: { x: 8, y: 78, z: 8 },
     } });
+    await wait(() => idle(pip) && idle(dot));
+  }
+  for (const retry of ['parcel', 'normal']) {
+    const request = 'Build follower timeout ' + retry;
+    await chat(request);
+    await wait(() => held.length === 2);
+    const pair = held.splice(0);
+    const pipWork = pair.find(a => a.params.body === pip), dotWork = pair.find(a => a.params.body === dot);
+    assert.deepEqual([dotWork.params.args.x, dotWork.params.args.x2], [4, 5]);
+    completeFill(adapter.latest, pipWork);
+    result(adapter.latest, dotWork, { status: 'timed_out', code: 'deadline', note: '', evidence: {
+      changed: [], skipped: [], completed: 0,
+    } });
+    await wait(() => idle(pip) || held.length);
+    assert.ok(plans.filter(p => p.owner_request.startsWith(request)).length >= 2);
+    assert.deepEqual(held, [], 'same-turn retry must not send the uncertain region under any body');
+    assert.equal(runtime.deck.products.get(dot).needsRecovery, true);
+    assert.equal(runtime.deck.products.get(pip).needsRecovery, false);
+
+    holdStop = true;
+    heldStop = undefined;
+    const stopping = runtime.deck.controls.cancel({ body: dot });
+    await wait(() => heldStop);
+    await chat('Pip, fill test cells nearby');
+    await wait(() => held.length === 1);
+    assert.equal(held[0].params.body, pip);
+    assert.equal(held[0].params.args.z, 8);
+    completeFill(adapter.latest, held.shift());
+    await wait(() => idle(pip));
+
+    await chat('Pip, fill test cells again');
+    await wait(() => idle(pip) || held.length);
+    assert.deepEqual(held, [], 'pending Stop must not release the region fence');
+    result(adapter.latest, heldStop, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
+    await stopping;
+    holdStop = false;
+    await chat('Pip, fill test cells again');
+    await wait(() => held.length === 1);
+    assert.equal(held[0].params.body, pip);
+    completeFill(adapter.latest, held.shift());
     await wait(() => idle(pip) && idle(dot));
   }
   for (const name of ['body/Pip', 'body/Dot']) {

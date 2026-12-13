@@ -22,6 +22,19 @@ export function areaBox(op, args) {
 
 const intersects = (a, b) => ['x', 'z'].every(k => a[k] <= b[k + '2'] && b[k] <= a[k + '2']);
 
+const pointOps = new Set(['mc.place', 'mc.dig']);
+
+function effectBox(op, args) {
+  if (areaOps.has(op)) return areaBox(op, { ...args, hollow: false });
+  if (!pointOps.has(op) && op !== 'mc.blueprint') return;
+  const box = {};
+  for (const axis of axes) {
+    box[axis] = args[axis];
+    box[axis + '2'] = args[axis] + (op === 'mc.blueprint' ? args.size[axis] - 1 : 0);
+  }
+  return box;
+}
+
 function divide(boxes, count) {
   const parts = [...boxes];
   while (parts.length < count) {
@@ -51,6 +64,7 @@ export class NativeParcels {
   constructor({ workers, changed }) {
     Object.assign(this, { workers, changed });
     this.active = new Map();
+    this.regions = new Map();
     this.leaders = new Map();
     this.assignments = new WeakMap();
   }
@@ -60,6 +74,22 @@ export class NativeParcels {
   assigned(body) { return this.active.has(body); }
   goal(body) { return this.active.get(body)?.goal; }
   correlation(body) { return this.active.get(body)?.turn; }
+  admitEffect(body, op, args) {
+    const box = effectBox(op, args);
+    if (!box) return {};
+    for (const region of this.regions.values()) {
+      if (intersects(region, box) && box.y <= region.y2 && region.y <= box.y2) return;
+    }
+    if (!this.assigned(body) || !areaOps.has(op)) return {};
+    // Reserve at final admission so interruption or a lost receipt leaves the
+    // region fenced even after the assignment and its leader have moved on.
+    if (this.regions.has(body)) return;
+    this.regions.set(body, box);
+    return { release: () => {
+      if (this.regions.get(body) === box) this.regions.delete(body);
+    } };
+  }
+  recovered(body) { this.regions.delete(body); }
   interrupt(body) {
     for (const leader of this.leaders.values()) leader.members.delete(body) && leader.excluded.add(body);
     this.active.get(body)?.interrupt();

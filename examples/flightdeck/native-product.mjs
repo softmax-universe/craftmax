@@ -1,4 +1,5 @@
 import { recallPrompt } from './native-recall.mjs';
+import { nativeBodyConnector } from './native-body-connector.mjs';
 import { areaBox } from './native-parcels.mjs';
 import { randomBytes } from 'node:crypto';
 import { ownerCanWork } from './owner-work.mjs';
@@ -94,34 +95,7 @@ export class NativeProduct {
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
     Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, brain, parcels, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
-    // Recheck product custody and recovery at FSF’s final dispatch callback.
-    this.fencedConnector = {
-      routes: connector.routes,
-      on: connector.on.bind(connector), off: connector.off.bind(connector),
-      act: (op, target, args, options) => {
-        const epoch = this.epoch, goal = this.activeGoal;
-        let superseded = false;
-        return connector.act(op, target, args, { ...options, waitForPacing: !options.safetyStop,
-          dispatchSignal: this.dispatchAbort.signal, admit: () => {
-          const final = options.admit();
-          return () => {
-            if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
-            const allowed=final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch) && (options.safetyStop || !this.needsRecovery));
-            if(allowed && !options.safetyStop)this.onAction('turn.dispatch',{id:this.parcels?.correlation(body) ?? this.turnCorrelation,op});
-            return allowed;
-          };
-        } }).then(outcome => {
-          if (superseded && outcome?.source === 'local') {
-            const error = Error('steering suppressed undispatched action');
-            error.steeringNotDispatched = true; throw error;
-          }
-          return outcome;
-        }).catch(error => {
-          if (superseded) error.steeringNotDispatched = true;
-          throw error;
-        });
-      },
-    };
+    this.fencedConnector = nativeBodyConnector(this);
     this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
     this.skillGuidance = brain?.skillGuidance ?? new Map();
     this.installedRecipes = new Map();
@@ -937,7 +911,10 @@ export class NativeProduct {
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
       this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
-        if (result.paused && pinned()) authority.onConfirmed?.();
+        if (result.paused && pinned()) {
+          this.parcels?.recovered(this.body);
+          authority.onConfirmed?.();
+        }
         return result;
       })
         .finally(() => { binding.close(); this.stopBinding = undefined; this.pausing = undefined; this.stopFence = undefined; });
@@ -974,7 +951,10 @@ export class NativeProduct {
         return result;
       }
       this.lease = undefined;
-      if (stopFence()) authority?.onConfirmed?.();
+      if (stopFence()) {
+        this.parcels?.recovered(this.body);
+        authority?.onConfirmed?.();
+      }
       await idle;
       // Only this cancellation can finish during Deck drain. Its outputs still use the normal fence.
       await this.confirmGuestCancellation(epoch, stopFence);

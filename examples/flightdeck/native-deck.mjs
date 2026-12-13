@@ -125,7 +125,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       });
       bootStops.set(target, record);
       result = await record.result;
-      if (result.paused && admit()) intents.close(target);
+      if (result.paused && admit()) { parcels.recovered(target); intents.close(target); }
     } else {
       result = await product.pause({
         route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route, onConfirmed: () => { parcels.interrupt(target); intents.close(target); },
