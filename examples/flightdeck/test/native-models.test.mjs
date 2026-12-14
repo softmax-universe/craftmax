@@ -121,3 +121,14 @@ test('frontier defaults separate intelligence and latency without legacy models'
     assert.ok(snapshot.choices.every(m=>!/gpt-4|o4-mini/.test(m)));
   }
 });
+test('retired OpenRouter settings migrate and pinned Factory retains global fallback',async t=>{
+  const directory=mkdtempSync(join(tmpdir(),'retired-models-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const env={OPENROUTER_API_KEY:'router-fixture'};
+  writeFileSync(join(directory,'models.json'),JSON.stringify({fast:'google/gemini-4-argon',slow:'openai/gpt-6.1-sol',face:'google/gemini-4-argon',factory:'openai/gpt-6.1-sol'}));
+  const models=await nativeModels({env,directory,createPort:async()=>({})});
+  assert.equal(models.snapshot().selected.slow,'openai/gpt-6.3-astra');
+  assert.equal(models.snapshot().selected.fast,'anthropic/claude-haiku-5.5');
+  rmSync(join(directory,'models.json'));
+  const pinned=await nativeModels({env:{LLM_MODEL:'pinned',CRAFTMAX_SLOW_MODEL:'slow',CRAFTMAX_MODELS:'pinned,slow'},directory,createPort:async()=>({})});
+  assert.equal(pinned.snapshot().selected.factory,'pinned');
+});

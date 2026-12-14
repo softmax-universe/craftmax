@@ -46,7 +46,21 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
       let response = await send();
       // Retry only a tier-specific request rejection, never auth/quota/server failures.
       if (body.service_tier && [400, 422].includes(response.status)) {
-        const detail = await response.clone().text();
+        const errorReader = response.body?.getReader();
+        let detail = '', size = 0;
+        const decoder = new TextDecoder();
+        try {
+          while (errorReader) {
+            const {value, done} = await errorReader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > 65536) throw new Error('Model refusal exceeds size limit');
+            detail += decoder.decode(value, {stream:true});
+          }
+          detail += decoder.decode();
+        } finally {
+          try { await errorReader?.cancel(); } finally { errorReader?.releaseLock(); }
+        }
         let error; try { error = JSON.parse(detail).error; } catch { /* plaintext tier refusal */ }
         const tierRefusal = error?.param ? error.param === 'service_tier'
           : /^(?:service[_ -]?tier|priority)(?:\s+(?:tier|service))?\s+(?:is\s+)?(?:unsupported|unavailable|not supported|not available)/i.test(error?.message ?? detail);

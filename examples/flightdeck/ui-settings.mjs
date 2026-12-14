@@ -72,9 +72,9 @@ export const spendScript = String.raw`
     const tokens = Number(spend.prompt_tokens ?? 0) + Number(spend.completion_tokens ?? 0);
     const compact = tokens >= 1000 ? (tokens / 1000).toFixed(tokens < 10000 ? 1 : 0) + 'k' : String(tokens);
     const label = '$' + usd.toFixed(2) + ' · ' + compact + ' tok';
-    $('spend').textContent = label + (spend.unknown_cost_calls ? ' + ?' : '');
+    $('spend').textContent = label + (spend.unknown_cost_calls || spend.unknown_usage_calls ? ' + ?' : '');
     $('spend-summary').textContent = label + ' · ' + (spend.calls ?? 0) + ' calls' +
-      (spend.unknown_cost_calls ? ' · ' + spend.unknown_cost_calls + ' unpriced calls' : '');
+      (spend.unknown_cost_calls ? ' · ' + spend.unknown_cost_calls + ' unpriced calls' : '') + (spend.unknown_usage_calls ? ' · missing token usage: ' + spend.unknown_usage_calls : '');
     const groups = [];
     for (const [title, entries] of [['By role',spend.by_role],['By coglet',spend.by_coglet],['By model',spend.by_model]]) {
       const section = document.createElement('section'), heading = document.createElement('h4');
@@ -86,7 +86,7 @@ export const spendScript = String.raw`
         dt.textContent = name;
         dd.textContent = '$' + Number(value.usd ?? 0).toFixed(4) + ' · ' + (value.calls ?? 0) + ' calls · ' +
           (value.prompt_tokens ?? 0) + ' input / ' + (value.cached_tokens ?? 0) + ' cached / ' + (value.completion_tokens ?? 0) + ' output' +
-          (value.unknown_cost_calls ? ' · unpriced: ' + value.unknown_cost_calls : '');
+          (value.unknown_cost_calls ? ' · unpriced: ' + value.unknown_cost_calls : '') + (value.unknown_usage_calls ? ' · missing token usage: ' + value.unknown_usage_calls : '');
         dl.append(dt,dd);
       }
       section.append(dl); groups.push(section);

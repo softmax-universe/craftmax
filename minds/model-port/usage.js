@@ -75,8 +75,9 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
       if (estimated_usd === null) totals.unknown_cost_calls++;
       else totals.estimated_usd += estimated_usd;
       for (const [map,key] of [[byCoglet,coglet],[byModel,model],[byRole,role]]) {
-        const group = map.get(key) ?? {calls:0, usd:0, prompt_tokens:0, cached_tokens:0, completion_tokens:0, unknown_cost_calls:0};
+        const group = map.get(key) ?? {calls:0, usd:0, prompt_tokens:0, cached_tokens:0, completion_tokens:0, unknown_usage_calls:0, unknown_cost_calls:0};
         group.calls++; group.usd += estimated_usd ?? 0;
+        if (tokens.prompt_tokens === null || tokens.completion_tokens === null) group.unknown_usage_calls++;
         if (estimated_usd === null) group.unknown_cost_calls++;
         for (const field of ['prompt_tokens','cached_tokens','completion_tokens']) group[field] += tokens[field] ?? 0;
         map.set(key,group);

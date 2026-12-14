@@ -3,7 +3,9 @@
 The host-owned default catalog uses OpenRouter Astra (`openai/gpt-6.3-astra`)
 for Slow/Factory and Haiku 5.5 for Fast/Face. Direct OpenAI uses `gpt-5.4`
 for Slow/Factory and `gpt-5.4-nano` for Fast/Face. Explicit role overrides
-remain authoritative; an explicit CRAFTMAX_MODELS catalog retains its pinned
+remain authoritative. Face selection is reserved for native-face callers; the current
+concierge generates Face speech in its Fast call to avoid a second inference hop,
+so Face is not listed as an active independent model. An explicit CRAFTMAX_MODELS catalog retains its pinned
 fallback. Credentials and endpoint selection stay host-side.
 
 The demo exports CRAFTMAX_ULTRA_FAST=1 by default (set 0 to opt out).

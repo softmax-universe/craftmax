@@ -34,7 +34,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
   const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
   const quick = env.CRAFTMAX_MODELS !== undefined ? fallback : env.OPENROUTER_API_KEY ? 'anthropic/claude-haiku-5.5' : env.OPENAI_API_KEY ? 'gpt-5.4-nano' : fallback;
-  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? (['fast', 'face'].includes(role) ? quick : slow ?? fallback)]));
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? (['fast', 'face'].includes(role) ? quick : env.CRAFTMAX_MODELS !== undefined ? fallback : slow ?? fallback)]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
     return validateModelIdentifier(value, 'model identifier', 200, env);
@@ -54,7 +54,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   // Retired built-in selections migrate on upgrade; arbitrary invalid settings still fail closed.
   if (env.CRAFTMAX_MODELS === undefined && selected && typeof selected === 'object' && !Array.isArray(selected)) {
     selected = {...selected};
-    for (const role of MODEL_ROLES) if (/^(?:openai\/)?(?:gpt-4(?:\..*)?|o4-mini)$/.test(selected[role]) && !choices.includes(selected[role])) selected[role] = defaults[role];
+    for (const role of MODEL_ROLES) if ((/^(?:openai\/)?(?:gpt-4(?:\..*)?|o4-mini|gpt-6\.1-sol)$/.test(selected[role]) || selected[role] === 'google/gemini-4-argon') && !choices.includes(selected[role])) selected[role] = defaults[role];
   }
   selected = validate(selected);
   const ports = new Map();
@@ -65,7 +65,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face renders speech; Factory drafts skills.' });
+    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face selection is reserved; current concierge speech uses Fast output. Factory drafts skills.' });
   return {
     snapshot,
     async update(value) {

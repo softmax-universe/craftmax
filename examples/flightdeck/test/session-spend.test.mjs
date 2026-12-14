@@ -43,3 +43,11 @@ test('spend badge renders snapshot, live SSE and safe coglet/model breakdown',as
   h.event('usage.update',{cumulative:{...boot.spend,usd:0.5,calls:3,unknown_cost_calls:1}});
   assert.equal(h.$('spend').textContent,'$0.50 · 84k tok + ?');
 });
+test('cost-only receipts show missing token coverage in every grouped view',()=>{
+  const meter=createUsageLogger({timers:false,log(){}});
+  const row=meter.record({coglet:'face',provider:'openrouter',model:'anthropic/claude-haiku-5.5',usage:{cost:0.02}});
+  for(const group of [row.cumulative.by_role.face,row.cumulative.by_coglet.face,row.cumulative.by_model['anthropic/claude-haiku-5.5']])assert.equal(group.unknown_usage_calls,1);
+  const h=harness({boot:{...fixture(),spend:row.cumulative}});
+  assert.equal(h.$('spend').textContent,'$0.02 · 0 tok + ?');
+  assert.match(h.$('spend-breakdown').textContent,/missing token usage: 1/);
+});
