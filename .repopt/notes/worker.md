@@ -39,7 +39,7 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Native readiness and terminal diagnostics
 
-Required invariant: use the Coglet-compatible payload documented in `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`; `/health` is advisory and never admission authority. Confirm Stop and Face delivery before publishing successful terminals. Suggested validation: `node --test examples/flightdeck/test/native-{launch,health}.test.mjs`; build the pinned companion first for ready-state tests. Auth/bootstrap injections are offline proof, not live-provider/Paper proof.
+Use Coglet payloads in `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`; health is advisory, not admission. Confirm Stop/Face delivery before success terminals. Test: `node --test examples/flightdeck/test/native-{launch,health}.test.mjs` (build pinned companion for ready-state tests). Auth/bootstrap injections are offline, not live-provider/Paper proof.
 
 ## Face/voice recovery
 
