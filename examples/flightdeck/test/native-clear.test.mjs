@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actWithApproach } from '../native-approach.mjs';
-import { clearBox, clearChunks } from '../native-clear.mjs';
+import { clearBox, clearChunks } from '../native-approach.mjs';
 const args = { x: 0, y: 64, z: 0, x2: 11, y2: 71, z2: 11, floor_y: 64 };
 const done = evidence => ({ source: 'adapter', result: { status: 'done', code: 'area_cleared', evidence } });
 const volume = a => (a.x2-a.x+1)*(a.y2-a.y+1)*(a.z2-a.z+1);

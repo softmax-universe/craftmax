@@ -10,7 +10,7 @@ import { CogletHost, fitsCogletRequest } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
-import { actWithApproach } from './native-approach.mjs';
+import { actWithApproach, rememberClearChunk } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { ownerEmergencyPause } from './native-owner-pause.mjs';
@@ -658,10 +658,7 @@ export class NativeProduct {
             };
             outcome = await Promise.race([retired,
               (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => this.current(epoch) && !this.pausing && !this.needsRecovery && goal === this.activeGoal,
-                onChunk: async (args, receipt) => {
-                  this.observeBuild({ op, args, receipt, turn: output.action.correlation_id });
-                  await this.rememberReceipt(op, args, receipt, goal === this.activeGoal);
-                }, onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
+                onChunk: (args, receipt) => rememberClearChunk(this, op, args, receipt, output.action.correlation_id, goal === this.activeGoal), onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
           } catch (error) {
             if (!error.steeringNotDispatched) throw error;
             this.check(epoch);
