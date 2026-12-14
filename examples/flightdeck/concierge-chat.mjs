@@ -15,7 +15,8 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     const wasBusy = products.get(target)?.turnBusy === true;
     // Mid-build: no further unstarted op of the running batch starts while Fast triages this message.
     const releaseHold = wasBusy ? products.get(target).holdForSteer() : () => {};
-    const forwarded = { echoed: false, correlation, stillCurrent, scoped, preempt };
+    let shown;
+    const forwarded = { echoed: false, correlation, stillCurrent, scoped, preempt, shownReply: () => shown };
     const speakAck = text => conciergeFace({
       ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
       speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text } } }, signal),
@@ -36,10 +37,10 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
-      // Fast is down: still acknowledge mid-build steering at once, in parallel with the preempting handoff.
-      if (wasBusy) speakAck(steeringAck(text));
       releaseHold();
-      return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
+      const admitted = await slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
+      if (wasBusy && admitted?.accepted && live()) void speakAck(steeringAck()).then(value => { shown = value; }, fail);
+      return admitted;
     }
     if (!live()) throw Error('Helper custody changed during concierge');
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
@@ -49,7 +50,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     forwarded.echoed = true;
     // A steering message always gets a crisp Fast acknowledgement, even when the model said nothing.
     if (wasBusy && !decision.face_reply && decision.route_slow && decision.route_slow.mode !== 'cancel')
-      decision.face_reply = steeringAck(text);
+      decision.face_reply = steeringAck();
     // Commit a steer before waiting on Face I/O. Current op settles normally;
     // the guest drops its obsolete remainder and receives the adjustment now.
     let steered = false;
@@ -61,7 +62,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     }
     if (decision.face_reply) {
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      forwarded.concierge_reply = await speakAck(decision.face_reply);
+      shown = forwarded.concierge_reply = await speakAck(decision.face_reply);
       if (!live()) throw Error('Helper custody changed during concierge');
     }
     if (decision.route_slow && !steered) {

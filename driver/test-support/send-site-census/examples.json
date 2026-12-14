@@ -583,6 +583,51 @@
       }
     ]
   },
+  "examples/flightdeck/concierge-chat.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e80ef4f9e179c03588b58c97da18fe1b09ad6c6136b881d494286450b6f8190f",
+    "callsSignature": "90d4db76eedc619831d58c40f8d2de4f40eebb3e5e6cc631872cfafa378b2ce9",
+    "callCount": 71,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-chat-text.mjs",
+        "target": "examples/flightdeck/native-chat-text.mjs",
+        "signature": "91e72c1b5df1cf7c820a656a302a4dfe566f6b1aee96705c99638bbde14201f0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fast-concierge.mjs",
+        "target": "examples/flightdeck/fast-concierge.mjs",
+        "signature": "9e9b4b4991083c57bc8d2abaebc45654ed131d11838882cc9cdc4aa0e9f4c5d4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./turn-latency.mjs",
+        "target": "examples/flightdeck/turn-latency.mjs",
+        "signature": "ced4af87f5bd824d22cda8eac8b6be7584ba1c85ad08f896c93c615250db8a83"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-face.mjs",
+        "target": "examples/flightdeck/concierge-face.mjs",
+        "signature": "f3c22655215f197017595b16d1a55809a1e1798a76f802524a253cc157105f3c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./steering-ack.mjs",
+        "target": "examples/flightdeck/steering-ack.mjs",
+        "signature": "099f3257f960da891e163433da3b41020904ad828a7d4c4b022909a0a13c563f"
+      }
+    ]
+  },
   "examples/flightdeck/concierge-face.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "f7d96d8f69630d3dfa5b5416d60202a7357b71b26cb9648ad18ca93e6eda65f9",
@@ -1266,9 +1311,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a73faa812e39801758a4dbaef80cca6d0f9e1be034c85845e38477b511f550a3",
-    "callsSignature": "0f54d7a9073450dc27635d3bd2bc5861f0bf3f3ee718e3fea694914f4135dff5",
-    "callCount": 893,
+    "executableSignature": "6079f2d4a59d2b68fba8de11dfe0fd312ac2df05a8d141334669572235fc6e89",
+    "callsSignature": "bfcd35e06314b2515605b9b61eb05c3ead8d97e3872c6f9038cc398c7316cc3b",
+    "callCount": 844,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -1286,7 +1331,7 @@
         "context": "<module>/nativeDeck/admit/pending",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "607330c0caf65376d7577e8e7bae685135e01687a2a03e4f3f5a762a08be9c7b"
+        "signature": "cb3c75b3ac7216e60ed34015165ef2f6b15059e37c611b3514240a7b124b4c05"
       },
       {
         "context": "<module>/nativeDeck/controls",
@@ -1336,7 +1381,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./turn-latency.mjs",
         "target": "examples/flightdeck/turn-latency.mjs",
-        "signature": "eb7538f3b75028594a7b7d870613925297c383aa2a0fa070d7efcce2e20ea8c5"
+        "signature": "9af6d11406040334c3a224c71e5c70bd08cc0497ea7b65c82a7a75ae92a4fa49"
       },
       {
         "kind": "ImportDeclaration",
@@ -1391,12 +1436,6 @@
         "specifier": "./minecraft-kb.mjs",
         "target": "examples/flightdeck/minecraft-kb.mjs",
         "signature": "6a35d86f076e54f3aa575318744c971254973c56e7eee1f354e6b1a910f37b3a"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./fast-concierge.mjs",
-        "target": "examples/flightdeck/fast-concierge.mjs",
-        "signature": "9e9b4b4991083c57bc8d2abaebc45654ed131d11838882cc9cdc4aa0e9f4c5d4"
       },
       {
         "kind": "ImportDeclaration",
@@ -1534,7 +1573,13 @@
         "kind": "ImportDeclaration",
         "specifier": "./concierge-face.mjs",
         "target": "examples/flightdeck/concierge-face.mjs",
-        "signature": "efd9d70baf02b23951e7ec953ed526ca02465390fbd0e98ed21ff55f045e17bb"
+        "signature": "186bb8c95ea142f565881ece600830d404b6f2fe805ef30ced278af154cadcb0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-chat.mjs",
+        "target": "examples/flightdeck/concierge-chat.mjs",
+        "signature": "bffb53456c4072ea43542b3436dbe0615cf3a174583399c5fe9a9cdaa8d50eea"
       }
     ]
   },
@@ -1817,9 +1862,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cf06f489b376c1916b3375adcd9ce11f8af51ec04327ded1ffb4b1d62efdb837",
-    "callsSignature": "f792063c1ab9250efc6bc2b47a85289f0ddf4b224d9585219d8ebb67ec6a37ae",
-    "callCount": 55,
+    "executableSignature": "e45f0df0ff94da6dca6ef87e70d9b325482bcbf2278cb71d60680831ac72622f",
+    "callsSignature": "30914390f667cac7f98e40baa7bb9ca69542de0e15756fc209caae3127387803",
+    "callCount": 58,
     "sendSites": [],
     "imports": [
       {
@@ -1838,9 +1883,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8155b1a342bbbe66673b1233515bbdd52a2e542bfa257d6a35c266529038e340",
-    "callsSignature": "2ee6f692eeed6b938d2f10335987ac01a15d3857032af497ef478eb82da489fd",
-    "callCount": 534,
+    "executableSignature": "74b00f17ac93871b3515e78570cc869973ebddcb0ad27ccf16c75dc6a3ea1583",
+    "callsSignature": "da57aa94627238b7199262e84eb8aa8d1a8f711248c6c7eec6be0e1a50bc29f6",
+    "callCount": 541,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2005,6 +2050,12 @@
         "specifier": "./native-factory-skills.mjs",
         "target": "examples/flightdeck/native-factory-skills.mjs",
         "signature": "d8713fe172f2260269f7e4d9c73e3dbbd37e7d01a4c0aec6751f225f679ce0dc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./steering-hold.mjs",
+        "target": "examples/flightdeck/steering-hold.mjs",
+        "signature": "dc588b602c02c2a05cf4a7360ae9dbd9fe3e595fd2b183e8b2a9a98d766bb731"
       },
       {
         "kind": "ExportNamedDeclaration",
@@ -2476,6 +2527,22 @@
     "executableSignature": "fdd5d409316bfc1ca2cceef4695076830f17bbdba9430a0d406a86b39d680a72",
     "callsSignature": "798066be8577939f4010bdc7a63547e9c8dc96733609186e2751a0327368b120",
     "callCount": 26,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/flightdeck/steering-ack.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ac7a7a5b4a2f04d6a04da0162a74c9ffd2aef11d971250db8eefd3133d66773e",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/flightdeck/steering-hold.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "fb710e47365152850d019668f3f9f9944c92304d68c34c23187231dc09d4011e",
+    "callsSignature": "ef5080954bb616ca425ead6889d1f54d5f40322947bda19b1a106e675ab1caa0",
+    "callCount": 7,
     "sendSites": [],
     "imports": []
   },

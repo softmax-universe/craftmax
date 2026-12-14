@@ -1,4 +1,4 @@
-// Acknowledge receipt, not completion or an ungrounded interpretation.
+// Acknowledge the owner's input without claiming that a plan has changed.
 export function steeringAck() {
-  return 'Got it — I’m updating the plan with your changes.';
+  return 'Got it.';
 }

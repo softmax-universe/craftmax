@@ -212,6 +212,7 @@ export class NativeProduct {
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
+    this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
     this.needsCancel = true;
@@ -282,11 +283,11 @@ export class NativeProduct {
   }
   // Read-only telemetry never changes custody, ordering or errors.
   tel(method, ...args) { try { this.telemetry?.[method]?.(...args); } catch { /* observability only */ } }
-  native(...args) {
-    const epoch = this.epoch, goal = this.activeGoal;
+  native(guest, source, kind, payload, correlation, goal = this.activeGoal) {
+    const epoch = this.epoch;
     const send = () => {
-      if (args[2] === 'user.steer') this.check(epoch);
-      return this.nativeEvent(...args, goal);
+      if (kind === 'user.steer') this.check(epoch);
+      return this.nativeEvent(guest, source, kind, payload, correlation, goal);
     };
     const pending = this.nativeTail ? this.nativeTail.then(send) : send();
     const tail = pending.catch(() => {});
@@ -451,6 +452,14 @@ export class NativeProduct {
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', surprise, correlation);
     }
   }
+  async commitReceipt(epoch, action_id, correlation, outcome_json, observationCorrelation = correlation) {
+    await this.flushObservation(observationCorrelation);
+    // A steer can start during persistence or observation. Commit it before
+    // this real receipt lets the guest advance its flight.
+    while (this.steeringFlush || this.steering?.length) await this.flushSteering(epoch);
+    this.check(epoch);
+    await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', { action_id, outcome_json }, correlation);
+  }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
     this.tel('cancelGoal', this.body);
@@ -509,7 +518,8 @@ export class NativeProduct {
           // Stop can revoke custody while advisory memory is awaiting I/O.
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
-          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills);
+          if (output.goal !== this.activeGoal) continue;
+          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills, this.conciergeReply?.());
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
@@ -568,11 +578,8 @@ export class NativeProduct {
             goal: JSON.stringify(details), expires_at: this.seq + 86_400_000_000 } });
           this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
           this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
-          await this.flushObservation(this.turnCorrelation);
-          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-            action_id: ticket, outcome_json: JSON.stringify({source:'factory',result:{status:'done',
-              evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}),
-          }, correlation);
+          await this.commitReceipt(epoch, ticket, correlation, JSON.stringify({source:'factory',result:{status:'done',
+            evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}), this.turnCorrelation);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
             typeof output.action.args.args_json !== 'string' ||
@@ -601,11 +608,7 @@ export class NativeProduct {
             // Not an episodic timeline action: the world did not change.
             this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
               message_id: output.action.correlation_id, receipt: outcome, direction: KB_COGLET });
-            await this.flushObservation(output.action.correlation_id);
-            this.check(epoch);
-            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-              action_id: output.action.id, outcome_json: guestReceipt(outcome),
-            }, output.action.correlation_id);
+            await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
             continue;
           }
           if (this.needsRecovery) {
@@ -622,11 +625,7 @@ export class NativeProduct {
             const outcome = await parallel;
             this.check(epoch);
             await this.flushSteering(epoch);
-            await this.flushObservation(output.action.correlation_id);
-            this.check(epoch);
-            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-              action_id: output.action.id, outcome_json: guestReceipt(outcome),
-            }, output.action.correlation_id);
+            await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
             continue;
           }
           this.lease ??= this.bodyBinding.acquire('slow');
@@ -678,11 +677,7 @@ export class NativeProduct {
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
           this.check(epoch);
-          await this.flushObservation(output.action.correlation_id);
-          this.check(epoch);
-          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-            action_id: output.action.id, outcome_json: guestReceipt(outcome),
-          }, output.action.correlation_id);
+          await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
         } else if (output.type === 'face.say') {
           if (output.guest !== 'product') throw Error('unbound native Face request');
           const queued = this.outputs.length;
@@ -751,7 +746,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, shownReply, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -766,7 +761,7 @@ export class NativeProduct {
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
-    this.activeGoal = text;
+    this.activeGoal = text; this.conciergeReply = shownReply;
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -844,6 +839,7 @@ export class NativeProduct {
       this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
       this.releaseSteerHold();
+      this.conciergeReply = undefined;
       this.steering = [];
       this.steerPending = undefined;
       this.tel('turnEnded', this.body, correlation_id, outcome);
@@ -855,7 +851,7 @@ export class NativeProduct {
   }
   holdForSteer(maxMs) { return holdForSteer.call(this, maxMs); }
   releaseSteerHold(hold) { return releaseSteerHold.call(this, hold); }
-  steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
+  steer(text, { ownerSnapshotJson, concierge_reply, shownReply } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
@@ -867,7 +863,9 @@ export class NativeProduct {
     this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);
-    this.steering.push({ text, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
+    const goal = this.activeGoal, reply = () => shownReply?.() ?? concierge_reply;
+    this.conciergeReply = reply;
+    this.steering.push({ goal, reply, payload: { text, ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) } });
     // The host is idle while a model/adapter request runs. Serialize only guest
     // commits, not the entire turn, so the remaining batch is dropped now.
     const pending = this.requestCommitted ? this.flushSteering(epoch) : Promise.resolve();
@@ -898,10 +896,12 @@ export class NativeProduct {
   async drainSteering(epoch) {
     while (this.steering?.length) {
       this.check(epoch);
-      const payload = this.steering.shift();
+      const { goal, reply, payload } = this.steering.shift();
       this.outputs = this.outputs.filter(output => output.type !== 'llm.complete');
       await this.flushObservation(this.turnCorrelation);
-      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.steer', payload, this.turnCorrelation);
+      const shown = reply();
+      if (shown) payload.concierge_reply = shown;
+      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.steer', payload, this.turnCorrelation, goal);
     }
   }
   pause(authority, { explicit = false } = {}) {
@@ -941,6 +941,7 @@ export class NativeProduct {
     this.lease ??= binding.acquire('slow');
     const lease = this.lease;
     this.epoch++;
+    this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
     this.abort?.abort();
@@ -986,7 +987,6 @@ export class NativeProduct {
       this.stopBinding?.close();
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
-    this.releaseSteerHold();
     this.revoke(); this.closed = true; this.outputs.length = 0;
     this.closeAbort.abort();
     try { if (!this.brain) this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
