@@ -60,7 +60,7 @@ export async function uiHygiene(page, { expect = {} } = {}) {
       pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
   });
   assert.deepEqual(dom.pres, [], 'no visible raw <pre> dumps');
-  assert.ok(dom.copyJson >= 1, 'Copy JSON pill present');
+  assert.equal(dom.copyJson, 0, 'Copy JSON controls are removed');
   assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
   assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
   for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);

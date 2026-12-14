@@ -28,7 +28,7 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
   const origin = 'http://127.0.0.1:' + server.address().port;
   overview = {
     status: { connected: true, body: 'pip' },
-    state: { body: 'pip', inventory: { chest: { slot: { item: 'dirt' } } } },
+    state: { body: 'pip', inventory: [{item:'dirt',count:1}] },
     native: { factory: { patches: {
       receipts: [{ status: 'done', kind: 'skill', target: 'fast', ms: 12.56 }],
       audit: [{ actor: 'factory', event: 'receipt', patch: 'patch-1', detail: 'Ready' }],
@@ -54,7 +54,8 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     await auditFlightdeck(deck.page);
 
     overview.native.factory.patches.audit[0].detail = 'unknown factory audit field';
-    overview.state.inventory.chest.slot.item = 'unknown vitals item';
+    overview.state.inventory[0].item = 'unknown vitals item';
+    overview.state.owner = {looking_at:{block:'unknown vitals item',x:1,y:2,z:3}};
     overview.thoughts[0].text = phrase + ' · unknown thought field';
     overview.recent_events[0].data.text = 'unknown fleet HUD field';
     overview.coglets[1].code_revision = 'unknown product revision';
@@ -64,7 +65,8 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     await deck.page.locator('#bus-toggle').click();
     assert.deepEqual(await deck.page.locator('.fd-node').evaluateAll(nodes =>
       nodes.map(node => node.getAttribute('aria-label'))), ['minecraft: ready', 'minecraft: ready']);
-    assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown/);
+    assert.match(await deck.page.locator('#vitals').innerText(), /unknown vitals item/);
+    assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown (?:factory|thought|fleet|product)/);
     await assert.rejects(auditFlightdeck(deck.page), error => {
       assert.match(error.message, /\(panel factory\).*unknown factory audit field/);
       assert.match(error.message, /\(panel vitals\).*unknown vitals item/);
