@@ -153,7 +153,10 @@ test('isometric floor datum projects at its actual elevation while the 2D footpr
     const datum = calls.slice(0,datumEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
     assert.equal(datum.length,4);
     for (const [,x,y] of datum) assert.ok(x > 0 && x < iso.width && y > 0 && y < iso.height);
-    const roofEnd = calls.findLastIndex(call => call[0] === 'fill');
+    // Helper markers now follow the voxel faces; exclude their triangles.
+    const markerStart = calls.findIndex(call => call[0] === 'fillText');
+    const firstMarker = calls.findLastIndex((call,i) => i < markerStart && call[0] === 'beginPath');
+    const roofEnd = calls.findLastIndex((call,i) => i < firstMarker && call[0] === 'fill');
     const roofStart = calls.findLastIndex((call,i) => i < roofEnd && call[0] === 'beginPath');
     const roof = calls.slice(roofStart,roofEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
     const meanY = points => points.reduce((sum,point) => sum + point[2],0) / points.length;

@@ -29,7 +29,7 @@ export const diagnosticsScript = String.raw`
     }
   }
   // Embedded provider JSON ({...}; usage={...}) is parsed into fields; the raw text
-  // stays reachable only through the Copy JSON pill.
+  // is rendered as structured fields rather than a raw dump.
   function embeddedJSON(source) {
     const found = [];
     let rest = '', cursor = 0;
@@ -70,7 +70,7 @@ export const diagnosticsScript = String.raw`
   function errorItem(entry,key) {
     const {title,fields} = errorSummary(entry), node = make('details');
     if (key !== undefined) { node.dataset.key = String(key); node.open = expanded.get(String(key)) === true; }
-    const body = make('div',undefined,'inspection'); body.append(copyJSON(entry),structured(fields));
+    const body = make('div',undefined,'inspection'); body.append(structured(fields));
     node.append(make('summary',title),body);
     return node;
   }

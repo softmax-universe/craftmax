@@ -196,7 +196,10 @@ export class Sidecar {
     const plan=this.buildPlan.snapshot(id);
     const spatial=this.spatialFor(id);
     const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
-    return plan ? {...this.decorateBuild(plan),spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
+    const group=this.buildViews.get(id)?.group;
+    const collaborators=group && plan?.owner ? [...this.buildViews].filter(([other,view])=>other!==id && view.group===group)
+      .map(([other])=>this.buildPlan.snapshot(other)).filter(other=>other?.owner===plan.owner).map(other=>this.decorateBuild(other)) : [];
+    return plan ? {...this.decorateBuild(plan),collaborators,spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
   }
   spatialFor(body) {
     const s=this.spatial.get(body);
@@ -302,7 +305,7 @@ export class Sidecar {
     }
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
     const directActive=view.pending?.size>0 && life?.status!=='running';
-    return {...plan,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
+    return {...plan,build_group:view.group ?? null,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;
@@ -334,7 +337,8 @@ export class Sidecar {
     // Include planned cells in the same page as the admission. The tracker
     // checks request identity and epoch before replacing the current structure.
     let parts;
-    let tracked=d;
+    const owner=this.inspectorOwner(d.body);
+    let tracked={...d,owner:d.owner ?? owner.uuid ?? owner.player};
     if(id && op==='mc.build' && id!==existing?.job?.id) {
       const page=sourcedReceipt(d.receipt);
       if(Array.isArray(page?.cells) && page.cells.length<=4096) {
@@ -342,18 +346,27 @@ export class Sidecar {
         if(parts) {
           const cells=new Map([...parts].map(([key,part])=>[key,{...part.min,block:part.block}]));
           for(const cell of page.cells)if(cell)cells.set(cellKey(cell),cell);
-          if(cells.size<=4096)tracked={...d,receipt:{...page,cells:[...cells.values()]}};
+          if(cells.size<=4096)tracked={...tracked,receipt:{...page,cells:[...cells.values()]}};
           else parts=null;
         }
       }
     }
-    const delta=this.buildPlan.consume(type,tracked);
     const direct=/^mc\.(place|dig|fill_area|clear_area|blueprint)$/.test(op);
+    const group=typeof d.message_id==='string' && d.message_id ? d.message_id : null;
+    // Wire traces and late results cannot establish a new user turn.
+    const newDirectTurn=direct && type==='action.start' && !!existing && existing.group!==group;
+    const delta=this.buildPlan.consume(type,tracked,{newDirectTurn});
+    if(newDirectTurn && !delta)return;
     if(!delta && !id && !(direct && existing))return;
     const plan=delta ?? this.buildPlan.snapshot(d.body);
-    if(!plan || (!existing && !delta))return;
+    if(!plan || (!existing && !delta) || (tracked.owner && plan.owner!==tracked.owner))return;
     const view=existing ?? {revision:0};
     this.buildViews.set(plan.body,view);
+    if(delta?.reset) {
+      view.group=group;
+      view.pending=undefined;
+      if(direct) {view.job=undefined;view.parts=undefined;}
+    } else if(!existing) view.group=group;
     if(direct) {
       view.pending ??= new Set();
       const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;
@@ -631,11 +644,15 @@ export class Sidecar {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
     const snap = this.snapshot();
+    // The browser refreshes /api/build-plan after every snapshot. Defer large
+    // geometry to that response so reconnects retain the complete team plan.
+    const {recent_events,errors,thoughts,chat,...current}=snap;
+    if (Buffer.byteLength(JSON.stringify(current)) > 524288) delete snap.build_plan;
     // Histories duplicate streamed data; trim the projection, never live state.
     while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
       // Diagnostics can repeat large wire frames. Shed those before conversation;
       // a busy turn must not evict the session's small chat transcript.
-      const items = [snap.recent_events,snap.errors,snap.thoughts,snap.chat].find(items=>items.length);
+      const items = [recent_events,errors,thoughts,chat].find(items=>items.length);
       if (!items) break;
       items.splice(0,Math.ceil(items.length/2));
     }

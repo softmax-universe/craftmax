@@ -34,6 +34,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     set selected(value) { this._selected=value; if(value && this.parent?.tagName==='SELECT') this.parent.value=this.value; }
     get selected() { return this._selected; }
     get ownerDocument() { return document; }
+    get parentNode() { return this.parent; }
     get classList() {
       return {add:name => { this.className = [this.className,name].filter(Boolean).join(' '); }};
     }

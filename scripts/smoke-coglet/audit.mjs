@@ -50,6 +50,7 @@ export function findViolations(snapshots, { allowlist = ALLOWLIST, forbidden = F
 // Runs inside the page. Returns [{label, text}] snapshots. Everything is driven by real DOM clicks/open toggles.
 const pageAudit = async () => {
   const snaps = [], tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
+  snaps.push({label:'panel vitals',text:document.querySelector('#vitals')?.innerText ?? document.querySelector('#status-strip')?.innerText ?? ''});
   const shown = n => n && !n.closest('[hidden]');
   const openAll = async () => {
     for (let pass = 0; pass < 12; pass++) {

@@ -504,7 +504,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, concierge_route, scoped = true } = {}) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, concierge_route, hudText = text, scoped = true } = {}) {
     const product = products.get(target);
     const check = () => {
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
@@ -546,7 +546,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, concierge_route, teamWork: !scoped,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
-    if (turn) hud?.admitTurn(turn, text); refresh();
+    if (turn) hud?.admitTurn(turn, hudText); refresh();
     pending.catch(error => { if (!watch.retiring) fail(error); }).finally(() => settleNativeTurn({ watchdogTurns, target, watch, sidecar, refresh }));
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
