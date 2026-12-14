@@ -82,9 +82,7 @@ function decisionSchema(advertisedOps, learned = []) {
   }
   return schema;
 }
-
 export { nativeModelPortFromConfig } from './native-model-port.mjs';
-
 // Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
@@ -762,8 +760,7 @@ export class NativeProduct {
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
-    this.activeGoal = text; this.conciergeReply = shownReply;
-    this.conciergeRoutes = concierge_route ? [concierge_route] : [];
+    this.activeGoal = text; this.conciergeReply = shownReply; this.conciergeRoutes = concierge_route ? [concierge_route] : [];
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
