@@ -45,8 +45,9 @@ all local observed-effect/material checks and adds raw inbound exact-cell air
 confirmation in the same dimension; missing cells remain unknown. Regression
 `driver/test/client-second-view.test.mjs` covers optimistic local air versus solid
 observer, stale/wrong-cell/dimension data, refusal, replacement and cancellation.
-The owned disposable smoke is `driver/spike/client-second-view.mjs`. Physical
-acceptance is recorded separately; implementation/unit proof alone is not it.
+The owned disposable smoke is `driver/spike/client-second-view.mjs`; its narrow
+physical dig proof passed on 2026-12-14 (see the linked evidence). This dig-only
+subset is shipped; implementation/unit proof alone does not establish it.
 Placement custody, the ledger and remaining acceptance below are not shipped.
 
 ## Acceptance Criteria

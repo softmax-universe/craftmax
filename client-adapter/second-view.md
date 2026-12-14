@@ -39,6 +39,14 @@ must confirm real air, and cached replay must not break a replacement. RCON only
 arranges/reads; no model is used. Logs and the world directory are retained at the
 printed path. A failed/unavailable fixture is not physical acceptance.
 
+Owned physical result (2026-12-14): the explicit smoke passed using clean upstream
+`5effc0c6668f554775ab3b50255d4ef414305e9a`. Separate client plus RCON confirmed
+solid after the refused dig, real air after the trusted dig, and immutable replay
+against a replacement. The first run failed observation convergence because the
+native actor lacked ViaProxy end-of-tick framing; the probe now uses the same
+movement framing as the independent owner fixture. Both runs were torn down.
+This is narrow physical dig proof, not full client conformance or placement proof.
+
 This is only the dig second-view subset of #131. Placement custody/ledger, removal
 accounting, broader reach/conformance criteria, and production claims remain out
 of scope. No provenance ledger, Fabric, Paper adapter or public schema changes.
