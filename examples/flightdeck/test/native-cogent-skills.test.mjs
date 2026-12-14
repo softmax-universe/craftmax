@@ -1,7 +1,7 @@
 // Synthetic adapter fixtures; exercises real installed policies and wire validation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runCogentSkill, executableSkills, skillPrompt } from '../native-cogent-skills.mjs';
+import { runCogentSkill, executableSkills, skillPrompt } from '../../../skills/cogent/native-dispatch.mjs';
 import { FixtureAide, config } from '../../../skills/cogent/tests/fixture.mjs';
 import { Homestead } from '../../../skills/cogent/tests/homestead-fixture.mjs';
 

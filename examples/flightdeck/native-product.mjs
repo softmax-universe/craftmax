@@ -20,7 +20,7 @@ import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
-import { cogentOps, runNativeSkill, skillPrompt } from './native-cogent-skills.mjs';
+import { cogentOps, runNativeSkill, skillPrompt } from '../../skills/cogent/native-dispatch.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),

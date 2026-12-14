@@ -1,9 +1,9 @@
 // Installed policies only. Memory metadata is discovery, never executable authority.
-import { skills, checkTask } from '../../skills/cogent/library.mjs';
-import { skillRequirements } from '../../skills/cogent/capabilities.mjs';
-import { ALL_OPERATIONS, normalize, translate } from '../../skills/cogent/adapter.mjs';
-import { validateReceipt } from '../../skills/cogent/schema.mjs';
-import { OPTIONAL_OPERATIONS, validateOptionalReceipt } from '../../skills/cogent/survival-contract.mjs';
+import { skills, checkTask } from './library.mjs';
+import { skillRequirements } from './capabilities.mjs';
+import { ALL_OPERATIONS, normalize, translate } from './adapter.mjs';
+import { validateReceipt } from './schema.mjs';
+import { OPTIONAL_OPERATIONS, validateOptionalReceipt } from './survival-contract.mjs';
 
 export const cogentOps = new Set([...ALL_OPERATIONS, 'mc.query']);
 const supported = (id, params, advertised, aside, library) => {
