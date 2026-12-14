@@ -74,7 +74,7 @@ final class ProvenanceLedger implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (synthetic > 0) return;
+        if (synthetic > 0 || !e.canBuild()) return;
         String by = Provenance.human(playerId.apply(e.getPlayer().getUniqueId()));
         ledger.place(cell(e.getBlockPlaced()), by);
         if (e instanceof BlockMultiPlaceEvent multi)

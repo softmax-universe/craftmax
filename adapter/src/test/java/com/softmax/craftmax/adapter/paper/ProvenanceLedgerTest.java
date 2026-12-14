@@ -43,6 +43,7 @@ class ProvenanceLedgerTest {
         Player player = mock(Player.class); when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         BlockPlaceEvent place = mock(BlockPlaceEvent.class);
         when(place.getPlayer()).thenReturn(player); when(place.getBlockPlaced()).thenReturn(block);
+        when(place.canBuild()).thenReturn(true);
         BlockBreakEvent broken = new BlockBreakEvent(block, player);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
@@ -57,6 +58,10 @@ class ProvenanceLedgerTest {
             ledger.onBreak(broken);
             assertNull(ledger.by(block)); assertTrue(persisted.isEmpty());
             ledger.placedByHelper(block, "h_body", "p_owner");
+            when(place.canBuild()).thenReturn(false);
+            ledger.onPlace(place);
+            assertEquals("helper:h_body/p_owner", ledger.by(block), "refused placement retains old attribution");
+            when(place.canBuild()).thenReturn(true);
             assertEquals("helper:h_body/p_owner", new ProvenanceLedger(plugin, id -> "p_human").by(block));
 
             // Synthetic owner events do not erase/reclassify a helper's real record.

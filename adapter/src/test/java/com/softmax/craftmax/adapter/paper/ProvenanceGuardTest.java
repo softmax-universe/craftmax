@@ -49,6 +49,16 @@ class ProvenanceGuardTest {
         verify(b, never()).setType(any(Material.class), anyBoolean());
     }
 
+    @Test void unreachableCellsNeverRevealProvenance() {
+        ProvenanceLedger ledger = mock(ProvenanceLedger.class);
+        Block b = stone();
+        BlockWorld world = world(ledger, b, true);
+        Location distant = new Location(b.getWorld(), 100, 64, 0);
+        when(b.getLocation()).thenReturn(distant);
+        assertEquals("out_of_reach", world.check(DIG, null));
+        verify(ledger, never()).by(any());
+    }
+
     @Test void failsClosedWhenNoOwnerIsOnlineToCompareAgainst() {
         ProvenanceLedger ledger = mock(ProvenanceLedger.class);
         Block b = stone(); when(ledger.by(b)).thenReturn("human:p_owner");

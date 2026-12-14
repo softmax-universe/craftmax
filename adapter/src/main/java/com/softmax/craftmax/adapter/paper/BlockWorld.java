@@ -213,8 +213,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(!validHeight(a)) return "not_in_claim";
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         if(!claimed.test(b.getLocation())) return "not_in_claim";
-        if(a.op().equals("mc.dig") && griefs(b)) return "protected";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
+        if(a.op().equals("mc.dig") && griefs(b)) return "protected";
         if(original!=null && !snapshot(a).equals(original)) return "target_changed";
         ItemStack h=hand();
         boolean creativeMode = creative();
