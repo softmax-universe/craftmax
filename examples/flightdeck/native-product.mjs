@@ -25,7 +25,6 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
-// memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
