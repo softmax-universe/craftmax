@@ -1,14 +1,12 @@
 # CraftMax worker notes
 
-- Native planner: 32 actions + optional `build_brief`; consecutive invalid drafts retry then abort, reset on valid. Native-product/model/coworld tests. Core primitives stay on site/reach stalls; learned-skill retirement intact.
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
-
+- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Native-product/model/coworld tests. Site/reach stalls retain core primitives; learned-skill retirement intact.
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Fabric flight mocks must cover both snapTo overloads.
-- Water: loaded-only gaze≤64; waterline≤128, column≤4096; solids (waterlogged too) occlude; top Y≠sea_level. WaterSurfaceFabric + OwnerSnapshotLoadedOnly + `cargo test --test water_grounding`. Mocks≠live.
+- Water: loaded-only gaze≤64; waterline≤128/4096; solids (waterlogged too) occlude; top Y≠sea_level. WaterSurfaceFabric+OwnerSnapshotLoadedOnly; `cargo test --test water_grounding`.
 - Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
 - Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
 
