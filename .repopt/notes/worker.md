@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Server tick telemetry: `ops/metrics/README.md#server-lagging`; top-level bodyless `server.health` shares wire seq. Re-run `npm --prefix driver ci` after spec changes: installed SDK schemas are a copy, not a live link. Target `node --test ops/metrics/server-health.test.mjs`; mocked tick API ≠ physical Paper stall.
+- Tick health: `ops/metrics/README.md#server-lagging`.
 
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
