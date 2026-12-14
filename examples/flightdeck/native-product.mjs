@@ -1,4 +1,5 @@
 import { recallPrompt } from './native-recall.mjs';
+import { reflexPlanner } from './concierge-handoff.mjs';
 import { nativeBodyConnector } from './native-body-connector.mjs';
 import { areaBox } from './native-parcels.mjs';
 import { randomBytes } from 'node:crypto';
@@ -520,7 +521,7 @@ export class NativeProduct {
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
           try {
-            reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
+            reply = await Promise.race([cancelled, (this.reflexDispatch ?? this.modelPort.dispatch.bind(this.modelPort))({ kind: 'llm.complete', correlation_id: request.id,
               payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal, onMetrics: metrics => this.onAction('turn.stage',{id:this.turnCorrelation,...metrics}) })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
@@ -750,7 +751,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, concierge_route, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, reflex, concierge_route, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -766,6 +767,7 @@ export class NativeProduct {
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
     this.activeGoal = text;
+    this.reflexDispatch = ['follow', 'come'].includes(reflex) ? reflexPlanner(reflex, this.modelPort.dispatch.bind(this.modelPort)) : undefined;
     this.conciergeRoutes = concierge_route ? [concierge_route] : [];
     this.steering = [];
     this.requestCommitted = false;
@@ -840,6 +842,7 @@ export class NativeProduct {
       throw error;
     } finally {
       this.plannerRecall = undefined;
+      this.reflexDispatch = undefined;
       this.turnBusy = false;
       this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
@@ -858,7 +861,7 @@ export class NativeProduct {
       throw Error('native product unavailable for steering');
     if (!supersede && (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000))
       throw Error('Too many owner steering messages');
-    const epoch = this.epoch;
+    const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
     this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
     if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
