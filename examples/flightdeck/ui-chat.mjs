@@ -138,41 +138,41 @@ export const chatScript = String.raw`
     return node;
   }
   function chatRows() {
-    const rows = [...list(overview.chat), ...list(overview.thoughts)].filter(message => layers.thought || (message.role !== 'thought' && message.type !== 'chat.thought')).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
+    const rows = [...list(overview.chat), ...list(overview.thoughts)].map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
+      visible:layers.thought || (message.role !== 'thought' && message.type !== 'chat.thought'),
       value:message, kind:'chat', time:stamp(message), order:message.seq ?? index}));
-    if (layers.ops || layers.tools) for (const action of timelineActions()) {
+    for (const action of timelineActions()) {
       const body = action.body ?? action.args?.body;
-      if (layers[actionLayer(action)] && (layers.scope || body == null || body === selectedId()))
-        rows.push({key:'op:' + action.id,value:action,kind:'op',time:stamp(action),order:Number(action.first_event) || 0});
+      const visible = layers[actionLayer(action)] && (layers.scope || body == null || body === selectedId());
+      rows.push({key:'op:' + action.id,value:action,kind:'op',body,visible,time:stamp(action),order:Number(action.first_event) || 0});
     }
-    if (layers.hud) {
-      for (const entry of messages) {
-        const data = object(entry.data), body = data.body ?? null;
-        if (!layers.scope && (body == null || body !== selectedId())) continue;
-        const milestone = entry.type === 'presence.update' && data.milestoneText;
-        if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
-        const label = (milestone || data.text).trim();
-        if (!label || label.toLowerCase() === 'clear') {
-          rows.push({kind:'hud-clear',time:stamp(entry),order:Number(entry.id) || 0});
-          continue;
-        }
-        rows.push({key:'hud:' + (entry.id ?? rows.length),value:{body,label,milestone:!!milestone,mood:data.mood ?? (milestone ? 'done' : 'working')},
-          kind:'hud',time:stamp(entry),order:Number(entry.id) || 0});
+    for (const entry of messages) {
+      const data = object(entry.data), body = data.body ?? null;
+      const visible = layers.hud && (layers.scope || (body != null && body === selectedId()));
+      const milestone = entry.type === 'presence.update' && data.milestoneText;
+      if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
+      const label = (milestone || data.text).trim();
+      if (!label || label.toLowerCase() === 'clear') {
+        rows.push({kind:'hud-clear',visible:false,time:stamp(entry),order:Number(entry.id) || 0});
+        continue;
       }
+      rows.push({key:'hud:' + (entry.id ?? rows.length),visible,value:{body,label,milestone:!!milestone,mood:data.mood ?? (milestone ? 'done' : 'working')},
+        kind:'hud',time:stamp(entry),order:Number(entry.id) || 0});
     }
+    // Hidden rows still mark boundaries in the ordered timeline.
     rows.sort((a,b) => a.time-b.time || a.order-b.order);
     const display = [];
     const builder = row => row?.kind === 'op' ? /^factory\/builder\/([^/]+)$/.exec(row.value.publisher ?? '')?.[1] : null;
     for (let i = 0; i < rows.length;) {
       const first = rows[i++], task = builder(first), burst = [first];
-      if (first.kind === 'hud-clear') continue;
+      if (!first.visible) continue;
       if (first.kind === 'hud' && !first.value.milestone) {
         let latest = first;
-        while (rows[i]?.kind === 'hud' && !rows[i].value.milestone && rows[i].value.body === first.value.body) latest = rows[i++];
+        while (rows[i]?.visible && rows[i].kind === 'hud' && !rows[i].value.milestone && rows[i].value.body === first.value.body) latest = rows[i++];
         display.push({...first,value:latest.value});
         continue;
       }
-      if (task) while (builder(rows[i]) === task) burst.push(rows[i++]);
+      if (task) while (rows[i]?.visible && builder(rows[i]) === task && rows[i].body === first.body) burst.push(rows[i++]);
       if (burst.length === 1) display.push(first);
       else {
         display.push({key:'burst:' + first.key,kind:'burst',value:{task,steps:burst.map(row => row.value)}});

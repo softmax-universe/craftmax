@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { plannerMessages } from '../native-planner-prompt.mjs';
+import { plannerMessages, PLANNER_PROMPT_BYTES } from '../native-planner-prompt.mjs';
+import { recallPrompt } from '../native-recall.mjs';
 
 test('optional Fast routing cannot displace essential planner context', () => {
   const base = {instruction:'Plan',catalog:{skills:[]},owner_request:'Build',adapter_receipts_json:['old receipt','new receipt'],padding:''};
@@ -19,7 +20,20 @@ test('optional Fast routing cannot displace essential planner context', () => {
   assert.deepEqual(actual, expected);
 });
 test('custom prompt drops optional routing before failing the budget', () => {
-  const prompt = 'x'.repeat(63900);
-  const enriched = prompt + '\n\nFast concierge routing notes (advisory): ' + JSON.stringify([{context_hint:'a'.repeat(200)}]);
-  assert.deepEqual(plannerMessages(enriched, {}), plannerMessages(prompt, {}));
+  const literal = 'Owner request\n\nFast concierge routing notes (advisory): Keep these words.';
+  const host = {
+    timeline: {recall: () => [{ago_s: 2, text: 'Walked east'}]},
+    registry: {recall: () => ({builds: [{name: 'Oak hut',
+      bounds: {min: {x: 0, y: 64, z: 0}, max: {x: 1, y: 65, z: 1}},
+      center: {x: 0, y: 64, z: 0}, floor_y: 64, materials: ['oak_planks']}]})},
+  };
+  const recalled = recallPrompt.call(host, literal);
+  assert.match(recalled, /Recent Timeline.*\n[^]*Walked east/);
+  assert.match(recalled, /Remembered Builds.*\n[^]*Oak hut/);
+  const routing = [{context_hint: 'Generated route ' + 'a'.repeat(200)}];
+  assert.match(plannerMessages(recalled, {}, [], routing).prompt, /Generated route/);
+  const padding = 'x'.repeat(PLANNER_PROMPT_BYTES - Buffer.byteLength(recalled) - 20);
+  const prompt = recallPrompt.call(host, padding + literal);
+  assert.deepEqual(plannerMessages(prompt, {}, [], routing), {prompt, userPrompt: prompt});
+  assert.throws(() => plannerMessages('x'.repeat(20) + prompt, {}, [], routing), /budget/);
 });

@@ -508,13 +508,14 @@ export class NativeProduct {
           // Stop can revoke custody while advisory memory is awaiting I/O.
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
-          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills);
+          const recalled = this.recallPrompt(guided);
+          const messages = plannerMessages(recalled, schema, recall.skills, this.conciergeRoutes);
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
           if (!this.preflightRecorded) { this.preflightRecorded = true; this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted}); }
-          this.tel('plannerRequest', this.body, plannerMessages(this.recallPrompt(guided, { routing: false }), schema, recall.skills).prompt);
+          this.tel('plannerRequest', this.body, plannerMessages(recalled, schema, recall.skills).prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
@@ -747,7 +748,7 @@ export class NativeProduct {
   observeBuild({ op, args, receipt, turn }) {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
-  recallPrompt(prompt, options) { return recallPrompt.call(this, prompt, options); }
+  recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
   async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, concierge_route, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');

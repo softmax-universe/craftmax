@@ -22,13 +22,16 @@ export const compactSkills = skills => skills.map(({ id, description, requires }
  * request/observation/target grounding is never silently truncated: fail closed
  * if it alone exceeds the budget. Legacy non-JSON custom hosts remain supported.
  */
-export function plannerMessages(prompt, schema, recalledSkills = []) {
+export function plannerMessages(prompt, schema, recalledSkills = [], routing = []) {
   const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
   const schemaBytes = bytes(JSON.stringify(wireSchema));
-  const routingMarker = '\n\nFast concierge routing notes (advisory): ';
-  const customPrompt = () => {
-    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES && prompt.includes(routingMarker))
-      prompt = prompt.slice(0, prompt.indexOf(routingMarker));
+  const customPrompt = document => {
+    if (routing.length) {
+      const enriched = document && typeof document === 'object' && !Array.isArray(document)
+        ? JSON.stringify({ ...document, fast_concierge: routing })
+        : prompt + '\n\nFast concierge routing notes (advisory): ' + JSON.stringify(routing);
+      if (bytes(enriched) + schemaBytes < PLANNER_PROMPT_BYTES) prompt = enriched;
+    }
     if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
     return { prompt, userPrompt: prompt };
   };
@@ -37,8 +40,9 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
     return customPrompt();
   }
   if (!document || Array.isArray(document) || typeof document !== 'object' || typeof document.instruction !== 'string' || !document.catalog) {
-    return customPrompt();
+    return customPrompt(document);
   }
+  if (routing.length) document.fast_concierge = routing.slice();
   const available = document.catalog;
   document.catalog = standingCatalog;
   document.available_catalog = { ...available, skills: (available.skills ?? []).map(skill => {

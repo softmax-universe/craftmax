@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import {harness} from './ui-harness.mjs';
 import { NativeProduct } from '../native-product.mjs';
+import { plannerMessages } from '../native-planner-prompt.mjs';
 import { EpisodicTimeline, TIMELINE_INSTRUCTION } from '../episodic-timeline.mjs';
 import { Sidecar } from '../sidecar.mjs';
 import { sidecarHTML, nativeSidecarHTML } from '../ui.mjs';
@@ -82,13 +83,13 @@ test('plain Slow prompts keep routing notes and steering preserves earlier route
   const first = {mode:'start',intent:'Resolved first',context_hint:'First context'};
   await product.chat('Build.', {correlation_id:corr,concierge_route:first});
   assert.match(prompts[0], /First context/);
-  assert.ok(!product.recallPrompt('custom', { routing:false }).includes('First context'));
+  assert.ok(!product.recallPrompt('custom').includes('First context'));
   // Keep the existing native steering path, but hold its commit to inspect prompt assembly.
   product.turnBusy = true; product.requestCommitted = false;
   const second = {mode:'steer',intent:'Resolved second',context_hint:'Second context'};
   await product.steer('Blue.', {concierge_route:second});
   await product.steer('Taller.');
-  assert.deepEqual(JSON.parse(product.recallPrompt('{}')).fast_concierge, [first,second]);
+  assert.deepEqual(JSON.parse(plannerMessages(product.recallPrompt('{}'), {}, [], product.conciergeRoutes).prompt).fast_concierge, [first,second]);
   product.turnBusy = false;
   assert.ok(!JSON.stringify(timeline.entries).includes('First context'));
 });
