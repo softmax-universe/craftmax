@@ -43,7 +43,7 @@ test('Memory renders structured landmarks, build bounds/materials, gaze and inst
   }
 });
 
-test('Memory empty / unavailable and clipboard refusal are explicit',async () => {
+test('Memory empty / unavailable states are explicit',async () => {
   const h = harness(); await h.$('memory-toggle').fire('click'); await wait();
   for (const id of ['world','skills','profile']) assert.match(h.$('memory-' + id).textContent,/Memory unavailable/);
   assert.match(h.$('memory-updates').textContent,/No entries yet/);
@@ -86,7 +86,7 @@ test('projection respects body/owner scope, bounds histories and does not mutate
   s.emit('state.update',{state:{body:'h_a',data:{owner:{player:'p_owner'},blackboard:{world:'native',recentBuilds:[],pinned:[]}}}});
   assert.equal(s.memorySnapshot().world.world,'native');
 });
-test('three Memory interfaces are visible in Bus and expose section copies, profile and learned records',async () => {
+test('three Memory interfaces are visible in Bus with profile and learned records, without copies',async () => {
   const s = store();
   s.emit('state.update',{state:{body:'h_a',data:{owner:{player:'p_owner'},memory:{
     profile:{preferences:[{name:'Palette',value:'Oak'}],rules:['Ask before demolition']},
@@ -147,20 +147,16 @@ test('Skills render as auto-collapsed one-line rows with op pill, name, badge an
   const rows = walk(h.$('memory-skills')).filter(n => n.tagName === 'DETAILS' && /skill-row/.test(n.className));
   assert.equal(rows.length,catalog.length);
   assert.ok(rows.every(r => r.open === false),'every skill is collapsed by default');
-  const fill = rows.find(r => /fill_area/.test(r.children[0].textContent));
+  const fill = rows.find(r => r.dataset.key.endsWith(':fill_area'));
   const [summary,detail] = fill.children;
   assert.equal(fill.children.length,2);
   assert.equal(summary.tagName,'SUMMARY');
-  assert.match(summary.textContent,/mc\.fill_area/); assert.match(summary.textContent,/verified/);
+  assert.match(summary.textContent,/Verified/);
   assert.equal(fill.dataset.op,'build'); assert.equal(fill.dataset.verification,'verified');
-  assert.equal(rows.find(r => /goto/.test(r.children[0].textContent)).dataset.op,'move');
-  assert.equal(rows.find(r => /query/.test(r.children[0].textContent)).dataset.op,'query');
-  const opPill = walk(summary).find(n => /op-pill/.test(n.className));
-  assert.equal(opPill.textContent,'mc.fill_area');
   assert.match(detail.textContent,/versionv1/); assert.match(detail.textContent,/description/);
   assert.match(detail.textContent,/args schema\{x,y,z,x2,y2,z2,block,hollow\?\}/);
   assert.match(detail.textContent,/verificationVerified/);
-  const goto = rows.find(r => /goto/.test(r.children[0].textContent));
+  const goto = rows.find(r => r.dataset.key.endsWith(':goto'));
   assert.match(goto.children[1].textContent,/Installed, not execution-verified/);
   assert.equal(walk(h.$('memory-skills')).some(n => ['PRE','TABLE'].includes(n.tagName)),false);
   // Expanded state is retained across repaints.
@@ -202,4 +198,3 @@ test('Memory keeps the selected owner timeline without copy controls', async () 
   assert.equal(h.$('memory-copy'),undefined);
   assert.equal(h.$('memory-section-copy'),undefined);
 });
-

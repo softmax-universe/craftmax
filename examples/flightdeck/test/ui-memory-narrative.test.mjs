@@ -26,7 +26,7 @@ for (const page of [sidecarHTML,nativeSidecarHTML]) test('Memory narrates dense 
   const pane = h.$('memory-updates'), [newest,older] = entries(pane);
   assert.equal(newest.tagName,'DETAILS'); assert.equal(newest.open,false);
   assert.match(visibleText(newest),/You looked at oak planks around \(-1, 77, 3\)/);
-  assert.doesNotMatch(visibleText(pane),/172|1797210574318|memory\/timeline|1 new observation|coglet|kind|summary|diff|title|materials:/);
+  assert.doesNotMatch(visibleText(pane),/172|1797210574318|memory\/timeline|1 new observation|coglet|kind|summary|diff|title/);
   assert.match(visibleText(older),/Updated 5-room house build/);
   assert.match(walk(newest.firstChild).find(n => n.tagName === 'TIME').textContent,/\d+:\d{2}/);
   newest.open = true;

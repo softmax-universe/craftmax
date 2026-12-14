@@ -211,9 +211,7 @@ export const inspectorScript = String.raw`
       row.classList.add('skill-row');
       row.dataset.op = kinds[skill.op] ?? 'other';
       row.dataset.verification = verified ? 'verified' : 'installed';
-      const badge = make('span',verified ? 'verified' : row.dataset.key.startsWith('memory:Skills:known:') ? 'installed' : skill.record?.status ?? 'learned','verify-badge');
-      badge.dataset.state = row.dataset.verification;
-      row.firstChild.replaceChildren(make('span',skill.op ?? 'learned','op-pill'),make('b',skill.id),badge);
+
     }
   }
   function summarizeWork(tasks) {
