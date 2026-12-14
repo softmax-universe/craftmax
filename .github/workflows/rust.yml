@@ -37,7 +37,9 @@ jobs:
           cargo check --locked --workspace --exclude craftmax-coglet-companion
           cargo test --locked --workspace --exclude craftmax-coglet-companion
       # The companion's real embedded guests and host tests run in factory-companion.yml.
-      - uses: dtolnay/rust-toolchain@nightly-2025-09-28
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2025-09-28
       - name: Check and test independent Azalea client
         run: |
           cargo +nightly-2025-09-28 check --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml
