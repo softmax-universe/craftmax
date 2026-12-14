@@ -158,7 +158,11 @@ export function attachAuthMe(bot, {host, port, username, stateDir = defaultAuthM
     const message = String(text).trim();
     try {
       if (message === REGISTER_PROMPT || message === LOGIN_PROMPT) {
-        if (state !== 'waiting') return fail(new AuthMeError('unrecognized-prompt', 'AuthMe repeated a prompt after it was answered'));
+        // AuthMe re-sends its prompt every few seconds until the player authenticates. The same
+        // prompt for the command already sent is a reminder: never answer it twice, just wait.
+        if (state === 'registering' && message === REGISTER_PROMPT) return;
+        if (state === 'logging-in' && message === LOGIN_PROMPT) return;
+        if (state !== 'waiting') return fail(new AuthMeError('unrecognized-prompt', 'AuthMe asked for a different step after the prompt was answered'));
         if (message === REGISTER_PROMPT) {
           const password = createPassword(stateDir, file);
           state = 'registering';

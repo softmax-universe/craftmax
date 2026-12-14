@@ -162,10 +162,12 @@ test('only server system messages are prompts; player chat and unrelated prompts
     await assert.rejects(auth.ready, {code: 'unrecognized-prompt'});
     assert.deepEqual(bot.sent, []);
     assert.deepEqual(existsSync(t.state) ? readdirSync(t.state) : [], []);
-    // answer once only: repeated prompt after sending fails and sends no second time
+    // answer once only: AuthMe's periodic reminder is ignored, a different step after sending fails
     bot = fakeBot(); auth = attach(bot, t.state);
-    bot.say(REG); bot.say(REG);
-    await assert.rejects(auth.ready, {code: 'unrecognized-prompt'}); // owner's file now exists
+    bot.say(REG); bot.say(REG); bot.say(REG);
+    assert.equal(bot.sent.length, 1, 'reminders are never answered');
+    bot.say(LOGIN);
+    await assert.rejects(auth.ready, {code: 'unrecognized-prompt'});
     assert.equal(bot.sent.length, 1);
     // wrong password
     bot = fakeBot(); auth = attach(bot, t.state, {username: 'Other'});
