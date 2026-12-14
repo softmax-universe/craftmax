@@ -27,7 +27,12 @@ fn small_object_guidance_reaches_the_native_planner_without_an_extra_planning_ro
         "raised plank backrest along one long edge",
         "2x2 stool is not a park bench",
         "Explicit owner dimensions override",
-        "verify every requested part",
+        "bounded footprint",
+        "query the intended footprint before placing",
+        "verified empty cells above observed supporting ground",
+        "do not count pre-existing blocks as newly built",
+        "Verify every requested part",
+        "fresh before/after observations",
         "not permission",
     ] {
         assert!(guidance.contains(requirement), "missing small-object guidance: {requirement}");
