@@ -29,6 +29,13 @@ test('missing fixture fails readiness without launching or hanging',t=>{
 test('cold status and teardown are bounded and idempotent',t=>{
   for(const cmd of ['status','down','down']){const r=invoke(t,[cmd]);assert.equal(r.status,0,r.stderr);assert.equal(r.signal,null);}
 });
+test('restart CLI is explicit opt-in and rejects endpoint overrides',()=>{
+  const run=(args)=>spawnSync(process.execPath,['driver/conformance/run.mjs','--suite','restart',...args],
+    {cwd:root,env:{...process.env,CRAFTMAX_RESTART_DISPOSABLE:''},encoding:'utf8',timeout:5000});
+  const refused=run([]);assert.equal(refused.status,2);assert.match(refused.stderr,/CRAFTMAX_RESTART_DISPOSABLE=yes/);
+  const override=run(['--proxy']);assert.equal(override.status,2);assert.match(override.stderr,/run it alone/);
+  const plan=run(['--plan']);assert.equal(plan.status,0);assert.match(plan.stdout,/no suites executed/);
+});
 test('profile pins both downloads; readiness requires marker AND Paper ping; no replay hooks',()=>{
   const script=readFileSync(new URL('../../demo/restart-profile.sh',import.meta.url),'utf8');
   const plugin=readFileSync(new URL('../../demo/reconnect/src/main/java/com/craftmax/demo/ReconnectPlugin.java',import.meta.url),'utf8');

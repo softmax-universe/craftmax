@@ -8,6 +8,8 @@ import { spawn } from 'node:child_process';
 import { Connector } from '../src/client.mjs';
 import { Rcon } from '../src/rcon.mjs';
 import { joinOwner } from '../src/owner.mjs';
+import mc from 'minecraft-protocol';
+import { once } from 'node:events';
 import { until, sleep, command } from './fixture.mjs';
 const root=new URL('../../',import.meta.url);
 const enabled=process.env.CRAFTMAX_RESTART_DISPOSABLE==='yes';
@@ -51,7 +53,11 @@ async function held(f) {
 test('unavailable Paper stays parked; failed readiness never rejoins; bounded teardown',
   {skip:!enabled,timeout:240000},async t=>{
     const f=await owned(t,'parking');let ends=0;
-    f.o=await joinOwner({port:f.cfg.proxy.port});f.o.bot.on('end',()=>ends++);
+    // PicoLimbo deliberately sends no terrain: Mineflayer's terrain-dependent
+    // spawn event is not a lobby login criterion. Observe the real play login.
+    const parked=mc.createClient({host:'127.0.0.1',port:f.cfg.proxy.port,username:'Owner',version:'1.21.8',auth:'offline'});
+    f.o={quit:()=>parked.end()};parked.on('end',()=>ends++);
+    await once(parked,'login',{signal:AbortSignal.timeout(15000)});
     await sleep(2500);assert.equal(ends,0);assert.equal(existsSync(f.cfg.ready_file),false);
     await assert.rejects(launch({...f.env,ADAPTER_JAR:join(f.state,'missing.jar')},['restart-paper'],10000),/build the reference adapter/);
     await sleep(2500);assert.equal(ends,0);assert.equal(existsSync(f.cfg.ready_file),false);
@@ -70,11 +76,13 @@ test('scripted stock job survives owned Paper restart with stable custody and no
     await f.r.run('data merge block -2 78 0 {Items:[{Slot:0b,id:"minecraft:dirt",count:16}]}');
     // Scripted job checkpoint: a known completed take, then a long movement in
     // flight at restart. Only NEW actions after fresh inventory reconciliation.
+    const approach=await f.c.act('mc.goto',f.body,{x:-1,y:78,z:0,r:1});
+    assert.equal(approach.result?.status,'done',JSON.stringify(approach));
     const take=await f.c.act('mc.take',f.body,{x:-2,y:78,z:0,item:'minecraft:dirt',count:16});
     assert.equal(take.result.status,'done',JSON.stringify(take));
     assert.equal(await held(f),16);assert.equal(await chestCount(f,-2),0);
     const id='restart-uncertain-movement';
-    f.c.ops.set(id,'mc.goto');f.c.sendRaw({jsonrpc:'2.0',id,method:'mc.goto',params:{body:f.body,deadline_s:30,args:{x:22,y:78,z:22,r:0.5}}});
+    f.c.ops.set(id,'mc.goto');f.c.sendRaw({jsonrpc:'2.0',id,method:'mc.goto',params:{body:f.body,deadline_s:30,args:{x:22,y:78,z:22,r:1}}});
     await sleep(150);assert.ok(!f.c.inbox.some(m=>m.id===id),'restart while task is in flight');
     f.r.close();const old=f.c;
     await launch(f.env,['restart-paper']);await old.whenClosed({timeoutMs:5000});
@@ -87,6 +95,8 @@ test('scripted stock job survives owned Paper restart with stable custody and no
     const current=await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body);
     assert.equal(current.params.data.task,null,'restart cancels old movement, never replays');
     assert.equal(await held(f)+await chestCount(f,-2)+await chestCount(f,2),16);
+    const returnToStock=await f.c.act('mc.goto',f.body,{x:1,y:78,z:0,r:1});
+    assert.equal(returnToStock.result.status,'done',JSON.stringify(returnToStock));
     const store=await f.c.act('mc.store',f.body,{x:2,y:78,z:0,item:'minecraft:dirt',count:await held(f)},{id:'restart-new-store'});
     assert.equal(store.result.status,'done',JSON.stringify(store));
     assert.equal(await chestCount(f,2),16);assert.equal(await chestCount(f,-2),0);assert.equal(await held(f),0);

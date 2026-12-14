@@ -60,9 +60,10 @@ stop_all() {
 }
 fetch() {
   [ -f "$1" ] && [ "$(sha "$1")" = "$3" ] && return 0
-  curl -fsSL -o "$1.part" "$2" || { rm -f "$1.part"; die "download of $4 failed"; }
-  [ "$(sha "$1.part")" = "$3" ] || { rm -f "$1.part"; die "checksum mismatch for $4"; }
-  mv "$1.part" "$1"
+  local part="$1.part.$$"
+  curl --connect-timeout 15 --max-time 180 -fsSL -o "$part" "$2" || { rm -f "$part"; die "download of $4 failed"; }
+  [ "$(sha "$part")" = "$3" ] || { rm -f "$part"; die "checksum mismatch for $4"; }
+  mv "$part" "$1"
 }
 render() {
   mkdir -p "$DIR/velocity/plugins" "$DIR/limbo" "$DIR/paper"
@@ -210,9 +211,9 @@ restart-paper)
 down) stop_all ;;
 env)
   [ -f "$DIR/restart.json" ] || die 'no restart manifest; run up first'
-  printf 'export CRAFTMAX_RESTART_STATE=%q CRAFTMAX_STATE=%q CRAFTMAX_RESTART_MANIFEST=%q RESTART_BASE_PORT=%q\\n' "$DIR" "$DIR/paper" "$DIR/restart.json" "$BASE"
-  printf 'export MC_HOST=127.0.0.1 MC_PORT=%q RCON_PORT=%q ADAPTER_PORT=%q ADAPTER_TOKEN_FILE=%q RCON_PASSWORD_FILE=%q PAPER_MC_PORT=%q\\n' "$MC" "$RCON" "$ADAPTER" "$DIR/paper/adapter.token" "$DIR/paper/rcon.secret" "$PAPER_MC"
-  printf 'export VELOCITY_PORT=%q LIMBO_PORT=%q CRAFTMAX_RESTART_READY_FILE=%q\\n' "$PROXY" "$LIMBO" "$READY"
+  printf 'export CRAFTMAX_RESTART_STATE=%q CRAFTMAX_STATE=%q CRAFTMAX_RESTART_MANIFEST=%q RESTART_BASE_PORT=%q\n' "$DIR" "$DIR/paper" "$DIR/restart.json" "$BASE"
+  printf 'export MC_HOST=127.0.0.1 MC_PORT=%q RCON_PORT=%q ADAPTER_PORT=%q ADAPTER_TOKEN_FILE=%q RCON_PASSWORD_FILE=%q PAPER_MC_PORT=%q\n' "$MC" "$RCON" "$ADAPTER" "$DIR/paper/adapter.token" "$DIR/paper/rcon.secret" "$PAPER_MC"
+  printf 'export VELOCITY_PORT=%q LIMBO_PORT=%q CRAFTMAX_RESTART_READY_FILE=%q\n' "$PROXY" "$LIMBO" "$READY"
   ;;
 status)
   if [ -d "$DIR/paper" ]; then backend status; else echo 'paper: not started'; fi
