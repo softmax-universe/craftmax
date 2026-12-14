@@ -48,8 +48,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
   const { sessionUsageLogger } = await import('../../minds/model-port/usage.js');
-  const usageLogger = sessionUsageLogger(env);
-  sidecar.attachUsage?.(usageLogger);
+  const usageLogger = sessionUsageLogger(env); sidecar.attachUsage?.(usageLogger);
   const port = await nativeModels({ env, directory, modelPort, usageLogger });
   const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
   sidecar.latency.bind(primitives);
