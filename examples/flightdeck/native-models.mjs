@@ -48,7 +48,8 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   const quick = modelPort ? undefined : defaultFastModel(env, slow);
   const quickAllowed = quick && (env.CRAFTMAX_MODELS === undefined || env.CRAFTMAX_MODELS.split(',').includes(quick)) ? quick : undefined;
   const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ??
-    (role === 'fast' || role === 'face' ? quickAllowed : undefined) ?? fallback]));
+    (role === 'fast' || role === 'face' ? quickAllowed : undefined) ??
+    (role === 'factory' && env.CRAFTMAX_MODELS !== undefined ? env.LLM_MODEL ?? env.OPENAI_MODEL : undefined) ?? fallback]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
     return validateModelIdentifier(value, 'model identifier', 200, env);
