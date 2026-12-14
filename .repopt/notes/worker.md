@@ -45,7 +45,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
 - Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.
 
-- Hypothesis ledger: `minds/memory/hypotheses.README.md`; opt-in owner/world offline advisory only. Independent support needs distinct episode AND coordinate. No planner/probe/world authority; Paper proposal acceptance remains pending.
+- Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
 
 ## Minds and custody
 
