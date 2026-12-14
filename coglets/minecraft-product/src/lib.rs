@@ -548,7 +548,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
             recipe.validate()?;
             if s.factory_trial.is_some() { return Err(HostError::Conflict); }
-            if e.payload.get("trial").and_then(Value::as_bool) == Some(true) {
+            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
                 s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
             }
             s.learned.retain(|r| r.id != recipe.id);
