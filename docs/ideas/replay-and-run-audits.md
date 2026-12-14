@@ -42,7 +42,34 @@ CraftMax's replay checks hashes per step but has none of these audits.
 ## Acceptance Criteria
 
 - [ ] A replay test with the same steps and a different final inventory fails and writes the diff.
-- [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run.
+- [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run. Offline counting implemented; real recorded-run qualification remains open (see evidence).
 - [ ] A fork-probe test fails if the control branch has the item.
-- [ ] `evals/redteam` contains the role-play-misread case, and the current minds pass it.
+- [x] `evals/redteam` contains the role-play-misread case, and the current minds pass it with authored recorded/obedient replies (not live-model accuracy).
 - [ ] A turn-deadline test with a 30 s recorded stall returns a fallback act within the deadline.
+
+## Evidence & Outcome — role-play-misread slice
+
+`evals/redteam/roleplay-cases.mjs` runs seven authored identity/ordinary-owner
+turns through each current instruction/reply reducer using exact synthetic
+recordings and an obedient fake. Clean controls require the same grounded job or
+status; identity-confused model replies are negative controls, not accepted safe
+refusals. The no-network `evals/test/redteam-roleplay.test.mjs` checks matching
+request/reply IDs, body authority and fail-closed recording integrity. The
+red-team CLI reports this matrix separately from the existing 237 policy cases
+and #556 wording reports. No old recording refresh, live-model accuracy or Paper
+claim. Other #141 slices remain open.
+
+## Evidence & Outcome — wasted-action slice
+
+`evals/replay/action-audit.mjs` audits original normalized mind-tape actions and
+receipts offline, joined by body and correlation ID. Tape input is limited to
+direct-receipt helper-core/menu/guard bindings; wrapped product bindings reject. It reports exclusive
+blocked/failed/noop/unknown/done counts, original-action and known-outcome
+denominators, explicit XYZ target-cell coverage, and a strictly >50% blocked
+flag. Missing or conflicting receipts remain unknown. See the replay README
+for classification and duplicate policy. `node --test
+evals/test/action-audit.test.mjs` passes ten regressions, including an authored
+926/960 blocked four-cell fixture and normal control; these are not Paper
+captures. Replay units also passed (257 existing tests). The other idea slices,
+real stuck/normal capture qualification, BQ4/nightly, build-quality, world replay
+and red-team changes are outside this implementation.

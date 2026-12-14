@@ -43,3 +43,24 @@ live LLM) exited 0 with empty stderr and all 790 source files unchanged before
 and after each. Wall seconds (minor / adult): US-OWN-05 167.771 / 164.368,
 US-OWN-07 15.499 / 14.385, US-OWN-20 4.231 / 3.99. The capture was
 promoted unchanged to `d1b-product-stories.jsonl`.
+
+## Requalification after reflex/navigation integration (#569)
+
+Main `dcf220bf` still failed the current-source assertion after #569 changed
+adapter core sources including `AreaWork.java`. The retained captures were
+correct for their original `b7261d9b` executable tree, not current main. They
+remain verbatim at `f3ccd9b35:docs/evidence/reply-filter/d1b-product-stories.jsonl`;
+the historical regression now verifies that complete original source identity.
+
+Six actual serial public CLI executions on the `dcf220bf` executable tree used
+a freshly built adapter, Node 24, and isolated disposable Paper 26.4 with the
+same capture script and settings above. All exited 0 with empty stderr; all 790
+source files were unchanged before and after each invocation. No runtime code
+or acceptance assertions changed, and no old output was rehashed.
+
+Wall seconds (minor / adult): US-OWN-05 167.991 / 165.842,
+US-OWN-07 15.731 / 14.130, US-OWN-20 2.612 / 2.286. The capture script reported
+six invocations and zero validation failures. Its fresh output was promoted
+byte-for-byte to `d1b-product-stories.jsonl`. Both the owner bridge and Paper
+were stopped afterward. These remain selected three-story/both-class product
+captures, not full product readiness or live-model qualification.

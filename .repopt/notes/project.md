@@ -28,15 +28,7 @@
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
-## Required Invariant: `coglet` Engine vs. `craftmax` Thin Target Boundary
-
-- `examples/flightdeck/` is strictly a **thin Minecraft UI + Fabric adapter host**, not a parallel agent engine.
-- Generic agent capabilities MUST live in `Softmax-Universe/coglet`: Memory/Temporal Compression/Sleep; Factory synthesis & sandbox runtime; Gate/Rehearsal/`TryPrediction`; Optimizer/Stall/Scanner/Orchestrator/Metacognition; Fast-Loop `PolicyState`/`ExpectedResult`/`Surprise`/`SetAside`.
-- Before adding or modifying non-Minecraft-specific behavior in `craftmax`, workers and scouts MUST check `Softmax-Universe/coglet` first, implement generic capabilities there, bump `.source/coglet` to the implementing revision, and wire only thin Minecraft target profiles/docs/UI here.
-- **Delete-Before-Patch:** whenever a `coglet` crate replaces a legacy JS stub in `examples/flightdeck/`, delete the JS stub in the same PR or immediate follow-up. Do not maintain parallel implementations.
-- The top-level `examples/flightdeck/*.mjs` file count MUST NOT grow relative to the PR base. Deletions ratchet the ceiling down; a count-neutral change still must obey the engine/target boundary above.
-
-Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-ref origin/main` (CI uses the exact PR base via `CRAFTMAX_GATE_BASE`) and `repopt doctor . --run-probes`. This structural guard is not semantic proof; reviewers must still check capability ownership and stub deletion.
+- Required engine/target boundary, Delete-Before-Patch and shrink-only Flightdeck growth ratchet: [OPTIMIZE.md](../../OPTIMIZE.md#required-invariant-coglet-engine-vs-craftmax-thin-target-boundary). All requirements remain binding.
 
 ## Required invariants
 

@@ -92,6 +92,72 @@ class FabricPresenceTest {
         assertEquals("follow",body.runner.activeId());
     }
 
+    @Test void nativeHazardsSuspendActsAndSuppressCosmeticsEvenWithoutStatus() {
+        when(fixture.level.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        when(fixture.level.getFluidState(any())).thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
+        var results=new ArrayList<Result>();
+        body.submit(new Action("travel","mc.goto",body.helper.id(),60,Map.of("x",5,"y",64,"z",0)),results::add);
+        when(fixture.entity.isInLava()).thenReturn(true);
+        presence.tick(); assertTrue(body.runner.suspended()); assertEquals("lava",body.reflex());
+        long stale=body.runner.movementOwner();
+        when(fixture.entity.isInLava()).thenReturn(false); when(fixture.entity.isOnFire()).thenReturn(true);
+        presence.tick();assertEquals("fire",body.reflex());assertTrue(results.isEmpty());
+        when(fixture.entity.isOnFire()).thenReturn(false); when(fixture.entity.isUnderWater()).thenReturn(true);
+        when(fixture.entity.getAirSupply()).thenReturn(100);
+        presence.tick();assertEquals("drowning",body.reflex());
+        when(fixture.entity.isUnderWater()).thenReturn(false); when(fixture.entity.isInWater()).thenReturn(true);
+        presence.tick();assertEquals("treadWater",body.reflex());
+        when(fixture.entity.isInWater()).thenReturn(false);
+        presence.tick();assertFalse(body.runner.suspended()); assertFalse(body.runner.ownsMovement(stale));
+        assertEquals("travel",body.runner.activeId()); assertTrue(results.isEmpty());
+    }
+    @Test void nativeFinalHopRejectsMovementOwnerRevokedInsideClaimCallback() {
+        var port=spy(body);runtime.bodies.put(body.helper.id(),port);
+        long token=port.runner.movementOwner();
+        doAnswer(i->{port.runner.cancel("stopped");return true;}).when(port).canRoam(any());
+        clearInvocations(fixture.entity);
+        port.move(new com.softmax.craftmax.adapter.core.Vec3(1,64,0),()->port.runner.ownsMovement(token));
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
+    }
+    void recoveryLiquidFence(int hazardPhase) {
+        var target=new net.minecraft.core.BlockPos(1,65,0);
+        var neighbor=target.east();
+        when(fixture.level.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        when(fixture.level.getBlockState(target)).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        when(fixture.level.getFluidState(any())).thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
+        when(fixture.level.getBlockEntity(target)).thenReturn(null);
+        var host=fixture.body;
+        var recovery=new FabricReflexes(host);
+        recovery.start("dig",new com.softmax.craftmax.adapter.core.Vec3(5,64,0),0,()->true);
+        recovery.tick(0,()->true); // creates delayed work, without changing the block
+        verify(host).breakMillis(argThat(a->a.id().equals("reflex_recovery")));
+        verify(fixture.level,never()).setBlock(eq(target),any(),anyInt());
+        if(hazardPhase==2) {
+            // A callback-capable check changes neighboring terrain after admission.
+            doAnswer(i->{
+                var result=i.callRealMethod();
+                when(fixture.level.getFluidState(neighbor)).thenReturn(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState());
+                return result;
+            }).when(host).check(any(Action.class),anyString());
+        } else if(hazardPhase==1) {
+            when(fixture.level.getFluidState(neighbor)).thenReturn(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState());
+        }
+        recovery.tick(20000,()->true);
+        verify(fixture.level,times(hazardPhase==0?1:0)).setBlock(eq(target),any(),anyInt());
+        if(hazardPhase!=0) assertTrue(host.cargo.snapshot()[0].isEmpty());
+    }
+    @Test void recoveryCommitsWhenTerrainRemainsSafe() { recoveryLiquidFence(0); }
+    @Test void recoveryRejectsLiquidArrivingDuringMining() { recoveryLiquidFence(1); }
+    @Test void recoveryRejectsLiquidChangedByValidationCallback() { recoveryLiquidFence(2); }
+    @Test void openSkyAndPitAreNativeObservedNotAssumedFromHeight() {
+        when(fixture.level.canSeeSky(any())).thenReturn(false);
+        assertFalse(body.reflexes.atOpenSky());
+        when(fixture.level.canSeeSky(any())).thenReturn(true);
+        assertTrue(body.reflexes.atOpenSky());
+        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenReturn(false);
+        assertTrue(body.reflexes.inPit());
+    }
     @Test void thinkingFramesSparklesAndGazeAreTickAnimatedAndOwnerPrivate() {
         presence.status("💭 Thinking…",HelperMood.THINKING); ticks(9);
         verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));

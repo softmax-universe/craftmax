@@ -864,19 +864,19 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
     }
 }
 #[test]
-fn validation_retries_are_bounded_per_turn_even_after_a_valid_round() {
+fn validation_retries_reset_after_a_valid_round() {
     let mut h = MemoryHost::default(); h.request();
-    for i in 0..3 {
+    for i in 0..4 {
         let req = h.models.last().unwrap().id.clone();
         h.plan(&req, json!({"skill":"query","args_json":"bad"}));
-        assert_eq!(h.models.len(), if i == 0 { 2 } else { 4 });
-        if i == 0 { // A valid local advisory round must not replenish the retry budget.
+        assert_eq!(h.models.len(), [2, 4, 5, 5][i]);
+        if i == 0 { // A valid round resets the consecutive-error budget.
             let req = h.models.last().unwrap().id.clone();
             h.plan(&req, json!({"skill":"expand_build_brief","args_json":"{}"}));
             assert_eq!(h.models.len(), 3);
         }
     }
-    assert_eq!(h.models.len(), 4); // initial + two correction attempts + advisory continuation
+    assert_eq!(h.models.len(), 5); // reset permits two new correction attempts
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();

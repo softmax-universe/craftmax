@@ -865,7 +865,7 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
     ['fill_area', { ...box, block: 'minecraft:stone' }, 'area_filled', placed(70)],
     ['blueprint', { x: 0, y: 71, z: 0, shape: 'wall', block: 'minecraft:stone', size: { x: 2, y: 1, z: 1 } },
       'blueprint_built', placed(71)],
-    ['follow', { dist: 3, seconds: 12 }, 'deadline_reached', { pos: { x: 0, y: 70, z: 0 } }],
+    ['follow', { player: 'p_owner', dist: 3, seconds: 12 }, 'deadline_reached', { pos: { x: 0, y: 70, z: 0 } }],
   ];
   const spoken = 'I built the platform and wall, then followed you.';
   let receiptIndex = 0, sendIndex = 0;
@@ -935,11 +935,10 @@ test('only the authenticated route supplies planner operations', async t => {
   assert.equal(f.calls.length, 0);
 });
 
-test('malformed committed area payloads and explicit follow players never reach the connector', async t => {
+test('malformed committed area payloads and out-of-bounds follow never reach the connector', async t => {
   for (const args of [
     { op: 'mc.fill_area', args_json: '[]' },
     { op: 'mc.clear_area', args_json: '{' },
-    { op: 'mc.follow', args_json: '{"dist":3,"seconds":12,"player":"p_other"}' },
     { op: 'mc.follow', args_json: '{"dist":3,"seconds":61}' },
   ]) {
     const f = fixture(t, { handle({ event, output }) {
@@ -950,11 +949,11 @@ test('malformed committed area payloads and explicit follow players never reach 
   }
 });
 
-test('native pump drains 64 full eight-step rounds with speech and terminal report', async t => {
+test('native pump drains 64 full 32-step rounds with speech and terminal report', async t => {
   let rounds = 0, actions = 0;
   const step = { skill: 'come', args_json: '{}' };
   const f = fixture(t, {
-    dispatch: () => ({ action: null, actions: Array(8).fill(step), reply: 'Working.', thought: 'Working' }),
+    dispatch: () => ({ action: null, actions: Array(32).fill(step), reply: 'Working.', thought: 'Working' }),
     handle({ event, guest, model, output }) {
       const dispatchStep = () => {
         output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
@@ -970,17 +969,17 @@ test('native pump drains 64 full eight-step rounds with speech and terminal repo
       if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
       if (event.kind === 'body.receipt') {
         actions++;
-        if (actions === 64 * 8) {
+        if (actions === 64 * 32) {
           output('face.say', { text: 'Reached the limit.' });
           output('product.report', { status: 'bounded' });
-        } else if (actions % 8 === 0) model();
+        } else if (actions % 32 === 0) model();
         else dispatchStep();
       }
     },
   });
   await f.product.chat('Build', { correlation_id: corr });
   assert.equal(rounds, 64);
-  assert.equal(f.calls.length, 512);
+  assert.equal(f.calls.length, 2048);
   assert.equal(f.outputs.at(-1).action.args.status, 'bounded');
   assert.equal(f.isClosed(), false);
 });
@@ -992,7 +991,7 @@ test('oversized serialized model decisions become a guest failure without retiri
     handle({ event, model }) { if (event.kind === 'user.request') model(); },
   });
   await f.product.chat('Oversized plan', { correlation_id: corr });
-  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'Model decision exceeded native event size', retryable: true });
   assert.equal(f.isClosed(), false);
   assert.equal(f.calls.length, 0);
   await f.product.chat('Smaller plan', { correlation_id: corr });

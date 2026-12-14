@@ -41,6 +41,8 @@ struct State {
     surprises: Vec<String>,
     #[serde(default)]
     learned: Vec<learned::Recipe>,
+    #[serde(default)]
+    factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -77,6 +79,8 @@ struct Job {
     #[serde(default)]
     parcel_workers: bool,
     rounds: u64,
+    #[serde(default)]
+    model_errors: u64,
     #[serde(default)]
     validation_errors: Vec<Value>,
     model: Option<String>,
@@ -176,6 +180,8 @@ fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
 fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
+mod steering;
+use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
@@ -435,7 +441,7 @@ fn request<H: Host>(
             "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
             "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
@@ -503,7 +509,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -517,7 +523,27 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => {}
+        "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
+        "factory.check" => {}
+        "factory.commit" => { s.factory_trial = None; }
+        "factory.rollback" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            s.factory_trial = None;
+            let id = text(e, "recipe_id")?;
+            s.learned.retain(|r| r.id != id);
+            let previous = text(e, "previous_json")?;
+            if !previous.is_empty() {
+                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
+                recipe.validate()?;
+                if recipe.id != id {
+                    return Err(bad());
+                }
+                s.learned.push(recipe);
+            }
+            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
         "factory.patch" => {
             if s.active.is_some() {
                 return Err(HostError::Conflict);
@@ -525,11 +551,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let recipe: learned::Recipe =
                 serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
             recipe.validate()?;
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
+            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
+                s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
+            }
             s.learned.retain(|r| r.id != recipe.id);
             if s.learned.len() >= 32 {
                 return Err(HostError::ResourceExhausted);
             }
             s.learned.push(recipe);
+            ctx.write_file("/data/factory-install.json", text(e, "recipe_json")?.as_bytes())?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -551,6 +582,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.surprises.push(format!("{reason}:{key}"));
         }
         "host.cancel" => {
+            if let Some((id, previous)) = s.factory_trial.take() {
+                s.learned.retain(|r| r.id != id);
+                let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
+                if let Some(recipe) = previous { s.learned.push(recipe); }
+                ctx.write_file("/data/factory-install.json", &bytes)?;
+            }
             s.observation = None;
             s.surprises.clear();
             s.settled = None;
@@ -563,6 +600,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
         }
         "user.request" => {
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
             let intent = text(e, "intent")?;
             if !bounded(intent, 4096) {
                 return Err(bad());
@@ -613,7 +651,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
-            s.settled = None;
+            let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let continuing = s.goal.is_some() && is_confirmation(intent);
             if !continuing {
@@ -647,6 +685,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 advertised_ops,
                 parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
+                model_errors: 0,
                 validation_errors: vec![],
                 model: None,
                 flight: None,
@@ -657,6 +696,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 finishing_plan: None,
                 queue: vec![],
             };
+            if continuing {
+                if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
+                    job.intent = previous.intent;
+                    job.active_request = previous.active_request;
+                    job.command_owner_snapshot = previous.command_owner_snapshot;
+                    job.receipts = previous.receipts;
+                    job.build_plan = previous.build_plan;
+                    job.finishing_plan = previous.finishing_plan;
+                    job.last_done = previous.last_done;
+                }
+            }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
@@ -690,7 +740,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.build_plan = None;
                 job.finishing_plan = None;
             } else {
-                job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+                let prefix = if additive_steering(adjustment) { STEER_ADDITIVE } else { STEER_REPLACE };
+                job.intent.push_str(prefix);
                 job.intent.push_str(adjustment);
                 job.active_request = job.intent.clone();
             }
@@ -700,6 +751,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.command_owner_snapshot = snapshot;
             job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
+            job.model_errors = 0;
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
             if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
@@ -718,16 +770,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
-                say(
-                    ctx,
-                    "I couldn't get a plan. No further actions were sent.",
-                    &job.correlation,
-                )?;
-                return report(ctx, &job, "failed");
+                job.model_errors += 1;
+                // Hosts can mark permanent errors or their own exhausted retry
+                // budget. Legacy hosts still receive two bounded policy retries.
+                if !matches!(e.payload.get("retryable"), Some(Cbor::Bool(false)))
+                    && job.model_errors <= 2 && job.rounds < MAX_ROUNDS {
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    s.active = Some(job);
+                    return Ok(());
+                }
+                say(ctx, "Planning is temporarily unavailable. Progress is saved; ask me to continue when you're ready.", &job.correlation)?;
+                report(ctx, &job, "needs_help")?;
+                s.settled = Some(job);
+                return Ok(());
             }
+            job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
-                Ok(valid) => valid,
+                Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {

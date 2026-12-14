@@ -18,7 +18,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
+import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -26,7 +26,6 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
-// memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
@@ -40,7 +39,7 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
 // Planner responses include escaped observations/receipts; input stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
-const MAX_BATCH = 8;
+const MAX_BATCH = 32;
 const MAX_ROUNDS = 64; // Matches the product guest.
 // Each round can emit a planner request, thought, Face request and speech,
 // plus an action and a working report per step. Reserve the initial planning
@@ -59,7 +58,8 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
     disposition: { type: 'string', enum: ['done', 'needs_help'] },
     action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
     // Bounded sequential batch run by the Fast Loop without a planner call per step.
-    actions: { description: 'Up to 8 grounded steps run in order; null when using action.',
+    build_brief: { description: 'Optional inline advisory build summary; never grants world authority.', anyOf: [{ type: 'string', minLength: 1, maxLength: 2048 }, { type: 'null' }] },
+    actions: { description: 'Up to 32 grounded steps run in order; null when using action.',
       anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
   },
 });
@@ -555,9 +555,13 @@ export class NativeProduct {
             if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
               payload.decision_json = decision_json;
           }
-          if (!payload.decision_json) payload.error = 'model_failure';
+          if (!payload.decision_json) {
+            payload.error = reply.payload?.error ? 'Planner did not return a usable decision' : 'Model decision exceeded native event size';
+            payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
+          }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: 'model_failure' });
+            correlation_id, ok: !payload.error, error: payload.error
+              ? plannerFailureDetails(reply.payload?.error, payload.retryable) : undefined });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});
@@ -597,7 +601,7 @@ export class NativeProduct {
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
-          if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
+          if (op === 'mc.follow' && (
             !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
             throw Error('invalid native follow arguments');
           }

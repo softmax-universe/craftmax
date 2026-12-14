@@ -11,6 +11,12 @@ export function groundBodyObservation(message, body) {
   return JSON.stringify(message);
 }
 export const goalOutcome = status => ({ answered: 'done', cancelled: 'aborted', failed: 'failed', refused: 'failed', uncertain: 'paused', bounded: 'paused', needs_help: 'paused' })[status];
+// Only bounded host-authored diagnostics cross into Flightdeck telemetry.
+export function plannerFailureDetails(error, retryable) {
+  return { code: 'MODEL_PLAN_FAILURE', message: 'Planner did not return a usable decision', retryable,
+    ...(Number.isInteger(error?.http_status) && error.http_status >= 400 && error.http_status <= 599
+      ? { http_status: error.http_status } : {}) };
+}
 export const PLANNER_PROMPT_BYTES = 64_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
 const bytes = value => Buffer.byteLength(value, 'utf8');
@@ -98,11 +104,15 @@ export function plannerMessages(prompt, schema, recalledSkills = [], routing = [
   // budget together. Reuse the wire projection: retain mandatory pose/owner and
   // grounding fields, trim only optional samples, and mark truncated explicitly.
   // The committed observation and receipt themselves are never changed.
-  if (!fits() && typeof document.observation_wire_json === 'string' && bytes(document.observation_wire_json) > 8192) {
-    try {
-      const observation = JSON.parse(document.observation_wire_json);
-      document.observation_wire_json = JSON.stringify(capState(observation, 8192));
-    } catch { /* Unknown/mandatory-only state remains intact and fails below. */ }
+  // Try a smaller optional state sample before losing the latest receipt.
+  // Standing policy can grow; a fixed 8 KiB projection need not leave room for it.
+  for (const limit of [8192, 4096]) {
+    if (!fits() && typeof document.observation_wire_json === 'string' && bytes(document.observation_wire_json) > limit) {
+      try {
+        const observation = JSON.parse(document.observation_wire_json);
+        document.observation_wire_json = JSON.stringify(capState(observation, limit));
+      } catch { /* Unknown/mandatory-only state remains intact and fails below. */ }
+    }
   }
   // A single latest receipt may contain a huge query/area sample. Project JSON,
   // never slice its encoded text; retain outcome truth and label lost detail.
