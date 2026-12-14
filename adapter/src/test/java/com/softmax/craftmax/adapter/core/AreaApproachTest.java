@@ -73,8 +73,9 @@ class AreaApproachTest {
     @Test void noPathRetriesADifferentEndpointAndCanComplete() {
         FlightWorld w=new FlightWorld();
         w.submitClear();
-        // One planning tick, one exhausted search, then select the alternate.
-        w.tick(3);
+        // Tick one plans; tick two exhausts the first search and selects the alternate.
+        // Unseal before tick three, which now promptly exhausts that alternate too.
+        w.tick(2);
         assertTrue(w.results.isEmpty(),"NO_PATH for one endpoint must not end the cell");
         assertTrue(w.moves.isEmpty());assertEquals(0,w.reads);
         assertEquals(Map.of(ABOVE,1,HIGHER,2),w.endpointChecks,
