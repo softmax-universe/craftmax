@@ -53,7 +53,7 @@ public final class SurvivalWork {
         else {
             if(flight==null) flight=new FlightStepper(target,.4,1,60);
             Vec3 next=flight.step(body.position(),body::blocked);
-            if(active.getAsBoolean() && body.canRoam(next)) body.move(next);
+            if(active.getAsBoolean() && body.canRoam(next)) body.move(next,active);
         }
         if(!active.getAsBoolean()) return null;
         if(body.position().distance(target)<=1 && !search) return complete(false);
@@ -64,5 +64,6 @@ public final class SurvivalWork {
         return new Result("done","explored","",Map.of("pos",TaskRunner.pos(body.position()),"found",found));
     }
     public Map<String,Object> evidence() { return body.survival().evidence(action); }
+    public void resume() { flight = null; }
     public void cancel() { body.stopNavigation(); }
 }

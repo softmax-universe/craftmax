@@ -32,6 +32,23 @@ class TaskRunnerTest {
         assertEquals(0,world.moves);
         assertEquals("authority_revoked",results.getFirst().code());
     }
+    @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
+        int[] stops = {0}; String[] hazard = {null};
+        World body = new World() {
+            public void stopNavigation() { stops[0]++; }
+            public String reflex() { return hazard[0]; }
+        };
+        TaskRunner idle = new TaskRunner(body, () -> now, (id, pos) -> {});
+        idle.cancel("body_gone");
+        assertEquals(0, stops[0]);
+        hazard[0] = "lava"; idle.tick();
+        int before = stops[0];
+        idle.cancel("stopped");
+        assertEquals(before + 1, stops[0]);
+        assertFalse(idle.suspended());
+        idle.cancel("stopped");
+        assertEquals(before + 1, stops[0]);
+    }
     @Test void synchronousBorderCancellationDuringMoveCannotFinishAgain() {
         TaskRunner[] ref = new TaskRunner[1];
         World border = new World() {
@@ -65,6 +82,79 @@ class TaskRunnerTest {
         now=1001; ref[0].submit(go("next",5),results::add); ref[0].tick();
         var previous=captured[0]; ref[0].cancel("killed"); assertFalse(previous.getAsBoolean());
         ref[0].tick(); assertEquals(2,steps[0]); assertEquals(2,stopped[0]);
+    }
+    @Test void reflexPausesDeadlineResumesLiveTargetAndNeverRenewsOldExecutor() {
+        String[] hazard={null};
+        java.util.function.BooleanSupplier[] old={null};
+        World host=new World() {
+            public boolean walks(){return true;}
+            public String reflex(){return hazard[0];}
+            public void navigate(Vec3 target,double radius,long time,java.util.function.BooleanSupplier active){old[0]=active;}
+            public void reflexStep(String reason,long time,java.util.function.BooleanSupplier active){assertTrue(active.getAsBoolean());}
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(go("a",1),results::add); r.tick(); var stale=old[0];
+        long token=r.movementOwner(); now=100; hazard[0]="drowning"; r.tick();
+        assertTrue(r.suspended()); assertFalse(stale.getAsBoolean()); assertFalse(r.ownsMovement(token));
+        now=5100; r.tick(); assertTrue(results.isEmpty());
+        hazard[0]=null; host.owner=new Vec3(30,80,0); r.tick();
+        assertFalse(r.suspended()); assertTrue(old[0].getAsBoolean()); assertFalse(stale.getAsBoolean());
+        now=5999; r.tick(); assertTrue(results.isEmpty());
+        now=6000; r.tick(); assertEquals("deadline",results.getFirst().code());
+    }
+    @Test void stoppedSuspendedActCannotResumeAfterReplacement() {
+        String[] hazard={"lava"};
+        World host=new World(){public String reflex(){return hazard[0];}};
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(go("a",1),results::add); r.tick(); r.cancel("stopped");
+        hazard[0]=null; r.submit(go("b",5),results::add); r.tick();
+        assertEquals(1,results.size()); assertEquals("cancelled",results.getFirst().status()); assertEquals("b",r.activeId());
+    }
+    @Test void walkerUses32BlockLegsAndAllFiveRecoveryRungs() {
+        var goals=new ArrayList<Vec3>(); var rungs=new ArrayList<String>();
+        World host=new World(){
+            public boolean walks(){return true;}
+            public void navigate(Vec3 target,double radius,long time,java.util.function.BooleanSupplier active){goals.add(target);}
+            public void recoverNavigation(String rung,Vec3 target,long time,java.util.function.BooleanSupplier active){assertTrue(active.getAsBoolean());rungs.add(rung);}
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",60,Map.of("x",100,"y",80,"z",0)),results::add);
+        r.tick(); assertEquals(new Vec3(32,80,0),goals.getFirst());
+        for(int i=1;i<=5;i++){now+=3000;r.tick();if(r.suspended()){now+=800;r.tick();}}
+        assertEquals(List.of("repath","unstick","dig","tower","altApproach"),rungs);
+        now=18000;r.tick();now=21000;r.tick();assertEquals("stuck",results.getFirst().code());
+    }
+    @Test void freshTaskDoesNotInheritIdleHazardAgeAndExhaustionUsesWireCode() {
+        World host=new World(){public String reflex(){return "lava";}};
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.tick(); now=13000;
+        r.submit(go("fresh",60),results::add); r.tick();
+        assertTrue(results.isEmpty());
+        now=24999; r.tick(); assertTrue(results.isEmpty());
+        now=25000; r.tick();
+        assertEquals(1,results.size()); assertEquals("failed",results.getFirst().status());
+        assertEquals("interrupted",results.getFirst().code());
+    }
+    @Test void obstructedOrUnreachableIntermediateLegFallsBackToActualGoal() {
+        var goals=new ArrayList<Vec3>();
+        World host=new World(){
+            public boolean walks(){return true;}
+            public boolean blocked(Vec3 p){return p.x()==32;}
+            public void navigate(Vec3 p,double radius,long at,java.util.function.BooleanSupplier active){goals.add(p);}
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",60,Map.of("x",100,"y",80,"z",0)),results::add);
+        r.tick(); assertEquals(new Vec3(100,80,0),goals.getLast());
+        // An apparently open but unreachable waypoint also yields on the first repath.
+        goals.clear(); host=new World(){
+            public boolean walks(){return true;}
+            public void navigate(Vec3 p,double radius,long at,java.util.function.BooleanSupplier active){goals.add(p);}
+        };
+        r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",60,Map.of("x",100,"y",80,"z",0)),results::add);
+        r.tick(); assertEquals(new Vec3(32,80,0),goals.getLast());
+        now=3000; r.tick(); now=3050; r.tick();
+        assertEquals(new Vec3(100,80,0),goals.getLast()); assertTrue(results.isEmpty());
     }
     @Test void arrivesOnceAndHolds() {
         runner.submit(go("a",5),results::add); tick(100);

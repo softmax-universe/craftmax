@@ -119,6 +119,16 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('offline action audit stays exact-inventoried and product-unreachable', () => {
+  const file = 'evals/replay/action-audit.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], `missing exact inventory: ${file}`);
+  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/action-audit\.mjs/);
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(audit(changed, snapshot(changed)).some(e => e === `product reaches fixture-only: ${host} -> ${file}`));
+});
+
 test('retained Paper state-ingress collectors stay exact-inventoried and product-unreachable', () => {
   for (const name of ['contract', 'paper', 'proxy']) {
     const file = `evals/stories/product-state-ingress-${name}.mjs`;
