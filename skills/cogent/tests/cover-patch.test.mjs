@@ -50,6 +50,16 @@ test('two-cell patch uses carried stock and completes only from fresh observed c
   assert.deepEqual(policy(o, m), { done: true });
   assert.deepEqual(policy(o, m), { done: true });
 });
+for (const support of ['grass_block', 'deepslate', 'granite', 'diorite', 'andesite', 'tuff', 'sandstone', 'red_sandstone', 'bedrock', 'glass', 'netherrack', 'end_stone', 'oak_log', 'pale_oak_log']) test(`observed full-cube terrain ${support} supports a patch`, () => {
+  const o = setup(), m = {};
+  o.observedBlocks[1].name = `minecraft:${support}`;
+  const a = policy(o, m); assert.ok(a.act);
+  receipt(o, a); assert.deepEqual(policy(o, m), { done: true });
+});
+for (const support of ['water', 'lava', 'sand', 'gravel', 'oak_slab', 'oak_stairs', 'oak_leaves', 'chest', 'oak_fence', 'not_a_real_planks']) test(`non-full or unknown support ${support} is refused`, () => {
+  const o = setup(); o.observedBlocks[1].name = `minecraft:${support}`;
+  assert.match(policy(o, {}).failed, /unsupported_target/);
+});
 test('packet/admission receipt without changed observation cannot finish or retry', () => {
   const o = setup(), m = {}, act = policy(o, m);
   receipt(o, act, { change: false });

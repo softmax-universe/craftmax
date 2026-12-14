@@ -4,7 +4,7 @@
 // not remembered cells. The host must persist intent before mc.place, recheck live
 // custody at dispatch, and retain outcome_unknown on interrupted IO. This pure
 // policy cannot replace those runner/server fences. No navigation or gathering.
-import { placeable, T } from './_toolbox.js';
+import { T } from './_toolbox.js';
 import { contract, validate, validateReceipt } from './schema.mjs';
 import { routeContext, insideClaim } from './worksites.mjs';
 
@@ -19,6 +19,16 @@ export const requiredOps = Object.freeze(['mc.place']);
 const axes = ['x', 'y', 'z'];
 const key = p => axes.map(k => p[k]).join(',');
 const AIR = new Set(['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air']);
+// Conservative known full-cube supports, distinct from the carried fill palette.
+// Unknown/modded blocks and partial, fluid, gravity or interactive supports are
+// refused; this is not a general collision-shape inference from resource names.
+const SOLID_SUPPORT = new Set(['minecraft:dirt', 'minecraft:stone', 'minecraft:cobblestone',
+  'minecraft:grass_block', 'minecraft:deepslate',
+  'minecraft:granite', 'minecraft:diorite', 'minecraft:andesite', 'minecraft:tuff',
+  'minecraft:sandstone', 'minecraft:red_sandstone', 'minecraft:bedrock',
+  'minecraft:glass', 'minecraft:netherrack', 'minecraft:end_stone']);
+const supported = name => SOLID_SUPPORT.has(name) ||
+  /^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|pale_oak)_(log|planks)$/.test(name ?? '');
 const fail = (mem, reason) => (mem.result = { failed: reason });
 
 export function policy(obs, mem) {
@@ -72,7 +82,7 @@ export function policy(obs, mem) {
       }
       if (!AIR.has(name)) return fail(mem, name === undefined ? 'unseen_target: unknown is not air' : 'target_changed: patch cell is occupied');
       const below = { ...target, y: target.y - 1 };
-      if (!insideClaim(obs.claim, below) || !placeable(seen.get(key(below)) ?? '')) return fail(mem, 'unsupported_target: observed solid support inside claim required');
+      if (!insideClaim(obs.claim, below) || !supported(seen.get(key(below)))) return fail(mem, 'unsupported_target: observed solid support inside claim required');
       // Conservative local-only reach; native mc.place still enforces line of
       // sight, claim/provenance and live owner authority. No path is inferred.
       if (Math.hypot(...axes.map(k => obs.own.pos[k] - (target[k] + 0.5))) > 4) return fail(mem, 'out_of_reach: patch requires navigation outside this policy');
