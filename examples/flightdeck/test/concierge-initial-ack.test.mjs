@@ -24,7 +24,7 @@ for (const fallback of [false, true]) test(`idle Face ack precedes held Fast and
     fail(e) { throw e; },
   };
   const pending = conciergeChatTo(deps, 'pip', 'Build a wooden park bench.');
-  await new Promise(setImmediate);
+  await new Promise(resolve => setTimeout(resolve, 300));
   assert.equal(calls.length, 1, 'reply dispatch does not wait for provider inference');
   assert.equal(calls[0].args.text, 'Let me check that.');
   assert.equal(forwarded, undefined);

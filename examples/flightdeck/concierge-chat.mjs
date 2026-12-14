@@ -23,12 +23,14 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
       ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
       speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face-' + ++faceSequence, correlation_id: correlation, args: { text } } }, signal),
       warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
-    // A receipt is not an owner-visible reply. Start Face before Fast inference;
-    // neither Fast nor Slow waits for delivery, and Stop/custody still fence it.
-    if (!wasBusy) {
+    // Keep quick Fast answers single-shot; a slow provider must not leave the
+    // owner waiting in silence. This timer races inference, never gates Slow.
+    const initialAck = () => {
+      if (wasBusy || !live() || forwarded.concierge_reply) return;
       forwarded.concierge_reply = 'Let me check that.';
       void speakAck(forwarded.concierge_reply).then(value => { shown = value; }, fail);
-    }
+    };
+    const ackTimer = !wasBusy ? setTimeout(initialAck, 250) : undefined;
     try {
     const ctx = telemetry.ctx(target);
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
@@ -43,11 +45,12 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
+      initialAck();
       releaseHold();
       const admitted = await slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
       if (wasBusy && admitted?.accepted && live()) void speakAck(steeringAck()).then(value => { shown = value; }, fail);
       return admitted;
-    }
+    } finally { clearTimeout(ackTimer); }
     if (!currentInput()) { releaseHold(); return { accepted: true, superseded: true, id: correlation }; }
     if (!live()) throw Error('Helper custody changed during concierge');
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
@@ -93,5 +96,5 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     if (turn) hud?.admitTurn(turn, text);
     telemetry.publish();
     return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };
-    } catch (error) { releaseHold(); throw error; }
+    } catch (error) { releaseHold(); throw error; } finally { clearTimeout(ackTimer); }
   }
