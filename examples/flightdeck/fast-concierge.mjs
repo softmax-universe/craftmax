@@ -18,8 +18,10 @@ export const summarizeRequests = items => items.slice(-3).map(item => {
 const active = new WeakMap();
 export async function runConcierge({ primitives, dispatch, context, text, correlation_id, timeoutMs = 4000 }) {
   let targets=active.get(primitives);if(!targets){targets=new Set();active.set(primitives,targets);}
-  const target = context.primitive_target ?? context.addressed_body;
-  if(targets.has(target))throw Error('concierge already pending');
+  // Keep sequential core exchanges (including clarification) on the custody session.
+  // A concurrent turn gets an isolated session so it cannot overwrite a pending reply.
+  const base = context.primitive_target ?? context.addressed_body;
+  const target = targets.has(base) ? `parallel-${correlation_id}` : base;
   targets.add(target);
   const started = performance.now(), signal = AbortSignal.timeout(timeoutMs);
   // Keep the Minecraft projection valid JSON within core's 128-byte field.
@@ -29,7 +31,7 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
   };
   let result;
   try {
-  result = await primitives.request({op:'concierge',turn:correlation_id, target:context.primitive_target ?? context.addressed_body,busy:context.busy===true,
+  result = await primitives.request({op:'concierge',turn:correlation_id, target,busy:context.busy===true,
     context:{intent:text,mood:context.doing?.mood ?? '', owner_state:compact(context.user),
       user_state:compact({body:context.addressed_body,goal:context.doing?.goal}),
       factory_summary:context.factory_status ?? ''}, summary:context.factory_summary ?? ''});
@@ -45,12 +47,12 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
           schema:CONCIERGE_SCHEMA,reasoningEffort:'low'}},{signal}),new Promise((_,reject)=>{if(signal.aborted)reject(signal.reason);else signal.addEventListener('abort',()=>reject(signal.reason),{once:true});})]);
       signal.throwIfAborted();
       if (reply?.kind !== 'llm.reply' || reply.payload?.error) throw Error('Core concierge model failure');
-      result = await primitives.request({op:'concierge_reply',target:context.primitive_target ?? context.addressed_body,turn:correlation_id,request:request.id,decision:reply.payload?.reply});
+      result = await primitives.request({op:'concierge_reply',target,turn:correlation_id,request:request.id,decision:reply.payload?.reply});
     }
     const face = result.actions?.find(a=>a.capability==='face.say');
     const slow = result.actions?.find(a=>a.capability==='slow.route');
     return {decision:{face_reply:face?.args?.text ?? null,route_slow:slow ? {
       mode:slow.args.mode,intent:slow.args.intent,context_hint:slow.args.context_hint} : null},
       turns,prompt_bytes:promptBytes,size_est:Math.ceil(promptBytes/4),ms:performance.now()-started};
-  } finally { try {await primitives.request({op:'concierge_close',target:context.primitive_target ?? context.addressed_body,turn:correlation_id});} finally {targets.delete(target);} }
+  } finally { try {await primitives.request({op:'concierge_close',target,turn:correlation_id});} finally {targets.delete(target);} }
 }
