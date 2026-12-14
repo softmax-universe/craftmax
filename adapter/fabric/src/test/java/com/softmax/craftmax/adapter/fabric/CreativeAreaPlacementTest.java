@@ -55,6 +55,47 @@ class CreativeAreaPlacementTest {
         assertEquals("failed",result.status());assertEquals(1,result.evidence().get("completed"));
         assertEquals(1,cells.size());assertTrue(f.hand.get().isEmpty());
     }
+    @Test void panesConnectToSolidAndEachOtherAndDisconnectAfterDig() {
+        var active=new AtomicBoolean(true);
+        var cells=world(active,false);
+        var first=new BlockPos(1,64,0);var second=first.east();
+        cells.put(first.west(),Blocks.SPRUCE_PLANKS.defaultBlockState());
+        // Model the native setBlock boundary with real Minecraft shape resolution.
+        // Do not silently supply neighbor notifications if the writer omits them.
+        doAnswer(i->{
+            BlockPos pos=((BlockPos)i.getArgument(0)).immutable();
+            BlockState state=i.getArgument(1);int flags=i.getArgument(2);
+            if(state.is(Blocks.GLASS_PANE)) {
+                assertTrue(state.getValue(net.minecraft.world.level.block.CrossCollisionBlock.WEST),
+                    "new pane must arrive at setBlock already connected to its west neighbor");
+            }
+            cells.put(pos,state);
+            assertEquals(net.minecraft.world.level.block.Block.UPDATE_ALL,flags);
+            if((flags & net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS)!=0) {
+                for(var direction:net.minecraft.core.Direction.values()) {
+                    var neighbor=pos.relative(direction);
+                    cells.computeIfPresent(neighbor,(p,s)->
+                        net.minecraft.world.level.block.Block.updateFromNeighbourShapes(s,f.level,p));
+                }
+            }
+            return true;
+        }).when(f.level).setBlock(any(),any(),anyInt());
+        for(var pos:List.of(first,second)) {
+            var action=new Action("pane","mc.place",f.body.helper.id(),10,
+                Map.of("x",pos.getX(),"y",pos.getY(),"z",pos.getZ(),"block","minecraft:glass_pane"));
+            var result=f.body.commit(action,f.body.snapshot(action),active::get);
+            assertEquals("done",result.status(),result.toString());
+        }
+        var west=net.minecraft.world.level.block.CrossCollisionBlock.WEST;
+        var east=net.minecraft.world.level.block.CrossCollisionBlock.EAST;
+        assertTrue(cells.get(first).getValue(west));assertTrue(cells.get(first).getValue(east));
+        assertTrue(cells.get(second).getValue(west));assertFalse(cells.get(second).getValue(east));
+        var dig=new Action("dig","mc.dig",f.body.helper.id(),10,
+            Map.of("x",2,"y",64,"z",0));
+        var result=f.body.commit(dig,f.body.snapshot(dig),active::get);
+        assertEquals("done",result.status(),result.toString());
+        assertFalse(cells.get(first).getValue(east));assertTrue(cells.get(first).getValue(west));
+    }
     @Test void survivalPortDoesNotOptIn(){
         assertTrue(f.body.creativeAreaPlace());
         assertFalse(new BlockWork.Port(){

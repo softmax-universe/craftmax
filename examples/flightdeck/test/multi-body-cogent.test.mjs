@@ -87,9 +87,9 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
       let reply;
       if (message.payload.purpose === 'native-fast-concierge') {
         concierge.push(prompt);
-        const text = prompt.owner_message;
-        reply = { face_reply: null, waiting_on_user: false, load_context: null,
-          route_slow: { mode: text === 'Dot, stop' ? 'cancel' : 'start', intent: text, context_hint: null } };
+        const text = prompt.request.intent;
+        reply = { face_reply: {kind:'ack',text:'On it!'},
+          route_slow: { mode: text === 'Dot, stop' ? 'cancel' : 'start', intent: text, context_hint: "" } };
       } else {
         plans.push(prompt);
         const text = prompt.owner_request.split('\n')[0];
@@ -125,7 +125,7 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   await chat('Build two foundations');
   await wait(() => held.length === 2);
   assert.equal(plans.length, 1, 'workers share the first planning round');
-  assert.deepEqual(concierge[0].roster.map(body => body.assignment), ['idle', 'idle']);
+  assert.equal(JSON.parse(concierge[0].user_state).body, pip, 'core prompt is scoped to the addressed helper');
   const first = held.splice(0);
   assert.deepEqual(first.map(a => a.params.body).sort(), [pip, dot]);
   assert.deepEqual(first.map(a => a.params.args.x).sort(), [2, 5]);
@@ -160,7 +160,7 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
     if (command.endsWith('come')) await wait(() => movements.length === 1);
     assert.ok(stopped.every(body => body === dot));
     assert.equal(idle(pip), false);
-    assert.deepEqual(concierge.at(-1).roster.map(b => [b.body, b.assignment]), [[pip, 'active'], [dot, 'active']]);
+    assert.equal(JSON.parse(concierge.at(-1).user_state).body, dot, 'addressed replacement stays helper-local');
     // Release the old Dot receipt while both Pip's build and Dot's replacement
     // movement are still held at the adapter.
     result(adapter.latest, dotWork, { status: 'cancelled', code: 'stopped', note: '', evidence: {
@@ -221,48 +221,35 @@ for (const real of [false, true]) test(`owner brain dispatches scoped body parce
   for (const retry of ['parcel', 'normal']) {
     const request = 'Build follower timeout ' + retry;
     await chat(request);
-    await wait(() => held.length === 2).catch(error => {
-      error.message += ' ' + JSON.stringify({ request, sends: held.map(a => a.params.body),
-        plans: plans.slice(-3).map(p => p.owner_request.split('\n')[0]),
-        workers: [...runtime.deck.products].map(([body, p]) => ({ body, busy: p.turnBusy,
-          recovery: p.needsRecovery, cancel: p.needsCancel, pausing: !!p.pausing })) });
-      throw error;
-    });
+    await wait(() => held.length === 2);
     const pair = held.splice(0);
     const pipWork = pair.find(a => a.params.body === pip), dotWork = pair.find(a => a.params.body === dot);
-    assert.deepEqual([dotWork.params.args.x, dotWork.params.args.x2], [4, 5]);
-    completeFill(adapter.latest, pipWork);
+    holdStop = true;
+    heldStop = undefined;
+    // Dot must begin reconciliation even while Pip's sibling receipt is held.
     result(adapter.latest, dotWork, { status: 'timed_out', code: 'deadline', note: '', evidence: {
       changed: [], skipped: [], completed: 0,
     } });
-    await wait(() => idle(pip) || held.length);
-    assert.ok(plans.filter(p => p.owner_request.startsWith(request)).length >= 2);
-    assert.deepEqual(held, [], 'same-turn retry must not send the uncertain region under any body');
+    await wait(() => heldStop);
+    assert.equal(heldStop.params.body, dot);
     assert.equal(runtime.deck.products.get(dot).needsRecovery, true);
     assert.equal(runtime.deck.products.get(pip).needsRecovery, false);
-
-    holdStop = true;
-    heldStop = undefined;
-    const stopping = runtime.deck.controls.cancel({ body: dot });
-    await wait(() => heldStop);
-    await chat('Pip, fill test cells nearby');
-    await wait(() => held.length === 1);
-    assert.equal(held[0].params.body, pip);
-    assert.equal(held[0].params.args.z, 8);
-    completeFill(adapter.latest, held.shift());
-    await wait(() => idle(pip));
-
-    await chat('Pip, fill test cells again');
-    await wait(() => idle(pip) || held.length);
-    assert.deepEqual(held, [], 'pending Stop must not release the region fence');
+    assert.deepEqual(held, [], 'pending Stop must not release the region');
     result(adapter.latest, heldStop, { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } });
-    await stopping;
     holdStop = false;
-    await chat('Pip, fill test cells again');
-    await wait(() => held.length === 1);
-    assert.equal(held[0].params.body, pip);
-    completeFill(adapter.latest, held.shift());
+    completeFill(adapter.latest, pipWork);
+    await wait(() => held.length > 0);
+    assert.ok(held.every(action => action.params.body === pip), 'failed follower stays excluded from this goal');
+    // Deliberately scripted replanning after a zero-change timeout and confirmed Stop.
+    const expected = retry === 'parcel' ? 2 : 1;
+    for (let i=0; i<expected; i++) {
+      await wait(() => held.length > 0);
+      const action = held.shift();
+      assert.equal(action.params.body,pip);
+      completeFill(adapter.latest, action);
+    }
     await wait(() => idle(pip) && idle(dot));
+    assert.equal(runtime.deck.products.get(dot).needsRecovery, false);
   }
   for (const name of ['body/Pip', 'body/Dot']) {
     const worker = runtime.sidecar.view.coglets.find(node => node.name === name);

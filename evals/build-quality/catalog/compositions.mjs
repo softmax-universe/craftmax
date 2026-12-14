@@ -1,9 +1,9 @@
 // Tier 5 reference compositions: reuse the tier 1-4 blueprints as named sub-components
 // on a lot, joined by carpet paths and a plaza. Footprints never overlap.
-import {box,walls,union,setBlock} from './voxel.mjs';
+import {box,walls,union,setBlock,shift,house} from './voxel.mjs';
 import {compose} from './compose.mjs';
 import {stoneFountain,streetLamp,well,gazeboMini,oakTreeCustom,parkBench} from './small.mjs';
-import {clockTower,} from './small.mjs';
+import {clockTower,stoneArchway} from './small.mjs';
 import {starterCottage,furnishedCabin,blacksmithForge,greenhouse,boathouseDock} from './buildings.mjs';
 import {barnAndSilo} from './buildings.mjs';
 const B=n=>`minecraft:${n}`;
@@ -41,3 +41,27 @@ export const harborMarket=()=>compose({
 export const connectedTwinHouses=()=>compose({
   paths:[{x:3,z:6,w:17,d:1}],
   components:[{name:'house-west',cells:starterCottage(),at:{x:0,z:0}},{name:'garden-well',cells:well(),at:{x:9,z:1}},{name:'house-east',cells:starterCottage(),at:{x:16,z:0}}]});
+export const lakesideVillage=()=>compose({
+  paths:[{x:0,z:10,w:36,d:2},{x:0,z:10,w:1,d:5}],
+  components:[
+    {name:'bakery',cells:starterCottage(),at:{x:0,z:4}},
+    {name:'smithy',cells:blacksmithForge(),at:{x:9,z:4}},
+    {name:'florist',cells:greenhouse(),at:{x:18,z:4}},
+    {name:'fountain',cells:stoneFountain(),at:{x:29,z:3}},
+    {name:'lamp-west',cells:streetLamp(),at:{x:29,z:12}},
+    {name:'lamp-east',cells:streetLamp(),at:{x:33,z:12}},
+    {name:'lake',scenery:true,cells:pond(),at:{x:1,z:14}}]});
+export const cliffsideLookout=()=>compose({
+  paths:[{x:0,z:9,w:31,d:2}],
+  components:[
+    {name:'west-lookout',cells:union(box(0,1,0,7,5,7,B('stone')),shift(gazeboMini(),0,5,0)),at:{x:0,z:2}},
+    {name:'east-lookout',cells:union(box(0,1,0,7,5,7,B('stone')),shift(gazeboMini(),0,5,0)),at:{x:16,z:2}},
+    {name:'skybridge',cells:union(box(0,6,0,9,1,3,B('spruce_planks')),box(0,7,0,9,1,1,B('oak_fence')),box(0,7,2,9,1,1,B('oak_fence'))),scenery:true,at:{x:7,z:4}},
+    {name:'supply-hut',cells:starterCottage(),at:{x:24,z:3}}]});
+export const castleKeep=()=>compose({
+  plaza:{x:0,z:11,w:31,d:3},
+  components:[
+    {name:'keep',cells:union(house({w:11,d:11,h:8,wall:B('stone_bricks'),roof:B('stone_bricks'),roofMax:1}),walls(0,10,0,11,1,11,B('stone_brick_wall'))),at:{x:0,z:0}},
+    {name:'gatehouse',cells:union(stoneArchway(),box(0,8,0,9,1,3,B('stone_brick_slab'))),at:{x:13,z:8}},
+    {name:'courtyard-well',cells:well(),at:{x:25,z:6}},
+    {name:'curtain-wall',scenery:true,cells:box(0,1,0,31,5,1,B('stone_bricks')),at:{x:0,z:15}}]});

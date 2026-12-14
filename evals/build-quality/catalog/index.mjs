@@ -1,4 +1,4 @@
-// 30-entry Build & Composition Benchmark Library. Each entry carries structured metadata
+// Expanded Build & Composition Benchmark Library. Each entry carries structured metadata
 // plus a deterministic reference blueprint (`build()`), so the deterministic hard checks in
 // ../checks.mjs can be exercised offline (no world, no network). See ../README.md.
 import {axes,components,key} from '../scan.mjs';
@@ -15,7 +15,28 @@ const BUILDERS={
   'stone-fountain':S.stoneFountain,'christmas-tree':S.christmasTree,'stone-archway':S.stoneArchway,'windmill-tower':S.windmillTower,'clock-tower':S.clockTower,'pixel-statue-creeper':S.pixelStatueCreeper,
   'starter-cottage':BD.starterCottage,'furnished-cabin':BD.furnishedCabin,'blacksmith-forge':BD.blacksmithForge,'greenhouse':BD.greenhouse,'boathouse-dock':BD.boathouseDock,'watchtower':BD.watchtower,
   'barn-and-silo':BD.barnAndSilo,'library-hall':BD.libraryHall,'two-story-villa':BD.twoStoryVilla,'suspension-bridge':BD.suspensionBridge,'amphitheater':BD.amphitheater,'lighthouse':BD.lighthouse,
-  'town-square':C.townSquare,'large-park':C.largePark,'mountain-retreat-center':C.mountainRetreatCenter,'homestead-farmstead':C.homesteadFarmstead,'harbor-market':C.harborMarket,'connected-twin-houses':C.connectedTwinHouses};
+  'town-square':C.townSquare,'large-park':C.largePark,'mountain-retreat-center':C.mountainRetreatCenter,'homestead-farmstead':C.homesteadFarmstead,'harbor-market':C.harborMarket,'connected-twin-houses':C.connectedTwinHouses,
+  'unicorn-sculpture':S.unicornSculpture,
+  'lantern-gazebo':S.lanternGazebo,
+  'stone-arch-bridge':S.stoneArchBridge,
+  'medieval-windmill':S.medievalWindmill,
+  'striped-market-stall':S.stripedMarketStall,
+  'tent-campsite':S.tentCampsite,
+  'koi-pond':S.koiPond,
+  'wishing-well':S.wishingWell,
+  'pixel-cat':S.pixelCat,
+  'garden-pergola':S.gardenPergola,
+  'two-story-tavern':BD.twoStoryTavern,
+  'glass-conservatory':BD.glassConservatory,
+  'spiral-watchtower':BD.spiralWatchtower,
+  'red-barn-pen':BD.redBarnPen,
+  'reading-library':BD.readingLibrary,
+  'station-platform':BD.stationPlatform,
+  'beacon-lighthouse':BD.beaconLighthouse,
+  'oak-treehouse':BD.oakTreehouse,
+  'lakeside-village':C.lakesideVillage,
+  'cliffside-lookout':C.cliffsideLookout,
+  'castle-keep':C.castleKeep};
 export const TIERS=Object.freeze({1:'Small individual objects',2:'Sculptures & landmarks',3:'Medium buildings',4:'Large buildings & venues',5:'Multi-object compositions'});
 export const SIZE_CLASS_BY_TIER=Object.freeze({1:'small',2:'small',3:'medium',4:'large',5:'composition'});
 

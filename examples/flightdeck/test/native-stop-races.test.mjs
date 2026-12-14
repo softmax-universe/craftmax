@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { nativeDeck } from '../native-deck.mjs';
+import { until } from '../../../connector/test/endpoint.mjs';
 
 const body = 'h_pip';
 const owner = { player: 'p_owner', online: true, stop_epoch: 'before' };
@@ -216,7 +217,7 @@ test('fresh owner chat recovers after failed boot Stop guest cancellation', { ti
   assert.deepEqual(f.errors, ['First guest cancellation failed']);
   assert.equal(f.deck.products.has(body), false);
   f.notify('mc.heard', { player: owner.player, text: 'Fresh owner chat' });
-  await new Promise(setImmediate);
+  await until(() => f.calls.length === 2);
   assert.deepEqual(f.calls, ['mc.stop', 'mc.stop']);
   assert.deepEqual(f.guestEvents, ['host.cancel']);
   f.retryReceipt.resolve(stopReceipt);
@@ -317,7 +318,7 @@ test('fresh owner chat sends a new Paper Stop after an unconfirmed boot Stop', {
   await new Promise(setImmediate);
   assert.deepEqual(f.errors, ['Native startup Stop unconfirmed']);
   f.notify('mc.heard', { player: owner.player, text: 'Fresh owner chat' });
-  await new Promise(setImmediate);
+  await until(() => f.calls.length === 2);
   assert.deepEqual(f.calls, ['mc.stop', 'mc.stop']);
   f.retryReceipt.resolve(stopReceipt);
   await new Promise(setImmediate);

@@ -20,6 +20,16 @@ export function areaBox(op, args, maxVolume = 96) {
   if (volume <= maxVolume) return box;
 }
 
+// Without flight/path proof, delegate only parcels already within local reach.
+export function canReachParcel(worker, boxes) {
+  if (worker.bodyObservation?.moves === 'fly') return true;
+  let pos;
+  try { pos = JSON.parse(worker.observation).params.data.pos; } catch { return false; }
+  if (!axes.every(axis => Number.isFinite(pos?.[axis]))) return false;
+  return boxes.every(box => [box.x, box.x2].every(x => [box.y, box.y2].every(y =>
+    [box.z, box.z2].every(z => Math.hypot(x + .5 - pos.x, y + .5 - pos.y, z + .5 - pos.z) <= 3))));
+}
+
 const intersects = (a, b) => ['x', 'z'].every(k => a[k] <= b[k + '2'] && b[k] <= a[k + '2']);
 
 const pointOps = new Set(['mc.place', 'mc.dig']);
@@ -110,7 +120,7 @@ export class NativeParcels {
     const goal = leader.activeGoal;
     const leaderCurrent = () => leader.current(epoch) && !leader.pausing && goal === leader.activeGoal;
     const mayDispatch = () => leaderCurrent() && !leader.needsRecovery;
-    const eligible = () => this.workers(leader, op).filter(worker => !mission.excluded.has(worker.body));
+    const eligible = () => this.workers(leader, op).filter(worker => !mission.excluded.has(worker.body) && canReachParcel(worker, boxes));
     const workers = [leader, ...eligible()];
     const parts = divide(boxes, workers.length);
     if (parts.length === 1) return;
@@ -127,7 +137,8 @@ export class NativeParcels {
           const worker = j === 0 || eligible().includes(candidate) ? candidate : null;
           if (!worker) return Promise.resolve({ body: candidate.body, args: box, receipt: stopped() });
           mission.members.add(worker.body);
-          return this.assign(worker, action, op, box, i + j, leaderCurrent, goal);
+          return this.assign(worker, action, op, box, i + j, leaderCurrent, goal, worker !== leader)
+            .then(row => { if (!done(row.receipt)) mission.excluded.add(worker.body); return row; });
         });
         rows.push(...await Promise.all(wave));
         if (rows.some(row => !done(row.receipt))) break;
@@ -145,7 +156,7 @@ export class NativeParcels {
     });
   }
 
-  assign(worker, action, op, args, index, leaderCurrent, goal) {
+  assign(worker, action, op, args, index, leaderCurrent, goal, recover = false) {
     const { body, epoch, route } = worker;
     const id = action.id + '-' + index, turn = action.correlation_id;
     let interrupt;
@@ -190,6 +201,11 @@ export class NativeParcels {
       worker.observeBuild({ op, args, receipt, turn });
       worker.onAction('action.result', { ...detail, receipt, direction: '<- Minecraft' });
       if (receipt.source === 'adapter') await worker.rememberReceipt(op, args, receipt, current());
+      // Reconcile immediately, independently of slower siblings. Never release
+      // an uncertain region without this body's confirmed Stop.
+      if (recover && !done(receipt) && current() && leaderCurrent()) {
+        try { await worker.pause(); } catch { /* retain region/recovery fence */ }
+      }
       return receipt;
     };
     const pending = Promise.resolve().then(run);

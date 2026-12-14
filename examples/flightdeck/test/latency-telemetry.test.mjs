@@ -29,7 +29,7 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
       }
       if(guest==='face')options.onOutput({type:'speech.speak_chunk',guest,action:{id:'4'.repeat(32),correlation_id:e.correlation_id,args:e.payload}});
     }}),
-    modelPort:{async dispatch(m,{onMetrics}){called++;await new Promise(r=>setTimeout(r,2000));onMetrics?.({llm_ttft_ms:1900,prompt_tokens:30,cached_tokens:10});return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{reply:'On it'}}};}}
+    modelPort:{async dispatch(m,{onMetrics}){called++;await new Promise(r=>setTimeout(r,2000));onMetrics?.({llm_ttft_ms:1900,prompt_tokens:30,cached_tokens:10});return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:m.payload.purpose==='native-fast-concierge'?{face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'Build a house',context_hint:''}}:{reply:'On it'}}};}}
   });t.after(()=>runtime.close());
   await until(()=>runtime.sidecar.view.status.connected);
   const post=(path,value)=>fetch(runtime.origin+path,{method:'POST',headers:{origin:runtime.origin,'content-type':'application/json',...(source==='voice'?{'x-craftmax-voice-turn':'v1'}:{})},body:JSON.stringify(value)});
@@ -45,7 +45,7 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
   const response=await pending;const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));const {id}=result;
   assert.equal(ack.data.id,id);
   assert.ok(commands.some(c=>c.includes('helper mood') && c.includes('💭')));
-  assert.equal(runtime.sidecar.view.chat.some(m=>m.role==='cogent'),false);
+  assert.ok(runtime.sidecar.view.chat.some(m=>m.role==='cogent' && m.text==='On it!'),'core-validated Fast acknowledgement was delivered');
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_reply_ms!==null,5000);
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_action_ms!==null,5000);
   const row=runtime.sidecar.latency.turns.get(id);assert.ok(called>=1);

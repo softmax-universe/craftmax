@@ -299,7 +299,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
@@ -326,7 +326,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockPos p = at(a); BlockState before = level().getBlockState(p); ItemStack[] oldCargo = cargo.snapshot();
         boolean dig = a.op().equals("mc.dig");
         // Fabric's player break hook attributes the native protection veto to the owner.
-        if (dig && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        if ((dig || !before.isAir()) && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        // Break hooks are reentrant too: do not invoke a second native callback
+        // with a revoked actor, changed target or cancelled task.
+        if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
+            || !level().getBlockState(p).equals(before) || !active.getAsBoolean()) return interrupted("world changed during break callback");
         BlockPos supporting = dig ? null : support(a);
         // Floating creative placement still invokes owner-attributed protection on
         // the target. Never fabricate an unclaimed/unloaded support block.
@@ -339,12 +343,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
+        BlockState after = dig ? Blocks.AIR.defaultBlockState()
+            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
-        if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
+        if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
         if(!runtime.creativeHelper) cargo.write(oldCargo);
         Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);

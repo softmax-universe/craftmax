@@ -85,9 +85,9 @@ export const scenarios = {
     naturalReplies(recall.replies, { max: 2 });
     const timeline = recall.overview.memory?.['memory/timeline']?.owner?.entries ?? [];
     assert.ok(timeline.length > 0, 'memory/timeline recorded events');
-    assert.match(recall.replies[0].text, /walked|came|here/i, 'recall mentions movement: ' + recall.replies[0].text);
-    assert.match(recall.replies[0].text, /built/i, 'recall mentions building: ' + recall.replies[0].text);
-    assert.match(recall.replies[0].text, new RegExp(String(stack.world.count('minecraft:stone_bricks'))), 'recall matches the real block count');
+    assert.match(recall.replies.at(-1).text, /walked|came|here/i, 'recall mentions movement: ' + recall.replies.at(-1).text);
+    assert.match(recall.replies.at(-1).text, /built/i, 'recall mentions building: ' + recall.replies.at(-1).text);
+    assert.match(recall.replies.at(-1).text, new RegExp(String(stack.world.count('minecraft:stone_bricks'))), 'recall matches the real block count');
     noErrorSignals(recall.overview);
     // Quantified requests must finish every requested structure, not report done after one.
     const beforeStone = stack.world.count('minecraft:stone_bricks');

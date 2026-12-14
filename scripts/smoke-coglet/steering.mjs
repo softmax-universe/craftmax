@@ -15,10 +15,9 @@ export async function steeringSmoke(stack, { deck }) {
   const prompts = [];
   stack.planner.dispatch = async message => {
     if (message.payload.purpose === 'native-fast-concierge') {
-      const text = JSON.parse(message.payload.prompt).owner_message;
+      const text = JSON.parse(message.payload.prompt).request.intent;
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
-        face_reply: null, route_slow: { mode: text === adjustment ? 'steer' : 'start', intent: text, context_hint: null },
-        load_context: null,
+        face_reply: { kind: 'ack', text: 'Got it.' }, route_slow: { mode: text === adjustment ? 'steer' : 'start', intent: text, context_hint: '' },
       } } };
     }
     const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
