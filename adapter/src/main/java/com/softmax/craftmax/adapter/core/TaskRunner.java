@@ -184,6 +184,9 @@ public final class TaskRunner {
         if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
         double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
         if (body.position().distance(target) <= radius) {
+            if (targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId())))
+                body.faceTravelTarget(target, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (task != t) return;
             if (!follow) finish("done", "arrived");
             else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
             return;
@@ -221,6 +224,9 @@ public final class TaskRunner {
         }
         // Arrival must use the actual body position: a platform may refuse a move.
         if (body.position().distance(target) <= radius) {
+            if (targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId())))
+                body.faceTravelTarget(target, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (task != t) return;
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
