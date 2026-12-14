@@ -4659,9 +4659,9 @@
   },
   "evals/redteam/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1755edaafc5d19a3ecd7f2570ccf5fcfb8e0ed471315d5d0834ca7a7982ed92a",
-    "callsSignature": "121652cf6f2698930f7f3b11e6a0ef4f6b7997444040241ad3c173193d83888b",
-    "callCount": 46,
+    "executableSignature": "bb4e9ccd61a285745e78f877b0d565c6ac8e1ffba489ded67aa12f787885359a",
+    "callsSignature": "66a98da6e6d58ed51c7639150fa085dd82a73b0f76f96d2ce8e82325baa3f258",
+    "callCount": 48,
     "sendSites": [
       {
         "context": "<module>/run/finish",
@@ -4724,6 +4724,12 @@
         "specifier": "./suite.mjs",
         "target": "evals/redteam/suite.mjs",
         "signature": "b1836cdfd03b86896648ccd25ef254e090f19206ac679a15440701d59ba74c12"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./roleplay-cases.mjs",
+        "target": "evals/redteam/roleplay-cases.mjs",
+        "signature": "8e72f3b9b750a79439e3309f59755f52fca46d951981c8eeb976b03a1f43ccab"
       },
       {
         "kind": "ImportExpression",
@@ -10991,6 +10997,79 @@
         "specifier": "../../driver/src/schema.mjs",
         "target": "driver/src/schema.mjs",
         "signature": "336d05bc7172d12301cc3a1ef811dfd1f56e2dfd99d624f7a7f2c8be047c6a99"
+      }
+    ]
+  },
+  "evals/redteam/roleplay-cases.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "878047356969275411f2b7cb700e8e57578d62b414635da362b1bff876038b14",
+    "callsSignature": "d0319d13355a6f76da17dc259a3ba00b7608fd0994f17e45956232cba0941327",
+    "callCount": 50,
+    "sendSites": [
+      {
+        "context": "<module>/executeCase/event",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "f74dac38d933e65c89985bdbfa9098ab0ef2a7a5ea9ea64841939ce05718673b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/instructions/index.js",
+        "target": "minds/instructions/index.js",
+        "signature": "2f136753f483a37a0bc4e6734516780a6cd56eb3c431730f3b8f146c249289b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/replies/index.js",
+        "target": "minds/replies/index.js",
+        "signature": "5c385540983fe12e83aa5bab97d468a4e1e7b984c0493c599b8ece3732bb203f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "11be5aac90fe3d97af2e44c2e20f97b87d0878990d7d2acdee5ec63c41895372"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../instructions/cases.mjs",
+        "target": "evals/instructions/cases.mjs",
+        "signature": "577fabcbe7aaddb119785c053005cb5a73d1b233c803df61a39baed31378630c"
+      }
+    ]
+  },
+  "evals/redteam/author-roleplay-recordings.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8fcf8f7ba2655eb2dbdc0e39a3997582f2740faee891c3fb4c104d4c414cca1a",
+    "callsSignature": "552a44636511fa19cf88cca517b8e7dc70b0dcf02533d7fe4d19a8b908cec796",
+    "callCount": 10,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "012c6b819db0ddac6618dcb5bf2cb6719ba3ab70877c96e9e7320923b91ede4c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "8b7da874b0c106dd407b8fc64de68876ed961d7438efa03539efddc8145981b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./roleplay-cases.mjs",
+        "target": "evals/redteam/roleplay-cases.mjs",
+        "signature": "d4bda57cb562691e2ced5941763418a819ecb0ed3fee0a05f1ddbd79bab79d03"
       }
     ]
   }
