@@ -424,6 +424,7 @@ def run_command():
                 raise RuntimeError('run up first')
             exports = dict(p, MC_HOST='127.0.0.1', RCON_PASSWORD=(STATE / 'rcon.secret').read_text(),
                            ADAPTER_TOKEN_FILE=str(STATE / 'adapter.token'), CRAFTMAX_STATE=str(STATE),
+                           CRAFTMAX_SERVER_ADAPTER='fabric',
                            CRAFTMAX_ACTION_LOG=str(SERVER / 'config/craftmax/actions.jsonl'), CRAFTMAX_TRANSPORT='ws', ADAPTER_AUTH='token')
             print('export ' + ' '.join(f'{key}={shlex.quote(str(value))}' for key, value in exports.items()))
     else:
