@@ -532,15 +532,27 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "73cb56d28fa1c15207070f560251ad34be8a03bbf05ddf31d2c52ed9506ab804",
-    "callsSignature": "40cd755b341811123f61ebf901c419a4c928261e192596383853129b04d15933",
-    "callCount": 57,
+    "executableSignature": "525f4212d133db7cc63cb1db50581dc59bde44855d428b1d4ba18c432d74fc37",
+    "callsSignature": "546537ab279e20992806103f750782239ae471c135f1161951f5aa325bb6e324",
+    "callCount": 68,
     "sendSites": [
       {
-        "context": "<module>/streamingModelBackend/stream/response",
+        "context": "<module>/streamingModelBackend/stream/send",
         "callee": "fetchImpl",
         "type": "CallExpression",
-        "signature": "79fcd58033b143d2989f31c36172945905a5c522b8663c4f9b4e245acb39a5cc"
+        "signature": "ad8fb58f1c8e06c5b1f688a1a1eca3db09ca390efdfd26d4a847bb5314469a72"
+      },
+      {
+        "context": "<module>/streamingModelBackend/stream/response",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "35787f1c380f77508ce654856b5d9aa5ca2b0cbec1a1ddd87a3ba1788dd9a281"
+      },
+      {
+        "context": "<module>/streamingModelBackend/stream",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "35787f1c380f77508ce654856b5d9aa5ca2b0cbec1a1ddd87a3ba1788dd9a281"
       }
     ],
     "imports": [

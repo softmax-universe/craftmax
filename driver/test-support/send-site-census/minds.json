@@ -1904,8 +1904,8 @@
   },
   "minds/model-port/port.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "24b699fe4f0e2c49e22402ae16ad133b53e55337b6123f4484f393a5c674256c",
-    "callsSignature": "7a6dabf8ecf9c624e56d23cd9f1b561eaf834dd466bdee6ff35eb44ed8640a05",
+    "executableSignature": "9ac0097f251f36b2ba4cb77d6dbccf20c95cbda0e522c8ca72a1f08f1b687cfa",
+    "callsSignature": "2a32de4dd16b8991fb902e6d25e78ba68167f672a24cedbcc6c7af7d1fb2139c",
     "callCount": 79,
     "sendSites": [],
     "imports": [
@@ -1953,11 +1953,19 @@
       }
     ]
   },
+  "minds/model-port/prices.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ee6e22f7b882673cbfd3765c59ec89bcfe8475292b8497164a4ebfd75d390331",
+    "callsSignature": "7555d651013de47e1a965a9bb59f049f60c429108fe6545376edad4d6efcc4fe",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
   "minds/model-port/stream.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "32fa9d6430aa3e7aa685cb94d083a733e7062c8968b77fa269fa2c05a8f66046",
-    "callsSignature": "f06522adec2d1b1b53032fc5dd7d8eb45f1c7fb288fcb6878134dff59a725407",
-    "callCount": 73,
+    "executableSignature": "b9adee70ead74c84c29838e00a5a712e908072babb7c96fad951d691184e33cf",
+    "callsSignature": "71c055cd5fcae31c9a03349d65ec7f8d1daa794e5360bdeb2f9185aa583cecf6",
+    "callCount": 79,
     "sendSites": [],
     "imports": [
       {
@@ -1970,9 +1978,9 @@
   },
   "minds/model-port/usage.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3bdc138f16bb654d74cca68d75b1e1e4eb00a7880e7b3675b14147bbead4dbc3",
-    "callsSignature": "611da2a1f909d11f3fe471f2bf6ec2561a59fc57fdc57f07441ae97abfd9a1d1",
-    "callCount": 54,
+    "executableSignature": "c1f9269f5e8a3c6337ea554467024fed8f67ada2db0f7b3d23cd770813a39c54",
+    "callsSignature": "09d7728121cd1b1591c9d7b33c52d763139dd5b9c2837cd36e55f1bc647a6636",
+    "callCount": 74,
     "sendSites": [],
     "imports": [
       {
@@ -1992,6 +2000,12 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./prices.js",
+        "target": "minds/model-port/prices.js",
+        "signature": "132c0ed95daba7ebcb38213f1859b0e3047409c511a66dce15cb77f4595b505e"
       }
     ]
   },
