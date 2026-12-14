@@ -477,9 +477,9 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a5b5cf0dc59575a29831cdf4817b90e77fd91641cd7937bed1cbd5f6e17c69e4",
-    "callsSignature": "3dbef8d3318f9f78370ab89fffc2a9ae5a399934d36d619d1b344c1bd3b3c863",
-    "callCount": 137,
+    "executableSignature": "0e4476f628e5dc3bce2cef8e6746bd313c14d727b0893b70f720f225cc614023",
+    "callsSignature": "615a2c89790908799daf84bc8246e2258354f5d9ac937a80e79b32c59d88e6d9",
+    "callCount": 139,
     "sendSites": [
       {
         "context": "<module>/CogletProcess/request",
@@ -498,6 +498,12 @@
         "callee": "this.process.request",
         "type": "CallExpression",
         "signature": "4bb2b7adc2ae901f1a86a6798633ecadb30bb9b81c3b93ede1611c18e6ab1b64"
+      },
+      {
+        "context": "<module>/CogletHost/gate",
+        "callee": "this.process.request",
+        "type": "CallExpression",
+        "signature": "95f47b958238d36391454cbc9fcc50015aa85d45cc2c39ad9414e4ba9e6ea499"
       },
       {
         "context": "<module>/CogletHost/command/record",
@@ -943,9 +949,9 @@
   },
   "examples/flightdeck/factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c74402ac4d20419193f53e0a69ebf6f031883c8a5433a61963c159c376885a40",
-    "callsSignature": "1a9858609f583cc230de0802a28e42b3e6ee199fa02d51589f1d5c5c6260f142",
-    "callCount": 7,
+    "executableSignature": "c8f85b63bc347c86a0da4330ec198b96a5398cda1cf220c2c654c4193c6e7cd4",
+    "callsSignature": "7111f7515750e853f3455e91969f9e6afb3f493e2d884e42012432c8d32a1190",
+    "callCount": 18,
     "sendSites": [
       {
         "context": "<module>/generateSkill/reply",
@@ -1704,16 +1710,16 @@
   },
   "examples/flightdeck/native-factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5afff9f531ed6e4cd21b5907c0370caa2f5618cd502924b63c7f6b493115ebb6",
-    "callsSignature": "9f9265722851209d5393abce7a3f6ceae669812a8eaf839c6e498121d10bf2da",
-    "callCount": 33,
+    "executableSignature": "859dbb3f251998b4a5f9a52dbdc582cffefc044e63e0146890bc9162b8c51596",
+    "callsSignature": "8da2609fc9752282e0194faa8c7c3d360e82455e713bdf79309ff2d3e13621d4",
+    "callCount": 56,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./factory-skills.mjs",
         "target": "examples/flightdeck/factory-skills.mjs",
-        "signature": "a7fbd195f90fdcc633edc8e42eeda8e830dd4ad412d06681869915fc83f4e58a"
+        "signature": "09164def7321f68daec2842416a48c26c8a18ad11d190ab4f0f45a46e3f7e4c6"
       }
     ]
   },
