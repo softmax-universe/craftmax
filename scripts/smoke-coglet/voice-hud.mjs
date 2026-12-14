@@ -8,6 +8,9 @@ export function assertNoHudErrors(trace) {
   assert.doesNotMatch(JSON.stringify(trace), /HUD sync failed/i, 'RCON HUD transport must have zero errors');
 }
 export async function voiceHudSmoke(stack, timeoutMs = 5000) {
+  // Final subtitles expire after two seconds. Wait for the previous send/clear
+  // to settle so repeated smoke scenarios cannot reuse or deduplicate a label.
+  await until(async () => (await stack.overview()).status.hud === '', 'idle HUD before subtitle', timeoutMs);
   const before = await stack.get('/api/trace');
   assertNoHudErrors(before);
   const cursor = Math.max(0, ...before.entries.map(entry => entry.seq));

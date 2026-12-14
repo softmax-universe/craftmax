@@ -11,6 +11,7 @@ import { nativeDeck } from '../native-deck.mjs';
 import {until} from '../../../connector/test/endpoint.mjs';
 import { FlightPrimitives } from '../flight-primitives.mjs';
 import { nativeModels } from '../native-models.mjs';
+import { createUsageLogger } from '../../../minds/model-port/usage.js';
 
 const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop'];
 const turn = n => n.toString(16).padStart(32, '0');
@@ -35,7 +36,8 @@ test('live: all five Minecraft commands route_slow without clarification', {
   const primitives = new FlightPrimitives();
   t.after(async () => { await primitives.close(); rmSync(directory, { recursive: true, force: true }); });
   // Same role selection and provider transport as the real Deck, no scripted backend.
-  const port = await nativeModels({ env: process.env, directory });
+  const usageLogger = createUsageLogger({ timers: false, log() {} });
+  const port = await nativeModels({ env: process.env, directory, usageLogger });
   const started = performance.now();
   await Promise.all(commands.map(async (text, n) => {
     let calls = 0;
@@ -52,9 +54,14 @@ test('live: all five Minecraft commands route_slow without clarification', {
       } });
     assert.equal(calls, 1, `${text}: no context/clarification loop`);
     assert.ok(result.decision.route_slow, `${text}: core must admit the route`);
+    assert.equal(result.decision.route_slow.mode, text === 'Stop' ? 'cancel' : 'start', `${text}: routing mode`);
+    assert.equal(result.decision.route_slow.intent, text, `${text}: preserve the owner's command and quantity`);
     assert.doesNotMatch(result.decision.face_reply ?? '', /couldn't assess|clarif/i);
   }));
-  t.diagnostic(`Five real Fast routes in ${Math.round(performance.now() - started)}ms`);
+  const elapsed = performance.now() - started, usage = usageLogger.snapshot();
+  t.diagnostic(`Five real Fast routes in ${Math.round(elapsed)}ms; estimated USD=${usage.unknown_cost_calls ? 'unknown' : usage.estimated_usd}`);
+  assert.ok(elapsed < 3000, `routing canary exceeded 3s: ${elapsed}ms`);
+  if (!usage.unknown_cost_calls) assert.ok(usage.estimated_usd < 0.001, `routing canary exceeded $0.001: ${usage.estimated_usd}`);
 });
 
 // Inspect the actual system message emitted by the pinned core, not a copied
