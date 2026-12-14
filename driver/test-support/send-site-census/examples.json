@@ -1974,9 +1974,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "be588956d32853bcee1ce9c1b1306d681e3e2cf9877861a2c3711ed40da41a1d",
-    "callsSignature": "c9398746de731efa9e5742bb000f91515b584954dfb31aac8546ceacc587ab6c",
-    "callCount": 544,
+    "executableSignature": "3d64f02b6374b1bc9ead75b4ea91f30ac9a2479dacf97daddcf9cfad0e2a2d26",
+    "callsSignature": "614b6e4c07ae3ceeeadde7b1a81541ea21e5738286011f687f024b9b56f9281a",
+    "callCount": 545,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
