@@ -3620,6 +3620,166 @@ Kind: task. Done code: `smelted`. Source: `spec/v0.1/ops/mc.smelt.json`.
 }
 ```
 
+### mc.spawn_entity
+
+Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.
+
+Kind: instant. Done code: `spawned`. Source: `spec/v0.1/ops/mc.spawn_entity.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "spawned"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "spawned": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entity": {
+                    "$ref": "../defs.json#/$defs/entity_id"
+                  },
+                  "kind": {
+                    "enum": [
+                      "sheep",
+                      "cow",
+                      "pig",
+                      "chicken",
+                      "rabbit",
+                      "horse",
+                      "donkey",
+                      "turtle",
+                      "fox",
+                      "cat",
+                      "wolf",
+                      "parrot",
+                      "bee",
+                      "axolotl",
+                      "goat",
+                      "camel",
+                      "llama",
+                      "dolphin",
+                      "frog"
+                    ],
+                    "type": "string"
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/precise_pos"
+                  }
+                },
+                "required": [
+                  "entity",
+                  "kind",
+                  "pos"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "spawned"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.spawn_entity.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "entity": {
+          "enum": [
+            "sheep",
+            "cow",
+            "pig",
+            "chicken",
+            "rabbit",
+            "horse",
+            "donkey",
+            "turtle",
+            "fox",
+            "cat",
+            "wolf",
+            "parrot",
+            "bee",
+            "axolotl",
+            "goat",
+            "camel",
+            "llama",
+            "dolphin",
+            "frog"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity",
+        "count",
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.spawn_entity params",
+  "type": "object"
+}
+```
+
 ### mc.stop
 
 Cancel the running task, if any. The cancelled task gets its own cancelled / stopped result.
@@ -5014,6 +5174,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.reply": "shown",
     "mc.sleep": "slept",
     "mc.smelt": "smelted",
+    "mc.spawn_entity": "spawned",
     "mc.stop": "stopped",
     "mc.store": "stored",
     "mc.take": "taken",
@@ -5110,7 +5271,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "traded",
       "interacted",
       "ignited",
-      "previewed"
+      "previewed",
+      "spawned"
     ],
     "failed": [
       "no_path",
@@ -6006,7 +6168,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "traded",
             "interacted",
             "ignited",
-            "previewed"
+            "previewed",
+            "spawned"
           ]
         },
         "status": {
@@ -6294,6 +6457,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "slots": {
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
+        },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
         },
         "truncated": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"
