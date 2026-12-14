@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boundedOperation } from '../bounded-operation.mjs';
-import { conciergeFace } from '../concierge-face.mjs';
+import { conciergeFace, boundedFaceReply } from '../concierge-face.mjs';
 
 test('already aborted operations never run and do not leak an unhandled rejection', async () => {
   const abort = new AbortController(); abort.abort(Error('stopped'));
@@ -19,9 +19,13 @@ test('late adapter rejection is consumed after timeout, and late dispatch is fen
 });
 
 test('concurrent recovery cancellation of advisory Face is not a Deck error', async () => {
-  const warnings = [];
+  const warnings = [], product = { dispatchAbort: new AbortController() };
   await conciergeFace({ ensureProduct: async () => {}, live: () => true,
-    speak: () => { throw new DOMException('This operation was aborted', 'AbortError'); },
+    speak: signal => {
+      const pending = boundedFaceReply({ act: () => new Promise(() => {}) }, product, 'helper', 'On it', () => true, signal, 100);
+      product.dispatchAbort.abort();
+      return pending;
+    },
     warn: warning => warnings.push(warning), timeoutMs: 100 });
   assert.deepEqual(warnings, []);
   await conciergeFace({ ensureProduct: async () => {}, live: () => true,
