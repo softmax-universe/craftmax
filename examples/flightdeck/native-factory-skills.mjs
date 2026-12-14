@@ -127,6 +127,10 @@ export async function executeMinecraftScript(call, epoch) {
         };
         try {
           const receipt = await actWithApproach({act,op,args,deadline_s:10,playProfile:this.playProfile,shouldContinue:live});
+          // An uncertain mutation may already have reached Minecraft. Do not
+          // let script control flow retry it before the existing recovery Stop.
+          if ((!this.connector.definitelyNotSent?.(receipt) && receipt?.source !== 'adapter') ||
+              receipt?.result?.status === 'timed_out') this.needsRecovery = true;
           if (op === 'mc.stop') controller.abort();
           else check();
           await this.rememberReceipt(op,args,receipt);

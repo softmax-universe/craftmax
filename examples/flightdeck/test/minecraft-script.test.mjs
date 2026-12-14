@@ -52,6 +52,13 @@ test('preempting request cancels persistent follow without a zombie redispatch',
   assert.equal(f.calls.length,count);
   assert.equal(count,1);
 });
+test('uncertain receipt fences a script retry until recovery Stop',async()=>{
+  const f = fixture('async function run(ctx,params) { for(let i=0;i<2;i++){ try {await ctx.act("mc.place",{x:1,y:80,z:2,block:"stone"});} catch {} } }',
+    ()=>({source:'adapter',result:{status:'timed_out',code:'deadline'}}));
+  await executeMinecraftScript.call(f.product,f.call,1).catch(()=>{});
+  assert.equal(f.product.needsRecovery,true);
+  assert.deepEqual(f.calls.map(c=>c.op),['mc.place']);
+});
 test('script mc.stop is terminal even if script tries to continue',async()=>{
   const f = fixture('async function run(ctx,params) { await ctx.act("mc.stop",{}); await ctx.act("mc.goto",{x:1,y:80,z:2}); }');
   await assert.rejects(executeMinecraftScript.call(f.product,f.call,1),/cancelled/i);
