@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Native planner boundary: 32 sequential actions + optional advisory `build_brief`; validation retries count consecutive invalid rounds and reset on valid plans. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` plus native-product/model/coworld Node tests guard the cross-layer contract. Core build primitives are not automatically retired for site/reach stalls; learned-skill retirement remains intact.
+
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
