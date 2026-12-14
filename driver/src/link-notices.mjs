@@ -1,3 +1,4 @@
+// @ts-check
 // Private, pure owner-chat projection. No transport, authentication or world effects.
 const COGENT = new Set(['ready', 'starting', 'paused', 'gone', 'away', 'connecting']);
 const TEXT = Object.freeze({
@@ -9,18 +10,21 @@ const TEXT = Object.freeze({
   undelivered: "[Softmax] Your helper didn't take that.",
 });
 
+/** @param {unknown} value @returns {value is Record<string, any>} */
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const counter = value => Number.isSafeInteger(value) && value >= 0;
 const identity = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const sameBinding = (a, b) => a?.player === b.player && a?.server === b.server && a?.session === b.session;
 
+/** @typedef {{binding: {player: string, server: string, session: string}, version: number|null, cogent: string|null, undelivered: number|null}} NoticeState */
+
 /**
  * Project validated local snapshots; see link-notices.README.md for the input contract.
  * Pass only the previous returned state (or null), never a gateway response as state.
  * All returned state is fresh/frozen and contains only binding and projection fields.
- * @param {object|null} previous
+ * @param {NoticeState|null} previous
  * @param {unknown} snapshot
- * @returns {{state: object|null, notices: string[]}}
+ * @returns {{state: NoticeState|null, notices: string[]}}
  */
 export function projectLinkNotices(previous, snapshot) {
   const quiet = state => ({ state, notices: [] });
