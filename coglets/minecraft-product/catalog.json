@@ -583,7 +583,7 @@
       "version": 1,
       "op": "local.plan",
       "category": "architecture",
-      "description": "Compile and verify a declarative relative blueprint, advisory only, no writes. args_json: {name,anchor:{x,y,z},facing?:north|east|south|west,clear?:[{bounds:[x1,y1,z1,x2,y2,z2]}],place:[{block,at?:{x,y,z},bounds?:[6 ints],hollow?:solid|shell|sides,soft?:bool,override?:bool,accept?:[block IDs]}],openings?:[{x,y,z}],keep?:[{x,y,z}]}. Exactly one at or bounds per placement. 6000 expanded cells, extent 40. Returns cell diffs, support-ordered single placements and shopping list from observations. Unknown cells require queries; a plan is not completion."
+      "description": "Compile and verify a declarative relative blueprint, advisory only, no writes. args_json: {name,anchor:{x,y,z},facing?:north|east|south|west,clear?:[{bounds:[x1,y1,z1,x2,y2,z2]}],place:[{block,at?:{x,y,z},bounds?:[6 ints],hollow?:solid|shell|sides,soft?:bool,override?:bool,accept?:[block IDs]}],openings?:[{x,y,z}],keep?:[{x,y,z}]}. Exactly one at or bounds per placement. 6000 expanded cells, extent 40. Returns cell diffs, support-ordered single placements and shopping list from observations. Unobserved cells require queries; a plan is not completion."
     },
     {
       "id": "knowledge_plan",
