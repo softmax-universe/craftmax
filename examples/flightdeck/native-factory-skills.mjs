@@ -49,7 +49,7 @@ export async function processFactory(epoch, source) {
           observation:{files:journal?.output_files ?? {}}});
       };
       await this.run(async () => observe(await this.native('product', source, 'factory.patch',
-        {recipe_json:canonical(recipe)},ticket)),epoch);
+        {recipe_json:canonical(recipe),trial:true},ticket)),epoch);
       this.check(epoch);
       let score;
       try {
@@ -66,6 +66,8 @@ export async function processFactory(epoch, source) {
         await this.factory(ticket,{op:'failed',reason:'live_prediction_failed_rolled_back'});
         this.requestMemory.update(request.id,'waiting_for_capability'); continue;
       }
+      await this.run(() => this.native('product', source, 'factory.commit',{},ticket),epoch);
+      this.check(epoch);
       this.requestMemory.install({...recipe,ticket_id:ticket,status:'ready'});
       this.installedRecipes.set(recipe.id, JSON.stringify(recipe));
       await this.factory(ticket,{op:'done',completion:{candidate:hash(recipe),proposal_sha256:hash(recipe),reports_sha256:hash({ticket,installed:true})}});

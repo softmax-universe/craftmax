@@ -93,7 +93,7 @@ test('live TryPrediction failure rolls back before announcing success',async()=>
 test('passing live try installs only after admission and scoring',async()=>{
   const f=gateFixture(dance);
   await processFactory.call(f.context,1,'product');
-  assert.deepEqual(f.events.map(e=>e[0]),['gate.admit','factory.patch','factory.check','gate.score','install','face.say']);
+  assert.deepEqual(f.events.map(e=>e[0]),['gate.admit','factory.patch','factory.check','gate.score','factory.commit','install','face.say']);
   assert.equal(f.commands.at(-1).op,'done');
 });
 test('inconclusive or unavailable live scorer fails closed with rollback',async()=>{
@@ -110,7 +110,16 @@ test('inconclusive or unavailable live scorer fails closed with rollback',async(
     assert.ok(!f.events.some(e=>e[0]==='install'));
   }
 });
-test('Stop during admission cannot promote a stale candidate',async()=>{
+test('Stop after patch leaves a trial for native cancel, never commits or announces it',async()=>{
+  const f=gateFixture(dance); let stopped=false;
+  f.context.check=()=>{if(stopped) throw Error('stopped');};
+  const native=f.context.native;
+  f.context.native=async (...args)=>{const result=await native(...args);if(args[2]==='factory.patch') stopped=true;return result;};
+  await assert.rejects(processFactory.call(f.context,1,'product'),/stopped/);
+  assert.equal(f.events.find(e=>e[0]==='factory.patch')[1].trial,true);
+  assert.ok(!f.events.some(e=>['factory.commit','install','face.say'].includes(e[0])));
+});
+test('Stop during admission cannot promote a stale candidate' ,async()=>{
   const f=gateFixture(dance); let stopped=false;
   f.context.check=()=>{if(stopped) throw Error('stopped');};
   f.context.host.gate=async()=>{stopped=true;return {approved:true};};

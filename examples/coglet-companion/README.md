@@ -268,4 +268,7 @@ then scores patch/check journal observations before publishing ready. Failure,
 inconclusive evidence, or scorer errors trigger `factory.rollback`, restoring
 the prior recipe (or removing a new one). Stop/custody fences remain binding;
 uncertain native transport failures require explicit reconciliation rather than
-unsafe dispatch/retry. No Minecraft actions are executed during rehearsal.
+unsafe dispatch/retry. A trial is retained in native guest state until the live
+score passes and `factory.commit` clears it. `host.cancel` restores its prior
+recipe after interruption/reopen, and user requests cannot use an uncommitted
+trial. No Minecraft actions are executed during rehearsal.
