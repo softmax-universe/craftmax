@@ -1,0 +1,39 @@
+# Product fast-policy guard
+
+Required invariant: every emitted operation pins an SDK ExpectedResult. Only a
+matching authenticated receipt with terminal done and a verified predicate can
+advance a queued Fast action. A mismatch records SDK Surprise, drops the queue,
+and requests Slow. Operation + canonical JSON arguments remain forbidden across
+replanning, new jobs, installation and rollback. At the ban bound, fail closed.
+Receipt verification is not independent physical-world proof.
+
+The default prediction is Equals /result/status = done. Trusted installations can
+provide per-operation predicates (Equals, Changed, Present, ObservationHash) over
+the complete receipt. Changed compares the previous full receipt, not compressed
+prompt history. Invalid-source receipts retain the existing fail-closed pause.
+
+Suggested control mechanism: USER-source fast_policy.install with policy_json:
+
+    {"version":1,"policy":{"expected":{"mc.query":{"predicate":"Present","pointer":"/result/evidence/answer"}}},"slow_required":[],"set_aside":[]}
+
+Only USER controls are admitted, and only while idle. Version must exceed the
+persisted high-water mark. Model results never install policy. Operation names
+are rule IDs; set_aside forces abstention and Slow escalation before emission.
+slow_required likewise denies Fast admission. All parcel members are checked
+before any group emission. Missing policy retains the conservative done contract.
+
+USER-source fast_policy.rollback needs no payload and calls SDK rollback()
+offline. It consumes the previous policy, never oscillates back into the bad
+version, and preserves the version high-water mark and surprised-action bans.
+Three consecutive surprises followed by a model error also attempt rollback.
+PolicyState construction uses its serde representation only on the trusted
+installation path because the SDK AcceptedPolicy constructor is driver-private.
+
+Verification:
+
+    cargo +1.100.0 test --locked --manifest-path coglets/minecraft-product/Cargo.toml
+
+Tests use an in-memory host and authored receipts. Zero Slow calls means zero
+additional calls between planned batch actions, not zero initial natural-language
+planning. The companion build supplies its pinned SDK checkout and includes the
+guard in the product source-tree digest.

@@ -2,6 +2,13 @@
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+- Product Fast guard tests: `cargo +1.100.0 test --locked --manifest-path coglets/minecraft-product/Cargo.toml`; pinned companion source supplies SDK. `coglets/minecraft-product/FAST_POLICY.md`.
+
+- Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
+- Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
+- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Model routing/spend: `examples/flightdeck/session-spend.md`; unknown costs stay unknown; cached input is in prompt totals.
+- Fabric flight mocks must cover both snapTo overloads.
 
 Flightdeck JS orchestration deleted; old Deck commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.

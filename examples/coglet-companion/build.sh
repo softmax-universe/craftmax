@@ -48,3 +48,4 @@ cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/m
 python3 source_tree.py ../.. Cargo.toml Cargo.lock $(git -C ../.. ls-files coglets/minecraft-product) > .build/product-source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS CARGO_PROFILE_RELEASE_OPT_LEVEL
 CARGO_TARGET_DIR="$PWD/target" cargo build --locked "$@" >&2
+

@@ -2,6 +2,7 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod actor;
+mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -35,6 +36,8 @@ pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
+    #[serde(default)]
+    fast_policy: fast_policy::Guard,
     seen: BTreeMap<String, u64>,
     requests: Vec<String>,
     observation: Option<String>,
@@ -62,6 +65,10 @@ struct State {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Job {
+    #[serde(default)]
+    before_receipt: Value,
+    #[serde(default)]
+    guard_blocked: bool,
     correlation: String,
     intent: String,
     /// The standing goal this turn serves: `intent` itself, or the preceding
@@ -117,6 +124,8 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)]
+    predictions: Vec<fast_policy::Prediction>,
     id: String,
     op: String,
     args_json: String,
@@ -507,7 +516,8 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit"
+            | "fast_policy.install" | "fast_policy.rollback" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -541,6 +551,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.learned.push(recipe);
             }
             ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
+        "fast_policy.install" | "fast_policy.rollback" => {
+            if s.active.is_some() { return Err(HostError::Conflict); }
+            s.fast_policy.control(e)?;
         }
         "factory.patch" => {
             if s.active.is_some() {
@@ -668,6 +682,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.recent_requests
                 .push(clip_chars(intent, RECENT_REQUEST_CHARS));
             let mut job = Job {
+                before_receipt: Value::Null,
+                guard_blocked: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
@@ -780,6 +796,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
+                s.fast_policy.offline();
                 job.model_errors += 1;
                 // Hosts can mark permanent errors or their own exhausted retry
                 // budget. Legacy hosts still receive two bounded policy retries.
@@ -845,7 +862,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue = call.into_iter()
                 .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
                 .collect();
-            if dispatch_next(ctx, &mut job)? {
+            if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+                s.active = Some(job);
+            } else if job.guard_blocked {
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
                 report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
@@ -922,16 +942,23 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
-            job.last_done = (receipt["result"]["status"] == "done")
+            let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
+            if !verified {
+                job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
+            }
+            job.before_receipt = receipt.clone();
+            job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
+            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
+            row["verified"] = json!(verified);
+            job.receipts.push(row.to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
-            if receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job)? {
+            if verified && receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 s.active = Some(job);
                 return Ok(());
             }

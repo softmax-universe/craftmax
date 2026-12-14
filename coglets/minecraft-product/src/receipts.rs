@@ -2,6 +2,15 @@
 use serde_json::Value;
 use crate::FULL_RECEIPTS;
 
+/// Verify the pinned prediction, never a newly replanned expectation. Old flights
+/// without a prediction migrate to the conservative terminal-done contract.
+pub(crate) fn verify(guard: &mut crate::fast_policy::Guard, flight: &crate::Flight, before: &Value, after: &Value) -> Result<bool, coglet_guest_rust::HostError> {
+    if flight.predictions.is_empty() {
+        let Some(prediction) = guard.predict(&flight.op, &flight.args_json)? else { return Ok(false); };
+        guard.verify(&[prediction], before, after)
+    } else { guard.verify(&flight.predictions, before, after) }
+}
+
 /// Retain world evidence across goal replacement without carrying old goal authority.
 pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {
@@ -89,7 +98,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
         *raw = serde_json::json!({"op":v["op"],"args_json":v["args_json"],"prompt_summary":summary,
-            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
+            "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
     }
 }
 
@@ -113,10 +122,12 @@ pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serd
 }
 
 pub(crate) fn receipt_done(row: &Value) -> bool {
+    if row["verified"] == false { return false; }
     matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 pub(crate) fn receipt_complete(row: &Value) -> bool {
+    if row["verified"] == false { return false; }
     let truncated = row["outcome"]["truncated"] == true;
     let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
     receipt_done(row)

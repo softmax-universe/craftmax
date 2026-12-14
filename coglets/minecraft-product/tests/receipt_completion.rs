@@ -15,7 +15,7 @@ fn act(h: &mut MemoryHost, corr: &str, x: i64, result: Value) {
 }
 
 #[test]
-fn compacted_failure_blocks_completion_until_exact_action_is_retried() {
+fn compacted_failure_blocks_completion_and_blind_retry() {
     for retry in [false, true] {
         let mut h = MemoryHost::default();
         let corr = "1".repeat(32);
@@ -25,7 +25,7 @@ fn compacted_failure_blocks_completion_until_exact_action_is_retried() {
         if retry { act(&mut h, &corr, 0, json!({"status":"done"})); }
         plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done"}));
         let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
-        assert_eq!(report.args["status"].as_text(), Some(if retry { "answered" } else { "needs_help" }));
+        assert_eq!(report.args["status"].as_text(), Some("needs_help"));
     }
 }
 
