@@ -13,7 +13,7 @@ test('OpenAI Slow keeps its model while Fast and Face use mini; overrides surviv
   const selected = async env => (await nativeModels({env, directory, createPort:async()=>({})})).snapshot().selected;
   assert.deepEqual(await selected({LLM_MODEL:'gpt-5.4'}), {fast:'gpt-5.4-mini',face:'gpt-5.4-mini',slow:'gpt-5.4',factory:'gpt-5.4'});
   assert.equal((await selected({LLM_MODEL:'gpt-5.4',FAST_LLM_MODEL:'gpt-5.4-mini',CRAFTMAX_FACE_MODEL:'gpt-5.4'})).fast,'gpt-5.4-mini');
-  assert.deepEqual(await selected({OPENROUTER_API_KEY:'router-fixture'}), {fast:'anthropic/claude-haiku-5.5',face:'anthropic/claude-haiku-5.5',slow:'openai/gpt-6.3-astra',factory:'openai/gpt-6.3-astra'});
+  assert.deepEqual(await selected({OPENROUTER_API_KEY:'router-fixture'}), {fast:'anthropic/claude-haiku-5.5',face:'anthropic/claude-haiku-5.5',slow:'openai/gpt-6.2-sol',factory:'openai/gpt-6.2-sol'});
   assert.equal((await selected({LLM_MODEL:'gpt-5.4',CRAFTMAX_SLOW_MODEL:'gpt-5.4-mini'})).factory,'gpt-5.4-mini');
 });
 
