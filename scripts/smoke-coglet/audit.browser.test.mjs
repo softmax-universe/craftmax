@@ -65,7 +65,8 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     await deck.page.locator('#bus-toggle').click();
     assert.deepEqual(await deck.page.locator('.fd-node').evaluateAll(nodes =>
       nodes.map(node => node.getAttribute('aria-label'))), ['minecraft: ready', 'minecraft: ready']);
-    assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown/);
+    assert.match(await deck.page.locator('#vitals').innerText(), /unknown vitals item/);
+    assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown (?:factory|thought|fleet|product)/);
     await assert.rejects(auditFlightdeck(deck.page), error => {
       assert.match(error.message, /\(panel factory\).*unknown factory audit field/);
       assert.match(error.message, /\(panel vitals\).*unknown vitals item/);
