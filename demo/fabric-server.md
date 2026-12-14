@@ -2,7 +2,7 @@
 
 This is an offline-mode, loopback-only test server, not a production launcher.
 It accepts the Minecraft EULA for this disposable fixture. Do not point it at
-an existing world. Linux with Python 3 pidfd support, curl (JDK bootstrap), and
+an existing live world as state; snapshot imports copy backups only. Linux with Python 3 pidfd support, curl (JDK bootstrap), and
 Java 25 are required; unsupported process-handle platforms fail closed.
 Run from the repository root:
 
@@ -23,6 +23,43 @@ retained; use `wipe` before `up` when a fresh world is required.
 ## Local demo
 
 The AIDE Harness V4 Deck loop was removed. Run the native Coglet demo with `scripts/demo-coglet.sh` (see the root README).
+
+## Populated worlds and snapshot copies
+
+The low-level fixture defaults to `CRAFTMAX_WORLD_PRESET=flat` (seed 1,
+structure-free stone platform) for deterministic conformance. The interactive
+Fabric `scripts/demo-coglet.sh` defaults to `populated`; `--smoke`, CI and Paper
+keep `flat`. An explicit preset wins. Populated uses normal terrain, structures,
+and seed `8624896`; set `CRAFTMAX_WORLD_SEED` to a signed 64-bit seed to explore
+another scene. World generation varies by Minecraft version; use a snapshot for
+an exact known scene. Paper does not support these new world options.
+
+To explore a CoWorld backup without touching its source:
+
+    CRAFTMAX_WORLD_SNAPSHOT=/var/backups/minecraft-api/world.tar.gz scripts/demo-coglet.sh
+    CRAFTMAX_WORLD_SNAPSHOT=/path/to/stopped-backup/world scripts/demo-coglet.sh
+
+Use a consistent stopped-server copy or completed backup, not a directory being
+written by a running server. Only world data is copied (no server plugins,
+credentials or configuration). Archives may contain world contents directly or
+one enclosing path such as `world/` or `backup/server/world/`; exactly one
+`level.dat` is required. `.tar` and `.tar.gz` are supported. Traversal, absolute
+paths, links and special files are rejected. All `session.lock` files are omitted
+from the disposable copy. `level.dat`, including seed/spawn, is copied verbatim;
+the target Minecraft version may upgrade that copy, never the source. Back up
+newer-version worlds rather than attempting to downgrade them.
+
+Imports require a fresh `$CRAFTMAX_STATE/fabric/world`; an existing destination
+is refused, not replaced. The interactive launcher always creates fresh state;
+low-level users must select new state or explicitly `wipe` before reimporting.
+Snapshot settings take precedence over the preset and seed override.
+
+On non-flat joins, vanilla `spreadplayers` finds a dry surface within 32 blocks
+of the owner's current position (the world's spawn or saved player position),
+then the demo claims and spawns Pip there. No Y coordinate is assumed and no
+blocks are placed/cleared. If no safe surface exists, setup fails before claim or
+helper creation; move to dry land and rerun `demo-coglet-setup.mjs --join` with
+the run environment. Existing buildings and world spawn metadata are untouched.
 
 ## Isolation and custody
 

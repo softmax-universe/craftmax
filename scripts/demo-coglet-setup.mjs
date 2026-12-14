@@ -46,6 +46,15 @@ export async function onJoinDemo(env = process.env, { connect = Rcon.connect, wa
     for (let i = 0; i < attempts; i++) {
       if (online(await rcon.run('list'), player)) {
         const results = [];
+        if (env.CRAFTMAX_WORLD_SNAPSHOT || env.CRAFTMAX_WORLD_PRESET === 'populated') {
+          // Vanilla selects a dry, safe surface near the owner's snapshot spawn or
+          // saved position, using the world's actual height. It only teleports;
+          // no platforms, clearing, setworldspawn or edits to existing builds.
+          const command = `execute at ${player} run spreadplayers ~ ~ 0 32 false ${player}`;
+          const output = await rcon.run(command);
+          results.push([command, output]);
+          if (!/^(?:Successfully spread |Spread [0-9]+ entit)/i.test(output)) throw Error(`Safe surface placement failed: ${output}`);
+        }
         for (const command of joinCommands(player, 'Pip', env.CRAFTMAX_AWAY_WORK ?? 'on')) {
           let output; try { output = await rcon.run(command); } catch (error) { output = error.message; }
           results.push([command, output]);
