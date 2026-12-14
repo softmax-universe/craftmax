@@ -1,10 +1,8 @@
 # CraftMax worker notes
 
-- Native `run_skill` dispatch, bounded policy loop and focused fixture/guest commands: `examples/flightdeck/executable-skills.md`.
-
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Model routing/spend: `examples/flightdeck/session-spend.md`; unknown costs stay unknown; cached input is in prompt totals.
+- Spend: `examples/flightdeck/session-spend.md` (unknown stays unknown; cached input included). Skills: `examples/flightdeck/executable-skills.md`.
 - Fabric flight mocks must cover both snapTo overloads.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.

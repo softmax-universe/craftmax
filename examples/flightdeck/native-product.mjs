@@ -85,7 +85,6 @@ function decisionSchema(advertisedOps, learned = []) {
 }
 export { nativeModelPortFromConfig } from './native-model-port.mjs';
 
-// Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
     createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, brain, parcels, timeline = brain?.timeline, telemetry, registry, requestMemory = brain?.requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {

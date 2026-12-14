@@ -1,8 +1,6 @@
 # CraftMax judge notes
 
-- Executable-policy qualification: `examples/flightdeck/executable-skills.md`; distinguish scripted Slow/adapter fixtures from live-model and Paper proof.
-
-- Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
+- Spend (cached input included): `examples/flightdeck/session-spend.md`. Skills: `examples/flightdeck/executable-skills.md`.
 
 - Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
 
@@ -25,7 +23,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 ## Suggested verification
 
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
 ## Review gotchas
 
 - Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.
@@ -103,8 +101,8 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Deck settings: `examples/flightdeck/model-settings.md`. Shared Inspector and Pip parity: `.github/workflows/pip-observer.yml`. Assert unavailable projected Memory stays unhealthy and scope changes clear retained inspection data.
 
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
