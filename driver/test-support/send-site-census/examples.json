@@ -1710,9 +1710,9 @@
   },
   "examples/flightdeck/native-factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "859dbb3f251998b4a5f9a52dbdc582cffefc044e63e0146890bc9162b8c51596",
-    "callsSignature": "8da2609fc9752282e0194faa8c7c3d360e82455e713bdf79309ff2d3e13621d4",
-    "callCount": 56,
+    "executableSignature": "a00b931c3422afc101da7d4d7168956a8e80418bb0b85c5063d64b4c91a475ef",
+    "callsSignature": "4fce554c324f867cd1192b4609a19fbbf267ef13314e146a587d75364b5bd3f4",
+    "callCount": 59,
     "sendSites": [],
     "imports": [
       {
