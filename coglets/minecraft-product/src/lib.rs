@@ -41,6 +41,8 @@ struct State {
     surprises: Vec<String>,
     #[serde(default)]
     learned: Vec<learned::Recipe>,
+    #[serde(default)]
+    factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -77,6 +79,8 @@ struct Job {
     #[serde(default)]
     parcel_workers: bool,
     rounds: u64,
+    #[serde(default)]
+    model_errors: u64,
     #[serde(default)]
     validation_errors: Vec<Value>,
     model: Option<String>,
@@ -503,7 +507,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -517,7 +521,27 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => {}
+        "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
+        "factory.check" => {}
+        "factory.commit" => { s.factory_trial = None; }
+        "factory.rollback" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            s.factory_trial = None;
+            let id = text(e, "recipe_id")?;
+            s.learned.retain(|r| r.id != id);
+            let previous = text(e, "previous_json")?;
+            if !previous.is_empty() {
+                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
+                recipe.validate()?;
+                if recipe.id != id {
+                    return Err(bad());
+                }
+                s.learned.push(recipe);
+            }
+            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
         "factory.patch" => {
             if s.active.is_some() {
                 return Err(HostError::Conflict);
@@ -525,11 +549,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let recipe: learned::Recipe =
                 serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
             recipe.validate()?;
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
+            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
+                s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
+            }
             s.learned.retain(|r| r.id != recipe.id);
             if s.learned.len() >= 32 {
                 return Err(HostError::ResourceExhausted);
             }
             s.learned.push(recipe);
+            ctx.write_file("/data/factory-install.json", text(e, "recipe_json")?.as_bytes())?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -551,6 +580,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.surprises.push(format!("{reason}:{key}"));
         }
         "host.cancel" => {
+            if let Some((id, previous)) = s.factory_trial.take() {
+                s.learned.retain(|r| r.id != id);
+                let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
+                if let Some(recipe) = previous { s.learned.push(recipe); }
+                ctx.write_file("/data/factory-install.json", &bytes)?;
+            }
             s.observation = None;
             s.surprises.clear();
             s.settled = None;
@@ -563,6 +598,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
         }
         "user.request" => {
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
             let intent = text(e, "intent")?;
             if !bounded(intent, 4096) {
                 return Err(bad());
@@ -613,7 +649,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
-            s.settled = None;
+            let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let continuing = s.goal.is_some() && is_confirmation(intent);
             if !continuing {
@@ -647,6 +683,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 advertised_ops,
                 parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
+                model_errors: 0,
                 validation_errors: vec![],
                 model: None,
                 flight: None,
@@ -657,6 +694,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 finishing_plan: None,
                 queue: vec![],
             };
+            if continuing {
+                if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
+                    job.intent = previous.intent;
+                    job.active_request = previous.active_request;
+                    job.command_owner_snapshot = previous.command_owner_snapshot;
+                    job.receipts = previous.receipts;
+                    job.build_plan = previous.build_plan;
+                    job.finishing_plan = previous.finishing_plan;
+                    job.last_done = previous.last_done;
+                }
+            }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
@@ -700,6 +748,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.command_owner_snapshot = snapshot;
             job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
+            job.model_errors = 0;
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
             if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
@@ -718,13 +767,21 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
-                say(
-                    ctx,
-                    "I couldn't get a plan. No further actions were sent.",
-                    &job.correlation,
-                )?;
-                return report(ctx, &job, "failed");
+                job.model_errors += 1;
+                // Hosts can mark permanent errors or their own exhausted retry
+                // budget. Legacy hosts still receive two bounded policy retries.
+                if !matches!(e.payload.get("retryable"), Some(Cbor::Bool(false)))
+                    && job.model_errors <= 2 && job.rounds < MAX_ROUNDS {
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    s.active = Some(job);
+                    return Ok(());
+                }
+                say(ctx, "Planning is temporarily unavailable. Progress is saved; ask me to continue when you're ready.", &job.correlation)?;
+                report(ctx, &job, "needs_help")?;
+                s.settled = Some(job);
+                return Ok(());
             }
+            job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
                 Ok(valid) => valid,

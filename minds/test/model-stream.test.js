@@ -42,7 +42,7 @@ for (const type of ['keepalive', 'usage', 'role', 'output_text']) {
     await f.clock.advance(7);
     f.stream.push({ type, text: type === 'output_text' ? '' : 'not a token' });
     await f.clock.advance(3);
-    assert.deepEqual((await pending).payload.error, { code: 'model_inactivity_timeout', message: 'Model stream made no token progress' });
+    assert.deepEqual((await pending).payload.error, { code: 'model_inactivity_timeout', message: 'Model stream made no token progress', retryable: true });
     assert.equal(f.signal.aborted, true);
     assert.equal(f.stream.returned, 1);
     assert.equal(f.clock.timers.size, 0);
@@ -118,6 +118,15 @@ test('cancellation retires the stream; failures and bad JSON never expose partia
     assert.equal(Object.hasOwn((await result).payload, 'reply'), false);
     assert.equal(f.clock.timers.size, 0);
   }
+});
+
+test('backend timeout codes cannot inject raw messages into diagnostics', async () => {
+  const port = createModelPort({mode:'live',backend:{complete(){
+    throw Object.assign(new Error('private bearer owner prompt'), {code:'model_inactivity_timeout'});
+  }}});
+  const result = await port.dispatch(action);
+  assert.deepEqual(result.payload.error, {code:'model_inactivity_timeout',message:'Model stream made no token progress',retryable:true});
+  assert.equal(JSON.stringify(result).includes('private'), false);
 });
 
 test('host config passes limits and accepts stream-only adapters; limits cannot be unbounded', async () => {

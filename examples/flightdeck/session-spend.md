@@ -1,18 +1,20 @@
 # Models, priority routing and session spend
 
-The host-owned default catalog uses OpenRouter Astra (`openai/gpt-6.3-astra`)
-for Slow/Factory and Haiku 5.5 for Fast/Face. Direct OpenAI uses `gpt-5.4`
-for Slow/Factory and `gpt-5.4-nano` for Fast/Face. Explicit role overrides
-remain authoritative. Face selection is reserved for native-face callers; the current
-concierge generates Face speech in its Fast call to avoid a second inference hop,
-so Face is not listed as an active independent model. An explicit CRAFTMAX_MODELS catalog retains its pinned
-fallback. Credentials and endpoint selection stay host-side.
+The host-owned default catalog uses OpenRouter Sol (`openai/gpt-6.2-sol`)
+for Slow/Factory and Haiku 5.5 for Fast. Direct OpenAI uses `gpt-5.4`
+for Slow/Factory and `gpt-5.4-nano` for Fast. Explicit active-role overrides
+remain authoritative. Settings exposes only Fast, Slow and Factory. Legacy `face`
+selections are ignored; legacy native-face requests use Fast. The concierge generates
+speech in its Fast call to avoid a second inference hop. An explicit CRAFTMAX_MODELS
+catalog retains its pinned fallback. Credentials and endpoint selection stay host-side.
 
 The demo exports CRAFTMAX_ULTRA_FAST=1 by default (set 0 to opt out).
-OpenRouter requests sort providers by latency. Direct OpenAI requests priority
+Only Fast/Face requests use this setting: OpenRouter sorts providers by latency.
+Direct OpenAI Fast/Face requests use priority
 service and retry exactly once without the tier on a tier-specific 400/422;
 quota, auth, server failures and uncertain calls are never retried. Fast/Face
-skip extended reasoning. Lowest latency is a routing preference, not an SLA.
+skip extended reasoning. Slow/Factory never send priority or ultra-fast flags,
+even when sharing a model with Fast/Face. Lowest latency is a routing preference, not an SLA.
 
 The top-bar spend badge opens per-role, per-coglet and per-model USD, call,
 input/cached/output-token totals. /api/overview exposes `spend`; SSE

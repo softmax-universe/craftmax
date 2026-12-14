@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Command Deck + native Coglet; the separate six-guest village demo remains in demo/.
 set -euo pipefail
+# Fast/Face priority routing only; Slow/Factory retain standard routing.
 export CRAFTMAX_ULTRA_FAST="${CRAFTMAX_ULTRA_FAST:-1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -8,7 +9,7 @@ case "${1:-}" in
   --help|-h)
     printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight|--smoke]' \
       '--smoke boots a fresh Fabric + Deck, runs the live S0/S8 boot and UI gates headless, then exits non-zero on any failure.' \
-      'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.3-astra) and CRAFTMAX_PLAYER (offline login name).' \
+      'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.2-sol) and CRAFTMAX_PLAYER (offline login name).' \
       'Settings model catalog: LLM_MODEL plus gpt-5.4, gpt-5.4-nano, gpt-5.4-mini, gpt-6.3-astra (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.3-astra, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-neon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
       'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
       'Fabric interactive worlds default to populated; --smoke/CI/Paper default to flat. CRAFTMAX_WORLD_PRESET=flat|populated overrides.' \

@@ -39,7 +39,11 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     };
     let code = normalize::canonicalize(bytes)?;
     let mut manifest: Value = serde_json::from_str(raw_manifest).map_err(|e| e.to_string())?;
-    // Retain the pinned guests' budgets; host integration grants no cap increase.
+    // Bootstrap includes cold native admission. Normal Fast events still use
+    // the upstream 50ms effective budget (see execution_budgets).
+    if name == "fast" {
+        manifest["budgets"]["wall_time_us"] = json!(1_000_000);
+    }
     if name == "slow" {
         manifest["subscriptions"] = json!([
             "slow.intent",
@@ -107,6 +111,17 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let setup = json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef"}});
     Ok((setup, code))
 }
+fn execution_budgets(setup: &Value, name: &str, fresh: bool) -> Result<Value> {
+    if name == "fast" && !fresh {
+        let upstream: Value = serde_json::from_str(include_str!(
+            "../.source/coglet/coglets/fast-loop/manifest.json"
+        ))
+        .map_err(|e| e.to_string())?;
+        Ok(upstream["budgets"].clone())
+    } else {
+        Ok(setup["manifest"]["budgets"].clone())
+    }
+}
 // Keep one journal owner and native module per bound event guest. Reopening the
 // WAL every tick replays the complete history, making admission grow with uptime.
 // Dropping the enclosing Companion (error/reopen/EOF) releases all leases.
@@ -122,8 +137,12 @@ impl Host {
         }
         if !self.engines.contains_key(name) {
             let (setup, code) = setup(name)?;
-            let engine =
-                NativeEngine::new(code, &setup["manifest"]["budgets"], 32 * 1024 * 1024, 65536)?;
+            let engine = NativeEngine::new(
+                code,
+                &execution_budgets(&setup, name, fresh)?,
+                32 * 1024 * 1024,
+                65536,
+            )?;
             self.engines.insert(name.into(), (setup, engine));
         }
         let result = {
@@ -193,7 +212,7 @@ fn step(
     }
     runtime.enqueue(event)?;
     let trace = "0123456789abcdef0123456789abcdef";
-    let context = json!({"trace_id":trace,"logical_time":now,"seed":7,"budgets":setup["manifest"]["budgets"],"grants":setup["manifest"]["required_capabilities"],"boundary":[]});
+    let context = json!({"trace_id":trace,"logical_time":now,"seed":7,"budgets":execution_budgets(setup, name, fresh)?,"grants":setup["manifest"]["required_capabilities"],"boundary":[]});
     let result = runtime
         .run_next(&context, &mut crate::guest_engine::GuestEngine(engine))?
         .ok_or("guest step absent")?;
@@ -205,7 +224,7 @@ fn step(
     }
     let journal = &result["journal"];
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"]}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
 pub fn initialize(root: &Path) -> Result<()> {
@@ -276,7 +295,11 @@ impl Host {
         // This process is a trusted-local router, not a remote authorization API.
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
-            ("product", "user.request" | "user.steer" | "host.cancel" | "factory.patch") => USER,
+            (
+                "product",
+                "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check"
+                | "factory.rollback" | "factory.commit",
+            ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
             ("product", "body.receipt") => {
@@ -322,8 +345,51 @@ fn install_product(active: &Path, prepared: &Path, archive: &Path) -> Result<()>
 mod tests {
     use super::*;
 
+    #[test]
+    fn fast_bootstrap_budget_does_not_relax_normal_events() {
+        let (setup, _) = setup("fast").unwrap();
+        assert_eq!(
+            execution_budgets(&setup, "fast", true).unwrap()["wall_time_us"],
+            1_000_000
+        );
+        assert_eq!(
+            execution_budgets(&setup, "fast", false).unwrap()["wall_time_us"],
+            50_000
+        );
+        for name in ["slow", "product"] {
+            let (setup, _) = super::setup(name).unwrap();
+            assert_eq!(
+                execution_budgets(&setup, name, true).unwrap(),
+                setup["manifest"]["budgets"]
+            );
+        }
+    }
+
     fn product_bootstrap() -> Value {
         json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"})
+    }
+
+    #[test]
+    fn routed_factory_trial_commits_with_user_authority() {
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        host.step(&root.path().join("guests"), "product", product_bootstrap(), true).unwrap();
+        let recipe = json!({"id":"learned_dance","description":"dance",
+            "steps":[{"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}]});
+        for (seq, kind, payload) in [
+            (1, "factory.patch", json!({"recipe_json":recipe.to_string(),"trial":true})),
+            (2, "factory.check", json!({})),
+            (3, "factory.commit", json!({})),
+            (4, "host.cancel", json!({})),
+        ] {
+            let event = json!({"source":USER,"kind":kind,"seq":seq,"logical_time":seq,
+                "payload":payload,"correlation_id":"1".repeat(32)});
+            if kind == "factory.commit" {
+                let mut spoof = event.clone(); spoof["source"] = json!(WORLD);
+                assert!(host.event(root.path(), "product", spoof).unwrap_err().contains("pinned upstream binding"));
+            }
+            host.event(root.path(), "product", event).unwrap();
+        }
     }
 
     fn product_request() -> Value {

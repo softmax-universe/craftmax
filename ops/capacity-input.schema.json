@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/softmax-universe/craftmax/blob/main/ops/capacity-input.schema.json",
+  "title": "Offline capacity inputs; no default measurements or prices",
+  "description": "Runtime additionally checks unique activity names and shares summing exactly to one. All provenance is asserted, not physical acceptance. Omit unknown fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "physical",
+            "synthetic"
+          ]
+        },
+        "helpers_per_instance": {
+          "$ref": "#/$defs/helpers_per_instance"
+        }
+      },
+      "required": [
+        "basis",
+        "helpers_per_instance"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "physical"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "helpers_per_instance": {
+                "properties": {
+                  "provenance": {
+                    "properties": {
+                      "kind": {
+                        "const": "measured"
+                      },
+                      "environment": {
+                        "const": "physical-paper"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "helpers_per_instance": {
+                "properties": {
+                  "provenance": {
+                    "properties": {
+                      "kind": {
+                        "const": "synthetic"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "activities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "share": {
+            "$ref": "#/$defs/share"
+          },
+          "steps": {
+            "$ref": "#/$defs/steps"
+          },
+          "requests": {
+            "$ref": "#/$defs/requests"
+          },
+          "cache_hit_rate": {
+            "$ref": "#/$defs/cache_hit_rate"
+          }
+        },
+        "required": [
+          "name",
+          "share"
+        ]
+      }
+    },
+    "prices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "compute_price": {
+          "$ref": "#/$defs/compute_price"
+        },
+        "request_price": {
+          "$ref": "#/$defs/request_price"
+        },
+        "cache_hit_price": {
+          "$ref": "#/$defs/cache_hit_price"
+        }
+      }
+    },
+    "billing_hours_per_day": {
+      "$ref": "#/$defs/billing_hours_per_day"
+    },
+    "active_owners_per_helper": {
+      "$ref": "#/$defs/active_owners_per_helper"
+    }
+  },
+  "$defs": {
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "measured",
+            "synthetic",
+            "quote"
+          ]
+        },
+        "environment": {
+          "enum": [
+            "physical-paper",
+            "offline",
+            "fake-wire",
+            "billing"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "kind",
+        "environment",
+        "source"
+      ]
+    },
+    "helpers_per_instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "const": "helpers/instance"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "compute_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "const": "USD/instance-hour"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "request_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "const": "USD/request"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "cache_hit_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "const": "USD/cache-hit"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "billing_hours_per_day": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "unit": {
+          "const": "hours/day"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "active_owners_per_helper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "const": "active-owners/helper"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "share": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit": {
+          "const": "fraction"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "steps": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "const": "steps/helper-hour"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "requests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "const": "requests/helper-hour"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    },
+    "cache_hit_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit": {
+          "const": "fraction"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "provenance"
+      ]
+    }
+  }
+}
