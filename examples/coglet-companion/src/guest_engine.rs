@@ -70,7 +70,8 @@ mod tests {
                 .unwrap();
             let context = json!({"trace_id":"0123456789abcdef0123456789abcdef",
                 "logical_time":0,"seed":7,"budgets":setup["manifest"]["budgets"],
-                "grants":setup["manifest"]["required_capabilities"],"boundary":[]});
+                "grants":setup["manifest"]["required_capabilities"],"boundary":[],
+                "engine":{"build":"host-delay-probe","policy":"test-only"}});
             let mut engine = HostDelay(Probe {
                 admissions: 0,
                 executions: 0,
