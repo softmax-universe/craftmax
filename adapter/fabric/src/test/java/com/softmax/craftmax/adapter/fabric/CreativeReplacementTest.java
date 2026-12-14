@@ -40,8 +40,8 @@ class CreativeReplacementTest extends FabricSandboxTest {
             verify(f.level,never()).setBlock(any(),any(),anyInt());
         } finally {enabled.set(false);}
     }
-    @Test void refusesUnbreakableAndContainers() {
-        for(var block:java.util.List.of(Blocks.BEDROCK,Blocks.BARRIER,Blocks.CHEST,Blocks.BARREL,Blocks.SHULKER_BOX)) {
+    @Test void refusesUnbreakable() {
+        for(var block:java.util.List.of(Blocks.BEDROCK,Blocks.BARRIER)) {
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
             assertEquals("occupied",body.check(place("minecraft:light_blue_concrete"),null));
         }

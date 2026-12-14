@@ -97,11 +97,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
-        // This host cannot apply Paper block-data strings. Refuse before admission
-        // (and retain the check/commit fence for callers using the world port).
         if(action.op().equals("mc.place") && action.args().containsKey("state")) {
-            done.accept(Result.rejected("unsupported", "explicit placement state unavailable on Fabric"));
-            return;
+            try { FabricPlacementState.apply(requested(action).defaultBlockState(), action.args().get("state")); }
+            catch (IllegalArgumentException e) { done.accept(Result.rejected("bad_args", "invalid placement state")); return; }
         }
         if(action.op().equals("mc.stop")) {
             presence.clear();
@@ -308,14 +306,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
-        if (a.op().equals("mc.place") && a.args().containsKey("state")) return "unsupported";
+        if (a.op().equals("mc.place")) {
+            try { FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")); }
+            catch (IllegalArgumentException e) { return "bad_args"; }
+        }
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
             if (runtime.creativeHelper) {
-                if(current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
+                if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {
                 if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
                 ItemStack item = new ItemStack(current.getBlock());
@@ -325,7 +326,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
@@ -370,7 +371,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState()
-            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+            : FabricPlacementState.apply(Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p), a.args().get("state"));
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);

@@ -63,7 +63,7 @@ fn step(name: &str, args: Value) -> Step { Step { skill:name.into(), args_json:a
 #[test]
 fn installed_skills_reject_capability_injection_and_malformed_args() {
     assert_eq!(skill(&step("come", json!({}))).unwrap(), ("mc.goto", json!({})));
-    assert_eq!(skill(&step("give", json!({"count":4}))).unwrap().0, "mc.give");
+    assert!(skill(&step("give", json!({"count":4}))).is_err());
     for s in [step("mc.goto", json!({})), step("come", json!({"player":"p_other"})),
         step("goto", json!({"x":1,"z":2})), step("goto", json!({"x":1.5,"y":70,"z":2})),
         step("give", json!({"count":65})), step("query", json!({"what":"xray"})),

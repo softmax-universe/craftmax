@@ -14,7 +14,7 @@
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Creative replacement keeps break/use protection and excludes block entities/negative hardness.
+- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Creative replacement keeps break/use protection; Fabric creative allows block entities but still refuses negative hardness. Fabric state parsing is registry-validated and applied after neighbor defaults; product skill validation lives in geometry.rs to keep lib.rs under the size cap.
 
 ## Required invariants
 
