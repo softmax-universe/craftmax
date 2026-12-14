@@ -49,7 +49,6 @@ for (const [text, op] of [['Follow me.', 'mc.follow'], ['Come here.', 'mc.goto']
     const { runtime, slow, physical } = await run(t, text);
     await until(() => physical().some(frame => frame.method === op));
     await until(() => !runtime.deck.products.get(bodyId(1)).busy);
-    console.log('DBG', JSON.stringify({errs: runtime.sidecar.view.errors, trace: runtime.deck.products.get(bodyId(1)).trace?.().filter(e=>e.kind!=='memory.command').map(e=>[e.kind,JSON.stringify(e).slice(0,300)])}));
     assert.deepEqual(slow, [], 'Slow planner must not be called for an unambiguous reflex');
     assert.deepEqual(runtime.sidecar.view.errors, []);
     assert.equal(physical().filter(frame => frame.method === op).length, 1);
@@ -58,6 +57,5 @@ for (const [text, op] of [['Follow me.', 'mc.follow'], ['Come here.', 'mc.goto']
 test('real guest: a qualified command still falls back to Slow', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
   const { runtime, slow, physical } = await run(t, 'Follow me then build a house', { slowReply: { reply: null, action: { skill: 'follow', args_json: '{}' } } });
   await until(() => slow.length >= 1 && physical().some(frame => frame.method === 'mc.follow'));
-  console.log('DBG3', JSON.stringify(runtime.sidecar.view.errors));
   assert.ok(slow.includes('native-minecraft-plan'));
 });

@@ -28,8 +28,8 @@ export function providerEnv(env, model) {
     return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
   return { ...env, LLM_MODEL: model };
 }
-export const DEFAULT_OPENAI_FAST = 'gpt-4.1-mini';
-export const DEFAULT_OPENROUTER_FAST = 'google/gemini-3.8-flash';
+export const DEFAULT_OPENAI_FAST = 'gpt-5.4-nano';
+export const DEFAULT_OPENROUTER_FAST = 'anthropic/claude-haiku-5.5';
 const openAIModel = model => /^(?:gpt-|chatgpt-|o\d)/.test(model ?? '') && !model.includes('/');
 // Fast/Face are latency-critical tiny prompts: default them to a fast non-reasoning model of the Slow model's provider.
 // Returns undefined (inherit Slow) for unknown/custom providers, custom OpenAI-compatible endpoints or fixtures.
@@ -42,10 +42,10 @@ export function defaultFastModel(env, slow) {
 }
 export async function nativeModels({ env, directory, modelPort, usageLogger, createPort = nativeModelPortFromConfig }) {
   const placeholder = 'host configured';
-  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined);
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (!modelPort ? env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined : undefined);
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
-  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
-  const quick = defaultFastModel(env, slow);
+  const fallback = slow ?? placeholder;
+  const quick = modelPort ? undefined : defaultFastModel(env, slow);
   const quickAllowed = quick && (env.CRAFTMAX_MODELS === undefined || env.CRAFTMAX_MODELS.split(',').includes(quick)) ? quick : undefined;
   const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ??
     (role === 'fast' || role === 'face' ? quickAllowed : undefined) ?? fallback]));

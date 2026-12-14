@@ -7,12 +7,14 @@ import { nativeModels } from '../native-models.mjs';
 import { alreadyCleanTranscript } from '../voice-pcm.mjs';
 import { conciergeReflex, reflexPlanner, startConciergeFace } from '../concierge-handoff.mjs';
 
-test('OpenAI Slow keeps its model while Fast and Face use mini; overrides survive', async t => {
+test('OpenAI Slow keeps its model while Fast and Face use nano; overrides survive', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'ptt-models-'));
   t.after(() => rmSync(directory, { recursive:true, force:true }));
   const selected = async env => (await nativeModels({env, directory, createPort:async()=>({})})).snapshot().selected;
-  assert.deepEqual(await selected({LLM_MODEL:'gpt-5.4'}), {fast:'gpt-4.1-mini',face:'gpt-4.1-mini',slow:'gpt-5.4',factory:'gpt-5.4'});
-  assert.equal((await selected({LLM_MODEL:'gpt-5.4',FAST_LLM_MODEL:'gpt-4.1',CRAFTMAX_FACE_MODEL:'gpt-4.1'})).fast,'gpt-4.1');
+  assert.deepEqual(await selected({LLM_MODEL:'gpt-5.4'}), {fast:'gpt-5.4-nano',face:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
+  assert.equal((await selected({LLM_MODEL:'gpt-5.4',FAST_LLM_MODEL:'gpt-5.4-mini',CRAFTMAX_FACE_MODEL:'gpt-5.4'})).fast,'gpt-5.4-mini');
+  assert.deepEqual(await selected({OPENROUTER_API_KEY:'router-fixture'}), {fast:'anthropic/claude-haiku-5.5',face:'anthropic/claude-haiku-5.5',slow:'openai/gpt-6.3-astra',factory:'openai/gpt-6.3-astra'});
+  assert.equal((await selected({LLM_MODEL:'gpt-5.4',CRAFTMAX_SLOW_MODEL:'gpt-5.4-mini'})).factory,'gpt-5.4-mini');
 });
 
 test('clean short commands bypass; disfluencies, repeats and repairs do not', () => {
