@@ -55,3 +55,10 @@ export function centroid(points) {
   return { x: points.reduce((s, p) => s + p.x, 0) / n, y: points.reduce((s, p) => s + p.y, 0) / n, z: points.reduce((s, p) => s + p.z, 0) / n };
 }
 export const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// Dispatch coordinates are intent, not placement. Only adapter-confirmed changes
+// count for redirect/continuation; refused/local receipts cannot pass.
+export function changedPositions(e) {
+  if (e.phase !== 'result' || e.source !== 'adapter' || (e.status ?? e.receipt?.result?.status) !== 'done') return [];
+  return array(e.receipt?.result?.evidence?.changed ?? e.result?.evidence?.changed)
+    .filter(c => c.from !== c.to && isPoint(c.pos)).map(c => c.pos);
+}

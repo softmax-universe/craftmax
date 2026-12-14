@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {run} from '../runner.mjs';
 test('runner enforces observed latency and spin gates, retains failed metrics and cancels admitted work',async t=>{
- for(const mode of ['pass','missing-action','slow','spin','zombie']) {
+ for(const mode of ['pass','recall','missing-action','slow','spin','zombie']) {
   const output=await mkdtemp(join(tmpdir(),'pip-gates-'));t.after(()=>rm(output,{recursive:true,force:true}));
   let submitted=false,stops=0;
   const rows=[];
@@ -13,15 +13,15 @@ test('runner enforces observed latency and spin gates, retains failed metrics an
    if(path==='/api/cancel'){stops++;return {accepted:true,paused:true};}
    submitted=true;
    if(mode==='slow')await new Promise(r=>setTimeout(r,15));
-   if(mode!=='missing-action') for(let i=0;i<(mode==='spin'?4:1);i++) rows.push({seq:i+1,kind:'action',phase:'dispatch-attempt',body:'pip',id:'q'+i,op:'mc.query',args:{what:'blocks'}});
+   if(!['missing-action','recall'].includes(mode)) for(let i=0;i<(mode==='spin'?4:1);i++) rows.push({seq:i+1,kind:'action',phase:'dispatch-attempt',body:'pip',id:'q'+i,op:'mc.query',args:{what:'blocks'}});
    if(mode==='zombie') rows.push({seq:2,kind:'action',phase:'result',body:'pip',id:'q0',op:'mc.query',status:'cancelled'},{seq:3,kind:'action',phase:'dispatch-attempt',body:'pip',id:'q0',op:'mc.query'});
    return {accepted:true};
   }};
-  const report=await run({episode:'dance',output,timeoutMs:500},{ownedFixture:true,deck,player:{},latencyBudget:mode==='slow'?{submit_to_first_reply_ms:1}:undefined});
-  assert.equal(report.status,mode==='pass'?'completed':'failed',mode);
+  const report=await run({episode:mode==='recall'?'recent-recall':'dance',output,timeoutMs:500},{ownedFixture:true,deck,player:{},latencyBudget:mode==='slow'?{submit_to_first_reply_ms:1}:undefined});
+  assert.equal(report.status,['pass','recall'].includes(mode)?'completed':'failed',mode);
   assert.equal(stops,1);
   const events=(await readFile(report.events,'utf8')).trim().split('\n').map(JSON.parse);
-  const gate=events.find(e=>e.type==='episode_gates');assert.equal(gate.passed,mode==='pass',mode);
+  const gate=events.find(e=>e.type==='episode_gates');assert.equal(gate.passed,['pass','recall'].includes(mode),mode);
   assert.ok(Object.hasOwn(report.results[0],'latency'));
  }
 });

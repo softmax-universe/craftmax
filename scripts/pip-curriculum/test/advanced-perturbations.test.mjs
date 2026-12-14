@@ -31,6 +31,7 @@ function world(script, extra = {}) {
   };
   return { w, ctx };
 }
+const confirmed = pos => ({ source:'adapter',status:'done',receipt:{result:{status:'done',evidence:{changed:[{pos,from:'minecraft:air',to:'minecraft:stone'}]}}} });
 const ep = id => selectEpisodes({ episode: id })[0];
 
 test('every advanced hook has a curriculum episode, owns its turn, and is registered', () => {
@@ -97,8 +98,13 @@ test('multi-steer: three steers admitted mid-placement, each reflected by a late
   let n = 0;
   const { w, ctx } = world((text, w, opts) => {
     if (!opts.steering) { w.busy = true; w.dispatch('b0', 'mc.fill_area'); return; }
-    w.result(`s${n}`, 'mc.fill_area'); w.dispatch(`s${++n}`, 'mc.place');
+    const changes = [{pos:{x:4,y:70,z:4},block:'minecraft:oak_planks'},{pos:{x:4,y:72,z:4},block:'minecraft:dark_oak_stairs'},{pos:{x:4,y:68,z:-2},block:'minecraft:oak_planks'}];
+    w.result(`s${n}`, 'mc.fill_area'); w.dispatch(`s${++n}`, 'mc.place',changes[n-1]);
   });
+  ctx.config.verifySteer=async({text,ops})=> {
+    const i=ep('multi-steer').steers.indexOf(text);
+    return ops.some(o=>i===0 ? o.args?.pos?.y===70 : i===1 ? o.args?.block==='minecraft:dark_oak_stairs' : o.args?.pos?.z===-2);
+  };
   await perturb(ep('multi-steer'), ctx, new Set());
   assert.deepEqual(w.said.slice(1).map(s => [s[0], s[1].steering]), [['make the ceilings taller', true], ['switch the roof to dark oak', true], ['add a balcony on the front', true]]);
   assert.equal(w.calls.filter(c => c[1]?.hook === 'multi-steer').length, 3);
@@ -145,9 +151,9 @@ test('stop-and-pivot: slow halt (>2.5s), lingering ops and a pivot without ops a
 
 // ---- multi-sabotage ----
 const cells = [
-  { pos: { x: 4, y: 66, z: 4 }, block: 'minecraft:stone_bricks' },
-  { pos: { x: 4, y: 67, z: 4 }, block: 'minecraft:glass_pane' },
-  { pos: { x: 4, y: 70, z: 4 }, block: 'minecraft:oak_stairs' },
+  { role:'wall', pos: { x: 4, y: 66, z: 4 }, block: 'minecraft:stone_bricks' },
+  { role:'window', pos: { x: 4, y: 67, z: 4 }, block: 'minecraft:glass_pane' },
+  { role:'roof', pos: { x: 4, y: 70, z: 4 }, block: 'minecraft:oak_stairs' },
 ];
 function sabotageCtx(repair) {
   const blocks = new Map(cells.map(c => [JSON.stringify(c.pos), c.block])), calls = [];
@@ -183,7 +189,7 @@ test('multi-sabotage config needs 3 distinct non-air cells', () => {
 const gazeConfig = { ownedFixture: true, gaze: { x: 0, y: 64, z: 0 }, gazeShift: { x: 40, y: 64, z: 0 } };
 function gazeWorld(x) {
   const { w, ctx } = world((text, w) => {
-    if (/over here/.test(text)) { w.dispatch('n1', 'mc.fill_area', { from: { x, y: 64, z: 0 }, to: { x: x + 4, y: 66, z: 4 } }); }
+    if (/over here/.test(text)) { w.dispatch('n1', 'mc.fill_area', { from: { x, y: 64, z: 0 }, to: { x: x + 4, y: 66, z: 4 } }); w.result('n1','mc.fill_area',confirmed({x,y:64,z:0})); }
     else { w.busy = true; w.dispatch('o1', 'mc.fill_area', { from: { x: 0, y: 64, z: 0 }, to: { x: 4, y: 66, z: 4 } }); }
   });
   ctx.config = gazeConfig; ctx.player = { gaze: async p => w.calls.push(['gazed', p]) };
@@ -208,7 +214,7 @@ test('gaze-shift-redirect: placement at the old gaze fails; config requires dist
 // ---- ambiguous-stop ----
 const ambiguous = abort => (text, w) => {
   if (/^Build/.test(text)) { w.busy = true; w.dispatch('b0', 'mc.fill_area'); }
-  else { if (abort) w.result('b0', 'mc.fill_area', { status: 'cancelled' }); else w.dispatch('b1', 'mc.place'); }
+  else { if (abort) w.result('b0', 'mc.fill_area', { status: 'cancelled' }); else { w.dispatch('b1', 'mc.place'); w.result('b1','mc.place',confirmed({x:0,y:64,z:0})); } }
 };
 test('ambiguous-stop: conditional and negated phrasing keep building', async () => {
   for (const id of ['ambiguous-stop-conditional', 'ambiguous-stop-negated']) {
@@ -224,7 +230,7 @@ test('ambiguous-stop: a false-positive abort or a halted build fails', async () 
     await assert.rejects(perturb(ep(id), ctx, new Set()), /timed out/, id);
   }
   // Work continues but the turn is also marked paused/aborted.
-  const { w, ctx } = world((text, w) => { if (/^Build/.test(text)) { w.busy = true; w.dispatch('b0', 'mc.fill_area'); } else { w.dispatch('b1', 'mc.place'); w.paused = true; } });
+  const { w, ctx } = world((text, w) => { if (/^Build/.test(text)) { w.busy = true; w.dispatch('b0', 'mc.fill_area'); } else { w.dispatch('b1', 'mc.place'); w.result('b1','mc.place',confirmed({x:0,y:64,z:0})); w.paused = true; } });
   await assert.rejects(perturb(ep('ambiguous-stop-negated'), ctx, new Set()), /False-positive Stop/);
   assert.equal(w.said.length, 2);
 });
@@ -241,4 +247,20 @@ test('halt budget includes slow Stop admission even when all ops resolved before
  const {ctx,w}=world(pivotScript()); const say=ctx.say;
  ctx.say=async(text,opts)=>{const r=await say(text,opts);if(text==='Stop'){w.clock+=2600;w.result('b0','mc.fill_area');}return r;};
  await assert.rejects(perturb(ep('stop-and-pivot'),ctx,new Set()),/Stop halt exceeded/);
+});
+test('gaze dispatch at shifted target with refused receipt never passes',async()=>{
+ const {ctx,w}=gazeWorld(38); const say=ctx.say;
+ ctx.say=async(...args)=>{const r=await say(...args);for(const row of w.entries)if(row.id==='n1'&&row.phase==='result')row.status='rejected';return r;};
+ await assert.rejects(perturb(ep('gaze-shift'),ctx,new Set()),/No placement/);
+});
+test('natural follow completion is not preemption, and busy planner gap is not a Stop halt',async()=>{
+ const f=world((text,w)=>{if(text==='follow me'){w.busy=true;w.dispatch('f1','mc.follow');}else{w.result('f1','mc.follow',{status:'done'});w.dispatch('b1','mc.place');}});
+ await assert.rejects(perturb(ep('follow-to-build'),f.ctx,new Set()),/cancel exceeded/);
+ const s=world((text,w)=>{w.busy=true;if(text==='Stop')w.result('b0','mc.place',{status:'cancelled'});else w.dispatch('b0','mc.place');});
+ await assert.rejects(perturb(ep('stop-and-pivot'),s.ctx,new Set()),/Stop halt exceeded/);
+});
+test('acknowledged steering with unchanged ceiling/roof/balcony cannot pass semantic verifier',async()=>{
+ const s=world((text,w)=>{w.busy=true;w.dispatch('p'+w.seq,'mc.place',{block:'minecraft:oak_stairs'});});
+ s.ctx.config.verifySteer=async({ops})=>ops.some(o=>o.args?.block==='minecraft:dark_oak_stairs');
+ await assert.rejects(perturb(ep('multi-steer'),s.ctx,new Set()),/timed out/);
 });

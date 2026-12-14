@@ -14,11 +14,11 @@ export const LEVELS = Object.freeze([
     say('cottage', 'Build a furnished cottage here with windows, a door, a bed, a table and chairs.', { gaze: true }),
     say('stories', 'Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.', { check: 'memory-world' }),
     say('hallway', 'Build a second furnished cottage next to the first and connect both buildings with an enclosed hallway.', { check: 'memory-world' }),
-    say('building-recall', 'Describe both buildings and how to get between all floors and through the hallway.')] },
+    say('building-recall', 'Describe both buildings and how to get between all floors and through the hallway.', { actionRequired:false })] },
   { id: 'L3', title: 'Live Perturbations & Chaos', episodes: [
     say('steering', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'steering', adjustment: 'make it twice as big and add furniture' }),
     say('repair', 'someone damaged the house, please repair it', { perturb: 'sabotage' }),
-    say('recent-recall', 'what happened recently?'),
+    say('recent-recall', 'what happened recently?', { actionRequired:false }),
     // Advanced live interrupts. Each hook owns its turn sequence (see perturbations.mjs).
     say('follow-to-build', 'follow me', { gaze: true, perturb: 'follow-to-build-preempt', interrupt: 'Build a cottage right here' }),
     say('multi-steer', 'Build a furnished cottage here with walls and a roof.', { gaze: true, perturb: 'multi-steer',

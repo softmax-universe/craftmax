@@ -94,8 +94,8 @@ Required config for these episodes:
 - gazeShift: integer block at least 8 horizontal blocks from the initial gaze.
   player.gaze moves the owner when outside native gaze reach and waits for the
   adapter looking_at snapshot before redirecting. Keep both pads loaded/clear.
-- multiSabotage: exactly three distinct {pos, block} entries in wall, window and
-  roof order. The hook first builds, waits for completion, verifies these cells,
+- multiSabotage: exactly three distinct {role, pos, block} entries in wall, window and
+  roof order (role must be wall, window, roof respectively). The hook first builds, waits for completion, verifies these cells,
   breaks all three and independently checks all three after the repair request.
   Coordinate/material mismatches fail rather than silently choosing new targets.
 - verifySteer({text, ops, overview, ctx}): async independent fixture verifier.
@@ -111,7 +111,7 @@ is 5000ms and requires the original follow terminal row, not a concurrent build.
 Any later follow dispatch fails through build settlement. Live runs always gate
 first reply <=8000ms, first action <=20000ms, longest consecutive identical query
 repeats <=2, and zero cancelled-wire-ID resurrections. config.latencyBudget can
-override the nonnegative numeric limits. Missing live milestones fail, never
+override the nonnegative numeric limits. Reply-only recall episodes exempt the action milestone. Other missing live milestones fail, never
 become zero. episodes.json and episode_gates events retain measurements and
 failure reasons; “completed” remains diagnostic, not world acceptance.
 

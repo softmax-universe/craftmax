@@ -38,20 +38,24 @@ export function zombieGoals(rows, { forbidFollowAfterBuild = false } = {}) {
 
 // Collapse mirrored action.result/trace.action rows by wire ID and phase.
 export function normalizeActions(events) {
-  const rows = new Map();
+  const rows = [], terminals = new Set();
   for (const e of events.filter(e => ['trace.action','action.result'].includes(e.type))) {
     const d=e.data ?? {}, r=d.receipt ?? {};
     const row={...d, id:d.wire_id ?? r.id ?? d.id, phase:e.type==='action.result'?'result':d.phase,
       status:d.status ?? r.result?.status ?? r.status};
-    rows.set(`${row.body}:${row.id}:${row.phase}`, row);
+    const key = `${row.body}:${row.id}`;
+    // Dispatch attempts are separate occurrences, even with reused wire IDs.
+    if (row.phase === 'dispatch-attempt') { terminals.delete(key); rows.push(row); }
+    else if (!terminals.has(key)) { terminals.add(key); rows.push(row); }
   }
-  return [...rows.values()];
+  return rows;
 }
-export function liveGates({ latency, actions = [], budget: overrides, forbidFollowAfterBuild = false }) {
+export function liveGates({ latency, actions = [], budget: overrides, forbidFollowAfterBuild = false, actionRequired = true }) {
   const budget = { ...DEFAULT_BUDGET, ...overrides };
   for (const [key,value] of Object.entries(budget)) if (!finite(value)) throw Error(`Invalid latency budget: ${key}`);
   const defects = [];
   for (const key of ['submit_to_first_reply_ms','submit_to_first_action_ms']) {
+    if (key === 'submit_to_first_action_ms' && !actionRequired && latency[key] == null) continue;
     if (!finite(latency[key]) || latency[key] > budget[key]) defects.push({code:'latency-budget', key, value:latency[key], budget:budget[key]});
   }
   const spin = querySpin(actions.filter(d => d.phase === 'dispatch-attempt'));

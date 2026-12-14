@@ -156,7 +156,7 @@ export async function run(options, config = {}) {
         if (episode.check === 'memory-world' && !outcome.overview.memory?.world?.builds?.length) throw Error('memory/world missing builds');
         // A diagnostic run can complete without a rubric verdict. Never label
         // reply/idle, a reference blueprint, or memory metadata a world pass.
-        const gates = liveGates({ latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
+        const gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
           forbidFollowAfterBuild: episode.perturb === 'follow-to-build-preempt' });
         add('episode_gates', gates);
         if (!gates.passed) throw Error(`Live gates failed: ${gates.defects.map(d => d.code).join(', ')}`);

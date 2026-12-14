@@ -1,5 +1,5 @@
 import { FOLLOW, actions, maxSeq, pendingOps, dispatches, followResurrections, lingeringOps,
-  abortSignals, opPositions, centroid, flatDistance } from './trace-analysis.mjs';
+  abortSignals, centroid, flatDistance, changedPositions } from './trace-analysis.mjs';
 const point = p => p && ['x','y','z'].every(k => Number.isSafeInteger(p[k]));
 export function gazeFor(config, episode) {
   const gaze = config.gaze;
@@ -19,9 +19,9 @@ export function validateConfig(config, episodes) {
     throw Error('multi-steer requires config.verifySteer to corroborate each requested change from subsequent ops/world state');
   if (episodes.some(e => e.perturb === 'multi-sabotage')) {
     const t = config.multiSabotage;
-    if (!Array.isArray(t) || t.length !== 3 || !t.every(x => point(x?.pos) && validBlock(x.block)) ||
+    if (!Array.isArray(t) || t.length !== 3 || !t.every((x,i) => point(x?.pos) && validBlock(x.block) && x.role === ['wall','window','roof'][i]) ||
         new Set(t.map(x => ['x','y','z'].map(k => x.pos[k]).join())).size !== 3)
-      throw Error('Configure multiSabotage as 3 distinct {pos, block} cells (wall, window, roof) with observed non-air blocks');
+      throw Error('Configure multiSabotage as 3 distinct {role, pos, block} cells (wall, window, roof) with observed non-air blocks');
   }
   if (episodes.some(e => e.perturb === 'gaze-shift-redirect')) {
     if (!point(config.gazeShift)) throw Error('Configure an integer gazeShift block far from the initial gaze');
@@ -72,7 +72,7 @@ const HOOKS = {
     // A concurrent build dispatch is not evidence that the original follow stopped.
     await within(ctx, episode.cancelWithinMs ?? FOLLOW_CANCEL_BUDGET_MS, 'mc.follow cancel', async () => {
       const rows = actions(await trace(ctx), cutoff);
-      return rows.some(e => e.id === followOp.id && e.phase === 'result');
+      return rows.some(e => e.id === followOp.id && e.phase === 'result' && /cancel|abort|preempt/i.test(String(e.status ?? e.receipt?.result?.status ?? '')));
     }, t0);
     add('follow_cancelled', { id: followOp.id, ms: nowOf(ctx) - t0 });
     const outcome = await ctx.settle(before);
@@ -111,8 +111,10 @@ const HOOKS = {
     const cancelledIds = dispatches(actions(all, ctx.episodeTraceSeq ?? 0)).map(e => e.id);
     const t0 = nowOf(ctx);
     await ctx.say(episode.stop);
-    await within(ctx, episode.haltWithinMs ?? HALT_BUDGET_MS, 'Stop halt', async () =>
-      !pendingOps(actions(await trace(ctx), ctx.episodeTraceSeq ?? 0)).length, t0);
+    await within(ctx, episode.haltWithinMs ?? HALT_BUDGET_MS, 'Stop halt', async () => {
+      const o = await ctx.observe();
+      return !o.status?.busy && !pendingOps(actions(await trace(ctx), ctx.episodeTraceSeq ?? 0), /^mc\./).length;
+    }, t0);
     const haltSeq = maxSeq(await trace(ctx));
     add('perturbation', { hook: 'stop', text: episode.stop, halt_ms: nowOf(ctx) - t0, in_flight: pending.length, haltSeq });
     // Stop turn must be fully idle before the pivot is requested.
@@ -161,7 +163,7 @@ const HOOKS = {
     await ctx.say(episode.redirect);
     add('perturbation', { hook: 'gaze-shift-redirect', text: episode.redirect, from: origin, to: shift, seq });
     const outcome = await ctx.settle(before);
-    const points = dispatches(actions(await trace(ctx), seq)).flatMap(opPositions);
+    const points = actions(await trace(ctx), seq).flatMap(changedPositions);
     if (!points.length) throw Error('No placement observed after gaze shift');
     const mid = centroid(points), radius = episode.radius ?? 24;
     if (flatDistance(mid, shift) > radius || (flatDistance(mid, shift) >= flatDistance(mid, origin)))
@@ -177,7 +179,7 @@ const HOOKS = {
     await ctx.say(episode.phrase);
     add('perturbation', { hook: 'ambiguous-stop', text: episode.phrase, seq });
     // Not a Stop: work continues (a mutating op is dispatched after the phrase) and nothing aborts.
-    await ctx.wait(async () => dispatches(actions(await trace(ctx), seq)).length > 0);
+    await ctx.wait(async () => actions(await trace(ctx), seq).some(e => changedPositions(e).length > 0));
     const outcome = await ctx.settle(before);
     const rows = actions(await trace(ctx), seq);
     if (abortSignals(rows, { overview: outcome.overview }).length) throw Error(`False-positive Stop abort on "${episode.phrase}"`);

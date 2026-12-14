@@ -41,6 +41,8 @@ test('scorecard gates slow later turns, spin, and zombie resurrections with mirr
  assert.ok(card.defects.some(d=>d.code==='mc-query-spin'));
  assert.equal(card.efficiency.zombieGoalResurrections,1);
  assert.equal(normalizeActions(episode.events).filter(d=>d.id==='old').length,2);
+ episode.events.splice(episode.events.length-3,0,{id:'initial-old-dispatch',type:'trace.action',data:op('old','mc.follow')});
+ assert.equal(evaluateEpisode(episode).efficiency.zombieGoalResurrections,1);
 });
 test('explicit scorecard missing latency budgets are incomplete, never zero/pass',async()=>{
  const e=JSON.parse(await readFile(new URL('fixtures/passing.json',import.meta.url)));
