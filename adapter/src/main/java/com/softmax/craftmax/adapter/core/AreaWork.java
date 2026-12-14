@@ -7,6 +7,7 @@ import java.util.function.BooleanSupplier;
 public final class AreaWork {
     // Hard resource ceiling; hosts may select a smaller per-action limit.
     public static final int MAX_CELLS = 2000;
+    public static final int DEFAULT_CELLS = 96;
     public static int cellLimit(int configured) { return Math.max(1, Math.min(MAX_CELLS, configured)); }
     public record Cell(int x, int y, int z) {
         public Map<String,Object> wire() { return Map.of("x",x,"y",y,"z",z); }
@@ -15,7 +16,7 @@ public final class AreaWork {
         return Set.of("mc.clear_area","mc.fill_area","mc.blueprint","mc.collect").contains(op);
     }
     private static int n(Map<String,Object> a,String k) { return ((Number)a.get(k)).intValue(); }
-    public static List<Cell> plan(Action action) { return plan(action, 96); }
+    public static List<Cell> plan(Action action) { return plan(action, DEFAULT_CELLS); }
     public static List<Cell> plan(Action action, int maxCells) {
         int cap = cellLimit(maxCells);
         Map<String,Object> a=action.args();

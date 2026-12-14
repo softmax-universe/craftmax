@@ -322,6 +322,12 @@ class AreaWorkTest {
         }
         assertEquals(2000,AreaWork.cellLimit(Integer.MAX_VALUE));
         assertEquals(1,AreaWork.cellLimit(0));
+        assertEquals(96,AreaWork.DEFAULT_CELLS);
+        assertEquals(96,new World().maxAreaCells());
+        World def=new World();
+        def.submit(action("mc.clear_area",box(0,0,0,96,0,0)));
+        assertEquals("invalid_region",def.results.getFirst().code());
+        assertNull(def.runner.activeId());
         World w=new World(){public int maxAreaCells(){return 125;}};
         w.boundary=0;
         w.submit(action("mc.clear_area",box(0,0,0,124,0,0))); w.tick(5);

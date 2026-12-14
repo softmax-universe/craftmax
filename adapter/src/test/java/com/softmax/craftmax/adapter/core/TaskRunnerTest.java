@@ -306,11 +306,12 @@ class TaskRunnerTest {
         runner.submit(go("b",5),results::add); tick(100);
         assertEquals(2,results.size()); assertEquals("disconnected",results.getFirst().code()); assertEquals("arrived",results.getLast().code());
     }
-    @Test void movingTargetsCannotResetPhysicalStuckDetection() {
+    @Test void movingTargetsCannotRestartAnExhaustedFlightSearch() {
         world.blocked=true;
         runner.submit(new Action("f","mc.follow","h_1",10,Map.of("player","p_owner","dist",2,"seconds",8)),results::add);
         for(int i=0;i<70;i++) { world.owner=new Vec3(10+i*.3,80,0); tick(1); }
-        assertEquals(List.of("f"),stuck); assertTrue(results.isEmpty()); assertEquals("f",runner.activeId());
+        assertTrue(stuck.isEmpty()); assertEquals(1,results.size());
+        assertEquals("no_path",results.getFirst().code()); assertNull(runner.activeId());
     }
     @Test void refusedMovesCannotReportProposedArrival() {
         world.pos=new Vec3(8.8,80,0); world.refuse=true;
@@ -328,9 +329,9 @@ class TaskRunnerTest {
     }
     @Test void sealedFlightReturnsNoPathBeforeDeadlineExactlyOnce() {
         world.blocked=true; runner.submit(go("sealed",10),results::add);
-        tick(65);
+        tick(5);
         assertEquals(1,results.size()); assertEquals("no_path",results.getFirst().code());
-        assertTrue(now<10000); assertNull(runner.activeId());
+        assertTrue(now<2500); assertNull(runner.activeId());
         int moves=world.moves; tick(200);
         assertEquals(1,results.size()); assertEquals(moves,world.moves);
     }

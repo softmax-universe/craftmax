@@ -45,7 +45,25 @@ class FlightStepperTest {
 		FlightStepper.Collider box = p -> Math.abs(p.x()) > 2 || Math.abs(p.z()) > 2 || p.y() < 77 || p.y() > 79;
 		FlightStepper s = new FlightStepper(new Vec3(20, 78, 0), SPEED, 1.0, 20);
 		Vec3[] end = new Vec3[1];
-		assertEquals(FlightStepper.Phase.NO_PATH, run(s, new Vec3(0, 78, 0), box, 400, end));
+		int ticks = 0;
+		Vec3 p = new Vec3(0, 78, 0);
+		for (; ticks < 400 && s.phase() == FlightStepper.Phase.MOVING; ticks++) {
+			p = s.step(p, box);
+			assertFalse(box.blocked(p), "stepped into a block at " + p);
+		}
+		end[0] = p;
+		assertEquals(FlightStepper.Phase.NO_PATH, s.phase());
+		// Fly ~2 blocks at 0.4/tick, then exhaustive A* must fail the same tick.
+		assertTrue(ticks < 30, "sealed space must not wait stuckTicks; ticks=" + ticks);
+	}
+
+	@Test void staysInVoxelWhileClosingATinyArrivalRadius() {
+		Vec3 start = new Vec3(0.2, 80.1, 0.2);
+		Vec3 target = new Vec3(0.8, 80.1, 0.8);
+		FlightStepper s = new FlightStepper(target, SPEED, 0.001, 20);
+		Vec3[] end = new Vec3[1];
+		assertEquals(FlightStepper.Phase.ARRIVED, run(s, start, p -> false, 20, end));
+		assertTrue(end[0].distance(target) <= 0.001);
 	}
 
 	@Test void staysPutOnceArrived() {

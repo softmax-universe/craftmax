@@ -299,10 +299,16 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            // The stepper has exhausted its bounded search/progress budget.
-            // Starting a fresh stepper here repeats the same failed search until
-            // the deadline. Stuck telemetry remains gated by the clock above.
-            finish("failed", "no_path");
+            // Preserve owner-follow recovery without restarting the failed search.
+            boolean toOwner = targetsOwner(t.action) || body.ownerId().equals(t.action.args().get("player"));
+            Vec3 spot = toOwner ? findOpenNear(target) : null;
+            if (spot != null && active.getAsBoolean()) body.move(spot, active);
+            if (!active.getAsBoolean()) return;
+            if (spot != null && body.position().distance(target) <= radius) {
+                if (!settle(t,target)) return;
+                if (!follow) finish("done", "arrived");
+                else { t.flight=null; t.lastProgress=now; t.progressPos=body.position(); }
+            } else finish("failed", "no_path");
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }

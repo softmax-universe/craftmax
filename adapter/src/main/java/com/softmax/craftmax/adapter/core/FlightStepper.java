@@ -82,13 +82,18 @@ public final class FlightStepper {
 			if (!searched) {
 				searched = true;
 				List<Vec3> path = findPath(at, target, world);
-				if (!path.isEmpty()) {
-					waypoints = path;
-					waypointIndex = 0;
-					Vec3 wp = waypoints.get(0);
-					double wd = at.distance(wp);
-					if (wd > 1e-6) next = tryMove(at, wp.minus(at).scale(Math.min(speed, wd) / wd), world);
+				if (path.isEmpty()) {
+					// Exhausted the reachable voxels (sealed cage) or could not leave
+					// this cell. Local climb/strafe only shuffles inside the enclosure
+					// and would wait stuckTicks; fail the same tick instead.
+					phase = Phase.NO_PATH;
+					return at;
 				}
+				waypoints = path;
+				waypointIndex = 0;
+				Vec3 wp = waypoints.get(0);
+				double wd = at.distance(wp);
+				if (wd > 1e-6) next = tryMove(at, wp.minus(at).scale(Math.min(speed, wd) / wd), world);
 			}
 		}
 		if (next == null) next = tryMove(at, new Vec3(0, len, 0), world);                       // climb
@@ -105,7 +110,9 @@ public final class FlightStepper {
 	private List<Vec3> findPath(Vec3 startPos, Vec3 goalPos, Collider world) {
 		Node start = new Node((int) Math.floor(startPos.x()), (int) Math.floor(startPos.y()), (int) Math.floor(startPos.z()));
 		Node goal = new Node((int) Math.floor(goalPos.x()), (int) Math.floor(goalPos.y()), (int) Math.floor(goalPos.z()));
-		if (start.equals(goal)) return List.of();
+		// Same voxel is not "no path": AreaWork approaches use a 0.001 arrival
+		// radius, so the stepper still needs to walk to the cell centre.
+		if (start.equals(goal)) return List.of(center(goal));
 		Map<Node, Node> parent = new HashMap<>();
 		Map<Node, Integer> gScore = new HashMap<>();
 		PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(
