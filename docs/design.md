@@ -36,7 +36,7 @@ Key decisions on Softmax's side:
 - **The runtime is location-independent.** the host server chooses whether it runs on Softmax's machines or its own. It dials the same endpoint either way and never assumes co-location (no Unix socket), so it's packaged both as our hosted service and as an image the host server can run and update.
 - **the host server's adapter is the rule boundary.** Softmax stays well inside the rules but never relies on itself to enforce them.
 - **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
-- **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click.
+- **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click. Opt-in [execution-grounded program capsules](../minds/programs/CAPSULES.md) specialize verified traces into owner-confirmed relative/symbolic templates on the existing program machine. Fresh pre/post guards select checked residual model-port or pinned source continuations; every branch remains claim/kit/fuel/Stop gated. This is offline reference capability, not production or physical qualification.
 
 ## Local Flightdeck helper spawning
 

@@ -1,9 +1,17 @@
 // Factory produces data recipes over installed primitives, never arbitrary code or wire authority.
 import { createHash } from 'node:crypto';
+export const canonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k,x[k]])) : x);
 export const hash = v => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const step = {type:'object',additionalProperties:false,required:['skill','args_json'],properties:{skill:{type:'string'},args_json:{type:'string'}}};
 const recipe = {type:'object',additionalProperties:false,required:['id','description','steps'],properties:{
   id:{type:'string'},description:{type:'string'},steps:{type:'array',minItems:1,maxItems:32,items:step}}};
+// Predict installation only, not unobserved Minecraft world effects.
+export function installationPrediction(skill) {
+  return {policy_version:hash(skill),within_steps:1,max_surprise_rate:0,expect:[{
+    id:'installed-recipe',start:'TryStart',when:[],within_steps:1,unless_changed:[],
+    expect:[{reading:{field:'installed-recipe',pointer:'/files/~1data~1factory-install.json'},op:'Equals',
+      value:Buffer.from(canonical(skill)).toString('hex')}]}]};
+}
 export async function generateSkill(port, ticket, details, catalog, grounding = {}) {
   // A missing named skill is not a missing actuator. Reconsider a null proposal
   // explicitly against the same installed catalog before recording a rejection.
@@ -14,7 +22,7 @@ export async function generateSkill(port, ticket, details, catalog, grounding = 
       schema:{type:'object',additionalProperties:false,required:['skill'],properties:{skill:{anyOf:[{type:'null'},recipe]}}}}});
     if (reply?.kind !== 'llm.reply' || reply.correlation_id !== ticket || reply.payload?.error) throw Error('Factory generation failed');
     const skill = reply.payload.reply?.skill;
-    if (skill) return skill;
+    if (skill) return { ...skill, try_prediction: installationPrediction(skill) };
   }
   return null;
 }

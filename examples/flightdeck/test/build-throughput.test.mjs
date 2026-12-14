@@ -27,6 +27,23 @@ test('approach radius 1 lands inside 4-block 3D reach when Y differs',()=>{
   assert.ok(Math.hypot(t.r,yDelta)<4);
   assert.ok(Math.hypot(2,yDelta)>=4,'r=2 is the out_of_reach miss after goto');
 });
+test('bench recovery closes the radius-2 arrival dead zone before retrying place', async () => {
+  const args = {x:248,y:77,z:9,block:'minecraft:oak_planks'};
+  // Geometry port: an intervening placed row occludes the radius-2 stance.
+  // Native LOS remains authoritative; this is a host recovery regression only.
+  let distance = 2, placements = 0;
+  const calls = [];
+  const act = async (op, target) => {
+    calls.push(op);
+    if (op === 'mc.goto') { distance = target.r; return done('arrived'); }
+    placements++;
+    return distance > 1 ? reach : done('placed');
+  };
+  const result = await actWithApproach({act,op:'mc.place',args,playProfile:'creative-sandbox'});
+  assert.equal(result.result.code,'placed');
+  assert.equal(placements,2);
+  assert.deepEqual(calls,['mc.place','mc.goto','mc.place']);
+});
 test('auto-approach never loops, ignores other profiles/ops and surfaces the original refusal on failure',async()=>{
   let n=0;const always=async()=>{n++;return reach;};
   const moved=async(op)=>op==='mc.goto'?done('arrived'):(n++,reach);
