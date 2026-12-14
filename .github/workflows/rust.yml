@@ -35,7 +35,10 @@ jobs:
       - name: Check and test all non-embedded-host Rust crates
         run: |
           cargo check --locked --workspace --exclude craftmax-coglet-companion
-          cargo test --locked --workspace --exclude craftmax-coglet-companion
+          cargo build --locked --release --target wasm32-wasip1 -p craftmax-minecraft-villager
+          CRAFTMAX_VILLAGER_WASM="$PWD/target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm" \
+          CRAFTMAX_VILLAGER_FIXTURE="$PWD/connector/runtime/guest-fixture/abi-setup.json" \
+            cargo test --locked --workspace --exclude craftmax-coglet-companion
       # The companion's real embedded guests and host tests run in factory-companion.yml.
       - uses: dtolnay/rust-toolchain@master
         with:
