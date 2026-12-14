@@ -59,6 +59,15 @@ build-by-description and two-agent farm work.
 - Live models by default. Tasks run on recorded replies; live is opt-in and the
   model is David's call.
 
+## Build-floor subset
+
+The single saved `build-floor` exam is packaged in `evals/harbor/build_floor/`
+with the existing scorer and scripted public reducer (no live models). Its local
+owned-Paper acceptance and wrapper regression evidence are recorded in that
+package's `EVIDENCE.md`. This ships only the build-floor packaging subset;
+Harbor container execution, progression/gold-pickaxe and all criteria below
+remain outstanding. Issue #134 stays open and overall status remains `idea`.
+
 ## Acceptance Criteria
 
 - [ ] `harbor run -p evals/harbor/gold_pickaxe_rush` (or `bash evals/harbor/gold_pickaxe_rush/tests/test.sh` against a running fixture) writes a `reward.json` with `reward` and `subRewards`.
