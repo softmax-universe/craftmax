@@ -95,6 +95,7 @@ export function observedCondition(c, observation) {
     return ['x','y','z'].reduce((s,k)=>s+Math.max(Math.abs(p[k]-c.positionAt[k]),Math.abs(p[k]+1-c.positionAt[k]))**2,0)<=c.radius**2;
   }
   // Unknown, clipped or contradictory observations are never a successful check.
+  if (observation?.truncated === true) return null;
   const cells=[...(observation?.near??[]),...(observation?.scan??[])]
     .filter(b=>canonical(b.pos)===canonical(c.blockAt));
   return cells.length && cells.every(b=>b.block===cells[0].block) ? cells[0].block===c.is : null;
@@ -111,6 +112,13 @@ export function step(event, memory, capsule) {
     actions.push(a);return a;
   };
   const say = text => emit('mc.reply',{text});
+  const requestState = () => {
+    delete m.observation;
+    // Paper publishes state after the query result, even in an unchanged world.
+    if (m.context.capabilities?.includes('mc.query')) {
+      m.job.stateQuery=emit('mc.query',{what:'inventory'}).correlation_id;
+    }
+  };
   const halt = status => {
     if (m.job) {m.job.status=status;m.job.stack=[];delete m.job.pending;}
     if (!m.stop) m.stop=emit('mc.stop',{}).correlation_id;
@@ -135,6 +143,7 @@ export function step(event, memory, capsule) {
     if (offer.capsule) {
       m.job.capsule=offer.capsule;
       m.job.stack=frames(offer.capsule.regions);
+      requestState();
     }
   };
   const condition = c => c.binding
@@ -147,10 +156,10 @@ export function step(event, memory, capsule) {
     for (let fuel=0;fuel<256;fuel++) {
       if (++j.steps>(j.capsule?.fuel ?? 4096)) {j.status='needs-help';say('The program reached its step budget.');return;}
       if (!allowed(j,m.context)) {halt('revoked');say('The program is no longer allowed.');return;}
-      if (!j.stack.length) {j.status='checking';delete m.observation;return;}
+      if (!j.stack.length) {j.status='checking';if (!j.capsule) delete m.observation;return;}
       const f=j.stack.pop();
       if (f.guard) {
-        j.status='guarding';j.guard=f;delete m.observation;return;
+        j.status='guarding';j.guard=f;return;
       }
       if (f.join) {
         if (f.join===';' || (f.join==='&&' && j.last) || (f.join==='||' && !j.last)) j.stack.push({node:f.right});
@@ -207,9 +216,12 @@ export function step(event, memory, capsule) {
         if (m.queued) {const q=m.queued;m.queued=null;activate(q);}
         advance();
       } else {m.queued=null;say('Stopping is not confirmed. I will not start another act.');}
+    } else if (m.job?.stateQuery && event.correlation_id===m.job.stateQuery) {
+      delete m.job.stateQuery;
     } else if (!m.stop && m.inFlight && event.correlation_id===m.inFlight.action.correlation_id) {
       const f=m.inFlight;m.inFlight=null;
       m.job.last=matches(f.action,event.payload);
+      if (m.job.capsule) delete m.observation;
       if (!m.job.last) {
         ban(f.key);
         if (m.job.capsule) {m.job.status='needs-help';m.job.stack=[];}
@@ -232,16 +244,18 @@ export function step(event, memory, capsule) {
     // Exact semantic check of the per-request enum schema, even for direct host calls.
     if (!event.payload?.error && keys(reply,['choice']) && Number.isInteger(reply.choice)
       && reply.choice>=0 && reply.choice<paths.length) {
-      j.stack=frames(paths[reply.choice]);j.recovering=true;j.status='running';advance();
+      j.stack=frames(paths[reply.choice]);j.recovering=true;j.status='running';
+      requestState();advance();
     } else {j.status='needs-help';say('I need help continuing this job.');}
   } else if (event.kind==='mc.state') {
     m.observation=copy(event.payload);
     const j=m.job;
-    if (!m.killed && !m.exhausted && j?.status==='guarding' && !m.inFlight && !m.stop && allowed(j,m.context)) {
+    while (!m.killed && !m.exhausted && j?.status==='guarding' && !j.stateQuery && !m.inFlight && !m.stop && allowed(j,m.context)) {
       const {guard,recovery}=j.guard;
       const ok=condition(guard);
+      if (ok===null) break;
       if (ok===true) {j.status='running';advance();}
-      else if (ok===false) {
+      else {
         j.stack=[];
         if (recovery?.mode==='source') {j.stack=frames(recovery.paths[0]);j.recovering=true;j.status='running';advance();}
         else if (!j.recovering) {
@@ -254,7 +268,8 @@ export function step(event, memory, capsule) {
               properties:{choice:{type:'integer',enum:choices}}}}).correlation_id;
         } else {j.status='needs-help';say('A program guard failed.');}
       }
-    } else if (!m.killed && !m.exhausted && j?.status==='checking' && !m.inFlight && !m.stop && allowed(j,m.context)) {
+    }
+    if (!m.killed && !m.exhausted && j?.status==='checking' && !m.inFlight && !m.stop && allowed(j,m.context)) {
       const ok=condition(m.job.program.until);
       if (ok===true) {m.job.status='done';say('The observed world matches the job goal.');}
       // False and unknown both stay checking; no model event can set done.

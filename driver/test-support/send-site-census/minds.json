@@ -1997,8 +1997,8 @@
   },
   "minds/programs/capsule-compile.js": {
     "classification": "pure-reducer",
-    "executableSignature": "5dc2c612519afb3bfe25a643316a6da345f01dfa966977147759a6516ea390bd",
-    "callsSignature": "faae74c94d80238643fdada58138633a4675b93aa5f4d4d5b67fea1f398d633e",
+    "executableSignature": "8bf2f0eb2ea8886afc9ebe9c691c8a7555f4a7f839f932506d0bf1e3617d4189",
+    "callsSignature": "52ee19b6f1c675abd19651847f9101e63448a0a0cf48d19a2d55e82220a38119",
     "callCount": 170,
     "sendSites": [],
     "imports": [
@@ -2012,7 +2012,7 @@
   },
   "minds/programs/capsule.js": {
     "classification": "pure-reducer",
-    "executableSignature": "77e0281d93f559357432c66da5af4973a7524e2b1fd1a0a01c63a944f4b9b183",
+    "executableSignature": "883c24fba9beff5707af7743d1cdae557d930883ae4776b14897a21180577892",
     "callsSignature": "2048c9529af5a8741ab18600bc5d9ae5800db9e3e70b98259952c0f56984cac3",
     "callCount": 39,
     "sendSites": [
@@ -2103,9 +2103,9 @@
   },
   "minds/programs/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "3300636108f176469ca2dc9692f7a19e0c81cdb41aeeeb20571a5c4d8f2e473f",
-    "callsSignature": "a5bb60cff22570ae1515d71c2d5063e425b04995760c7fe5c3e7f3e942cd3789",
-    "callCount": 191,
+    "executableSignature": "bb27df3e20613f04f3da9ad18e238ec3ca0d2fa4144562a67ae441a85c70adb2",
+    "callsSignature": "6927f15886b713a8c54e3795326a3a456c709bc7ed5e2813ab7264086dacb17d",
+    "callCount": 195,
     "sendSites": [],
     "imports": []
   },

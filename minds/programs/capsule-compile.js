@@ -18,7 +18,7 @@ export function projectContext(c) {
   if (!inside(c?.claim?.min,c?.claim) || !inside(c.claim.max,c.claim)
     || !bounded(c.capabilities,64) || !bounded(c.allowed_blocks,256)) return null;
   return {claim:{min:point(c.claim.min),max:point(c.claim.max)},
-    capabilities:c.capabilities.filter(a=>['mc.goto','mc.dig','mc.place'].includes(a)),
+    capabilities:c.capabilities.filter(a=>['mc.goto','mc.dig','mc.place','mc.query'].includes(a)),
     allowed_blocks:c.allowed_blocks.filter(material)};
 }
 
@@ -28,6 +28,7 @@ export function projectState(s) {
   if (fields.some(k=>Array.isArray(s?.[k]) && s[k].length>stateBlockLimit)) return {};
   const out={};
   if (xyz(s?.pos)) out.pos=point(s.pos);
+  if (s?.truncated===true) return {...out,truncated:true};
   for (const k of fields) {
     if (bounded(s?.[k],stateBlockLimit)) out[k]=s[k].filter(b=>xyz(b.pos)&&material(b.block))
       .map(b=>({pos:point(b.pos),block:b.block}));

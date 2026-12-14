@@ -24,6 +24,7 @@ session to the authenticated owner and helper. Use the same claim,
 The trusted trace has `{owner, body, verified:true, status:'done', steps}`.
 Each ordered step holds `{action:{kind,payload}, receipt, before, after}`.
 Before and after are observed adapter state with `pos`, `near` or `scan`.
+Retain the wire `truncated` flag so clipped block observations remain unknown.
 The host verifies provenance, matches the terminal receipt to the action,
 and captures state on either side of that receipt. Compilation independently
 checks each action's exact outcome using the program machine's receipt matcher
@@ -48,11 +49,15 @@ execution does not silently resolve roles again.
 ## Guards and continuation
 
 Send trusted events via `accept(event, currentContext)` and dispatch the
-returned `actions`. Each precondition consumes an ordered state event before
-dispatch. Each postcondition waits for state after an exact successful receipt.
-Unknown or conflicting evidence waits for another observation. Completion
-requires a separate fresh observation of the goal. State from before a guard
-or during the preceding action cannot satisfy that guard.
+returned `actions`. With advertised `mc.query`, admission and an accepted
+model choice each request a fresh Paper state using the read-only inventory
+query. Paper publishes state after the result even when the world is stable.
+The machine waits for the correlated query receipt before accepting its next
+state. Each postcondition likewise needs state after the matching successful
+action receipt. Without advertised queries, admission and choice wait for a
+subsequent state event. A state can satisfy consecutive predicates up to the
+next action, including the final goal. Unknown or conflicting evidence waits
+for another observation.
 
 An optional recovery entry has `{index, phase:'pre'|'post', mode, traces}`.
 The index is zero-based. Each trace is a verified continuation and its final
@@ -63,7 +68,7 @@ coordinate, even through a different slot.
 
 - `mode:'source'` pins one source-skill continuation by embedding its
   checked regions in the owner-confirmed template. A false guard enters
-  that continuation and waits for its first precondition.
+  that continuation and checks its first precondition against fresh state.
 - `mode:'llm.complete'` pins up to four alternatives. A false guard emits
   a schema-checked choice request with structured guards, goal and options.
   Route it through the existing model port and attach the helper body to

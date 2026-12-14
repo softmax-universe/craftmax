@@ -42,6 +42,47 @@ function setup(opts={}) {
 const observe=(host,x,b,kit=context)=>host.accept(event('mc.state',state(x,b)),kit).actions;
 const finish=(host,action,b,kit=context)=>host.accept(event('mc.result',
   receipt(action.kind,action.payload.x,b),action.correlation_id),kit).actions;
+function queryState(host,query,frame,kit) {
+  assert.equal(query.kind,'mc.query');
+  assert.deepEqual(query.payload,{what:'inventory'});
+  assert.deepEqual(host.accept(event('mc.state',frame),kit).actions,[]); // queued before query receipt
+  const result={status:'done',code:'queried',evidence:{what:'inventory',inventory:[]}};
+  assert.deepEqual(host.accept(event('mc.result',result,query.correlation_id),kit).actions,[]);
+  // Paper forces one state after each result, even when periodic state is deduplicated.
+  return host.accept(event('mc.state',frame),kit).actions;
+}
+
+test('stable Paper stream completes from admission with one state after each result',()=>{
+  const host=fresh(),draft=host.draft(recording(entry('mc.dig',5,dirt)),{anchors});
+  host.confirm({owner,draftId:draft.id});
+  const kit={...context,capabilities:[...context.capabilities,'mc.query']};
+  assert.deepEqual(observe(host,15,stone,kit),[]); // last periodic state before admission
+  const [query]=host.replay(bindings,kit).actions;
+  const [dig]=queryState(host,query,state(15,stone),kit);
+  assert.equal(dig.kind,'mc.dig');
+  assert.deepEqual(observe(host,15,air,kit),[]); // before the matching receipt
+  assert.deepEqual(finish(host,dig,stone,kit),[]);
+  assert.deepEqual(observe(host,15,air,kit).map(a=>a.kind),['mc.reply']);
+});
+
+test('wire-truncated block witnesses cannot authorize replay or verify traces',()=>{
+  const clipped=(x,block)=>({pos:p(x),hp:20,inventory:[],owner:{online:true},
+    near:[{pos:p(x),block}],scan:[],entities:[],task:null,truncated:true});
+  for (const [phase,block] of [['before',dirt],['after',air]]) {
+    const dig=entry('mc.dig',5,dirt);
+    dig[phase]=clipped(5,block);
+    assert.throws(()=>fresh().draft(recording(dig),{anchors}),/invalid/);
+  }
+  const host=fresh(),draft=host.draft(recording(entry('mc.dig',5,dirt)),{anchors});
+  host.confirm({owner,draftId:draft.id});
+  assert.deepEqual(host.replay(bindings,context).actions,[]);
+  assert.deepEqual(host.accept(event('mc.state',clipped(15,stone)),context).actions,[]);
+  const [dig]=observe(host,15,stone);
+  assert.deepEqual(finish(host,dig,stone),[]);
+  assert.deepEqual(host.accept(event('mc.state',clipped(15,air)),context).actions,[]);
+  assert.deepEqual(observe(host,15,air).map(a=>a.kind),['mc.reply']);
+});
+
 function firstRegion(host) {
   assert.deepEqual(host.replay(bindings,context).actions,[]);
   const [go]=observe(host,11);
@@ -66,7 +107,6 @@ test('verified trace compiles typed slots and guards; warm replay needs fresh ob
   assert.deepEqual(observe(host,15,air),[]);
   const [place]=observe(host,16,air);assert.equal(place.kind,'mc.place');
   assert.deepEqual(finish(host,place,stone),[]);
-  assert.deepEqual(observe(host,16,stone),[]);
   assert.deepEqual(observe(host,16,stone).map(a=>a.kind),['mc.reply']);
   assert.deepEqual(host.replay(bindings,context).actions,[]);
   assert.deepEqual(observe(host,11),[]);
@@ -76,8 +116,13 @@ test('verified trace compiles typed slots and guards; warm replay needs fresh ob
 
 test('mid-run guard trip uses existing model-port recording and resumes only the checked continuation',async t=>{
   const host=setup({recovery:recovery('llm.complete')});
-  firstRegion(host);
-  const [request]=observe(host,15,air);
+  const kit={...context,capabilities:[...context.capabilities,'mc.query']};
+  const [initial]=host.replay(bindings,kit).actions;
+  const [go]=queryState(host,initial,state(11),kit);
+  assert.equal(go.kind,'mc.goto');
+  assert.deepEqual(finish(host,go,undefined,kit),[]);
+  const frame={...state(18,stone),scan:[{pos:p(15),block:air}]};
+  const [request]=host.accept(event('mc.state',frame),kit).actions;
   assert.equal(request.kind,'llm.complete');assert.doesNotMatch(JSON.stringify(request),/PRIVATE/);
   const {purpose,prompt,schema}=request.payload;
   const recorded={purpose,prompt,schema};
@@ -90,15 +135,18 @@ test('mid-run guard trip uses existing model-port recording and resumes only the
   assert.equal((await port.dispatch(request)).payload.error.code,'SCHEMA_VIOLATION');
   await write({choice:0});
   const reply=await port.dispatch(request);
-  assert.deepEqual(host.accept({...reply,body,correlation_id:'old'},context).actions,[]);
-  assert.deepEqual(host.accept({...reply,body},context).actions,[]);
-  assert.deepEqual(host.accept({...reply,body},context).actions,[]);
-  const [dig]=observe(host,18,stone);
+  assert.deepEqual(host.accept({...reply,body,correlation_id:'old'},kit).actions,[]);
+  const [query]=host.accept({...reply,body},kit).actions;
+  assert.deepEqual(host.accept({...reply,body},kit).actions,[]);
+  const [dig]=queryState(host,query,frame,kit);
   assert.equal(dig.kind,'mc.dig');assert.deepEqual(dig.payload,{...p(18),expectedBlock:stone});
-  assert.deepEqual(finish(host,dig,stone),[]);assert.deepEqual(observe(host,18,air),[]);
-  const [place]=observe(host,16,air);assert.equal(place.kind,'mc.place');
-  assert.deepEqual(finish(host,place,stone),[]);assert.deepEqual(observe(host,16,stone),[]);
-  assert.equal(observe(host,16,stone)[0].kind,'mc.reply');
+  assert.deepEqual(finish(host,dig,stone,kit),[]);
+  const [place]=host.accept(event('mc.state',{
+    ...state(18,air),scan:[{pos:p(16),block:air}]
+  }),kit).actions;
+  assert.equal(place.kind,'mc.place');
+  assert.deepEqual(finish(host,place,stone,kit),[]);
+  assert.equal(observe(host,16,stone,kit)[0].kind,'mc.reply');
 });
 
 test('dense near and scan witnesses verify recorded and replayed guards through the wire limit',()=>{
@@ -229,7 +277,7 @@ test('conflicting observations wait, invalid correlated choices are final, and r
 });
 
 test('32 leaves share one fuel and admission ledger; a superseded draft loses confirmation',()=>{
-  const steps=Array.from({length:32},()=>entry('mc.place',6,dirt));
+  const steps=Array.from({length:32},(_,i)=>entry(i%2?'mc.dig':'mc.place',6,dirt));
   const trace=recording(...steps),host=fresh(),first=host.draft(trace,{anchors,fuel:97});
   host.confirm({owner,draftId:first.id});
   const next=host.draft(trace,{anchors,fuel:97});
@@ -237,12 +285,13 @@ test('32 leaves share one fuel and admission ledger; a superseded draft loses co
   assert.throws(()=>host.replay(bindings,context),/unconfirmed/);
   host.confirm({owner,draftId:next.id});
   assert.deepEqual(host.replay(bindings,context).actions,[]);
+  let actions=observe(host,16,air);
   for (const step of steps) {
-    const [action]=observe(host,16,air);
+    const [action]=actions;
     assert.equal(action.kind,step.action.kind);
     assert.deepEqual(finish(host,action,stone),[]);
-    assert.deepEqual(observe(host,16,stone),[]);
+    actions=observe(host,16,action.kind==='mc.place'?stone:air);
   }
-  assert.equal(observe(host,16,stone)[0].kind,'mc.reply');
+  assert.deepEqual(actions.map(a=>a.kind),['mc.reply']);
   assert.deepEqual(host.replay(bindings,context).actions,[]);
 });

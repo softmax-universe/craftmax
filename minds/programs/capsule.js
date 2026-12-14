@@ -60,7 +60,8 @@ export class CapsuleLearning {
     if (e.kind==='mc.state' && current) actions.push(...this.#send(e.kind,projectState(e.payload)));
     if (typeof correlation!=='string') return {actions};
     if (['mc.result','mc.stuck'].includes(e.kind)
-      && (correlation===this.#machine.stop||correlation===this.#machine.inFlight?.action.correlation_id)) {
+      && (correlation===this.#machine.stop||correlation===this.#machine.inFlight?.action.correlation_id
+        ||(e.kind==='mc.result' && correlation===this.#machine.job?.stateQuery))) {
       actions.push(...this.#send(e.kind,e.kind==='mc.result'?projectReceipt(e.payload):{},correlation));
     }
     if (e.kind==='llm.reply' && correlation===this.#machine.job?.pending) {
