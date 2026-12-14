@@ -26,7 +26,7 @@ def main():
         raise SystemExit(f"expected public Coglet {PIN}; got {head}")
     out = args.out.resolve()
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
-    guest_env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"))
+    guest_env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"), RUSTFLAGS="-C link-arg=--max-memory=16777216")
     run(["cargo", "test", "--offline", "--locked", "--lib"], env=guest_env)
     run(["cargo", "build", "--offline", "--locked", "--release", "--target", "wasm32-wasip1"], env=guest_env)
     wasm = out / "minecraft-villager.wasm"
