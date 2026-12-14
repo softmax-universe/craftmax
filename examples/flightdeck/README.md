@@ -183,13 +183,14 @@ Keep the prior state directory. For an upgrade, start Flightdeck with
 then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
 with its own history and does not resume work from the previous deployment.
 
-Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
-`CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
-`CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
+Settings → Models offers Fast/Slow/Factory selections from the host catalog
+`CRAFTMAX_MODELS` (comma-separated), with optional
+`CRAFTMAX_{FAST,SLOW,FACTORY}_MODEL` overrides. Choices persist privately in
 `CRAFTMAX_STATE_ROOT/models.json`; `/api/models` never accepts keys or endpoints.
-Slow is the Minecraft planner's active model route. Fast/Face/Factory are native
-deterministic guests at this revision; their selections are retained, not falsely
-reported as inference. Settings apply only to later calls and refuse active turns.
+Fast handles tiny owner prompts and concierge speech, Slow plans Minecraft actions,
+and Factory drafts skills. Face is not an independent model selection: legacy
+`face` settings are ignored and legacy `native-face` requests use Fast.
+Settings apply only to later model calls, not in-flight replies.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
 (`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
