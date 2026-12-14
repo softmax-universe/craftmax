@@ -33,6 +33,9 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
   // Boot only the host: this benchmark isolates commitReceipt, not memory indexing.
   await product.host.boot();
   product.busy = true;
+  // commitReceipt checks the same live route custody as production.
+  product.route = connector.routes.get('h_pip');
+  product.live = true;
   const native = (source, kind, payload) => product.native('product', source, kind, payload, corr);
   const wire = i => JSON.stringify({ method: 'mc.state', params: { body: 'h_pip',
     data: { pos: { x: 0, y: 70, z: 0 }, changed_cell: i } } });
