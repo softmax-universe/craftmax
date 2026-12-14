@@ -145,10 +145,15 @@ test('clarification speaks once without Slow, then the owner answer routes resol
   assert.equal(f.requests[0].payload.intent, 'Five by five, 20 tiles deep.');
 });
 test('Fast handoff keeps HUD, request memory and timeline text clean for start and steering', async t => {
-  const f = await fixture(t, () => ({ route_slow: { mode:'start', intent:'Resolved private intent', context_hint:'Private context' } }));
-  for (const text of ['Build a unicorn sculpture.', 'Make it blue.']) {
-    await f.deck.controls.chat(text, {}, 'voice-turn'); await tick();
-  }
+  const f = await fixture(t, () => ({ face_reply: { kind:'ack', text:'On it!' },
+    route_slow: { mode:'start', intent:'Resolved private intent', context_hint:'Private context' } }));
+  await f.deck.controls.chat('Build a unicorn sculpture.', {}, 'voice-start');
+  // Fast acknowledges before the deferred Slow handoff. Wait for actual
+  // admission, not a fixed number of event-loop ticks, before reading memory
+  // or sending the next utterance as steering of the active request.
+  await until(() => f.requests.length === 1);
+  await f.deck.controls.chat('Make it blue.', {}, 'voice-steer');
+  await until(() => f.events.some(([type, data]) => type === 'chat.message' && data.steering && data.text === 'Make it blue.'));
   assert.ok(f.admissions.length >= 2);
   assert.ok(f.admissions.every(a => ['Build a unicorn sculpture.', 'Make it blue.'].includes(a.text)));
   const memory = f.sidecar.memoryContext.requestMemory.snapshot();
