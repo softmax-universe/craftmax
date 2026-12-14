@@ -273,7 +273,11 @@ test('discovery boot does not admit work while its Stop receipt is pending', { t
   assert.equal((await stopping).paused, true);
   await new Promise(setImmediate);
   assert.equal(f.statuses.at(-1).body, body);
-  assert.deepEqual(f.guestEvents, ['host.cancel']);
+  // The assertion above proves no work while Stop is pending. Once confirmed,
+  // Fast's asynchronous fallback may admit the later chat or reject its old
+  // startup epoch; neither scheduling outcome may skip guest cancellation.
+  assert.equal(f.guestEvents[0], 'host.cancel');
+  assert.equal(f.guestEvents.filter(kind => kind === 'host.cancel').length, 1);
 });
 
 test('failed discovery boot still allows Paper Stop with no active helper', { timeout: 2000 }, async t => {
