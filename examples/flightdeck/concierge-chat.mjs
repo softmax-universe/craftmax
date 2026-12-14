@@ -45,7 +45,8 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
-      initialAck();
+      // Keep the pending timer through Slow admission too. A synchronous Fast
+      // failure with a quick native result needs no extra fallback preamble.
       releaseHold();
       const admitted = await slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
       if (wasBusy && admitted?.accepted && live()) void speakAck(steeringAck()).then(value => { shown = value; }, fail);
