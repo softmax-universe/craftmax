@@ -409,6 +409,7 @@ mod tests {
         let mut bound = event;
         bound["source"] =
             json!("surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+        std::fs::create_dir(root.path().join("guests")).unwrap();
         host.step(
             &root.path().join("guests"),
             "product",
