@@ -297,9 +297,9 @@
   },
   "driver/bin/gen-types.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a2e4535eeed242eb42082a218f0d77479cce761ea2b482c2407eb71070a588d1",
-    "callsSignature": "86d133d0d5584b8c587ed4fb7e0d460bccc2dde829bd7fc74377eaf7838d9bd6",
-    "callCount": 169,
+    "executableSignature": "ca38a15f44915a749a0ecb0804a23bd046947e2dcce126e49fdccc439a4cb26c",
+    "callsSignature": "b054b3bcc156bc69a8143fb8664fcdf04062ae29fa470ad10f26006ce6c3280d",
+    "callCount": 170,
     "sendSites": [
       {
         "context": "<module>",

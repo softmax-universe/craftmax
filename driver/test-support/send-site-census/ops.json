@@ -357,9 +357,9 @@
   },
   "ops/metrics/metrics.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a94ed78919c0c42593f3c819435b1a7638a670818641228693ba001c22a3a33a",
-    "callsSignature": "afad6814b76407d6bafbba0e42e90a3d0e910284f31a6177c68b454039d3dfed",
-    "callCount": 214,
+    "executableSignature": "4f9b87477b1a6ef9946b544007ff6e4b196b2402cc0691122bd7b172ae6bdb2d",
+    "callsSignature": "36939d5a26e19c779ed508335239bfe70fb259bda5d8c3e7c1bb39ee26027e37",
+    "callCount": 221,
     "sendSites": [
       {
         "context": "<module>/observeConnector/result",
@@ -391,8 +391,8 @@
   },
   "ops/metrics/rules.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f30d97148c77de273732d3302c90376effd503c4819ff192b3a7b12aa46bdf5b",
-    "callsSignature": "35b78e4232211c84c9a6ef28d9da67388c006b2cf4d72c5ae08fffafb93b66e2",
+    "executableSignature": "6980a55d7f80dc4ea39a2b7633829cc8589443a164533182eebfa6f733e27322",
+    "callsSignature": "71cfe3e67d2e0b11dd34bfa4c093919fe7f3f29919c6964ad1986a7bc6932091",
     "callCount": 21,
     "sendSites": [],
     "imports": [

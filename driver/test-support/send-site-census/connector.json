@@ -368,8 +368,8 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "61896bb99f8f6a3d916d3444474f684124f8451e03e55dba31bc8773d646e186",
-    "callsSignature": "e4eff589bcf591745291635ee560ecb47bfe2703e9eb023ea7273f5761d7dc7e",
+    "executableSignature": "1c30d9abae58306de06b0bd416e52a6cd3c9437cb051639bc2f9cd351b8eeefe",
+    "callsSignature": "0bcd457607a7693485a508d1e33a700451672a0938bc2d4bb4736f885ce5f0c9",
     "callCount": 402,
     "sendSites": [
       {
@@ -2254,9 +2254,9 @@
   },
   "connector/wire-log.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3ce3d0f8ab53b6d230f91695cc9ffc93bac8fa6bb97871519dd0beffa892c043",
-    "callsSignature": "9162a0982d8ca87f1f5a2f11f31054a9f37fd16c7378b5f89a572427c1d2ccc4",
-    "callCount": 219,
+    "executableSignature": "07ee323c86d67e3de889dbd9495a1f77736b81d66213bf4587d431ff038867c1",
+    "callsSignature": "c07cbf88b433ac8f3078ce2dcadb8e2031c08a5bd8313147e139ca1c696c4245",
+    "callCount": 227,
     "sendSites": [],
     "imports": [
       {
