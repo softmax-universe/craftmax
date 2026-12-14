@@ -8,7 +8,7 @@ import { capState } from '../../driver/src/adapter-limits.mjs';
 import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost, fitsCogletRequest } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
-import { guestReceipt } from './native-receipt.mjs';
+import { guestReceipt, receiptPayload } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
@@ -451,12 +451,14 @@ export class NativeProduct {
     }
   }
   async commitReceipt(epoch, action_id, correlation, outcome_json, observationCorrelation = correlation) {
-    await this.flushObservation(observationCorrelation);
+    const payload = receiptPayload(this, action_id, outcome_json, correlation);
+    if (payload.observation_wire_json === undefined) await this.flushObservation(observationCorrelation);
     // A steer can start during persistence or observation. Commit it before
     // this real receipt lets the guest advance its flight.
     while (this.steeringFlush || this.steering?.length) await this.flushSteering(epoch);
     this.check(epoch);
-    await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', { action_id, outcome_json }, correlation);
+    await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', payload, correlation);
+    if (payload.observation_wire_json !== undefined) this.committedObservation = undefined;
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
