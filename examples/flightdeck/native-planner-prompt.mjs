@@ -28,7 +28,7 @@ export const compactSkills = skills => skills.map(({ id, description, requires }
  * request/observation/target grounding is never silently truncated: fail closed
  * if it alone exceeds the budget. Legacy non-JSON custom hosts remain supported.
  */
-export function plannerMessages(prompt, schema, recalledSkills = [], routing = []) {
+export function plannerMessages(prompt, schema, recalledSkills = [], routing = [], shownReply) {
   const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
   const schemaBytes = bytes(JSON.stringify(wireSchema));
   const customPrompt = document => {
@@ -136,6 +136,11 @@ export function plannerMessages(prompt, schema, recalledSkills = [], routing = [
     } catch { /* Unknown receipt format remains intact and fails closed below. */ }
   }
   if (!fits()) throw Error('planner essential context exceeds prompt budget');
+  // Face can confirm delivery after the guest emits its prompt. This
+  // optional context must fit without displacing existing grounding.
+  const withReply = shownReply && { ...document, concierge_acked: true, concierge_reply: shownReply };
+  if (withReply && bytes(systemPrompt) + bytes(JSON.stringify(withReply)) + schemaBytes < PLANNER_PROMPT_BYTES)
+    document = withReply;
   const userPrompt = JSON.stringify(document);
   // Retain legacy prompt for custom ports/telemetry; provider sends only split fields.
   return { prompt: JSON.stringify({ ...system, ...document }), systemPrompt, userPrompt };

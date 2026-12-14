@@ -69,7 +69,7 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   if (stopQueued) {
     stopped = c.cancel();
     await new Promise(setImmediate);
-    assert.deepEqual(ops, ['mc.stop']);
+    assert.deepEqual(ops, ['mc.reply', 'mc.stop'], 'queued steering is acknowledged before Stop');
   }
   commit.resolve();
   if (stopped) assert.equal((await stopped).paused, true);
@@ -340,9 +340,10 @@ test('mid-turn web, voice and heard adjustments echo immediately with steering s
   let messages;
   try {
     const deadline = Date.now() + 5000;
-    while (events.filter(e => e.type === 'chat.message').length < 4 && Date.now() < deadline)
+    const ownerMessages = () => events.filter(e => e.type === 'chat.message' && e.data.role === 'user');
+    while (ownerMessages().length < 4 && Date.now() < deadline)
       await new Promise(resolve => setTimeout(resolve, 10));
-    messages = events.filter(e => e.type === 'chat.message').map(e => e.data);
+    messages = ownerMessages().map(e => e.data);
     assert.deepEqual(messages.map(m => m.text), ['Build a square', 'Make the park five times larger', 'I said larger', 'Build here']);
     assert.ok(messages.slice(1).every(m => m.steering === true));
     assert.equal(delivered.filter(e => e.kind === 'user.steer').length, 0, 'guest commits serialized, UI never waits');
