@@ -204,6 +204,13 @@ and never printed or saved. Fixture RCON sets/reads the world but does not perfo
 the actions under test. This is NOT config.client.json conformance, guard proof or
 the unchanged dual-adapter fetch-a-block example. Suite reporting is implemented separately below.
 
+## Optional independent dig view
+
+`secondView: observerBot` adds fresh, exact-cell/dimension confirmation by a
+separate client after all existing local dig checks. Defaults and wire are
+unchanged. See [contract and owned disposable probe](second-view.md). This is
+only the dig subset of #131, not placement custody or full conformance.
+
 ## Checked-in suite report (reporting only)
 
 From the repository root:

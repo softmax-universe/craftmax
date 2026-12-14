@@ -9,7 +9,7 @@ created: 2026-12-09
 # Confirm placements, digs and reach against a second view of the world
 
 - **Subsystem:** client-adapter, spec
-- **Depends on:** [client-adapter](client-adapter.md), [block-provenance-and-grief-guard](block-provenance-and-grief-guard.md)
+- **Depends on:** [client-adapter](client-adapter.md); placement custody separately depends on [block-provenance-and-grief-guard](block-provenance-and-grief-guard.md). The narrow opt-in dig second view does not require that ledger.
 
 ## Problem / Motivation
 
@@ -36,6 +36,18 @@ checks that CraftMax's client adapter does not have yet.
 - loopy's ARC environment wrapper and its scoring. Only the body checks.
 - Changing the Paper adapter, whose server-side evidence is already
   authoritative.
+
+## Dig-only implementation subset
+
+The opt-in independent-client dig path is implemented in
+[`client-adapter/second-view.md`](../../client-adapter/second-view.md). It retains
+all local observed-effect/material checks and adds raw inbound exact-cell air
+confirmation in the same dimension; missing cells remain unknown. Regression
+`driver/test/client-second-view.test.mjs` covers optimistic local air versus solid
+observer, stale/wrong-cell/dimension data, refusal, replacement and cancellation.
+The owned disposable smoke is `driver/spike/client-second-view.mjs`. Physical
+acceptance is recorded separately; implementation/unit proof alone is not it.
+Placement custody, the ledger and remaining acceptance below are not shipped.
 
 ## Acceptance Criteria
 
