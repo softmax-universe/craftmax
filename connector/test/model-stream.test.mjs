@@ -311,6 +311,21 @@ for (const status of [400,401,403]) test(`permanent HTTP ${status} is not retrie
   assert.equal(JSON.stringify(rows).includes('private'),false);
 });
 
+test('explicit refusal is terminal and never logs provider refusal text', async () => {
+  let calls = 0; const rows = [];
+  const backend = streamingModelBackend({url:'https://example.com/api',model:'gpt-4.1-mini',maxRetries:2,
+    usageLogger:{record:r=>rows.push(r)},fetchImpl:async()=>{
+      calls++;
+      return new Response(`data: ${JSON.stringify({choices:[{index:0,delta:{refusal:'private refusal text'},finish_reason:'stop'}]})}\n\ndata: [DONE]\n\n`,
+        {headers:{'content-type':'text/event-stream'}});
+    }});
+  await assert.rejects(backend.complete(request), /declined/);
+  assert.equal(calls, 1);
+  assert.equal(rows[0].error.code, 'MODEL_REFUSAL');
+  assert.equal(rows[0].error.retryable, false);
+  assert.equal(JSON.stringify(rows).includes('private refusal'), false);
+});
+
 test('reject unsafe endpoint and unbounded deadlines before fetch', () => {
   for (const url of ['http://example.com/api', 'https://u:p@example.com/api', 'https://example.com/api?token=x']) {
     assert.throws(() => streamingModelBackend({ url, model: 'test' }), /Invalid/);

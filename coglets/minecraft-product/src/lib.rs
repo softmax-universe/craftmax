@@ -614,7 +614,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
-            s.settled = None;
+            let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let continuing = s.goal.is_some() && is_confirmation(intent);
             if !continuing {
@@ -659,6 +659,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 finishing_plan: None,
                 queue: vec![],
             };
+            if continuing {
+                if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
+                    job.intent = previous.intent;
+                    job.active_request = previous.active_request;
+                    job.command_owner_snapshot = previous.command_owner_snapshot;
+                    job.receipts = previous.receipts;
+                    job.build_plan = previous.build_plan;
+                    job.finishing_plan = previous.finishing_plan;
+                    job.last_done = previous.last_done;
+                }
+            }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);

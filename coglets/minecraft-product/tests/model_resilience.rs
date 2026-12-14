@@ -37,6 +37,21 @@ fn exhausted_model_retries_preserve_receipts_and_resume_without_replay() {
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(),1);
 }
 #[test]
+fn new_continue_turn_preserves_settled_owner_corrections() {
+    let mut h = MemoryHost::default(); h.request(); let corr = "1".repeat(32);
+    h.event(USER,"user.steer",json!({"text":"use birch, not oak","owner_snapshot_json":"{\"pos\":{\"x\":8}}"}),&corr).unwrap();
+    let before = state(&h)["active"].clone();
+    let id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"error":"temporary","retryable":false}),&corr).unwrap();
+    h.event(USER,"user.request",json!({"intent":"continue"}),&"2".repeat(32)).unwrap();
+    let resumed = state(&h)["active"].clone();
+    assert_eq!(resumed["intent"],before["intent"]);
+    assert_eq!(resumed["command_owner_snapshot"],before["command_owner_snapshot"]);
+    assert_eq!(resumed["correlation"],"2".repeat(32));
+    assert_eq!(resumed["receipts"],before["receipts"]);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+}
+#[test]
 fn host_exhaustion_or_permanent_error_does_not_multiply_retry_budget() {
     let mut h=MemoryHost::default();let id=h.request();
     h.event(PLANNER,"model.result",json!({"request_id":id,"error":"HTTP 401","retryable":false}),&"1".repeat(32)).unwrap();

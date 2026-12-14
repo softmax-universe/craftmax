@@ -992,7 +992,7 @@ test('oversized serialized model decisions become a guest failure without retiri
     handle({ event, model }) { if (event.kind === 'user.request') model(); },
   });
   await f.product.chat('Oversized plan', { correlation_id: corr });
-  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'Model decision exceeded native event size', retryable: true });
   assert.equal(f.isClosed(), false);
   assert.equal(f.calls.length, 0);
   await f.product.chat('Smaller plan', { correlation_id: corr });

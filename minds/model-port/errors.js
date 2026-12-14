@@ -10,6 +10,7 @@ export class ModelProviderError extends Error {
 export function modelErrorDetails(error) {
   if (error instanceof ModelProviderError) return { ...error.diagnostic };
   if (['model_inactivity_timeout', 'model_max_wall_timeout'].includes(error?.code))
-    return { code: error.code, message: error.message, retryable: true };
+    return { code: error.code, message: error.code === 'model_inactivity_timeout'
+      ? 'Model stream made no token progress' : 'Model call exceeded wall limit', retryable: true };
   return { code: 'MODEL_FAILURE', message: 'Model backend failed to produce JSON' };
 }

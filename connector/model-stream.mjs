@@ -116,6 +116,8 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
               if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
               if (choice.finish_reason != null && !['stop', 'tool_calls'].includes(choice.finish_reason)) throw new Error('Incomplete model output');
               const delta = choice.delta ?? {};
+              if (typeof delta.refusal === 'string' && delta.refusal.length)
+                throw new ModelProviderError('MODEL_REFUSAL', 'Model declined the request');
               if (typeof delta.content === 'string') yield { type: 'output_text', text: delta.content };
               for (const field of ['reasoning', 'reasoning_content']) {
                 if (typeof delta[field] === 'string') yield { type: 'reasoning', text: delta[field] };

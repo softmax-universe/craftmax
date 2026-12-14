@@ -546,11 +546,15 @@ export class NativeProduct {
               payload.decision_json = decision_json;
           }
           if (!payload.decision_json) {
-            payload.error = reply.payload?.error?.message ?? 'Model decision exceeded native event size';
+            payload.error = reply.payload?.error ? 'Planner did not return a usable decision' : 'Model decision exceeded native event size';
             payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
           }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: reply.payload?.error ?? (payload.error ? {message:payload.error} : undefined) });
+            correlation_id, ok: !payload.error, error: payload.error ? {
+              code: 'MODEL_PLAN_FAILURE', message: 'Planner did not return a usable decision',
+              retryable: payload.retryable,
+              ...(Number.isInteger(reply.payload?.error?.http_status) && reply.payload.error.http_status >= 400 && reply.payload.error.http_status <= 599
+                ? {http_status:reply.payload.error.http_status} : {}) } : undefined });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});

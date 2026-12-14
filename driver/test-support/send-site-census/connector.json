@@ -532,9 +532,9 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2780a55a1a294a32dff6d47ddecade3506ed29a9f322da8bdd442bb2a00b94ee",
-    "callsSignature": "d67ca7096ec313fcc40991e97134b4e2ee2d8c602f4fb723a3075abd5c345367",
-    "callCount": 74,
+    "executableSignature": "2ceb9c912c93988ea98d8437c4cd560cb3864524fb07bca5f86556f74b70b870",
+    "callsSignature": "710a27242a34ed025a973b48ef188a6e28d2df77be5f7e1596e1f9c8a4bd19c9",
+    "callCount": 84,
     "sendSites": [
       {
         "context": "<module>/streamingModelBackend/stream/send",
@@ -561,6 +561,12 @@
         "specifier": "../minds/model-port/stream.js",
         "target": "minds/model-port/stream.js",
         "signature": "1231a5a2c3c92e2ab6aa7776f62ba274026ef53acd9fca27568205e4cdf10336"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/model-port/errors.js",
+        "target": "minds/model-port/errors.js",
+        "signature": "df81227ec4db1478fd10b8aa3801c562aba43c278bd5f544723322ac3f5d2c87"
       }
     ]
   },
