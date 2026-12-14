@@ -65,6 +65,11 @@ test('negative boundary origins never hit the face-only voxel behind them',()=>{
     assert.equal(traceSnapshot({blocks:[behind]},eye,d),null);
     assert.deepEqual(traceSnapshot({blocks:[behind,ahead]},eye,d),{...ahead,distance:0});
   }
+  for (const d of [{x:-1,y:-1,z:0},{x:-1,y:-1,z:-1}]) {
+    const eye={x:0,y:0,z:0},behind=block(0,0,0),ahead=block(-1,-1,d.z<0?-1:0,'minecraft:blue_wool');
+    assert.equal(traceSnapshot({blocks:[behind]},eye,d),null);
+    assert.deepEqual(traceSnapshot({blocks:[behind,ahead]},eye,d),{...ahead,distance:0});
+  }
 });
 test('corner ties advance all axes and do not select edge-only cells',()=>{
   const snapshot={blocks:[block(1,0,0),block(0,0,1),block(2,0,2,'minecraft:blue_wool')]};
