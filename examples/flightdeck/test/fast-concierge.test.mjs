@@ -68,7 +68,7 @@ test('live: all five Minecraft commands route_slow without clarification', {
 // test prompt or a mocked route_slow decision. Missing domain policy is fatal.
 function assertMinecraftGrounding(system) {
   assert.match(system, /Minecraft/i, 'Fast must know this is Minecraft, not real-world destruction');
-  assert.match(system, /helper/i, 'Fast must know its helper role');
+  assert.match(system, /Pip's fast concierge in Minecraft/i, 'Fast must know its named Minecraft helper role');
   assert.match(system, /route_slow/, 'clear commands must be handed to Slow');
   assert.match(system, /action.first/i, 'Fast must prefer action over clarification for clear commands');
 }
