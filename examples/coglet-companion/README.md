@@ -33,7 +33,8 @@ Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
 one codegen unit to reduce native
 load/execution work without increasing any pinned guest budget. Fast's 50ms
-wall gate still applies to cold admission and execution; a passing trial does
+wall gate still applies to normal event admission and execution; explicit bootstrap
+uses a 1s Fast allowance for cold startup. A passing trial does
 not waive intermittent deadline failures or qualify a product cutover.
 For bounded setup-only timing after a release build, run
 `python3 profile_native.py`. It compiles an isolated probe against the built,
@@ -68,8 +69,10 @@ Factory library's schema and typed catalog, the public approved-migration API,
 and an empty-history-only restore verifier. It installs one trusted-local ticket
 source policy before creating the runtime, and commits a real Wasm inspect step.
 The output includes the exact migration digest, code hash and owner. Backups and
-trial state are retained. A partial initialization fails closed; it is not
-silently reset. There is no default-success replay or migration verifier.
+trial state are retained on success. A failed initialization removes only the
+newly created state directory so explicit initialization can be retried; existing
+state is never removed or silently reset. Cleanup failures are reported alongside
+the original error. There is no default-success replay or migration verifier.
 
 **Product guest setup change.** The Minecraft product guest manifest now also
 subscribes to `world.surprise`. The guest's setup is pinned in its WAL, so a
@@ -151,7 +154,7 @@ Flightdeck, set `CRAFTMAX_STATE_ROOT` to a new directory and launch once with
 `python3 guest_smoke.py` uses the release executable and verifies five real
 initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
 producing `intent.report` / `slow.start`, and both replay fences after process
-reopen. The pinned guest budgets are retained (Fast has a 50ms wall budget);
+reopen. Normal event budgets are retained (Fast has a 50ms wall budget);
 debug-native execution can exceed that budget and is not a reason to raise it.
 
 `node host_smoke.mjs` exercises the real Node facade through Fast routing,

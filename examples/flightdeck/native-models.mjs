@@ -12,7 +12,7 @@ export function validateModelIdentifier(value, label, maxLength = 512, env = pro
     throw Error('Model identifiers must not contain credentials or credential-like text');
   return model;
 }
-export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
+export const MODEL_ROLES = ['fast', 'slow', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
 export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
@@ -31,7 +31,7 @@ export function providerEnv(env, model) {
 export const DEFAULT_OPENAI_FAST = 'gpt-5.4-nano';
 export const DEFAULT_OPENROUTER_FAST = 'anthropic/claude-haiku-5.5';
 const openAIModel = model => /^(?:gpt-|chatgpt-|o\d)/.test(model ?? '') && !model.includes('/');
-// Fast/Face are latency-critical tiny prompts: default them to a fast non-reasoning model of the Slow model's provider.
+// Fast handles latency-critical tiny prompts: default it to a fast non-reasoning model of the Slow model's provider.
 // Returns undefined (inherit Slow) for unknown/custom providers, custom OpenAI-compatible endpoints or fixtures.
 export function defaultFastModel(env, slow) {
   const openrouter = typeof slow === 'string' && (OPENROUTER_MODELS.includes(slow) || slow.includes('/')) ||
@@ -48,7 +48,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   const quick = modelPort ? undefined : defaultFastModel(env, slow);
   const quickAllowed = quick && (env.CRAFTMAX_MODELS === undefined || env.CRAFTMAX_MODELS.split(',').includes(quick)) ? quick : undefined;
   const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ??
-    (role === 'fast' || role === 'face' ? quickAllowed : undefined) ??
+    (role === 'fast' ? quickAllowed : undefined) ??
     (role === 'factory' && env.CRAFTMAX_MODELS !== undefined ? env.LLM_MODEL ?? env.OPENAI_MODEL : undefined) ?? fallback]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
@@ -61,8 +61,9 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
   const file = join(directory, 'models.json');
   let selected = existsSync(file) ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file))) : defaults;
+  // Ignore the deprecated Face selection in legacy files/API callers; never expose or persist it.
   function validate(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== MODEL_ROLES.length ||
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(role => !MODEL_ROLES.includes(role) && role !== 'face') ||
       MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
     return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
   }
@@ -80,7 +81,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face selection is reserved; current concierge speech uses Fast output. Factory drafts skills.' });
+    active: [...MODEL_ROLES], note: 'Fast routes tiny owner prompts and concierge speech; Slow plans Minecraft actions. Factory drafts skills.' });
   return {
     snapshot,
     async update(value) {
@@ -94,7 +95,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
     dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose?.startsWith('native-factory-') ? selected.factory : message.payload?.purpose?.startsWith('native-face') ? selected.face : selected.slow);
+      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose?.startsWith('native-factory-') ? selected.factory : message.payload?.purpose?.startsWith('native-face') ? selected.fast : selected.slow);
       return target.dispatch(message, options);
     },
   };
