@@ -35,8 +35,6 @@ Pip gaze pads: point, episode-ID/default map or sync function; separate clear pa
 
 Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
 
-- No-reset sequence: `evals/no-reset/README.md`; `npm --prefix evals run test:no-reset` is offline; `no-reset:paper` requires the jobs disposable lease. One acquisition across five tasks; token estimates are not inference usage.
-
 ## Suggested commands
 
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
