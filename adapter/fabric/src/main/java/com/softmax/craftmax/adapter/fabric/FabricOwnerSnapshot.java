@@ -51,7 +51,7 @@ final class FabricOwnerSnapshot {
                 fluidHit.put("face",surfaceRay.hit().getDirection().getName());
                 fluidHit.put("distance",Math.min(MAX_RAY,surfaceRay.distance()));
                 var blocks=new LoadedBlocks((ServerLevel)player.level());
-                if((fluid.getType()==net.minecraft.world.level.material.Fluids.WATER || fluid.getType()==net.minecraft.world.level.material.Fluids.FLOWING_WATER)
+                if((fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)
                     && blocks.loaded(p.above()) && blocks.getFluidState(p.above()).isEmpty()) {
                     var hit=surfaceRay.hit().getLocation();
                     waterSurface=xyz(new Vec3(hit.x,p.getY()+1.0,hit.z));

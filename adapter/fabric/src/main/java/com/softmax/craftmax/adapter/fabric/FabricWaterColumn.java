@@ -20,7 +20,7 @@ final class FabricWaterColumn {
             if(chunk==null) return;
             BlockState state=chunk.getBlockState(p);
             var fluid=state.getFluidState();
-            if(waterY==null && (fluid.getType()==net.minecraft.world.level.material.Fluids.WATER || fluid.getType()==net.minecraft.world.level.material.Fluids.FLOWING_WATER)) {
+            if(waterY==null && (fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)) {
                 // Fluid height is 8/9 for an exposed source; the block placement
                 // waterline is its top voxel boundary, not the visual fluid mesh.
                 var eye=body.entity.getEyePosition();
@@ -38,7 +38,7 @@ final class FabricWaterColumn {
                 return;
             }
             // A non-water fluid is not a water column and may hide deeper water.
-            if(!fluid.isEmpty() && !(fluid.getType()==net.minecraft.world.level.material.Fluids.WATER || fluid.getType()==net.minecraft.world.level.material.Fluids.FLOWING_WATER)) return;
+            if(!fluid.isEmpty() && !(fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)) return;
         }
     }
 }
