@@ -68,7 +68,11 @@ export async function clearBulk({ args, execute, shouldContinue }) {
 }
 
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
-const APPROACH_RADIUS = 2; // adapter reach is 4 blocks; stop comfortably inside it.
+// Goto arrival measures feet, while place also checks eye-to-cell visibility.
+// Radius 2 can stop behind the preceding bench row: arrive at the target cell
+// instead of treating a nearby (but still occluded) pose as a usable stance.
+const APPROACH_RADIUS = 1;
+
 
 function isZeroChangeReachRefusal(outcome) {
   if (outcome?.source !== 'adapter' || outcome.truncated) return false;
