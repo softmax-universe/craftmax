@@ -34,7 +34,7 @@ test('HUD transport retries only once, never after custody loss or command refus
   await assert.rejects(revoked('helper hud h_pip clear',()=>live),/down/);assert.equal(calls,1);
   calls=0;
   const refused=hudRconSender({},async()=>({async run(){calls++;return 'helper: HUD body unavailable';},close(){}}));
-  await assert.rejects(refused('helper hud h_pip clear',()=>true),/rejected/);assert.equal(calls,1);
+  await assert.rejects(refused('helper hud h_pip clear',()=>true),/rejected: helper: HUD body unavailable/);assert.equal(calls,1);
 });
 
 test('real SSE model-port usage reaches numeric turn prompt/cache telemetry',async t=>{

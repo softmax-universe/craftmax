@@ -3,6 +3,13 @@ import {isASRPromptEcho} from '../../connector/voice/transcript-guard.mjs';
 import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {boundedOperation} from './bounded-operation.mjs';
+// Conservative Stage 2 bypass: only short, plain utterances with no repair/filler signals.
+export function alreadyCleanTranscript(text) {
+  if (!/^[\p{L}\p{N}'’ ]+[.!?]?$/u.test(text)) return false;
+  const words = text.replace(/[.!?]$/, '').toLowerCase().split(/\s+/);
+  return words.length <= 5 && !words.some((word, i) =>
+    /^(um|uh|er|hmm|like|wait|actually)$/.test(word) || word === words[i - 1]);
+}
 export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,streamTranscribe,transcribe,cleanTranscript,realtimeSession,voiceContext,timeoutMs=150000,admissionTimeoutMs=10000}) {
   let busy=false;
   return async (req,res,json)=>{
@@ -54,7 +61,9 @@ export function pcmVoiceRoute({sidecar,voiceHud=()=>{},chat,captureVoiceChat,str
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
       let finalText=text.trim(),cleaned;
       // Stage 2: fail-open cleaner. Final text (HUD subtitle, chat bubble, admission) is the cleaned one.
-      if(cleanTranscript)try {
+      if(alreadyCleanTranscript(finalText)) {
+        if(ack?.id){sidecar.latency?.stage?.(ack.id,{cleaner_ms:0});sidecar.latency?.transcript?.(ack.id,{raw:text.trim(),cleaned:finalText});}
+      } else if(cleanTranscript)try {
         cleaned=await boundedOperation(()=>cleanTranscript({raw:finalText,context,signal}),{timeoutMs:700,signal});valid();
         const next=typeof cleaned?.cleaned==='string'?cleaned.cleaned.trim():'';
         if(next && next.length<=4096 && !unsupportedChatControl.test(next))finalText=next;

@@ -34,7 +34,8 @@ import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
-import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
+import { boundedFaceReply } from './concierge-face.mjs';
+import { startConciergeFace, conciergeReflex } from './concierge-handoff.mjs';
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
   if(!custody || typeof custody !== 'object')return 'initial';
@@ -269,13 +270,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       hud?.syncHud({});
     }
   }
-  const output = target => async (value, signal) => {
-    if (!isLive(target)) throw Error('Face helper custody lost');
+  const output = (target, turnLive = () => true) => async (value, signal) => {
+    if (!turnLive() || !isLive(target)) throw Error('Face helper custody lost');
     if (value.type === 'speech.speak_chunk') {
       const text = value.action.args.text;
       if (typeof text !== 'string') throw Error('Invalid native Face text');
       const product = products.get(target), epoch = product.epoch, route = connector.routes.get(target);
-      const live = () => !signal?.aborted && isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
+      const live = () => turnLive() && !signal?.aborted && isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
       // Use the existing owner text gate, with no host-grounding bypass and no
       // retry. Only the adapter's exact shown evidence gets a shown badge.
       const limit = connector.replyLimit?.(target, bodies.get(target)?.owner?.data_class);
@@ -504,7 +505,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, concierge_route, hudText = text, scoped = true } = {}) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, concierge_route, hudText = text, scoped = true } = {}) {
     const product = products.get(target);
     const check = () => {
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
@@ -543,7 +544,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const watch = watchNativeTurn(target, product, correlation, { sidecar, ownedRoute, bodies, watchdogTurns,
       products, isLive, directWork, refresh, isClosing: () => closing, isActive: target => target === activeBody, clearFace: () => { faceLabel = undefined; } });
     const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } }, ...sidecar.memoryContext });
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, concierge_route, teamWork: !scoped,
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, reflex, concierge_route, teamWork: !scoped,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     if (turn) hud?.admitTurn(turn, hudText); refresh();
@@ -713,16 +714,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
+    if (!wasBusy && result.turns === 1) forwarded.reflex = conciergeReflex(text, decision);
     if (decision.route_slow?.mode === 'start') latestInputs.set(target, input);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      forwarded.concierge_reply = await conciergeFace({
+      startConciergeFace({ decision, forwarded,
         ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
-        speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
+        speak: signal => output(target, live)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
         warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
-      if (!live()) throw Error('Helper custody changed during concierge');
     }
     if (decision.route_slow) {
       setImmediate(() => {

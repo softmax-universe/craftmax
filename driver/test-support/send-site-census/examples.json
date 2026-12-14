@@ -591,9 +591,9 @@
   },
   "examples/flightdeck/concierge-face.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f7d96d8f69630d3dfa5b5416d60202a7357b71b26cb9648ad18ca93e6eda65f9",
-    "callsSignature": "d2a534937403c67a2f9504f1be8cef8e16374c90f2931d6bfda7ecea6b64a80d",
-    "callCount": 11,
+    "executableSignature": "440e172edaf43eaa9f26bccd41f5785574bf06e20c599921ad0e82af11fc1423",
+    "callsSignature": "aefb688479d36d021f94ca18c3c1318a5a2400de23eb4ca3737eac802b1185db",
+    "callCount": 12,
     "sendSites": [
       {
         "context": "<module>/boundedFaceReply",
@@ -608,6 +608,34 @@
         "specifier": "./bounded-operation.mjs",
         "target": "examples/flightdeck/bounded-operation.mjs",
         "signature": "fab78623496124e885a05cacef467a22cb6ee0efc3ade09d47f772a6f5a8f021"
+      }
+    ]
+  },
+  "examples/flightdeck/concierge-handoff.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9d7a472a86392b0d2b4d5a05e4b3158ff8f6f6ce5b709e2eda2ccabf2e22ca13",
+    "callsSignature": "11656ee24d2b04b2bce986b1cf902004fc9e14abe7c10138c063d6e2596c3eea",
+    "callCount": 11,
+    "sendSites": [
+      {
+        "context": "<module>/reflexPlanner",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "dc6c0114e72c2f88ec25b624c6af188a8b7980eb47aedfa19d9d1d8741943265"
+      },
+      {
+        "context": "<module>/reflexPlanner",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "dc6c0114e72c2f88ec25b624c6af188a8b7980eb47aedfa19d9d1d8741943265"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-face.mjs",
+        "target": "examples/flightdeck/concierge-face.mjs",
+        "signature": "f3c22655215f197017595b16d1a55809a1e1798a76f802524a253cc157105f3c"
       }
     ]
   },
@@ -1062,17 +1090,17 @@
   },
   "examples/flightdeck/hud-rcon.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ba7179b31bc7a2962da39933e32e04f99bcfa4ffc52d9a57ae0e7e850be6ede5",
-    "callsSignature": "f620122a5d4ffba6a1b96a9666ca97b40c9cb9a74a5730b14b15efbd2626ffbd",
+    "executableSignature": "f7d69f415449489979802f38b8beb227f1a4236d37db32ecf78b77e854e6f1dc",
+    "callsSignature": "6cb897fc069081b5c91341d7befcc3982d5a0e27990991c4b088f54a73e1af31",
     "callCount": 13,
     "sendSites": [],
     "imports": []
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2ca805a6ccfa235036dc49a8b1ef242c7fe5cfb9ef58b9358668572e3c1ae728",
-    "callsSignature": "9558f4e744a44bc9b78716d021b09537e2b2c8670173b7de4e44b5787a0ee82d",
-    "callCount": 112,
+    "executableSignature": "d6d418db580154b0be71ce56ab905b006e0b5645e5e6af99e86f2153f75ee542",
+    "callsSignature": "e912e5f825a84845457256231c48426a3c70c43b31c1eca48f358fa38f66a958",
+    "callCount": 116,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -1287,9 +1315,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "17d1bcf535024270fc75ac49b11931e2b22ff1e9d8d8eb0feed79d102ba27af9",
-    "callsSignature": "ee873f79da4d40db784f7178272c10647ee21687cfad3114efa3ed0768775660",
-    "callCount": 899,
+    "executableSignature": "e3fb1e331426bb354aaa648e7b0d8bdefad69adf53709ccd32b18160c5bb1bd7",
+    "callsSignature": "b8287fe0bad4aa37366b60d9817d1af912c1c87d702bec8b216dfe4649a0e044",
+    "callCount": 900,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -1307,7 +1335,7 @@
         "context": "<module>/nativeDeck/admit/pending",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "56a22f6fe033576bb92d3e09aa381dfc069a938d4bc649226b976672374bd1a9"
+        "signature": "4c6fa16dd76fd2119a8cc21c8191aadb35a0d375d4f077086e95f655539321a7"
       },
       {
         "context": "<module>/nativeDeck/controls",
@@ -1561,7 +1589,13 @@
         "kind": "ImportDeclaration",
         "specifier": "./concierge-face.mjs",
         "target": "examples/flightdeck/concierge-face.mjs",
-        "signature": "efd9d70baf02b23951e7ec953ed526ca02465390fbd0e98ed21ff55f045e17bb"
+        "signature": "186bb8c95ea142f565881ece600830d404b6f2fe805ef30ced278af154cadcb0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-handoff.mjs",
+        "target": "examples/flightdeck/concierge-handoff.mjs",
+        "signature": "aa5ce1763fe833723366a23df0d42ba3bd68e0b050724fcf7e975c1e34fd1e34"
       },
       {
         "kind": "ImportExpression",
@@ -1658,9 +1692,9 @@
   },
   "examples/flightdeck/native-models.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6669f54df6405ca56d24dc702db080a1ec5c8d7dd8e70aedb116b34116a75181",
-    "callsSignature": "0a2ea515a1a9db9210df23c097222b9ef7e6462b84be0fa7e01079abc063373b",
-    "callCount": 66,
+    "executableSignature": "92e41fe669c3c2eedab6cf9189bd0c359fa307461672788c17ffc08ecd4c628f",
+    "callsSignature": "46a5f581ea4a5afcd1b2754e1ecd23070691cdaa14d35f24b80f7521a4f85979",
+    "callCount": 75,
     "sendSites": [
       {
         "context": "<module>/nativeModels",
@@ -1871,9 +1905,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a3821aaeeb77565ef9a359e59c9d538fe1330b8475deae07e6709e94ea5991ba",
-    "callsSignature": "229352d0fa43530736c52b1a9f83671a233a1ace92c982170444a823de29f09b",
-    "callCount": 538,
+    "executableSignature": "fc4536cefbb2fd466d020b6f6f0aad13ac2e240562cbb7ef0cc2fa16d21448a3",
+    "callsSignature": "b6caae2edfd77a8a373e63f3758ca62ba77c62ff3db19546a834c36afa3222b4",
+    "callCount": 542,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -1895,15 +1929,21 @@
       },
       {
         "context": "<module>/NativeProduct/run",
-        "callee": "this.modelPort.dispatch",
+        "callee": "this.modelPort.dispatch.bind",
         "type": "CallExpression",
-        "signature": "3b6778fe2a90f097a9e0461a64beae30a0e27bd361a6b4cfb0412878fca8050c"
+        "signature": "e6b51a1e1257a89f976c19f0621f4f2143632c40f5c68f363a619532ebd2e12f"
       },
       {
         "context": "<module>/NativeProduct/run/act",
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
         "signature": "4362a78913efa8e991eb708325ddb7226e8f1f18b9a1061f6aaae1adc7ce0c2e"
+      },
+      {
+        "context": "<module>/NativeProduct/chat",
+        "callee": "this.modelPort.dispatch.bind",
+        "type": "CallExpression",
+        "signature": "e6b51a1e1257a89f976c19f0621f4f2143632c40f5c68f363a619532ebd2e12f"
       },
       {
         "context": "<module>/NativeProduct/pause",
@@ -1918,6 +1958,12 @@
         "specifier": "./native-recall.mjs",
         "target": "examples/flightdeck/native-recall.mjs",
         "signature": "cda904c21976952c4759d0b7862cce546dfdf82fd2f50e18adc0d7e1910357e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./concierge-handoff.mjs",
+        "target": "examples/flightdeck/concierge-handoff.mjs",
+        "signature": "1ee8c0639f1905b3a6f71389594f4f800a3114356d88c69be955adce350a92cc"
       },
       {
         "kind": "ImportDeclaration",
@@ -2159,9 +2205,9 @@
   },
   "examples/flightdeck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4f1784903ee58bb8df1c4d4f997eff9d39dbf66cc280e77061b3e8cc1e6a2000",
-    "callsSignature": "32818df3420676391a81ee354456179d4f86bc982f14a1cf6d1a1961e0c5dec5",
-    "callCount": 97,
+    "executableSignature": "4cc384df8b087df79b1e5b6564a2c28f891aa71894038121054dc2cbf6182264",
+    "callsSignature": "029e900c85bcd0f0f5e3622d5af869d00beeab4b7826d3ef073f14443ab6380e",
+    "callCount": 98,
     "sendSites": [
       {
         "context": "<module>/launch",
@@ -2927,9 +2973,9 @@
   },
   "examples/flightdeck/voice-pcm.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "190d3ac08fb446b7577c86caa2967f0ecf84dd04b6df93b3d27ad7fd179aa5a4",
-    "callsSignature": "b65f140ae8bbab784c790e2c21245978fa703f5a3425a57570e8ea9742750d6f",
-    "callCount": 91,
+    "executableSignature": "fecd5763b532678c2e4258bb3545da31b842cecf13ecc3b70cf5f19825cb8ba6",
+    "callsSignature": "ef5a7233ba3a44ce954ccfd87888a3a31419f698d346c99013c9b3d6546ae16a",
+    "callCount": 101,
     "sendSites": [
       {
         "context": "<module>/pcmVoiceRoute/send",
