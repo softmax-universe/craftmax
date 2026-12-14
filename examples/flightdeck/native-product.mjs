@@ -509,13 +509,14 @@ export class NativeProduct {
           // Stop can revoke custody while advisory memory is awaiting I/O.
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
-          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills);
+          const recalled = this.recallPrompt(guided);
+          const messages = plannerMessages(recalled, schema, recall.skills, this.conciergeRoutes);
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
           if (!this.preflightRecorded) { this.preflightRecorded = true; this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted}); }
-          this.tel('plannerRequest', this.body, prompt);
+          this.tel('plannerRequest', this.body, plannerMessages(recalled, schema, recall.skills).prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
@@ -749,7 +750,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, reflex, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, reflex, concierge_route, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -766,6 +767,7 @@ export class NativeProduct {
     this.brain?.turns.add(correlation_id);
     this.activeGoal = text;
     this.reflexDispatch = ['follow', 'come'].includes(reflex) ? reflexPlanner(reflex, this.modelPort.dispatch.bind(this.modelPort)) : undefined;
+    this.conciergeRoutes = concierge_route ? [concierge_route] : [];
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -852,7 +854,7 @@ export class NativeProduct {
     const work = () => processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user);
     return this.brain ? this.brain.processFactory(work) : work();
   }
-  steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
+  steer(text, { ownerSnapshotJson, concierge_reply, concierge_route } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
@@ -861,6 +863,7 @@ export class NativeProduct {
     const epoch = this.epoch;
     this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
     this.activeGoal += `\nOwner adjustment: ${text}`;
+    if (concierge_route) this.conciergeRoutes = [...(this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);

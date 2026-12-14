@@ -213,7 +213,33 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BooleanSupplier active=tickCustody!=null?tickCustody:()->custody(originGeneration,originSession);
         // FlightStepper and target validation can invoke claim policy before move;
         // keep the whole tick's generation, not merely a new one at the final hop.
-        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) entity.snapTo(to.x(), to.y(), to.z());
+        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) {
+            Vec3 from = position();
+            double dx = to.x()-from.x(), dy = to.y()-from.y(), dz = to.z()-from.z();
+            if (dx*dx + dz*dz > 1e-6) {
+                float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
+                float pitch = Math.max(-35f, Math.min(35f, (float)-Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));
+                entity.snapTo(to.x(), to.y(), to.z(), yaw, pitch);
+                orient(yaw, pitch);
+            } else entity.snapTo(to.x(), to.y(), to.z());
+        }
+    }
+    @Override public void faceTravelTarget(Vec3 target, BooleanSupplier active) {
+        runtime.assertThread();
+        if (walks() || !active.getAsBoolean()) return;
+        long originGeneration=generation; Object originSession=runtime.connection;
+        if (!custody(originGeneration,originSession) || !active.getAsBoolean()) return;
+        Vec3 from=position();
+        double dx=target.x()-from.x(), dz=target.z()-from.z();
+        if (dx*dx + dz*dz <= 1e-6) return;
+        // Use the shortest equivalent yaw so vanilla client interpolation does not
+        // spin through a full turn when the owner crosses the +/-180 seam.
+        float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz));
+        yaw=entity.getYRot()+net.minecraft.util.Mth.wrapDegrees(yaw-entity.getYRot());
+        orient(yaw,0);
+    }
+    private void orient(float yaw,float pitch) {
+        entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setYBodyRot(yaw); entity.setXRot(pitch);
     }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
