@@ -8,20 +8,20 @@ description: Run Pip's progressive L0-L7 live sparring ladder on an owned Fabric
 Required invariant: run only against a disposable, operator-owned Fabric 26.4
 world. Requests enter native Flightdeck chat; the harness never supplies scripted
 helper decisions or injects fabricated world observations. RCON moves the owner,
-aims their gaze and deliberately damages one explicitly configured wall/roof cell.
+aims their gaze and deliberately damages explicitly configured wall/window/roof cells.
 It does not construct benchmark builds for Pip.
 
 ## Offline inventory and tests
 
 From the CraftMax root (Node 22+, no dependencies, ports or credentials required):
 
-    node scripts/pip-curriculum/run.mjs --dry-run
+    node scripts/pip-curriculum/run.mjs --dry-run --suite full-10x
     node scripts/pip-curriculum/run.mjs --dry-run --level L3 --episode repair
     node --test scripts/pip-curriculum/test/*.test.mjs
 
 The plan includes all 51 catalog IDs/prompts from evals/build-quality/catalog/,
 not copied blueprints or invented live results. --suite standard (default) retains
-exactly the original 19 L0-L5 episodes. --suite quick selects come-here, dance
+23 L0-L5 episodes, including the five-scenario Factory gauntlet. --suite quick selects come-here, dance
 and park-bench. --suite full-10x runs L0-L7, covering all 51 catalog builds plus
 coordination episodes; the campaign name is not a claim of 10x measured coverage.
 --level L0..L7 selects one level, overriding suite membership; --episode selects
@@ -89,6 +89,43 @@ Keep worlds, credentials and transcripts private. Headless owner/RCON resources
 are closed on failure; admitted work receives Stop on exit. An unconfirmed Stop
 is a failure requiring inspection, never an automatic action retry.
 
+## Advanced L3 interrupts and live gates
+
+L3 also selects follow-to-build, multi-steer, stop-and-pivot, multi-sabotage,
+gaze-shift, ambiguous-stop-conditional and ambiguous-stop-negated. Run an ID alone
+with --episode to isolate failures. The conditional trailing “stop” episode is
+intentionally treated as an ambiguous continuation, not the unambiguous “Stop”
+control used by stop-and-pivot.
+
+Required config for these episodes:
+- gazeShift: integer block at least 8 horizontal blocks from the initial gaze.
+  player.gaze moves the owner when outside native gaze reach and waits for the
+  adapter looking_at snapshot before redirecting. Keep both pads loaded/clear.
+- multiSabotage: exactly three distinct {role, pos, block} entries in wall, window and
+  roof order (role must be wall, window, roof respectively). The hook first builds, waits for completion, verifies these cells,
+  breaks all three and independently checks all three after the repair request.
+  Coordinate/material mismatches fail rather than silently choosing new targets.
+- verifySteer({text, ops, overview, ctx}): async independent fixture verifier.
+  Return exactly true only when subsequent ops/world scans corroborate that
+  specific ceiling-height, dark-oak roof or front-balcony change. Admission or
+  arbitrary new block placement is not semantic proof. Missing verifier refuses.
+- verifyPivot({ops, outcome, ctx}): return exactly true only when all post-pivot
+  ops belong to the stone bridge and no old cottage work remains. Wire-ID checks
+  alone cannot recognize an old goal issuing fresh IDs. Missing verifier refuses.
+
+Stop halt budget is 2500ms including chat admission; follow cancellation budget
+is 5000ms and requires the original follow terminal row, not a concurrent build.
+Any later follow dispatch fails through build settlement. Live runs always gate
+first reply <=8000ms, first action <=20000ms, longest consecutive identical query
+repeats <=2, and zero cancelled-wire-ID resurrections. config.latencyBudget can
+override the nonnegative numeric limits. Reply-only recall episodes exempt the action milestone. Other missing live milestones fail, never
+become zero. episodes.json and episode_gates events retain measurements and
+failure reasons; “completed” remains diagnostic, not world acceptance.
+
+Observer scorecards report worst measured turn latency (including later slow
+interrupts), longest query spin and zombie counts. Explicit episode.latencyBudget
+also marks missing latency evidence incomplete for historical replay contracts.
+
 ## Ladder and evidence
 
 | Level | Episodes | Required observations |
@@ -98,9 +135,9 @@ is a failure requiring inspection, never an automatic action retry.
 | L2 | cottage, stories, hallway, building-recall | Furnished cottage, two added stories with windows/stairs, second cottage plus hallway; memory/world contains builds; verify all requested parts and recall against scans. |
 | L3 | steering, repair, recent-recall | Wait for in-flight mutation dispatch, then require steering admission for “make it twice as big and add furniture”; assert wall/roof block, setblock air, corroborate hole before repair request and restored block after; compare recall with transcript. |
 | L4 | town-square, large-park, mountain-retreat-center | Tier-5 catalog prompts; independently inspect all composition parts and connectors. |
+| L5 | Five Factory scenarios below | Fresh correlated lifecycle; actual memory/skills artifact readback; skill-bound adapter receipts; reuse, rejection and concurrent status controls. |
 | L6 | parallel-village, parallel-cliffside, parallel-castle | Pip + Dot; parallel ground/elevated parcels; independent unified world completion and no timeouts. |
 | L7 | Expanded Object & Architecture Mastery | Remaining catalog objects/buildings/compositions, each with its own gaze pad and independent grading. |
-| L5 | factory | Fresh capability ticket matching op, actual skill patch + Fast Loop install, independently observed installed capability, then a fresh adapter done receipt for execution. |
 
 Completion means sequencing finished, not that a reply proves the requested
 world effect. By default episode verdicts are ungraded; near-owner, follow,
@@ -126,7 +163,7 @@ promotion (examples/aide-command-deck/native-factory-patches.mjs). Do not label
 a guidance patch a newly installed capability, create a fake ticket, or pretend
 an unsupported promotion succeeded.
 
-L5 therefore requires an operator-owned factory config with request, op,
+The legacy generic hook requires an operator-owned factory config with request, op,
 execution, install and verifyInstalled. install receives the real fresh ticket
 and must run the actual approved Factory/skill patch/Fast Loop installation,
 returning {status:'applied', patch_id, install_id}; verifyInstalled must read back
@@ -139,6 +176,61 @@ installation hooks refuse before effects.
 This extension point does not grant authority to alter adapters or bypass
 advertised capabilities. Deployments without that install path cannot finish L5;
 a local ticket is only a request, not builder admission or installation proof.
+
+## Factory gauntlet runbook
+
+Required invariant: preserve queued -> building -> installed | rejected for one
+fresh request-correlated ticket; completed tickets alone do not prove installed
+skills or world effects. Legitimate rejection must leave Factory healthy.
+
+    node scripts/pip-curriculum/run.mjs --suite full-10x --level L5 --dry-run
+    node scripts/pip-curriculum/run.mjs --suite full-10x --level L5 --config /absolute/private/curriculum.mjs --output /absolute/private/factory
+
+The five IDs are:
+
+- factory-composite-choreography: orbit me 3 times while bobbing; install,
+  execute, repeat the identical request; require a distinct fresh execution
+  receipt and no duplicate Factory ticket.
+- factory-architectural-macro: learn a reusable spiral staircase skill and build
+  one here; require artifact persistence and independent build-quality capture.
+- factory-negative-rejection: spawn a real ender dragon; no install hooks needed;
+  require rejected lifecycle, healthy Factory readback, a clean explanatory
+  reply and no hex ticket identifiers (including UUIDs) in any owner-facing chat.
+- factory-concurrent-build: start a normal long build, then request a new zigzag
+  corkscrew skill; require the same active build identity and increasing progress.
+  Ask "what's the status of my requests?" and require a Fast-grounded report of
+  both the active build and waiting for factory / ready state.
+- factory-multi-body-skill: install a figure-eight bobbing skill, execute on Pip
+  and address Dot through normal chat without changing selected helper; verify
+  distinct body-bound adapter receipts for the same artifact digest.
+
+Suggested mechanism: config.factory is a map keyed by each scenario ID. Every
+entry supplies verifyTicket({ticket,request,...ctx}) -> true only after reading
+back correlation with this fresh owner request (not title similarity). Positive
+entries supply op, execution (plain owner request), install and verifyInstalled,
+plus verifyExecution({artifact,entry,bodyName,...ctx}) -> true only after tracing
+the installed skill to the fresh adapter action. install returns
+{status:'applied',patch_id,install_id}; verifyInstalled returns
+{path:'memory/skills/<artifact>',skill,digest} from actual persisted readback.
+All hooks receive signal; honor cancellation and never retry uncertain writes.
+install receives observe() to capture actual intermediate lifecycle transitions
+while its approved work is in progress. No hooks may synthesize observations.
+
+Multi-body entries also provide bodies:{Pip:<wire body ID>,Dot:<wire body ID>}.
+Concurrent entries provide buildRequest, observeBuild({overview,...ctx}) returning
+{id,active,progress} from actual mission identity and numeric changed-block
+progress, and verifyStatus({overview,build,ticket,reply,...ctx}) -> true only when
+Fast provenance and both status claims match the observed requests. Native
+slow_loop.active_goal currently omits ID, and chat source is adapter rather than
+Fast; hooks must read the real mission and correlate Concierge bus request IDs,
+not infer identity from a title, response speed, or busy flag.
+
+Use fresh skills/disposable skill libraries per run; previously installed skills
+cannot demonstrate new Factory synthesis. Do not delete owner artifacts to force
+a gap. Native guidance-only deployments will correctly fail positive scenarios
+until an approved real installation path is available. This is a harness, not an
+implementation of missing Factory capabilities. Offline fake transport tests
+qualify the harness only, never Pip's live ability to complete this gauntlet.
 
 ## Observer files
 
@@ -179,3 +271,20 @@ parcel kind, receipts, unique IDs or unified completion fails L6. The generic
 config.verify remains available for additional grading and cannot bypass L6.
 Offline unit tests exercise this contract only; no live multi-helper acceptance
 is claimed by those tests.
+
+
+The observer consumes native.context task state changes and coglet.status
+health, plus private runner readbacks (factory_baseline, factory_observation,
+factory_install, factory_execution, factory_repeat, factory_build, factory_status,
+factory_health). To join them to one timed observer episode:
+
+    node scripts/pip-curriculum/observer.mjs --episode /private/observer/episode.json --runner-events /private/factory/events.jsonl --out /private/joined
+    node scripts/pip-curriculum/coach.mjs --scorecard /private/joined/scorecard.json --transcript /private/joined/episode.json --dry-run
+
+The join clips runner rows by episode ID and observation time. Start observer
+before the request and stop after the terminal reply/execution; retain full
+lifecycle rather than starting at an already completed ticket. Missing states or
+readbacks cannot pass. Observer findings distinguish lifecycle, persistence,
+execution, duplicate tickets, rejection health/reply, leaked IDs, build interruption,
+Fast status grounding and shared-skill failures; coach emits concrete producer
+investigation guidance without publishing raw private chat/ticket artifacts.

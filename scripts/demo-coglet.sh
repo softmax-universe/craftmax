@@ -10,6 +10,8 @@ case "${1:-}" in
       'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.1-sol) and CRAFTMAX_PLAYER (offline login name).' \
       'Settings model catalog: LLM_MODEL plus gpt-4.1, gpt-4.1-mini, o4-mini (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.1-sol, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-argon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
       'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
+      'Fabric interactive worlds default to populated; --smoke/CI/Paper default to flat. CRAFTMAX_WORLD_PRESET=flat|populated overrides.' \
+      'CRAFTMAX_WORLD_SEED overrides the populated seed. CRAFTMAX_WORLD_SNAPSHOT=/path/to/world-or-backup.tar.gz imports a disposable copy (Fabric only).' \
       'Install: npm --prefix driver ci; npm --prefix connector ci; npm --prefix minds ci' \
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
       'Ctrl-C stops the owned server and Deck; run evidence and world are retained.'
@@ -32,6 +34,12 @@ RUN="$(mktemp -d "$PARENT/run.XXXXXXXX")"
 export CRAFTMAX_STATE="$RUN/server" CRAFTMAX_STATE_ROOT="$RUN/deck"
 export CRAFTMAX_INIT=1 COMMAND_DECK_PORT="${COMMAND_DECK_PORT:-25800}"
 export COGLET_BIN="${COGLET_BIN:-$ROOT/examples/coglet-companion/target/release/craftmax-coglet-companion}"
+# Interactive Fabric demos explore normal terrain; smoke/CI retains the flat fixture.
+if [[ "${1:-}" == --smoke || -n "${CI:-}" || "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then default_preset=flat; else default_preset=populated; fi
+export CRAFTMAX_WORLD_PRESET="${CRAFTMAX_WORLD_PRESET:-$default_preset}"
+if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper && ( "$CRAFTMAX_WORLD_PRESET" != flat || -n "${CRAFTMAX_WORLD_SNAPSHOT:-}" ) ]]; then
+  echo 'Populated/snapshot worlds require CRAFTMAX_SERVER_ADAPTER=fabric (use CRAFTMAX_WORLD_PRESET=flat for Paper).' >&2; exit 2
+fi
 export BIND=127.0.0.1 CRAFTMAX_FABRIC_PROFILE=creative-sandbox
 # Several helpers per player by default (Pip, Dot, ...); an explicit CRAFTMAX_MAX_HELPERS_PER_OWNER wins (e.g. =1).
 export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-8}"

@@ -46,9 +46,31 @@ export async function onJoinDemo(env = process.env, { connect = Rcon.connect, wa
     for (let i = 0; i < attempts; i++) {
       if (online(await rcon.run('list'), player)) {
         const results = [];
+        if (env.CRAFTMAX_WORLD_SNAPSHOT || env.CRAFTMAX_WORLD_PRESET === 'populated') {
+          // Vanilla selects a dry, safe surface near the owner's snapshot spawn or
+          // saved position, using the world's actual height. It only teleports;
+          // no platforms, clearing, setworldspawn or edits to existing builds.
+          let clear = false;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const command = `execute at ${player} run spreadplayers ~ ~ 0 32 false ${player}`;
+            const output = await rcon.run(command);
+            results.push([command, output]);
+            if (!/^(?:Successfully spread |Spread [0-9]+ entit)/i.test(output)) throw Error(`Safe surface placement failed: ${output}`);
+            // Fabric spawns Pip one block east and one above the owner. Check
+            // the surrounding 3x3 headroom too, not just the owner's column.
+            const checks = [];
+            for (let x = 0; x <= 2; x++) for (let z = -1; z <= 1; z++) for (let y = 1; y <= 3; y++)
+              checks.push(`if block ~${x} ~${y} ~${z} minecraft:air`);
+            const clearance = `execute at ${player} ${checks.join(' ')} run seed`;
+            if (/^Seed:/.test(await rcon.run(clearance))) { clear = true; break; }
+          }
+          if (!clear) throw Error('No clear helper spawn near safe surface; move to open ground and rerun setup');
+        }
         for (const command of joinCommands(player, 'Pip', env.CRAFTMAX_AWAY_WORK ?? 'on')) {
           let output; try { output = await rcon.run(command); } catch (error) { output = error.message; }
           results.push([command, output]);
+          if ((env.CRAFTMAX_WORLD_SNAPSHOT || env.CRAFTMAX_WORLD_PRESET === 'populated') && command.endsWith('helper spawn Pip') &&
+              !/^helper: spawned /.test(output)) throw Error(`Helper creation failed (not retried): ${output}`);
         }
         return results;
       }

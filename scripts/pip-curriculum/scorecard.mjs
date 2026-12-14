@@ -2,11 +2,69 @@ import { evaluateEpisode as evaluateCogletEpisode, uniqueEvents, timestamp, MILE
 import { checkCapture } from '../../evals/build-quality/checks.mjs';
 import { findViolations } from '../smoke-coglet/audit.mjs';
 export { uniqueEvents };
+import { evaluateFactory } from './factory.mjs';
 
 const quantile = (values, q) => values.length ? [...values].sort((a,b)=>a-b)[Math.ceil(values.length*q)-1] : null;
 const finite = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const array = value => Array.isArray(value) ? value : [];
 const parityChecks = ['worldParity','timelineParity','goalSynthesized','detailsStable'];
+
+// Live-play latency / anti-spin budgets (overridable per episode via episode.latencyBudget).
+export const DEFAULT_BUDGET = Object.freeze({ submit_to_first_reply_ms: 8000, submit_to_first_action_ms: 20000, maxRedundantQuerySpin: 2 });
+const MUTATING_OP = /^mc\.(place|fill_area|blueprint|build|break|fill|structure)/;
+const opName = d => d.op ?? d.method;
+
+// Longest run of adjacent identical mc.query calls (same body and args), counting repeats only.
+export function querySpin(rows) {
+  let last = null, run = 0, longest = 0, redundant = 0;
+  for (const d of rows) {
+    const key = opName(d) === 'mc.query' ? JSON.stringify([d.body, d.args ?? {}]) : null;
+    if (key !== null && key === last) { run++; redundant++; } else run = 0;
+    longest = Math.max(longest, run); last = key;
+  }
+  return { redundant, longestRun: longest };
+}
+// Goals the runtime already cancelled or superseded must never run again.
+export function zombieGoals(rows, { forbidFollowAfterBuild = false } = {}) {
+  const zombies = [], cancelled = new Set(), built = new Set();
+  for (const d of rows) {
+    const id = `${d.body}:${d.id}`, op = opName(d);
+    if (d.phase === 'result' && /cancel|abort|preempt/i.test(String(d.status ?? d.result?.status ?? ''))) { cancelled.add(id); continue; }
+    if (cancelled.has(id) && d.phase === 'dispatch-attempt') zombies.push({ kind: 'cancelled-id-reactivated', id: d.id, op });
+    else if (forbidFollowAfterBuild && d.phase === 'dispatch-attempt' && op === 'mc.follow' && built.has(d.body)) zombies.push({ kind: 'follow-after-build', id: d.id, op });
+    if (d.phase === 'dispatch-attempt' && MUTATING_OP.test(op ?? '')) built.add(d.body);
+  }
+  return zombies;
+}
+
+// Collapse mirrored action.result/trace.action rows by wire ID and phase.
+export function normalizeActions(events) {
+  const rows = [], terminals = new Set();
+  for (const e of events.filter(e => ['trace.action','action.result'].includes(e.type))) {
+    const d=e.data ?? {}, r=d.receipt ?? {};
+    const row={...d, id:d.wire_id ?? r.id ?? d.id, phase:e.type==='action.result'?'result':d.phase,
+      status:d.status ?? r.result?.status ?? r.status};
+    const key = `${row.body}:${row.id}`;
+    // Dispatch attempts are separate occurrences, even with reused wire IDs.
+    if (row.phase === 'dispatch-attempt') { terminals.delete(key); rows.push(row); }
+    else if (!terminals.has(key)) { terminals.add(key); rows.push(row); }
+  }
+  return rows;
+}
+export function liveGates({ latency, actions = [], budget: overrides, forbidFollowAfterBuild = false, actionRequired = true }) {
+  const budget = { ...DEFAULT_BUDGET, ...overrides };
+  for (const [key,value] of Object.entries(budget)) if (!finite(value)) throw Error(`Invalid latency budget: ${key}`);
+  const defects = [];
+  for (const key of ['submit_to_first_reply_ms','submit_to_first_action_ms']) {
+    if (key === 'submit_to_first_action_ms' && !actionRequired && latency[key] == null) continue;
+    if (!finite(latency[key]) || latency[key] > budget[key]) defects.push({code:'latency-budget', key, value:latency[key], budget:budget[key]});
+  }
+  const spin = querySpin(actions.filter(d => d.phase === 'dispatch-attempt'));
+  if (spin.longestRun > budget.maxRedundantQuerySpin) defects.push({code:'mc-query-spin', ...spin});
+  const zombies = zombieGoals(actions,{forbidFollowAfterBuild});
+  if (zombies.length) defects.push({code:'zombie-goal-resurrection', zombies});
+  return { passed: !defects.length, latency, spin, zombieGoalResurrections:zombies.length, budget, defects };
+}
 
 export function evaluateEpisode(episode) {
   if (!episode || episode.version !== 1 || !Array.isArray(episode.events)) throw new TypeError('expected episode version 1 with events');
@@ -76,6 +134,25 @@ export function evaluateEpisode(episode) {
       lastQueries.set(key,result);
     }
   }
+  const budget = { ...DEFAULT_BUDGET, ...episode.latencyBudget };
+  const orderedTurns = [...turnRows.values()];
+  // Every submitted turn matters; an early fast reply must not hide a slow interrupt.
+  const firstTurn = key => { const values = orderedTurns.map(t => t[key]).filter(finite); return values.length ? Math.max(...values) : null; };
+  const slow = [];
+  const perEpisodeLatency = Object.fromEntries(['submit_to_first_reply_ms','submit_to_first_action_ms'].map(key => {
+    const value = firstTurn(key);
+    if (episode.latencyBudget?.[key] !== undefined &&
+        (!orderedTurns.length || orderedTurns.some(t => !finite(t[key]) || t[key] < 0))) missing.push(`latency:${key}`);
+    if (value !== null && value > budget[key]) slow.push({ key, value, budget: budget[key] });
+    return [key, value];
+  }));
+  for (const s of slow) defect('latency-budget', 1, s);
+  const actionRows = normalizeActions(events);
+  const requests = actionRows.filter(d=>d.phase==='dispatch-attempt');
+  const spin = querySpin(requests.length ? requests : actionRows.filter(d=>d.phase==='result'));
+  if (spin.longestRun > budget.maxRedundantQuerySpin) defect('mc-query-spin', 1, { ...spin, max: budget.maxRedundantQuerySpin });
+  const zombies = zombieGoals(actionRows,{forbidFollowAfterBuild:episode.forbidFollowAfterBuild===true||episode.perturb==='follow-to-build-preempt'});
+  defect('zombie-goal-resurrection', zombies.length, zombies);
   const worldResults = array(episode.captures).map(({capture,caseSpec})=> {
     try { return checkCapture(capture,caseSpec); }
     catch(error) { return {pass:false,error:error.message}; }
@@ -97,12 +174,16 @@ export function evaluateEpisode(episode) {
   if (!llmRounds) missing.push('model-port rounds and latency');
   else if (modelLatencyMs.samples!==llmRounds) missing.push('model-port latency samples');
   for (const issue of generic.defects.filter(d=>d.category==='observation')) defect(issue.code,issue.count,issue.evidence);
-  return {version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
+  const factory = evaluateFactory(episode, episode.events.filter(e => e && typeof e.type === 'string'));
+  if (factory) { defects.push(...factory.defects); missing.push(...factory.missing); }
+  return {factory,version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
     reliability:{planValidationAborts,ownerTextGateRewrites,uncertainReceiptHardStops,duplicateChatBubbles,
       totalErrors:errors,failedBusHops:failedHops,cogletHealth:health},
     efficiency:{turnLatency,durationMs,llmRounds,modelPortLatencyMs:modelLatencyMs,
       promptTokens,
       blocksChanged,blocksPerSecond:durationMs>0?blocksChanged/(durationMs/1000):null,queryRounds,wastedQueryRounds,
+      submit_to_first_reply_ms:perEpisodeLatency.submit_to_first_reply_ms,submit_to_first_action_ms:perEpisodeLatency.submit_to_first_action_ms,
+      redundantConsecutiveQueries:spin.redundant,longestQuerySpinRun:spin.longestRun,zombieGoalResurrections:zombies.length,latencyBudget:budget,
       wastedQueryDefinition:'identical adapter query args/result repeated without intervening observed block changes'},
     worldQuality:{status:worldResults.length?(worldResults.every(r=>r.pass)?'pass':'fail'):worldApplicable?'incomplete':'not-applicable',captures:worldResults},
     uiMemoryParity:ui ?? {checked:false},coverage:{events:events.length,missing},defects};
