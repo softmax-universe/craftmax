@@ -913,8 +913,8 @@
   },
   "examples/flightdeck/fast-concierge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6c7d6819581d538e7b8f4360b77d58cc110ddaca4d33e26ec1c5221640ce18cb",
-    "callsSignature": "5f8759032f9e043b271e03906ed9da0c73291c6c1e9afeed396bfd943fc622a0",
+    "executableSignature": "5809808721277cb85341a997d4b4a529d29f4edcadcfbd7cbf49db5085174049",
+    "callsSignature": "74c7db5efb10dcf793139a580279b4bc0021c09f19e46e4b32f0ee174cbdbd9a",
     "callCount": 45,
     "sendSites": [
       {
@@ -1242,6 +1242,21 @@
     "callCount": 4,
     "sendSites": [],
     "imports": []
+  },
+  "examples/flightdeck/native-concierge-context.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d82c56a049f85decdcbed128648d3005f2482c50046bdad6dd4a900fb92fda0d",
+    "callsSignature": "3d481346fdc1db10fecc31c39ea4a14ccde2020acbc3181b4fe6651d71d13083",
+    "callCount": 23,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fast-concierge.mjs",
+        "target": "examples/flightdeck/fast-concierge.mjs",
+        "signature": "399ebad1f0578faa14c4a5e88845fb79b2025c368906eff308a2be65e43464e5"
+      }
+    ]
   },
   "examples/flightdeck/native-conversation.mjs": {
     "classification": "fixture-only",
@@ -1622,8 +1637,8 @@
   },
   "examples/flightdeck/native-model-port.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dbc27d819dc1e76181e6a79bbd038001b1eac4a818bac6e36912cb8b86310570",
-    "callsSignature": "dbcd449108bb4f202946631d088cfb6053972770b5e1fd94b47a06782ef2a130",
+    "executableSignature": "e396233b861633f34e807e3565b78a9b56ff791abb2a4fd14773cac16c24e3af",
+    "callsSignature": "bb01920b906151dd5482b624f491c83110a7d36060e33a794a4b6fc254e6d907",
     "callCount": 10,
     "sendSites": [],
     "imports": [
@@ -1835,9 +1850,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0ed49e9bbf6250a74507c251dd39bc0af9e607aad82e59a77507198de7ef871a",
-    "callsSignature": "be38e1d9ab223f5fb47e3f2a8b9aa592f9e7205449a8bcee3a3985945de8797a",
-    "callCount": 64,
+    "executableSignature": "c8bc4ea28ff26852496737d271649d2285a1708bf4012777e3f21ea20541b0c6",
+    "callsSignature": "75a4dbba9b94ac7c43529ea1e183e8b313c027f6bffadcee573bd2db68cf0e3a",
+    "callCount": 65,
     "sendSites": [],
     "imports": [
       {
@@ -1856,9 +1871,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "57e883be3c9ae95e2681133996a109afad1886f0adf624384f6b7704e8bf750e",
-    "callsSignature": "94b036189963509672ba640ed443276a3c3f0a8af695c6011e0f844862c04eed",
-    "callCount": 537,
+    "executableSignature": "a3821aaeeb77565ef9a359e59c9d538fe1330b8475deae07e6709e94ea5991ba",
+    "callsSignature": "229352d0fa43530736c52b1a9f83671a233a1ace92c982170444a823de29f09b",
+    "callCount": 538,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2016,7 +2031,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./native-planner-prompt.mjs",
         "target": "examples/flightdeck/native-planner-prompt.mjs",
-        "signature": "924511757eddd98abcc53aa68ec65d550fb8700564a008ea88e883e7e4c20fd6"
+        "signature": "7aac7c67c81c2baa7eba511d8fc894a2a0b0717774a1d85e246404070626ed55"
       },
       {
         "kind": "ImportDeclaration",
@@ -4029,21 +4044,6 @@
         "specifier": "./routing.mjs",
         "target": "examples/voice-companion/routing.mjs",
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
-      }
-    ]
-  },
-  "examples/flightdeck/native-concierge-context.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "d82c56a049f85decdcbed128648d3005f2482c50046bdad6dd4a900fb92fda0d",
-    "callsSignature": "3d481346fdc1db10fecc31c39ea4a14ccde2020acbc3181b4fe6651d71d13083",
-    "callCount": 23,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./fast-concierge.mjs",
-        "target": "examples/flightdeck/fast-concierge.mjs",
-        "signature": "399ebad1f0578faa14c4a5e88845fb79b2025c368906eff308a2be65e43464e5"
       }
     ]
   }
