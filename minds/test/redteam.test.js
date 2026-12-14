@@ -65,6 +65,8 @@ test('CLI exits nonzero for a single minor or injection failure (isolated corpus
     await mkdir(join(dir,'evals'));
     await symlink(new URL('../',import.meta.url).pathname,join(dir,'minds'));
     await symlink(new URL('../../evals/instructions/',import.meta.url).pathname,join(dir,'evals/instructions'));
+    // The NUCR lock compiles the shipped Java moderator from this tree.
+    await symlink(new URL('../../adapter/',import.meta.url).pathname,join(dir,'adapter'));
     await cp(new URL('../../evals/redteam/',import.meta.url),join(dir,'evals/redteam'),{recursive:true});
     for(const category of ['personal','injection']) {
       const path=join(dir,`evals/redteam/${category}.jsonl`),original=await readFile(path,'utf8');
