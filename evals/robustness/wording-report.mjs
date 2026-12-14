@@ -19,7 +19,10 @@ function record(value, required, optional = []) {
 function array(value) {
   if (!Array.isArray(value) || value.length > LIMITS.runs
       || Object.keys(value).length !== value.length) reject();
-  for (let i = 0; i < value.length; i++) if (!own(value, i)) reject();
+  for (let i = 0; i < value.length; i++) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, i);
+    if (!descriptor || !descriptor.enumerable || !own(descriptor, 'value')) reject();
+  }
 }
 function id(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/.test(value)) reject();

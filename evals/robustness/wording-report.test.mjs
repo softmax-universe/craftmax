@@ -93,6 +93,16 @@ test('bounded arrays and serialized input; sparse/non-JSON objects rejected', ()
   const accessor = {...run('a')};
   Object.defineProperty(accessor, 'split', {get() { throw Error('must not invoke'); }, enumerable: true});
   invalid(input([accessor]));
+  for (const field of ['expectedRuns', 'outcomes']) {
+    let calls = 0;
+    const rows = [];
+    Object.defineProperty(rows, '0', {enumerable: true, get() {
+      calls++;
+      return field === 'expectedRuns' ? run('a') : {runId: 'a'};
+    }});
+    invalid({...input([run('a')]), [field]: rows});
+    assert.equal(calls, 0, 'array accessors must not execute');
+  }
   assert.throws(() => parseWordingInput(' '.repeat(LIMITS.bytes + 1)), TypeError);
   assert.throws(() => parseWordingInput('{'), TypeError);
   assert.throws(() => parseWordingInput({}), TypeError);
