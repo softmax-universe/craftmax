@@ -112,4 +112,3 @@ Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gate
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Flightdeck co-build: oversized SSE snapshots defer geometry to the existing build-plan refresh. Direct starts retain bounded retired IDs across structure resets. Team overlap uses tracker-wide order for validated adapter changes, and a confirmed removal leaves an overlapping solid target incomplete.
