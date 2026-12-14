@@ -911,6 +911,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                             | "timed_out"
                             | "error"
                             | "timeout"
+                            | "needs_help"
                     )
                 )
             {

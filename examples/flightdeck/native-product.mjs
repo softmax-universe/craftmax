@@ -66,7 +66,7 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
 });
 function decisionSchema(advertisedOps, learned = []) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || (skill === 'build_plan' && allowed.includes('mc.place')) || (skill === 'follow_owner' && allowed.includes('mc.follow')) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || (skill === 'build_plan' && ['mc.place', 'mc.fill_area', 'mc.blueprint'].some(op => allowed.includes(op))) || (skill === 'follow_owner' && allowed.includes('mc.follow')) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) {

@@ -65,12 +65,12 @@ export function programParams(name, params) {
   if (name === 'clear_area') return clearParams(params);
   if (name === 'follow_owner') {
     const dist = params?.dist ?? 2;
-    if (!Number.isFinite(dist) || dist < 1 || dist > 16) throw Error('invalid follow distance');
+    if (!Number.isInteger(dist) || dist < 2 || dist > 8) throw Error('invalid follow distance');
     return { dist };
   }
   if (name === 'build_plan') {
     const steps = params?.steps ?? params?.spec?.steps;
-    if (!Array.isArray(steps) || !steps.length || steps.length > 4096) throw Error('invalid build plan');
+    if (!Array.isArray(steps) || !steps.length || steps.length > 256) throw Error('invalid build plan');
     const allowed = new Set(['mc.place', 'mc.fill_area', 'mc.blueprint', 'mc.goto']);
     if (steps.some(s => !allowed.has(s?.op) || !s.args || typeof s.args !== 'object' || Array.isArray(s.args))) throw Error('invalid build step');
     return { steps: structuredClone(steps) };
