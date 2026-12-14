@@ -2103,8 +2103,8 @@
   },
   "minds/programs/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "bb27df3e20613f04f3da9ad18e238ec3ca0d2fa4144562a67ae441a85c70adb2",
-    "callsSignature": "6927f15886b713a8c54e3795326a3a456c709bc7ed5e2813ab7264086dacb17d",
+    "executableSignature": "2ab74fe55c32b483fb20e4335c4adf2a886617fca91d55ac163ef3c68d0bf6d5",
+    "callsSignature": "b6ab8a233dc96056de5a51723749ed9520b888cd6772eb9e8c43e1bc0b52bdf4",
     "callCount": 195,
     "sendSites": [],
     "imports": []
