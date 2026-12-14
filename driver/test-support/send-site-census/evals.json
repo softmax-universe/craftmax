@@ -1,4 +1,60 @@
 {
+  "evals/colympics/catalog.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "5c3a70d3781446b93351b533abbd1987080a8e32ba43ae1a9ec131ff0f5efdec",
+    "callsSignature": "75ec7325668f99edbea4a0e2fe253e9d5d83c1e6060e5a16787a243acde7f9e3",
+    "callCount": 82,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "88977c136d3b722949dfe069c113c7cebc57951b95ca9e87073c22427d6f3d82"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./implementations.mjs",
+        "target": "evals/colympics/implementations.mjs",
+        "signature": "247ec16ae7237727da4e337053bc6ef2b5a6e582fae751e53321cc6c6be3af92"
+      }
+    ]
+  },
+  "evals/colympics/implementations.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "98c333d9b0b6a9e2a44046b8a75e2a34dbde4aa910b3be510773d07fd66ba9ee",
+    "callsSignature": "f534d0abb37ba22084324c8eccf540f71038f3ff471d92c5cde07a2db7e3b51b",
+    "callCount": 5,
+    "sendSites": [],
+    "imports": []
+  },
+  "evals/colympics/run.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "323916b862e2b88d0d5bedcc915788e7a7c72427e08c9d40b061899100c9f832",
+    "callsSignature": "807d7d4ba563edc0c628bf335617efcd267fe778b0c00771c8d1812f2c6119b5",
+    "callCount": 10,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "137f799666ba30b16f583e3bde8ab04624ba2e00baf5bb0a1d0cc965a74aba6e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./catalog.mjs",
+        "target": "evals/colympics/catalog.mjs",
+        "signature": "6f9b7ec9e58d3da7123d3bd9d73ee39336006b7e898d5fa108ad013debb559b7"
+      }
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
