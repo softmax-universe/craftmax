@@ -23,7 +23,7 @@ export const inspectorScript = String.raw`
     for (const root of [$('shared-inspector'),...inspectorPanels.values()])
       for (const button of root.querySelectorAll('.fd-copy')) button.remove();
   }
-  $('shared-inspector').addEventListener('click',removeExportControls);
+  for (const type of ['click','keydown']) $('shared-inspector').addEventListener(type,removeExportControls);
   const promptBody = kind => inspectorPanels.get(kind).querySelector('.fd-body');
   const memoryPanel = inspectorPanels.get('memory');
   const memorySearch = memoryPanel.querySelector('input');
@@ -71,7 +71,8 @@ export const inspectorScript = String.raw`
   memorySearchChrome.append($('memory-context'),searchTools);
   $('shared-memory').insertBefore(memorySearchChrome,memoryPanel);
   const memorySearchBar = make('div',undefined,'memory-tab-bar');
-  memoryPanel.insertBefore(memorySearchBar,memoryPanel.querySelector('.fd-tabs'));
+  const tabStrip = memoryPanel.querySelector('.fd-tabs');
+  tabStrip.parentNode.insertBefore(memorySearchBar,tabStrip);
   memorySearchBar.append(memoryPanel.querySelector('.fd-tabs'),memorySearchToggle);
   memorySearchToggle.id = 'memory-search-toggle';
   memorySearchToggle.setAttribute('aria-controls','memory-search-chrome');

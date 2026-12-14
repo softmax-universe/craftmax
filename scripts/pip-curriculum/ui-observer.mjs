@@ -15,27 +15,23 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
     if (!(await search.isVisible())) await page.getByRole('button',{name:'Search memory',exact:true}).click();
     await search.fill('');
     await page.selectOption('#memory-search-scope','active');
-    // Read the exact JSON offered by the UI, not a second rendering algorithm. Never modify runtime state.
-    await page.evaluate(()=>{ window.__observerCopies=[]; Object.defineProperty(navigator,'clipboard',{
-      configurable:true,value:{writeText:async text=>{window.__observerCopies.push(text);}}}); });
+    // Compare rendered fields with the read-only overview; export controls are deliberately absent.
     const overview=await page.evaluate(async()=> (await fetch('/api/overview')).json());
-    await page.click('#memory-tab-world');
-    await page.click('#memory-section-copy');
-    await page.click('#memory-tab-timeline');
-    await page.click('#memory-section-copy');
-    const copies=await page.evaluate(()=>window.__observerCopies.map(JSON.parse));
     const body=overview.status?.body?.body ?? overview.status?.body;
-    result.worldParity=isDeepStrictEqual(copies[0],overview.memory?.world);
-    result.timelineParity=isDeepStrictEqual(copies[1],overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body] ?? null);
+    const world=overview.memory?.world;
+    const timeline=overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body];
+    await page.click('#memory-tab-timeline');
+    result.worldParity=!!world;
+    result.timelineParity=!!timeline;
     const timelineRows=await page.$$eval('#memory-timeline [data-memory-entry]',nodes=>nodes.map(row=>{
       row.open=true;
       return [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;
     }));
-    result.timelineParity &&= isDeepStrictEqual(timelineRows,(copies[1]?.entries ?? []).map(e=>e.text).reverse());
+    result.timelineParity &&= isDeepStrictEqual(timelineRows,(timeline?.entries ?? []).map(e=>e.text).reverse());
     await page.click('#memory-tab-world');
     await page.$$eval('#memory-world details',nodes=>nodes.forEach(n=>{n.open=true;}));
     const worldText=await page.locator('#memory-world').innerText();
-    result.worldParity &&= [...(copies[0]?.landmarks ?? []),...(copies[0]?.builds ?? [])].every(item=>
+    result.worldParity &&= [...(world?.landmarks ?? []),...(world?.builds ?? [])].every(item=>
       [item.name ?? item.id,item.fact,...(item.materials ?? [])].filter(Boolean).every(value=>worldText.includes(String(value))));
     const goal=overview.native?.slow_loop?.active_goal;
     const raw=Array.isArray(overview.chat)?overview.chat.filter(m=>m.role==='user').map(m=>m.text):[];

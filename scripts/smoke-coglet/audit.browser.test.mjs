@@ -28,7 +28,7 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
   const origin = 'http://127.0.0.1:' + server.address().port;
   overview = {
     status: { connected: true, body: 'pip' },
-    state: { body: 'pip', inventory: { chest: { slot: { item: 'dirt' } } } },
+    state: { body: 'pip', inventory: [{item:'dirt',count:1}] },
     native: { factory: { patches: {
       receipts: [{ status: 'done', kind: 'skill', target: 'fast', ms: 12.56 }],
       audit: [{ actor: 'factory', event: 'receipt', patch: 'patch-1', detail: 'Ready' }],
@@ -54,7 +54,8 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     await auditFlightdeck(deck.page);
 
     overview.native.factory.patches.audit[0].detail = 'unknown factory audit field';
-    overview.state.inventory.chest.slot.item = 'unknown vitals item';
+    overview.state.inventory[0].item = 'unknown vitals item';
+    overview.state.owner = {looking_at:{block:'unknown vitals item',x:1,y:2,z:3}};
     overview.thoughts[0].text = phrase + ' · unknown thought field';
     overview.recent_events[0].data.text = 'unknown fleet HUD field';
     overview.coglets[1].code_revision = 'unknown product revision';
