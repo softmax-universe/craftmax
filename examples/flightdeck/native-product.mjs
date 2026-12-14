@@ -593,6 +593,7 @@ export class NativeProduct {
             !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
             throw Error('invalid native follow arguments');
           }
+          if (op === 'mc.follow') args.seconds = Math.min(args.seconds, 5); // Bounded even for legacy guest output.
           if (kbOps.has(op)) {
             // Host-local, read-only memory/minecraft lookup. It never acquires the body lease or reaches Paper.
             const outcome = kbSkill(kbOps.get(op), args);
@@ -854,20 +855,20 @@ export class NativeProduct {
     const work = () => processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user);
     return this.brain ? this.brain.processFactory(work) : work();
   }
-  steer(text, { ownerSnapshotJson, concierge_reply, concierge_route } = {}) {
+  steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, supersede = false } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
-    if (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000)
+    if (!supersede && (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000))
       throw Error('Too many owner steering messages');
-    const epoch = this.epoch;
-    this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
-    this.activeGoal += `\nOwner adjustment: ${text}`;
-    if (concierge_route) this.conciergeRoutes = [...(this.conciergeRoutes ?? []), concierge_route].slice(-5);
+    const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
+    this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
+    if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);
-    this.steering.push({ text, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
+    if (supersede) this.steering = []; // Older pending owner goals must never drain later.
+    this.steering.push({ text, supersede, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
     // The host is idle while a model/adapter request runs. Serialize only guest
     // commits, not the entire turn, so the remaining batch is dropped now.
     const pending = this.requestCommitted ? this.flushSteering(epoch) : Promise.resolve();

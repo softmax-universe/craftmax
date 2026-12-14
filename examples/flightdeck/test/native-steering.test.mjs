@@ -217,3 +217,26 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
   assert.equal(retry.payload.intent,`[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`);
   assert.deepEqual(errors,[]);
 });
+
+test('replacement goal stops follow immediately and discards queued pre-admission follow steering', async t => {
+  const entered = deferred(), release = deferred();
+  const f = fixture(t, {
+    handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', { op: 'mc.follow', args_json: '{"dist":3,"seconds":60}' });
+    },
+    async act(call) {
+      if (call.op === 'mc.follow') { assert.equal(call.args.seconds,5); entered.resolve(); return release.promise; }
+      assert.equal(call.op,'mc.stop');
+      release.resolve({ source:'adapter',result:{status:'cancelled'} });
+      return { source:'adapter',result:{status:'done',code:'stopped'} };
+    },
+  });
+  const turn = f.product.chat('Follow me', { correlation_id:corr });
+  await entered.promise;
+  await f.product.steer('Build a house', { supersede:true });
+  await turn;
+  assert.equal(f.product.activeGoal,'Build a house');
+  assert.equal(f.events.find(e => e.kind === 'user.steer').payload.supersede,true);
+  assert.deepEqual(f.calls.map(c => c.op),['mc.follow','mc.stop']);
+});
+
