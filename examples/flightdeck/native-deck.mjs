@@ -35,7 +35,6 @@ import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { boundedFaceReply } from './concierge-face.mjs';
 import { startConciergeFace, conciergeReflex } from './concierge-handoff.mjs';
-
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
   if(!custody || typeof custody !== 'object')return 'initial';
