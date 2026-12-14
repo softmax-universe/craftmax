@@ -78,7 +78,8 @@ export function evaluateFactory(episode, events = episode.events) {
     const health = factoryHealth.filter(h => h.index >= ended);
     if (!health.length) missing.push('Factory health after rejection');
     else if (health.some(h => h.health !== 'healthy' || h.errors > 0)) fail('factory-rejection-health');
-    const replies = chats.filter(m => m.index >= ended);
+    // A valid reply may be observed before the rejected ticket state; accept any owner reply.
+    const replies = chats;
     if (!replies.some(m => /cannot|can['’]t|unable|not supported|impossible/i.test(m.text ?? '') && !leaksTicketId(m.text))) fail('factory-rejection-reply');
   } else {
     const install = installs.find(i => i.ticket_id === ticketId && i.index >= ended && i.receipt?.status === 'applied' &&

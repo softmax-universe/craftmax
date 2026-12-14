@@ -98,7 +98,7 @@ export function evaluateEpisode(episode) {
   if (!llmRounds) missing.push('model-port rounds and latency');
   else if (modelLatencyMs.samples!==llmRounds) missing.push('model-port latency samples');
   for (const issue of generic.defects.filter(d=>d.category==='observation')) defect(issue.code,issue.count,issue.evidence);
-  const factory = evaluateFactory(episode, events);
+  const factory = evaluateFactory(episode, episode.events.filter(e => e && typeof e.type === 'string'));
   if (factory) { defects.push(...factory.defects); missing.push(...factory.missing); }
   return {factory,version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
     reliability:{planValidationAborts,ownerTextGateRewrites,uncertainReceiptHardStops,duplicateChatBubbles,

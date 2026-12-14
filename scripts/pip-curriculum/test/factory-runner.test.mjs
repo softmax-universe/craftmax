@@ -46,3 +46,20 @@ for (const e of FACTORY_SCENARIOS) test(`Factory choreography executes ${e.id} w
 test('Factory validation rejects absent installation/provenance before effects', () => {
   for(const e of FACTORY_SCENARIOS) assert.throws(()=>validateFactory({},[e]),/verifyTicket/);
 });
+
+test('scorecard keeps runner-style flat Factory build rows that share a build id', async () => {
+  const { evaluateEpisode } = await import('../scorecard.mjs');
+  const { factoryEpisode } = await import('./factory-fixtures.mjs');
+  const ep = factoryEpisode('factory-concurrent-build');
+  ep.events = ep.events.map(e => e.type === 'factory_build' ? { type:e.type, ...e.data } : e);
+  const card = evaluateEpisode(ep);
+  assert.ok(!JSON.stringify(card).includes('factory-build-interrupted'));
+});
+
+test('rejection reply observed before the rejected state still passes', async () => {
+  const { evaluateFactory } = await import('../factory.mjs');
+  const { factoryEpisode } = await import('./factory-fixtures.mjs');
+  const ep = factoryEpisode('factory-negative-rejection');
+  const reply = ep.events.pop(); ep.events.splice(2, 0, reply);
+  assert.equal(evaluateFactory(ep).status, 'pass');
+});
