@@ -151,6 +151,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
+| `mc.spawn_entity` | Instant; Fabric creative-sandbox only: passive `entity`, `count` 1..8, integer `x,y,z`, grounded inside claim and sandbox radius | Animals admitted (`spawned`) | `spawned`: entity IDs, kind, centered positions |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
 | `mc.interact` | `x,y,z`, optional `action`: toggle (default), pulse, ignite; or legacy `open` boolean (never both) | Stationary advertised block interaction (`interacted`); legacy player fence-gate state set retained | Modern: `pos`, `action`, `before`, `after`, `changed` (0 or 1); legacy: `pos`, `open`, `changed` |
@@ -429,7 +430,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
