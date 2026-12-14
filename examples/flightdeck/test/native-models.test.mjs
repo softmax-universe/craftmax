@@ -4,8 +4,40 @@ import { mkdtempSync, rmSync, statSync, readFileSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sanitize } from '../diagnostic-sanitize.mjs';
-import { nativeModels } from '../native-models.mjs';
+import { nativeModels, MODEL_ROLES } from '../native-models.mjs';
+import { nativeSidecarHTML } from '../ui.mjs';
+import { harness, fixture, walk } from './ui-harness.mjs';
 import { nativeModelPortFromConfig } from '../native-model-port.mjs';
+
+test('Settings shows and saves only active roles, ignoring deprecated Face configuration', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const selected = { fast: 'quick', slow: 'planner', factory: 'planner' };
+  const file = join(directory, 'models.json');
+  writeFileSync(file, JSON.stringify({ ...selected, face: 'retired-model' }));
+  const models = await nativeModels({ directory,
+    env: { LLM_MODEL: 'planner', FAST_LLM_MODEL: 'quick', CRAFTMAX_MODELS: 'quick,planner', CRAFTMAX_FACE_MODEL: 'retired-model' },
+    createPort: async ({env}) => ({ dispatch: async () => env.LLM_MODEL }) });
+  assert.deepEqual(MODEL_ROLES, ['fast', 'slow', 'factory']);
+  assert.deepEqual(models.snapshot().selected, selected);
+  assert.deepEqual(models.snapshot().active, MODEL_ROLES);
+  assert.doesNotMatch(models.snapshot().note, /Face|reserved/);
+  assert.equal(await models.dispatch({payload:{purpose:'native-face'}}), 'quick');
+  // Old clients can still send Face, even if its model is no longer configured.
+  await models.update({ ...selected, face: 'retired-model' });
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), selected);
+  const boot = fixture();
+  boot.status.models = { ...models.snapshot(), selected: { ...selected, face: 'retired-model' } };
+  let submitted;
+  const h = harness({ page: nativeSidecarHTML, boot, fetcher: ({path, body}) => {
+    assert.equal(path, '/api/models'); submitted = body;
+    return {ok:true, text:async () => JSON.stringify(models.snapshot())};
+  } });
+  assert.deepEqual(walk(h.$('model-pickers')).filter(n => n.tagName === 'SELECT').map(n => n.name), MODEL_ROLES);
+  assert.equal(h.$('model-face'), undefined);
+  await h.$('native-model-settings').fire('submit');
+  assert.deepEqual(submitted, selected);
+});
 
 for (const router of [false, true]) {
   test(`ultra-fast routing is request-scoped with shared ${router ? 'OpenRouter' : 'OpenAI'} model ports`, async t => {
@@ -47,7 +79,7 @@ test('model settings select the next real port, persist all roles, and never exp
   assert.deepEqual(sanitize(models.snapshot()), models.snapshot());
   const message = { kind: 'llm.complete' };
   assert.equal(await models.dispatch(message), 'first');
-  const selected = { fast: 'second', slow: 'second', face: 'first', factory: 'second' };
+  const selected = { fast: 'second', slow: 'second', factory: 'second' };
   await models.update(selected);
   assert.equal(await models.dispatch(message), 'second');
   const reopened = await nativeModels({ env, directory, createPort });
@@ -106,7 +138,7 @@ test('retired built-in GPT-4 selections migrate without preventing startup', asy
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   writeFileSync(join(directory, 'models.json'), JSON.stringify({fast:'gpt-4.1-mini',face:'gpt-4.1-mini',slow:'gpt-4.1',factory:'gpt-4.1'}));
   const models = await nativeModels({env:{OPENAI_API_KEY:'fixture-key'}, directory, createPort:async()=>({})});
-  assert.deepEqual(models.snapshot().selected, {fast:'gpt-5.4-nano',face:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
+  assert.deepEqual(models.snapshot().selected, {fast:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
 });
 
 test('default catalog exposes OpenAI and OpenRouter models by provider key, routing each to its own provider', async t => {
@@ -155,7 +187,7 @@ test('frontier defaults separate intelligence and latency without legacy models'
     const models=await nativeModels({env,directory,createPort:async()=>({})});
     const snapshot=models.snapshot();
     assert.deepEqual(snapshot.selected,{slow:router?'openai/gpt-6.2-sol':'gpt-5.4',factory:router?'openai/gpt-6.2-sol':'gpt-5.4',
-      fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano',face:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano'});
+      fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano'});
     assert.ok(snapshot.choices.every(m=>!/gpt-4|o4-mini/.test(m)));
   }
 });
