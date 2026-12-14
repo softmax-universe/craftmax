@@ -754,6 +754,88 @@ Kind: task. Done code: `broken`. Source: `spec/v0.1/ops/mc.dig.json`.
 }
 ```
 
+### mc.dig_down
+
+Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+
+Kind: task. Done code: `descended`. Source: `spec/v0.1/ops/mc.dig_down.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "descended"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "broken": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "broken"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.dig_down.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "dist": {
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dist"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.dig_down params",
+  "type": "object"
+}
+```
+
 ### mc.eat
 
 Optional capability: advertise in body.capabilities.ops only when implemented and enabled; otherwise reject unsupported. Consume safe carried food; evidence reports confirmed inventory consumption and physiological effect.
@@ -828,6 +910,75 @@ Kind: task. Done code: `eaten`. Source: `spec/v0.1/ops/mc.eat.json`.
     "args"
   ],
   "title": "mc.eat params",
+  "type": "object"
+}
+```
+
+### mc.escape_liquid
+
+Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+
+Kind: task. Done code: `escaped`. Source: `spec/v0.1/ops/mc.escape_liquid.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "escaped"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.escape_liquid.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.escape_liquid params",
   "type": "object"
 }
 ```
@@ -1144,6 +1295,86 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
     "args"
   ],
   "title": "mc.fill_area params",
+  "type": "object"
+}
+```
+
+### mc.flee
+
+Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+
+Kind: task. Done code: `fled`. Source: `spec/v0.1/ops/mc.flee.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "fled"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.flee.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "dist": {
+          "maximum": 32,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "from": {
+          "$ref": "../defs.json#/$defs/pos"
+        }
+      },
+      "required": [
+        "dist"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.flee params",
   "type": "object"
 }
 ```
@@ -3405,6 +3636,95 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
 }
 ```
 
+### mc.seal_liquid
+
+Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+
+Kind: task. Done code: `sealed`. Source: `spec/v0.1/ops/mc.seal_liquid.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "sealed"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "changed"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.seal_liquid.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "liquid": {
+          "enum": [
+            "water",
+            "lava"
+          ]
+        },
+        "radius": {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "liquid",
+        "radius",
+        "block"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.seal_liquid params",
+  "type": "object"
+}
+```
+
 ### mc.sleep
 
 Optional capability: advertise in body.capabilities.ops only when implemented and enabled; otherwise reject unsupported. Sleep in a perceived owned bed until waking. Refuse not_night, hostile_near or occupied; entering a bed alone is not completion.
@@ -4022,6 +4342,88 @@ Kind: task. Done code: `sown`. Source: `spec/v0.1/ops/mc.till_sow.json`.
     "args"
   ],
   "title": "mc.till_sow params",
+  "type": "object"
+}
+```
+
+### mc.to_surface
+
+Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+
+Kind: task. Done code: `surfaced`. Source: `spec/v0.1/ops/mc.to_surface.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "surfaced"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "broken": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "broken"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.to_surface.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "enum": [
+            "walk",
+            "soft",
+            "stair"
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.to_surface params",
   "type": "object"
 }
 ```
@@ -4997,10 +5399,13 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.collect": "collected",
     "mc.craft": "crafted",
     "mc.dig": "broken",
+    "mc.dig_down": "descended",
     "mc.eat": "eaten",
+    "mc.escape_liquid": "escaped",
     "mc.explore": "explored",
     "mc.feed": "fed",
     "mc.fill_area": "area_filled",
+    "mc.flee": "fled",
     "mc.follow": "deadline_reached",
     "mc.give": "given",
     "mc.goto": "arrived",
@@ -5012,12 +5417,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.preview": "previewed",
     "mc.query": "queried",
     "mc.reply": "shown",
+    "mc.seal_liquid": "sealed",
     "mc.sleep": "slept",
     "mc.smelt": "smelted",
     "mc.stop": "stopped",
     "mc.store": "stored",
     "mc.take": "taken",
     "mc.till_sow": "sown",
+    "mc.to_surface": "surfaced",
     "mc.torch": "lit",
     "mc.trade": "traded",
     "mc.view_container": "container_viewed",
@@ -5110,13 +5517,23 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "traded",
       "interacted",
       "ignited",
-      "previewed"
+      "previewed",
+      "sealed",
+      "escaped",
+      "descended",
+      "surfaced",
+      "fled"
     ],
     "failed": [
       "no_path",
       "interrupted",
       "stuck",
-      "none_found"
+      "none_found",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "unreachable",
+      "hazard"
     ],
     "rejected": [
       "bad_args",
@@ -5151,7 +5568,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "not_night",
       "hostile_near",
       "already_satisfied",
-      "authority_revoked"
+      "authority_revoked",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "unreachable",
+      "hazard"
     ],
     "timed_out": [
       "deadline"
@@ -6006,7 +6428,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "traded",
             "interacted",
             "ignited",
-            "previewed"
+            "previewed",
+            "sealed",
+            "escaped",
+            "descended",
+            "surfaced",
+            "fled"
           ]
         },
         "status": {
@@ -6051,7 +6478,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "not_night",
             "hostile_near",
             "already_satisfied",
-            "authority_revoked"
+            "authority_revoked",
+            "no_blocks",
+            "unsafe",
+            "no_exit",
+            "unreachable",
+            "hazard"
           ]
         },
         "status": {
@@ -6067,7 +6499,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "no_path",
             "interrupted",
             "stuck",
-            "none_found"
+            "none_found",
+            "no_blocks",
+            "unsafe",
+            "no_exit",
+            "unreachable",
+            "hazard"
           ]
         },
         "status": {
@@ -6158,6 +6595,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "bounds": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"
+        },
+        "broken": {
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
         },
         "cancelled": {
           "$ref": "defs.json#/$defs/action_id_or_null"

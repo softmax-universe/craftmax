@@ -19,6 +19,22 @@ test('historical blocker schema projection never mutates production long-range g
   assert.deepEqual(limits(current()),[64,64]);
 });
 
+test('historical blocker operation enum excludes optional hazard ops without changing production', async () => {
+  const operations=sensor=>sensor.value.properties.bodies.items.properties.activity.properties.operation.enum;
+  const current=()=>operations(registration({routes:new Map()}).sensors.find(s=>s.name==='mc_state'));
+  const before=current();
+  const projected=operations(JSON.parse(request(cases[0]).prompt).state_sensor);
+  const hazardOps=['mc.dig_down','mc.escape_liquid','mc.flee','mc.seal_liquid','mc.to_surface'];
+  for(const op of hazardOps) {
+    assert.ok(before.includes(op),op);
+    assert.ok(!projected.includes(op),op);
+  }
+  assert.deepEqual(projected,before.filter(op=>!hazardOps.includes(op)));
+  const saved=JSON.parse(await readFile(new URL(`${recordingKey(request(cases[0]))}.json`,directory),'utf8'));
+  assert.deepEqual(projected,operations(JSON.parse(saved.request.prompt).state_sensor));
+  assert.deepEqual(current(),before);
+});
+
 test('recorded online/off/active-clear replies name the job; invented settings fail under no-network guard', () => {
   const root=fileURLToPath(new URL('../../',import.meta.url));
   const report=JSON.parse(execFileSync(process.execPath,['evals/blockers/run.mjs'],{

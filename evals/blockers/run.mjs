@@ -14,6 +14,16 @@ export function request(c) {
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'').replace(followGuide,historicalFollowGuide);
   const sensor=app.sensors.find(s=>s.name==='mc_state');
   delete sensor.value.properties.bodies.items.properties.play_profile;
+  // Freeze the operation catalog used by this corpus, including its ordering.
+  // New optional operations belong in production registration, not old prompts.
+  sensor.value.properties.bodies.items.properties.activity.properties.operation.enum = [
+    'mc.attack','mc.blueprint','mc.breed','mc.clear_area','mc.collect','mc.craft',
+    'mc.dig','mc.eat','mc.explore','mc.feed','mc.fill_area','mc.follow','mc.give',
+    'mc.goto','mc.harvest','mc.ignite','mc.interact','mc.pickup','mc.place','mc.preview',
+    'mc.query','mc.reply','mc.sleep','mc.smelt','mc.stop','mc.store','mc.take',
+    'mc.till_sow','mc.torch','mc.trade','mc.view_container','menu.open',
+    'villager.look','villager.move','villager.say','villager.say_local',
+  ];
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
   delete entities.entity; delete entities.name;
