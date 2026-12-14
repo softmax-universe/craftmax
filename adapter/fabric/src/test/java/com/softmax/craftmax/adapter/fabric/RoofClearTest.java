@@ -41,15 +41,16 @@ class RoofClearTest {
         when(entity.position()).thenAnswer(i->nativePos(pose.get()));
         when(entity.getEyePosition()).thenAnswer(i->nativePos(pose.get()).add(0,.36,0));
         when(entity.getBoundingBox()).thenAnswer(i->{var p=pose.get();return new AABB(p.x()-.175,p.y(),p.z()-.175,p.x()+.175,p.y()+.6,p.z()+.175);});
-        doAnswer(i->{
+        org.mockito.stubbing.Answer<Void> displacement=i->{
             moves++;
             // Controlled native displacement fault: a clear endpoint does not
             // guarantee progress toward it. Exercise the real NO_PATH branch.
             if(refusedMoves>0)refusedMoves--;
             else pose.set(new Vec3(i.getArgument(0),i.getArgument(1),i.getArgument(2)));
             return null;
-        })
-            .when(entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+        };
+        doAnswer(displacement).when(entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+        doAnswer(displacement).when(entity).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
         when(level.getBlockState(any())).thenAnswer(i->blocks.getOrDefault(i.getArgument(0),Blocks.AIR.defaultBlockState()));
         when(level.noCollision(eq(entity),any(AABB.class))).thenAnswer(i->{
             AABB box=i.getArgument(1);

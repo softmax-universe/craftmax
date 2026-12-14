@@ -199,6 +199,16 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .status-pill[data-tone=info] {--tone:#7dd3fc;--tint:#38bdf81a}
 .instrument-body .skill-row {padding:0}
 .instrument-body .skill-row > summary {padding:5px 8px}
+/* Native details keep payloads out of layout until explicitly expanded. */
+#shared-memory .memory-entry {padding:0;border-top:1px solid var(--line)}
+#shared-memory .memory-entry > summary {display:flex;align-items:baseline;gap:5px;padding:3px 6px;font-size:.82rem;font-weight:400;line-height:1.4;list-style:none;min-width:0}
+#shared-memory .memory-entry > summary::-webkit-details-marker {display:none}
+#shared-memory .memory-entry > summary::before {content:'▸';color:var(--muted);flex:none}
+#shared-memory .memory-entry[open] > summary::before {content:'▾'}
+#shared-memory .memory-narrative,#shared-memory .skill-row > summary b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0}
+#shared-memory .memory-time {color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+#shared-memory .memory-category {color:var(--muted);font-size:.78rem;flex:none}
+#shared-memory .memory-entry > .fd-fields {padding:4px 10px;font-size:.8rem;gap:3px 8px;margin:0}
 @media (max-width:599px) {
   .craftmax-deck {height:auto;min-height:100dvh}
   .topbar {position:sticky;top:0;z-index:2}

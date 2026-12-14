@@ -1,7 +1,6 @@
 import {minecraftKbHTML} from './ui-minecraft-kb.mjs';
 const panels = [
-  ['memory','Memory',`<p id="memory-context" class="muted"></p><div class="row"><button id="memory-copy" type="button">Copy Memory JSON</button>
-    <button id="memory-section-copy" type="button">Copy selected section</button><span id="memory-copy-status" role="status"></span></div><div id="memory-search-options" class="row"><select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
+  ['memory','Memory',`<p id="memory-context" class="muted"></p><div id="memory-search-options" class="row"><select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
     <button id="memory-search-clear" type="button">Clear</button><span id="memory-search-count" role="status"></span></div><div id="shared-memory" class="flightdeck"></div>
     <details id="memory-minecraft"><summary>Minecraft KB</summary>${minecraftKbHTML}</details>`],
   ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
