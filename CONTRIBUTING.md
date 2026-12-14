@@ -80,7 +80,11 @@ Verification:
 ```sh
 python3 -m unittest discover -s scripts -p test_coglet_pin.py -v
 cargo check --locked --workspace --exclude craftmax-coglet-companion
-cargo test --locked --workspace --exclude craftmax-coglet-companion
+RUSTFLAGS="-C link-arg=--max-memory=16777216" cargo build --locked --release --target wasm32-wasip1 -p craftmax-minecraft-villager
+cargo run --locked -p craftmax-village-host --example qualify_guest -- "$PWD/target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm"
+CRAFTMAX_VILLAGER_WASM="$PWD/target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm" \
+CRAFTMAX_VILLAGER_FIXTURE="$PWD/connector/runtime/guest-fixture/abi-setup.json" \
+  cargo test --locked --workspace --exclude craftmax-coglet-companion
 bash examples/coglet-companion/build.sh --release
 CARGO_TARGET_DIR="$PWD/examples/coglet-companion/target" cargo test --locked -p craftmax-coglet-companion
 cargo check --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml

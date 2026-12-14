@@ -11,6 +11,7 @@ serde_json = "1"
 hex = "0.4"
 
 [dev-dependencies]
+coglet-engine = { workspace = true }
 craftmax-minecraft-villager = { path = ".." }
 craftmax-minecraft-surface = { path = "../../../connector/runtime/minecraft-native" }
 coglet-hub = { workspace = true }

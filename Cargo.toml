@@ -20,6 +20,7 @@ revision = "73a540768e47bc6ea78ad740c23242eb375e2f4b"
 [workspace.dependencies]
 coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
 coglet-db = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
+coglet-engine = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
 coglet-engine-wamr = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
 coglet-factory = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
 coglet-fast-loop = { git = "https://github.com/softmax-universe/coglet", rev = "73a540768e47bc6ea78ad740c23242eb375e2f4b" }
