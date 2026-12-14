@@ -1,7 +1,7 @@
 # CraftMax worker notes
 
-- Tick-local Fabric safety/recovery: `adapter/body-reflexes.md`; retain monotonic executor tokens across suspend/resume, shift action/follow clocks, reobserve uncommitted blocks, and guard native commits after claim callbacks. Core/native-port tests are not physical survival proof.
-- Native planner boundary: 32 sequential actions + optional advisory `build_brief`; validation retries count consecutive invalid rounds and reset on valid plans. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` plus native-product/model/coworld Node tests guard the cross-layer contract. Core build primitives are not automatically retired for site/reach stalls; learned-skill retirement remains intact.
+- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
+- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
