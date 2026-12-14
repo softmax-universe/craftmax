@@ -451,7 +451,7 @@ fn request<H: Host>(
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
-            "Start a bounded chunk of large requests, then continue with remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "In creative-sandbox use ONE full-volume clear_area (6144 cells max): entire grounded footprint, floor_y..floor_y+12 or observed canopy. Omit blocks for all above-floor obstacles. Host chunks, approaches and team-parcels automatically; never manually slice into 4x4x4 boxes or insert goto / query ground between slices. Other operations use bounded chunks and receipts. Respect stock, claims and protection. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
@@ -884,8 +884,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
+                receipt["source"] == "adapter" || ((flight.op == "mc.clear_area" || (job.parcel_workers && flight.op == "mc.fill_area")) && receipt["source"] == "coordinator")
             };
             if !source_ok
                 || !receipt["result"].is_object()

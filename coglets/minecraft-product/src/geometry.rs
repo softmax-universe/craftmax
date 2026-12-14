@@ -32,8 +32,8 @@ pub(super) fn integer(args: &Map<String, Value>, key: &str, low: i64, high: i64)
 }
 
 pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostError> {
-    // The wire receipt can represent at most 96 cells. The adapter may
-    // advertise a smaller limit and still checks the geometry and every effect.
+    // The host chunks bulk clearing into <=96-cell wire actions. Other
+    // composites retain the adapter bound; every effect is still authorized there.
     const MAX_CELLS: i64 = 96;
     let mut volume = 1;
     let mut extents = [0; 3];
@@ -58,7 +58,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
         };
         extents[i] = extent;
         volume *= extent;
-        if volume > MAX_CELLS {
+        if volume > if skill == "clear_area" { 6144 } else { MAX_CELLS } {
             return Err(bad());
         }
     }
