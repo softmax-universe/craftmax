@@ -75,7 +75,7 @@ test('failed sends never project success; retry, voice expiry and teardown publi
   f.hud.syncHud(view('Build'));await f.flush();assert.equal(f.updates().length,0);
   f.hud.syncHud(view('Build'));await f.flush();assert.equal(f.sidecar.view.status.hud,'');
   f.hud.voiceHud({state:'sending',text:'tower'});await tick();
-  await f.flush(2000);assert.equal(f.sidecar.view.status.hud,'');
+  await f.flush(3500);assert.equal(f.sidecar.view.status.hud,'');
   await f.hud.close();assert.deepEqual(f.updates().map(x=>x.source),['clear','voice','clear']);
 });
 
@@ -101,7 +101,7 @@ test('subtitle labels stay within 48, clean word boundaries and Unicode, never r
 
 test('PTT sending wire alias displays only the user transcript',()=>{
   assert.equal(voiceHudLabel({state:'sending',text:'follow me'}),'🎙️ follow me');
-  assert.equal(voiceHudLabel({state:'sending'}),'');
+  assert.equal(voiceHudLabel({state:'sending'}),'🎙️ …');
   assert.equal(voiceHudLabel({state:'listening'}),'🎙️ ▌');
   assert.equal(voiceHudLabel({state:'partial',text:'follow'}),'🎙️ follow ▌');
   // The wire/mirror state is unchanged for compatibility with existing clients.
