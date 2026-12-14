@@ -446,7 +446,9 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
         let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
         assert_eq!(action.args["op"].as_text(), Some(op));
-        assert_eq!(serde_json::from_str::<Value>(action.args["args_json"].as_text().unwrap()).unwrap(), args);
+        let mut expected = args.clone();
+        if op == "mc.follow" { expected["seconds"] = json!(5); }
+        assert_eq!(serde_json::from_str::<Value>(action.args["args_json"].as_text().unwrap()).unwrap(), expected);
     }
 }
 

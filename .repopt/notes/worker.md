@@ -1,11 +1,14 @@
 # CraftMax worker notes
 
-- Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
+- Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
+- Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
+- Fabric flight mocks must cover both snapTo overloads.
+- Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
+- Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
-- Pip catalog has 51 entries. `--suite standard` preserves 19 L0-L5 episodes; `quick` is 3 and `full-10x` covers L0-L7. L6 requires an independent run/episode-bound `verifyCoordination` hook; never grade idle/chat as parcel or unified world completion. See `docs/skills/pip-curriculum/SKILL.md`.
+- Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
@@ -42,8 +45,9 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
 - Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.
 
+- Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
+
 ## Minds and custody
-- Mandatory: `docs/runbooks/build-quality-recovery-notes.md`.
 
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
@@ -95,8 +99,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. 24kHz PCM≤100ms → `/api/voice/pcm` → server-only Realtime STT. Server VAD (no slicing), 4o-transcribe/en/build vocabulary; direct HUD partials bypass companion/debounce. Release flushes uncommitted tail, joins finals, admits once. Bounded same-turn WAV fallback on STT failure; no admission retry. Fence callbacks/focus/permission; no client keys. Compile/signals: macOS CI.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
-- CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
-- BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
 - BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground/roof infill. `evals/build-quality/test/capture.test.mjs`.
 
 - Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
@@ -105,13 +107,14 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
-
-
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+## Team
+
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
-Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
+- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
+
+- Factory gate: `examples/coglet-companion/README.md`.

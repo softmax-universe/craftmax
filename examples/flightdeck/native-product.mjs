@@ -1,4 +1,5 @@
 import { recallPrompt } from './native-recall.mjs';
+import { reflexPlanner } from './concierge-handoff.mjs';
 import { nativeBodyConnector } from './native-body-connector.mjs';
 import { areaBox } from './native-parcels.mjs';
 import { randomBytes } from 'node:crypto';
@@ -17,7 +18,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
+import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -25,11 +26,11 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
-// memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
+import { drainSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
@@ -81,9 +82,7 @@ function decisionSchema(advertisedOps, learned = []) {
   }
   return schema;
 }
-
 export { nativeModelPortFromConfig } from './native-model-port.mjs';
-
 // Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
@@ -211,6 +210,7 @@ export class NativeProduct {
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
+    this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
     this.needsCancel = true;
@@ -281,11 +281,11 @@ export class NativeProduct {
   }
   // Read-only telemetry never changes custody, ordering or errors.
   tel(method, ...args) { try { this.telemetry?.[method]?.(...args); } catch { /* observability only */ } }
-  native(...args) {
-    const epoch = this.epoch, goal = this.activeGoal;
+  native(guest, source, kind, payload, correlation, goal = this.activeGoal) {
+    const epoch = this.epoch;
     const send = () => {
-      if (args[2] === 'user.steer') this.check(epoch);
-      return this.nativeEvent(...args, goal);
+      if (kind === 'user.steer') this.check(epoch);
+      return this.nativeEvent(guest, source, kind, payload, correlation, goal);
     };
     const pending = this.nativeTail ? this.nativeTail.then(send) : send();
     const tail = pending.catch(() => {});
@@ -450,6 +450,14 @@ export class NativeProduct {
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', surprise, correlation);
     }
   }
+  async commitReceipt(epoch, action_id, correlation, outcome_json, observationCorrelation = correlation) {
+    await this.flushObservation(observationCorrelation);
+    // A steer can start during persistence or observation. Commit it before
+    // this real receipt lets the guest advance its flight.
+    while (this.steeringFlush || this.steering?.length) await this.flushSteering(epoch);
+    this.check(epoch);
+    await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', { action_id, outcome_json }, correlation);
+  }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
     this.tel('cancelGoal', this.body);
@@ -508,18 +516,20 @@ export class NativeProduct {
           // Stop can revoke custody while advisory memory is awaiting I/O.
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
-          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills);
+          if (output.goal !== this.activeGoal) continue;
+          const recalled = this.recallPrompt(guided);
+          const messages = plannerMessages(recalled, schema, recall.skills, this.conciergeRoutes, this.conciergeReply?.());
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
           if (!this.preflightRecorded) { this.preflightRecorded = true; this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted}); }
-          this.tel('plannerRequest', this.body, prompt);
+          this.tel('plannerRequest', this.body, plannerMessages(recalled, schema, recall.skills).prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
           try {
-            reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
+            reply = await Promise.race([cancelled, (this.reflexDispatch ?? this.modelPort.dispatch.bind(this.modelPort))({ kind: 'llm.complete', correlation_id: request.id,
               payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal, onMetrics: metrics => this.onAction('turn.stage',{id:this.turnCorrelation,...metrics}) })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
@@ -544,9 +554,13 @@ export class NativeProduct {
             if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
               payload.decision_json = decision_json;
           }
-          if (!payload.decision_json) payload.error = 'model_failure';
+          if (!payload.decision_json) {
+            payload.error = reply.payload?.error ? 'Planner did not return a usable decision' : 'Model decision exceeded native event size';
+            payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
+          }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: 'model_failure' });
+            correlation_id, ok: !payload.error, error: payload.error
+              ? plannerFailureDetails(reply.payload?.error, payload.retryable) : undefined });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});
@@ -567,16 +581,15 @@ export class NativeProduct {
             goal: JSON.stringify(details), expires_at: this.seq + 86_400_000_000 } });
           this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
           this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
-          await this.flushObservation(this.turnCorrelation);
-          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-            action_id: ticket, outcome_json: JSON.stringify({source:'factory',result:{status:'done',
-              evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}),
-          }, correlation);
+          await this.commitReceipt(epoch, ticket, correlation, JSON.stringify({source:'factory',result:{status:'done',
+            evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}), this.turnCorrelation);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
+          // An owner steer is being triaged by Fast: never start another obsolete op of this batch meanwhile.
+          while (this.steerHold) { await this.steerHold.promise; this.check(epoch); }
           if (output.goal !== this.activeGoal) {
             await this.flushSteering(epoch);
             await this.flushObservation(this.turnCorrelation);
@@ -591,6 +604,7 @@ export class NativeProduct {
             !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
             throw Error('invalid native follow arguments');
           }
+          if (op === 'mc.follow') args.seconds = Math.min(args.seconds, 5); // Bounded even for legacy guest output.
           if (kbOps.has(op)) {
             // Host-local, read-only memory/minecraft lookup. It never acquires the body lease or reaches Paper.
             const outcome = kbSkill(kbOps.get(op), args);
@@ -598,11 +612,7 @@ export class NativeProduct {
             // Not an episodic timeline action: the world did not change.
             this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
               message_id: output.action.correlation_id, receipt: outcome, direction: KB_COGLET });
-            await this.flushObservation(output.action.correlation_id);
-            this.check(epoch);
-            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-              action_id: output.action.id, outcome_json: guestReceipt(outcome),
-            }, output.action.correlation_id);
+            await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
             continue;
           }
           if (this.needsRecovery) {
@@ -619,11 +629,7 @@ export class NativeProduct {
             const outcome = await parallel;
             this.check(epoch);
             await this.flushSteering(epoch);
-            await this.flushObservation(output.action.correlation_id);
-            this.check(epoch);
-            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-              action_id: output.action.id, outcome_json: guestReceipt(outcome),
-            }, output.action.correlation_id);
+            await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
             continue;
           }
           this.lease ??= this.bodyBinding.acquire('slow');
@@ -675,11 +681,7 @@ export class NativeProduct {
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
           this.check(epoch);
-          await this.flushObservation(output.action.correlation_id);
-          this.check(epoch);
-          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-            action_id: output.action.id, outcome_json: guestReceipt(outcome),
-          }, output.action.correlation_id);
+          await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, guestReceipt(outcome));
         } else if (output.type === 'face.say') {
           if (output.guest !== 'product') throw Error('unbound native Face request');
           const queued = this.outputs.length;
@@ -737,9 +739,7 @@ export class NativeProduct {
       throw error;
     } finally { this.busy = false; settled(); }
   }
-  recordChat(text) {
-    try { return this.timeline?.observeChat('owner', text)?.id; } catch { return undefined; }
-  }
+  recordChat(text) { try { return this.timeline?.observeChat('owner', text)?.id; } catch { return undefined; } }
   observeAction(type, value) {
     try { this.timeline?.observeAction(type, value); } catch { /* memory is best effort */ }
   }
@@ -748,7 +748,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, reflex, concierge_route, shownReply, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -763,7 +763,8 @@ export class NativeProduct {
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
-    this.activeGoal = text;
+    this.activeGoal = text; this.conciergeReply = shownReply; this.conciergeRoutes = concierge_route ? [concierge_route] : [];
+    this.reflexDispatch = ['follow', 'come'].includes(reflex) ? reflexPlanner(reflex, this.modelPort.dispatch.bind(this.modelPort)) : undefined;
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -837,9 +838,12 @@ export class NativeProduct {
       throw error;
     } finally {
       this.plannerRecall = undefined;
+      this.reflexDispatch = undefined;
       this.turnBusy = false;
       this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
+      this.releaseSteerHold();
+      this.conciergeReply = undefined;
       this.steering = [];
       this.steerPending = undefined;
       this.tel('turnEnded', this.body, correlation_id, outcome);
@@ -849,18 +853,25 @@ export class NativeProduct {
     const work = () => processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user);
     return this.brain ? this.brain.processFactory(work) : work();
   }
-  steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
+  holdForSteer(maxMs) { return holdForSteer.call(this, maxMs); }
+  releaseSteerHold(hold) { return releaseSteerHold.call(this, hold); }
+  steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply, supersede = false } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
-    if (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000)
+    if (!supersede && (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000))
       throw Error('Too many owner steering messages');
-    const epoch = this.epoch;
-    this.activeGoal += `\nOwner adjustment: ${text}`;
+    const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
+    this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
+    if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
+    this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);
-    this.steering.push({ text, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
+    if (supersede) this.steering = []; // Discard older pending goals.
+    const goal = this.activeGoal, reply = () => shownReply?.() ?? concierge_reply;
+    this.conciergeReply = reply;
+    this.steering.push({ goal, reply, payload: { text, supersede, ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) } });
     // The host is idle while a model/adapter request runs. Serialize only guest
     // commits, not the entire turn, so the remaining batch is dropped now.
     const pending = this.requestCommitted ? this.flushSteering(epoch) : Promise.resolve();
@@ -888,15 +899,7 @@ export class NativeProduct {
     pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
     return pending;
   }
-  async drainSteering(epoch) {
-    while (this.steering?.length) {
-      this.check(epoch);
-      const payload = this.steering.shift();
-      this.outputs = this.outputs.filter(output => output.type !== 'llm.complete');
-      await this.flushObservation(this.turnCorrelation);
-      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.steer', payload, this.turnCorrelation);
-    }
-  }
+  async drainSteering(epoch) { return drainSteering.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
   pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
@@ -934,6 +937,7 @@ export class NativeProduct {
     this.lease ??= binding.acquire('slow');
     const lease = this.lease;
     this.epoch++;
+    this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
     this.abort?.abort();

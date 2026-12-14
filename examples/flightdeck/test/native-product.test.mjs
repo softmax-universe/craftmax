@@ -873,9 +873,9 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
     act({ op, args, options }) {
       const [skill, expected, code, evidence] = steps[sendIndex++];
       assert.equal(op, 'mc.' + skill);
-      assert.deepEqual(args, expected);
+      assert.deepEqual(args, op === 'mc.follow' ? { ...expected, seconds: 5 } : expected);
       assert.equal(options.admit()(), true);
-      assert.equal(options.deadline_s, op === 'mc.follow' ? 12 : 10);
+      assert.equal(options.deadline_s, 10);
       return { source: 'adapter', result: { status: 'done', code, evidence } };
     },
     dispatch(message, _options, count) {
@@ -992,7 +992,7 @@ test('oversized serialized model decisions become a guest failure without retiri
     handle({ event, model }) { if (event.kind === 'user.request') model(); },
   });
   await f.product.chat('Oversized plan', { correlation_id: corr });
-  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'Model decision exceeded native event size', retryable: true });
   assert.equal(f.isClosed(), false);
   assert.equal(f.calls.length, 0);
   await f.product.chat('Smaller plan', { correlation_id: corr });

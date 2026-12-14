@@ -44,7 +44,11 @@ one read-only factory-summary hop, admission and four-milestone latency ledger.
 The Minecraft adapters project owner pose/goal, model-port requests and surface
 rows only. Stop, owner/route fencing, moderation and final effect admission stay
 in their existing Minecraft paths. The ledger is process-local, not recovery
-or world-completion evidence; missing provider samples remain null.
+or world-completion evidence; missing provider samples remain null. Idle owner
+turns start a neutral Face acknowledgement if Fast is still pending at 250ms (also covering
+Fast timeout/fallback); Face delivery never gates Slow and remains fenced by
+Stop and helper custody. Creative reach recovery uses a radius-1 goto and retries
+the unchanged action once, without relaxing adapter visibility or protection.
 
 ## Model-switch custody
 
@@ -125,7 +129,9 @@ KB browser, Build Plan, gaze grounding, live chat and voice remain CraftMax pane
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts); Build Plan retains task details and Prompts holds Fast/Slow loop X-ray. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
+- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts). Task details show goal, activity, progress and unique milestones; raw loop diagnostics and prompt layers live in persisted, initially closed Developer Details. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
+- `ui-build.mjs`: display-only union of helpers sharing the same build turn and owner, hydrated through `build_plan.collaborators` and updated by voxel deltas. Receipt states remain unchanged and steering always uses the selected body's original plan, never the union.
+- Owner-facing inspection omits JSON export buttons without changing pinned upstream modules. Vitals use one compact line; Memory search opens from its persistent magnifier toggle. Chat retains one live HUD slot per helper instead of appending status history.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
 
@@ -181,13 +187,14 @@ Keep the prior state directory. For an upgrade, start Flightdeck with
 then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
 with its own history and does not resume work from the previous deployment.
 
-Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
-`CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
-`CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
+Settings → Models offers Fast/Slow/Factory selections from the host catalog
+`CRAFTMAX_MODELS` (comma-separated), with optional
+`CRAFTMAX_{FAST,SLOW,FACTORY}_MODEL` overrides. Choices persist privately in
 `CRAFTMAX_STATE_ROOT/models.json`; `/api/models` never accepts keys or endpoints.
-Slow is the Minecraft planner's active model route. Fast/Face/Factory are native
-deterministic guests at this revision; their selections are retained, not falsely
-reported as inference. Settings apply only to later calls and refuse active turns.
+Fast handles tiny owner prompts and concierge speech, Slow plans Minecraft actions,
+and Factory drafts skills. Face is not an independent model selection: legacy
+`face` settings are ignored and legacy `native-face` requests use Fast.
+Settings apply only to later model calls, not in-flight replies.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
 (`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
@@ -291,7 +298,8 @@ credentials private in the launcher environment. The subtitle path sends
 `helper hud <pinned-body>`. The action bar is blank when idle:
 helper tasks, thoughts, movement, completion and Face replies never fill it.
 On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
-The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+While PCM STT finalizes after key release, empty sending shows `🎙️ …` rather than blank.
+The final transcript shows `🎙️ words` for 3.5 seconds, then clears to blank,
 including after chat admission/client cleanup. New PTT input supersedes that hold.
 Labels are sanitized, Unicode-safe and capped at 48 characters including the
 microphone/cursor. Stalled listening/partials expire after three seconds; clients

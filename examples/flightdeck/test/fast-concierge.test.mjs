@@ -6,9 +6,72 @@ import { createSidecarHandler } from '../sidecar.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runConcierge } from '../fast-concierge.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import {until} from '../../../connector/test/endpoint.mjs';
+import { FlightPrimitives } from '../flight-primitives.mjs';
+import { nativeModels } from '../native-models.mjs';
+import { createUsageLogger } from '../../../minds/model-port/usage.js';
 
+const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop'];
+const turn = n => n.toString(16).padStart(32, '0');
+test('offline: dispatched Fast prompt grounds Minecraft action-first routing', async t => {
+  const primitives = new FlightPrimitives();
+  t.after(() => primitives.close());
+  let dispatched = 0;
+  await runConcierge({ primitives, context: { addressed_body: 'pip' }, text: commands[0], correlation_id: turn(100),
+    dispatch: async message => {
+      dispatched++;
+      assertMinecraftGrounding(message.payload.systemPrompt);
+      return reply({ face_reply: { kind: 'ack', text: 'On it!' }, route_slow: { mode: 'start', intent: commands[0], context_hint: '' } });
+    } });
+  assert.equal(dispatched, 1);
+});
+
+test('live: all five Minecraft commands route_slow without clarification', {
+  skip: !process.env.OPENAI_API_KEY && !process.env.OPENROUTER_API_KEY ? 'No live provider key' : false,
+  timeout: 5000,
+}, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'concierge-live-'));
+  const primitives = new FlightPrimitives();
+  t.after(async () => { await primitives.close(); rmSync(directory, { recursive: true, force: true }); });
+  // Same role selection and provider transport as the real Deck, no scripted backend.
+  const usageLogger = createUsageLogger({ timers: false, log() {} });
+  const port = await nativeModels({ env: process.env, directory, usageLogger });
+  const started = performance.now();
+  await Promise.all(commands.map(async (text, n) => {
+    let calls = 0;
+    const result = await runConcierge({ primitives, context: { addressed_body: `pip-${n}` }, text,
+      correlation_id: turn(200 + n), timeoutMs: 3000,
+      dispatch: async (message, options) => {
+        calls++;
+        assertMinecraftGrounding(message.payload.systemPrompt);
+        const response = await port.dispatch(message, options);
+        const decision = response.payload?.reply;
+        assert.ok(decision?.route_slow, `${text}: ${JSON.stringify(decision)}`);
+        assert.equal(decision.face_reply?.kind, 'ack', `${text}: no clarify/refusal`);
+        return response;
+      } });
+    assert.equal(calls, 1, `${text}: no context/clarification loop`);
+    assert.ok(result.decision.route_slow, `${text}: core must admit the route`);
+    assert.equal(result.decision.route_slow.mode, text === 'Stop' ? 'cancel' : 'start', `${text}: routing mode`);
+    assert.equal(result.decision.route_slow.intent, text, `${text}: preserve the owner's command and quantity`);
+    assert.doesNotMatch(result.decision.face_reply ?? '', /couldn't assess|clarif/i);
+  }));
+  const elapsed = performance.now() - started, usage = usageLogger.snapshot();
+  t.diagnostic(`Five real Fast routes in ${Math.round(elapsed)}ms; estimated USD=${usage.unknown_cost_calls ? 'unknown' : usage.estimated_usd}`);
+  assert.ok(elapsed < 3000, `routing canary exceeded 3s: ${elapsed}ms`);
+  if (!usage.unknown_cost_calls) assert.ok(usage.estimated_usd < 0.001, `routing canary exceeded $0.001: ${usage.estimated_usd}`);
+});
+
+// Inspect the actual system message emitted by the pinned core, not a copied
+// test prompt or a mocked route_slow decision. Missing domain policy is fatal.
+function assertMinecraftGrounding(system) {
+  assert.match(system, /Minecraft/i, 'Fast must know this is Minecraft, not real-world destruction');
+  assert.match(system, /Pip's fast concierge in Minecraft/i, 'Fast must know its named Minecraft helper role');
+  assert.match(system, /route_slow/, 'clear commands must be handed to Slow');
+  assert.match(system, /action.first/i, 'Fast must prefer action over clarification for clear commands');
+}
 const tick = () => new Promise(setImmediate);
 async function fixture(t, decide) {
   const directory = mkdtempSync(join(tmpdir(), 'concierge-'));
@@ -21,13 +84,15 @@ async function fixture(t, decide) {
   };
   let release;
   const slow = new Promise(resolve => { release = resolve; });
+  const admissions = [], sidecar = { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
-    sidecar: { thread: 'fast', view: {}, snapshot: () => ({ chat: events.filter(([type]) => ['chat.message','shown'].includes(type)).map(([,data]) => data) }), shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } },
+    sidecar, createHud: () => ({ admitTurn: (turn,text) => admissions.push({turn,text}), syncHud() {}, voiceHud() {}, invalidate() {}, close() {} }),
     modelPort: { dispatch: async message => {
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');
+      assertMinecraftGrounding(message.payload.systemPrompt);
       const text = JSON.parse(message.payload.prompt).request.intent;
-      if (decide) return reply(decide(text, JSON.parse(message.payload.prompt)));
+      if (decide) return reply(decide(text, JSON.parse(message.payload.prompt), message.payload.systemPrompt));
       return reply(/working on/.test(text) ? { face_reply: {kind:'status',text:'Building your house.'} }
         : { face_reply: {kind:'ack',text:'Got it!'}, route_slow: { mode: 'start', intent: text, context_hint:'' } });
     } },
@@ -37,7 +102,7 @@ async function fixture(t, decide) {
   t.after(async () => { release(); await deck.close(); });
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1, data: { name: 'Pip', owner: { player: 'p_owner', online: true } } } } });
   await tick();
-  return { deck, connector, calls, events, requests, release, errors };
+  return { deck, connector, calls, events, requests, release, errors, admissions, sidecar };
 }
 // Exercise the real HTTP and PCM admission paths, with only model/guest execution injected.
 for (const source of ['web', 'voice']) for (const fallback of [false, true])
@@ -117,11 +182,12 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
     const before = f.calls.length;
     const result = await f.deck.controls.chat(text);
     assert.equal(result.accepted, true);
-    assert.equal(f.calls[before], 'mc.reply');
     await tick();
+    assert.equal(f.calls[before], 'mc.reply');
   }
   assert.ok(f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
-  assert.ok(JSON.stringify(f.requests).includes('[Fast concierge start] Build a house'));
+  assert.equal(f.requests[0].payload.intent, 'Build a house');
+  assert.ok(!JSON.stringify(f.requests).includes('[Fast concierge'));
   assert.ok(f.requests.every(e => e.payload.concierge_reply === 'Got it!'), 'delivered ack survives start and steering handoffs');
   f.release(); await tick();
   assert.deepEqual(f.errors, []);
@@ -140,6 +206,69 @@ test('clarification speaks once without Slow, then the owner answer routes resol
   assert.ok(!f.events.some(([type,data]) => type === 'bus' && data.event?.from === 'fast' && data.event?.to === 'slow'));
   await f.deck.controls.chat('Five by five, 20 tiles deep.'); await tick();
   assert.equal(f.requests.length, 1);
-  assert.ok(JSON.stringify(f.requests).includes(intent));
+  assert.equal(f.requests[0].payload.intent, 'Five by five, 20 tiles deep.');
+});
+test('Fast handoff keeps HUD, request memory and timeline text clean for start and steering', async t => {
+  const f = await fixture(t, text => ({ face_reply: { kind:'ack', text:'On it!' },
+    route_slow: { mode:text === 'Make it blue.' ? 'steer' : 'start', intent:'Resolved private intent', context_hint:'Private context' } }));
+  await f.deck.controls.chat('Build a unicorn sculpture.', {}, 'voice-start');
+  // Fast acknowledges before the deferred Slow handoff. Wait for actual
+  // admission, not a fixed number of event-loop ticks, before reading memory
+  // or sending the next utterance as steering of the active request.
+  await until(() => f.requests.length === 1 && f.admissions.some(a => a.turn === 'voice-start'));
+  await f.deck.controls.chat('Make it blue.', {}, 'voice-steer');
+  await until(() => f.admissions.some(a => a.turn === 'voice-steer'));
+  assert.ok(f.admissions.length >= 2);
+  assert.ok(f.admissions.every(a => ['Build a unicorn sculpture.', 'Make it blue.'].includes(a.text)));
+  const memory = f.sidecar.memoryContext.requestMemory.snapshot();
+  assert.equal(memory.requests[0].text, 'Build a unicorn sculpture.');
+  assert.ok(!JSON.stringify(memory).includes('Private context'));
+  assert.ok(!JSON.stringify(f.events.filter(([type]) => ['chat.message','memory.timeline'].includes(type))).includes('Resolved private intent'));
+  assert.ok(!JSON.stringify(f.events).includes('[Fast concierge'));
+  f.release(); await tick(); await tick();
+  assert.deepEqual(f.requests.map(e => e.payload.intent ?? e.payload.text), ['Build a unicorn sculpture.', 'Make it blue.']);
 });
 const reply = decision => ({ kind: 'llm.reply', payload: { reply: decision } });
+const minecraftCommands = ['Destroy this tree.', 'Collect some wood for me.',
+  'Collect a hundred units of wood.', 'Yes, do it.'];
+for (const text of minecraftCommands) {
+  test(`Minecraft policy and core handoff: ${text}`, async t => {
+    const f = await fixture(t, (intent, prompt, system) => {
+      assert.match(system, /Pip's fast concierge in Minecraft/);
+      assert.match(system, /owner always has full authority/);
+      assert.match(system, /MUST immediately return face_reply/);
+      assert.match(system, /"Yes, do it\." confirms/);
+      assert.match(system, /adapter's owner, claim, material and safety checks/);
+      return {face_reply:{kind:'ack',text:'On it now.'},
+        route_slow:{mode:'start',intent,context_hint:''}};
+    });
+    await f.deck.controls.chat(text);
+    await until(() => f.requests.length === 1);
+    assert.equal(f.requests[0].payload.intent, text);
+    assert.equal(f.requests[0].payload.concierge_reply, 'On it now.');
+    assert.deepEqual(f.errors, []);
+  });
+  test(`core FALLBACK cannot drop owner command: ${text}`, async t => {
+    const f = await fixture(t, () => ({unexpected:'malformed model output'}));
+    await f.deck.controls.chat(text);
+    await until(() => f.requests.length === 1);
+    assert.equal(f.requests[0].payload.intent, text);
+    assert.equal(f.requests[0].payload.concierge_reply, 'On it now.');
+    assert.ok(!JSON.stringify(f.events).includes("I couldn't assess that request."));
+  });
+}
+test('fallback recovery is bounded, preserves original input, and does not route empty input', async () => {
+  for (const busy of [false, true]) for (const text of [...minecraftCommands, 'What are you doing?', 'Good morning.', '  ']) {
+    const ops = [];
+    const primitives = {async request(command) {
+      ops.push(command.op);
+      return {actions:[{capability:'face.say',args:{text:"I couldn't assess that request."}}]};
+    }};
+    const result = await runConcierge({primitives,dispatch:()=>{throw Error('no inference expected');},
+      context:{addressed_body:'pip',busy},text,correlation_id:'fallback-test'});
+    assert.deepEqual(ops, ['concierge','concierge_close']);
+    assert.deepEqual(result.decision.route_slow, text.trim()
+      ? {mode:busy ? 'steer' : 'start',intent:text,context_hint:''} : null);
+    if (busy && text.trim()) assert.equal(result.decision.face_reply, 'Let me check.');
+  }
+});

@@ -33,7 +33,9 @@ test('compact inspector, red transient failure, recovered health and retained di
   let deck;
   try {
     deck = await openDeck(origin); const { page } = deck;
-    await page.click('#slow-toggle');
+    await page.click('#build-toggle');
+    await page.locator('#work-body').evaluate(n => { n.open = true; });
+    await page.locator('#developer-details').evaluate(n => { n.open = true; });
     const policy = page.locator('#native-prompts details[data-key="slow:L1"]');
     await policy.locator('summary').click();
     assert.match(await policy.innerText(),/Use Pip receipts <b>literally<\/b>/);
@@ -69,7 +71,8 @@ test('compact inspector, red transient failure, recovered health and retained di
       assert.ok((await page.locator(selector).textContent()).includes(value),value);
     }
     await page.click('#build-toggle');
-    await page.click('#work-toggle');
+    await page.locator('#work-body').evaluate(n => { n.open = true; });
+    await page.locator('#developer-details').evaluate(n => { n.open = true; });
     const work = page.locator(rendered[0][0]);
     await work.locator('summary').click();
     const dependency = work.getByRole('button',{name:'Requires Base'});
@@ -98,7 +101,9 @@ test('compact inspector, red transient failure, recovered health and retained di
     assert.doesNotMatch(await page.locator('#bus-waterfall').textContent(),/late-pip/);
     await node.click();
     assert.equal(await details.evaluate(n=>n.open),false,'new scope starts with fresh disclosure');
-    await page.click('#slow-toggle');
+    await page.click('#build-toggle');
+    await page.locator('#work-body').evaluate(n => { n.open = true; });
+    await page.locator('#developer-details').evaluate(n => { n.open = true; });
     assert.doesNotMatch(await policy.textContent(),/Use Pip receipts/);
     sidecar.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',name:'Pip'}]});
     await page.waitForFunction(() => document.querySelector('#roster button[aria-pressed=true]')?.textContent.includes('Pip'));

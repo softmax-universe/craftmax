@@ -60,7 +60,7 @@ export async function uiHygiene(page, { expect = {} } = {}) {
       pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
   });
   assert.deepEqual(dom.pres, [], 'no visible raw <pre> dumps');
-  assert.ok(dom.copyJson >= 1, 'Copy JSON pill present');
+  assert.equal(dom.copyJson, 0, 'Copy JSON controls are removed');
   assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
   assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
   for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);
@@ -98,8 +98,10 @@ export async function settingsPanel(page) {
   assert.ok(text.trim().length > 40, 'Settings non-empty');
   assert.doesNotMatch(text, /^\s*[{[]\s*"/m, 'Settings is not a raw JSON dump');
   const rows = await page.$$eval('#settings-popover table tr', r => r.length);
-  assert.ok(rows >= 5, `Settings is a structured table (header + Fast/Slow/Face/Factory rows), got ${rows}`);
-  for (const role of ['Fast', 'Slow', 'Face', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
+  assert.equal(rows, 4, `Settings is a structured table (header + active Fast/Slow/Factory rows), got ${rows}`);
+  for (const role of ['Fast', 'Slow', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
+  assert.equal(await page.$('#model-face'), null, 'retired Face selector is absent');
+  assert.equal(await page.$$eval('#model-pickers select', nodes => nodes.length), 3, 'only active model roles have selectors');
   const models = await page.$$eval('#model-pickers select option', o => o.map(x => x.textContent));
   assert.ok(models.length >= 2, 'model catalog has real choices: ' + models.join(','));
   return { text, models };

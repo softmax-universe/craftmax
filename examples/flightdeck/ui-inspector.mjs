@@ -21,6 +21,11 @@ export const inspectorScript = String.raw`
     else if (kind === 'chat') panel.remove(); // The live composer owns Chat.
   }
   $('shared-inspector').querySelector('.fd-latency').remove(); // The live composer owns the latency badge.
+  function removeExportControls() {
+    for (const root of [$('shared-inspector'),...inspectorPanels.values()])
+      for (const button of root.querySelectorAll('.fd-copy')) button.remove();
+  }
+  for (const type of ['click','keydown']) $('shared-inspector').addEventListener(type,removeExportControls);
   const promptBody = kind => inspectorPanels.get(kind).querySelector('.fd-body');
   const memoryPanel = inspectorPanels.get('memory');
   const memorySearch = memoryPanel.querySelector('input');
@@ -63,7 +68,24 @@ export const inspectorScript = String.raw`
     $('memory-search-count').textContent = visible + ' of ' + count + ' entries' + (query && !visible ? ' · No matches' : '');
     $('memory-search-clear').disabled = !memorySearch.value;
   }
-  memoryPanel.querySelector('.fd-search-tools').append($('memory-search-options'));
+  const searchTools = memoryPanel.querySelector('.fd-search-tools');
+  const memorySearchChrome = make('div'); memorySearchChrome.id = 'memory-search-chrome';
+  memorySearchChrome.append($('memory-context'),searchTools);
+  $('shared-memory').insertBefore(memorySearchChrome,memoryPanel);
+  const memorySearchBar = make('div',undefined,'memory-tab-bar');
+  const tabStrip = memoryPanel.querySelector('.fd-tabs');
+  tabStrip.parentNode.insertBefore(memorySearchBar,tabStrip);
+  memorySearchBar.append(memoryPanel.querySelector('.fd-tabs'),memorySearchToggle);
+  memorySearchToggle.id = 'memory-search-toggle';
+  memorySearchToggle.setAttribute('aria-controls','memory-search-chrome');
+  function syncSearchChrome() {
+    memorySearchChrome.hidden = memorySearchToggle.getAttribute('aria-expanded') !== 'true';
+    savePref('memory-search',!memorySearchChrome.hidden);
+  }
+  memorySearchToggle.addEventListener('click',syncSearchChrome);
+  searchTools.append($('memory-search-options'));
+  if (loadPref('memory-search',false) === true) memorySearchToggle.click();
+  else syncSearchChrome();
   memorySearch.addEventListener('input',syncMemorySearch);
   for (const tab of memoryTabs()) for (const type of ['click','keydown']) tab.addEventListener(type,syncMemorySearch);
   searchScope.value = 'active';
@@ -329,6 +351,8 @@ export const inspectorScript = String.raw`
         active.dataset.focusKey?.startsWith('dependency:') ? active.dataset.focusKey : null;
       inspectorPaint = key;
       inspector.update(projection);
+      // CraftMax's owner UI omits export controls; keep the upstream asset pinned.
+      removeExportControls();
       describeProjectionAvailability();
       for (const row of promptBody('slow').children) {
         if (changedLayers.has(row.dataset.key?.slice('slow:'.length))) row.firstChild.append(make('span','Changed','badge'));

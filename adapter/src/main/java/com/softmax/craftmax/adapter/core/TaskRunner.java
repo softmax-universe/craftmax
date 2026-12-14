@@ -135,9 +135,7 @@ public final class TaskRunner {
         if (!permitted(t)) return;
         long now = clock.getAsLong();
         boolean follow = t.action.op().equals("mc.follow");
-        // Equal duration/deadline means a completed follow, not a spurious timeout.
-        if (follow && now >= t.until && t.until <= t.deadline) { finish("done", "deadline_reached"); return; }
-        if (now >= t.deadline) { finish("timed_out", "deadline"); return; }
+        if (timeExpired(t, now)) return;
         if (t.recipe != null) {
             Result result = t.recipe.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
             if (result != null && task == t) {
@@ -184,6 +182,7 @@ public final class TaskRunner {
         if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
         double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
         if (body.position().distance(target) <= radius) {
+            if (!settle(t,target)) return;
             if (!follow) finish("done", "arrived");
             else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
             return;
@@ -221,6 +220,7 @@ public final class TaskRunner {
         }
         // Arrival must use the actual body position: a platform may refuse a move.
         if (body.position().distance(target) <= radius) {
+            if (!settle(t,target)) return;
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
@@ -232,6 +232,27 @@ public final class TaskRunner {
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }
+    }
+    private boolean timeExpired(Task t, long now) {
+        // Equal duration/deadline means a completed follow, not a spurious timeout.
+        if (t.action.op().equals("mc.follow") && now >= t.until && t.until <= t.deadline) {
+            finish("done", "deadline_reached"); return true;
+        }
+        if (now >= t.deadline) { finish("timed_out", "deadline"); return true; }
+        return false;
+    }
+    private boolean settle(Task t, Vec3 target) {
+        if (!permitted(t)) return false;
+        if (timeExpired(t, clock.getAsLong())) return false;
+        if (targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
+            // Claim checks can synchronously move the owner. Retry the next tick
+            // against a fresh target rather than pose/complete at the stale one.
+            if (!target.equals(body.ownerPosition())) return false;
+            body.faceTravelTarget(target, () -> permitted(t) && clock.getAsLong() < t.deadline);
+        }
+        if (task != t) return false;
+        if (timeExpired(t, clock.getAsLong())) return false;
+        return true;
     }
     private Vec3 findOpenNear(Vec3 target) {
         double[][] offsets = {{0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 1, 1}, {0, 1, -1}, {0, 2, 0}, {1, 0, 0}, {-1, 0, 0}};

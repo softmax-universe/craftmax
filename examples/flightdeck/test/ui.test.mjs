@@ -34,7 +34,7 @@ const noJSONDump = root => {
   assert.doesNotMatch(root.textContent,/"(?:status|evidence|blocks|x)"\s*:/);
 };
 
-test('expanded receipts use grids, grouped block evidence and lossless Copy JSON with feedback',async () => {
+test('expanded receipts use grids and grouped block evidence without copy controls',async () => {
   const copied = [], h = harness({clipboard:{writeText:async value => copied.push(value)}});
   const blocks = [{block:'minecraft:stone',x:1,y:64,z:2},{block:'minecraft:stone',x:2,y:64,z:2},
     {block:'minecraft:dirt',pos:{x:3,y:64,z:2},note:'<img src=x>'}];
@@ -52,19 +52,7 @@ test('expanded receipts use grids, grouped block evidence and lossless Copy JSON
   assert.doesNotMatch(chip.textContent,/5\.55658/);
   assert.equal(walk(chip).some(node => node.tagName === 'IMG'),false);
   assert.ok(walk(chip).some(node => node.tagName === 'DL'));
-  const copy = copyPill(chip); await copy.fire('click');
-  assert.equal(copy.textContent,'Copied');
-  assert.deepEqual(JSON.parse(copied.at(-1)).receipt,receipt);
-  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
-});
-
-test('clipboard denial stays a compact retryable pill and never exposes a raw fallback',async () => {
-  const h = harness();
-  h.event('action.result',{id:'a',body:'h_a',op:'mc.place',receipt:{status:'done'}});
-  await h.$('filter-ops').fire('click');
-  const root = h.$('chat-list'), copy = copyPill(root);
-  await copy.fire('click'); assert.equal(copy.textContent,'Copy failed'); noJSONDump(root);
-  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
+  assert.equal(copyPill(chip),undefined);
 });
 
 test('latencies round consistently in connection, op, bus summary and coglet inspector',async () => {
@@ -128,7 +116,7 @@ test('snapshot coalescing and additive bus filters preserve all selected categor
   await h.$('bus-all').fire('click'); assert.equal(feed.children.length,4);
 });
 
-test('event, coglet and task inspectors expose valid Copy JSON without visual dumps',async () => {
+test('event, coglet and task inspectors expose structured details without copy controls or visual dumps',async () => {
   const copied = [], boot = fixture();
   boot.tasks = [{id:'task',title:'Build',status:'running',claim:{owner:'David'},verification:{args:{ok:true}}}];
   boot.coglets = [{name:'adapter',health:'healthy',grants:['mc.place']}];
@@ -136,24 +124,29 @@ test('event, coglet and task inspectors expose valid Copy JSON without visual du
   const task = h.$('shared-work').querySelector('details[data-key]');
   task.open = true;
   await expandStructured(h.$('shared-work')); noJSONDump(h.$('shared-work'));
-  await copyPill(h.$('shared-work')).fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.tasks[0]);
+  assert.equal(copyPill(h.$('shared-work')),undefined);
   await h.$('bus-toggle').fire('click');
   await cogletNode(h,'adapter').fire('click');
-  await walk(cogletInspector(h)).find(n => n.getAttribute('aria-label') === 'Copy JSON').fire('click'); assert.deepEqual(JSON.parse(copied.at(-1)),boot.coglets[0]);
+  assert.equal(copyPill(cogletInspector(h)),undefined);
   h.event('bus',{publisher:'adapter',event:{type:'act',params:{op:'mc.place',args:{x:1}}}},10);
   await h.$('bus-waterfall').firstChild.firstChild.fire('click');
   await expandStructured(h.$('bus-waterfall')); noJSONDump(h.$('bus-waterfall'));
-  await copyPill(h.$('bus-waterfall')).fire('click'); assert.equal(JSON.parse(copied.at(-1)).data.event.params.args.x,1);
+  assert.equal(copyPill(h.$('bus-waterfall')),undefined);
 });
 
 test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing text',async () => {
   const h = harness(); await h.$('filter-hud').fire('click');
-  for (const [n,mood] of ['thinking','working','listening','celebrating'].entries())
+  const tones = [];
+  for (const [n,mood] of ['thinking','working','listening','celebrating'].entries()) {
     h.event('presence.update',{body:'h_a',mood,milestoneText:mood},n+1);
+    tones.push(h.$('chat-list').children.at(-1).dataset.tone);
+  }
+  assert.deepEqual(tones,['thinking','working','listening','success']);
   h.event('hud.update',{body:'h_a',text:''},5); h.event('hud.update',{body:'h_a',text:'clear'},6);
   const chips = h.$('chat-list').children;
-  assert.deepEqual(chips.map(node => node.dataset.tone),['thinking','working','listening','success']);
-  assert.equal(chips.every(node => node.firstChild.className === 'feed-icon'),true);
+  assert.equal(chips.length,4);
+  assert.ok(chips.every(chip => chip.className === 'hud-chip'));
+
   assert.doesNotMatch(h.$('chat-list').textContent,/HUD ·|clear/);
 });
 
@@ -165,7 +158,7 @@ test('model settings render role, model and type/status table for both runtime v
   const boot = fixture(); boot.status.models = {choices:['model/a'],selected:{fast:'model/a',slow:'model/a',face:'model/a',factory:'model/a'}};
   const h = harness({page:nativeSidecarHTML,boot});
   assert.equal(h.$('model-pickers').tagName,'TBODY');
-  assert.equal(h.$('model-pickers').children.length,4);
+  assert.equal(h.$('model-pickers').children.length,3);
   assert.equal(h.$('model-pickers').children.every(row => row.tagName === 'TR' && row.children.length === 3),true);
 });
 
@@ -216,7 +209,6 @@ test('keyboard and pointer splitter updates persist independently of right-pane 
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
   await h.$('slow-toggle').fire('click');
-  await h.$('vitals-toggle').fire('click');
   const reloaded = harness({storage:h.storage});
   assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
   assert.equal(reloaded.$('slow-toggle').getAttribute('aria-selected'),'true');
@@ -351,13 +343,12 @@ for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(n
   const h = harness({boot,page});
   for (const id of ['rack-expand','rack-minimize','action-follow','action-goto','action-inventory','action-notice'])
     assert.equal(h.$(id),undefined,id);
-  await h.$('vitals-toggle').fire('click');
-  assert.match(h.$('vitals-toggle').textContent,/18 HP · 5.0m/);
-  assert.match(h.$('inventory').textContent,/stone/);
-  assert.equal(h.$('inventory-status').textContent,'Inventory · live state');
+  assert.match(h.$('vital-line').textContent,/Oak 0,64,0 · You 3,64,4/);
+  assert.equal(h.$('inventory-count').textContent,'12 items');
+  assert.equal(h.$('inventory-count').hidden,false);
   h.event('state.update',{status:{body:'h_b'}});
-  assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-  assert.equal(h.$('inventory-status').textContent,'Inventory unavailable');
+  assert.equal(h.$('inventory-count').hidden,true);
+  assert.doesNotMatch(h.$('vitals').textContent,/No items|Inventory ·/);
   assert.equal(h.calls.some(call => call.path === '/api/action'),false);
 });
 
@@ -532,7 +523,7 @@ test('live HUD and presence history follows the selected helper and dedupes per 
   const milestone = sidecar.snapshot().recent_events.findLast(entry=>entry.type==='presence.update');
   assert.equal(milestone.data.body,'h_a');
   const chat = h.$('chat-list');
-  assert.match(chat.textContent,/Working/);
+  assert.equal(chat.textContent.match(/Working/g)?.length,1);
   assert.ok(chat.textContent.includes(milestone.data.milestoneText));
   sidecar.emit('state.update',{status:{body:'h_b'}});
   assert.doesNotMatch(chat.textContent,/Working/);
@@ -541,6 +532,7 @@ test('live HUD and presence history follows the selected helper and dedupes per 
   assert.equal(chat.textContent.match(/Working/g)?.length,1);
   await h.$('filter-scope').fire('click');
   assert.equal(chat.textContent.match(/Working/g)?.length,2);
+  assert.ok(chat.textContent.includes(milestone.data.milestoneText));
 });
 
 test('slow X-ray renders sanitized layers closed by default and badges changed layers on a new turn',async () => {
@@ -589,7 +581,7 @@ test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescin
   const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
   sidecar.emit('state.update',{status:{body}});
   const receipt = (id,op,code) => ({
-    id,body,op,source:'adapter',result:{status:'done',code,note:'sk-fixturePrivate'}
+    id,body,op,source:'adapter',result:{status:'done',code,note:'«redacted:sk-…»'}
   });
   trace.outcome(receipt('boot-wire','mc.place','placed'));
   const h = harness({boot:sidecar.snapshot()});
@@ -598,7 +590,7 @@ test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescin
   assert.equal(chips().length,1);
   assert.match(chips()[0].textContent,/mc.place · done · placed/);
   assert.match(chips()[0].textContent,/publisheradapter/);
-  assert.doesNotMatch(chips()[0].textContent,/sk-fixturePrivate/);
+  assert.doesNotMatch(chips()[0].textContent,/sk-[A-Za-z0-9]{10}/);
 
   sidecar.clients.add({writableLength:0,write(frame) {
     const event = JSON.parse(frame.split('data: ')[1]);
@@ -855,7 +847,7 @@ test('launcher-shaped adapter URL never invents Fabric identity', () => {
 
 for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
   const config = model => ({choices:['one','two','three'],
-    selected:{fast:model,slow:model,face:model,factory:model}});
+    selected:{fast:model,slow:model,factory:model}});
   const boot=fixture(), frames=[];
   boot.status.models=config('one');
   let finish;
@@ -887,7 +879,8 @@ for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('na
   await first;
   assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
   assert.equal(h.$('model-slow').value,'two');
-  assert.equal(h.$('model-face').value,'one');
+  assert.equal(h.$('model-factory').value,'one');
+  assert.equal(h.$('model-face'),undefined);
   assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
   const second=form.fire('submit');
   const saves=h.calls.filter(call=>call.method==='POST');
@@ -958,4 +951,42 @@ test('a snapshot from a new server session clears stale unread errors; the same 
   assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/,'reconnect to the same server keeps errors');
   h.event('snapshot',{server_session:'s2',chat:[],errors:[]});
   assert.match(h.$('unread-errors').getAttribute('aria-label'),/0 unread/,'restarted server drops stale errors');
+});
+test('Work is human-readable with persisted closed Developer Details and unique milestones', async () => {
+  const boot = fixture(), storage = new Map();
+  boot.native = {body:'h_a',fast_loop:{active_op:{op:'mc.follow'},tick_budget:{deadline_ms:10000}},
+    slow_loop:{active_goal:{title:'Stay with me',status:'active'},plan:{action:{skill:'query',args:'{"what":"nearest_blocks"}'}},
+      observations:[{summary:'at 18,78,24 · hp 20'},{summary:'at 18,78,24 · hp 20'},{summary:'Windows finished'}],
+      prompt_xray:{layers:[{id:'L1',title:'Standing policy',content:'Internal policy'}]}}};
+  const h = harness({boot,storage});
+  assert.equal(h.$('developer-details').open,false);
+  assert.match(h.$('work-summary').textContent,/Stay with me.*Following you/s);
+  assert.equal(h.$('work-summary').textContent.split('at 18,78,24').length-1,1);
+  assert.doesNotMatch(h.$('work-summary').textContent,/Tick budget|Prompt X-ray|L1|nearest_blocks|Hide craftmax/);
+  for (const id of ['loop-context','shared-work','native-prompts','hide-housekeeping'])
+    assert.equal(h.$(id).closest('details').id,'developer-details');
+  h.$('developer-details').open = true; await h.$('developer-details').fire('toggle');
+  h.event('native.context',boot.native);
+  assert.equal(h.$('developer-details').open,true);
+  assert.equal(harness({boot,storage}).$('developer-details').open,true);
+  h.$('developer-details').open = false; await h.$('developer-details').fire('toggle');
+  assert.equal(harness({boot,storage}).$('developer-details').open,false);
+});
+
+test('Build Plan combines same-build helpers after hydration and SSE, not unrelated builds', () => {
+  const boot = fixture();
+  boot.bodies[0].pos={x:0,y:64,z:0}; boot.bodies[1].pos={x:3,y:64,z:0};
+  const cell = (x,state) => ({x,y:64,z:0,block:'minecraft:stone',state});
+  const plan = (body,group,x,state='planned') => ({body,build_group:group,owner:'p_owner',revision:1,
+    job_status:'running',parts:[],materials:[],total:1,done:0,voxels:[cell(x,state)]});
+  boot.build_plan = {...plan('h_a','house',0),collaborators:[plan('h_b','house',3,'confirmed')]};
+  const h = harness({boot});
+  const fills = () => h.$('build-iso').canvasCalls.filter(call => call[0]==='fill');
+  assert.equal(fills().length,8); // 3 faces per block + both helper markers
+  assert.match(h.$('build-toggle').title,/1\/2 blocks/);
+  assert.ok(h.$('build-iso').canvasCalls.some(call=>call[0]==='fillText' && call[1]==='Pip'));
+  h.event('voxel.delta',{...plan('h_b','house',4),base_revision:1,revision:2,upserts:[cell(4,'inflight')]});
+  assert.match(h.$('build-toggle').title,/1\/3 blocks/);
+  h.event('voxel.delta',{...plan('h_b','other',10),reset:true,revision:3,upserts:[cell(10,'planned')]});
+  assert.match(h.$('build-toggle').title,/0\/1 blocks/);
 });

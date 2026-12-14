@@ -2,7 +2,7 @@
 # Pinned native library embedding; never selects a daemon fixture backend.
 set -euo pipefail
 cd "$(dirname "$0")"
-revision=c46c8a4fc342bb40c9119066eca0ba111db01bd4
+revision=e61ebd7a3d48cd133d584e3faa5dcb7a2e430854
 source_dir="$PWD/.source/coglet"
 export RUSTUP_TOOLCHAIN=1.100.0
 if [[ ! -d "$source_dir/.git" ]]; then
@@ -17,7 +17,7 @@ fi
 CARGO_TARGET_DIR="$PWD/target/factory" RUSTFLAGS='-C link-arg=--max-memory=16777216 -C strip=symbols' 
 export CARGO_TARGET_DIR RUSTFLAGS
 # Optimize the embedded guests across crate boundaries. The reference Fast
-# guest keeps its pinned 50ms wall limit; reduce executable size/work instead.
+# guest keeps its pinned 50ms normal-event limit (bootstrap allows 1s).
 # Restrict these settings to guest builds, not the native dependency graph.
 export CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=z
 cargo build --locked --release --target wasm32-wasip1 --manifest-path "$source_dir/coglets/factory/Cargo.toml" >&2

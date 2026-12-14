@@ -373,6 +373,7 @@ spec/v0.1/transport/*
 !minds/model-port/stream.js
 !minds/model-port/usage.js
 !minds/model-port/prices.js
+!minds/model-port/errors.js
 !minds/package-lock.json
 !minds/package.json
 !minds/programs/index.js

@@ -13,12 +13,14 @@ use std::{
 
 mod catalog;
 mod flight;
+mod gate;
+mod guest_engine;
 mod guests;
 mod inbox;
 mod normalize;
 mod provision;
 mod voice;
-const REVISION: &str = "c46c8a4fc342bb40c9119066eca0ba111db01bd4";
+const REVISION: &str = "e61ebd7a3d48cd133d584e3faa5dcb7a2e430854";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -157,6 +159,18 @@ fn verify_complete_history(runtime: &RuntimeService, db: &Database) -> Result<()
 #[derive(Deserialize)]
 #[serde(tag = "op", deny_unknown_fields)]
 enum Request {
+    #[serde(rename = "gate.admit")]
+    GateAdmit {
+        id: Value,
+        recipe: Value,
+        prediction: Option<coglet_gate::prediction::TryPrediction>,
+    },
+    #[serde(rename = "gate.score")]
+    GateScore {
+        id: Value,
+        prediction: coglet_gate::prediction::TryPrediction,
+        trace: Vec<coglet_gate::statements::TraceStep>,
+    },
     #[serde(rename = "voice.realtime_session")]
     VoiceSession {
         #[serde(rename = "id")]
@@ -238,6 +252,18 @@ fn run(root: PathBuf) -> Result<()> {
                 return Err("voice-only companion".into());
             }
             match request {
+                Request::GateAdmit {
+                    id: _,
+                    recipe,
+                    prediction,
+                } => gate::admit(recipe, prediction),
+                Request::GateScore {
+                    id: _,
+                    prediction,
+                    trace,
+                } => Ok(
+                    json!({"verdict": coglet_gate::prediction::score_live_try(&prediction, &trace)}),
+                ),
                 Request::VoiceSession { _id: _, context } => voice
                     .get_or_insert_with(voice::Voice::new)
                     .realtime_session(context),

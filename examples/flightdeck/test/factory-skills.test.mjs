@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generateSkill } from '../factory-skills.mjs';
+import { generateSkill, installationPrediction } from '../factory-skills.mjs';
 import { NativeTelemetry } from '../native-telemetry.mjs';
 import { processFactory } from '../native-factory-skills.mjs';
 
+import { fixture as gateFixture } from './factory-gate-fixture.mjs';
 const ticket = 'a'.repeat(32);
 const catalog = {skills:[{id:'goto',op:'mc.goto'}]};
 const grounding = {observation_wire_json:JSON.stringify({pos:{x:10,y:70,z:10}})};
@@ -14,7 +15,7 @@ test('Factory reconsiders null against primitives with explicit composition and 
   const prompts = [];
   const port = {async dispatch(m){prompts.push(JSON.parse(m.payload.prompt));
     return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{skill:prompts.length===1?null:dance}}};}};
-  assert.deepEqual(await generateSkill(port,ticket,{user_intent:'Do a little dance.'},catalog,grounding),dance);
+  assert.deepEqual(await generateSkill(port,ticket,{user_intent:'Do a little dance.'},catalog,grounding), {...dance,try_prediction:installationPrediction(dance)});
   assert.deepEqual(prompts.map(p=>p.composition_check),[false,true]);
   for(const p of prompts){
     assert.deepEqual(p.catalog,catalog); assert.deepEqual(p.grounding,grounding);
@@ -66,5 +67,62 @@ test('five jumps synthesize all ten grounded waypoints, not an eight-step reject
     assert.equal(m.payload.schema.properties.skill.anyOf[1].properties.steps.maxItems,32);
     return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{skill:jumps}}};
   }};
-  assert.deepEqual(await generateSkill(port,ticket,{user_intent:'Jump up and down five times'},catalog,grounding),jumps);
+  assert.deepEqual(await generateSkill(port,ticket,{user_intent:'Jump up and down five times'},catalog,grounding), {...jumps,try_prediction:installationPrediction(jumps)});
+});
+test('missing prediction is rejected without rehearsal or installation',async()=>{
+  const f=gateFixture(dance); delete f.candidate.try_prediction;
+  await processFactory.call(f.context,1,'product');
+  assert.equal(f.events.length,0);
+  assert.equal(f.commands.at(-1).reason,'gate_admission_failed');
+});
+test('broken candidate fails offline admission before live install',async()=>{
+  const f=gateFixture({...dance,steps:[{skill:'invented',args_json:'{}'}]},{admitted:false});
+  await processFactory.call(f.context,1,'product');
+  assert.deepEqual(f.events.map(e=>e[0]),['gate.admit']);
+  assert.equal(f.commands.at(-1).op,'failed');
+});
+test('live TryPrediction failure rolls back before announcing success',async()=>{
+  const f=gateFixture(dance,{live:false});
+  f.context.installedRecipes.set(dance.id,'previous');
+  await processFactory.call(f.context,1,'product');
+  assert.deepEqual(f.events.map(e=>e[0]),['gate.admit','factory.patch','factory.check','gate.score','factory.rollback']);
+  assert.equal(f.events.at(-1)[1].previous_json,'previous');
+  assert.equal(f.commands.at(-1).reason,'live_prediction_failed_rolled_back');
+  assert.equal(f.context.installedRecipes.get(dance.id),'previous');
+});
+test('passing live try installs only after admission and scoring',async()=>{
+  const f=gateFixture(dance);
+  await processFactory.call(f.context,1,'product');
+  assert.deepEqual(f.events.map(e=>e[0]),['gate.admit','factory.patch','factory.check','gate.score','factory.commit','install','face.say']);
+  assert.equal(f.commands.at(-1).op,'done');
+});
+test('inconclusive or unavailable live scorer fails closed with rollback',async()=>{
+  for (const mode of ['inconclusive','error']) {
+    const f=gateFixture(dance);
+    const original=f.context.host.gate;
+    f.context.host.gate=async c=>{
+      if(c.op==='gate.admit') return original(c);
+      if(mode==='error') throw Error('score unavailable');
+      return {verdict:{Inconclusive:{reason:'missing evidence'}}};
+    };
+    await processFactory.call(f.context,1,'product');
+    assert.ok(f.events.some(e=>e[0]==='factory.rollback'));
+    assert.ok(!f.events.some(e=>e[0]==='install'));
+  }
+});
+test('Stop after patch leaves a trial for native cancel, never commits or announces it',async()=>{
+  const f=gateFixture(dance); let stopped=false;
+  f.context.check=()=>{if(stopped) throw Error('stopped');};
+  const native=f.context.native;
+  f.context.native=async (...args)=>{const result=await native(...args);if(args[2]==='factory.patch') stopped=true;return result;};
+  await assert.rejects(processFactory.call(f.context,1,'product'),/stopped/);
+  assert.equal(f.events.find(e=>e[0]==='factory.patch')[1].trial,true);
+  assert.ok(!f.events.some(e=>['factory.commit','install','face.say'].includes(e[0])));
+});
+test('Stop during admission cannot promote a stale candidate' ,async()=>{
+  const f=gateFixture(dance); let stopped=false;
+  f.context.check=()=>{if(stopped) throw Error('stopped');};
+  f.context.host.gate=async()=>{stopped=true;return {approved:true};};
+  await assert.rejects(processFactory.call(f.context,1,'product'),/stopped/);
+  assert.equal(f.events.length,0);
 });

@@ -8,6 +8,19 @@ export function clock(){let time=0,seq=0;const timers=new Map();return {
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
 
+test('transient HUD errors retain explicit listening support for the next voice update',async()=>{
+  const commands=[],errors=[];
+  let fail=true;
+  const hud=createHudSync({body:'h_pip',supportsMood:true,onError:e=>errors.push(e),send:async c=>{
+    commands.push(c);if(fail){fail=false;throw Error('HUD sync failed: connection reset');}
+  }});
+  hud.voiceHud({state:'listening',turn:'retry'});await tick();
+  assert.equal(errors.length,1);assert.equal(commands.length,1);
+  hud.voiceHud({state:'partial',turn:'retry',text:'Build here'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip --mood listening 🎙️ Build here ▌');
+  await hud.close();
+});
+
 test('S8: helper thinking, building, moving, done and idle NEVER own the action bar',async()=>{
   const c=clock(),commands=[],face=createFacePresence();
   const hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
@@ -35,11 +48,26 @@ test('S8: PTT listening -> partial -> final -> blank, with no helper fallback or
     hud.voiceHud({state,turn:'one',text:'build a tower'});await tick();
     hud.admitTurn('one','build a tower');hud.voiceHud({state:'clear',turn:'one'});
     hud.syncHud({presence:{label:'Thinking…',mood:'thinking'}});
-    await c.advance(1999);assert.equal(commands.at(-1),'helper hud h_pip 🎙️ build a tower');
+    await c.advance(3499);assert.equal(commands.at(-1),'helper hud h_pip 🎙️ build a tower');
     await c.advance(1);assert.equal(commands.at(-1),'helper hud h_pip clear');
     assert.deepEqual(commands,['helper hud h_pip 🎙️ ▌','helper hud h_pip 🎙️ build a ▌','helper hud h_pip 🎙️ build a tower','helper hud h_pip clear']);
     await hud.close();
   }
+});
+
+test('empty PCM sending stays visible and accepts final subtitles for the default 3.5s TTL',async()=>{
+  const c=clock(),commands=[];
+  const hud=createHudSync({body:'h_pip',helper:'Pip',send:async x=>commands.push(x),...c});
+  hud.voiceHud({state:'listening',turn:'pcm'});await tick();
+  hud.voiceHud({state:'sending',turn:'pcm',text:''});await tick();
+  assert.equal(voiceHudLabel({state:'sending',text:'',helper:'Pip'}),'🎙️ [->Pip] …');
+  assert.equal(commands.at(-1),'helper hud h_pip 🎙️ [->Pip] …');
+  await c.advance(1000);
+  hud.voiceHud({state:'final',turn:'pcm',text:'Come here Pip.'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip 🎙️ [->Pip] Come here Pip.');
+  await c.advance(3499);assert.ok(!commands.some(x=>x.endsWith(' clear')));
+  await c.advance(1);assert.equal(commands.at(-1),'helper hud h_pip clear');
+  await hud.close();
 });
 
 test('retired turns never resurrect on late admission, but final admission may correct preview',async()=>{
@@ -54,7 +82,30 @@ test('retired turns never resurrect on late admission, but final admission may c
   const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
   hud.voiceHud({state:'sending',turn:'new',text:'preview'});await tick();
   hud.voiceHud({state:'clear',turn:'new'});hud.admitTurn('new','corrected words');await tick();
-  assert.match(commands.at(-1),/corrected words$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);await hud.close();
+  assert.match(commands.at(-1),/corrected words$/);await c.advance(3500);assert.match(commands.at(-1),/ clear$/);await hud.close();
+});
+
+test('failed subtitle retries unchanged text without another event and preserves the RCON error',async()=>{
+  const c=clock(),commands=[],errors=[],updates=[];let fail=true;
+  const hud=createHudSync({body:'h_pip',...c,onError:e=>errors.push(e.message),onUpdate:x=>updates.push(x),
+    send:async command=>{commands.push(command);if(fail){fail=false;throw Error('RCON connection reset');}}});
+  hud.voiceHud({state:'partial',turn:'one',text:'Destroy this tree'});await tick();
+  assert.deepEqual(errors,['RCON connection reset']);assert.equal(updates.length,0);
+  await c.advance(149);assert.equal(commands.length,1);
+  await c.advance(1);assert.equal(commands.length,2);assert.equal(commands[0],commands[1]);
+  assert.equal(updates.length,1);await hud.close();assert.equal(c.timers.size,0);
+});
+
+test('subtitle retry cannot replay after custody loss or close',async()=>{
+  for(const stop of ['custody','close']){
+    const c=clock(),commands=[];let live=true;
+    const hud=createHudSync({body:'h_pip',...c,capture:()=>()=>live,
+      send:async (command,admit)=>{if(!admit())throw Error('revoked');commands.push(command);throw Error('offline');}});
+    hud.voiceHud({state:'partial',turn:'one',text:'hello'});await tick();
+    if(stop==='custody')live=false;else await hud.close();
+    const count=commands.length;await c.advance(150);assert.equal(commands.length,count);
+    await hud.close();
+  }
 });
 
 test('subtitle formatting is bounded, Unicode-safe and strips controls',()=>{

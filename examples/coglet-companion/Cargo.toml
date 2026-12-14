@@ -8,6 +8,7 @@ publish = false
 exclude = [".source/coglet"]
 
 [dependencies]
+coglet-gate = { path = ".source/coglet/crates/coglet-gate" }
 coglet-proto = { path = ".source/coglet/crates/coglet-proto" }
 coglet-trace = { path = ".source/coglet/crates/coglet-trace" }
 coglet-fast-loop-reference = { path = ".source/coglet/coglets/fast-loop" }
