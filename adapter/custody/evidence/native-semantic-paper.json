@@ -1,0 +1,75 @@
+{
+  "result": "partial-native-fences-with-alias-gap",
+  "productionGrants": false,
+  "serverSha256": "c64fb7dbc95cd15aa0b7460a5b1e117eef5ee91c4e6fa7a8f1fe6487b6c31507",
+  "operations": [
+    [
+      "fixture-replace-left",
+      "{}"
+    ],
+    [
+      "fixture-replace-right",
+      "{}"
+    ],
+    [
+      "equipment-identical",
+      "{}"
+    ],
+    [
+      "pdc-identical",
+      "{}"
+    ],
+    [
+      "pdc-remove",
+      "{}"
+    ],
+    [
+      "pdc-copyTo",
+      "{}"
+    ]
+  ],
+  "observations": [
+    "control=InventoryMoveItemEvent cancelled=true observed=1",
+    "native-grant=fixture-replace-left state=HELD oldValid=true generation=1 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=fixture-replace-left state=LOST oldValid=false generation=1 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/level/block/entity/ChestBlockEntity.loadAdditional(Lnet/minecraft/world/level/storage/ValueInput;)V:semantic",
+    "operation=fixture-replace-left events={}",
+    "identity-replaced=left contents-identical=true",
+    "native-grant=fixture-replace-right state=HELD oldValid=true generation=2 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=fixture-replace-right state=LOST oldValid=false generation=2 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/level/block/entity/ChestBlockEntity.loadAdditional(Lnet/minecraft/world/level/storage/ValueInput;)V:semantic",
+    "operation=fixture-replace-right events={}",
+    "identity-replaced=right contents-identical=true",
+    "native-grant=equipment-identical state=HELD oldValid=true generation=3 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=equipment-identical state=LOST oldValid=false generation=3 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/entity/EntityEquipment.set(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;:semantic",
+    "operation=equipment-identical events={}",
+    "native-grant=pdc-identical state=HELD oldValid=true generation=4 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-identical state=LOST oldValid=false generation=4 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.set(Lorg/bukkit/NamespacedKey;Lorg/bukkit/persistence/PersistentDataType;Ljava/lang/Object;)V:semantic",
+    "operation=pdc-identical events={}",
+    "native-grant=pdc-remove state=HELD oldValid=true generation=5 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-remove state=LOST oldValid=false generation=5 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.remove(Lorg/bukkit/NamespacedKey;)V:semantic",
+    "operation=pdc-remove events={}",
+    "native-grant=pdc-copyTo state=HELD oldValid=true generation=6 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-copyTo state=LOST oldValid=false generation=6 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.copyTo(Lorg/bukkit/persistence/PersistentDataContainer;Z)V:semantic",
+    "operation=pdc-copyTo events={}",
+    "native-helper=exact-pdc-commit state=HELD oldValid=true generation=7 sequence=1 attempts=0 reason=helper write",
+    "native-gap=retained-pdc-byte-array-ABA state=HELD oldValid=true generation=8 sequence=0 attempts=0 reason=acquired",
+    "native-transformed=[net/minecraft/core/NonNullList, net/minecraft/world/entity/EntityEquipment, net/minecraft/world/level/block/entity/BaseContainerBlockEntity, net/minecraft/world/level/block/entity/ChestBlockEntity, net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity, net/minecraft/world/level/chunk/LevelChunk, net/minecraft/world/level/chunk/LevelChunkSection, net/minecraft/world/level/chunk/PalettedContainer, org/bukkit/craftbukkit/block/CraftBlock, org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer]",
+    "PASS negative-qualification eventClasses=421 handlerLists=363 server=1.21.8-60-29c8822 (MC: 1.21.8) productionGrants=false"
+  ],
+  "cleanupVerified": true,
+  "qualification": "INCOMPLETE. Test-only ledger; production grants OFF. Global conservative semantic scopes plus existing store barriers, no native graph binder.",
+  "interpretation": "Both chest cases first lose at snapshot ChestBlockEntity.loadAdditional, before replacement. This is conservative over-revocation, NOT isolated attribution to setType/setBlockState. Exact equipment/PDC reasons preserved below. Retained-byte-array ABA counterexample remains HELD.",
+  "sourceSha256": {
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticTransformer.java": "b6fe77983f74c0af673cdf39e64555eaa6198a18e95d9c1f82150c7145b3108f",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticCatalogue.java": "b855232b7f81b4da143611c5d9d9a9f9679de584d5d5219e4d19eb2d576ce3b0",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/MonitorRuntime.java": "e309c16e1ddbed2c6e0d98b96e9dbb7316ba575b4d53ad14e7692dbef10328fc",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/OpaqueMethod.java": "0419d014908bcf65bf12641917c21df3a1972c95bc9e6f9b0a6eb9972286ecc5",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/CustodyLedger.java": "b8e0cfc7e7bf2cae49a1707007ae2289f2879cc21d44287aff28452e49897d35",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BoundaryHooks.java": "61828cbd3446a102ffc8f74196213844e578eb7c67287db4d7baba7c30c20928",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriteBoundary.java": "f365f342cfa4d4c309e0cad3fb26e98358660cf00c2bd66d94c746af8c56cf03",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriterProvenance.java": "c9c33a7bdd06667f8a19fa6e3af8876fc85292b6df38e38e34e986e7c4f10156",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/NativeProbeSupport.java": "51dcb1c07e528a21f30fe17279d8e2a6c032561e906d1c7e934630fb73752345",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/probe/NativeProbeAgent.java": "a95e142d56723f9e54fb2932c8a022645689c46cfee0d2abdb70b30bf7d4f62e",
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java": "9b495e70384afc7cfe55662535bc1f6ffe384a23bf2ac948a73918a9f20a7450",
+    "adapter/custody/probe_events.py": "a0d4d5349b657a025ed5ea56f60f96682a3ef796f2c826ba8e912d698e10eb8b"
+  }
+}

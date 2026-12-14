@@ -1,0 +1,680 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2 -Dcraftmax.custody.eventProbe=true -Dcraftmax.custody.eventProbeRoot=/tmp/hermes-work/c08bcc27-aedf-4fbb-9c20-78b795182ef6/tmp/custody-event-probe-rx1n8j__/paper -javaagent:/tmp/hermes-work/c08bcc27-aedf-4fbb-9c20-78b795182ef6/work/craftmax/adapter/custody/build/libs/craftmax-custody-native-probe.jar=/tmp/hermes-work/c08bcc27-aedf-4fbb-9c20-78b795182ef6/work/craftmax/adapter/custody/build/libs/craftmax-custody-monitor.jar -Dcraftmax.custody.nativeProbe=true
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Downloading mojang_1.21.8.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+*** Warning, you've not updated in a while! ***
+*** Please download a new build from https://papermc.io/downloads/paper ***
+2026-12-08T15:29:11.697753759Z ServerMain WARN Advanced terminal features are not available in this environment
+[15:29:12 INFO]: [bootstrap] Running Java 21 (OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS; Eclipse Adoptium Temurin-21.0.13.1+2) on Linux 7.0.0-1014-aws (amd64)
+[15:29:12 INFO]: [bootstrap] Loading Paper 1.21.8-60-main@29c8822 (2025-09-06T21:49:13Z) for Minecraft 1.21.8
+[15:29:12 INFO]: [PluginInitializerManager] Initializing plugins...
+[15:29:14 INFO]: [ReobfServer] Remapping server...
+[15:29:35 INFO]: [ReobfServer] Done remapping server in 21506ms.
+[15:29:35 INFO]: [PluginRemapper] Remapping plugin 'plugins/craftmax-adapter.jar'...
+[15:29:35 INFO]: [PluginRemapper] Remapping plugin 'plugins/craftmax-protection-fixture.jar'...
+[15:29:36 INFO]: [PluginRemapper] Done remapping plugin 'plugins/craftmax-protection-fixture.jar' in 310ms.
+[15:29:39 INFO]: [PluginRemapper] Done remapping plugin 'plugins/craftmax-adapter.jar' in 3925ms.
+[15:29:40 INFO]: [PluginInitializerManager] Initialized 2 plugins
+[15:29:40 INFO]: [PluginInitializerManager] Bukkit plugins (2):
+ - CraftmaxAdapter (0.0.1), CraftmaxProtectionFixture (0.1)
+[15:29:54 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[15:29:54 INFO]: Found new data pack file/bukkit, loading it automatically
+[15:29:54 INFO]: Found new data pack paper, loading it automatically
+[15:29:56 INFO]: No existing world data, creating new world
+[15:29:58 INFO]: Loaded 1407 recipes
+[15:29:58 INFO]: Loaded 1520 advancements
+[15:29:58 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[15:30:00 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 2,343.1ms
+[15:30:01 INFO]: Starting minecraft server version 1.21.8
+[15:30:01 INFO]: Loading properties
+[15:30:01 INFO]: This server is running Paper version 1.21.8-60-main@29c8822 (2025-09-06T21:49:13Z) (Implementing API version 1.21.8-R0.1-SNAPSHOT)
+[15:30:01 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[15:30:01 INFO]: Server Ping Player Sample Count: 12
+[15:30:01 INFO]: Using 4 threads for Netty based IO
+[15:30:02 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[15:30:02 INFO]: [ChunkTaskScheduler] Chunk system is using population gen parallelism: true
+[15:30:03 INFO]: Default game type: SURVIVAL
+[15:30:03 INFO]: Generating keypair
+[15:30:03 INFO]: Starting Minecraft server on 127.0.0.1:58331
+[15:30:03 INFO]: Using epoll channel type
+[15:30:03 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[15:30:03 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[15:30:03 INFO]: [CraftmaxAdapter] Loading server plugin CraftmaxAdapter v0.0.1
+[15:30:03 INFO]: [CraftmaxProtectionFixture] Loading server plugin CraftmaxProtectionFixture v0.1
+[15:30:03 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[15:30:03 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[15:30:03 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[15:30:03 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[15:30:03 INFO]: Preparing level "world"
+[15:30:21 INFO]: Preparing start region for dimension minecraft:overworld
+[15:30:21 INFO]: Preparing spawn area: 2%
+[15:30:22 INFO]: Preparing spawn area: 2%
+[15:30:22 INFO]: Preparing spawn area: 2%
+[15:30:23 INFO]: Preparing spawn area: 2%
+[15:30:23 INFO]: Preparing spawn area: 2%
+[15:30:24 INFO]: Preparing spawn area: 2%
+[15:30:24 INFO]: Preparing spawn area: 2%
+[15:30:25 INFO]: Preparing spawn area: 2%
+[15:30:25 INFO]: Preparing spawn area: 18%
+[15:30:26 INFO]: Preparing spawn area: 18%
+[15:30:26 INFO]: Preparing spawn area: 18%
+[15:30:27 INFO]: Preparing spawn area: 18%
+[15:30:27 INFO]: Preparing spawn area: 18%
+[15:30:28 INFO]: Preparing spawn area: 18%
+[15:30:28 INFO]: Preparing spawn area: 18%
+[15:30:29 INFO]: Preparing spawn area: 18%
+[15:30:29 INFO]: Preparing spawn area: 18%
+[15:30:30 INFO]: Preparing spawn area: 18%
+[15:30:30 INFO]: Preparing spawn area: 51%
+[15:30:31 INFO]: Preparing spawn area: 51%
+[15:30:31 INFO]: Preparing spawn area: 51%
+[15:30:32 INFO]: Preparing spawn area: 51%
+[15:30:32 INFO]: Preparing spawn area: 51%
+[15:30:33 INFO]: Preparing spawn area: 51%
+[15:30:33 INFO]: Preparing spawn area: 51%
+[15:30:34 INFO]: Preparing spawn area: 51%
+[15:30:34 INFO]: Preparing spawn area: 51%
+[15:30:35 INFO]: Preparing spawn area: 51%
+[15:30:35 INFO]: Preparing spawn area: 67%
+[15:30:35 INFO]: Time elapsed: 14056 ms
+[15:30:35 INFO]: Preparing start region for dimension minecraft:the_nether
+[15:30:35 INFO]: Preparing spawn area: 4%
+[15:30:36 INFO]: Preparing spawn area: 4%
+[15:30:36 INFO]: Preparing spawn area: 4%
+[15:30:37 INFO]: Preparing spawn area: 4%
+[15:30:37 INFO]: Preparing spawn area: 4%
+[15:30:38 INFO]: Preparing spawn area: 4%
+[15:30:38 INFO]: Preparing spawn area: 4%
+[15:30:39 INFO]: Preparing spawn area: 4%
+[15:30:39 INFO]: Preparing spawn area: 4%
+[15:30:40 INFO]: Preparing spawn area: 4%
+[15:30:40 INFO]: Preparing spawn area: 8%
+[15:30:41 INFO]: Preparing spawn area: 8%
+[15:30:41 INFO]: Preparing spawn area: 8%
+[15:30:42 INFO]: Preparing spawn area: 8%
+[15:30:42 INFO]: Preparing spawn area: 8%
+[15:30:43 INFO]: Preparing spawn area: 8%
+[15:30:43 INFO]: Preparing spawn area: 8%
+[15:30:44 INFO]: Preparing spawn area: 8%
+[15:30:44 INFO]: Preparing spawn area: 10%
+[15:30:45 INFO]: Preparing spawn area: 18%
+[15:30:45 INFO]: Preparing spawn area: 24%
+[15:30:46 INFO]: Preparing spawn area: 24%
+[15:30:46 INFO]: Preparing spawn area: 24%
+[15:30:47 INFO]: Preparing spawn area: 24%
+[15:30:47 INFO]: Preparing spawn area: 24%
+[15:30:48 INFO]: Preparing spawn area: 24%
+[15:30:48 INFO]: Preparing spawn area: 24%
+[15:30:49 INFO]: Preparing spawn area: 28%
+[15:30:49 INFO]: Preparing spawn area: 30%
+[15:30:50 INFO]: Preparing spawn area: 32%
+[15:30:50 INFO]: Preparing spawn area: 32%
+[15:30:51 INFO]: Preparing spawn area: 32%
+[15:30:51 INFO]: Preparing spawn area: 32%
+[15:30:52 INFO]: Preparing spawn area: 32%
+[15:30:52 INFO]: Preparing spawn area: 32%
+[15:30:53 INFO]: Preparing spawn area: 32%
+[15:30:53 INFO]: Preparing spawn area: 32%
+[15:30:54 INFO]: Preparing spawn area: 32%
+[15:30:54 INFO]: Preparing spawn area: 32%
+[15:30:55 INFO]: Preparing spawn area: 32%
+[15:30:55 INFO]: Preparing spawn area: 36%
+[15:30:56 INFO]: Preparing spawn area: 38%
+[15:30:56 INFO]: Preparing spawn area: 51%
+[15:30:57 INFO]: Preparing spawn area: 51%
+[15:30:57 INFO]: Preparing spawn area: 51%
+[15:30:58 INFO]: Preparing spawn area: 51%
+[15:30:58 INFO]: Preparing spawn area: 61%
+[15:30:59 INFO]: Preparing spawn area: 61%
+[15:30:59 INFO]: Preparing spawn area: 61%
+[15:31:00 INFO]: Preparing spawn area: 65%
+[15:31:00 INFO]: Preparing spawn area: 65%
+[15:31:01 INFO]: Preparing spawn area: 65%
+[15:31:01 INFO]: Preparing spawn area: 65%
+[15:31:02 INFO]: Preparing spawn area: 65%
+[15:31:02 INFO]: Preparing spawn area: 69%
+[15:31:03 INFO]: Preparing spawn area: 71%
+[15:31:03 INFO]: Preparing spawn area: 73%
+[15:31:04 INFO]: Preparing spawn area: 73%
+[15:31:04 INFO]: Preparing spawn area: 73%
+[15:31:05 INFO]: Preparing spawn area: 73%
+[15:31:05 INFO]: Preparing spawn area: 73%
+[15:31:06 INFO]: Preparing spawn area: 73%
+[15:31:06 INFO]: Preparing spawn area: 73%
+[15:31:07 INFO]: Preparing spawn area: 89%
+[15:31:07 INFO]: Time elapsed: 31695 ms
+[15:31:07 INFO]: Preparing start region for dimension minecraft:the_end
+[15:31:07 INFO]: Preparing spawn area: 2%
+[15:31:07 INFO]: Preparing spawn area: 2%
+[15:31:08 INFO]: Preparing spawn area: 2%
+[15:31:08 INFO]: Preparing spawn area: 2%
+[15:31:09 INFO]: Preparing spawn area: 2%
+[15:31:09 INFO]: Preparing spawn area: 2%
+[15:31:10 INFO]: Preparing spawn area: 2%
+[15:31:10 INFO]: Preparing spawn area: 4%
+[15:31:11 INFO]: Preparing spawn area: 8%
+[15:31:11 INFO]: Preparing spawn area: 18%
+[15:31:12 INFO]: Preparing spawn area: 18%
+[15:31:12 INFO]: Preparing spawn area: 18%
+[15:31:13 INFO]: Preparing spawn area: 18%
+[15:31:13 INFO]: Preparing spawn area: 18%
+[15:31:14 INFO]: Preparing spawn area: 18%
+[15:31:14 INFO]: Preparing spawn area: 18%
+[15:31:15 INFO]: Preparing spawn area: 24%
+[15:31:15 INFO]: Preparing spawn area: 34%
+[15:31:16 INFO]: Preparing spawn area: 34%
+[15:31:16 INFO]: Preparing spawn area: 34%
+[15:31:17 INFO]: Preparing spawn area: 40%
+[15:31:17 INFO]: Preparing spawn area: 42%
+[15:31:18 INFO]: Preparing spawn area: 51%
+[15:31:18 INFO]: Preparing spawn area: 51%
+[15:31:19 INFO]: Preparing spawn area: 51%
+[15:31:19 INFO]: Preparing spawn area: 61%
+[15:31:20 INFO]: Preparing spawn area: 71%
+[15:31:20 INFO]: Time elapsed: 13409 ms
+[15:31:20 INFO]: [CraftmaxAdapter] Enabling CraftmaxAdapter v0.0.1
+[15:31:27 INFO]: [CraftmaxAdapter] endpoint listening on 127.0.0.1:54627
+[15:31:27 INFO]: [CraftmaxAdapter] CraftmaxAdapter enabled (server-name demo-a, endpoint 127.0.0.1:54627)
+[15:31:27 INFO]: [CraftmaxProtectionFixture] Enabling CraftmaxProtectionFixture v0.1
+[15:31:28 INFO]: [spark] Starting background profiler...
+[15:31:28 INFO]: Done preparing level "world" (84.721s)
+[15:31:28 INFO]: Starting remote control listener
+[15:31:28 INFO]: Thread RCON Listener started
+[15:31:28 INFO]: RCON running on 127.0.0.1:39543
+[15:31:28 INFO]: Running delayed init tasks
+[15:31:28 INFO]: Done (137.450s)! For help, type "help"
+[15:31:28 INFO]: *************************************************************************************
+[15:31:28 INFO]: This is the first time you're starting this server.
+[15:31:28 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[15:31:28 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[15:31:28 INFO]: *************************************************************************************
+[15:31:28 INFO]: Thread RCON Client /127.0.0.1 shutting down
+[15:31:28 INFO]: Thread RCON Client /127.0.0.1 started
+[15:31:37 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE control=InventoryMoveItemEvent cancelled=true observed=1
+[15:31:37 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-unrelated=detached-chest-snapshots state=HELD oldValid=true generation=1 sequence=0 attempts=0 reason=acquired
+[15:31:38 ERROR]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE FAIL
+java.lang.IllegalStateException: native probe requireHeld
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.nativeCall(CustodyEventProbe.java:413) ~[craftmax-protection-fixture.jar:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.run(CustodyEventProbe.java:103) ~[craftmax-protection-fixture.jar:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.lambda$schedule$0(CustodyEventProbe.java:36) ~[craftmax-protection-fixture.jar:?]
+	at org.bukkit.craftbukkit.scheduler.CraftTask.run(CraftTask.java:78) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.scheduler.CraftScheduler.mainThreadHeartbeat(CraftScheduler.java:474) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1663) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[?:?]
+Caused by: java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:118) ~[?:?]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.nativeCall(CustodyEventProbe.java:412) ~[craftmax-protection-fixture.jar:?]
+	... 9 more
+Caused by: java.lang.AssertionError: unexpected test lease loss/contention: state=LOST oldValid=false generation=2 sequence=1 attempts=0 reason=opaque method invalidated native alias coverage at sun/reflect/misc/Trampoline.invoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;#0:call:java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+	at com.softmax.craftmax.custody.NativeProbeSupport.requireHeld(NativeProbeSupport.java:160) ~[?:?]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.nativeCall(CustodyEventProbe.java:412) ~[craftmax-protection-fixture.jar:?]
+	... 9 more
+[15:31:38 ERROR]: ------------------------------
+[15:31:38 ERROR]: The server has stopped responding! This is (probably) not a Paper bug.
+[15:31:38 ERROR]: If you see a plugin in the Server thread dump below, then please report it to that author
+[15:31:38 ERROR]: 	 *Especially* if it looks like HTTP or MySQL operations are occurring
+[15:31:38 ERROR]: If you see a world save or edit, then it means you did far more than your server can handle at once
+[15:31:38 ERROR]: 	 If this is the case, consider increasing timeout-time in spigot.yml but note that this will replace the crash with LARGE lag spikes
+[15:31:39 ERROR]: If you are unsure or still think this is a Paper bug, please report this to https://github.com/PaperMC/Paper/issues
+[15:31:39 ERROR]: Be sure to include ALL relevant console errors and Minecraft crash reports
+[15:31:39 ERROR]: Paper version: 1.21.8-60-29c8822 (MC: 1.21.8)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Server thread dump (Look for plugins here before reporting to Paper!):
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Server thread
+[15:31:39 ERROR]: 	PID: 42 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.allocateInstance(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.invoke.DirectMethodHandle.allocateInstance(DirectMethodHandle.java:501)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(DirectMethodHandle$Holder)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.invoke.Invokers$Holder.linkToTargetMethod(Invokers$Holder)
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.admitResolved(WriteBoundary.java:167)
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.admit(WriteBoundary.java:149)
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.before(WriteBoundary.java:106)
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.BoundaryHooks.before(BoundaryHooks.java:13)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.lock.ReentrantAreaLock$Node.<init>(ReentrantAreaLock.java:337)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.lock.ReentrantAreaLock.lock(ReentrantAreaLock.java:212)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ThreadedTicketLevelPropagator.performUpdate(ThreadedTicketLevelPropagator.java:167)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ThreadedTicketLevelPropagator.performUpdates(ThreadedTicketLevelPropagator.java:371)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.processTicketUpdates(ChunkHolderManager.java:1446)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.runDistanceManagerUpdates(ServerChunkCache.java:444)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache$MainThreadExecutor.pollTask(ServerChunkCache.java:828)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.pollTask(ServerChunkCache.java:440)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.tickMidTickTasks(MinecraftServer.java:347)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.moonrise$executeMidTickTasks(MinecraftServer.java:368)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.iterateTickingChunksFaster(ServerChunkCache.java:180)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.tickChunks(ServerChunkCache.java:606)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.tickChunks(ServerChunkCache.java:518)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerChunkCache.tick(ServerChunkCache.java:499)
+[15:31:39 ERROR]: 		net.minecraft.server.level.ServerLevel.tick(ServerLevel.java:770)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1725)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x0000797438f5dc50.run(Unknown Source)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Entire Thread Dump:
+[15:31:39 INFO]: Stopping server
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Reference Handler
+[15:31:39 ERROR]: 	PID: 9 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference.processPendingReferences(Reference.java:246)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:208)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Finalizer
+[15:31:39 ERROR]: 	PID: 10 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait0(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:366)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:339)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.NativeReferenceQueue.await(NativeReferenceQueue.java:48)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:158)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.NativeReferenceQueue.remove(NativeReferenceQueue.java:89)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:173)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Signal Dispatcher
+[15:31:39 ERROR]: 	PID: 11 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Common-Cleaner
+[15:31:39 ERROR]: 	PID: 16 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1886)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.await(ReferenceQueue.java:71)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:143)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:218)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:186)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Notification Thread
+[15:31:39 ERROR]: 	PID: 17 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: DestroyJavaVM
+[15:31:39 ERROR]: 	PID: 22 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Log4j2-AsyncAppenderEventDispatcher-1-Async
+[15:31:39 ERROR]: 	PID: 27 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Thread is waiting on monitor(s):
+[15:31:39 ERROR]: 		Locked on:org.apache.logging.log4j.core.appender.rolling.RollingRandomAccessFileManager.writeToDestination(RollingRandomAccessFileManager.java:224)
+[15:31:39 ERROR]: 		Locked on:org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+[15:31:39 ERROR]: 		Locked on:org.apache.logging.log4j.core.appender.rolling.RollingRandomAccessFileManager.flush(RollingRandomAccessFileManager.java:259)
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.io.RandomAccessFile.writeBytes0(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.io.RandomAccessFile.writeBytes(RandomAccessFile.java:572)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.io.RandomAccessFile.write(RandomAccessFile.java:602)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.rolling.RollingRandomAccessFileManager.writeToDestination(RollingRandomAccessFileManager.java:224)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.rolling.RollingRandomAccessFileManager.flush(RollingRandomAccessFileManager.java:259)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.RollingRandomAccessFileAppender.append(RollingRandomAccessFileAppender.java:275)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.rewrite.RewriteAppender.append(RewriteAppender.java:89)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.rewrite.RewriteAppender.append(RewriteAppender.java:89)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.dispatch(AsyncAppenderEventDispatcher.java:127)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.dispatchAll(AsyncAppenderEventDispatcher.java:91)
+[15:31:39 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.run(AsyncAppenderEventDispatcher.java:73)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: JNA Cleaner
+[15:31:39 ERROR]: 	PID: 29 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1886)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.await(ReferenceQueue.java:71)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:143)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:218)
+[15:31:39 ERROR]: 		com.sun.jna.internal.Cleaner$CleanerThread.run(Cleaner.java:154)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Timer hack thread
+[15:31:39 ERROR]: 	PID: 37 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep0(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep(Thread.java:509)
+[15:31:39 ERROR]: 		net.minecraft.Util$8.run(Util.java:923)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Yggdrasil Key Fetcher
+[15:31:39 ERROR]: 	PID: 38 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 INFO]: [CraftmaxProtectionFixture] Disabling CraftmaxProtectionFixture v0.1
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Worker-Main-1
+[15:31:39 ERROR]: 	PID: 41 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkUntil(LockSupport.java:449)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:1891)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:1809)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:188)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Server thread
+[15:31:39 ERROR]: 	PID: 42 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Thread is waiting on monitor(s):
+[15:31:39 ERROR]: 		Locked on:com.softmax.craftmax.custody.WriteBoundary.before(WriteBoundary.java:103)
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.before(WriteBoundary.java:103)
+[15:31:39 ERROR]: 		com.softmax.craftmax.custody.BoundaryHooks.before(BoundaryHooks.java:13)
+[15:31:39 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:129)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.pollTaskInternal(MinecraftServer.java:1430)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.pollTask(MinecraftServer.java:1424)
+[15:31:39 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:118)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.waitUntilNextTick(MinecraftServer.java:1385)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1266)
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[15:31:39 INFO]: [CraftmaxAdapter] Disabling CraftmaxAdapter v0.0.1
+[15:31:39 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x0000797438f5dc50.run(Unknown Source)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Paper Common Worker #0
+[15:31:39 ERROR]: 	PID: 50 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Thread is waiting on monitor(s):
+[15:31:39 ERROR]: 		Locked on:net.minecraft.world.level.chunk.PalettedContainer.pack(PalettedContainer.java:352)
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		net.minecraft.world.level.chunk.PalettedContainer.swapPalette(PalettedContainer.java:381)
+[15:31:39 ERROR]: 		net.minecraft.world.level.chunk.PalettedContainer.pack(PalettedContainer.java:352)
+[15:31:39 ERROR]: 		net.minecraft.world.level.chunk.PalettedContainer.lambda$codec$6(PalettedContainer.java:73)
+[15:31:39 ERROR]: 		net.minecraft.world.level.chunk.PalettedContainer$$Lambda/0x000079743981a478.apply(Unknown Source)
+[15:31:39 ERROR]: 		com.mojang.serialization.Encoder$1.encode(Encoder.java:25)
+[15:31:39 ERROR]: 		com.mojang.serialization.Codec$2.encode(Codec.java:80)
+[15:31:39 ERROR]: 		com.mojang.serialization.Encoder.encodeStart(Encoder.java:14)
+[15:31:39 ERROR]: 		net.minecraft.nbt.CompoundTag.store(CompoundTag.java:518)
+[15:31:39 ERROR]: 		net.minecraft.nbt.CompoundTag.store(CompoundTag.java:508)
+[15:31:39 ERROR]: 		net.minecraft.world.level.chunk.storage.SerializableChunkData.write(SerializableChunkData.java:604)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.lambda$saveChunk$6(NewChunkHolder.java:1760)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder$$Lambda/0x000079743981b9e8.run(Unknown Source)
+[15:31:39 ERROR]: 		ca.spottedleaf.moonrise.common.misc.LazyRunnable.run(LazyRunnable.java:20)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.queue.PrioritisedTaskQueue$PrioritisedQueuedTask.execute(PrioritisedTaskQueue.java:281)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.queue.PrioritisedTaskQueue.executeTask(PrioritisedTaskQueue.java:101)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedThreadPool$ExecutorGroup$ThreadPoolExecutor.executeTask(PrioritisedThreadPool.java:533)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedThreadPool$PrioritisedThread.pollTasks(PrioritisedThreadPool.java:354)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.doRun(PrioritisedQueueExecutorThread.java:60)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.run(PrioritisedQueueExecutorThread.java:49)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Paper I/O Worker #0
+[15:31:39 ERROR]: 	PID: 51 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:221)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.doRun(PrioritisedQueueExecutorThread.java:107)
+[15:31:39 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.run(PrioritisedQueueExecutorThread.java:49)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Paper Watchdog Thread
+[15:31:39 ERROR]: 	PID: 52 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpThreads0(Native Method)
+[15:31:39 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:518)
+[15:31:39 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:506)
+[15:31:39 ERROR]: 		org.spigotmc.WatchdogThread.run(WatchdogThread.java:118)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: pool-12-thread-1
+[15:31:39 ERROR]: 	PID: 53 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Netty Epoll Server IO #0
+[15:31:39 ERROR]: 	PID: 56 | Suspended: false | Native: true | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[15:31:39 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[15:31:39 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: WebSocketSelector-59
+[15:31:39 ERROR]: 	PID: 59 | Suspended: false | Native: true | State: RUNNABLE
+[15:31:39 ERROR]: 	Thread is waiting on monitor(s):
+[15:31:39 ERROR]: 		Locked on:java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[15:31:39 ERROR]: 		Locked on:java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.EPoll.wait(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:121)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.SelectorImpl.select(SelectorImpl.java:142)
+[15:31:39 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer.run(WebSocketServer.java:419)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: WebSocketWorker-57
+[15:31:39 ERROR]: 	PID: 57 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[15:31:39 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: WebSocketWorker-58
+[15:31:39 ERROR]: 	PID: 58 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[15:31:39 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: craftmax-liveness
+[15:31:39 ERROR]: 	PID: 60 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: spark-monitoring-thread
+[15:31:39 ERROR]: 	PID: 61 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 INFO]: Saving players
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Paper Async Task Handler Thread - 0
+[15:31:39 ERROR]: 	PID: 62 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Async-profiler Timer
+[15:31:39 ERROR]: 	PID: 63 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: spark-async-sampler-worker-thread
+[15:31:39 ERROR]: 	PID: 64 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: RCON Listener #1
+[15:31:39 ERROR]: 	PID: 65 | Suspended: false | Native: false | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.Net.poll(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.park(NioSocketImpl.java:191)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.timedAccept(NioSocketImpl.java:703)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.accept(NioSocketImpl.java:745)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:698)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.platformImplAccept(ServerSocket.java:663)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:639)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:585)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.accept(ServerSocket.java:543)
+[15:31:39 ERROR]: 		net.minecraft.server.rcon.thread.RconThread.run(RconThread.java:39)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Craft Async Scheduler Management Thread
+[15:31:39 ERROR]: 	PID: 66 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Netty Epoll Server IO #1
+[15:31:39 ERROR]: 	PID: 67 | Suspended: false | Native: true | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[15:31:39 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[15:31:39 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Netty Epoll Server IO #2
+[15:31:39 ERROR]: 	PID: 68 | Suspended: false | Native: true | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[15:31:39 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[15:31:39 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Netty Epoll Server IO #3
+[15:31:39 ERROR]: 	PID: 69 | Suspended: false | Native: true | State: RUNNABLE
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[15:31:39 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[15:31:39 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[15:31:39 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: SIGTERM handler
+[15:31:39 ERROR]: 	PID: 71 | Suspended: false | Native: false | State: WAITING
+[15:31:39 ERROR]: 	Thread is waiting on monitor(s):
+[15:31:39 ERROR]: 		Locked on:java.base@21.0.13.1/java.lang.Shutdown.exit(Shutdown.java:167)
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait0(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:366)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.join(Thread.java:2079)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.join(Thread.java:2155)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ApplicationShutdownHooks.runHooks(ApplicationShutdownHooks.java:114)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.ApplicationShutdownHooks$1.run(ApplicationShutdownHooks.java:47)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Shutdown.runHooks(Shutdown.java:130)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Shutdown.exit(Shutdown.java:167)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Terminator$1.handle(Terminator.java:51)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Signal$1.run(Signal.java:218)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 ERROR]: Current Thread: Thread-0
+[15:31:39 ERROR]: 	PID: 43 | Suspended: false | Native: false | State: TIMED_WAITING
+[15:31:39 ERROR]: 	Stack:
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep0(Native Method)
+[15:31:39 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep(Thread.java:509)
+[15:31:39 ERROR]: 		org.bukkit.craftbukkit.util.ServerShutdownThread.run(ServerShutdownThread.java:18)
+[15:31:39 ERROR]: ------------------------------
+[15:31:39 INFO]: Saving worlds
+[15:31:39 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[15:31:39 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'world'
+[15:31:39 INFO]: [ChunkHolderManager] Halted chunk system for world 'world'
+[15:31:39 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world'
+[15:31:51 INFO]: [ChunkHolderManager] Saved 389 block chunks, 15 entity chunks, 0 poi chunks in world 'world', progress: 28.36
+[15:32:03 INFO]: [ChunkHolderManager] Saved 779 block chunks, 29 entity chunks, 0 poi chunks in world 'world', progress: 56.86

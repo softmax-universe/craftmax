@@ -1,0 +1,18 @@
+NEGATIVE QUALIFICATION ONLY: application-created hidden writer bypass
+
+Command (from repo root, Java21, built current custody shadow jar):
+  javac -cp adapter/custody/build/libs/craftmax-custody-monitor.jar -d <owned-scratch> adapter/custody/evidence/hidden-definition/HiddenDefinitionProbe.java
+  java -cp adapter/custody/build/libs/craftmax-custody-monitor.jar:<owned-scratch> com.softmax.craftmax.custody.HiddenDefinitionProbe
+
+Executed result:
+  transformedFactory=true hidden=true contents=1 state=HELD originalReceiptValid=true
+
+The application Factory.make body WAS passed through StoreTransformer. It then
+invoked Lookup.defineHiddenClass AFTER the separate test ledger acquired the
+array lease. Calling the returned hidden Consumer performed an identical array
+store without losing that test receipt. No production ledger was granted: this
+is an explicit reason MonitorRuntime must remain unqualified, not acceptance.
+Fix caller-controlled hidden definitions/retained factory references before
+turning production grants on; creation before first binding must not launder an
+unobserved hidden writer into a later lease. Ordinary bootstrap lambda factories
+need distinct qualification rather than a blanket package-name exemption.

@@ -13,6 +13,7 @@
 #      CRAFTMAX_STATE (default ~/.cache/craftmax/server), PAPER_XMX (2G), WHITELIST (space-separated names for BIND mode).
 #      SERVER_NAME (demo-a), CRAFTMAX_MESH_REGISTRY/SIDE/PEER and CRAFTMAX_PLAYER_KEY (disabled when registry empty).
 #      CRAFTMAX_MAX_HELPERS_PER_OWNER (1; shared Allay/Golem cap, including unloaded helpers).
+#      CRAFTMAX_STARTUP_SECONDS (240; bounded 30..600, startup only, not a soak window).
 #      CRAFTMAX_DECK_SPAWN (1 enables the local Flightdeck console hook).
 # Add --mesh to up|down|env|status for the isolated two-Paper + Velocity fixture (see mesh.sh).
 # MC_PORT is the loopback-style test-owner bridge (pinned ViaProxy translating Mineflayer's 1.21.8 to Paper 26.4).
@@ -79,6 +80,11 @@ secret() {  # $1 = file; created once, owner-readable only
 
 case "$CMD" in
 up)
+  startup_seconds=${CRAFTMAX_STARTUP_SECONDS:-240}
+  [[ "$startup_seconds" =~ ^[0-9]{1,3}$ ]] || die "CRAFTMAX_STARTUP_SECONDS must be an integer from 30 to 600"
+  if (( 10#$startup_seconds < 30 || 10#$startup_seconds > 600 )); then
+    die "CRAFTMAX_STARTUP_SECONDS must be an integer from 30 to 600"
+  fi
   [[ "${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}" =~ ^[1-9][0-9]*$ ]] || die "CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer"
   # Offline-mode players can impersonate names: permit loopback or an explicit
   # tailnet address only. A whitelist is an extra fence, not authentication.
@@ -201,7 +207,7 @@ EOF
   # for their conjunction; an open MC/RCON socket is not an adapter-load failure.
   # One shared deadline also covers a delayed adapter endpoint, without an inner
   # wait that could miss an exited child or extend the startup budget.
-  ready_deadline=$((SECONDS + 240))
+  ready_deadline=$((SECONDS + 10#$startup_seconds))
   while (( SECONDS < ready_deadline )); do
     alive || { echo "paper exited early; tail of $DIR/paper.log:" >&2; tail -20 "$DIR/paper.log" >&2; exit 1; }
     if listening "$PAPER_MC_PORT" && listening "$RCON_PORT" && listening "$ADAPTER_PORT" &&
@@ -211,7 +217,7 @@ EOF
     sleep 1
   done
   alive || die "paper exited before the owner bridge started; see $DIR/paper.log"
-  (( SECONDS < ready_deadline )) || { stop; die "paper did not become ready (MC/RCON/adapter ports and CraftmaxAdapter enabled) in 240 s; see $DIR/paper.log"; }
+  (( SECONDS < ready_deadline )) || { stop; die "paper did not become ready (MC/RCON/adapter ports and CraftmaxAdapter enabled) in $startup_seconds s; see $DIR/paper.log"; }
   # Loopback test-owner bridge: Mineflayer 1.21.8 -> Paper 26.4. Frontend compression is off
   # (ViaProxy compression/login callbacks race on auto-read); no checks, retries or physics are relaxed.
   mkdir -p "$DIR/proxy"

@@ -1,0 +1,829 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=4 -Dcraftmax.custody.eventProbe=true -Dcraftmax.custody.eventProbeRoot=/tmp/hermes-work/00fb775f-f399-4741-bff9-59c208a8b7a1/tmp/custody-event-probe-252ksesj/paper -javaagent:/tmp/hermes-work/00fb775f-f399-4741-bff9-59c208a8b7a1/work/craftmax/adapter/custody/build/libs/craftmax-custody-native-probe.jar=/tmp/hermes-work/00fb775f-f399-4741-bff9-59c208a8b7a1/work/craftmax/adapter/custody/build/libs/craftmax-custody-monitor.jar -Dcraftmax.custody.nativeProbe=true
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Starting org.bukkit.craftbukkit.Main
+*** Warning, you've not updated in a while! ***
+*** Please download a new build from https://papermc.io/downloads/paper ***
+2026-12-09T11:56:29.300713081Z ServerMain WARN Advanced terminal features are not available in this environment
+[11:56:31 INFO]: [bootstrap] Running Java 21 (OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS; Eclipse Adoptium Temurin-21.0.13.1+2) on Linux 7.0.0-1014-aws (amd64)
+[11:56:31 INFO]: [bootstrap] Loading Paper 1.21.8-60-main@29c8822 (2025-09-06T21:49:13Z) for Minecraft 1.21.8
+[11:56:32 INFO]: [PluginInitializerManager] Initializing plugins...
+[11:56:34 INFO]: [PluginInitializerManager] Initialized 2 plugins
+[11:56:34 INFO]: [PluginInitializerManager] Bukkit plugins (2):
+ - CraftmaxAdapter (0.0.1), CraftmaxProtectionFixture (0.1)
+[11:57:02 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[11:57:10 INFO]: Loaded 1407 recipes
+[11:57:10 INFO]: Loaded 1520 advancements
+[11:57:10 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[11:57:15 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 4,777.8ms
+[11:57:15 INFO]: Starting minecraft server version 1.21.8
+[11:57:15 INFO]: Loading properties
+[11:57:16 INFO]: This server is running Paper version 1.21.8-60-main@29c8822 (2025-09-06T21:49:13Z) (Implementing API version 1.21.8-R0.1-SNAPSHOT)
+[11:57:16 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[11:57:17 INFO]: Server Ping Player Sample Count: 12
+[11:57:17 INFO]: Using 4 threads for Netty based IO
+[11:57:21 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[11:57:21 INFO]: [ChunkTaskScheduler] Chunk system is using population gen parallelism: true
+[11:57:22 INFO]: Default game type: SURVIVAL
+[11:57:22 INFO]: Generating keypair
+[11:57:22 INFO]: Starting Minecraft server on 127.0.0.1:33731
+[11:57:23 INFO]: Using epoll channel type
+[11:57:23 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[11:57:23 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[11:57:23 INFO]: [CraftmaxAdapter] Loading server plugin CraftmaxAdapter v0.0.1
+[11:57:23 INFO]: [CraftmaxProtectionFixture] Loading server plugin CraftmaxProtectionFixture v0.1
+[11:57:23 INFO]: Server permissions file permissions.yml is empty, ignoring it
+[11:57:23 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[11:57:23 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[11:57:23 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[11:57:23 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[11:57:23 INFO]: Preparing level "world"
+[11:57:24 INFO]: Preparing start region for dimension minecraft:overworld
+[11:57:25 INFO]: Preparing spawn area: 0%
+[11:57:25 INFO]: Preparing spawn area: 2%
+[11:57:26 INFO]: Preparing spawn area: 2%
+[11:57:26 INFO]: Time elapsed: 1404 ms
+[11:57:26 INFO]: Preparing start region for dimension minecraft:the_nether
+[11:57:26 INFO]: Preparing spawn area: 0%
+[11:57:27 INFO]: Preparing spawn area: 2%
+[11:57:27 INFO]: Preparing spawn area: 2%
+[11:57:28 INFO]: Preparing spawn area: 22%
+[11:57:28 INFO]: Preparing spawn area: 22%
+[11:57:28 INFO]: Time elapsed: 2365 ms
+[11:57:28 INFO]: Preparing start region for dimension minecraft:the_end
+[11:57:28 INFO]: Preparing spawn area: 0%
+[11:57:29 INFO]: Preparing spawn area: 10%
+[11:57:29 INFO]: Preparing spawn area: 10%
+[11:57:30 INFO]: Time elapsed: 1383 ms
+[11:57:30 INFO]: [CraftmaxAdapter] Enabling CraftmaxAdapter v0.0.1
+[11:57:41 INFO]: [CraftmaxAdapter] endpoint listening on 127.0.0.1:42615
+[11:57:41 INFO]: [CraftmaxAdapter] CraftmaxAdapter enabled (server-name demo-a, endpoint 127.0.0.1:42615)
+[11:57:41 INFO]: [CraftmaxProtectionFixture] Enabling CraftmaxProtectionFixture v0.1
+[11:57:42 INFO]: [spark] Starting background profiler...
+[11:57:43 INFO]: Done preparing level "world" (19.758s)
+[11:57:43 INFO]: Starting remote control listener
+[11:57:43 INFO]: Thread RCON Listener started
+[11:57:43 INFO]: RCON running on 127.0.0.1:46609
+[11:57:43 INFO]: Running delayed init tasks
+[11:57:43 INFO]: Done (76.241s)! For help, type "help"
+[11:57:44 INFO]: Thread RCON Client /127.0.0.1 started
+[11:57:44 INFO]: Thread RCON Client /127.0.0.1 shutting down
+[11:57:58 ERROR]: --- DO NOT REPORT THIS TO PAPER - THIS IS NOT A BUG OR A CRASH  - 1.21.8-60-29c8822 (MC: 1.21.8) ---
+[11:57:58 ERROR]: The server has not responded for 10 seconds! Creating thread dump
+[11:57:58 ERROR]: ------------------------------
+[11:57:58 ERROR]: Server thread dump (Look for plugins here before reporting to Paper!):
+[11:57:58 ERROR]: [ChunkTaskScheduler] Chunk wait task info below: 
+[11:57:58 ERROR]: [ChunkTaskScheduler] Chunk wait: [( 62,62) in 'world']
+[11:57:58 ERROR]: [ChunkTaskScheduler] Chunk holder: NewChunkHolder{world=world, chunkX=62, chunkZ=62, entityChunkFromDisk=false, lastChunkCompletion={chunk_class=net.minecraft.world.level.chunk.ProtoChunk,status=minecraft:initialize_light}, currentGenStatus=minecraft:initialize_light, requestedGenStatus=minecraft:full, generationTask=null, generationTaskStatus=null, priority=BLOCKING, priorityLocked=false, neighbourRequestedPriority=null, effective_priority=BLOCKING, oldTicketLevel=33, currentTicketLevel=33, totalNeighboursUsingThisChunk=7, fullNeighbourChunksLoadedBitset=0, currentChunkStatus=INACCESSIBLE, pendingChunkStatus=INACCESSIBLE, is_unload_safe=ticket_level, killed=false}
+[11:57:58 ERROR]: ------------------------------
+[11:57:58 ERROR]: Current Thread: Server thread
+[11:57:58 ERROR]: 	PID: 39 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:57:58 ERROR]: 	Stack:
+[11:57:58 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:57:58 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:57:58 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.waitForTasks(BlockableEventLoop.java:150)
+[11:57:58 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.managedBlock(BlockableEventLoop.java:140)
+[11:57:58 ERROR]: 		net.minecraft.server.level.ServerChunkCache$MainThreadExecutor.managedBlock(ServerChunkCache.java:795)
+[11:57:58 ERROR]: 		net.minecraft.server.level.ServerChunkCache.syncLoad(ServerChunkCache.java:121)
+[11:57:58 ERROR]: 		net.minecraft.server.level.ServerChunkCache.getChunkFallback(ServerChunkCache.java:155)
+[11:57:58 ERROR]: 		net.minecraft.server.level.ServerChunkCache.getChunk(ServerChunkCache.java:326)
+[11:57:58 ERROR]: 		net.minecraft.world.level.Level.getChunk(Level.java:1071)
+[11:57:58 ERROR]: 		net.minecraft.world.level.Level.getBlockState(Level.java:1339)
+[11:57:58 ERROR]: 		org.bukkit.craftbukkit.block.CraftBlock.getType(CraftBlock.java:230)
+[11:57:58 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe.run(CustodyEventProbe.java:71)
+[11:57:58 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe.lambda$schedule$0(CustodyEventProbe.java:36)
+[11:57:58 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe$$Lambda/0x00007ab35568dc00.run(Unknown Source)
+[11:57:58 ERROR]: 		org.bukkit.craftbukkit.scheduler.CraftTask.run(CraftTask.java:78)
+[11:57:58 ERROR]: 		org.bukkit.craftbukkit.scheduler.CraftScheduler.mainThreadHeartbeat(CraftScheduler.java:474)
+[11:57:58 ERROR]: 		net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1663)
+[11:57:58 ERROR]: 		net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531)
+[11:57:58 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253)
+[11:57:58 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[11:57:58 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x00007ab354f2d628.run(Unknown Source)
+[11:57:58 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:57:58 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:57:58 ERROR]: ------------------------------
+[11:57:58 ERROR]: --- DO NOT REPORT THIS TO PAPER - THIS IS NOT A BUG OR A CRASH ---
+[11:57:58 ERROR]: ------------------------------
+[11:58:00 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE control=InventoryMoveItemEvent cancelled=true observed=1
+[11:58:00 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-unrelated=detached-chest-snapshots state=HELD oldValid=true generation=1 sequence=0 attempts=0 reason=acquired
+[11:58:03 ERROR]: --- DO NOT REPORT THIS TO PAPER - THIS IS NOT A BUG OR A CRASH  - 1.21.8-60-29c8822 (MC: 1.21.8) ---
+[11:58:03 ERROR]: The server has not responded for 15 seconds! Creating thread dump
+[11:58:03 ERROR]: ------------------------------
+[11:58:03 ERROR]: Server thread dump (Look for plugins here before reporting to Paper!):
+[11:58:03 ERROR]: [ChunkTaskScheduler] Chunk wait task info below: 
+[11:58:03 ERROR]: [ChunkTaskScheduler] Chunk wait: [( 63,62) in 'world']
+[11:58:03 ERROR]: [ChunkTaskScheduler] Chunk holder: NewChunkHolder{world=world, chunkX=63, chunkZ=62, entityChunkFromDisk=false, lastChunkCompletion={chunk_class=net.minecraft.world.level.chunk.ProtoChunk,status=minecraft:initialize_light}, currentGenStatus=minecraft:initialize_light, requestedGenStatus=minecraft:full, generationTask=null, generationTaskStatus=null, priority=BLOCKING, priorityLocked=false, neighbourRequestedPriority=null, effective_priority=BLOCKING, oldTicketLevel=33, currentTicketLevel=33, totalNeighboursUsingThisChunk=5, fullNeighbourChunksLoadedBitset=2048, currentChunkStatus=INACCESSIBLE, pendingChunkStatus=INACCESSIBLE, is_unload_safe=ticket_level, killed=false}
+[11:58:03 ERROR]: ------------------------------
+[11:58:03 ERROR]: Current Thread: Server thread
+[11:58:03 ERROR]: 	PID: 39 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:03 ERROR]: 	Stack:
+[11:58:03 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.yield0(Native Method)
+[11:58:03 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.yield(Thread.java:445)
+[11:58:03 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.waitForTasks(BlockableEventLoop.java:149)
+[11:58:03 ERROR]: 		net.minecraft.util.thread.BlockableEventLoop.managedBlock(BlockableEventLoop.java:140)
+[11:58:03 ERROR]: 		net.minecraft.server.level.ServerChunkCache$MainThreadExecutor.managedBlock(ServerChunkCache.java:795)
+[11:58:03 ERROR]: 		net.minecraft.server.level.ServerChunkCache.syncLoad(ServerChunkCache.java:121)
+[11:58:03 ERROR]: 		net.minecraft.server.level.ServerChunkCache.getChunkFallback(ServerChunkCache.java:155)
+[11:58:03 ERROR]: 		net.minecraft.server.level.ServerChunkCache.getChunk(ServerChunkCache.java:326)
+[11:58:03 ERROR]: 		net.minecraft.world.level.Level.getChunk(Level.java:1071)
+[11:58:03 ERROR]: 		net.minecraft.world.level.Level.getBlockState(Level.java:1339)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.block.CraftBlock.getNMS(CraftBlock.java:78)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.block.CraftBlock.setBlockState(CraftBlock.java:195)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.block.CraftBlock.setBlockData(CraftBlock.java:191)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.block.CraftBlock.setType(CraftBlock.java:180)
+[11:58:03 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe.run(CustodyEventProbe.java:102)
+[11:58:03 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe.lambda$schedule$0(CustodyEventProbe.java:36)
+[11:58:03 ERROR]: 		craftmax-protection-fixture.jar//com.softmax.craftmax.fixture.CustodyEventProbe$$Lambda/0x00007ab35568dc00.run(Unknown Source)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.scheduler.CraftTask.run(CraftTask.java:78)
+[11:58:03 ERROR]: 		org.bukkit.craftbukkit.scheduler.CraftScheduler.mainThreadHeartbeat(CraftScheduler.java:474)
+[11:58:03 ERROR]: 		net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1663)
+[11:58:03 ERROR]: 		net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531)
+[11:58:03 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253)
+[11:58:03 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[11:58:03 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x00007ab354f2d628.run(Unknown Source)
+[11:58:03 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:03 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:03 ERROR]: ------------------------------
+[11:58:03 ERROR]: --- DO NOT REPORT THIS TO PAPER - THIS IS NOT A BUG OR A CRASH ---
+[11:58:03 ERROR]: ------------------------------
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-unrelated=other-world-cell state=HELD oldValid=true generation=2 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=fixture-replace-left state=HELD oldValid=true generation=3 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=fixture-replace-left state=LOST oldValid=false generation=3 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/block/CraftBlock.setType(Lorg/bukkit/Material;Z)V:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=fixture-replace-left events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE identity-replaced=left contents-identical=true
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=fixture-replace-right state=HELD oldValid=true generation=4 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=fixture-replace-right state=LOST oldValid=false generation=4 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/block/CraftBlock.setType(Lorg/bukkit/Material;Z)V:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=fixture-replace-right events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE identity-replaced=right contents-identical=true
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-unrelated=other-equipment state=HELD oldValid=true generation=5 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=equipment-identical state=HELD oldValid=true generation=6 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=equipment-identical state=LOST oldValid=false generation=6 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/entity/EntityEquipment.set(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=equipment-identical events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-identical state=HELD oldValid=true generation=7 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-identical state=LOST oldValid=false generation=7 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.set(Lorg/bukkit/NamespacedKey;Lorg/bukkit/persistence/PersistentDataType;Ljava/lang/Object;)V:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-identical events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-remove state=HELD oldValid=true generation=8 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-remove state=LOST oldValid=false generation=8 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.remove(Lorg/bukkit/NamespacedKey;)V:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-remove events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-copyTo state=HELD oldValid=true generation=9 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-copyTo state=LOST oldValid=false generation=9 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.copyTo(Lorg/bukkit/persistence/PersistentDataContainer;Z)V:targetedSemantic
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-copyTo events={}
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-unrelated=other-pdc-and-copy-source state=HELD oldValid=true generation=10 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-helper=exact-pdc-commit state=HELD oldValid=true generation=11 sequence=3 attempts=0 reason=helper commit completed
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false generation=12 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.run()V#28:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=nested-int-array-identical state=LOST oldValid=false generation=13 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#31:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=nested-long-array-identical state=LOST oldValid=false generation=14 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#32:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=fastutil-key-backing-array-identical state=LOST oldValid=false generation=15 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#33:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=fastutil-value-backing-array-identical state=LOST oldValid=false generation=16 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#33:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=removed-old-nested-byte-array state=LOST oldValid=false generation=17 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#35:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=retained-list-iterator-identical state=LOST oldValid=false generation=18 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#36:call:java/util/ListIterator.set(Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-map-reference-identical state=LOST oldValid=false generation=19 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.$craftmax$custody$indirect$0(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;#0:call:java/util/Map.put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=reflected-pdc-map-identical state=LOST oldValid=false generation=20 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#42:call:java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=raw-pdc-map-iterator-remove state=LOST oldValid=false generation=21 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#44:call:java/util/Iterator.remove()V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=readers-and-unrelated-held state=HELD oldValid=true generation=22 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-value-identical state=LOST oldValid=false generation=23 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-value-helper-denied state=LOST oldValid=false generation=24 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-coder-identical state=LOST oldValid=false generation=25 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-coder-helper-denied state=LOST oldValid=false generation=26 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-hash-identical state=LOST oldValid=false generation=27 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-hash-helper-denied state=LOST oldValid=false generation=28 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-hashIsZero-identical state=LOST oldValid=false generation=29 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-hashIsZero-helper-denied state=LOST oldValid=false generation=30 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-bytes-identical state=LOST oldValid=false generation=31 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=key-bytes-helper-denied state=LOST oldValid=false generation=32 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-value-identical state=LOST oldValid=false generation=33 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-value-helper-denied state=LOST oldValid=false generation=34 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-coder-identical state=LOST oldValid=false generation=35 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-coder-helper-denied state=LOST oldValid=false generation=36 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-hash-identical state=LOST oldValid=false generation=37 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-hash-helper-denied state=LOST oldValid=false generation=38 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-hashIsZero-identical state=LOST oldValid=false generation=39 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-hashIsZero-helper-denied state=LOST oldValid=false generation=40 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-bytes-identical state=LOST oldValid=false generation=41 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=value-bytes-helper-denied state=LOST oldValid=false generation=42 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.nativeStringCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=tag-value-attempt-denied state=LOST oldValid=false generation=43 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyPdcStringProbe.run(Lorg/bukkit/plugin/Plugin;Lorg/bukkit/persistence/PersistentDataContainer;Ljava/lang/Class;)V#19:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=helper-publication-and-stale-denial-held state=HELD oldValid=true generation=44 sequence=3 attempts=0 reason=helper commit completed
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=published-value-bytes state=LOST oldValid=false generation=45 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.run(Lorg/bukkit/plugin/Plugin;Lorg/bukkit/persistence/PersistentDataContainer;Ljava/lang/Class;)V#33:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=removed-old-value-bytes state=LOST oldValid=false generation=46 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.run(Lorg/bukkit/plugin/Plugin;Lorg/bukkit/persistence/PersistentDataContainer;Ljava/lang/Class;)V#33:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-pdc-string=removed-key-bytes state=LOST oldValid=false generation=47 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyPdcStringProbe.run(Lorg/bukkit/plugin/Plugin;Lorg/bukkit/persistence/PersistentDataContainer;Ljava/lang/Class;)V#37:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=original-readers-and-unrelated-held state=HELD oldValid=true generation=49 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=modifiers-identical state=LOST oldValid=false generation=50 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=modifiers-helper-denied state=LOST oldValid=false generation=51 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=hiddenComponents-identical state=LOST oldValid=false generation=52 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=hiddenComponents-helper-denied state=LOST oldValid=false generation=53 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=hideTooltip-identical state=LOST oldValid=false generation=54 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=hideTooltip-helper-denied state=LOST oldValid=false generation=55 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=elements-identical state=LOST oldValid=false generation=56 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=elements-helper-denied state=LOST oldValid=false generation=57 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=allowNulls-identical state=LOST oldValid=false generation=58 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=allowNulls-helper-denied state=LOST oldValid=false generation=59 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=backing-zero-bulk-identical state=LOST oldValid=false generation=60 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:call:java/lang/System.arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=backing-zero-bulk-helper-denied state=LOST oldValid=false generation=61 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.nativeEmptyCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:call:java/lang/System.arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=empty-set-remove-attempt state=LOST oldValid=false generation=62 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Object;Ljava/lang/Class;)V#47:call:java/util/Set.remove(Ljava/lang/Object;)Z
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-empty-component=original-prototype-and-storage-retained state=HELD oldValid=true generation=63 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-original-readers-and-unrelated-held state=HELD oldValid=true generation=65 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-namespace-identical state=LOST oldValid=false generation=66 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-namespace-helper-denied state=LOST oldValid=false generation=67 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-identical state=LOST oldValid=false generation=68 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-helper-denied state=LOST oldValid=false generation=69 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-hash-identical state=LOST oldValid=false generation=70 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-hash-helper-denied state=LOST oldValid=false generation=71 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-coder-identical state=LOST oldValid=false generation=72 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-coder-helper-denied state=LOST oldValid=false generation=73 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-namespace-bytes-identical state=LOST oldValid=false generation=74 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-namespace-bytes-helper-denied state=LOST oldValid=false generation=75 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-bytes-identical state=LOST oldValid=false generation=76 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-path-bytes-helper-denied state=LOST oldValid=false generation=77 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=STONE-original-prototype-and-storage-retained state=HELD oldValid=true generation=78 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-original-readers-and-unrelated-held state=HELD oldValid=true generation=80 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-namespace-identical state=LOST oldValid=false generation=81 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-namespace-helper-denied state=LOST oldValid=false generation=82 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-identical state=LOST oldValid=false generation=83 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-helper-denied state=LOST oldValid=false generation=84 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-hash-identical state=LOST oldValid=false generation=85 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-hash-helper-denied state=LOST oldValid=false generation=86 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-coder-identical state=LOST oldValid=false generation=87 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-coder-helper-denied state=LOST oldValid=false generation=88 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-namespace-bytes-identical state=LOST oldValid=false generation=89 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-namespace-bytes-helper-denied state=LOST oldValid=false generation=90 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-bytes-identical state=LOST oldValid=false generation=91 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-path-bytes-helper-denied state=LOST oldValid=false generation=92 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=DIRT-original-prototype-and-storage-retained state=HELD oldValid=true generation=93 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-original-readers-and-unrelated-held state=HELD oldValid=true generation=95 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-namespace-identical state=LOST oldValid=false generation=96 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-namespace-helper-denied state=LOST oldValid=false generation=97 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-identical state=LOST oldValid=false generation=98 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-helper-denied state=LOST oldValid=false generation=99 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-hash-identical state=LOST oldValid=false generation=100 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-hash-helper-denied state=LOST oldValid=false generation=101 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-coder-identical state=LOST oldValid=false generation=102 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-coder-helper-denied state=LOST oldValid=false generation=103 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-namespace-bytes-identical state=LOST oldValid=false generation=104 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-namespace-bytes-helper-denied state=LOST oldValid=false generation=105 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-bytes-identical state=LOST oldValid=false generation=106 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-path-bytes-helper-denied state=LOST oldValid=false generation=107 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=COBBLESTONE-original-prototype-and-storage-retained state=HELD oldValid=true generation=108 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-original-readers-and-unrelated-held state=HELD oldValid=true generation=110 sequence=0 attempts=0 reason=acquired
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-namespace-identical state=LOST oldValid=false generation=111 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-namespace-helper-denied state=LOST oldValid=false generation=112 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-identical state=LOST oldValid=false generation=113 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-helper-denied state=LOST oldValid=false generation=114 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-hash-identical state=LOST oldValid=false generation=115 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-hash-helper-denied state=LOST oldValid=false generation=116 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-coder-identical state=LOST oldValid=false generation=117 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-coder-helper-denied state=LOST oldValid=false generation=118 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-namespace-bytes-identical state=LOST oldValid=false generation=119 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-namespace-bytes-helper-denied state=LOST oldValid=false generation=120 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-bytes-identical state=LOST oldValid=false generation=121 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-path-bytes-helper-denied state=LOST oldValid=false generation=122 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyResourceLocationProbe.nativeLocationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:04 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-resource-location=OAK_PLANKS-original-prototype-and-storage-retained state=HELD oldValid=true generation=123 sequence=0 attempts=0 reason=acquired
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-item=actual-empty-prototype-identical-count state=LOST oldValid=false generation=124 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeItemStorageChecks(Ljava/lang/Object;)V#3:call:java/lang/reflect/Field.setInt(Ljava/lang/Object;I)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-item=actual-empty-prototype-helper-and-stale-denial state=HELD oldValid=true generation=125 sequence=2 attempts=0 reason=helper commit completed
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-static=actual-language-reader-held state=HELD oldValid=true generation=126 sequence=0 attempts=0 reason=acquired
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-static=actual-language-identical-inject-lost state=LOST oldValid=false generation=126 sequence=1 attempts=0 reason=native owning edge changed at net/minecraft/locale/Language.inject(Lnet/minecraft/locale/Language;)V#0:static:net/minecraft/locale/Language.instance
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-static=actual-language-identical-reflection-lost state=LOST oldValid=false generation=127 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyEventProbe.nativeStaticInterpretationChecks(Ljava/lang/ClassLoader;)V#8:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-static=actual-language-helper-cannot-borrow-lost state=LOST oldValid=false generation=128 sequence=1 attempts=0 reason=native owning edge changed at net/minecraft/locale/Language.inject(Lnet/minecraft/locale/Language;)V#0:static:net/minecraft/locale/Language.instance
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE language-layout implementation=net.minecraft.locale.Language$1 map=java.util.ImmutableCollections$MapN count=7098 slots=28392
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=actual-lookup-and-unrelated-held state=HELD oldValid=true generation=129 sequence=0 attempts=0 reason=acquired
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=identical-capture state=LOST oldValid=false generation=130 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Class;Ljava/lang/Class;)V#19:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=identical-map-table state=LOST oldValid=false generation=131 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Class;Ljava/lang/Class;)V#20:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=identical-map-size state=LOST oldValid=false generation=132 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Class;Ljava/lang/Class;)V#21:call:java/lang/reflect/Field.setInt(Ljava/lang/Object;I)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=identical-occupied-slot state=LOST oldValid=false generation=133 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Class;Ljava/lang/Class;)V#22:array
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=identical-spare-slot state=LOST oldValid=false generation=134 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.run(Lorg/bukkit/plugin/Plugin;Ljava/lang/Class;Ljava/lang/Class;)V#23:array
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=helper-capture-denied state=LOST oldValid=false generation=135 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=helper-map-table-denied state=LOST oldValid=false generation=136 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=helper-map-size-denied state=LOST oldValid=false generation=137 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=helper-occupied-slot-denied state=LOST oldValid=false generation=138 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:array
+[11:58:05 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-language=helper-spare-slot-denied state=LOST oldValid=false generation=139 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#1:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=readers-and-unrelated-held state=HELD oldValid=true generation=140 sequence=0 attempts=0 reason=acquired
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-value-identical state=LOST oldValid=false generation=141 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-value-helper-denied state=LOST oldValid=false generation=142 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-coder-identical state=LOST oldValid=false generation=143 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-coder-helper-denied state=LOST oldValid=false generation=144 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-hash-identical state=LOST oldValid=false generation=145 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-hash-helper-denied state=LOST oldValid=false generation=146 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-hashIsZero-identical state=LOST oldValid=false generation=147 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-hashIsZero-helper-denied state=LOST oldValid=false generation=148 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-bytes-identical state=LOST oldValid=false generation=149 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=key-bytes-helper-denied state=LOST oldValid=false generation=150 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-value-identical state=LOST oldValid=false generation=151 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-value-helper-denied state=LOST oldValid=false generation=152 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-coder-identical state=LOST oldValid=false generation=153 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-coder-helper-denied state=LOST oldValid=false generation=154 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-hash-identical state=LOST oldValid=false generation=155 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-hash-helper-denied state=LOST oldValid=false generation=156 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-hashIsZero-identical state=LOST oldValid=false generation=157 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-hashIsZero-helper-denied state=LOST oldValid=false generation=158 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-bytes-identical state=LOST oldValid=false generation=159 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=value-bytes-helper-denied state=LOST oldValid=false generation=160 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-value-identical state=LOST oldValid=false generation=161 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-value-helper-denied state=LOST oldValid=false generation=162 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-coder-identical state=LOST oldValid=false generation=163 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-coder-helper-denied state=LOST oldValid=false generation=164 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-hash-identical state=LOST oldValid=false generation=165 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-hash-helper-denied state=LOST oldValid=false generation=166 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-hashIsZero-identical state=LOST oldValid=false generation=167 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-hashIsZero-helper-denied state=LOST oldValid=false generation=168 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#2:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-bytes-identical state=LOST oldValid=false generation=169 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-string=utf16-bytes-helper-denied state=LOST oldValid=false generation=170 sequence=1 attempts=0 reason=native owning edge changed at com/softmax/craftmax/fixture/CustodyLanguageProbe.nativeTranslationCommit(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V#0:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=actual-world-identical-raw-long stateEvidence=state=LOST oldValid=false generation=171 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativePaletteStorageChecks(Lorg/bukkit/block/Block;)V#12:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=actual-world-helper-and-stale-denial stateEvidence=state=HELD oldValid=true generation=172 sequence=5 attempts=0 reason=helper commit completed
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=retained-old-world-long stateEvidence=state=LOST oldValid=false generation=173 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativePaletteStorageChecks(Lorg/bukkit/block/Block;)V#28:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=published-world-long stateEvidence=state=LOST oldValid=false generation=174 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativePaletteStorageChecks(Lorg/bukkit/block/Block;)V#29:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=actual-grown-hash-keys stateEvidence=state=LOST oldValid=false generation=175 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeHashPaletteChecks(Ljava/lang/Object;)V#4:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=actual-grown-hash-values stateEvidence=state=LOST oldValid=false generation=176 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeHashPaletteChecks(Ljava/lang/Object;)V#3:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-palette=actual-grown-hash-byId stateEvidence=state=LOST oldValid=false generation=177 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeHashPaletteChecks(Ljava/lang/Object;)V#4:array
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-owner=unrelated-section-counts state=HELD oldValid=true generation=178 sequence=0 attempts=0 reason=acquired
+[11:58:06 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-owner=identical-section-states-edge state=LOST oldValid=false generation=178 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeSectionOwnerChecks(Ljava/lang/Object;)V#4:call:java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V
+[11:58:06 ERROR]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE FAIL
+java.lang.reflect.InvocationTargetException: null
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:118) ~[?:?]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.nativeSectionOwnerChecks(CustodyEventProbe.java:753) ~[craftmax-protection-fixture.jar:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.nativePaletteStorageChecks(CustodyEventProbe.java:448) ~[craftmax-protection-fixture.jar:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.run(CustodyEventProbe.java:179) ~[craftmax-protection-fixture.jar:?]
+	at craftmax-protection-fixture.jar/com.softmax.craftmax.fixture.CustodyEventProbe.lambda$schedule$0(CustodyEventProbe.java:36) ~[craftmax-protection-fixture.jar:?]
+	at org.bukkit.craftbukkit.scheduler.CraftTask.run(CraftTask.java:78) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.scheduler.CraftScheduler.mainThreadHeartbeat(CraftScheduler.java:474) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1663) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[?:?]
+Caused by: java.lang.IllegalStateException: stale custody receipt at helper commit
+	at com.softmax.craftmax.custody.CustodyLedger.commit(CustodyLedger.java:189) ~[?:?]
+	at com.softmax.craftmax.custody.CustodyLedger.helperWrite(CustodyLedger.java:179) ~[?:?]
+	at com.softmax.craftmax.custody.NativeProbeSupport.ownerHelper(NativeProbeSupport.java:140) ~[?:?]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?]
+	... 12 more
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: The server has stopped responding! This is (probably) not a Paper bug.
+[11:58:07 ERROR]: If you see a plugin in the Server thread dump below, then please report it to that author
+[11:58:07 ERROR]: 	 *Especially* if it looks like HTTP or MySQL operations are occurring
+[11:58:07 ERROR]: If you see a world save or edit, then it means you did far more than your server can handle at once
+[11:58:07 ERROR]: 	 If this is the case, consider increasing timeout-time in spigot.yml but note that this will replace the crash with LARGE lag spikes
+[11:58:07 ERROR]: If you are unsure or still think this is a Paper bug, please report this to https://github.com/PaperMC/Paper/issues
+[11:58:07 ERROR]: Be sure to include ALL relevant console errors and Minecraft crash reports
+[11:58:07 ERROR]: Paper version: 1.21.8-60-29c8822 (MC: 1.21.8)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Server thread dump (Look for plugins here before reporting to Paper!):
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Server thread
+[11:58:07 ERROR]: 	PID: 39 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.processPendingFullUpdate(ChunkHolderManager.java:1496)
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.processTicketUpdates(ChunkHolderManager.java:1462)
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.processUnloads(ChunkHolderManager.java:1195)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ChunkMap.processUnloads(ChunkMap.java:428)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ChunkMap.tick(ChunkMap.java:417)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ServerChunkCache.tick(ServerChunkCache.java:504)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ServerLevel.tick(ServerLevel.java:770)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1725)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x00007ab354f2d628.run(Unknown Source)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Entire Thread Dump:
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Reference Handler
+[11:58:07 ERROR]: 	PID: 9 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference.processPendingReferences(Reference.java:246)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:208)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Finalizer
+[11:58:07 ERROR]: 	PID: 10 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait0(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:366)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:339)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.NativeReferenceQueue.await(NativeReferenceQueue.java:48)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:158)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.NativeReferenceQueue.remove(NativeReferenceQueue.java:89)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:173)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Signal Dispatcher
+[11:58:07 ERROR]: 	PID: 11 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Common-Cleaner
+[11:58:07 ERROR]: 	PID: 17 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1886)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.await(ReferenceQueue.java:71)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:143)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:218)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:186)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Notification Thread
+[11:58:07 ERROR]: 	PID: 18 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: DestroyJavaVM
+[11:58:07 ERROR]: 	PID: 23 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: process reaper
+[11:58:07 ERROR]: 	PID: 27 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:410)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1069)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:186)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Log4j2-AsyncAppenderEventDispatcher-1-Async
+[11:58:07 ERROR]: 	PID: 29 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ThreadLocal.set(ThreadLocal.java:251)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:123)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.appender.rewrite.RewriteAppender.append(RewriteAppender.java:89)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.appender.rewrite.RewriteAppender.append(RewriteAppender.java:89)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.dispatch(AsyncAppenderEventDispatcher.java:127)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.dispatchAll(AsyncAppenderEventDispatcher.java:91)
+[11:58:07 ERROR]: 		org.apache.logging.log4j.core.appender.AsyncAppenderEventDispatcher.run(AsyncAppenderEventDispatcher.java:73)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: JNA Cleaner
+[11:58:07 ERROR]: 	PID: 31 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1886)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.await(ReferenceQueue.java:71)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:143)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:218)
+[11:58:07 ERROR]: 		com.sun.jna.internal.Cleaner$CleanerThread.run(Cleaner.java:154)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Timer hack thread
+[11:58:07 ERROR]: 	PID: 34 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep0(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep(Thread.java:509)
+[11:58:07 ERROR]: 		net.minecraft.Util$8.run(Util.java:923)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Yggdrasil Key Fetcher
+[11:58:07 ERROR]: 	PID: 35 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Worker-Main-1
+[11:58:07 ERROR]: 	PID: 38 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkUntil(LockSupport.java:449)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:1891)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:1809)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:188)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Server thread
+[11:58:07 ERROR]: 	PID: 39 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Thread is waiting on monitor(s):
+[11:58:07 ERROR]: 		Locked on:com.softmax.craftmax.custody.WriteBoundary.admit(WriteBoundary.java:391)
+[11:58:07 ERROR]: 		Locked on:com.softmax.craftmax.custody.WriteBoundary.beforeField(WriteBoundary.java:274)
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.admit(WriteBoundary.java:391)
+[11:58:07 ERROR]: 		com.softmax.craftmax.custody.WriteBoundary.beforeField(WriteBoundary.java:274)
+[11:58:07 ERROR]: 		com.softmax.craftmax.custody.BoundaryHooks.beforeField(BoundaryHooks.java:78)
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder$UnloadTask.<init>(NewChunkHolder.java:799)
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.unloadStage1(NewChunkHolder.java:867)
+[11:58:07 ERROR]: 		ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.processUnloads(ChunkHolderManager.java:1256)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ChunkMap.processUnloads(ChunkMap.java:428)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ChunkMap.tick(ChunkMap.java:417)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ServerChunkCache.tick(ServerChunkCache.java:504)
+[11:58:07 ERROR]: 		net.minecraft.server.level.ServerLevel.tick(ServerLevel.java:770)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.tickChildren(MinecraftServer.java:1725)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1531)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1253)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310)
+[11:58:07 ERROR]: 		net.minecraft.server.MinecraftServer$$Lambda/0x00007ab354f2d628.run(Unknown Source)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: ForkJoinPool.commonPool-worker-1
+[11:58:07 ERROR]: 	PID: 46 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkUntil(LockSupport.java:449)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:1891)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:1809)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:188)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Paper Common Worker #0
+[11:58:07 ERROR]: 	PID: 47 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:221)
+[11:58:07 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.doRun(PrioritisedQueueExecutorThread.java:107)
+[11:58:07 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.run(PrioritisedQueueExecutorThread.java:49)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Paper I/O Worker #0
+[11:58:07 ERROR]: 	PID: 48 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:221)
+[11:58:07 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.doRun(PrioritisedQueueExecutorThread.java:107)
+[11:58:07 ERROR]: 		ca.spottedleaf.concurrentutil.executor.thread.PrioritisedQueueExecutorThread.run(PrioritisedQueueExecutorThread.java:49)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Paper Watchdog Thread
+[11:58:07 ERROR]: 	PID: 49 | Suspended: false | Native: false | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpThreads0(Native Method)
+[11:58:07 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:518)
+[11:58:07 ERROR]: 		java.management@21.0.13.1/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:506)
+[11:58:07 ERROR]: 		org.spigotmc.WatchdogThread.run(WatchdogThread.java:118)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: pool-9-thread-1
+[11:58:07 ERROR]: 	PID: 50 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Netty Epoll Server IO #0
+[11:58:07 ERROR]: 	PID: 53 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[11:58:07 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[11:58:07 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: WebSocketSelector-58
+[11:58:07 ERROR]: 	PID: 58 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Thread is waiting on monitor(s):
+[11:58:07 ERROR]: 		Locked on:java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[11:58:07 ERROR]: 		Locked on:java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.EPoll.wait(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:121)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.SelectorImpl.select(SelectorImpl.java:142)
+[11:58:07 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer.run(WebSocketServer.java:419)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: WebSocketWorker-54
+[11:58:07 ERROR]: 	PID: 54 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: WebSocketWorker-55
+[11:58:07 ERROR]: 	PID: 55 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: WebSocketWorker-56
+[11:58:07 ERROR]: 	PID: 56 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: WebSocketWorker-57
+[11:58:07 ERROR]: 	PID: 57 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		craftmax-adapter.jar//com.softmax.craftmax.adapter.shaded.java_websocket.server.WebSocketServer$WebSocketWorker.run(WebSocketServer.java:1134)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: craftmax-liveness
+[11:58:07 ERROR]: 	PID: 59 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: spark-monitoring-thread
+[11:58:07 ERROR]: 	PID: 60 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Paper Async Task Handler Thread - 0
+[11:58:07 ERROR]: 	PID: 61 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Async-profiler Timer
+[11:58:07 ERROR]: 	PID: 62 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: spark-async-sampler-worker-thread
+[11:58:07 ERROR]: 	PID: 63 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1797)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1182)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:899)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: RCON Listener #1
+[11:58:07 ERROR]: 	PID: 64 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.Net.poll(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.park(NioSocketImpl.java:191)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.timedAccept(NioSocketImpl.java:703)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/sun.nio.ch.NioSocketImpl.accept(NioSocketImpl.java:745)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:698)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.platformImplAccept(ServerSocket.java:663)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:639)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.implAccept(ServerSocket.java:585)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.net.ServerSocket.accept(ServerSocket.java:543)
+[11:58:07 ERROR]: 		net.minecraft.server.rcon.thread.RconThread.run(RconThread.java:39)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Craft Async Scheduler Management Thread
+[11:58:07 ERROR]: 	PID: 65 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Unsafe.park(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Netty Epoll Server IO #1
+[11:58:07 ERROR]: 	PID: 66 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[11:58:07 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[11:58:07 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Netty Epoll Server IO #2
+[11:58:07 ERROR]: 	PID: 67 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[11:58:07 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[11:58:07 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Netty Epoll Server IO #3
+[11:58:07 ERROR]: 	PID: 68 | Suspended: false | Native: true | State: RUNNABLE
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native Method)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:220)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.Native.epollWait(Native.java:213)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.epollWaitNoTimerChange(EpollEventLoop.java:308)
+[11:58:07 ERROR]: 		io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:365)
+[11:58:07 ERROR]: 		io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+[11:58:07 ERROR]: 		io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: SIGTERM handler
+[11:58:07 ERROR]: 	PID: 70 | Suspended: false | Native: false | State: WAITING
+[11:58:07 ERROR]: 	Thread is waiting on monitor(s):
+[11:58:07 ERROR]: 		Locked on:java.base@21.0.13.1/java.lang.Shutdown.exit(Shutdown.java:167)
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait0(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Object.wait(Object.java:366)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.join(Thread.java:2079)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.join(Thread.java:2155)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ApplicationShutdownHooks.runHooks(ApplicationShutdownHooks.java:114)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.ApplicationShutdownHooks$1.run(ApplicationShutdownHooks.java:47)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Shutdown.runHooks(Shutdown.java:130)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Shutdown.exit(Shutdown.java:167)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Terminator$1.handle(Terminator.java:51)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/jdk.internal.misc.Signal$1.run(Signal.java:218)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.runWith(Thread.java:1596)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.run(Thread.java:1583)
+[11:58:07 ERROR]: ------------------------------
+[11:58:07 ERROR]: Current Thread: Thread-0
+[11:58:07 ERROR]: 	PID: 40 | Suspended: false | Native: false | State: TIMED_WAITING
+[11:58:07 ERROR]: 	Stack:
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep0(Native Method)
+[11:58:07 ERROR]: 		java.base@21.0.13.1/java.lang.Thread.sleep(Thread.java:509)
+[11:58:07 ERROR]: 		org.bukkit.craftbukkit.util.ServerShutdownThread.run(ServerShutdownThread.java:18)
+[11:58:07 ERROR]: ------------------------------
+[11:58:08 INFO]: Stopping server
+[11:58:08 INFO]: [CraftmaxProtectionFixture] Disabling CraftmaxProtectionFixture v0.1
+[11:58:08 INFO]: [CraftmaxAdapter] Disabling CraftmaxAdapter v0.0.1
+[11:58:08 INFO]: Saving players
+[11:58:08 WARN]: Asynchronous Save Players! Blocking thread until it returns 
+java.lang.IllegalStateException: null
+	at io.papermc.paper.util.MCUtil.ensureMain(MCUtil.java:128) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.players.PlayerList.saveAll(PlayerList.java:1066) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.players.PlayerList.saveAll(PlayerList.java:1062) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.stopServer(MinecraftServer.java:1011) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.dedicated.DedicatedServer.stopServer(DedicatedServer.java:712) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.close(MinecraftServer.java:969) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.util.ServerShutdownThread.run(ServerShutdownThread.java:26) ~[paper-1.21.8.jar:1.21.8-60-29c8822]

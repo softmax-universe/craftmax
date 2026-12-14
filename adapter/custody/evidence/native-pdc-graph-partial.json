@@ -1,0 +1,89 @@
+{
+  "result": "incomplete-nested-PDC-native-acceptance-failed-closed",
+  "productionGrants": false,
+  "error": "unsupported PDC graph node: it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap",
+  "observations": [
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE control=InventoryMoveItemEvent cancelled=true observed=1",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=fixture-replace-left state=HELD oldValid=true generation=1 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=fixture-replace-left state=LOST oldValid=false generation=1 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/level/block/entity/ChestBlockEntity.loadAdditional(Lnet/minecraft/world/level/storage/ValueInput;)V:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=fixture-replace-left events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE identity-replaced=left contents-identical=true",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=fixture-replace-right state=HELD oldValid=true generation=2 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=fixture-replace-right state=LOST oldValid=false generation=2 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/level/block/entity/ChestBlockEntity.loadAdditional(Lnet/minecraft/world/level/storage/ValueInput;)V:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=fixture-replace-right events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE identity-replaced=right contents-identical=true",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=equipment-identical state=HELD oldValid=true generation=3 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=equipment-identical state=LOST oldValid=false generation=3 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/entity/EntityEquipment.set(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=equipment-identical events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-identical state=HELD oldValid=true generation=4 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-identical state=LOST oldValid=false generation=4 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.set(Lorg/bukkit/NamespacedKey;Lorg/bukkit/persistence/PersistentDataType;Ljava/lang/Object;)V:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-identical events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-remove state=HELD oldValid=true generation=5 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-remove state=LOST oldValid=false generation=5 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.remove(Lorg/bukkit/NamespacedKey;)V:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-remove events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-grant=pdc-copyTo state=HELD oldValid=true generation=6 sequence=0 attempts=0 reason=acquired",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-revoked=pdc-copyTo state=LOST oldValid=false generation=6 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.copyTo(Lorg/bukkit/persistence/PersistentDataContainer;Z)V:semantic",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE operation=pdc-copyTo events={}",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-helper=exact-pdc-commit state=HELD oldValid=true generation=7 sequence=2 attempts=0 reason=helper write",
+    "[12:03:59 INFO]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false generation=8 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.run()V#21:array",
+    "[12:03:59 ERROR]: [CraftmaxProtectionFixture] CUSTODY_EVENT_PROBE FAIL"
+  ],
+  "tests": {
+    "custody": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "adapter": {
+      "tests": 538,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "cleanupVerified": true,
+  "ownedPorts": [
+    50415,
+    49887,
+    33467
+  ],
+  "sourceSha256": {
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BoundaryHooks.java": "61828cbd3446a102ffc8f74196213844e578eb7c67287db4d7baba7c30c20928",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BytecodeHierarchy.java": "8de15aa3d167613b1c52287da9769a219b1f0ad133c44bb3d22e9c409d0eeade",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/CustodyLedger.java": "d50347b5f9a5068693f46ca70fc3af9326b5a65781d9172b1ae724fd6b43e804",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/MonitorRuntime.java": "e309c16e1ddbed2c6e0d98b96e9dbb7316ba575b4d53ad14e7692dbef10328fc",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/NativeGraph.java": "2a60d646a59de4a3501388b5dfc64ee5e88317fea4bdf6f528db934b9698da30",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/OpaqueMethod.java": "0419d014908bcf65bf12641917c21df3a1972c95bc9e6f9b0a6eb9972286ecc5",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperPdcGraph.java": "72daa9aa863eb7809c0c56279356709cc62afde0d017b6231f07a458abb02312",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticCatalogue.java": "b855232b7f81b4da143611c5d9d9a9f9679de584d5d5219e4d19eb2d576ce3b0",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticTransformer.java": "b6fe77983f74c0af673cdf39e64555eaa6198a18e95d9c1f82150c7145b3108f",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/StoreTransformer.java": "f57dcc8031f45979418ae61a68441d031d0cba4b4b0d0bf7e166dc84e62f6c36",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriteBoundary.java": "cde64ea49a16b6199baedfe1d830df09fed4551f18abc9762febf9191313a73e",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriterProvenance.java": "c9c33a7bdd06667f8a19fa6e3af8876fc85292b6df38e38e34e986e7c4f10156",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/agent/CustodyAgent.java": "e1fef373b7b0f26f44828bba5f5eafd66eb5fe9c64301d451828663a3341e5e1",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/NativeProbeSupport.java": "3fcfd95537f4f9edbe9c50989f86cfabda626ffe04394d7964876bcf3a0c5725",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/probe/NativeProbeAgent.java": "a95e142d56723f9e54fb2932c8a022645689c46cfee0d2abdb70b30bf7d4f62e",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/AgentLaunchTest.java": "ddc19ddfc103a34d4358725511a9e6a973ec2487afcd0185bdd0c51112aba5a0",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/CustodyLedgerTest.java": "ac6ada4e4124bc842deb0d9633268e54adeb9021a2a448407e625f7e987de9ec",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/FinalReviewBindingRaceTest.java": "f34c71c1a51c6a9ccce43f6c5199a4c7f70ae0df381edb58a87da572ae30f8b0",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/IndependentBoundaryTest.java": "50044a191563fe07b65836f0aff6c0021f5d3d2bce58a592ed4e76682678ba3c",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/IndependentOpaqueFallbackTest.java": "1a0440e206da6abc726521098d5477730ae3d00457b980b15328be062f06c5ba",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/NativeGraphTest.java": "ca54d7c1e58d3fd4bf8365a3a2bcd3cc64224763c4dd16eb4e1743e06cb5f1e3",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/OpaqueBindingTest.java": "437cf4a24b0c6906e0fd7cea310332b271c154c8c0f38420cb6c334468b6802b",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/OpaqueMethodTest.java": "4b0e6a0b8e496c738279758ed93fb0d48e6c6f064da8e1320d121de501721cb1",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/PaperSemanticTransformerTest.java": "b83dfc7c551268014053c6cf34cacb80f393a36361f73d0b254f0700ee54bfbd",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/PinnedPaperTransformProbe.java": "908e29a1daa030464f95f0bb687668330d6e4a2472dcc3ecb1d294b10c96a362",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/StoreTransformerTest.java": "81a0c908eb36ce82ca1ad78f6da82b7d06b81c9baa287184be7db6fc5c874da8",
+    "adapter/custody/src/test/java/com/softmax/craftmax/custody/fixture/StorageWriter.java": "b4d3fa6b266dfe9ec150a35234d0b41c0915c26b2e53eb303854d2deddc3af63",
+    "adapter/custody/src/test/java/custodyprobe/AgentProbe.java": "e4c5e04c92b8ae52dc5652bcf967e785522aebba82e7ebf74eeb0990b502ad25",
+    "adapter/custody/probe_events.py": "62d1a6c77aa51034cf1d5f615dff5428e30433cabc1bff60473dcab8d21d6e22",
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java": "df5d42ff0447ed290ec0928d10217c37e851a8c330246cd5d66f859363d240ee"
+  },
+  "limitations": [
+    "Native nested graph acceptance failed; do not claim a full passing run.",
+    "Six semantic loss cases over-revoke chest snapshot before actual replacement.",
+    "Positive byte-array ABA fence and exact helper sequence=2 observed before nested failure.",
+    "Production qualification and adapter resume integration incomplete."
+  ]
+}
