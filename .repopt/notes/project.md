@@ -18,7 +18,7 @@
 - Deck README: Inspector scope. KB/Build Plan panels. Collaborators share owner/turn; body-scoped steering.
 - FSF: `examples/flightdeck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission/IntentReport projection; Factory returns tested patches only. Runtime/Face wiring and Factory remain open; no v4 task shim.
 - Fabric HUD owner subtitles require a current body and online owner, independent of `visible()` (health/kill/opening policy, not terrain LOS). In-world bubbles retain that gate. Rejections report exact reasons; Deck retries failed projections under custody fencing.
-- Deck ActionBar: staff RCON, pinned body/owner; PTT subtitles only, cursor/partials/final 2s/blank. No helper status fallback. Live TTL 3s; admission preserves final; cancelled turns never revive.
+- Deck ActionBar: staff RCON, pinned body/owner; PTT subtitles only, cursor/partials/final 3.5s/blank. No helper status fallback. Live TTL 3s; admission preserves final; cancelled turns never revive.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
