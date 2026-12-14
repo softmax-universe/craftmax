@@ -263,6 +263,17 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   assert(!census.reachable.has(file));
 });
 
+test('Flying Squid opt-in smoke stays fixture-only, inventoried, and product-unreachable', () => {
+  const file = 'driver/flying-squid/run.mjs';
+  assert.equal(classification(file), 'fixture-only');
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert.equal(reviewed[file], undefined);
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(changed.errors.some(e => e.includes('product reaches fixture-only:')));
+  assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+});
+
 for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs','examples/village-presence.mjs'])
   test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
     assert.equal(census.modules.get(file).classification,'fixture-only');
