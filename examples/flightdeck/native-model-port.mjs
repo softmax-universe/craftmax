@@ -13,6 +13,8 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
   const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
     headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
+    provider: new URL(base).hostname === 'openrouter.ai' ? 'openrouter' : new URL(base).hostname === 'api.openai.com' ? 'openai' : 'openai-compatible',
+    ultraFast: env.CRAFTMAX_ULTRA_FAST === '1',
     inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
   // Strict provider schemas require every property. Null represents omission
   // on that wire, while the guest and model-port also accept absent text fields.

@@ -15,11 +15,12 @@ export function validateModelIdentifier(value, label, maxLength = 512, env = pro
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
-export const OPENAI_MODELS = Object.freeze(['gpt-4.1', 'gpt-4.1-mini', 'o4-mini']);
+export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
 // Current OpenRouter frontier ids (verified against openrouter.ai/api/v1/models).
-export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna',
-  'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-argon']);
-export const DEFAULT_OPENROUTER_SLOW = 'openai/gpt-6.1-sol';
+export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6-luna',
+  'openai/gpt-5.4', 'openai/gpt-5.4-mini', 'openai/gpt-5.4-nano', 'anthropic/claude-haiku-5.5',
+  'anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5', 'google/gemini-4-neon', 'google/gemini-3.8-flash']);
+export const DEFAULT_OPENROUTER_SLOW = 'openai/gpt-6.3-astra';
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 export const defaultModelCatalog = env => [...(env.OPENAI_API_KEY ? OPENAI_MODELS : []), ...(env.OPENROUTER_API_KEY ? OPENROUTER_MODELS : [])];
 export function providerEnv(env, model) {
@@ -27,12 +28,13 @@ export function providerEnv(env, model) {
     return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
   return { ...env, LLM_MODEL: model };
 }
-export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
+export async function nativeModels({ env, directory, modelPort, usageLogger, createPort = nativeModelPortFromConfig }) {
   const placeholder = 'host configured';
-  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : undefined);
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined);
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
   const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
-  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
+  const quick = env.CRAFTMAX_MODELS !== undefined ? fallback : env.OPENROUTER_API_KEY ? 'anthropic/claude-haiku-5.5' : env.OPENAI_API_KEY ? 'gpt-5.4-nano' : fallback;
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? (['fast', 'face'].includes(role) ? quick : env.CRAFTMAX_MODELS !== undefined ? fallback : slow ?? fallback)]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
     return validateModelIdentifier(value, 'model identifier', 200, env);
@@ -49,16 +51,21 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
       MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
     return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
   }
+  // Retired built-in selections migrate on upgrade; arbitrary invalid settings still fail closed.
+  if (env.CRAFTMAX_MODELS === undefined && selected && typeof selected === 'object' && !Array.isArray(selected)) {
+    selected = {...selected};
+    for (const role of MODEL_ROLES) if ((/^(?:openai\/)?(?:gpt-4(?:\..*)?|o4-mini|gpt-6\.1-sol)$/.test(selected[role]) || selected[role] === 'google/gemini-4-argon') && !choices.includes(selected[role])) selected[role] = defaults[role];
+  }
   selected = validate(selected);
   const ports = new Map();
   async function port(model) {
     if (modelPort) return modelPort;
-    if (!ports.has(model)) ports.set(model, await createPort({ env: providerEnv(env, model) }));
+    if (!ports.has(model)) ports.set(model, await createPort({ env: providerEnv(env, model), usageLogger }));
     return ports.get(model);
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face renders speech; Factory drafts skills.' });
+    active: ['fast', 'slow', 'factory'], note: 'Fast routes tiny owner prompts; Slow plans Minecraft actions. Face selection is reserved; current concierge speech uses Fast output. Factory drafts skills.' });
   return {
     snapshot,
     async update(value) {
@@ -72,7 +79,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
     dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose === 'native-factory-skill' ? selected.factory : selected.slow);
+      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose?.startsWith('native-factory-') ? selected.factory : message.payload?.purpose?.startsWith('native-face') ? selected.face : selected.slow);
       return target.dispatch(message, options);
     },
   };
