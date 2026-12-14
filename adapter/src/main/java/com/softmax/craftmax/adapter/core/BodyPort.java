@@ -22,6 +22,8 @@ public interface BodyPort {
     /** Cosmetic owner-arrival pose, still fenced by the current movement task. */
     default void faceTravelTarget(Vec3 target, java.util.function.BooleanSupplier active) {}
     boolean blocked(Vec3 at);
+    /** Host-validated standing pose for area walking; flyers need only free space. */
+    default boolean areaApproachAllowed(Vec3 at) { return !blocked(at); }
     String ownerId();
     /** Null when the owner is offline or in another world. */
     Vec3 ownerPosition();

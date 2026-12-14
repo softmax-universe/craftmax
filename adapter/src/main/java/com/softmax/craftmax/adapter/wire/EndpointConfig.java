@@ -40,6 +40,8 @@ public record EndpointConfig(
 
 
 	public static final int MAX_FRAME_BYTES = 64 * 1024;
+    /** Outbound area receipts retain all 2000 cells; inbound requests remain 64 KiB. */
+    public static final int MAX_RESULT_BYTES = 1024 * 1024;
 	public static final int OUTBOX = 1000;
 
 	public EndpointConfig {

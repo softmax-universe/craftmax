@@ -32,6 +32,7 @@ final class GroundNavigation {
             for(int z=(int)Math.floor(p.z()-hw);z<=Math.floor(p.z()+hw);z++) if(!w.isChunkLoaded(x>>4,z>>4)) return false;
         return !w.hasCollisionsIn(new BoundingBox(p.x()-hw,p.y()+.001,p.z()-hw,p.x()+hw,p.y()+entity.getHeight(),p.z()+hw));
     }
+    boolean supported(Vec3 at) { return supported(new GroundRoute.Cell((int)Math.floor(at.x()),(int)Math.floor(at.y()),(int)Math.floor(at.z()))); }
     private boolean supported(GroundRoute.Cell at) {
         Vec3 p=at.center(); if(!clear(p)) return false;
         // Wide golems step onto a riser before their centre crosses its edge.

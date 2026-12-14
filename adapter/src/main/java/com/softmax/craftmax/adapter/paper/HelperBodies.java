@@ -879,6 +879,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         public Vec3 position() { Location l = entity.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ()); }
         public boolean walks() { return walker(); }
+        public boolean areaApproachAllowed(Vec3 at) { return walker()?ground.supported(at):!blocked(at); }
         public void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active) {
             ground.tick(target,radius,now,active);
             if(!active.getAsBoolean()) return;

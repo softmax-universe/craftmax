@@ -3,11 +3,17 @@ import { TextDecoder } from 'node:util';
 import { validateMessage } from '../driver/src/schema.mjs';
 
 export function decodeFrame(data, binary = false, op) {
-  const message = parseFrame(data, binary);
-  if (!validateMessage('to_runtime', message, { op: typeof op === 'function' ? op(message) : op }).ok) throw Error('invalid wire message');
+  // Only configured area receipts need the larger bounded envelope. Resolve the
+  // pending op after bounded parsing; unrelated messages keep the original cap.
+  const message = parseFrame(data, binary, AREA_RECEIPT_LIMITS);
+  const operation = typeof op === 'function' ? op(message) : op;
+  if (!AREA_OPS.has(operation) || !message.result) parseFrame(data, binary);
+  if (!validateMessage('to_runtime', message, { op: operation }).ok) throw Error('invalid wire message');
   return message;
 }
 export const WIRE_LIMITS = Object.freeze({ bytes: 65_536, depth: 32, string: 16_384, nodes: 8192 });
+const AREA_OPS = new Set(['mc.clear_area', 'mc.fill_area', 'mc.blueprint', 'mc.collect']);
+export const AREA_RECEIPT_LIMITS = Object.freeze({ ...WIRE_LIMITS, bytes: 1_048_576, nodes: 32_768 });
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 export function parseFrame(data, binary = false, limits = WIRE_LIMITS) {
   if (binary || data.length > limits.bytes) throw Error('wire frame limit');

@@ -184,7 +184,7 @@ public final class AreaWork {
         Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
         for (int[] o : offsets) {
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
-            if (attemptedSpots.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
+            if (attemptedSpots.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || !body.areaApproachAllowed(p)
                 || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
             int count=0; boolean clearOfBox=true;
             for(int i=cursor;i<cells.size();i++) {

@@ -85,7 +85,7 @@ final class TlsListener implements AutoCloseable {
                 public void send(String text) {
                     if (!isOpen()) return;
                     byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-                    if (bytes.length > EndpointConfig.MAX_FRAME_BYTES) { close(1009, "too large"); return; }
+                    if (bytes.length > EndpointConfig.MAX_RESULT_BYTES) { close(1009, "too large"); return; }
                     try { write(text); }
                     catch (IOException e) { open.set(false); try { socket.close(); } catch (IOException ignored) {} }
                 }

@@ -70,6 +70,33 @@ class AreaApproachTest {
         cancelled.runner.cancel("stopped");cancelled.tick(10);
         assertEquals(0,cancelled.navigations);assertEquals(0,cancelled.reads);
     }
+    @Test void walkingFlatGroundApproachRejectsUnsupportedFlightEndpoints() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) {
+            class Walker extends AreaWorkTest.World {
+                Vec3 at=new Vec3(0,0,.5);
+                int moves;
+                public boolean walks(){return true;}
+                public Vec3 position(){return at;}
+                public boolean areaApproachAllowed(Vec3 p){return p.y()>=0 && p.y()<.2;}
+                public String observeCheckFrom(Action a,Vec3 feet){
+                    return feet.distance(new Vec3(8.5,.5,.5))<=4?null:"out_of_reach";
+                }
+                public String observeCheck(Action a){return observeCheckFrom(a,at);}
+                public void navigate(Vec3 goal,double radius,long now,java.util.function.BooleanSupplier active){
+                    var route=GroundRoute.find(new GroundRoute.Cell((int)Math.floor(at.x()),0,(int)Math.floor(at.z())),
+                        goal,radius,4096,c->c.y()==0,(a,b)->a.y()==0 && b.y()==0);
+                    if(!route.isEmpty() && active.getAsBoolean()){at=route.getFirst().center();moves++;}
+                }
+                public void move(Vec3 p){fail("no flight movement");}
+            }
+            Walker w=new Walker();w.boundary=10;
+            if(op.equals("mc.clear_area"))w.world.put(new AreaWork.Cell(8,0,0),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(AreaWorkTest.box(8,0,0,8,0,0));args.put("block","minecraft:dirt");
+            w.submit(new Action("ground",op,"h_one",10,args));w.tick(100);
+            assertTrue(w.moves>0);assertEquals(1,w.count);
+            assertEquals("done",w.results.getFirst().status());
+        }
+    }
     @Test void noPathRetriesADifferentEndpointAndCanComplete() {
         FlightWorld w=new FlightWorld();
         w.submitClear();

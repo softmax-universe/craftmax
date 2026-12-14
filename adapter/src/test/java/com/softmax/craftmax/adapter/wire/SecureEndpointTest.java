@@ -46,6 +46,26 @@ class SecureEndpointTest {
                 "interactive TLS replies must not wait for Nagle/delayed ACKs");
         }finally{listener.close();}
     }
+    @Test void tlsOutboundAreaEnvelopeDoesNotRelaxInboundLimit() throws Exception {
+        var context=TlsConfig.load(fixture.resolve("server.p12"),fixture.resolve("password"),fixture.resolve("trust.p12"));
+        String receipt="x".repeat(300_000);
+        var accepted=new CompletableFuture<Peer>();
+        var listener=new TlsListener(context,"127.0.0.1",0,false,new Codec(Schemas.load()),new TlsListener.Events(){
+            public Object opened(Peer peer){accepted.complete(peer);return peer;}
+            public void message(Object state,String text){((Peer)state).send(receipt);}
+            public void closed(Object state,int code){}
+            public void pong(Object state){}
+        });
+        listener.start();
+        try(var socket=(javax.net.ssl.SSLSocket)context.getSocketFactory().createSocket("127.0.0.1",listener.port())){
+            socket.setSoTimeout(3000);socket.startHandshake();
+            var reader=new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(),java.nio.charset.StandardCharsets.UTF_8));
+            socket.getOutputStream().write("{}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));socket.getOutputStream().flush();
+            assertEquals(receipt,reader.readLine());
+            socket.getOutputStream().write(new byte[EndpointConfig.MAX_FRAME_BYTES+1]);socket.getOutputStream().flush();
+            assertTrue(reader.readLine().contains("1009"));
+        }finally{listener.close();}
+    }
     @Test void slowTlsReaderCannotBlockCloseOrLivenessCaller() throws Exception {
         var context = TlsConfig.load(fixture.resolve("server.p12"), fixture.resolve("password"), fixture.resolve("trust.p12"));
         var accepted = new CompletableFuture<Peer>();

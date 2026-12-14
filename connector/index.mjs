@@ -5,7 +5,7 @@ import {grantHostText} from '../minds/reply-filter/provenance.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
-import { decodeFrame, redactor, IngressBudget } from './security.mjs';
+import { decodeFrame, redactor, IngressBudget, AREA_RECEIPT_LIMITS } from './security.mjs';
 import { validateMessage, VERSION } from '../driver/src/schema.mjs';
 import { OwnerTextGate } from '../minds/reply-filter/owner.js';
 import { WireLog } from './wire-log.mjs';
@@ -333,7 +333,7 @@ export class Connector extends EventEmitter {
     // Authorization header and exceed hello.params.token's 512-char wire limit.
     const helloToken = sendBearerHeader ? SERVICE_JWT_HELLO_TOKEN : authToken;
     const wsOpts = {
-      maxPayload: 65_536,
+      maxPayload: AREA_RECEIPT_LIMITS.bytes,
       perMessageDeflate: false,
       autoPong: false,
       handshakeTimeout: this.options.handshakeMs,

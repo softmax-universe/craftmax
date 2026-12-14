@@ -144,6 +144,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String reflex() { return reflexes.observe(); }
     @Override public void reflexStep(String reason,long now,BooleanSupplier active) { reflexes.reflex(reason,now,active); }
     @Override public void recoverNavigation(String rung,Vec3 target,long now,BooleanSupplier active) { reflexes.start(rung,target,now,active); }
+    @Override public boolean areaApproachAllowed(Vec3 at) { return walks()?navigation.supported(at):!blocked(at); }
     @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){
         if(!reflexes.tick(now,active))navigation.tick(target,radius,now,active);
     }
