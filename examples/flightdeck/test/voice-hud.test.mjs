@@ -35,7 +35,7 @@ test('HUD target resolver survives final admission and never adds idle status',a
   assert.equal(commands.at(-1),'helper hud h_dot 🎙️ [->Dot] build a bench ▌');
   hud.admitTurn('one','build a bench');await tick();
   assert.equal(commands.at(-1),'helper hud h_dot 🎙️ [->Dot] build a bench');
-  await c.advance(2000);assert.equal(commands.at(-1),'helper hud h_dot clear');
+  await c.advance(3500);assert.equal(commands.at(-1),'helper hud h_dot clear');
   helper='[AI] Pip';hud.admitTurn('two','build a bench');await tick();
   assert.equal(commands.at(-1),'helper hud h_dot 🎙️ [->Pip] build a bench');
   await hud.close();
@@ -48,7 +48,7 @@ test('voice overrides tasks, heartbeat renews TTL, expiry and clear return to bl
   hud.syncHud(view('Clear tower'));await c.advance(2000);assert.match(commands.at(-1),/🎙️ ▌/);
   hud.voiceHud({state:'partial',text:'demolish'});await tick();await c.advance(2999);assert.match(commands.at(-1),/demolish ▌/);
   await c.advance(1);assert.match(commands.at(-1),/ clear$/);
-  hud.voiceHud({state:'sending',text:'tower'});await tick();hud.voiceHud({state:'clear'});await tick();assert.match(commands.at(-1),/🎙️ tower$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);
+  hud.voiceHud({state:'sending',text:'tower'});await tick();hud.voiceHud({state:'clear'});await tick();assert.match(commands.at(-1),/🎙️ tower$/);await c.advance(3500);assert.match(commands.at(-1),/ clear$/);
   assert.ok(commands.some(x=>x.endsWith(' clear')));await hud.close();assert.equal(c.timers.size,0);
 });
 test('admission without transcript clears and fences delayed sending',async()=>{

@@ -1,0 +1,42 @@
+[package]
+name = "craftmax-azalea-owner"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+azalea = { version = "=0.14.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+
+# Azalea 0.14 uses a RustCrypto prerelease family. Newer semver-allowed
+# prereleases mix incompatible rand_core/DER APIs. Keep this coherent set.
+[dependencies.pin-der]
+package = "der"
+version = "=0.8.0-rc.9"
+[dependencies.pin-spki]
+package = "spki"
+version = "=0.8.0-rc.4"
+[dependencies.pin-pkcs1]
+package = "pkcs1"
+version = "=0.8.0-rc.4"
+[dependencies.pin-pkcs8]
+package = "pkcs8"
+version = "=0.11.0-rc.7"
+[dependencies.pin-cb]
+package = "crypto-bigint"
+version = "=0.7.0-rc.7"
+[dependencies.pin-cp]
+package = "crypto-primes"
+version = "=0.7.0-pre.3"
+[dependencies.pin-rsa]
+package = "rsa"
+version = "=0.10.0-rc.8"
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0

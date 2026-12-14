@@ -26,7 +26,7 @@ test('priority tier rejection retries once; quota/auth/schema refusals never ret
         if(calls.length===1)return new Response(error,{status});
         return new Response('data: {"choices":[{"index":0,"delta":{"content":"{}"}}]}\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
       }});
-    if(retries)await backend.complete(request);else await assert.rejects(backend.complete(request),/refused/);
+    if(retries)await backend.complete({...request,purpose:'native-fast-concierge'});else await assert.rejects(backend.complete({...request,purpose:'native-fast-concierge'}),/refused/);
     assert.equal(calls.length,1+retries);assert.equal(calls[0].service_tier,'priority');
     if(retries)assert.equal(calls[1].service_tier,undefined);
   }
@@ -41,7 +41,7 @@ test('Astra Fast uses its minimum supported effort and prices response snapshots
 test('oversized tier refusals are bounded and never retried',async()=>{
   let calls=0;
   const backend=streamingModelBackend({url:'https://api.openai.com/v1/chat/completions',model:'gpt-5.4',ultraFast:true,usageLogger:{record(){}},fetchImpl:async()=>{calls++;return new Response('service_tier unsupported'+ 'x'.repeat(70000),{status:400});}});
-  await assert.rejects(backend.complete(request),/size limit/);assert.equal(calls,1);
+  await assert.rejects(backend.complete({...request,purpose:'native-fast-concierge'}),/size limit/);assert.equal(calls,1);
 });
 const request = { purpose: 'test' , prompt: 'JSON', schema: { type: 'object' }, reasoningEffort: 'high' };
 function fixture(options = {}) {
