@@ -17,6 +17,10 @@ test('historical blocker schema projection never mutates production long-range g
   assert.deepEqual(limits(current()),[64,64]);
   assert.deepEqual(limits(JSON.parse(request(cases[0]).prompt).state_sensor),[6,6]);
   assert.deepEqual(limits(current()),[64,64]);
+  const evidence=sensor=>sensor.value.properties.bodies.items.properties.data.properties.evidence;
+  assert.ok(evidence(current()));
+  assert.equal(evidence(JSON.parse(request(cases[0]).prompt).state_sensor),undefined);
+  assert.ok(evidence(current()),'historical projection must not delete production evidence');
 });
 
 test('recorded online/off/active-clear replies name the job; invented settings fail under no-network guard', () => {

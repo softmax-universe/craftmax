@@ -14,6 +14,8 @@ export function request(c) {
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'').replace(followGuide,historicalFollowGuide);
   const sensor=app.sensors.find(s=>s.name==='mc_state');
   delete sensor.value.properties.bodies.items.properties.play_profile;
+  // Placement evidence postdates this frozen corpus; omit it only in replay.
+  delete sensor.value.properties.bodies.items.properties.data.properties.evidence;
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
   delete entities.entity; delete entities.name;
