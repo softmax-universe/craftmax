@@ -19,6 +19,11 @@ export const inspectorScript = String.raw`
     else if (kind === 'chat') panel.remove(); // The live composer owns Chat.
   }
   $('shared-inspector').querySelector('.fd-latency').remove(); // The live composer owns the latency badge.
+  function removeExportControls() {
+    for (const root of [$('shared-inspector'),...inspectorPanels.values()])
+      for (const button of root.querySelectorAll('.fd-copy')) button.remove();
+  }
+  $('shared-inspector').addEventListener('click',removeExportControls);
   const promptBody = kind => inspectorPanels.get(kind).querySelector('.fd-body');
   const memoryPanel = inspectorPanels.get('memory');
   const memorySearch = memoryPanel.querySelector('input');
@@ -323,6 +328,8 @@ export const inspectorScript = String.raw`
         active.dataset.focusKey?.startsWith('dependency:') ? active.dataset.focusKey : null;
       inspectorPaint = key;
       inspector.update(projection);
+      // CraftMax's owner UI omits export controls; keep the upstream asset pinned.
+      removeExportControls();
       describeProjectionAvailability();
       for (const row of promptBody('slow').children) {
         if (changedLayers.has(row.dataset.key?.slice('slow:'.length))) row.firstChild.append(make('span','Changed','badge'));
