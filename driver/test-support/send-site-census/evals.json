@@ -4300,9 +4300,9 @@
   },
   "evals/recovery/author.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c3bf9dbb61f5b295d54a088b0078ed557cbcc15e7b769aaa5701cb708d835e40",
-    "callsSignature": "1348055c5d7fa0f61d5b4395183f86939203ce8f288ea64ec03aad6e1000cfbc",
-    "callCount": 54,
+    "executableSignature": "fdf7063cb93beafaddbf64b38ed182917e147e5126873fc39458321824c35785",
+    "callsSignature": "fd8b438f795a1741bc3fa947b220617517b68f0e06d93582119790d658493200",
+    "callCount": 86,
     "sendSites": [
       {
         "context": "<module>",
@@ -4332,6 +4332,12 @@
       },
       {
         "kind": "ImportDeclaration",
+        "specifier": "../../minds/village-director/dialogue.js",
+        "target": "minds/village-director/dialogue.js",
+        "signature": "dc1edbf47c1d21a9c445c6a3c6038d61f5bf97cee7e114094091ad01a1e538b5"
+      },
+      {
+        "kind": "ImportDeclaration",
         "specifier": "../../minds/village-director/index.js",
         "target": "minds/village-director/index.js",
         "signature": "694676d870f1d374ed21c556a5cadc97e5fd9dd79c10a0862a3aef90b12f6910"
@@ -4346,9 +4352,9 @@
   },
   "evals/recovery/first-error.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7e91d9003d6cf514f8cd8760ea1c7e02842a6384419940f7d51b3a7f2d711685",
-    "callsSignature": "a461c90e3ebeb27e92d878bddb7888dc7bafff1e4ef76ae610e27af6d58fb473",
-    "callCount": 88,
+    "executableSignature": "9c1373632e14b8f5035d8b44b5df8f3a23fd4b18a63324751a0d86d1ed64c76e",
+    "callsSignature": "5bd5463328132bab3ce77157948233f5d0424c61d96516164c19de03b055bbb6",
+    "callCount": 95,
     "sendSites": [
       {
         "context": "<module>/programHarness/send",
