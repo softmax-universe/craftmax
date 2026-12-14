@@ -35,7 +35,6 @@ import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
-
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
   if(!custody || typeof custody !== 'object')return 'initial';
@@ -47,9 +46,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
-  const { sessionUsageLogger } = await import('../../minds/model-port/usage.js');
-  const usageLogger = sessionUsageLogger(env);
-  sidecar.attachUsage?.(usageLogger);
+  const usageLogger = (await import('../../minds/model-port/usage.js')).sessionUsageLogger(env); sidecar.attachUsage?.(usageLogger);
   const port = await nativeModels({ env, directory, modelPort, usageLogger });
   const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
   sidecar.latency.bind(primitives);
