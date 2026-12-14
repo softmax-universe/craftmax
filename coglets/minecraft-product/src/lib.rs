@@ -787,7 +787,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
-                Ok(valid) => valid,
+                Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
