@@ -372,8 +372,10 @@ mod tests {
     #[test]
     fn routed_factory_trial_commits_with_user_authority() {
         let root = tempfile::tempdir().unwrap();
+        let guests = root.path().join("guests");
+        std::fs::create_dir(&guests).unwrap();
         let mut host = Host::default();
-        host.step(root.path(), "product", product_bootstrap(), true)
+        host.step(&guests, "product", product_bootstrap(), true)
             .unwrap();
         let recipe = json!({"id":"learned_dance","description":"dance",
             "steps":[{"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}]});
