@@ -3,6 +3,8 @@
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 - Coglet Rust consumers share root Cargo.toml/Cargo.lock; use workspace inheritance, never local pins. `scripts/coglet_pin.py` validates drift and supplies source-checkout revisions; Rust verification commands live in CONTRIBUTING.md.
+- Coglet pins: root Cargo.toml/Cargo.lock, workspace inheritance; `scripts/coglet_pin.py` guards drift. Commands: CONTRIBUTING.md.
+- Native planner: 32 sequential actions, optional advisory `build_brief`; valid plans reset consecutive validation failures. Guard with product Cargo + native-product/model/coworld Node tests. Site/reach stalls do not retire core build primitives; learned-skill retirement remains.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
