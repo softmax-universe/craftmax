@@ -2,10 +2,10 @@ import { actWithApproach } from './native-approach.mjs';
 
 const axes = ['x', 'y', 'z'];
 const areaOps = new Set(['mc.fill_area', 'mc.clear_area']);
-const done = receipt => receipt?.source === 'adapter' && receipt.result?.status === 'done';
+const done = receipt => ['adapter', 'coordinator'].includes(receipt?.source) && receipt.result?.status === 'done';
 const stopped = () => ({ source: 'local', result: { status: 'cancelled', code: 'parcel_interrupted' } });
 
-export function areaBox(op, args, maxVolume = 96) {
+export function areaBox(op, args, maxVolume = op === 'mc.clear_area' ? 6144 : 96) {
   if (!areaOps.has(op) || !args || args.hollow === true) return;
   const box = { ...args };
   let volume = 1;
@@ -66,6 +66,14 @@ function aggregate(rows) {
   })) };
   for (const key of ['skipped', 'changed'])
     evidence[key] = rows.flatMap(row => row.receipt.result?.evidence?.[key] ?? []);
+  evidence.skipped_summary = {};
+  for (const row of rows) {
+    const e = row.receipt.result?.evidence;
+    for (const [code, count] of Object.entries(e?.skipped_summary ?? {}))
+      evidence.skipped_summary[code] = (evidence.skipped_summary[code] ?? 0) + count;
+    if (!e?.skipped_summary) for (const skip of e?.skipped ?? [])
+      evidence.skipped_summary[skip.code] = (evidence.skipped_summary[skip.code] ?? 0) + 1;
+  }
   evidence.completed = rows.reduce((sum, row) => sum + (row.receipt.result?.evidence?.completed ?? 0), 0);
   return { source: 'coordinator', result: { status: failure ? (failure.receipt.result?.status ?? 'timed_out') : 'done',
     code: failure ? 'parcel_incomplete' : 'parcels_done', evidence } };
@@ -190,7 +198,11 @@ export class NativeParcels {
           catch (error) { return error.steeringNotDispatched ? stopped() : unknown(); }
         };
         receipt = await actWithApproach({ act, op, args, deadline_s: 10,
-          playProfile: worker.playProfile, shouldContinue: admit });
+          playProfile: worker.playProfile, shouldContinue: admit,
+          onChunk: async (args, receipt) => {
+            worker.observeBuild({ op, args, receipt, turn });
+            if (receipt.source === 'adapter') await worker.rememberReceipt(op, args, receipt, current());
+          } });
       } catch {
         receipt = unknown();
       }

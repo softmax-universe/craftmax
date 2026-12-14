@@ -5,6 +5,20 @@ A self-contained operator/observability sidecar for the native Coglet host.
 product Wasm planner/catalog and committed Face output. No external
 Controller, relay, workspace registry or orchestrator database is used.
 
+## Bulk site clearing
+
+The native product accepts one creative-sandbox `clear_area` envelope of up to
+6144 inclusive cells. Slow should use the entire grounded footprint and canopy
+height, omit `blocks` for all obstacles, and preserve the confirmed `floor_y`.
+The host executes top-down <=96-cell adapter calls with reach recovery, without
+another planner round. Team helpers take disjoint XZ stripes. Paper still checks
+claim, visibility and protection for every effect; the public wire cap is unchanged.
+Original chunk receipts feed world memory; Slow gets counts, bounds and skip
+codes. Failure/uncertainty stops the loop, and Stop/steering fences the next chunk.
+Offline regressions: `node --test examples/flightdeck/test/native-clear.test.mjs`
+and `cargo test --manifest-path coglets/minecraft-product/Cargo.toml`. These are
+mock/guest tests, not physical clearing throughput evidence.
+
 ## Required invariants
 
 - One Connector, pinned owner and Deck thread. HTTP and addressed in-game owner

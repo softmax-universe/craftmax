@@ -651,10 +651,17 @@ export class NativeProduct {
           });
           try {
             // Retire pending receipts before a successor reconciles with Paper Stop.
-            const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
+            const act = async (o, a, d) => {
+              const receipt = await this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
+              if ((receipt.source !== 'adapter' && !this.connector.definitelyNotSent?.(receipt)) || receipt.result?.status === 'timed_out') this.needsRecovery = true;
+              return receipt;
+            };
             outcome = await Promise.race([retired,
-              (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
-                onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
+              (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => this.current(epoch) && !this.pausing && !this.needsRecovery && goal === this.activeGoal,
+                onChunk: async (args, receipt) => {
+                  this.observeBuild({ op, args, receipt, turn: output.action.correlation_id });
+                  await this.rememberReceipt(op, args, receipt, goal === this.activeGoal);
+                }, onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
           } catch (error) {
             if (!error.steeringNotDispatched) throw error;
             this.check(epoch);

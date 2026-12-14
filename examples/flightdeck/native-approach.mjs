@@ -1,6 +1,8 @@
 // Fast-loop recovery: in creative-sandbox a build action that Paper refused as
 // out_of_reach is retried exactly once after moving the helper within reach,
 // instead of burning a Slow planner round. Never loops and never widens scope.
+import { clearBox, clearBulk } from './native-clear.mjs';
+
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
 const APPROACH_RADIUS = 2; // adapter reach is 4 blocks; stop comfortably inside it.
 
@@ -23,7 +25,24 @@ export function approachTarget(op, args) {
   return { x: mid(args.x, args.x2), y: mid(args.y, args.y2), z: mid(args.z, args.z2), r: APPROACH_RADIUS };
 }
 
-export async function actWithApproach({ act, op, args, deadline_s, playProfile, shouldContinue = () => true, onStep = () => {} }) {
+export async function actWithApproach(options) {
+  const { op, args, playProfile, shouldContinue = () => true } = options;
+  const parsed = op === 'mc.clear_area' && clearBox(args);
+  if (op === 'mc.clear_area' && ['x', 'y', 'z', 'x2', 'y2', 'z2'].every(k => Object.hasOwn(args, k)) && !parsed)
+    throw Error('Invalid host clear_area envelope');
+  if (parsed && parsed.volume > 96) {
+    if (playProfile !== 'creative-sandbox') throw Error('Bulk clearing requires creative-sandbox');
+    return clearBulk({ args, shouldContinue, execute: async chunk => {
+      const receipt = await actSingle({ ...options, args: chunk });
+      await options.onChunk?.(chunk, receipt);
+      return receipt;
+    } });
+  }
+  return actSingle(options);
+}
+
+async function actSingle({ act, op, args, deadline_s, playProfile, shouldContinue = () => true, onStep = () => {} }) {
+  if (!shouldContinue()) return { source: 'local', result: { status: 'cancelled', code: 'clear_interrupted' } };
   const outcome = await act(op, args, deadline_s);
   if (!shouldContinue() || playProfile !== 'creative-sandbox' || !isZeroChangeReachRefusal(outcome)) return outcome;
   const target = approachTarget(op, args);
