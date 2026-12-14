@@ -12,7 +12,7 @@ export function redact(value, secrets=[]) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v])=>[redact(k,secrets), /token|password|authorization|secret/i.test(k) ? '[REDACTED]' : redact(v,secrets)]));
   return value;
 }
-export function trace(direction, message, secrets=[], connection) {
+export function trace(direction, message, secrets=[], connection=undefined) {
   const path=process.env.CRAFTMAX_KIT_TRACE;
   if (!path) return;
   let size=0; try {size=statSync(path).size;} catch(e) {if(e.code!=='ENOENT') throw e;}
