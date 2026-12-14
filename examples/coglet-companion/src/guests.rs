@@ -372,12 +372,19 @@ mod tests {
     #[test]
     fn routed_factory_trial_commits_with_user_authority() {
         let root = tempfile::tempdir().unwrap();
+        let guests = root.path().join("guests");
+        std::fs::create_dir(&guests).unwrap();
         let mut host = Host::default();
-        host.step(&root.path().join("guests"), "product", product_bootstrap(), true).unwrap();
+        host.step(&guests, "product", product_bootstrap(), true)
+            .unwrap();
         let recipe = json!({"id":"learned_dance","description":"dance",
             "steps":[{"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}]});
         for (seq, kind, payload) in [
-            (1, "factory.patch", json!({"recipe_json":recipe.to_string(),"trial":true})),
+            (
+                1,
+                "factory.patch",
+                json!({"recipe_json":recipe.to_string(),"trial":true}),
+            ),
             (2, "factory.check", json!({})),
             (3, "factory.commit", json!({})),
             (4, "host.cancel", json!({})),
@@ -385,8 +392,13 @@ mod tests {
             let event = json!({"source":USER,"kind":kind,"seq":seq,"logical_time":seq,
                 "payload":payload,"correlation_id":"1".repeat(32)});
             if kind == "factory.commit" {
-                let mut spoof = event.clone(); spoof["source"] = json!(WORLD);
-                assert!(host.event(root.path(), "product", spoof).unwrap_err().contains("pinned upstream binding"));
+                let mut spoof = event.clone();
+                spoof["source"] = json!(WORLD);
+                assert!(
+                    host.event(root.path(), "product", spoof)
+                        .unwrap_err()
+                        .contains("pinned upstream binding")
+                );
             }
             host.event(root.path(), "product", event).unwrap();
         }
