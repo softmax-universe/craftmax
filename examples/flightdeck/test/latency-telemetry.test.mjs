@@ -50,7 +50,9 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_action_ms!==null,5000);
   const row=runtime.sidecar.latency.turns.get(id);assert.ok(called>=1);
   for(const field of LATENCY_FIELDS)assert.ok(Object.hasOwn(row,field),field);
-  assert.ok(row.submit_to_first_reply_ms>=2000);assert.ok(row.submit_to_first_action_ms>=row.submit_to_ack_ms);
+  assert.ok(row.submit_to_first_reply_ms>=0 && row.submit_to_first_reply_ms<2000,
+    'Face acknowledgement precedes the delayed model, not just the HTTP receipt');
+  assert.ok(row.submit_to_first_action_ms>=row.submit_to_ack_ms);
   assert.ok(row.llm_total_ms>=2000);assert.equal(row.prompt_tokens,30);assert.equal(row.cached_tokens,10);
   if(source==='voice')assert.ok(row.input_to_hud_ms>=0);else assert.equal(row.input_to_hud_ms,null,'not applicable is not a fabricated zero');
   assert.ok(commands.filter(c=>c.startsWith('helper hud')).every(c=>c.endsWith(' clear')||c.includes('🎙️')),'ActionBar is PTT only');

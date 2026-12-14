@@ -224,7 +224,7 @@ fn step(
     }
     let journal = &result["journal"];
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"]}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
 pub fn initialize(root: &Path) -> Result<()> {
@@ -295,7 +295,11 @@ impl Host {
         // This process is a trusted-local router, not a remote authorization API.
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
-            ("product", "user.request" | "user.steer" | "host.cancel" | "factory.patch") => USER,
+            (
+                "product",
+                "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check"
+                | "factory.rollback" | "factory.commit",
+            ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
             ("product", "body.receipt") => {
@@ -363,6 +367,29 @@ mod tests {
 
     fn product_bootstrap() -> Value {
         json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"})
+    }
+
+    #[test]
+    fn routed_factory_trial_commits_with_user_authority() {
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        host.step(&root.path().join("guests"), "product", product_bootstrap(), true).unwrap();
+        let recipe = json!({"id":"learned_dance","description":"dance",
+            "steps":[{"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}]});
+        for (seq, kind, payload) in [
+            (1, "factory.patch", json!({"recipe_json":recipe.to_string(),"trial":true})),
+            (2, "factory.check", json!({})),
+            (3, "factory.commit", json!({})),
+            (4, "host.cancel", json!({})),
+        ] {
+            let event = json!({"source":USER,"kind":kind,"seq":seq,"logical_time":seq,
+                "payload":payload,"correlation_id":"1".repeat(32)});
+            if kind == "factory.commit" {
+                let mut spoof = event.clone(); spoof["source"] = json!(WORLD);
+                assert!(host.event(root.path(), "product", spoof).unwrap_err().contains("pinned upstream binding"));
+            }
+            host.event(root.path(), "product", event).unwrap();
+        }
     }
 
     fn product_request() -> Value {

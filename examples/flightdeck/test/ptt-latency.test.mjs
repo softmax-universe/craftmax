@@ -7,7 +7,7 @@ import { nativeModels } from '../native-models.mjs';
 import { alreadyCleanTranscript } from '../voice-pcm.mjs';
 import { conciergeReflex, reflexPlanner, startConciergeFace } from '../concierge-handoff.mjs';
 
-test('OpenAI Slow keeps its model while Fast uses nano; overrides survive', async t => {
+test('OpenAI Slow keeps its model while Fast uses nano; retired Face selection is ignored', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'ptt-models-'));
   t.after(() => rmSync(directory, { recursive:true, force:true }));
   const selected = async env => (await nativeModels({env, directory, createPort:async()=>({})})).snapshot().selected;

@@ -41,6 +41,8 @@ struct State {
     surprises: Vec<String>,
     #[serde(default)]
     learned: Vec<learned::Recipe>,
+    #[serde(default)]
+    factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -163,24 +165,7 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 
 mod confirmation;
 pub use confirmation::is_confirmation;
-fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
-    e.payload.get("concierge_reply").map(|v| {
-        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
-        Ok(reply.to_owned())
-    }).transpose()
-}
-fn clip_chars(s: &str, cap: usize) -> String {
-    s.chars().take(cap).collect()
-}
-fn bad() -> HostError {
-    HostError::InvalidArgument
-}
-fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
-    e.payload.get(key).and_then(Cbor::as_text).ok_or_else(bad)
-}
-fn bounded(s: &str, cap: usize) -> bool {
-    !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
-}
+use confirmation::{bad, bounded, clip_chars, concierge_reply, text};
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
@@ -516,7 +501,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -530,7 +515,27 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => {}
+        "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
+        "factory.check" => {}
+        "factory.commit" => { s.factory_trial = None; }
+        "factory.rollback" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            s.factory_trial = None;
+            let id = text(e, "recipe_id")?;
+            s.learned.retain(|r| r.id != id);
+            let previous = text(e, "previous_json")?;
+            if !previous.is_empty() {
+                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
+                recipe.validate()?;
+                if recipe.id != id {
+                    return Err(bad());
+                }
+                s.learned.push(recipe);
+            }
+            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
         "factory.patch" => {
             if s.active.is_some() {
                 return Err(HostError::Conflict);
@@ -538,11 +543,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let recipe: learned::Recipe =
                 serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
             recipe.validate()?;
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
+            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
+                s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
+            }
             s.learned.retain(|r| r.id != recipe.id);
             if s.learned.len() >= 32 {
                 return Err(HostError::ResourceExhausted);
             }
             s.learned.push(recipe);
+            ctx.write_file("/data/factory-install.json", text(e, "recipe_json")?.as_bytes())?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -564,6 +574,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.surprises.push(format!("{reason}:{key}"));
         }
         "host.cancel" => {
+            if let Some((id, previous)) = s.factory_trial.take() {
+                s.learned.retain(|r| r.id != id);
+                let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
+                if let Some(recipe) = previous { s.learned.push(recipe); }
+                ctx.write_file("/data/factory-install.json", &bytes)?;
+            }
             s.observation = None;
             s.surprises.clear();
             s.settled = None;
@@ -576,6 +592,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
         }
         "user.request" => {
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
             let intent = text(e, "intent")?;
             if !bounded(intent, 4096) {
                 return Err(bad());
