@@ -16,7 +16,7 @@ export class Session {
     if(this.closed)return;
     if(event.type==='focus'){this.gate=event.gate??this.gate;this.active=event.active===true;if(!this.active)this.cancel();return;}
     if(event.type==='cancel'){if(event.id===this.recording)this.cancel();return;}
-    if(event.type==='cycle_helper'){if(this.active && !this.switching){this.cancel();void this.cycleHelper();}return;}
+    if(event.type==='cycle_helper'){this.log(`cycle_helper received (active=${this.active}, switching=${!!this.switching})`);if(this.active && !this.switching){this.cancel();void this.cycleHelper();}return;}
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
       this.lastId=event.id;this.gate=event.gate??this.gate;
@@ -87,7 +87,9 @@ export class Session {
       if(!bodies.length)throw Error('No live helpers');
       const index=bodies.findIndex(b=>b.body===roster.status?.body);
       const next=bodies[(index+1)%bodies.length];
-      await this.client.selectHelper(next.body,controller.signal);
+      this.log(`cycle_helper POST /api/helper: ${displayText(next.body)}`);
+      const response=await this.client.selectHelper(next.body,controller.signal);
+      this.log(`cycle_helper response: ${displayText(response?.body??next.body)}`);
       if(!this.active || this.closed || epoch!==this.epoch)return;
       const name=displayText(next.name??next.body).replace(/^\[AI\]\s*/i,'');
       this.log(`Switched to ${name}`);
