@@ -28,7 +28,7 @@ for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
     assert.equal(body.model, model);
     assert.equal(body.stream, true);
     assert.deepEqual(body.response_format.json_schema.schema, {
-      ...NATIVE_DECISION_SCHEMA, required: ['action', 'actions', 'disposition', 'goal_title', 'reply', 'thought'],
+      ...NATIVE_DECISION_SCHEMA, required: Object.keys(NATIVE_DECISION_SCHEMA.properties).sort(),
     });
     assert.equal(calls[0].options.body.includes(key), false);
     assert.equal(JSON.stringify(reply).includes(key), false);
@@ -91,6 +91,13 @@ test('decision validation accepts silent status and rejects non-text speech or d
   decision = { action: { skill: 'clear_area', args_json: JSON.stringify(args) }, disposition: 'needs_help' };
   assert.ok(decision.action.args_json.length > 2048);
   assert.deepEqual((await dispatch()).payload, { reply: decision });
-  decision.action.args_json = decision.action.args_json.padEnd(4097);
+  decision = { action: null, disposition: 'done', build_brief: 'A grounded stone house',
+    actions: Array.from({length:32}, () => ({skill:'place',args_json:'{}'})) };
+  assert.deepEqual((await dispatch()).payload, { reply: decision });
+  decision.actions.push({skill:'place',args_json:'{}'});
+  assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
+  decision.actions.pop(); decision.build_brief = 'x'.repeat(2049);
+  assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
+  decision = { action: { skill:'clear_area', args_json: JSON.stringify(args).padEnd(4097) }, disposition:'done' };
   assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
 });

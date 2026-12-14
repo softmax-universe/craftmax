@@ -1,6 +1,7 @@
 # CraftMax judge notes
 
 - Factory CI: existing PR-side native/Paper acceptance is retained; cached build feeds parallel Flightdeck/native/Paper suites and strict `factory-companion` summary. `node --test scripts/test-factory-ci.mjs` guards 3-dot scope, command conservation, negative aggregate and owned cleanup. Caches/artifacts never substitute for qualification.
+- Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
 
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
 
