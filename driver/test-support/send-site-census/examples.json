@@ -992,8 +992,8 @@
   },
   "examples/flightdeck/fast-concierge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e9654d2cfec8e138ebfd3dc7cf2644a5dd9421f7fcc568e4ded41cd6a9d64458",
-    "callsSignature": "a4ea7a684e3ccf0393612cdd96357d60add3016e77735cc7f5d77022fcbc2c66",
+    "executableSignature": "7c8c6a6adf417caa79529d2ed7eaab1e6e4bad4f03bbff0780d2201bd9fb33fc",
+    "callsSignature": "a9686b2c82a6226904af35770917940994925d491dbf94e083783f92320582dc",
     "callCount": 46,
     "sendSites": [
       {
@@ -1734,8 +1734,8 @@
   },
   "examples/flightdeck/native-model-port.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dbc27d819dc1e76181e6a79bbd038001b1eac4a818bac6e36912cb8b86310570",
-    "callsSignature": "dbcd449108bb4f202946631d088cfb6053972770b5e1fd94b47a06782ef2a130",
+    "executableSignature": "e396233b861633f34e807e3565b78a9b56ff791abb2a4fd14773cac16c24e3af",
+    "callsSignature": "bb01920b906151dd5482b624f491c83110a7d36060e33a794a4b6fc254e6d907",
     "callCount": 10,
     "sendSites": [],
     "imports": [
@@ -1947,9 +1947,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d97cb101240c62f2ae01fd9e0523e43d857a4fc52488c9acf50d4ec948ec17c9",
-    "callsSignature": "5674f5d68eb004492aec4035ae1cf130a0e801d3e9cb08428db1bfc9bde546fa",
-    "callCount": 67,
+    "executableSignature": "f35569e8b867b81bc02be4bb38d65848ba7c693e7f152c341ab264b32fc79ead",
+    "callsSignature": "5e397ccd22d4ee1adf232e480e48c89c06c1c5b10058b6619323e67094763c8e",
+    "callCount": 68,
     "sendSites": [],
     "imports": [
       {
@@ -1968,9 +1968,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "79f6c94a35bb1d1b54efa4ee0f751ec6b403b26bb2339341604c566d7bf8a9cc",
-    "callsSignature": "e02506297aacadfaefbb899c1c4bea04a34da88e7b5745d60391e30f99242880",
-    "callCount": 543,
+    "executableSignature": "ccd29de47bc4b1ec93bbc496980abdc1a6c332cfaa78cacd0115bec63c579fdb",
+    "callsSignature": "2b0c19467f80c37e8c869a4a443a1845e43b2f6cf9e87a9dc14b0581af9b6291",
+    "callCount": 544,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2140,7 +2140,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./native-planner-prompt.mjs",
         "target": "examples/flightdeck/native-planner-prompt.mjs",
-        "signature": "924511757eddd98abcc53aa68ec65d550fb8700564a008ea88e883e7e4c20fd6"
+        "signature": "7aac7c67c81c2baa7eba511d8fc894a2a0b0717774a1d85e246404070626ed55"
       },
       {
         "kind": "ImportDeclaration",
