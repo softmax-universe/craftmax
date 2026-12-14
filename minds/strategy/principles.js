@@ -52,12 +52,14 @@ function validate(s) {
   }
   for (const p of s.principles) {
     if (p.evidence.some(e => e.cycle > s.lastCycle || e.day > s.lastDay)
+      || p.alternative?.job === p.job
       || (p.status === 'revised') !== (p.replacement !== null)
       || p.replacement !== null && !byId.has(p.replacement)) throw new TypeError('Invalid strategy evidence');
   }
   for (let i = 0; i < s.window.length; i++) {
     const e = s.window[i], p = byId.get(e.principle), prev = s.window[i - 1];
     if (!p || p.status !== 'active' || p.job !== e.job || e.cycle > s.lastCycle || e.day > s.lastDay
+      || !p.evidence.some(saved => Object.keys(e).every(key => saved[key] === e[key]))
       || prev && (e.cycle !== prev.cycle + 1 || e.day < prev.day || e.job !== prev.job
         || e.principle !== prev.principle)) throw new TypeError('Invalid strategy window');
   }

@@ -152,6 +152,21 @@ test('bounded configuration and malformed snapshot/episode inputs fail closed', 
   }
 });
 
+test('restore rejects same-job alternatives and stasis windows without matching evidence', () => {
+  const s = seeded();
+  const sameJob = s.snapshot();
+  sameJob.principles[0].alternative.job = 'wood';
+  assert.throws(() => DecisionPrinciples.restore(sameJob, scope));
+  s.observe(episode(1), context);
+  s.observe(episode(2), context);
+  for (const mutate of [state => { state.principles[0].evidence.pop(); },
+    state => { state.window[0].resourceDelta = -1; }]) {
+    const state = s.snapshot(); mutate(state);
+    assert.throws(() => DecisionPrinciples.restore(state, scope));
+  }
+  assert.deepEqual(DecisionPrinciples.restore(s.snapshot(), scope).snapshot(), s.snapshot());
+});
+
 test('store cap retires on stasis instead of unbounded principle growth', () => {
   const s = seeded();
   for (let n = 2; n <= 32; n++) {
