@@ -74,6 +74,46 @@ regressions in `node --test evals/test/action-audit.test.mjs` are authored offli
 fixtures, NOT Paper captures or world replay evidence. No BQ4/nightly,
 build-quality or red-team gate is changed.
 
+## Offline inventory fork probe (#141 bounded slice)
+
+`fork-probe.mjs` is a pure offline helper, not a Paper/world replay engine or
+mind-tape extension. Existing mind/world readers retain their formats and scopes.
+Only `offline-inventory-transfer-v1` is supported: complete source/destination/hand
+slot inventories (including nested item components), tick zero initial state,
+atomic explicit slot transfers, ordered terminal receipts, per-step full-state
+hashes and a separate final state. Unknown fields/bindings, pending/unknown/failed
+receipts, missing state and arbitrary reset operations reject. This does not infer
+inventory effects from real Minecraft receipts or grant world authority.
+
+Fixture authors can obtain the fixed binding and implementation source hash with
+`forkBinding()`. A private sealed NDJSON file contains a header (`format:
+craftmax-offline-fork`, `version: 1`, binding, `source_sha256`, `data_class`,
+`initial_state`), contiguous `step` rows (`seq`, `action`, `receipt` with matching
+`tick`/`done`, `state_sha256`), one `final` row (`seq`, full `state`), and the
+existing sealed-row footer. The footer counts both step and final rows. Slot rows
+are sorted unique `slot,item,count,components`; transfer acts contain exactly
+`kind: inventory.transfer,from,to,slot,target,count`. Only source/destination/hand,
+27 slots each, stacks 1..64, at most 1024 source ticks and 128 branch acts are
+supported. This module has no tape writer, CLI, transport, model, reset or upload.
+
+Call `readForkTape(path, {sourceSha256, dataClass})` with explicit matching source
+and minor/adult class, then `probeFork(tape, {tick, acts, goal, signal})`. Goal is
+an exact `inventory,slot,item,count,components` specification (count is a minimum).
+The entire immutable tape, including its independent final inventory, must replay
+before the prefix at tick N is trusted. Control and branch are independent full
+deep clones. Control must lack the goal before and after branch acts; branch must
+have it. A pre-aborted signal cancels; no checkpoint or receipt is repaired.
+
+Only the returned `report` is safe to publish: status, numeric step/tick/count,
+closed reason/field and offline scope. `privateDiff` contains bounded raw expected
+and actual values (four fields, 384 characters per side); `privateState` contains
+full isolated branch/control copies. Keep both private in memory: never log,
+commit, attach, or upload them, tapes, item text or IDs. The helper does not write
+a diff file. Fixed invalid diagnostics do not expose private values or paths.
+`node --test evals/test/fork-probe.test.mjs` exercises authored offline fixtures
+only, including same-step/different-final inventories. It is not live/Paper,
+production-class qualification, a new gate, or completion of #141.
+
 ## Try it without a server or model credentials
 
 From the repo root, after `npm --prefix minds ci`:
