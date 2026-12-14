@@ -100,7 +100,9 @@ from receipt success, or claim causal/physical world proof.
   must remove the goal block from the source, put one in hand, and agree with
   source→carried counts. `mc.place` must change destination air to that block,
   leave the hand empty and agree with carried→destination counts. Exactly one
-  matching changed cell is required. Contradictions remain unknown.
+  matching changed cell is required. Contradictions remain unknown. Distinct IDs
+  claiming the same single-transfer dig or place edge all become unknown; row
+  order cannot select the true claim. Repeated transfers are outside this goal.
 - `mc.goto` serves only if conserved counts are unchanged, its arrival receipt
   agrees with the supplied after position, and Euclidean distance strictly
   decreases to the source (before digging) or destination (while carrying).

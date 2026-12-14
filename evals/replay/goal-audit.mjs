@@ -79,13 +79,21 @@ export function auditMoveBlockGoal({ goal, actions, results, observations }) {
   const indexed = group(originals), receipts = group(results.filter(x => x?.kind === 'mc.result'));
   const progress = group(observations);
   const verdicts = { serves: 0, 'does-not-serve': 0, 'cannot-tell': originals.filter(x => !key(x)).length };
+  const assessed = [];
   for (const [k, entry] of indexed) {
     const receipt = receipts.get(k), observation = progress.get(k);
     const verdict = entry.row.body !== goal.body || entry.conflict || !receipt || receipt.conflict
       || !observation || observation.conflict ? 'cannot-tell'
       : classify(goal, entry.row, receipt.row, observation.row);
-    verdicts[verdict]++;
+    assessed.push({ kind: entry.row.kind, verdict });
   }
+  // One transfer can consume each source→hand / hand→destination edge once.
+  // Distinct IDs claiming the same edge cannot be disambiguated by row order.
+  for (const kind of ['mc.dig', 'mc.place']) {
+    const claims = assessed.filter(x => x.kind === kind && x.verdict === 'serves');
+    if (claims.length > 1) for (const claim of claims) claim.verdict = 'cannot-tell';
+  }
+  for (const { verdict } of assessed) verdicts[verdict]++;
   return { scope: 'offline-single-move-block-goal', counts: verdicts,
     denominators: { actions: Object.values(verdicts).reduce((a, b) => a + b, 0),
       knownVerdicts: verdicts.serves + verdicts['does-not-serve'] } };

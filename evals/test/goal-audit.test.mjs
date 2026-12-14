@@ -115,6 +115,19 @@ test('multiple originals joined out of order; unknown remains in denominator; no
   assert.deepEqual(joined, original);
 });
 
+test('distinct IDs cannot both claim the same single-block progress edge', () => {
+  for (const kind of ['mc.dig', 'mc.place']) {
+    const f = kind === 'mc.dig' ? fixture() : fixture(kind, snapshot(1), snapshot(2));
+    for (const field of ['actions', 'results', 'observations']) {
+      const other = structuredClone(f[field][0]); other.correlation_id = 'second'; f[field].push(other);
+    }
+    const expected = { serves: 0, 'does-not-serve': 0, 'cannot-tell': 2 };
+    assert.deepEqual(verdict(f), expected);
+    for (const field of ['actions', 'results', 'observations']) f[field].reverse();
+    assert.deepEqual(verdict(f), expected);
+  }
+});
+
 test('only an explicit, distinct, one-block move goal is accepted', () => {
   for (const invalid of [null, {}, { ...goal, kind: 'build' }, { ...goal, body: '' },
     { ...goal, to: from }, { ...goal, block: 'minecraft:air' }, { ...goal, from: { ...from, x: 0.5 } }]) {
