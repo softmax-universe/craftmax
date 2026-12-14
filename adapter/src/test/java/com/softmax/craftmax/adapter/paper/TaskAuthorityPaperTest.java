@@ -217,6 +217,17 @@ class TaskAuthorityPaperTest extends HelperBodiesFixture {
         assertTrue(adopted.authorityGeneration()>old); unchanged();
         assertEquals("authority_revoked",body.workRefusal());
     }
+    @Test void creativeFlightPreparesTheLiveDestinationBeforeTeleport() {
+        var border = mock(WorldBorder.class);
+        when(world.getWorldBorder()).thenReturn(border);
+        when(border.isInside(any(Location.class))).thenReturn(true);
+        body.prepareTravel(new Vec3(256,100,256));
+        verify(world).getChunkAt(16,16);
+        config.set("enforce-claims",true);
+        clearInvocations(world);
+        body.prepareTravel(new Vec3(256,100,256));
+        verify(world,never()).getChunkAt(anyInt(),anyInt());
+    }
     @Test void directPdcOwnerChangeNeverAdmitsWorkForTheFinalOldOwner() {
         body.entity.getPersistentDataContainer().set(new NamespacedKey(plugin,"owner"),PersistentDataType.STRING,UUID.randomUUID().toString());
         runner.submit(dig,results::add);
