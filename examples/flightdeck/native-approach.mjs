@@ -41,7 +41,14 @@ export async function clearBulk({ args, execute, shouldContinue }) {
   };
   for (const chunk of chunks) {
     if (!shouldContinue()) return result('cancelled', 'clear_interrupted');
-    const receipt = await execute(chunk);
+    let receipt;
+    try { receipt = await execute(chunk); }
+    catch (error) {
+      // A suppressed later send cannot erase earlier confirmed adapter effects.
+      // Preserve first-send suppression for the guest's not-dispatched path.
+      if (!error.steeringNotDispatched || evidence.chunks_completed === 0) throw error;
+      return result('cancelled', 'clear_interrupted');
+    }
     const e = receipt.result?.evidence;
     // Count only confirmed effects, never requested volume. Keep receipts small.
     if (receipt.source === 'adapter') {
