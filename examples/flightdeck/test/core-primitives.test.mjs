@@ -61,13 +61,17 @@ test('core lifecycle projection reports active and then idle without inference',
   assert.match(result.decision.face_reply,new RegExp(busy?'Verified body steps 0':'Body is idle'));
  }
 });
-test('bridge refuses overlap and ignores model results after its wall deadline',async t=>{
+test('bridge isolates overlapping input and ignores model results after its wall deadline',async t=>{
  const primitives=fixture(t);let release, entered;
  const started=new Promise(r=>entered=r);
- const pending=runConcierge({primitives,context:{addressed_body:'pip'},text:'dig',correlation_id:turn(9),timeoutMs:60,dispatch:()=>{entered();return new Promise(r=>release=r);}});
+ const pending=runConcierge({primitives,context:{addressed_body:'pip'},text:'dig',correlation_id:turn(9),timeoutMs:2000,dispatch:()=>{entered();return new Promise(r=>release=r);}});
+ // Attach the rejection handler before awaiting the replacement, so a slow
+ // runner cannot surface an unhandled timeout while the core starts up.
+ const expired=assert.rejects(pending,/timeout/i);
  await started;
- await assert.rejects(runConcierge({primitives,context:{addressed_body:'pip'},text:'build',correlation_id:turn(10),dispatch:()=>{throw Error('must not infer')}}),/already pending/);
- await assert.rejects(pending,/timeout/i);
+ const replacement=await runConcierge({primitives,context:{addressed_body:'pip'},text:'build',correlation_id:turn(10),dispatch:dispatch(()=>({face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'Build a house',context_hint:''}}))});
+ assert.equal(replacement.decision.route_slow.intent,'Build a house');
+ await expired;
  release({kind:'llm.reply',payload:{reply:{face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'dig',context_hint:''}}}});
  const result=await runConcierge({primitives,context:{addressed_body:'pip'},text:'status',correlation_id:turn(11),dispatch:()=>{throw Error('must not infer')}});
  assert.equal(result.decision.route_slow,null);

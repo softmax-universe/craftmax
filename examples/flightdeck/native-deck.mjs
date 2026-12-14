@@ -46,9 +46,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
-  const { sessionUsageLogger } = await import('../../minds/model-port/usage.js');
-  const usageLogger = sessionUsageLogger(env);
-  sidecar.attachUsage?.(usageLogger);
+  const usageLogger = (await import('../../minds/model-port/usage.js')).sessionUsageLogger(env); sidecar.attachUsage?.(usageLogger);
   const port = await nativeModels({ env, directory, modelPort, usageLogger });
   const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
   sidecar.latency.bind(primitives);
@@ -495,11 +493,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   // Mid-turn input updates the active goal, never a second deferred turn.
-  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, shownReply } = {}) {
+  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, shownReply, supersede = false } = {}) {
     const product = products.get(target);
     if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch)) return undefined;
-    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply });
+    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply, supersede });
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
@@ -685,7 +683,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
-  const chatTo = (...args) => conciergeChatTo({ isLive, pinHelper, getAdmission: () => chatAdmission,
+  const latestInputs = new Map(); let inputSequence = 0;
+  const chatTo = (...args) => conciergeChatTo({ latestInputs, nextInput: () => ++inputSequence, isLive, pinHelper, getAdmission: () => chatAdmission,
     products, telemetry, states, primitives, sidecar, port, productFor, output, faceReplyTimeoutMs,
     primitiveTarget: () => `${args[0]}:${primitiveGeneration(custody.get(args[0]))}`, isOpen: () => !closed && !closing,
     slowChatTo, stop, fail, hud, queueWhileBusy, parcelAssigned: target => parcels.assigned(target) }, ...args);

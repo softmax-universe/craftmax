@@ -13,7 +13,9 @@ for (const mode of ['Fast', 'fallback', 'refused fallback', 'rejected fallback',
   const calls = [], events = [];
   const product = { turnBusy: true, holdForSteer, releaseSteerHold };
   const admission = {};
+  let inputSequence = 0;
   const deps = {
+    latestInputs: new Map(), nextInput: () => ++inputSequence,
     isLive: () => true, pinHelper: () => () => true, getAdmission: () => admission,
     isOpen: () => true, primitiveTarget: () => 'pip:1',
     products: new Map([['pip', product]]), states: new Map(),
