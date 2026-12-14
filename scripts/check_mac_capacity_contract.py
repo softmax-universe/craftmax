@@ -9,7 +9,7 @@ INVARIANT = "Mac Capacity Is Discovered Fresh, Never Hardcoded"
 HOST = re.compile(r"(?i)\b(?:daveey-)?mini-?0\b")
 EXCLUSION = re.compile(r"(?i)exclu|unavailable|restor|retired|obsolete|down for now|superseded")
 SCAN = ["OPTIMIZE.md", "AGENTS.md", "docs/specs/active", "docs/runbooks", ".repopt/notes", ".github/workflows", "scripts", "examples/macos-ptt", "ops"]
-SKIP = {"docs/specs/active/2026-12-14-mac-capacity-discovery.md", "scripts/check_mac_capacity_contract.py", "scripts/test_check_mac_capacity_contract.py"}
+SKIP = {"scripts/check_mac_capacity_contract.py", "scripts/test_check_mac_capacity_contract.py"}
 SUFFIXES = {".md", ".yml", ".yaml", ".sh", ".py", ".mjs", ".json", ".swift", ".txt"}
 
 

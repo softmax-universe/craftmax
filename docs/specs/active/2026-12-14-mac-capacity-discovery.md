@@ -18,12 +18,12 @@ approved_at: "2026-12-14T13:12:28+00:00"
 ## 1. Problem & Measurable Target
 
 Native work (`examples/macos-ptt`, the `CraftMax.app` card `t_651a0891f3504052` / PR #509,
-real Minecraft/Fabric acceptance) needs a Mac. Workers hardcoded `daveey-mini-0` and
+real Minecraft/Fabric acceptance) needs a Mac. Workers hardcoded the now-excluded `daveey-mini-0` and
 burned runs retrying a dead host. The owner ruled: "Mac Mini 0 is down for now. We
 should have removed it from our fleet."
 
 Target: zero repository contract text that names a specific Mac as the required
-target; zero retry loops against `daveey-mini-0`; native cards claim only a Mac
+target; zero retry loops against excluded `daveey-mini-0`; native cards claim only a Mac
 that passed fresh discovery in the current run.
 
 ## 2. Black-Box Behavioral Contract & Edge Cases
@@ -56,8 +56,8 @@ Required Invariant:
   (restore or removal) belong to the fleet owner in hermes-hub, not this repository.
 
 Non-Goals: changing fleet registry state from this repo; a discovery daemon; new
-cryptographic or custody layers; generating implementation work from superseded
-mini-0-specific specs.
+cryptographic or custody layers; generating implementation work from
+superseded mini-0-specific specs.
 
 ## 3. Executable Acceptance / Blind-Check Command
 
@@ -66,8 +66,8 @@ python3 -m unittest discover -s scripts -p test_check_mac_capacity_contract.py &
 ```
 
 The guard fails if OPTIMIZE.md lacks the invariant, or if any active spec, runbook,
-note, workflow or script names `daveey-mini-0`/`mini-0` outside an explicit
-exclusion/unavailable/restore statement.
+note, workflow or script names `daveey-mini-0`/`mini-0` without an exclusion,
+unavailable, or restore statement on the same line.
 
 ## 4. Subsystem Touch-Set
 
