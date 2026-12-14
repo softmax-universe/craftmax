@@ -7,6 +7,7 @@ const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
 // instead of treating a nearby (but still occluded) pose as a usable stance.
 const APPROACH_RADIUS = 1;
 
+
 function isZeroChangeReachRefusal(outcome) {
   if (outcome?.source !== 'adapter' || outcome.truncated) return false;
   const { status, code, note, evidence } = outcome.result ?? {};
