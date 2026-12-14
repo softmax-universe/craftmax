@@ -30,7 +30,7 @@ const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
-import { drainSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
+import { drainSteering, flushSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
@@ -883,7 +883,7 @@ export class NativeProduct {
     const committing = Promise.all([previous, pending]);
     this.steerPending = committing;
     committing.finally(() => { if (this.steerPending === committing) this.steerPending = undefined; }).catch(() => {});
-    if (this.activeOp === 'mc.follow' || this.scriptAbort) {
+    if (this.lease && (this.activeOp === 'mc.follow' || this.scriptAbort)) {
       const binding = this.bodyBinding, lease = this.lease;
       this.steerStop ??= binding.pause(lease).then(result => {
         this.check(epoch);
@@ -896,13 +896,7 @@ export class NativeProduct {
       throw error;
     });
   }
-  flushSteering(epoch) {
-    if (this.steeringFlush) return this.steeringFlush;
-    const pending = Promise.resolve().then(() => this.drainSteering(epoch));
-    this.steeringFlush = pending;
-    pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
-    return pending;
-  }
+  flushSteering(epoch) { return flushSteering.call(this, epoch); }
   async drainSteering(epoch) { return drainSteering.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
   pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop

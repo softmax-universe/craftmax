@@ -32,6 +32,17 @@ test('installed executable skill drains through product pump instead of being re
   assert.deepEqual(f.calls,['mc.goto']);
   assert.ok(f.events.some(e=>e.kind==='body.receipt' && e.payload.action_id===aid));
 });
+test('steering before the first script action retires startup without pausing a missing lease',async t=>{
+  const f=fixture(t,'async function run(ctx,params){await ctx.sleep(500);await ctx.act("mc.follow",{dist:3,seconds:5});}');
+  await f.product.boot();
+  const turning=f.product.chat('follow',{correlation_id:corr});
+  const deadline=Date.now()+2000;
+  while(!f.product.scriptAbort) {assert.ok(Date.now()<deadline);await new Promise(r=>setTimeout(r,5));}
+  assert.equal(f.product.lease,undefined);
+  await assert.doesNotReject(f.product.steer('do something else',{supersede:true}));
+  await turning.catch(()=>{});
+  assert.deepEqual(f.calls,[]);
+});
 for (const mode of ['steer','pause','custody']) test(`real script pump fences persistent follow on ${mode}`,async t=>{
   const f=fixture(t,'async function run(ctx,params){while(!ctx.signal.aborted){await ctx.act("mc.follow",{dist:3,seconds:5});await ctx.sleep(20);}}');
   await f.product.boot();
