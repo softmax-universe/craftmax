@@ -1,7 +1,5 @@
 # CraftMax worker notes
 
-- Factory CI: existing PR-side native/Paper acceptance is retained; cached build feeds parallel Flightdeck/native/Paper suites and strict `factory-companion` summary. `node --test scripts/test-factory-ci.mjs` guards 3-dot scope, command conservation, negative aggregate and owned cleanup. Caches/artifacts never substitute for qualification.
-
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
