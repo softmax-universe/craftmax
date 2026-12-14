@@ -73,7 +73,7 @@ export const scenarios = {
     await panelText(ctx.deck.page, 'memory');
     await ctx.deck.page.click('#memory-tab-world');
     const memoryText = await ctx.deck.page.locator('#memory-world').innerText();
-    assert.match(memoryText, /builds/i);
+    assert.ok(await ctx.deck.page.locator('#memory-world .memory-entry').count() >= builds.length, 'Memory renders compact build entries');
     assert.doesNotMatch(await ctx.deck.page.locator('#memory-toggle').innerText(), /\b0 builds\b/);
     for (const build of builds) if (build.name) assert.ok(memoryText.includes(build.name), 'Memory displays recorded build');
     await stack.say("Yes, that's what I meant.");
