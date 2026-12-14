@@ -26,9 +26,13 @@ handle.cancel();                    // or abort `signal`; both SIGKILL the child
 4. Caps (`PROGRAM_LIMITS`): 16 KB source, 30 s default deadline (300 s max), 1 s idle watchdog, 64 MB heap,
    192 MB RSS (Linux `/proc`), 1000 facade calls, 4 KB args, 32 KB per result, 512 KB total child output,
    16 KB returned JSON, 20 log lines. Over any cap the child is SIGKILLed.
-5. Stop, abort signal, deadline, `session.check()` failure or `custody() === false` SIGKILL the child, drop every
-   later child message and late wire reply, and send exactly one `mc.stop`, only if a wire frame had left.
-   Threat failures before any frame (escape attempts, loops, bombs, fs) send nothing.
+5. Stop, abort signal, deadline, session failure or custody change SIGKILL the child and drop every later
+   child message. Cleanup sends one `mc.stop` only if a wire frame left and original custody still holds;
+   it never stops a replacement body. Threat failures before any frame send nothing. The host should
+   supply `custody()` returning a stable authenticated generation token (changed on every revocation,
+   including owner A→B→A). Legacy boolean callbacks detect observed false only, not unseen ABA; helper
+   object replacement and session closure are also fenced. This offline helper does not expose the
+   driver's private physical authority or install a product host.
 
 ## Residual risk / not delivered
 
@@ -36,7 +40,10 @@ Node 22's permission model does not deny sockets (`net.connect` reaches ECONNREF
 the vm boundary (program code has no `process`/`require`), plus the child dropping `require`, `getBuiltinModule`
 and `binding` before any program text exists; the parent refuses a child that did not report `hardened`.
 
-Effects already sent when Stop lands may still complete and are listed in `actions`. This is not an OS-level
+Effects already sent when Stop lands may still complete. `dispatched` records local call/op/body identity
+before dispatch with status `pending`, then `received` (wire `id`) or `failed`. `actions` lists received wire
+IDs, including late receipts. Both arrays remain live after `done` resolves; cancellation never waits for
+a pending facade reply and late receipts never resume the child. UTF-8 byte caps apply to serialized JSON. This is not an OS-level
 sandbox (a Node permission-model or V8 bug could escape; the wire still bounds game power). RSS limit needs
 `/proc`; elsewhere only the heap cap and OOM detection apply. Not wired into any mind or owner chat; no Paper
 9-block-dig run, no `not_in_claim` live check, no tier 2/3 eval, no program library. Offline evidence only: this is

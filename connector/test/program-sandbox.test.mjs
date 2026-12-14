@@ -216,6 +216,71 @@ test('custody callback returning false stops the program', async () => {
   assert.equal((await h.done).error.code, 'custody_lost');
 });
 
+test('UTF-8 byte caps reject multibyte args, returned values, replies and lines', async () => {
+  await threat(`return '界'.repeat(6000)`, 'result_too_large');
+  await threat(`mc.query({ blob: '界'.repeat(2000) })`, 'bridge_violation');
+  const session = fakeSession();
+  session.helpers.get('h_1').state = '界'.repeat(20);
+  const r = await sandbox({ limits: { call_result_bytes: 61 } }).run({ session, body: 'h_1',
+    source: `try { return mc.state(); } catch(e) { return e.message; }` });
+  assert.equal(r.returned, 'facade result too large'); // JSON is 62 UTF-8 bytes
+  const at = await sandbox({ limits: { returned_bytes: 62, call_result_bytes: 62 } }).run({
+    session, body: 'h_1', source: 'return mc.state()' });
+  assert.equal(at.ok, true);
+  assert.equal(Buffer.byteLength(JSON.stringify(at.returned)), 62);
+  const childSource = `process.stdout.write(JSON.stringify({t:'hb', blob:'界'.repeat(40)})+'\\n'); setInterval(()=>{},1000)`;
+  const line = await sandbox({ childSource, limits: { line_bytes: 100 } }).run({ session, body: 'h_1', source: 'return 1' });
+  assert.equal(line.error.code, 'output_exceeded');
+  assert.equal(session.frames.length, 0);
+});
+
+test('replacement generation, including owner ABA, never receives cleanup Stop', async () => {
+  for (const replaceHelper of [false, true]) {
+    const session = fakeSession();
+    let generation = { owner: 'A' }, sent;
+    const started = new Promise(resolve => { sent = resolve; });
+    session.request = async (op) => {
+      session.frames.push({ op }); sent();
+      return new Promise(() => {}); // wire response never arrives
+    };
+    const h = sandbox().start({ session, body: 'h_1', custody: () => generation,
+      source: 'mc.dig({}); mc.dig({})' });
+    await started;
+    if (replaceHelper) session.helpers.set('h_1', { state: null });
+    else { generation = { owner: 'B' }; generation = { owner: 'A' }; }
+    const r = await h.done;
+    assert.equal(r.error.code, 'custody_lost');
+    assert.equal(r.stop_sent, false);
+    assert.equal(session.stops, 0);
+    assert.equal(session.frames.length, 1);
+    await assert.rejects(async () => process.kill(h.pid, 0));
+  }
+});
+
+test('cancellation retains dispatched identity and late receipt without waiting or resuming child', async () => {
+  const session = fakeSession();
+  let sent, respond;
+  const started = new Promise(resolve => { sent = resolve; });
+  session.request = async (op) => {
+    session.frames.push({ op }); sent();
+    return new Promise(resolve => { respond = resolve; });
+  };
+  session.act = async () => { session.stops++; return {}; };
+  const h = sandbox().start({ session, body: 'h_1', source: 'mc.dig({}); mc.dig({})' });
+  await started;
+  h.cancel();
+  const r = await h.done;
+  assert.equal(r.dispatched.length, 1);
+  assert.deepEqual(r.dispatched[0], { call: 1, op: 'mc.dig', body: 'h_1', status: 'pending', id: null });
+  respond({ id: 'late-wire-id', result: {} });
+  await sleep(20);
+  assert.deepEqual(r.actions, ['late-wire-id']);
+  assert.equal(r.dispatched[0].status, 'received');
+  assert.equal(r.dispatched[0].id, 'late-wire-id');
+  assert.equal(session.frames.length, 1);
+  assert.equal(session.stops, 1);
+});
+
 test('already-aborted signal and invalid inputs never spawn a child', async () => {
   const session = fakeSession();
   const ac = new AbortController(); ac.abort();

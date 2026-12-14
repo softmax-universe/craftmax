@@ -1223,10 +1223,16 @@
   },
   "connector/program-sandbox.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "498700d640968587e629487aefc12c96f21d5b1d742708cc292725e42a3a58f0",
-    "callsSignature": "bc061cc673e94ad1f7b83a03cb0d45a0332969bbd5e88d12dd2b25084969f8a4",
-    "callCount": 180,
+    "executableSignature": "7df40929fd424cc6196a080ac8a77f72b242592750a232bb6985e8f4ed3b3039",
+    "callsSignature": "19110b6cf4d82b71802cd77ad50554f58fe43b6160bb53589e1829b6c02548d7",
+    "callCount": 194,
     "sendSites": [
+      {
+        "context": "<module>/childMain/readLine",
+        "callee": "decoder.write",
+        "type": "CallExpression",
+        "signature": "9d4bca09aa3cf3025b13179654363d522a54fea963455dd745e20d29ff1cc8df"
+      },
       {
         "context": "<module>/createProgramSandbox/start/send",
         "callee": "child.stdin.write",
@@ -1234,7 +1240,13 @@
         "signature": "a4c1a9422ef73efe34abdb4aacd33d2ecfd44b4d1293502f6af1a5b1ba970cac"
       },
       {
-        "context": "<module>/createProgramSandbox/start/onCall/response",
+        "context": "<module>/createProgramSandbox/start/onCall",
+        "callee": "dispatched.push",
+        "type": "CallExpression",
+        "signature": "40e27e4116a186d6e444b2213921b5940d7f12a33b38c77633dab31edbbc3264"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start/onCall",
         "callee": "session.request",
         "type": "CallExpression",
         "signature": "325868f45ed4f620c23b405acd07b3d616878944419cd717b7693abfa7c8fcf3"
@@ -1250,6 +1262,12 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "7e778026633fd59f1edf47a417bc310e848263e1a2638728c5292c41bdf1c796"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start",
+        "callee": "decoder.write",
+        "type": "CallExpression",
+        "signature": "38adcfa1c2248b2a0c80c8639c2c90dc123bfcf7d29092f40df99fce8df9690f"
       },
       {
         "context": "<module>/createProgramSandbox/start",
@@ -1278,6 +1296,12 @@
         "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
       },
       {
+        "kind": "ImportDeclaration",
+        "specifier": "node:string_decoder",
+        "target": null,
+        "signature": "5a53c7a4a3e80ac480df43543fe72931ffd8d2f115b59acaa612a704d2003cb4"
+      },
+      {
         "kind": "require",
         "specifier": "fs",
         "target": null,
@@ -1288,6 +1312,12 @@
         "specifier": "vm",
         "target": null,
         "signature": "c6ee726c45aa93293d7fbf45cac9dfe4bc10fb43725cda6e7989facc7afcf329"
+      },
+      {
+        "kind": "require",
+        "specifier": "string_decoder",
+        "target": null,
+        "signature": "6bf70650a95413752cface52c2d4284bbfdb737224c766f89eca942acfa634f9"
       }
     ]
   },

@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { StringDecoder } from 'node:string_decoder';
 
 export const PROGRAM_LIMITS = Object.freeze({
   source_bytes: 16384, deadline_ms: 30_000, max_deadline_ms: 300_000, idle_ms: 1000, startup_ms: 5000, heap_mb: 64, rss_mb: 192,
@@ -24,7 +25,8 @@ const TICK_MS = 100;
 function childMain() {
   'use strict';
   const fs = require('fs'), vm = require('vm');
-  const stringify = JSON.stringify, parse = JSON.parse;
+  const stringify = JSON.stringify, parse = JSON.parse, byteLength = Buffer.byteLength;
+  const decoder = new (require('string_decoder').StringDecoder)('utf8');
   const writeAll = (text) => {
     const b = Buffer.from(text);
     for (let off = 0; off < b.length;) {
@@ -41,7 +43,7 @@ function childMain() {
       let n;
       try { n = fs.readSync(0, chunk, 0, chunk.length, null); } catch (e) { if (e.code === 'EAGAIN') continue; n = 0; }
       if (n === 0) process.exit(3);
-      buf += chunk.toString('utf8', 0, n);
+      buf += decoder.write(chunk.subarray(0, n));
     }
   };
   // Defense in depth: Node's permission model does not deny sockets, so drop the host-realm routes to them
@@ -92,7 +94,7 @@ function childMain() {
     return finish({ ok: false, code: 'program_error', message: (r.name + ': ' + r.message).slice(0, 200), line: m ? Number(m[1]) : null });
   }
   const returned = r.r === undefined ? 'null' : stringify(r.r);
-  if (returned.length > start.limits.returned_bytes) return finish({ ok: false, code: 'result_too_large', message: 'returned value too large', line: null });
+  if (byteLength(returned, 'utf8') > start.limits.returned_bytes) return finish({ ok: false, code: 'result_too_large', message: 'returned value too large', line: null });
   finish({ ok: true, returned, line: null });
 }
 export const PROGRAM_CHILD_SOURCE = `(${childMain.toString()})()`;
@@ -120,9 +122,18 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
     if (!Number.isInteger(deadline_ms) || deadline_ms < 1 || deadline_ms > lim.max_deadline_ms) {
       return { pid: null, cancel() {}, done: Promise.resolve(refused('bad_deadline', 'program deadline out of range')) };
     }
+    // Capture a host generation token (legacy boolean callbacks still work). Latch any
+    // observed loss, so later reacquisition cannot authorize cleanup for this run.
+    let lost = false, generation, helper;
+    try { generation = custody?.(); helper = session.helpers?.get(body); } catch { lost = true; }
     const alive = () => {
-      try { session.check?.(); } catch { return false; }
-      try { return custody ? custody() !== false : true; } catch { return false; }
+      if (lost) return false;
+      try {
+        session.check?.();
+        const current = custody?.();
+        if (current === false || current !== generation || session.helpers?.get(body) !== helper) lost = true;
+      } catch { lost = true; }
+      return !lost;
     };
     if (signal?.aborted || !alive()) return { pid: null, cancel() {}, done: Promise.resolve(refused(signal?.aborted ? 'cancelled' : 'custody_lost', 'program not started')) };
 
@@ -130,6 +141,8 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
       '--input-type=commonjs', '-e', childSource], { env: {}, cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     const state = { settled: false, reason: null, steps: 0, actions: [], frames: 0, inflight: false, nextId: 1, ready: null,
       lastSeen: Date.now(), bytes: 0, buf: '', stderr: '', exit: null, finished: null };
+    const decoder = new StringDecoder('utf8');
+    const dispatched = []; // stable local call identity exists before any wire reply
     let finish;
     const done = new Promise((resolve) => { finish = resolve; });
 
@@ -165,7 +178,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
       const op = m.op;
       const args = m.args ?? {};
       if (typeof op !== 'string' || (op !== 'state' && !allowed.has(op))) return kill('op_denied', `facade op not allowed: ${String(op).slice(0, 40)}`);
-      if (typeof args !== 'object' || args === null || Array.isArray(args) || JSON.stringify(args).length > lim.call_args_bytes) {
+      if (typeof args !== 'object' || args === null || Array.isArray(args) || Buffer.byteLength(JSON.stringify(args), 'utf8') > lim.call_args_bytes) {
         return kill('bridge_violation', 'facade args must be a bounded JSON object');
       }
       if (!alive()) return kill('custody_lost', 'session custody lost');
@@ -175,9 +188,16 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
         if (op === 'state') reply = { ok: true, value: session.helpers?.get(body)?.state ?? null };
         else {
           state.frames++;
-          const response = await session.request(op, body, args, lim.call_deadline_s);
-          if (state.settled) return; // late wire reply after Stop/deadline: never forwarded to the child
+          const receipt = { call: id, op, body, status: 'pending', id: null };
+          dispatched.push(receipt);
+          let response;
+          try {
+            response = await session.request(op, body, args, lim.call_deadline_s);
+            receipt.id = response.id; receipt.status = 'received';
+          } catch (error) { receipt.status = 'failed'; throw error; }
+          // Retain late receipts even after done resolves; never resume the child.
           state.actions.push(response.id);
+          if (state.settled) return;
           reply = { ok: true, value: response.result };
         }
       } catch (error) {
@@ -185,7 +205,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
         reply = { ok: false, message: String(error?.message ?? error).slice(0, 200) };
       }
       let json = JSON.stringify(reply.ok ? reply.value ?? null : null);
-      if (json.length > lim.call_result_bytes) reply = { ok: false, message: 'facade result too large' }, json = 'null';
+      if (Buffer.byteLength(json, 'utf8') > lim.call_result_bytes) reply = { ok: false, message: 'facade result too large' }, json = 'null';
       state.inflight = false;
       send({ t: 'reply', id, ok: reply.ok, json, message: reply.message });
     }
@@ -221,14 +241,14 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
       state.lastSeen = Date.now();
       state.bytes += chunk.length;
       if (state.bytes > lim.stdout_bytes) return kill('output_exceeded', 'child output cap exceeded');
-      state.buf += chunk.toString('utf8');
+      state.buf += decoder.write(chunk);
       let nl;
       while (!state.settled && (nl = state.buf.indexOf('\n')) >= 0) {
         const line = state.buf.slice(0, nl); state.buf = state.buf.slice(nl + 1);
-        if (line.length > lim.line_bytes) return kill('output_exceeded', 'child line cap exceeded');
+        if (Buffer.byteLength(line, 'utf8') > lim.line_bytes) return kill('output_exceeded', 'child line cap exceeded');
         if (line) onLine(line);
       }
-      if (!state.settled && state.buf.length > lim.line_bytes) kill('output_exceeded', 'child line cap exceeded');
+      if (!state.settled && Buffer.byteLength(state.buf, 'utf8') > lim.line_bytes) kill('output_exceeded', 'child line cap exceeded');
     });
     child.on('error', (error) => { state.exit = { error: error.code }; if (!state.settled) kill('spawn_failed', String(error.message)); });
     child.on('close', async (code, sig) => {
@@ -238,7 +258,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
         state.reason = oom ? { code: 'heap_exceeded', message: `child exceeded ${lim.heap_mb} MB heap` } : { code: 'child_exit', message: `child exited (${code ?? sig}) without a result` };
         state.settled = true; clearInterval(ticker); clearTimeout(deadline); signal?.removeEventListener('abort', onAbort);
       }
-      const base = { steps: state.steps, actions: state.actions, child: { ...state.ready, exit: state.exit }, stop_sent: false };
+      const base = { steps: state.steps, actions: state.actions, dispatched, child: { ...state.ready, exit: state.exit }, stop_sent: false };
       if (state.finished) {
         const d = state.finished;
         const log = Array.isArray(d.log) ? d.log.slice(0, lim.log_lines).map((s) => String(s).slice(0, lim.log_chars)) : [];
@@ -248,7 +268,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
           error: d.ok === true ? null : { code: String(d.code ?? 'program_error').slice(0, 40), message: String(d.message ?? '').slice(0, 200), line: Number.isInteger(d.line) ? d.line : null } });
       }
       // Killed or crashed: one mc.stop, only if a wire frame left (threat failures with no effect send nothing).
-      if (state.frames > 0) {
+      if (state.frames > 0 && alive()) {
         try { await session.act('mc.stop', body, {}, 5); base.stop_sent = true; } catch { /* Stop is best effort; the adapter latches independently */ }
       }
       finish({ ok: false, returned: null, log: [], ...base, error: { ...state.reason, line: null } });
