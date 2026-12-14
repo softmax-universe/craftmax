@@ -195,7 +195,7 @@ fn step(
     let trace = "0123456789abcdef0123456789abcdef";
     let context = json!({"trace_id":trace,"logical_time":now,"seed":7,"budgets":setup["manifest"]["budgets"],"grants":setup["manifest"]["required_capabilities"],"boundary":[]});
     let result = runtime
-        .run_next(&context, engine)?
+        .run_next(&context, &mut crate::guest_engine::GuestEngine(engine))?
         .ok_or("guest step absent")?;
     if result["journal"]["status"] != "committed" {
         return Err(format!(
