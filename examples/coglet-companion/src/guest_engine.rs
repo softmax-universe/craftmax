@@ -10,7 +10,7 @@ pub(super) struct GuestEngine<'a, E: Engine>(pub &'a mut E);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use coglet_runtime::{ContractProfile, Snapshot};
+    use coglet_runtime::RuntimeService;
     use serde_json::json;
     use std::time::{Duration, Instant};
 
@@ -18,13 +18,13 @@ mod tests {
         admissions: usize,
         executions: usize,
         admitted: Instant,
-        refuse: bool,
+        refuse_readmission: bool,
     }
     impl Engine for Probe {
         fn admit(&mut self, _: &Value, _: &StepHost) -> super::super::Result<()> {
             self.admissions += 1;
             self.admitted = Instant::now();
-            if self.refuse {
+            if self.refuse_readmission && self.admissions == 2 {
                 Err("pin changed".into())
             } else {
                 Ok(())
@@ -34,33 +34,58 @@ mod tests {
             self.executions += 1;
             assert!(self.admitted.elapsed() < Duration::from_millis(50));
             Ok(EngineReport {
-                usage: json!({}),
+                usage: json!({"compute":0,"memory_pages":0,"wall_time_us":0,"host_bytes":0}),
                 failure: None,
             })
         }
     }
+    // Insert deterministic host preparation between admission and execution,
+    // using the public runtime to supply a valid StepHost (its constructor is private).
+    struct HostDelay(Probe);
+    impl Engine for HostDelay {
+        fn admit(&mut self, inputs: &Value, host: &StepHost) -> super::super::Result<()> {
+            GuestEngine(&mut self.0).admit(inputs, host)?;
+            std::thread::sleep(Duration::from_millis(60));
+            Ok(())
+        }
+        fn execute(
+            &mut self,
+            inputs: &Value,
+            host: &mut StepHost,
+        ) -> super::super::Result<EngineReport> {
+            GuestEngine(&mut self.0).execute(inputs, host)
+        }
+    }
     #[test]
     fn host_delay_is_excluded_but_readmission_refusal_never_executes() {
-        let inputs = json!({"budgets":{},"events":[],"step":0,"logical_time":0,"seed":7});
-        let mut host = StepHost::new(
-            Snapshot::new(Default::default()).unwrap(),
-            Default::default(),
-            &inputs,
-            ContractProfile::Surface01,
-        );
-        let mut probe = Probe {
-            admissions: 0,
-            executions: 0,
-            admitted: Instant::now(),
-            refuse: false,
-        };
-        GuestEngine(&mut probe).admit(&inputs, &host).unwrap();
-        std::thread::sleep(Duration::from_millis(60));
-        GuestEngine(&mut probe).execute(&inputs, &mut host).unwrap();
-        assert_eq!((probe.admissions, probe.executions), (2, 1));
-        probe.refuse = true;
-        assert!(GuestEngine(&mut probe).execute(&inputs, &mut host).is_err());
-        assert_eq!(probe.executions, 1);
+        let (setup, _) = crate::guests::setup("fast").unwrap();
+        for refuse_readmission in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let mut runtime =
+                RuntimeService::open(&root.path().join("probe.wal"), &setup, 4).unwrap();
+            runtime
+                .enqueue(json!({"source":crate::guests::USER,"kind":"host.bootstrap",
+                "seq":0,"logical_time":0,"payload":{},
+                "correlation_id":"00000000000000000000000000000000"}))
+                .unwrap();
+            let context = json!({"trace_id":"0123456789abcdef0123456789abcdef",
+                "logical_time":0,"seed":7,"budgets":setup["manifest"]["budgets"],
+                "grants":setup["manifest"]["required_capabilities"],"boundary":[]});
+            let mut engine = HostDelay(Probe {
+                admissions: 0,
+                executions: 0,
+                admitted: Instant::now(),
+                refuse_readmission,
+            });
+            let result = runtime.run_next(&context, &mut engine);
+            assert_eq!(engine.0.admissions, 2);
+            assert_eq!(engine.0.executions, usize::from(!refuse_readmission));
+            if refuse_readmission {
+                assert_eq!(result.unwrap_err(), "pin changed");
+            } else {
+                assert_eq!(result.unwrap().unwrap()["journal"]["status"], "committed");
+            }
+        }
     }
 }
 
