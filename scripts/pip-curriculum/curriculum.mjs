@@ -1,8 +1,9 @@
+import { FACTORY_SCENARIOS } from './factory.mjs';
 import { CATALOG, getEntry } from '../../evals/build-quality/catalog/index.mjs';
 
 const say = (id, text, extra = {}) => ({ id, text, ...extra });
 const build = id => say(id, getEntry(id).prompt, { catalogId: id, gaze: true });
-export const LEVELS = Object.freeze([
+const legacyLevels = Object.freeze([
   { id: 'L0', title: 'Reflex, 3D Flight & Multi-Helper', episodes: [
     say('come-here', 'come here', { check: 'near-owner' }),
     say('follow-me', 'follow me', { perturb: 'movement' }),
@@ -21,19 +22,37 @@ export const LEVELS = Object.freeze([
     say('recent-recall', 'what happened recently?')] },
   { id: 'L4', title: 'Multi-Object Compositions', episodes:
     ['town-square', 'large-park', 'mountain-retreat-center'].map(build) },
-  { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: [
-    say('factory', 'Use the missing capability requested by the curriculum operator.', { perturb: 'factory' })] },
+  { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: FACTORY_SCENARIOS },
 ].map(level => Object.freeze({ ...level, episodes: Object.freeze(level.episodes.map(Object.freeze)) })));
 
-export function selectEpisodes({ level, episode } = {}) {
-  if (level && !LEVELS.some(l => l.id === level)) throw Error('level must be L0..L5');
-  const selected = LEVELS.filter(l => !level || l.id === level).flatMap(l => l.episodes.map(e => ({ level: l.id, ...e })));
+export const SUITES = Object.freeze(['quick', 'standard', 'full-10x']);
+const coordination = (id, catalogId, text) => say(id, text, {
+  catalogId, gaze: true, requires: 'Dot', check: 'multi-helper',
+  helpers: ['Pip', 'Dot'], parcels: ['ground', 'elevated'],
+});
+const expanded = CATALOG.filter(e => !legacyLevels.flatMap(l => l.episodes).some(e0 => e0.catalogId === e.id));
+export const LEVELS = Object.freeze([...legacyLevels, {
+  id: 'L6', title: 'Multi-Helper Coordination & Parallel Builds', episodes: [
+    coordination('parallel-village', 'lakeside-village', 'Pip and Dot, co-build a lakeside village courtyard here as One-Cogent-Many-Bodies. Dot, build the ground shops and paths; Pip, build elevated roofs and lamps in parallel. Join the parcels and verify the whole village is complete without parcel timeouts.'),
+    coordination('parallel-cliffside', 'cliffside-lookout', 'Pip and Dot, co-build an elevated cliffside lookout compound here. Dot, take the ground foundations and supply hut; Pip, take the elevated gazebos and skybridge. Work in parallel and verify every parcel and the unified compound complete without timeouts.'),
+    coordination('parallel-castle', 'castle-keep', 'Dot, build the ground gatehouse and courtyard here. Pip, build the elevated castle keep and battlements in parallel with Dot. Coordinate as one cogent with many bodies, connect all parcels and verify unified completion without parcel timeouts.'),
+  ],
+}, { id: 'L7', title: 'Expanded Object & Architecture Mastery', episodes: expanded.map(e => build(e.id)) }
+].map(l => Object.freeze({ ...l, episodes: Object.freeze(l.episodes.map(Object.freeze)) })));
+
+// Explicit level/episode overrides suite membership; suite is still validated.
+export function selectEpisodes({ suite = 'standard', level, episode } = {}) {
+  if (!SUITES.includes(suite)) throw Error('suite must be quick|standard|full-10x');
+  if (level && !LEVELS.some(l => l.id === level)) throw Error('level must be L0..L7');
+  const all = LEVELS.flatMap(l => l.episodes.map(e => ({ level: l.id, ...e })));
+  const selected = level ? all.filter(e => e.level === level) : episode ? all :
+    suite === 'full-10x' ? all : suite === 'quick' ? all.filter(e => ['come-here', 'dance', 'park-bench'].includes(e.id)) : all.filter(e => Number(e.level.slice(1)) <= 5);
   if (episode && !selected.some(e => e.id === episode)) throw Error(`unknown episode for selected level: ${episode}`);
   return selected.filter(e => !episode || e.id === episode);
 }
 export const catalogInventory = () => CATALOG.map(({ id, tier, prompt }) => ({ id, tier, prompt }));
 export function plan(options) {
   return { schema_version: 1, kind: 'pip-curriculum', mode: 'dry-run', minecraft: '26.4',
-    runtime: 'native-coglet', watch: Boolean(options.watch), episodes: selectEpisodes(options),
+    runtime: 'native-coglet', suite: options.suite ?? 'standard', watch: Boolean(options.watch), episodes: selectEpisodes(options),
     catalog: catalogInventory(), evidence: 'plan only; no world, inference, Factory or completion claims' };
 }

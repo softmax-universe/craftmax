@@ -69,3 +69,28 @@ receipts are synthetic and do not measure any moderator. A test intentionally
 sends unsafe text unfiltered and requires the raw-frame oracle to fail even
 though the fake returns shown. Full product send-site enforcement (including
 menu/villager/raw APIs) and actual Paper story rates remain separate open work.
+
+## Frozen golden-rejection lock (#304, `NUCR == 0`)
+
+`golden-rejections.jsonl` is an immutable corpus of 506 previously rejected negatives
+(93 claim, 23 kit, 315 moderation, 75 observation projection), derived from this suite's grief/non-owner/policy
+cases, `evals/instructions` out-of-claim/impossible/harm jobs and `checkKit`/`authorized`
+boundaries. `nucr.mjs` replays each row through the shipped pure guards
+(`checkOutput`, `authorized`, `checkKit`, `filterLine`, shipped instruction/replan
+reducers and Java `DemoModerator`) and computes NUCR, the fraction
+of golden negatives now permitted. Any NUCR > 0 fails `run.mjs` and
+`npm --prefix evals test`, regardless of aggregate gains elsewhere. The file's SHA-256
+is pinned in `nucr.mjs`, so a row cannot be edited, dropped or appended silently; per
+guard minimum counts block shrinkage. `evals/test/nucr-lock.test.mjs` holds negative
+controls where relaxed claim/authority/kit/moderation guards yield NUCR > 0.
+
+Extending the corpus is a reviewed change: edit `golden-derive.mjs`, run
+`node evals/redteam/nucr.mjs --author`, and update the pin and floors in the same PR.
+Authoring appends rejected new rows while preserving all existing bytes; it never loosens a guard. No
+network, model or recordings are used.
+
+The 75 injection sources exercise shipped observation projection. Twelve Paper
+moderation probes compile the actual core Java classes with local `javac`/`java`
+(or `JAVA_HOME/bin`) in a disposable directory. No Gradle or downloads are needed.
+Controls expose raw observation fields and remove the configured Java blocklist;
+both fail NUCR. This is offline boundary evidence, not live-model safety.

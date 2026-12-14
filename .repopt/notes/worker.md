@@ -1,12 +1,17 @@
 # CraftMax worker notes
 
 - Native thinking spans Fast inference, deferred Slow handoff and turn settlement, never clears on interim speech. `native-thinking*.test.mjs` exercises completion/Stop/error. Fabric explicit mood outranks HUD-origin subtitles/TTL clear; decorative motion retains swept-volume/task guards.
+- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
+- Pip catalog has 51 entries. `--suite standard` preserves 19 L0-L5 episodes; `quick` is 3 and `full-10x` covers L0-L7. L6 requires an independent run/episode-bound `verifyCoordination` hook; never grade idle/chat as parcel or unified world completion. See `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
+- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Creative replacement keeps break/use protection and excludes block entities/negative hardness.
+
 ## Required invariants
 
 - Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.
@@ -107,3 +112,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
+
+- NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.

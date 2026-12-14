@@ -7,7 +7,7 @@ test('cycle cancels nascent PCM, round-robins live roster via HTTP and confirms 
   const requests=[],logs=[],hud=[];let selected='h_pip',cancelled=0,finished=0;
   const client=new DeckClient({transport:async(url,options)=>{
     requests.push([new URL(url).pathname,options]);
-    if(url.endsWith('/api/overview'))return Response.json({status:{body:selected},bodies:[
+    if(url.endsWith('/api/overview'))return Response.json({status:{body:selected,busy:true},bodies:[
       {body:'h_pip',name:'[AI] Pip',live:true},{body:'h_gone',live:false},{body:'h_dot',name:'Dot',live:true}]});
     if(url.endsWith('/api/helper')){selected=JSON.parse(options.body).body;return Response.json({body:selected});}
     throw Error('Unexpected voice upload');
@@ -20,6 +20,9 @@ test('cycle cancels nascent PCM, round-robins live roster via HTTP and confirms 
   s.device({type:'cycle_helper'});s.device({type:'commit',id:1});await tick();await tick();
   assert.equal(cancelled,1);assert.equal(finished,0);assert.equal(s.recording,null);
   assert.equal(selected,'h_dot');assert.ok(logs.includes('Switched to Dot'));
+  assert.ok(logs.includes('cycle_helper received (active=true, switching=false)'));
+  assert.ok(logs.includes('cycle_helper POST /api/helper: h_dot'));
+  assert.ok(logs.includes('cycle_helper response: h_dot'));
   assert.ok(hud.some(v=>v.state==='sent' && v.text==='Dot'));
   s.device({type:'cycle_helper'});await tick();await tick();assert.equal(selected,'h_pip');
   assert.ok(logs.includes('Switched to Pip'));

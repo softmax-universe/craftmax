@@ -1,4 +1,21 @@
 import test from 'node:test';
+import { evaluateFactory, FACTORY_SCENARIOS } from '../factory.mjs';
+import { factoryEpisode } from './factory-fixtures.mjs';
+for (const scenario of FACTORY_SCENARIOS) test(`Factory coach: actionable private finding for ${scenario.id}`, () => {
+  const e = factoryEpisode(scenario.id);
+  e.events = e.events.filter(e => e.type !== (scenario.reject ? 'chat.message' : 'factory_install'));
+  const findings = evaluateFactory(e).defects;
+  const rows = normalizeEpisodes([scorecard(scenario.id, 'L5', findings)]);
+  const clusters = clusterDefects(rows);
+  assert.ok(clusters.length > 0);
+  for (const cluster of clusters) {
+    const payload = cardPayload(cluster);
+    assert.match(payload.body, /Factory finding:/);
+    assert.match(payload.body, /permanent automated regression test/);
+    assert.doesNotMatch(payload.body, /ticket-1|digest-1/);
+  }
+});
+
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -74,7 +91,7 @@ test('ledger preserves all L0-L5 denominators, measurements, defect links and im
   const ledger = buildLedger(episodes, deduplicate(clusterDefects(episodes), []), { now: new Date('2026-12-13T02:00:00Z') });
   assert.equal(ledger.levels.L0.total, 2);
   assert.equal(ledger.levels.L0.passRate, 0);
-  assert.equal(Object.keys(ledger.levels).length, 6);
+  assert.equal(Object.keys(ledger.levels).length, 8);
   assert.equal(ledger.avgBuildBlocksPerSec, 2);
   assert.equal(ledger.avgLlmP50Ms, 100);
   assert.equal(ledger.totalTokens, 150);
