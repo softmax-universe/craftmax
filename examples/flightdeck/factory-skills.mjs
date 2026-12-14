@@ -16,33 +16,32 @@ export async function generateSkill(port, ticket, details, catalog, grounding = 
 }
 // Minecraft-specific documentation only. Synthesis, validation and execution belong to coglet.
 const xyz = { x: { type: 'integer' }, y: { type: 'integer' }, z: { type: 'integer' } };
-const schema = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
+const schema = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, ...(required.length ? {required} : {}) });
 const int = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const area = { ...xyz, x2: { type: 'integer' }, y2: { type: 'integer' }, z2: { type: 'integer' } };
 const docs = {
-  'mc.follow': ['Follow the owner (default) or visible entity for a bounded slice. Repeat slices with live state until signal aborts for persistent following. Never resume follow after a preempting request.', schema({ dist: int(2, 8), seconds: int(1, 5), entity: { type: 'string' } }, ['dist', 'seconds'])],
-  'mc.goto': ['Fly/walk to grounded coordinates or a visible entity. A flying Allay can compose dances, jumps, orbits and patrols with waypoints relative to live pos. Do not invent an absolute origin.', schema({ ...xyz, r: int(1, 8), entity: { type: 'string' } })],
-  'mc.place': ['Place a permitted block at an integer cell; reach, support, stock and claim are checked by the adapter.', schema({ ...xyz, block: { type: 'string' }, face: { type: 'string' } }, ['x', 'y', 'z', 'block'])],
-  'mc.fill_area': ['Fill inclusive integer bounds with a block. hollow is optional. Respect body advertised caps and material stock.', schema({ ...area, block: { type: 'string' }, hollow: { type: 'boolean' } }, [...Object.keys(area), 'block'])],
-  'mc.clear_area': ['Clear only authorized cells above the confirmed floor_y. Query ground and preserve supporting terrain. blocks optionally limits materials removed.', schema({ ...area, blocks: { type: 'array', items: { type: 'string' } }, floor_y: { type: 'integer' } }, [...Object.keys(area), 'floor_y'])],
-  'mc.dig': ['Dig a visible authorized cell; expectedBlock can guard stale observations. Never dig supporting terrain or an unobserved/foreign cell.', schema({ ...xyz, expectedBlock: { type: 'string' } }, Object.keys(xyz))],
-  'mc.query': ['Read nearby authorized observations. Use receipt result/evidence; refusal is not success. Structure/ground observations grant no modification authority.', schema({ what: { type: 'string', enum: ['inventory', 'nearest_blocks', 'entities', 'clear_path', 'ground', 'owner'] } }, ['what'])],
+  'mc.follow': ['Follow owner or visible entity in <=5s slices; loop with live state until abort. Never resume after preemption.', schema({ dist: int(2, 8), seconds: int(1, 5), entity: { type: 'string' } }, ['dist', 'seconds'])],
+  'mc.goto': ['Move to grounded coordinates/entity. Compose Allay jumps/dances/orbits from live pos, never invented origin.', schema({ ...xyz, r: int(1, 8), entity: { type: 'string' } })],
+  'mc.place': ['Place a block at an integer cell; adapter checks reach/support/stock/claim.', schema({ ...xyz, block: { type: 'string' }, face: { type: 'string' } }, ['x', 'y', 'z', 'block'])],
+  'mc.fill_area': ['Fill inclusive bounds; optional hollow. Respect body caps/stock.', schema({ ...area, block: { type: 'string' }, hollow: { type: 'boolean' } }, [...Object.keys(area), 'block'])],
+  'mc.clear_area': ['Clear above confirmed floor_y; query ground, preserve terrain. Optional material filter blocks.', schema({ ...area, blocks: { type: 'array', items: { type: 'string' } }, floor_y: { type: 'integer' } }, [...Object.keys(area), 'floor_y'])],
+  'mc.dig': ['Dig visible claimed cell; expectedBlock guards stale state. Never dig support/foreign cells.', schema({ ...xyz, expectedBlock: { type: 'string' } }, Object.keys(xyz))],
+  'mc.query': ['Read authorized nearby state; inspect receipts. Ground/structure grants no modification authority.', schema({ what: { type: 'string', enum: ['inventory', 'nearest_blocks', 'entities', 'clear_path', 'ground', 'owner'] } }, ['what'])],
   'mc.stop': ['Stop the helper. This terminates the current script; do not dispatch further work.', schema({})],
 };
 export function minecraftTarget(advertised = Object.keys(docs)) {
   return {
     runtime_target: 'js-sandbox-v1',
-    target_docs: `Minecraft helper target. Define async function run(ctx, params). Use await ctx.act(op,args) for real receipt-bound actions, ctx.state() for the read-only snapshot refreshed after each receipt, and ctx.signal for cancellation. Check receipts before dependent work. Loops, branching, parameters and persistent work are executable skills, not missing primitives. No direct network, filesystem, timers or world authority. Only use advertised primitives; owner/claim/reach/material/kill/presence policy remains enforced at every real dispatch. Geometry uses integer cells and live fractional pos. Never lower floor_y to clear terrain. Confirm the surface with mc.query ground, then clear from floor_y+1. Claims/read visibility cannot be expanded by code or remembered coordinates. Follow slices are at most five seconds; a new user request permanently retires the previous loop.`,
+    target_docs: `Minecraft: async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() refreshes after each receipt; ctx.signal cancels. Check receipts. Compose loops/branches/params, never direct I/O or timers. Adapter enforces custody, claims, reach, visibility, stock, kill/presence each dispatch. Never retry uncertain effects. Integer cells; fractional live pos. Query ground; clear from confirmed floor_y+1, never lower floor_y. Memory grants no authority. New user requests retire old loops.`,
     state_schema: schema({
-      pos: { description: 'Live helper position, {x,y,z}; may be fractional or unavailable.' },
-      owner: { description: 'Authenticated live owner snapshot: player, online, pos, stop_epoch and presence policy; absent means no authority.' },
+      pos: { description: 'Live fractional helper {x,y,z}, if known.' },
+      owner: { description: 'Live authenticated player/online/pos/stop_epoch/presence; absent=no authority.' },
       hp: { description: 'Current helper health, if advertised.' },
-      inventory: { description: 'Observed helper inventory only, not a stock reservation.' },
-      gaze: { description: 'Live owner pointing observation, if available; never x-ray authority.' },
-      playProfile: { type: 'string', description: 'Current body play profile; creative-sandbox is not survival stock authority.' },
+      inventory: { description: 'Observed inventory, not reservation.' },
+      gaze: { description: 'Live owner pointing; no x-ray authority.' },
+      playProfile: { type: 'string', description: 'Body play profile; creative is not survival stock.' },
     }),
-    primitives: Object.fromEntries(Object.entries(docs).filter(([name]) => advertised.includes(name)).map(([name, [description, args_schema]]) => [name, { description, args_schema,
-      constraints: ['Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations.'] }])),
+    primitives: Object.fromEntries(Object.entries(docs).filter(([name]) => advertised.includes(name)).map(([name, [description, args_schema]]) => [name, { description, args_schema }])),
     limits: { max_code_bytes: 16384, max_trial_steps: 64 },
   };
 }

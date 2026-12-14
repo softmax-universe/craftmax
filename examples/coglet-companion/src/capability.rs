@@ -132,7 +132,10 @@ impl Companion {
                 )?
                 .ok_or("missing capability step")?;
             if result["journal"]["status"] != "committed" {
-                return Err(format!("Factory capability did not commit: {result}"));
+                return Err(format!(
+                    "Factory capability did not commit: {}",
+                    result["journal"]["failure"]
+                ));
             }
             // Return only the committed effects needed by the embedding. The
             // full journal includes input/output files (including Wasm); it
