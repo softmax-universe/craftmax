@@ -68,9 +68,9 @@ final class FabricCommands {
     }
     private static int executeOnServer(CommandSourceStack source,String op,String args,Supplier<FabricRuntime> supplier) {
         if(!source.getServer().isSameThread()) throw new IllegalStateException("command off server thread");
-        FabricRuntime r=supplier.get(); if(r==null) {source.sendFailure(Component.literal("CraftMax unavailable"));return 0;}
-        if(source.getServer()!=r.server) {source.sendFailure(Component.literal("CraftMax unavailable"));return 0;}
-        if(STAFF.contains(op) && !staff(source)) {source.sendFailure(Component.literal("helper: operator only"));return 0;}
+        FabricRuntime r=supplier.get(); if(r==null) return reject(source,op,"CraftMax runtime unavailable");
+        if(source.getServer()!=r.server) return reject(source,op,"CraftMax server mismatch");
+        if(STAFF.contains(op) && !staff(source)) return reject(source,op,"helper: operator only");
             try {
                 r.assertThread(); String[] a=args.isBlank()?new String[0]:args.strip().split("\\s+");
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
@@ -124,10 +124,15 @@ final class FabricCommands {
                     case "hud", "mood" -> {
                         var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
                         var recipient=body==null?null:body.owner();
-                        if(recipient==null || !r.current(body) || !r.visible(body))throw new IllegalArgumentException("helper: HUD body unavailable");
-                        body.hud.set(request);
-                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                        if(body==null)throw new IllegalArgumentException("helper: HUD body not found");
+                        if(recipient==null)throw new IllegalArgumentException("helper: HUD owner offline");
+                        if(!r.current(body))throw new IllegalArgumentException("helper: HUD body is not current");
+                        // Owner subtitles do not depend on the in-world projection gate.
                         if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
+                        if(r.visible(body)) {
+                            if(op.equals("hud"))body.hud.set(request);
+                            body.presence.status(request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()),op.equals("hud"));
+                        } else if(op.equals("mood"))throw new IllegalArgumentException("helper: HUD in-world projection unavailable");
                         message="helper: HUD updated";
                     }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
@@ -150,13 +155,18 @@ final class FabricCommands {
                     default -> throw new IllegalArgumentException("unknown command");
                 }
                 source.sendSuccess(()->Component.literal(message),false);
-            } catch(Exception e) {source.sendFailure(Component.literal(e instanceof java.io.IOException?"Persistence failed; do not assume a change committed":Objects.toString(e.getMessage(),"command failed")));return 0;}
+            } catch(Exception e) {return reject(source,op,e instanceof java.io.IOException?"Persistence failed; do not assume a change committed":Objects.toString(e.getMessage(),"command failed"));}
         return 1;
+    }
+    private static int reject(CommandSourceStack source,String op,String reason) {
+        if(op.equals("hud"))java.util.logging.Logger.getLogger("CraftMaxFabric").warning("helper hud rejected: "+reason);
+        source.sendFailure(Component.literal(reason));
+        return 0;
     }
     record HudStatus(String body,String text,HelperMood mood) {}
     static HudStatus parseHud(String raw) {
         var request=FabricHud.parse(raw);
-        return new HudStatus(request.body(),request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+        return new HudStatus(request.body(),request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()));
     }
     static UUID playerId(CommandSourceStack source,String value) {
         ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);

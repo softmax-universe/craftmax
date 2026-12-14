@@ -16,7 +16,7 @@ export function hudRconSender(config, connect) {
         continue;
       } finally { rcon?.close(); }
       // Deterministic command refusals are not transient transport failures.
-      if (response && response !== 'helper: HUD updated') throw Error('HUD command rejected');
+      if (response && response !== 'helper: HUD updated') throw Error(`HUD command rejected: ${response}`);
       return;
     }
   };
