@@ -38,7 +38,7 @@ test('spend badge renders snapshot, live SSE and safe coglet/model breakdown',as
     by_model:{'<img src=x>':{usd:0.32,calls:1}},by_role:{fast:{usd:0.42,calls:2}}};
   const h=harness({boot});assert.equal(h.$('spend').textContent,'$0.42 · 84k tok');
   await h.$('spend').fire('click');assert.equal(h.$('spend-popover').hidden,false);
-  assert.match(h.$('spend-breakdown').textContent,/voice\/cleaner/);assert.match(h.$('spend-breakdown').textContent,/2 cached/);
+  assert.match(h.$('spend-breakdown').textContent,/voice\/cleaner/);assert.equal(h.$('spend-breakdown').querySelectorAll('table')[1].querySelector('tbody').children[0].children[4].textContent,'2');
   assert.match(h.$('spend-breakdown').textContent,/<img src=x>/);
   h.event('usage.update',{cumulative:{...boot.spend,usd:0.5,calls:3,unknown_cost_calls:1}});
   assert.equal(h.$('spend').textContent,'$0.50 · 84k tok + ?');
@@ -49,5 +49,49 @@ test('cost-only receipts show missing token coverage in every grouped view',()=>
   for(const group of [row.cumulative.by_role.face,row.cumulative.by_coglet.face,row.cumulative.by_model['anthropic/claude-haiku-5.5']])assert.equal(group.unknown_usage_calls,1);
   const h=harness({boot:{...fixture(),spend:row.cumulative}});
   assert.equal(h.$('spend').textContent,'$0.02 · 0 tok + ?');
-  assert.match(h.$('spend-breakdown').textContent,/missing token usage: 1/);
+  for (const table of h.$('spend-breakdown').querySelectorAll('table')) {
+    const flag=table.querySelector('.spend-flag');
+    assert.equal(flag.textContent,'tok? 1');
+    assert.equal(flag.getAttribute('aria-label'),'1 calls missing token usage');
+  }
+});
+test('spend tables align compact numeric cells and retain full names and exact values',()=>{
+  const name='model/very-long-name-with-<unsafe>-markup-and-a-long-version-suffix';
+  const value={usd:7.0821,calls:40,prompt_tokens:667748,cached_tokens:7100,completion_tokens:10119};
+  const boot={...fixture(),spend:{...value,by_role:{fast:value},by_coglet:{'voice/cleaner':value},by_model:{[name]:value}}};
+  const h=harness({boot});
+  const root=h.$('spend-breakdown'), tables=root.querySelectorAll('table');
+  assert.equal(root.querySelectorAll('dl').length,0);
+  assert.equal(tables.length,3);
+  assert.equal(h.$('spend-summary').children[0].textContent,'$7.08 · 678k tok · 40 calls');
+  for(const [i,table] of tables.entries()) {
+    assert.equal(table.getAttribute('aria-label'),['By role','By coglet','By model'][i]);
+    assert.deepEqual(table.querySelector('thead').children[0].children.map(cell=>cell.textContent),['Name','Cost','Calls','Input','Cached','Output']);
+    assert.ok(table.querySelector('thead').children[0].children.every(cell=>cell.getAttribute('scope')==='col'));
+    const cells=table.querySelector('tbody').children[0].children;
+    assert.deepEqual(cells.slice(1).map(cell=>cell.textContent),['$7.08','40','667.7k','7.1k','10.1k']);
+    assert.equal(cells[0].getAttribute('scope'),'row');
+    assert.equal(cells[3].title,'667748');
+    assert.equal(table.querySelectorAll('.spend-flag').length,0);
+  }
+  const modelName=tables[2].querySelector('tbody').children[0].children[0];
+  assert.equal(modelName.textContent,name); assert.equal(modelName.title,name); assert.equal(modelName.children.length,0);
+  const flagged={...value,cached_tokens:0,unknown_cost_calls:3,unknown_usage_calls:2};
+  h.event('usage.update',{cumulative:{...boot.spend,unknown_cost_calls:3,by_role:{fast:flagged,slow:value}}});
+  const table=root.querySelector('table'), rows=table.querySelector('tbody').children;
+  assert.equal(table.querySelector('thead').children[0].children.at(-1).textContent,'Coverage');
+  assert.equal(rows[0].children[4].textContent,'0');
+  assert.deepEqual(rows[0].querySelectorAll('.spend-flag').map(flag=>[flag.textContent,flag.title]),[['$? 3','3 unpriced calls'],['tok? 2','2 calls missing token usage']]);
+  assert.equal(rows[1].children.length,7); assert.equal(rows[1].querySelectorAll('.spend-flag').length,0);
+  h.event('usage.update',{cumulative:boot.spend});
+  assert.equal(root.querySelector('table').querySelector('thead').children[0].children.length,6);
+  assert.equal(h.$('spend-summary').querySelectorAll('.spend-flag').length,0);
+});
+test('empty spend still renders three labeled tables with no coverage noise',()=>{
+  const h=harness();
+  for(const table of h.$('spend-breakdown').querySelectorAll('table')) {
+    assert.equal(table.querySelector('tbody').children.length,0);
+    assert.equal(table.querySelector('thead').children[0].children.length,6);
+  }
+  assert.equal(h.$('spend-summary').textContent,'$0.00 · 0 tok · 0 calls');
 });
