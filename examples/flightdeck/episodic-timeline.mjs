@@ -33,11 +33,55 @@ const compass = (from, to) => {
   return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 'east' : 'west') : (dz >= 0 ? 'south' : 'north');
 };
 const tally = counts => list(Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([block, n]) => `${n} ${block}`));
+// Build/clear actions are aggregated per op (across args, materials and interleaved passive owner
+// ticks) so a burst of N calls reads as one line with the total blocks and materials.
+const AGGREGATE_OPS = new Set(['mc.fill_area', 'mc.clear_area', 'mc.blueprint', 'mc.place', 'mc.dig']);
+const MATERIALS_MAX = 8;
+const addMaterial = (materials, block, n) => {
+  const key = clip(name(block), 80), slot = key in materials || Object.keys(materials).length < MATERIALS_MAX ? key : 'other blocks';
+  materials[slot] = (materials[slot] ?? 0) + n;
+};
+const mergeMaterials = (into, from) => { for (const [k, v] of Object.entries(from ?? {})) addMaterial(into, k, v); };
+const materialText = (materials, max = 4) => {
+  const items = Object.entries(materials ?? {}).sort((a, b) => b[1] - a[1]);
+  const shown = items.slice(0, max).map(([block, n]) => `${n} ${n > 1 && /\b(log|stem|slab|stair)$/.test(block) ? block + 's' : block}`);
+  if (items.length > max) shown.push(`${items.slice(max).reduce((a, [, n]) => a + n, 0)} other blocks`);
+  return list(shown);
+};
+// Block count and material tally come only from adapter receipts; absent evidence counts 0 blocks.
+function outcomeOf(op, args, receipt, ok) {
+  const evidence = receipt?.source === 'adapter' ? receipt.result?.evidence : undefined;
+  const changed = Array.isArray(evidence?.changed) ? evidence.changed : [];
+  const materials = {};
+  const completed = Number.isFinite(evidence?.completed) && evidence.completed >= 0 ? Math.round(evidence.completed) : null;
+  {
+    const side = op === 'mc.dig' || op === 'mc.clear_area' ? 'from' : 'to';
+    for (const c of changed) if (typeof c?.[side] === 'string' && !AIR.has(c[side])) addMaterial(materials, c[side], 1);
+  }
+  const blocks = completed ?? (changed.length || (ok && (op === 'mc.place' || op === 'mc.dig') ? 1 : 0));
+  if (!Object.keys(materials).length && blocks) {
+    const hint = op === 'mc.dig' ? args?.expectedBlock : op === 'mc.clear_area' ? undefined : args?.block;
+    if (typeof hint === 'string') addMaterial(materials, hint, blocks);
+  }
+  return { blocks, materials };
+}
+const from = d => Object.keys(d.materials ?? {}).length ? ` from ${materialText(d.materials)}` : '';
 const describe = {
   'mc.goto': (a, ok) => ok ? (Number.isFinite(a.x) ? `walked to ${at(cell(a) ?? a)}` : 'came over to you') : 'walk',
   'mc.follow': (_a, ok) => ok ? 'started following you' : 'follow you',
-  'mc.dig': (a, ok, n) => ok ? `dug ${plural(n, 'block')}${a.expectedBlock ? ` of ${name(a.expectedBlock)}` : ''}` : 'dig',
-  'mc.place': (a, ok, n) => ok ? `placed ${plural(n, name(a.block) + ' block')}` : 'place a block',
+  'mc.dig': (a, ok, n, d) => ok ? `dug ${plural(d.blocks ?? n, 'block')}${Object.keys(d.materials ?? {}).length ? ` of ${list(Object.keys(d.materials).slice(0, 4))}` : a.expectedBlock ? ` of ${name(a.expectedBlock)}` : ''}` : 'dig',
+  'mc.place': (a, ok, n, d) => {
+    if (!ok) return 'place a block';
+    const kinds = Object.keys(d.materials ?? {}), total = d.blocks ?? n;
+    return kinds.length > 1 ? `placed ${materialText(d.materials)}` : `placed ${plural(total, (kinds[0] ?? name(a.block)) + ' block')}`;
+  },
+  'mc.fill_area': (_a, ok, _n, d) => ok
+    ? (d.blocks ? `filled ${Object.keys(d.materials ?? {}).length ? materialText(d.materials) : plural(d.blocks, 'block')}` : 'finished filling with no confirmed block changes')
+    : 'fill an area',
+  'mc.clear_area': (_a, ok, _n, d) => ok ? (d.blocks ? `cleared ${plural(d.blocks, 'block')}` : 'finished clearing with no confirmed block changes') : 'clear an area',
+  'mc.blueprint': (_a, ok, n, d) => ok
+    ? (d.blocks ? `built ${n > 1 || !d.shape ? plural(n, 'structure') : `a ${d.shape}`}${from(d)}` : 'finished a blueprint with no confirmed block changes')
+    : 'build a structure',
   'mc.give': (_a, ok) => ok ? 'handed you items' : 'hand you items',
   'mc.stop': () => 'stopped what I was doing',
 };
@@ -61,8 +105,14 @@ export function narrate(entry) {
     case 'action': {
       const make = describe[d.op];
       if (!make) return `I ran ${d.op}.`;
-      if (d.failed && !d.ok) return `I tried to ${make(d.args ?? {}, false)} but it ended ${d.status}.`;
-      return `I ${make(d.args ?? {}, true, d.ok)}.${d.failed ? ` (${plural(d.failed, 'attempt')} did not finish)` : ''}`;
+      if (d.failed && !d.ok) {
+        const partial = AGGREGATE_OPS.has(d.op) && d.blocks > 0
+          ? (d.op === 'mc.blueprint' ? `placed ${plural(d.blocks, 'block')} toward a structure` : make(d.args ?? {}, true, 1, d)) : null;
+        return partial ? `I ${partial} before the work ended ${d.status}.`
+          : `I tried to ${make(d.args ?? {}, false, 0, d)} but it ended ${d.status}.`;
+      }
+      const bursts = AGGREGATE_OPS.has(d.op) && d.op !== 'mc.blueprint' && d.ok > 1 ? ` (${d.ok} ops)` : '';
+      return `I ${make(d.args ?? {}, true, d.ok, d)}${bursts}.${d.failed ? ` (${plural(d.failed, 'attempt')} did not finish)` : ''}`;
     }
     default: return '';
   }
@@ -96,7 +146,8 @@ export class EpisodicTimeline {
     for (let i = this.entries.length - 1; i >= 0; i--) {
       const e = this.entries[i];
       if (e.category === category) return !e.loaded && time - e.until <= window && (!same || same(e.data)) ? e : null;
-      if (category === 'gaze' || e.category !== 'gaze') return null;
+      // The owner watching Pip build is passive: their gaze/walk ticks never split a build/clear burst.
+      if (category === 'gaze' || (e.category !== 'gaze' && !(category === 'action' && e.category === 'move'))) return null;
     }
     return null;
   }
@@ -109,7 +160,7 @@ export class EpisodicTimeline {
       this.entries.push(entry);
       if (this.entries.length > this.limit) this.entries.splice(0, this.entries.length - this.limit);
     }
-    entry.text = narrate(entry);
+    entry.text = clip(narrate(entry), 400);
     this.touch();
     return entry;
   }
@@ -217,9 +268,20 @@ export class EpisodicTimeline {
     const status = d.status ?? receiptStatus(d.receipt);
     if (!['done', 'started', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out', 'deadline'].includes(status)) return;
     const ok = status === 'done' || status === 'started';
-    this.record('action', { op: d.op, args: clipArgs(d.args), ok: ok ? 1 : 0, failed: ok ? 0 : 1, status: verbal[status] ?? status }, (m, n) => {
+    const args = clipArgs(d.args), shown = verbal[status] ?? status, aggregate = AGGREGATE_OPS.has(d.op);
+    const { blocks, materials } = outcomeOf(d.op, args, d.receipt, ok);
+    const data = { op: d.op, args, ok: ok ? 1 : 0, failed: ok ? 0 : 1, status: shown };
+    if (aggregate) {
+      Object.assign(data, { blocks, materials });
+      if (d.op === 'mc.blueprint') data.shape = typeof d.args?.shape === 'string' ? d.args.shape.slice(0, 20) : null;
+    }
+    this.record('action', data, (m, n) => {
       m.ok += n.ok; m.failed += n.failed; m.args = n.args; m.status = n.status;
-    }, previous => previous.op === d.op && previous.status === (verbal[status] ?? status) && JSON.stringify(previous.args) === JSON.stringify(clipArgs(d.args)));
+      if (!aggregate) return;
+      m.blocks += n.blocks; mergeMaterials(m.materials, n.materials);
+      if (m.shape !== n.shape) m.shape = null;
+    }, previous => previous.op === d.op && previous.status === shown &&
+      (aggregate || JSON.stringify(previous.args) === JSON.stringify(args)));
   }
   /** Record only the adapter-confirmed mc.reply, never the pre-gate Face draft. */
   observeReply(receipt) {
@@ -248,6 +310,7 @@ function clipArgs(args) {
   if (!args || typeof args !== 'object') return {};
   const out = {};
   for (const k of ['x', 'y', 'z']) if (Number.isFinite(args[k])) out[k] = args[k];
+  for (const k of ['x2', 'y2', 'z2']) if (Number.isFinite(args[k])) out[k] = args[k];
   for (const k of ['block', 'expectedBlock']) if (typeof args[k] === 'string') out[k] = args[k].slice(0, 80);
   return out;
 }

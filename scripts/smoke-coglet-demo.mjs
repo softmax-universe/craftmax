@@ -7,6 +7,7 @@ import { scenarios, order, deferred } from './scenarios/index.mjs';
 import { bootMock, withHttp } from './smoke-coglet/stack.mjs';
 import { openDeck } from './smoke-coglet/dom.mjs';
 import { steeringSmoke } from './smoke-coglet/steering.mjs';
+import { voiceHudSmoke, assertNoHudErrors } from './smoke-coglet/voice-hud.mjs';
 // Assert mid-turn chat is visible in Flightdeck before releasing the held op.
 scenarios['s9-steering'] = { run: steeringSmoke };
 order.push('s9-steering');
@@ -26,7 +27,9 @@ for (const id of ids.filter(i => i !== 's8-ui-hygiene')) {
   try {
     if (id !== 's0-boot') await scenarios['s0-boot'].run(stack, ctx);
     await scenarios[id].run(stack, ctx);
+    if (mode === 'live') await voiceHudSmoke(stack);
     if (ids.includes('s8-ui-hygiene')) await scenarios['s8-ui-hygiene'].run(stack, ctx);
+    if (mode === 'live') assertNoHudErrors(await stack.get('/api/trace'));
     console.log(`PASS ${id} (${Date.now() - started} ms)`);
   } catch (error) {
     failures++; console.error(`FAIL ${id}: ${error.stack ?? error}`);

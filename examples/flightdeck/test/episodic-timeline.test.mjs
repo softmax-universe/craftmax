@@ -212,3 +212,97 @@ test('change notifications are debounced and snapshots expose structured rows, n
   assert.equal(seen[0].capacity, 100);
   assert.equal(narrate({ category: 'unknown' }), '');
 });
+
+const build = (tl, id, op, args, changed, status = 'done') => {
+  tl.observeAction('action.start', { id, op, args });
+  tl.observeAction('action.result', { id, op, args, receipt: { source: 'adapter', result: { status, evidence: { completed: changed.length, changed } } } });
+};
+const cells = (block, n, from = 'minecraft:air', y = 64) => Array.from({ length: n }, (_, x) => ({ pos: { x, y, z: 0 }, from, to: block }));
+
+test('7 consecutive mc.fill_area calls with owner gaze/move ticks collapse into one narrated entry', () => {
+  const { c, tl } = make();
+  tl.observeState('h_a', state());
+  const mix = [['minecraft:oak_leaves', 4], ['minecraft:oak_leaves', 4], ['minecraft:oak_log', 2], ['minecraft:oak_leaves', 4],
+    ['minecraft:oak_leaves', 4], ['minecraft:oak_log', 2], ['minecraft:oak_leaves', 4]];
+  mix.forEach(([block, n], i) => {
+    c.tick(2500);
+    build(tl, `f${i}`, 'mc.fill_area', { block, x: i, y: 64, z: 0, x2: i + 3, y2: 64, z2: 0 }, cells(block, n));
+    c.tick(2500);
+    // Owner watches Pip: walks a few blocks and gazes at the build between helper actions.
+    tl.observeState('h_a', state({ owner: { x: (i + 1) * 5, y: 64, z: 3 }, gaze: { x: i, y: 64, z: 0, block } }));
+    c.tick(2500);
+    tl.observeState('h_a', state({ owner: { x: (i + 1) * 5, y: 64, z: 3 }, gaze: { x: i, y: 64, z: 0, block } }));
+  });
+  const fills = tl.entries.filter(e => e.category === 'action');
+  assert.equal(fills.length, 1);
+  assert.equal(fills[0].text, 'I filled 20 oak leaves and 4 oak logs (7 ops).');
+  assert.equal(fills[0].count, 7);
+  assert.ok(!texts(tl).some(t => /I ran mc\./.test(t)));
+  assert.ok(texts(tl).every(t => !/mc\.fill_area/.test(t)));
+});
+
+test('mc.clear_area bursts aggregate block totals and unrelated ops still break the run', () => {
+  const { c, tl } = make();
+  for (let i = 0; i < 3; i++) {
+    build(tl, `c${i}`, 'mc.clear_area', { x: 0, y: 64, z: 0, x2: 3, y2: 65, z2: 3 }, cells(i === 0 ? 'minecraft:air' : 'minecraft:air', 32, i === 1 ? 'minecraft:dirt' : 'minecraft:stone'));
+    c.tick(3000);
+  }
+  assert.equal(texts(tl).length, 1);
+  assert.equal(texts(tl)[0], 'I cleared 96 blocks (3 ops).');
+  build(tl, 'g', 'mc.goto', { x: 1, y: 64, z: 1 }, []);
+  build(tl, 'c3', 'mc.clear_area', { x: 0, y: 64, z: 0, x2: 1, y2: 64, z2: 1 }, cells('minecraft:air', 4, 'minecraft:stone'));
+  assert.deepEqual(texts(tl).slice(1), ['I walked to (1, 64, 1).', 'I cleared 4 blocks.']);
+});
+
+test('mc.blueprint narrates the shape, and fill bursts split on chat or after the coalescing window', () => {
+  const { c, tl } = make();
+  build(tl, 'b1', 'mc.blueprint', { block: 'minecraft:oak_planks', shape: 'hut', size: { x: 3, y: 3, z: 3 }, x: 0, y: 64, z: 0 }, cells('minecraft:oak_planks', 20));
+  assert.equal(texts(tl)[0], 'I built a hut from 20 oak planks.');
+  build(tl, 'f1', 'mc.fill_area', { block: 'minecraft:dirt' }, cells('minecraft:dirt', 3));
+  tl.observeChat('self', 'Done.');
+  build(tl, 'f2', 'mc.fill_area', { block: 'minecraft:dirt' }, cells('minecraft:dirt', 3));
+  c.tick(31_000);
+  build(tl, 'f3', 'mc.fill_area', { block: 'minecraft:dirt' }, cells('minecraft:dirt', 3));
+  assert.deepEqual(texts(tl).slice(1), ['I filled 3 dirt.', 'I answered: “Done.”', 'I filled 3 dirt.', 'I filled 3 dirt.']);
+  assert.equal(narrate({ category: 'action', data: { op: 'mc.fill_area', args: {}, ok: 0, failed: 1, status: 'rejected' } }),
+    'I tried to fill an area but it ended rejected.');
+});
+
+test('cancelled and timed-out area work preserves confirmed partial changes', () => {
+  for (const [op, status, block, from, expected] of [
+    ['mc.fill_area', 'cancelled', 'minecraft:oak_log', 'minecraft:air', 'filled 3 oak logs'],
+    ['mc.clear_area', 'timed_out', 'minecraft:air', 'minecraft:stone', 'cleared 3 blocks'],
+  ]) {
+    const { tl } = make();
+    build(tl, 'partial', op, { block }, cells(block, 3, from), status);
+    assert.equal(tl.entries[0].data.blocks, 3);
+    assert.match(texts(tl)[0], new RegExp(expected));
+    assert.match(texts(tl)[0], new RegExp('ended ' + status));
+  }
+});
+
+test('zero-change area receipts never imply successful construction or an empty area', () => {
+  for (const op of ['mc.fill_area', 'mc.clear_area', 'mc.blueprint']) {
+    const { tl } = make();
+    build(tl, 'zero', op, { block: 'minecraft:oak_planks', shape: 'hut' }, []);
+    assert.match(texts(tl)[0], /no confirmed block changes/);
+    assert.doesNotMatch(texts(tl)[0], /built a hut|nothing to clear|filled an area/);
+  }
+});
+
+test('long material bursts stay bounded and survive persistence', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'timeline-'));
+  try {
+    const file = join(dir, 'timeline.json'), { tl } = make({ file });
+    for (let i = 0; i < 12; i++) {
+      const block = 'minecraft:' + String(i) + 'a'.repeat(117);
+      build(tl, String(i), 'mc.fill_area', { block }, cells(block, 2));
+    }
+    assert.ok(tl.entries[0].text.length <= 400);
+    assert.ok(JSON.stringify(tl.entries[0].data).length <= 2048);
+    tl.close();
+    const loaded = new EpisodicTimeline({ file });
+    assert.deepEqual(texts(loaded), texts(tl));
+    assert.equal(loaded.entries[0].data.blocks, 24);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

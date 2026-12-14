@@ -74,6 +74,11 @@ final class FabricBubble {
         display = null; recipient = null; viewer = null; shown = null; mood = null; position = null;
     }
 
+    static String frame(String status, HelperMood mood, long age) {
+        if (mood != HelperMood.THINKING && mood != HelperMood.REVISING) return status;
+        return status.replaceFirst("[.\u2026]+$", "") + ".".repeat(1 + (int)(age / 10 % 3));
+    }
+
     /** <=28 Unicode code points total, <=14 per line, never split a surrogate pair. */
     static String compact(String status) {
         int[] points = status.replaceAll("\\s+", " ").strip().codePoints().toArray();
