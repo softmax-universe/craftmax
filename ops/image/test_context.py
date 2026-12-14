@@ -70,6 +70,7 @@ class ContextTests(unittest.TestCase):
             for name in ['package.json', 'gap-classifier.mjs', 'synthesizer.mjs',
                          'live-trial.mjs', 'library.mjs', 'adapter.mjs',
                          'sort-chests.js', 'homestead.js',
+                         'mark-worksite.js', 'return-route.js', 'worksites.mjs',
                          'skill-index.mjs', 'verification.mjs',
                          'runner.mjs', 'schema.mjs', 'skill-sandbox.mjs',
                          'verification.mjs', 'skill-index.mjs',

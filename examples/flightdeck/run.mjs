@@ -86,7 +86,7 @@ export async function launch(env = process.env, dependencies = {}) {
         if (!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
         return createHudSync({ body: target, helper: () => sidecar.view.bodies.find(b => b.body === target)?.name, capture, supportsMood: env.CRAFTMAX_HUD_MOODS === '1',
           onUpdate: update => sidecar.emit('hud.update', update),
-          onError: () => sidecar.error({ message: 'HUD sync failed; check RCON and helper ownership' }),
+          onError: error => sidecar.error({ message: `HUD sync failed: ${error?.message ?? String(error)}` }),
           send: hudRconSender({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD }, options => Rcon.connect(options)) });
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');

@@ -47,7 +47,11 @@ test('twenty-four multi-turn chat entries survive reused guest action IDs', asyn
   const f = await setup(t, () => ({source:'adapter',result:{status:'done',code:'shown',evidence:{shown:'Reply'}}}), {reusedActionId:true});
   for(let i=0;i<12;i++) {
     await f.deck.controls.chat(`Question ${i}`);
-    await f.deck.products.get('h_pip').idle;
+    const product = f.deck.products.get('h_pip');
+    // idle belongs to the inner guest pump. Let chat() finish its turn cleanup
+    // before the next independent question; otherwise it is correctly a steer.
+    for (const deadline = Date.now() + 5000; product.turnBusy && Date.now() < deadline;) await tick();
+    assert.equal(product.turnBusy, false, 'previous chat turn completed');
   }
   assert.equal(f.sidecar.snapshot().chat.length,24);
   assert.equal(new Set(f.sidecar.snapshot().chat.map(m=>m.id)).size,24);
