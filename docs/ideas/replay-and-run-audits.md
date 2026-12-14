@@ -42,7 +42,21 @@ CraftMax's replay checks hashes per step but has none of these audits.
 ## Acceptance Criteria
 
 - [ ] A replay test with the same steps and a different final inventory fails and writes the diff.
-- [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run.
+- [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run. Offline counting implemented; real recorded-run qualification remains open (see evidence).
 - [ ] A fork-probe test fails if the control branch has the item.
 - [ ] `evals/redteam` contains the role-play-misread case, and the current minds pass it.
 - [ ] A turn-deadline test with a 30 s recorded stall returns a fallback act within the deadline.
+
+## Evidence & Outcome — wasted-action slice
+
+`evals/replay/action-audit.mjs` audits original normalized mind-tape actions and
+receipts offline, joined by body and correlation ID. It reports exclusive
+blocked/failed/noop/unknown/done counts, original-action and known-outcome
+denominators, explicit XYZ target-cell coverage, and a strictly >50% blocked
+flag. Missing or conflicting receipts remain unknown. See the replay README
+for classification and duplicate policy. `node --test
+evals/test/action-audit.test.mjs` passes nine regressions, including an authored
+926/960 blocked four-cell fixture and normal control; these are not Paper
+captures. Replay units also passed (257 existing tests). The other idea slices,
+real stuck/normal capture qualification, BQ4/nightly, build-quality, world replay
+and red-team changes are outside this implementation.
