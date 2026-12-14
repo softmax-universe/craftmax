@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'c46c8a4fc342bb40c9119066eca0ba111db01bd4';
+export const COGLET_REVISION = 'e61ebd7a3d48cd133d584e3faa5dcb7a2e430854';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -170,6 +170,12 @@ export class CogletHost {
     } finally {
       this.active = false;
     }
+  }
+  async gate(command) {
+    if (!this.ready || this.active) throw Error('native gate unavailable');
+    this.active = true;
+    try { return await this.process.request(command, 60000); }
+    finally { this.active = false; }
   }
   // Factory owns its DB/WAL coordinator, not the body. This API exposes only
   // its retained ticket record; queued/building never imply completed work.

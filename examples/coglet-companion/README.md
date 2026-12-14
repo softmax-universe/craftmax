@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`c46c8a4fc342bb40c9119066eca0ba111db01bd4`. It does not launch `cogletd`, widen its
+`e61ebd7a3d48cd133d584e3faa5dcb7a2e430854`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -252,3 +252,23 @@ speech replay fences through Node. `cargo test --release --locked` tests the
 native kill gate and admitted-before-executed inbox crash fence. These are still
 bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
 acceptance. The original Factory DB/WAL composition is unchanged.
+Factory recipe gate
+
+The trusted-local JSONL ops `gate.admit {recipe,prediction}` and
+`gate.score {prediction,trace}` use the pinned coglet-gate crate. Admission
+requires the exact one-step, zero-surprise installation contract over
+`/files/~1data~1factory-install.json` (hex canonical JSON), records a fresh native
+bootstrap/patch episode, validates its archive, and runs offline replay and
+formal statement scoring. The host chooses the corpus; candidates cannot submit
+self-authored rehearsal reports. This is a bounded data-recipe installation
+check, not world-effect, movement, stock, or live-model qualification.
+
+Flightdeck freezes candidates before admission, installs only after approval,
+then scores patch/check journal observations before publishing ready. Failure,
+inconclusive evidence, or scorer errors trigger `factory.rollback`, restoring
+the prior recipe (or removing a new one). Stop/custody fences remain binding;
+uncertain native transport failures require explicit reconciliation rather than
+unsafe dispatch/retry. A trial is retained in native guest state until the live
+score passes and `factory.commit` clears it. `host.cancel` restores its prior
+recipe after interruption/reopen, and user requests cannot use an uncommitted
+trial. No Minecraft actions are executed during rehearsal.
