@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { auditActions, auditMindTape } from '../replay/action-audit.mjs';
 import { MindTape, readTape } from '../replay/mind.mjs';
@@ -125,11 +126,11 @@ test('sealed original mind tape and CLI audit offline; no replay or Paper claim'
   assert.equal(r.denominators.actions, 2); // Second emitted action has no receipt yet.
   assert.equal(r.counts.done, 1);
   assert.equal(r.counts.unknown, 1);
-  const cli = spawnSync(process.execPath, ['evals/replay/action-audit.mjs', path], { encoding: 'utf8' });
+  const cli = spawnSync(process.execPath, [fileURLToPath(new URL('../replay/action-audit.mjs', import.meta.url)), path], { encoding: 'utf8' });
   assert.equal(cli.status, 0, cli.stderr);
   assert.deepEqual(JSON.parse(cli.stdout), r);
   writeFileSync(path, 'secret malformed input');
-  const invalid = spawnSync(process.execPath, ['evals/replay/action-audit.mjs', path], { encoding: 'utf8' });
+  const invalid = spawnSync(process.execPath, [fileURLToPath(new URL('../replay/action-audit.mjs', import.meta.url)), path], { encoding: 'utf8' });
   assert.equal(invalid.status, 2);
   assert.equal(invalid.stdout, '');
   assert.ok(!invalid.stderr.includes(path) && !invalid.stderr.includes('secret'));
