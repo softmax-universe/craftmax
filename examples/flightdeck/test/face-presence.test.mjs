@@ -231,7 +231,7 @@ test('Stop fences previously unseen status jobs and focused task snapshots',()=>
 
 test('HUD mood opt-in applies only to subtitles, with safe old-adapter fallback',async()=>{
   const commands=[];
-  const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');}});
+  const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('unknown --mood option');}});
   hud.voiceHud({state:'listening',turn:'v'});await new Promise(setImmediate);
   assert.deepEqual(commands,['helper hud h_pip --mood listening 🎙️ ▌','helper hud h_pip 🎙️ ▌']);
   await hud.close();

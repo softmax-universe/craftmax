@@ -23,17 +23,18 @@ test('concurrent steering preserves adjustment order across held observation com
   const held = new Promise(resolve => { release = resolve; });
   const started = new Promise(resolve => { entered = resolve; });
   const seen = [];
-  Object.assign(product, { steering: [{ intent: 'first' }], outputs: [], turnCorrelation: '1'.repeat(32),
+  Object.assign(product, { steering: [], outputs: [], activeGoal: 'Build', epoch: 1,
+    turnBusy: true, requestCommitted: true, turnCorrelation: '1'.repeat(32),
     check() {}, async flushObservation() { entered(); await held; },
-    async native(guest, source, kind, payload) { seen.push(payload.intent); } });
-  const first = product.flushSteering(1);
+    async native(_guest, _source, _kind, payload, _correlation, goal) { seen.push({ text: payload.text, goal }); } });
+  const first = product.steer('first');
+  const drain = product.steeringFlush, firstGoal = product.activeGoal;
   await started;
-  product.steering.push({ intent: 'second' });
-  const second = product.flushSteering(1);
-  assert.equal(first, second, 'one drain owns adjustment order');
+  const second = product.steer('second');
+  assert.equal(product.steeringFlush, drain, 'one drain owns adjustment order');
   release();
   await Promise.all([first, second]);
-  assert.deepEqual(seen, ['first', 'second']);
+  assert.deepEqual(seen, [{ text: 'first', goal: firstGoal }, { text: 'second', goal: product.activeGoal }]);
 });
 
 test('custom JSON values retain prompt-only compatibility', () => {
