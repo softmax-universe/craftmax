@@ -97,15 +97,17 @@ export const twoStoryTavern=()=>union(
   box(2,1,4,1,1,1,B('oak_stairs')),box(6,1,4,1,1,1,B('oak_stairs')),box(2,5,2,2,1,3,B('red_wool')));
 export const glassConservatory=()=>union(
   house({w:13,d:9,h:5,wall:B('glass_pane'),roof:glass,roofMax:3,post:log,door:{x:6,w:1,h:2}}),
-  walls(0,1,0,13,1,9,sb),
+  carve(walls(0,1,0,13,1,9,sb),p=>p.x===6&&p.z===8),
   ...[2,8].flatMap(x=>[box(x,1,2,3,1,5,B('dirt')),box(x,2,2,3,1,2,B('poppy')),box(x,2,5,3,1,2,B('dandelion'))]),
   box(6,1,1,1,1,7,B('mossy_stone_bricks')));
 export const spiralWatchtower=()=>{
   const stair=[[2,1],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,4],[1,3],[1,2],[1,1]];
   return union(carve(walls(0,1,0,7,11,7,sb),p=>p.x===3&&p.z===6&&p.y<=2),
     box(3,1,3,1,11,1,B('chiseled_stone_bricks')),
-    ...stair.map(([x,z],i)=>box(x,1+Math.floor(i*10/16),z,1,1,1,B('stone_brick_stairs'))),
-    box(0,12,0,7,1,7,sb),...Array.from({length:4},(_,i)=>[box(i*2,13,0,1,1,1,sb),box(i*2,13,6,1,1,1,sb),box(0,13,i*2,1,1,1,sb),box(6,13,i*2,1,1,1,sb)]));
+    ...stair.map(([x,z],i)=>box(x,1+Math.floor(i*11/16),z,1,1,1,B('stone_brick_stairs'))),
+    // Leave two-block headroom above the upper steps, then step onto the rooftop.
+    carve(box(0,12,0,7,1,7,sb),p=>p.x===1&&p.z<=3&&p.z>=1),
+    box(2,12,1,1,1,1,B('stone_brick_stairs')),...Array.from({length:4},(_,i)=>[box(i*2,13,0,1,1,1,sb),box(i*2,13,6,1,1,1,sb),box(0,13,i*2,1,1,1,sb),box(6,13,i*2,1,1,1,sb)]));
 };
 export const redBarnPen=()=>union(house({w:9,d:9,h:5,wall:B('red_terracotta'),roof:spruce,post:B('white_concrete'),door:{x:3,w:3,h:3}}),
   carve(walls(9,1,1,8,2,8,B('oak_fence')),p=>p.x===9&&p.z===4),box(10,1,2,2,2,2,B('hay_block')),box(14,1,6,2,1,1,B('water')));

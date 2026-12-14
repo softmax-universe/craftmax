@@ -243,6 +243,30 @@ test('live harness plans catalog inventory from caseSpec while retaining the def
     assert.throws(()=>planRun(['--plan',...args]));
   }
 });
+test('conservatory preserves a two-block doorway through its stone perimeter',()=>{
+  const occupied=new Set(getEntry('glass-conservatory').build().map(key));
+  for(const y of [1,2])assert.equal(occupied.has(`6,${y},8`),false);
+  for(const x of [5,7])assert.equal(occupied.has(`${x},1,8`),true,'door jamb retained');
+});
+
+test('watchtower spiral connects to the rooftop with two-block headroom',()=>{
+  const cells=getEntry('spiral-watchtower').build(),occupied=new Set(cells.map(key));
+  const spiral=[[2,1],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],
+    [4,5],[3,5],[2,5],[1,5],[1,4],[1,3],[1,2],[1,1]];
+  const steps=spiral.map(([x,z],i)=>({x,y:1+Math.floor(i*11/16),z}));
+  steps.push({x:2,y:12,z:1},{x:3,y:12,z:1});
+  for(const [i,p] of steps.entries()){
+    assert.ok(occupied.has(key(p)),`step ${i} has support`);
+    for(const dy of [1,2])assert.equal(occupied.has(key({...p,y:p.y+dy})),false,`step ${i} headroom`);
+    if(i){
+      const prev=steps[i-1];
+      assert.equal(Math.abs(p.x-prev.x)+Math.abs(p.z-prev.z),1,'face-adjacent step');
+      assert.ok(p.y>=prev.y&&p.y-prev.y<=1,'at most one-block ascent');
+    }
+  }
+  assert.equal(cells.find(c=>key(c)==='3,12,1').block,'minecraft:stone_bricks','route reaches roof deck');
+});
+
 test('expanded catalog retains all 21 requested builds and their defining details',()=>{
   const required=['unicorn-sculpture','lantern-gazebo','stone-arch-bridge','medieval-windmill',
     'striped-market-stall','tent-campsite','koi-pond','wishing-well','pixel-cat','garden-pergola',
