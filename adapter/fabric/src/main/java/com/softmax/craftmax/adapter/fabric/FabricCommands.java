@@ -131,7 +131,7 @@ final class FabricCommands {
                         if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
                         if(r.visible(body)) {
                             if(op.equals("hud"))body.hud.set(request);
-                            body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()),op.equals("hud"));
+                            body.presence.status(request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()),op.equals("hud"));
                         } else if(op.equals("mood"))throw new IllegalArgumentException("helper: HUD in-world projection unavailable");
                         message="helper: HUD updated";
                     }
