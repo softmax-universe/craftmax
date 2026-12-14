@@ -3015,9 +3015,9 @@
   },
   "minds/village-director/evidence.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d7337398666008f95e7a4d760f261148066c4bb65fb397562b900d9692950a0e",
-    "callsSignature": "fca4da5dbe7ffe8e248eeb94445ae22d91f161bd68e0de22325eca5533d3062d",
-    "callCount": 25,
+    "executableSignature": "007e70733d30f3388d34bb6a8305bce13e3e6582158ff6ce6108b475eec9e15a",
+    "callsSignature": "d1eed16d7457b5f9816b7307d24b0324e2e7b2df5cace1e9e69864dfa9db2467",
+    "callCount": 26,
     "sendSites": [],
     "imports": []
   },
@@ -3044,9 +3044,9 @@
   },
   "minds/village-director/index.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e9f61bcee6977067255827ba6ae041bbc8d063cdf7a8dade5838df7318637874",
-    "callsSignature": "a414a78935cbee19e79678d2a911b9c50225e8f4cbde1941caba888ab72a8750",
-    "callCount": 126,
+    "executableSignature": "9c38262be081975ce4d0fcea6481ced12994b9af848cfe1eb5f91eb788213d1a",
+    "callsSignature": "95b8a34ef13817f30339d0b9e1ce043ac37229e469619aad174840de50450334",
+    "callCount": 123,
     "sendSites": [
       {
         "context": "<module>/VillageDirector/tick/r",
