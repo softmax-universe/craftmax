@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Presentation has no task authority. Its anchor is never a navigation target. */
+/** Safety runs before presentation; a cosmetic anchor is never a navigation target. */
 final class FabricPresence {
     final FabricBody body;
     final FabricBubble bubble;
@@ -54,6 +54,9 @@ final class FabricPresence {
 
     void tick() {
         clock++;
+        if (!body.admitting() && body.runtime.current(body) && body.runner.tickReflexes()) {
+            bubble.close(); anchor(); settling=false; return;
+        }
         if (anchorLevel != null && anchorLevel != body.level()) { clear(); anchor(); settling = false; }
         ServerPlayer owner = body.owner();
         if (owner == null || !body.runtime.current(body) || !body.runtime.visible(body)) {

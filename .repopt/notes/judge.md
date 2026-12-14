@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+- Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
+
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
 
 - Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
@@ -66,10 +68,6 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
 - Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
-- **Partner & boundary audit:**
-  1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
-  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
