@@ -1,0 +1,8 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "First status call of a join: no known version.",
+  "message": {
+    "player": "Alice_1"
+  }
+}

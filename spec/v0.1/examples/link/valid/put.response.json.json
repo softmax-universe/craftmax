@@ -1,0 +1,12 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "response",
+  "why": "Linked; a bridge is already running.",
+  "http_status": 200,
+  "message": {
+    "linked": true,
+    "player": "Alice_1",
+    "workspace": "ws_8f3a-21",
+    "helper": true
+  }
+}

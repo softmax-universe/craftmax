@@ -1,0 +1,8 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "player is required.",
+  "message": {
+    "known": "abc"
+  }
+}

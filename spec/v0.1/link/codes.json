@@ -1,0 +1,77 @@
+{
+  "$comment": "Link surface error table as data (no $schema, so it is not a validator). Tests pair each error body with its HTTP status from here.",
+  "version": "0.1",
+  "errors": {
+    "invalid_request": {
+      "http_status": 400,
+      "when": "Body over 4096 bytes, not JSON, or `player` missing or not a valid name."
+    },
+    "invalid_token": {
+      "http_status": 401,
+      "when": "No Bearer header, or Softmax refused the credential (401 or 403), or it names an anonymous or email-less subject. Carries `WWW-Authenticate: Bearer` (no header) or `Bearer error=\"invalid_token\"` (refused)."
+    },
+    "not_found": {
+      "http_status": 404,
+      "when": "Any other route or method."
+    },
+    "no_workspace": {
+      "http_status": 409,
+      "when": "The account has no usable workspace."
+    },
+    "player_linked": {
+      "http_status": 409,
+      "when": "Another account already holds this name; the first account to link a name keeps it. Links are unchanged."
+    },
+    "failed": {
+      "http_status": 500,
+      "when": "Unexpected gateway fault; the body carries no detail."
+    },
+    "softmax_unavailable": {
+      "http_status": 502,
+      "when": "Softmax answered /whoami or /v2/hermes with a non-auth failure."
+    }
+  },
+  "headers": {
+    "invalid_token": "WWW-Authenticate: Bearer (no usable Authorization header) or WWW-Authenticate: Bearer error=\"invalid_token\" (Softmax refused the credential)"
+  },
+  "bearer_pattern": "^Bearer ([^\\s]+)$",
+  "body_limit_bytes": 4096,
+  "hold_ms_default": 25000,
+  "routes": {
+    "POST /v1/link/status": {
+      "auth": "none",
+      "schemas": [
+        "status.json#/$defs/request",
+        "status.json#/$defs/response"
+      ],
+      "errors": [
+        "invalid_request"
+      ]
+    },
+    "PUT /v1/link": {
+      "auth": "bearer",
+      "schemas": [
+        "link.json#/$defs/put_request",
+        "link.json#/$defs/put_response"
+      ],
+      "errors": [
+        "invalid_request",
+        "invalid_token",
+        "no_workspace",
+        "player_linked",
+        "softmax_unavailable"
+      ]
+    },
+    "DELETE /v1/link": {
+      "auth": "bearer",
+      "schemas": [
+        "link.json#/$defs/delete_response"
+      ],
+      "errors": [
+        "invalid_token",
+        "no_workspace",
+        "softmax_unavailable"
+      ]
+    }
+  }
+}

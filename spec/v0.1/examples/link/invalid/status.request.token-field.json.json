@@ -1,0 +1,9 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "The status call carries no credential, in header or body.",
+  "message": {
+    "player": "Alice_1",
+    "token": "secret"
+  }
+}

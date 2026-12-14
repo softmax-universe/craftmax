@@ -1,0 +1,12 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "cogent is one of six states.",
+  "message": {
+    "linked": true,
+    "helper": true,
+    "cogent": "asleep",
+    "undelivered": 0,
+    "version": "00112233aabbccdd"
+  }
+}

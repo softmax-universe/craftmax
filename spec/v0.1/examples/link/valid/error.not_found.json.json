@@ -1,0 +1,9 @@
+{
+  "route": "GET /v1/link",
+  "kind": "error",
+  "why": "not_found answers 404.",
+  "http_status": 404,
+  "message": {
+    "error": "not_found"
+  }
+}

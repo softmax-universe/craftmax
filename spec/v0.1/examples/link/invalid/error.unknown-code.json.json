@@ -1,0 +1,8 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "Only the seven listed codes exist.",
+  "message": {
+    "error": "teapot"
+  }
+}

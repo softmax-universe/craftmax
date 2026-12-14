@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "player_linked answers 409.",
+  "http_status": 409,
+  "message": {
+    "error": "player_linked"
+  }
+}

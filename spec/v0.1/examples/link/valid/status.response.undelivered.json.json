@@ -1,0 +1,14 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "The cogent did not take 2 player messages; the last one's code is reported.",
+  "http_status": 200,
+  "message": {
+    "linked": true,
+    "helper": true,
+    "cogent": "ready",
+    "undelivered": 2,
+    "undelivered_code": "rate_limited",
+    "version": "fedcba9876543210"
+  }
+}

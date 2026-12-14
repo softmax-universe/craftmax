@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "failed answers 500.",
+  "http_status": 500,
+  "message": {
+    "error": "failed"
+  }
+}

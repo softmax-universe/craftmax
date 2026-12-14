@@ -1,0 +1,11 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "cogent and undelivered appear together.",
+  "message": {
+    "linked": true,
+    "helper": true,
+    "cogent": "ready",
+    "version": "00112233aabbccdd"
+  }
+}

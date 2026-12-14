@@ -1,0 +1,13 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "Linked, connected, cogent has the helper.",
+  "http_status": 200,
+  "message": {
+    "linked": true,
+    "helper": true,
+    "cogent": "ready",
+    "undelivered": 0,
+    "version": "89abcdef01234567"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "route": "DELETE /v1/link",
+  "kind": "response",
+  "why": "An unlink response says linked false.",
+  "message": {
+    "linked": true
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/link/link.json",
+  "title": "PUT /v1/link and DELETE /v1/link (Bearer credential)",
+  "description": "Both calls send `Authorization: Bearer <Softmax credential>`; the gateway resolves account and workspace with Softmax before it stores or removes anything. A missing or malformed header is `invalid_token` (401) before the body is read. DELETE takes no body.",
+  "$defs": {
+    "put_request": {
+      "title": "link request",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "player"
+      ],
+      "properties": {
+        "player": {
+          "description": "A Minecraft login name: 3 to 16 letters, digits or underscores (the gateway's PLAYER_NAME check).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{3,16}$"
+        }
+      }
+    },
+    "put_response": {
+      "title": "link response (200)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "linked",
+        "player",
+        "workspace",
+        "helper"
+      ],
+      "properties": {
+        "linked": {
+          "const": true
+        },
+        "player": {
+          "description": "The name as stored.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{3,16}$"
+        },
+        "workspace": {
+          "description": "The account's workspace (provisioning id) from Softmax.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "helper": {
+          "description": "A bridge to the cogent is already running for this player.",
+          "type": "boolean"
+        }
+      }
+    },
+    "delete_response": {
+      "title": "unlink response (200)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "linked"
+      ],
+      "properties": {
+        "linked": {
+          "const": false
+        }
+      }
+    }
+  }
+}

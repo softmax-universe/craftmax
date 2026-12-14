@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "request",
+  "why": "Link a player name to the bearer's account.",
+  "authorization": "bearer",
+  "message": {
+    "player": "Alice_1"
+  }
+}

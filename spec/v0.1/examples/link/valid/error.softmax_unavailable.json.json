@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "softmax_unavailable answers 502.",
+  "http_status": 502,
+  "message": {
+    "error": "softmax_unavailable"
+  }
+}

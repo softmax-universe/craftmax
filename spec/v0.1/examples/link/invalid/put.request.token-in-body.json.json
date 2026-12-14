@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "request",
+  "why": "The credential travels only as the Bearer header.",
+  "message": {
+    "player": "Alice_1",
+    "token": "secret"
+  }
+}

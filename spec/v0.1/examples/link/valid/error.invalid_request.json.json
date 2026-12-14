@@ -1,0 +1,9 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "error",
+  "why": "invalid_request answers 400.",
+  "http_status": 400,
+  "message": {
+    "error": "invalid_request"
+  }
+}

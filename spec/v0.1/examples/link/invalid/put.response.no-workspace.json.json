@@ -1,0 +1,10 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "response",
+  "why": "workspace is required.",
+  "message": {
+    "linked": true,
+    "player": "Alice_1",
+    "helper": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "no_workspace answers 409.",
+  "http_status": 409,
+  "message": {
+    "error": "no_workspace"
+  }
+}

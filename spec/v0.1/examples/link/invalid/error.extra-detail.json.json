@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "The body carries no detail field.",
+  "message": {
+    "error": "invalid_token",
+    "detail": "expired"
+  }
+}

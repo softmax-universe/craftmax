@@ -1,0 +1,9 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "version is required.",
+  "message": {
+    "linked": true,
+    "helper": true
+  }
+}

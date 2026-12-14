@@ -1,0 +1,9 @@
+{
+  "route": "DELETE /v1/link",
+  "kind": "response",
+  "why": "All the account's links removed.",
+  "http_status": 200,
+  "message": {
+    "linked": false
+  }
+}

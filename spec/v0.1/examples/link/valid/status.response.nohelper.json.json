@@ -1,0 +1,11 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "No helper yet: the client asks nothing.",
+  "http_status": 200,
+  "message": {
+    "linked": true,
+    "helper": false,
+    "version": "1122334455667788"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "Names are letters, digits and underscores.",
+  "message": {
+    "player": "Al ice"
+  }
+}

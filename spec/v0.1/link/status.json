@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/link/status.json",
+  "title": "POST /v1/link/status (no credential)",
+  "description": "Request and response bodies of the status call a player's client makes. The request carries no Authorization header. If `known` equals the current `version`, the gateway holds the request until the status changes or its holdMs (25 s by default) passes, then answers with the current status.",
+  "$defs": {
+    "request": {
+      "title": "status request",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "player"
+      ],
+      "properties": {
+        "player": {
+          "description": "A Minecraft login name: 3 to 16 letters, digits or underscores (the gateway's PLAYER_NAME check).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{3,16}$"
+        },
+        "known": {
+          "description": "The `version` of the last status the client saw. Any string; one that matches nothing is answered at once.",
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    },
+    "response": {
+      "title": "status response (200)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "linked",
+        "helper",
+        "version"
+      ],
+      "properties": {
+        "linked": {
+          "description": "The player has a stored link with a live token.",
+          "type": "boolean"
+        },
+        "helper": {
+          "description": "The player's helper exists on the server.",
+          "type": "boolean"
+        },
+        "cogent": {
+          "description": "How the AIDE SDK has the cogent. Present with `undelivered` only once the helper is connected to the player's workspace. `starting`, `paused` and `gone` are Softmax's word for the workspace; `away` means the cogent is not connected to Softmax.",
+          "enum": [
+            "ready",
+            "starting",
+            "paused",
+            "gone",
+            "away",
+            "connecting"
+          ]
+        },
+        "undelivered": {
+          "description": "What the player said that the cogent did not take, or took and failed on, since the connection began.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "undelivered_code": {
+          "description": "The code of the last undelivered message. Present only when there is one.",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "First 16 hex digits of the SHA-256 of the status body without `version`. Send it back as `known` to long-poll.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      },
+      "dependentRequired": {
+        "cogent": [
+          "undelivered"
+        ],
+        "undelivered": [
+          "cogent"
+        ],
+        "undelivered_code": [
+          "undelivered"
+        ]
+      }
+    }
+  }
+}

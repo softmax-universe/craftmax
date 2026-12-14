@@ -13,6 +13,7 @@ The source of truth for the wire in [docs/demo/wire.md](../../docs/demo/wire.md)
 | `events/<method>.json` | An event's `params` (`seq`, `at`, `body`, `data`) |
 | `result.schema.json` | An action's `result` (`status`, `code`, `note`, `evidence`); `oneOf` pairs each status with its codes |
 | `codes.json` | The tables as data: codes by status, the done code per op, JSON-RPC errors with `data.code` and close code, close codes |
+| `link/{status,link,error}.json`, `link/codes.json` | The owner-to-cogent link HTTP surface of the gateway (not the helper wire): `POST /v1/link/status`, `PUT`/`DELETE /v1/link`. Schemas are `$defs` per request and response; `codes.json` is the error table (HTTP status per code), routes and limits as data. Examples are in `examples/link/{valid,invalid}`, each `{route, kind, why, http_status?, message}`, validated by `driver/test/link-schema.test.mjs`. Design: [owner-cogent-link](../../docs/ideas/owner-cogent-link.md) |
 | `index.json` | Method → file, task or instant, done code. Also derivable from file names |
 
 Every file has an `$id` under `https://softmax.com/craftmax/spec/v0.1/` that matches its path here, so a validator can map that prefix to this directory. Nothing is fetched from the network.

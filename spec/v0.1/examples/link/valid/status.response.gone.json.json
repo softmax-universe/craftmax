@@ -1,0 +1,13 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "Workspace/cogent state gone.",
+  "http_status": 200,
+  "message": {
+    "linked": true,
+    "helper": true,
+    "cogent": "gone",
+    "undelivered": 0,
+    "version": "00112233aabbccdd"
+  }
+}

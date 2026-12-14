@@ -1,0 +1,6 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "request",
+  "why": "player is required.",
+  "message": {}
+}

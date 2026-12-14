@@ -1,0 +1,11 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "response",
+  "why": "A link response says linked true.",
+  "message": {
+    "linked": false,
+    "player": "Alice_1",
+    "workspace": "ws_8f3a-21",
+    "helper": true
+  }
+}

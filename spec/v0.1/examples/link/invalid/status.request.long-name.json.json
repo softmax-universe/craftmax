@@ -1,0 +1,8 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "Names are 3 to 16 characters.",
+  "message": {
+    "player": "aaaaaaaaaaaaaaaaa"
+  }
+}

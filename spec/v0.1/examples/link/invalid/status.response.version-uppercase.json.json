@@ -1,0 +1,10 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "response",
+  "why": "version is 16 lowercase hex digits.",
+  "message": {
+    "linked": true,
+    "helper": true,
+    "version": "00112233AABBCCDD"
+  }
+}

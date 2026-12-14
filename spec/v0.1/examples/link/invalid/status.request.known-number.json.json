@@ -1,0 +1,9 @@
+{
+  "route": "POST /v1/link/status",
+  "kind": "request",
+  "why": "known is a string.",
+  "message": {
+    "player": "Alice_1",
+    "known": 7
+  }
+}

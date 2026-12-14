@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/link/error.json",
+  "title": "link error body",
+  "description": "Every non-200 answer of the link surface. The HTTP status of each code is in codes.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "enum": [
+        "invalid_request",
+        "invalid_token",
+        "not_found",
+        "no_workspace",
+        "player_linked",
+        "failed",
+        "softmax_unavailable"
+      ]
+    }
+  }
+}

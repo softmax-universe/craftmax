@@ -1,0 +1,9 @@
+{
+  "route": "PUT /v1/link",
+  "kind": "error",
+  "why": "invalid_token answers 401.",
+  "http_status": 401,
+  "message": {
+    "error": "invalid_token"
+  }
+}
