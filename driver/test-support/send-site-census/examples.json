@@ -2853,15 +2853,15 @@
   },
   "examples/flightdeck/ui-settings.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b2b47a67cdfff64d6c0c2bf8aaec33f08a3bc5a1635f6b1aed7990bcae571ee3",
-    "callsSignature": "79ea3f9cdecf73150f2d913d0a21e1f30553f661beddd4f4cec83a648fa5a834",
+    "executableSignature": "215ebf7224cf2b44511ddfab90605a046a2d5da79706bcb26f39b99ea2bbab39",
+    "callsSignature": "ee52b14e6686aeb78666e1a53a8090e4634ba5e4ef9fc010f14a7bcb95147fe7",
     "callCount": 2,
     "sendSites": [],
     "imports": []
   },
   "examples/flightdeck/ui-styles.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5792415419f800ac314f4cc9cf05d25cb6b18e75467d3f055a121efcc98f6498",
+    "executableSignature": "23026b04b13340bd2be0cb6e8cd62d419e844b514e18c53cc869b5b08a34dfe5",
     "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "callCount": 0,
     "sendSites": [],
