@@ -23,6 +23,8 @@ public interface BodyPort {
     default void faceTravelTarget(Vec3 target, java.util.function.BooleanSupplier active) {}
     boolean blocked(Vec3 at);
     String ownerId();
+    /** Host-owned immutable authority stamp; never a mind-provided observation. */
+    default Object authorityToken() { return ownerId(); }
     /** Null when the owner is offline or in another world. */
     Vec3 ownerPosition();
     /** Resolve a current same-world target by its observed wire ID; null if unavailable. */

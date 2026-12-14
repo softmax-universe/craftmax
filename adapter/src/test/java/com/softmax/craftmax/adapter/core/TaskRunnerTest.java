@@ -23,6 +23,69 @@ class TaskRunnerTest {
     final TaskRunner runner = new TaskRunner(world, () -> now, (id, pos) -> stuck.add(id));
     Action go(String id, int deadline) { return new Action(id,"mc.goto","h_1",deadline,Map.of("x",10,"y",80,"z",0)); }
     void tick(int n) { for (int i=0;i<n;i++) { now += 50; runner.tick(); } }
+    @Test void supersededHostAuthorityCancelsWithoutMovementOrOldExecutorRevival() {
+        for (String change : List.of("owner", "claim", "session")) {
+            Object[] stamp={List.of("owner", "claim", "session")};
+            java.util.function.BooleanSupplier[] captured={null};
+            World host=new World() {
+                public Object authorityToken() { return stamp[0]; }
+                public boolean walks() { return true; }
+                public void navigate(Vec3 p,double r,long at,java.util.function.BooleanSupplier active) { captured[0]=active; }
+            };
+            var r=new TaskRunner(host,()->now,(id,pos)->{});
+            r.submit(go(change,5),results::add); r.tick();
+            var old=captured[0]; assertTrue(old.getAsBoolean());
+            stamp[0]=List.of(change, "replacement");
+            assertFalse(old.getAsBoolean()); r.tick();
+            assertEquals("authority_revoked",results.getLast().code()); assertNull(r.activeId());
+            r.submit(go("fresh",5),results::add); r.tick();
+            assertTrue(captured[0].getAsBoolean()); assertFalse(old.getAsBoolean());
+            assertEquals(0,host.moves);
+        }
+    }
+    @Test void entityAndClaimAreReadAgainInsideMovementEffectCallback() {
+        for (boolean removeEntity : List.of(false,true)) {
+            Vec3[] target={new Vec3(10,80,0)};
+            World host=new World() {
+                public Vec3 targetPosition(String id) { return target[0]; }
+                public void move(Vec3 p,java.util.function.BooleanSupplier active) {
+                    if(removeEntity) target[0]=null; else allowed=false;
+                    if(active.getAsBoolean()) super.move(p);
+                }
+            };
+            var r=new TaskRunner(host,()->now,(id,pos)->{});
+            r.submit(new Action("entity","mc.goto","h_1",5,Map.of("entity","e_cow")),results::add);
+            r.tick(); r.tick();
+            assertEquals(0,host.moves); assertEquals("failed",results.getLast().status());
+        }
+    }
+    @Test void liveBlockChunkAndInventoryRefusalsSupersedeAdmittedSnapshot() {
+        // Grid port proof only: none of these fixtures is physical Paper.
+        for(String gate:List.of("chunk_unloaded","not_in_claim","no_item","inventory_full")) {
+            var host=new BlockWorkTest.World();
+            host.submit("dig","mc.dig",5); host.denied=gate; host.tick(800);
+            assertEquals(0,host.changes); assertEquals(0,host.count);
+            assertEquals("interrupted",host.results.getFirst().code());
+        }
+    }
+    @Test void inventoryEffectCallbackCannotUseSupersededAuthority() {
+        Object[] stamp={"session-1"}; int[] writes={0};
+        World host=new World() {
+            public Object authorityToken() { return stamp[0]; }
+            public ContainerWork.Port containers() { return new ContainerWork.Port() {
+                public String check(Action a) { return null; }
+                public Result commit(Action a,java.util.function.BooleanSupplier active) {
+                    stamp[0]="session-2";
+                    if(active.getAsBoolean()) writes[0]++;
+                    return Result.rejected("interrupted","");
+                }
+            }; }
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("take","mc.take","h_1",5,Map.of()),results::add); r.tick(); r.tick();
+        assertEquals(0,writes[0]); assertEquals(1,results.size());
+        assertEquals("authority_revoked",results.getFirst().code()); assertNull(r.activeId());
+    }
     @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
         int[] stops = {0}; String[] hazard = {null};
         World body = new World() {

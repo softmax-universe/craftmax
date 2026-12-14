@@ -595,7 +595,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
             case "claim" -> {
                 if (previews!=null) previews.cancelOwner(player.getUniqueId());
-                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.clearSelection(); menus.closeBody(b.id); }
+                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.claimEpoch=UUID.randomUUID().toString(); b.runner.cancel("authority_revoked"); b.clearSelection(); menus.closeBody(b.id); }
                 Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
@@ -817,7 +817,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
-        String stopEpoch = UUID.randomUUID().toString(), presenceEpoch = UUID.randomUUID().toString();
+        String stopEpoch = UUID.randomUUID().toString(), presenceEpoch = UUID.randomUUID().toString(), claimEpoch = UUID.randomUUID().toString();
         final Mob entity;
         final HelperInventory inventory;
         final GolemVisual visual;
@@ -900,6 +900,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 || w.hasCollisionsIn(new BoundingBox(p.x()-hw, p.y(), p.z()-hw, p.x()+hw, p.y()+h, p.z()+hw));
         }
         public String ownerId() { return playerId(owner); }
+        public Object authorityToken() { return Arrays.asList(owner, sessionId, delegation.epoch(owner), stopEpoch, claimEpoch, claimBox()); }
         public Map<String,Object> ownerSnapshot() {
             Player p = player();
             if (p == null || !p.isOnline() || !p.getWorld().equals(entity.getWorld())) return null;

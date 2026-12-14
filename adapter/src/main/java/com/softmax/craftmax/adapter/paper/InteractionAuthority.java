@@ -19,7 +19,13 @@ final class InteractionAuthority {
             if(refusal!=null) return refusal;
             Player player=owner.get();
             if(player==null) return "no_owner_online";
-            return allowed.test(player,target.apply(action))?null:"protected";
+            Block block=target.apply(action);
+            if(block==null || !block.getWorld().isChunkLoaded(block.getX()>>4,block.getZ()>>4)) return "chunk_unloaded";
+            if(!allowed.test(player,block)) return "protected";
+            refusal=check.apply(action);
+            if(refusal!=null) return refusal;
+            if(owner.get()!=player) return "authority_revoked";
+            return block.getWorld().isChunkLoaded(block.getX()>>4,block.getZ()>>4)?null:"chunk_unloaded";
         };
     }
     private static boolean nativeAllowed(Player player,Block block) {

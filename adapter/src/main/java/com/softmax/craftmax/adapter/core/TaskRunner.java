@@ -22,6 +22,7 @@ public final class TaskRunner {
 
     private static final class Task {
         final Action action;
+        final Object authority;
         final Consumer<Result> done;
         long deadline, until, paused;
         final long created;
@@ -36,8 +37,8 @@ public final class TaskRunner {
         boolean stuck;
         Vec3 progressPos;
         long lastProgress;
-        Task(Action action, Consumer<Result> done, long now) {
-            this.action = action; this.done = done; created = now;
+        Task(Action action, Consumer<Result> done, long now, Object authority) {
+            this.action = action; this.done = done; created = now; this.authority = authority;
             deadline = now + action.deadlineS() * 1000L;
             until = now + ((Number) action.args().getOrDefault("seconds", 0)).longValue() * 1000L;
         }
@@ -59,6 +60,7 @@ public final class TaskRunner {
             done.accept(new Result("done", "stopped", "", evidence));
             return;
         }
+        Object authority = body.authorityToken();
         String policy = body.workRefusal();
         if (policy != null) { done.accept(Result.rejected(policy, "host work policy refused")); return; }
         if (a.op().equals("mc.query") && "owner".equals(a.args().get("what"))) {
@@ -88,23 +90,23 @@ public final class TaskRunner {
         }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
         if (recipeAction) {
-            task = newTask(a, done);
+            task = newTask(a, done, authority);
             task.recipe = body.recipes().start(a); return;
         }
         if (survivalAction) {
-            task = newTask(a, done);
+            task = newTask(a, done, authority);
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
         }
         if (areaAction) {
             AreaWork area;
             try { area = new AreaWork(body, a); }
             catch (IllegalArgumentException e) { done.accept(Result.rejected("invalid_region", e.getMessage())); return; }
-            task = newTask(a, done); task.area = area; return;
+            task = newTask(a, done, authority); task.area = area; return;
         }
         if (containerAction) {
             String gate = body.containers().check(a);
             if (gate != null) { done.accept(Result.rejected(gate, "container rule refused")); return; }
-            task = newTask(a, done); task.container = true; return;
+            task = newTask(a, done, authority); task.container = true; return;
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
@@ -112,7 +114,7 @@ public final class TaskRunner {
             BlockWork work = new BlockWork(body.blocks(), a, clock.getAsLong());
             String code = work.check();
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
-            task = newTask(a, done); task.blocks = work; return;
+            task = newTask(a, done, authority); task.blocks = work; return;
         }
         if (targetsOwner(a) || (a.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
             if (body.ownerPosition() == null) {
@@ -123,12 +125,12 @@ public final class TaskRunner {
         if (target == null) { done.accept(new Result("failed", "no_path", "target unavailable in this world", Map.of("pos", pos(body.position())))); return; }
         body.prepareTravel(target);
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
-        task = newTask(a, done);
+        task = newTask(a, done, authority);
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
     }
-    private Task newTask(Action a, Consumer<Result> done) {
+    private Task newTask(Action a, Consumer<Result> done, Object authority) {
         owner++;
-        return new Task(a, done, clock.getAsLong());
+        return new Task(a, done, clock.getAsLong(), authority);
     }
     /** Omission means the body's owner, never the requester or an arbitrary nearby player. */
     public static boolean targetsOwner(Action a) {
@@ -148,6 +150,7 @@ public final class TaskRunner {
         long now = clock.getAsLong();
         String refusal = body.workRefusal();
         if (refusal != null) { cancel(refusal); return false; }
+        if (task != null && !java.util.Objects.equals(task.authority, body.authorityToken())) { cancel("authority_revoked"); return false; }
         String hit = body.reflex();
         if (hit == null && now < unstuckUntil) hit = "unstuck";
         if (hit != null) {
@@ -234,6 +237,8 @@ public final class TaskRunner {
         if (target == null) { finish("failed", "interrupted"); return; }
         body.prepareTravel(target);
         if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
+        active = movementAdmission(t, token, target);
+        if (!active.getAsBoolean()) { if (task == t) timeExpired(t, clock.getAsLong()); return; }
         double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
         if (body.position().distance(target) <= radius) {
             if (!settle(t,target)) return;
@@ -317,14 +322,14 @@ public final class TaskRunner {
         return false;
     }
     private boolean settle(Task t, Vec3 target) {
-        if (!permitted(t)) return false;
+        if (!movementAdmission(t, owner, target).getAsBoolean()) { if (task == t) timeExpired(t, clock.getAsLong()); return false; }
         if (timeExpired(t, clock.getAsLong())) return false;
         if (targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
             // Claim checks can synchronously move the owner. Retry the next tick
             // against a fresh target rather than pose/complete at the stale one.
             if (!target.equals(body.ownerPosition())) return false;
             long token = owner;
-            body.faceTravelTarget(target, () -> owner == token && permitted(t) && owner == token && !suspended() && clock.getAsLong() < t.deadline);
+            body.faceTravelTarget(target, movementAdmission(t, token, target));
         }
         if (task != t) return false;
         if (timeExpired(t, clock.getAsLong())) return false;
@@ -338,11 +343,19 @@ public final class TaskRunner {
         }
         return null;
     }
+    private java.util.function.BooleanSupplier movementAdmission(Task t, long token, Vec3 goal) {
+        return () -> owner == token && permitted(t)
+            && goal.equals(target(t.action)) && body.canRoam(goal)
+            && permitted(t) && goal.equals(target(t.action)) && owner == token && clock.getAsLong() < t.deadline;
+    }
     private boolean permitted(Task t) {
         if (task != t) return false;
         String refusal = body.workRefusal();
+        if (task != t) return false; // A host callback may replace the task.
+        if (!java.util.Objects.equals(t.authority, body.authorityToken())) refusal = "authority_revoked";
+        if (task != t) return false;
         if (refusal != null) { cancel(refusal); return false; }
-        return task == t && !suspended();
+        return !suspended();
     }
     public void cancel(String code) {
         boolean wasReflex = suspended();
