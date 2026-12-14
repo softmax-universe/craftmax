@@ -18,7 +18,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
+import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 import { cogentOps, runNativeSkill, skillPrompt } from '../../skills/cogent/native-dispatch.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
@@ -556,9 +556,13 @@ export class NativeProduct {
             if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
               payload.decision_json = decision_json;
           }
-          if (!payload.decision_json) payload.error = 'model_failure';
+          if (!payload.decision_json) {
+            payload.error = reply.payload?.error ? 'Planner did not return a usable decision' : 'Model decision exceeded native event size';
+            payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
+          }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: 'model_failure' });
+            correlation_id, ok: !payload.error, error: payload.error
+              ? plannerFailureDetails(reply.payload?.error, payload.retryable) : undefined });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});
