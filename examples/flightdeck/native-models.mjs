@@ -20,7 +20,7 @@ export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-
 export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6-luna',
   'openai/gpt-5.4', 'openai/gpt-5.4-mini', 'openai/gpt-5.4-nano', 'anthropic/claude-haiku-5.5',
   'anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5', 'google/gemini-4-neon', 'google/gemini-3.8-flash']);
-export const DEFAULT_OPENROUTER_SLOW = 'openai/gpt-6.3-astra';
+export const DEFAULT_OPENROUTER_SLOW = 'openai/gpt-6.2-sol';
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 export const defaultModelCatalog = env => [...(env.OPENAI_API_KEY ? OPENAI_MODELS : []), ...(env.OPENROUTER_API_KEY ? OPENROUTER_MODELS : [])];
 export function providerEnv(env, model) {
