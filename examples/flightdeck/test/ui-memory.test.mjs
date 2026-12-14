@@ -198,3 +198,17 @@ test('Memory keeps the selected owner timeline without copy controls', async () 
   assert.equal(h.$('memory-copy'),undefined);
   assert.equal(h.$('memory-section-copy'),undefined);
 });
+test('Memory search chrome starts hidden behind inline icon and survives SSE and reload',async () => {
+  const storage=new Map(), h=harness({storage});
+  assert.equal(h.$('memory-search-chrome').hidden,true);
+  assert.equal(h.$('memory-search-toggle').getAttribute('aria-expanded'),'false');
+  assert.equal(h.$('memory-search-toggle').parentNode,h.$('memory-tabs').parentNode);
+  await h.$('memory-search-toggle').fire('click');
+  assert.equal(h.$('memory-search-chrome').hidden,false);
+  h.event('state.update',{status:{body:'h_a'}});
+  assert.equal(h.$('memory-search-chrome').hidden,false);
+  assert.equal(harness({storage}).$('memory-search-chrome').hidden,false);
+  await h.$('memory-search-toggle').fire('click');
+  h.event('state.update',{status:{body:'h_a'}});
+  assert.equal(h.$('memory-search-chrome').hidden,true);
+});

@@ -22,7 +22,7 @@ async function expandAll(root) {
 
 const providerError = 'Provider call failed: {"error":{"code":"deadline_exceeded","message":"retryable upstream timeout"}}; usage={"input_tokens":12,"output_tokens":0}';
 
-test('Errors dropdown shows structured fields and a Copy JSON pill, never raw embedded JSON', async () => {
+test('Errors dropdown shows structured fields without copy controls, never raw embedded JSON', async () => {
   const copied = [], h = harness({ clipboard: { writeText: async v => copied.push(v) } });
   h.event('error', { message: providerError });
   await h.$('unread-errors').fire('click');
@@ -34,9 +34,7 @@ test('Errors dropdown shows structured fields and a Copy JSON pill, never raw em
   assert.match(errors.textContent, /input tokens/);
   assert.equal(walk(errors).some(n => n.tagName === 'PRE'), false);
   const pill = walk(errors).find(n => n.className === 'copy-json');
-  assert.ok(pill);
-  await pill.fire('click');
-  assert.match(JSON.parse(copied.at(-1)).data.message, /deadline_exceeded/);
+  assert.equal(pill,undefined);
 });
 
 test('plain and object errors keep their message without embedded JSON handling', async () => {
