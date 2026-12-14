@@ -48,11 +48,26 @@ test('S8: PTT listening -> partial -> final -> blank, with no helper fallback or
     hud.voiceHud({state,turn:'one',text:'build a tower'});await tick();
     hud.admitTurn('one','build a tower');hud.voiceHud({state:'clear',turn:'one'});
     hud.syncHud({presence:{label:'Thinking…',mood:'thinking'}});
-    await c.advance(1999);assert.equal(commands.at(-1),'helper hud h_pip 🎙️ build a tower');
+    await c.advance(3499);assert.equal(commands.at(-1),'helper hud h_pip 🎙️ build a tower');
     await c.advance(1);assert.equal(commands.at(-1),'helper hud h_pip clear');
     assert.deepEqual(commands,['helper hud h_pip 🎙️ ▌','helper hud h_pip 🎙️ build a ▌','helper hud h_pip 🎙️ build a tower','helper hud h_pip clear']);
     await hud.close();
   }
+});
+
+test('empty PCM sending stays visible and accepts final subtitles for the default 3.5s TTL',async()=>{
+  const c=clock(),commands=[];
+  const hud=createHudSync({body:'h_pip',helper:'Pip',send:async x=>commands.push(x),...c});
+  hud.voiceHud({state:'listening',turn:'pcm'});await tick();
+  hud.voiceHud({state:'sending',turn:'pcm',text:''});await tick();
+  assert.equal(voiceHudLabel({state:'sending',text:'',helper:'Pip'}),'🎙️ [->Pip] …');
+  assert.equal(commands.at(-1),'helper hud h_pip 🎙️ [->Pip] …');
+  await c.advance(1000);
+  hud.voiceHud({state:'final',turn:'pcm',text:'Come here Pip.'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip 🎙️ [->Pip] Come here Pip.');
+  await c.advance(3499);assert.ok(!commands.some(x=>x.endsWith(' clear')));
+  await c.advance(1);assert.equal(commands.at(-1),'helper hud h_pip clear');
+  await hud.close();
 });
 
 test('retired turns never resurrect on late admission, but final admission may correct preview',async()=>{
@@ -67,7 +82,7 @@ test('retired turns never resurrect on late admission, but final admission may c
   const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
   hud.voiceHud({state:'sending',turn:'new',text:'preview'});await tick();
   hud.voiceHud({state:'clear',turn:'new'});hud.admitTurn('new','corrected words');await tick();
-  assert.match(commands.at(-1),/corrected words$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);await hud.close();
+  assert.match(commands.at(-1),/corrected words$/);await c.advance(3500);assert.match(commands.at(-1),/ clear$/);await hud.close();
 });
 
 test('failed subtitle retries unchanged text without another event and preserves the RCON error',async()=>{

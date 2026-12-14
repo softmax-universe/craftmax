@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: low
 issue: 133
 source: cogame-crafter docs/TRAINING.md, src/crafter/training.nim; cogame-minecraft tools/export_posttrain.nim, tools/train_bridge.nim
@@ -35,6 +35,18 @@ teaches from plans that were rejected.
 
 ## Acceptance Criteria
 
-- [ ] An export test shows no game ID appears in both train and val.
-- [ ] A test checks that a rejected plan never appears as an assistant label.
-- [ ] Exporting a session with no run ID exits non-zero.
+- [x] An export test shows no game ID appears in both train and val.
+- [x] A test checks that a rejected plan never appears as an assistant label.
+- [x] Exporting a session with no run ID exits non-zero.
+
+## Implementation & Evidence
+
+Offline exporter and input contract: [`evals/export/README.md`](../../evals/export/README.md).
+Only explicitly public eval/fixture envelopes with no real players are admitted;
+legacy recordings with missing provenance are not inferred or repaired. Whole
+seed/run IDs deterministically select train/val; rejected/capped/repaired plans
+remain user context and never assistant labels. No training/inference or RL
+bridge is included. Tests: `node --test evals/export/trajectories.test.mjs`
+(7 passing tests: split isolation/determinism, label exclusion, missing model/run/
+revision, unsafe provenance, malformed/duplicate input, tuple collision, CLI).
+Landing and exact-head CI/review evidence is retained in the issue-linked PR.

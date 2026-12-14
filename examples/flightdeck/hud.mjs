@@ -44,11 +44,12 @@ export function voiceHudLabel(value) {
   // Reserve space for the wrapper and cursor even for unusually long names.
   const helper = truncateHud(text(value.helper).replace(/^\[AI\]\s*/u,''),24);
   const prefix = `${HUD_ICONS.listening} ${helper ? `[->${helper}] ` : ''}`;
+  if (value.state === 'sending' && !words) return `${prefix}…`;
   if (value.state === 'listening' || !words) return final ? '' : `${prefix}▌`;
   return prefix + truncateHud(words,48-prefix.length-suffix.length) + suffix;
 }
 
-export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,finalTtlMs=2000,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,finalTtlMs=3500,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (body !== undefined && !/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
   let desired, sent, displayed, desiredMood, sentMood, displayedMood, timer, flight, closed=false, voiceLabel='', expiry, admitted=false, voiceTurn, finalized=false;
   const publish = (label,source,mood='idle') => {
@@ -137,7 +138,8 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
       if(value.state==='listening')admitted=false;
       if(admitted)return; // Ignore a delayed partial/sending POST from the admitted turn.
       voiceLabel=label;if(expiry)unschedule(expiry);
-      finalized=['sending','final','sent'].includes(value.state) && !!label;
+      // Empty PCM sending is still awaiting STT, not an immutable final.
+      finalized=['sending','final','sent'].includes(value.state) && !!text(value.text);
       expiry=schedule(clearVoice,finalized?finalTtlMs:voiceTtlMs);expiry?.unref?.();project(true);
     },
     admitTurn(turn, text) {

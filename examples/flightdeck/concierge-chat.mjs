@@ -30,7 +30,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     let result;
     try {
       result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context: { ...routingContext({ target, input, busy: wasBusy, telemetry, product: products.get(target), snapshot: ownerSnapshot(effectiveOwnerSnapshotJson), sidecar }), primitive_target: primitiveTarget() } });
+        context: { ...routingContext({ target, busy: wasBusy, telemetry, product: products.get(target), snapshot: ownerSnapshot(effectiveOwnerSnapshotJson), sidecar }), primitive_target: primitiveTarget() } });
     } catch (error) {
       if (!currentInput()) { releaseHold(); return { accepted: true, superseded: true, id: correlation }; }
       if(error.message === 'concierge already pending')throw error;
