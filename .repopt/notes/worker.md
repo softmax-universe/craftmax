@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Tick health: `ops/metrics/README.md#server-lagging`. Connector opts in per server. Paper checks elapsed time on each tick and exports epoch timestamps. Transport close clears health gauges.
+- TPS: `ops/metrics/README.md#server-lagging`.
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 
