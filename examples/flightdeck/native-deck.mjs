@@ -701,7 +701,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     let result;
     try {
       result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context:routingContext({target,input,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
+        context:routingContext({target,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
     } catch (error) {
       if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
