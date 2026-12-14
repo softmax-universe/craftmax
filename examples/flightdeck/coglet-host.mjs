@@ -236,7 +236,7 @@ export class CogletHost {
         if (signal?.aborted) throw Error('Factory cancelled');
         if (reply?.kind !== 'llm.reply' || reply.correlation_id !== effect.id) throw Error('Factory provider reply mismatch');
         result = await this.process.request({op:'capability',reply:true,request:{request_id:effect.id,
-          status:reply.payload?.error ? 'failed' : 'ok',
+          status:reply.payload?.error ? 'failed' : 'succeeded',
           ...(reply.payload?.error ? {error:{code:'provider_failure',message:'Factory provider failed'}} :
             {output:{text:JSON.stringify(reply.payload?.reply ?? null)}})}},60000);
       }

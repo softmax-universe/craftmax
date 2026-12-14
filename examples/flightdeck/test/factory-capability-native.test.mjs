@@ -24,6 +24,9 @@ test('actual generic Factory commits synthesis, immutable reply and retained exe
   await host.boot();let calls=0,commits=0;
   const request=host.process.request.bind(host.process);
   host.process.request=async(...args)=>{
+   if(args[0].op==='capability' && args[0].reply){
+    assert.equal(args[0].request.status,'succeeded','provider success must use the pinned ABI status');
+   }
    const result=await request(...args);
    if(args[0].op==='capability'){
     commits+=result.records.length;
