@@ -670,8 +670,8 @@
   },
   "examples/flightdeck/concierge-handoff.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9d7a472a86392b0d2b4d5a05e4b3158ff8f6f6ce5b709e2eda2ccabf2e22ca13",
-    "callsSignature": "11656ee24d2b04b2bce986b1cf902004fc9e14abe7c10138c063d6e2596c3eea",
+    "executableSignature": "a33590e889f3da279a86e368570f5182ba4b0d4a38399e1cdb4517c3a92a2a1d",
+    "callsSignature": "2bdbfde6353d00fbb6ea1248b6de8beef742d27d1b0fd9c9ce809dd12ef91696",
     "callCount": 11,
     "sendSites": [
       {
@@ -1974,8 +1974,8 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ccd29de47bc4b1ec93bbc496980abdc1a6c332cfaa78cacd0115bec63c579fdb",
-    "callsSignature": "2b0c19467f80c37e8c869a4a443a1845e43b2f6cf9e87a9dc14b0581af9b6291",
+    "executableSignature": "46cb26bb1f27dc768ddab3cce6f3fa97701b973c28ac79d2e472a22dcfbc907f",
+    "callsSignature": "c9398746de731efa9e5742bb000f91515b584954dfb31aac8546ceacc587ab6c",
     "callCount": 544,
     "sendSites": [
       {
@@ -2099,6 +2099,12 @@
         "specifier": "./native-approach.mjs",
         "target": "examples/flightdeck/native-approach.mjs",
         "signature": "ed3a930c7775407e699c438230496383e3a551ba4f68f7b54343cf0bad92cdd2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-follow.mjs",
+        "target": "examples/flightdeck/native-follow.mjs",
+        "signature": "1ce23382ab945180aff6c56cf9a029aca4fdfe44272f4bdb2bf3e90a905b201f"
       },
       {
         "kind": "ImportDeclaration",
@@ -4191,5 +4197,13 @@
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
       }
     ]
+  },
+  "examples/flightdeck/native-follow.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "93b7ea8b28343c390045ec649621c543fe4287cdf586945248836193861650c8",
+    "callsSignature": "6e054f4f71a7565b4b4c7550d1402b27aa9a4d5a1dca959b07ee6259155ab2bf",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": []
   }
 }
