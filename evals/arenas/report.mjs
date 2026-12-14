@@ -8,10 +8,13 @@
 //    owner?:string, splits?:[{milestone:string, tick:int>=0|null}],
 //    chat?:{coordinateLeaks:int>=0|null, internalIdLeaks:int>=0|null, messages?:[{speaker,text}]}}
 // null means "recorded as unknown"; an omitted optional section means "absent".
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderReport } from './report-render.mjs';
+import { parseStrictJson } from './strict-json.mjs';
+
+const identity = path => { try { const s = statSync(path); return `${s.dev}:${s.ino}`; } catch { return null; } };
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function fields(value, required, optional, where) {
@@ -91,18 +94,20 @@ export function parseArgs(argv) {
 export function loadCards(files) {
   return files.map(file => {
     let parsed;
-    try { parsed = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { throw new Error(`${file}: ${e.message}`); }
+    try { parsed = parseStrictJson(readFileSync(file, 'utf8')); } catch (e) { throw new Error(`${file}: ${e.message}`); }
     try { return { file, result: validateResult(parsed) }; } catch (e) { throw new Error(`${file}: ${e.message}`); }
   });
 }
 
 export function main(argv) {
   const { files, html } = parseArgs(argv);
+  const out = identity(html);
+  if (out !== null && files.some(f => identity(f) === out)) throw new Error('--html path aliases an input file (symlink/hardlink)');
   const cards = loadCards(files); // validate everything before writing anything
   writeFileSync(html, renderReport(cards));
   return `Wrote ${html} (${cards.length} scorecard${cards.length === 1 ? '' : 's'})`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try { console.log(main(process.argv.slice(2))); } catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
+  try { console.log(main(process.argv.slice(2))); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
 }

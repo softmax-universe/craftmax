@@ -1,4 +1,12 @@
 {
+  "evals/arenas/strict-json.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "9eb6e9426b39c3598080b5ce0ba8e047445869032913bc72919d2bfb4e6d215f",
+    "callsSignature": "aadf229d1202307d06e5c5953705a04a7853e9c41cfd4b5167f6ea2038eadf0d",
+    "callCount": 46,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/arenas/report-render.mjs": {
     "classification": "fixture-only",
     "executableSignature": "556f16b83ce2be775d483832dd757ec3340f6cccc0f2f92a676a2cc3c1be262d",
@@ -9,16 +17,16 @@
   },
   "evals/arenas/report.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "29fd553515f408041a8f24335b3df03eafa50d2942a51f948126e24a28a93fb8",
-    "callsSignature": "0d177a9264b3f8db57c5e624d586248af20d058764277a040def490a7505154f",
-    "callCount": 70,
+    "executableSignature": "1a4d781c40a7e13dd9db453056ce65f6259d76d692c04c4cdca926d3745c269d",
+    "callsSignature": "b8dc07da09ea7aaa7a6e580401767361bd462a3068d101558a7c2b8079063a12",
+    "callCount": 74,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "ccddeca784224cf113a2fcbbe2e754e96279b34c6af05441fe983aa4d3365d6e"
+        "signature": "74da4108fac3d5312228c13601a6de02df3fa9442a6ce0710fe250a8ee5e5171"
       },
       {
         "kind": "ImportDeclaration",
@@ -37,6 +45,12 @@
         "specifier": "./report-render.mjs",
         "target": "evals/arenas/report-render.mjs",
         "signature": "511674cdbaa2a208ca0dd4aad4d37143bc3a35cc7f5df897c520eeb3ccbb8728"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./strict-json.mjs",
+        "target": "evals/arenas/strict-json.mjs",
+        "signature": "ad4f566e3bd0e86613d9029c50acba31e0dc927c35374a11883e1519ce876cee"
       }
     ]
   },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, symlinkSync, linkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -109,6 +109,12 @@ test('malformed inputs fail closed and write no HTML', t => {
     ['dup-split.json', card({ splits: [{ milestone: 'a', tick: 1 }, { milestone: 'a', tick: 2 }] })],
     ['bad-chat.json', card({ chat: { coordinateLeaks: -1, internalIdLeaks: 0 } })],
     ['array.json', [card()]],
+    ['dup-reward.json', '{"version":1,"task":"t","reward":null,"rewar\\u0064":1,"subRewards":{}}'],
+    ['dup-sub.json', '{"version":1,"task":"t","reward":null,"subRewards":{"a":0,"a":1}}'],
+    ['round-up.json', '{"version":1,"task":"t","reward":0.99999999999999999,"subRewards":{}}'],
+    ['over-one.json', '{"version":1,"task":"t","reward":1.0000000000000001,"subRewards":{}}'],
+    ['frac-tick.json', '{"version":1,"task":"t","reward":null,"subRewards":{},"splits":[{"milestone":"a","tick":1.0000000000000001}]}'],
+    ['trailing.json', '{"version":1,"task":"t","reward":null,"subRewards":{}} x'],
   ];
   for (const [name, value] of cases) {
     const bad = write(name, value);
@@ -121,6 +127,31 @@ test('malformed inputs fail closed and write no HTML', t => {
   assert.equal(existsSync(html), false);
   assert.notEqual(run(good).status, 0);
   assert.throws(() => parseArgs(['a.json', '--html']), /--html/);
+});
+
+test('output aliasing an input (path, symlink, hardlink) is refused and leaves the input intact', t => {
+  const { dir, write, run } = report(t);
+  const input = write('in.json', card());
+  const before = readFileSync(input, 'utf8');
+  const sym = join(dir, 'sym.html');
+  const hard = join(dir, 'hard.html');
+  symlinkSync(input, sym);
+  linkSync(input, hard);
+  for (const alias of [input, sym, hard]) {
+    const failed = run(input, '--html', alias);
+    assert.notEqual(failed.status, 0, alias);
+    assert.match(failed.stderr, /error:/, alias);
+    assert.equal(readFileSync(input, 'utf8'), before, alias);
+  }
+});
+
+test('exact numeric literals and 0/1 boundaries are preserved', t => {
+  const { html, write, run } = report(t);
+  const input = write('edge.json', '{"version":1,"task":"t","reward":1.0,"subRewards":{"a":0.0,"b":1e0,"c":0.5}}');
+  assert.equal(run(input, '--html', html).status, 0);
+  const body = readFileSync(html, 'utf8');
+  assert.match(body, />0\.5</);
+  assert.match(body, /<strong>1<\/strong>/);
 });
 
 test('hostile owner, chat, file and field strings are escaped in the HTML', t => {
