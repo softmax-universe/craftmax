@@ -6,6 +6,16 @@ You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (
 - The design of record is [docs/design.md](docs/design.md). Any Minecraft server can install the CraftMax Paper plugin and connect an external AI sidecar/runtime over the wire contract; keep server-side enforcement clean and product-neutral.
 - General-purpose agent/cogent runtime pieces live in [softmax-universe/coglet](https://github.com/softmax-universe/coglet); Minecraft-specific adapter, spec, driver, and reference mind pieces live here. All CraftMax coglet work conforms to the canonical classes (`Adapter` vs. `Router`, `Interface`, `Factory`, `Database`), two-speed optimization (`Journalist` vs. `Code Optimizer`), `ManagePort` (`fd 3 : stdpatch`), and `cog://` addressing documented in [coglets/README.md](coglets/README.md).
 
+## Required Invariant: `coglet` Engine vs. `craftmax` Thin Target Boundary
+
+- `examples/flightdeck/` is strictly a **thin Minecraft UI + Fabric adapter host**, not a parallel agent engine.
+- Generic agent capabilities MUST live in `Softmax-Universe/coglet`: Memory/Temporal Compression/Sleep; Factory synthesis & sandbox runtime; Gate/Rehearsal/`TryPrediction`; Optimizer/Stall/Scanner/Orchestrator/Metacognition; Fast-Loop `PolicyState`/`ExpectedResult`/`Surprise`/`SetAside`.
+- Before adding or modifying non-Minecraft-specific behavior in `craftmax`, workers and scouts MUST check `Softmax-Universe/coglet` first, implement generic capabilities there, bump `.source/coglet` to the implementing revision, and wire only thin Minecraft target profiles/docs/UI here.
+- **Delete-Before-Patch:** whenever a `coglet` crate replaces a legacy JS stub in `examples/flightdeck/`, delete the JS stub in the same PR or immediate follow-up. Do not maintain parallel implementations.
+- The top-level `examples/flightdeck/*.mjs` file count MUST NOT grow relative to the PR base. Deletions ratchet the ceiling down; a count-neutral change still must obey the engine/target boundary above.
+
+Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-ref origin/main` (CI uses the exact PR base via `CRAFTMAX_GATE_BASE`) and `repopt doctor . --run-probes`. This structural guard is not semantic proof; reviewers must still check capability ownership and stub deletion.
+
 ## Repopt v2 Best Practices (`OPTIMIZE.md` & `.repopt/`)
 
 This repository is continuously optimized using [`softmax-universe/repoptimizer`](https://github.com/softmax-universe/repoptimizer) (v2). Follow [OPTIMIZE.md](OPTIMIZE.md) and [.repopt/SPEC_GUIDE.md](.repopt/SPEC_GUIDE.md):
