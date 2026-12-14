@@ -5,6 +5,35 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sanitize } from '../diagnostic-sanitize.mjs';
 import { nativeModels } from '../native-models.mjs';
+import { nativeModelPortFromConfig } from '../native-model-port.mjs';
+
+for (const router of [false, true]) {
+  test(`ultra-fast routing is request-scoped with shared ${router ? 'OpenRouter' : 'OpenAI'} model ports`, async t => {
+    const directory = mkdtempSync(join(tmpdir(), 'priority-models-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const calls = [], model = router ? 'openai/gpt-6.2-sol' : 'gpt-5.4';
+    const env = { CRAFTMAX_ULTRA_FAST: '1', CRAFTMAX_MODELS: model, LLM_MODEL: model,
+      ...(router ? { OPENROUTER_API_KEY: 'router-fixture' } : { OPENAI_API_KEY: 'openai-fixture' }) };
+    const models = await nativeModels({ env, directory, usageLogger: { record() {} },
+      createPort: options => nativeModelPortFromConfig({ ...options, fetchImpl: async (_url, init) => {
+        calls.push(JSON.parse(init.body));
+        return new Response('data: {"choices":[{"index":0,"delta":{"content":"{}"}}]}\n\ndata: [DONE]\n\n',
+          { headers: { 'content-type': 'text/event-stream' } });
+      } }) });
+    for (const purpose of ['native-minecraft-plan', 'native-fast-concierge', 'native-face', 'native-factory-draft', 'native-minecraft-plan']) {
+      const reply = await models.dispatch({ kind: 'llm.complete', correlation_id: purpose,
+        payload: { purpose, prompt: 'JSON', schema: { type: 'object', properties: {}, additionalProperties: false } } });
+      assert.deepEqual(reply.payload, { reply: {} });
+      const body = calls.at(-1), quick = ['native-fast-concierge', 'native-face'].includes(purpose);
+      assert.equal(body.model, model);
+      assert.equal(body.provider?.sort, router && quick ? 'latency' : undefined);
+      assert.equal(body.service_tier, !router && quick ? 'priority' : undefined);
+      assert.equal(body.reasoning?.enabled, router && quick ? false : undefined);
+      assert.equal(body.reasoning_effort, purpose === 'native-minecraft-plan' ? 'low' : !router && quick ? 'none' : undefined);
+    }
+    assert.equal(calls.length, 5);
+  });
+}
 
 test('model settings select the next real port, persist all roles, and never expose credentials', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
@@ -61,7 +90,8 @@ test('live models require a configured Slow identifier while injected ports can 
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const env = { OPENAI_API_KEY: 'fixture-key' }, calls = [];
   const createPort = async ({ env }) => { calls.push(env.LLM_MODEL); return {}; };
-  await assert.rejects(nativeModels({ env: {}, directory, createPort }), /Configure a Slow model/);
+  assert.equal((await nativeModels({ env, directory, createPort })).snapshot().selected.slow, 'gpt-5.4');
+  calls.length = 0;
   await assert.rejects(nativeModels({ env: { ...env, LLM_MODEL: 'host configured' }, directory, createPort }), /real model identifier/);
   assert.deepEqual(calls, []);
   const live = await nativeModels({ env: { ...env, CRAFTMAX_SLOW_MODEL: 'real-slow' }, directory, createPort });
@@ -69,6 +99,14 @@ test('live models require a configured Slow identifier while injected ports can 
   assert.deepEqual(calls, ['real-slow']);
   const injected = await nativeModels({ env: {}, directory, modelPort: { dispatch() {} } });
   assert.equal(injected.snapshot().selected.slow, 'host configured');
+});
+
+test('retired built-in GPT-4 selections migrate without preventing startup', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'models.json'), JSON.stringify({fast:'gpt-4.1-mini',face:'gpt-4.1-mini',slow:'gpt-4.1',factory:'gpt-4.1'}));
+  const models = await nativeModels({env:{OPENAI_API_KEY:'fixture-key'}, directory, createPort:async()=>({})});
+  assert.deepEqual(models.snapshot().selected, {fast:'gpt-5.4-nano',face:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
 });
 
 test('default catalog exposes OpenAI and OpenRouter models by provider key, routing each to its own provider', async t => {
@@ -90,11 +128,11 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   // Only OpenAI key: no OpenRouter choices. Explicit CRAFTMAX_MODELS still wins.
   const dir2 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir2, { recursive: true, force: true }));
   const only = await nativeModels({ env: { LLM_MODEL: 'gpt-5.4', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
-  assert.deepEqual(only.snapshot().choices, ['gpt-5.4-nano', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-6.3-astra']);
+  assert.deepEqual(only.snapshot().choices, ['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
   // OpenRouter-only: Slow defaults to the frontier model, and LLM_MODEL still overrides it.
   const dir4 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir4, { recursive: true, force: true }));
   const router = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture' }, directory: dir4, createPort });
-  assert.equal(router.snapshot().selected.slow, 'openai/gpt-6.3-astra');
+  assert.equal(router.snapshot().selected.slow, 'openai/gpt-6.2-sol');
   assert.ok(router.snapshot().choices.includes('google/gemini-4-neon'));
   const dir5 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir5, { recursive: true, force: true }));
   const overridden = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture', LLM_MODEL: 'google/gemini-3.8-flash' }, directory: dir5, createPort });
@@ -116,7 +154,7 @@ test('frontier defaults separate intelligence and latency without legacy models'
     const env=router?{OPENROUTER_API_KEY:'fixture'}:{OPENAI_API_KEY:'fixture'};
     const models=await nativeModels({env,directory,createPort:async()=>({})});
     const snapshot=models.snapshot();
-    assert.deepEqual(snapshot.selected,{slow:router?'openai/gpt-6.3-astra':'gpt-5.4',factory:router?'openai/gpt-6.3-astra':'gpt-5.4',
+    assert.deepEqual(snapshot.selected,{slow:router?'openai/gpt-6.2-sol':'gpt-5.4',factory:router?'openai/gpt-6.2-sol':'gpt-5.4',
       fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano',face:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano'});
     assert.ok(snapshot.choices.every(m=>!/gpt-4|o4-mini/.test(m)));
   }
@@ -126,7 +164,7 @@ test('retired OpenRouter settings migrate and pinned Factory retains global fall
   const env={OPENROUTER_API_KEY:'router-fixture'};
   writeFileSync(join(directory,'models.json'),JSON.stringify({fast:'google/gemini-4-argon',slow:'openai/gpt-6.1-sol',face:'google/gemini-4-argon',factory:'openai/gpt-6.1-sol'}));
   const models=await nativeModels({env,directory,createPort:async()=>({})});
-  assert.equal(models.snapshot().selected.slow,'openai/gpt-6.3-astra');
+  assert.equal(models.snapshot().selected.slow,'openai/gpt-6.2-sol');
   assert.equal(models.snapshot().selected.fast,'anthropic/claude-haiku-5.5');
   rmSync(join(directory,'models.json'));
   const pinned=await nativeModels({env:{LLM_MODEL:'pinned',CRAFTMAX_SLOW_MODEL:'slow',CRAFTMAX_MODELS:'pinned,slow'},directory,createPort:async()=>({})});

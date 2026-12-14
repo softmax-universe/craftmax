@@ -82,7 +82,18 @@ impl Session {
         router
             .wake(&mut Context::new(self, n, n, 42), &[event])
             .map_err(|e| format!("{e:?}"))?;
-        Ok(json!({"actions":self.actions,"requests":self.requests}))
+        let mut result = json!({"actions":self.actions,"requests":self.requests});
+        // Domain grounding belongs to this Minecraft embedding, not the generic
+        // pinned router. Apply it to every model hop, including context lookup.
+        for request in result["requests"].as_array_mut().unwrap() {
+            if let Some(system) = request["input"]["system"].as_str() {
+                request["input"]["system"] = json!(format!(
+                    "{system}\n\n{}",
+                    include_str!("../../flightdeck/minecraft-concierge.txt")
+                ));
+            }
+        }
+        Ok(result)
     }
     fn sync_busy(&mut self, id: &str, busy: bool) -> Result<(), String> {
         let state: Value = self
@@ -305,6 +316,23 @@ mod tests {
         let r=s.reply(id,request,&json!({"face_reply":{"kind":"clarify","text":"How large?"},"route_slow":{"mode":"start","intent":"build","context_hint":""}})).unwrap();
         assert_eq!(r["actions"].as_array().unwrap().len(), 1);
         assert_eq!(r["actions"][0]["capability"], "face.say");
+    }
+    #[test]
+    fn minecraft_policy_reaches_initial_and_context_hop() {
+        let mut s = Session::default();
+        let id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let first = s.input(id, json!({"intent":"Destroy this tree."})).unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        let second = s.reply(id, request, &json!({"load_context":true})).unwrap();
+        for result in [&first, &second] {
+            let system = result["requests"][0]["input"]["system"].as_str().unwrap();
+            assert!(system.contains("Pip's fast concierge in Minecraft"));
+            assert!(system.contains("owner always has full authority"));
+            assert!(system.contains("MUST immediately return face_reply"));
+            assert!(system.contains("adapter's owner, claim, material and safety checks"));
+            let user = result["requests"][0]["input"]["user"].as_str().unwrap();
+            assert!(system.len() + user.len() <= 10_000);
+        }
     }
     #[test]
     fn retained_inbox_is_bounded_across_many_core_turns() {
