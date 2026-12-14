@@ -8,7 +8,7 @@
 //    owner?:string, splits?:[{milestone:string, tick:int>=0|null}],
 //    chat?:{coordinateLeaks:int>=0|null, internalIdLeaks:int>=0|null, messages?:[{speaker,text}]}}
 // null means "recorded as unknown"; an omitted optional section means "absent".
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderReport } from './report-render.mjs';
@@ -80,7 +80,7 @@ export function parseArgs(argv) {
   let html;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--html') {
-      if (html !== undefined || i + 1 >= argv.length) throw new Error('--html requires exactly one output path');
+      if (html !== undefined || i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--html requires exactly one output path');
       html = argv[++i];
     } else if (argv[i].startsWith('--')) throw new Error(`Unknown option ${argv[i]}`);
     else files.push(argv[i]);
@@ -94,7 +94,7 @@ export function parseArgs(argv) {
 export function loadCards(files) {
   return files.map(file => {
     let parsed;
-    try { parsed = parseStrictJson(readFileSync(file, 'utf8')); } catch (e) { throw new Error(`${file}: ${e.message}`); }
+    try { parsed = parseStrictJson(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file))); } catch (e) { throw new Error(`${file}: ${e.message}`); }
     try { return { file, result: validateResult(parsed) }; } catch (e) { throw new Error(`${file}: ${e.message}`); }
   });
 }
@@ -108,6 +108,6 @@ export function main(argv) {
   return `Wrote ${html} (${cards.length} scorecard${cards.length === 1 ? '' : 's'})`;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try { console.log(main(process.argv.slice(2))); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
 }

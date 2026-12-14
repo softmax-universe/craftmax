@@ -129,6 +129,26 @@ test('malformed inputs fail closed and write no HTML', t => {
   assert.throws(() => parseArgs(['a.json', '--html']), /--html/);
 });
 
+test('CLI rejects malformed UTF-8 and missing output values, and works via a symlink', t => {
+  const { dir, html, write, run } = report(t);
+  const bad = join(dir, 'bad-utf8.json');
+  writeFileSync(bad, Buffer.concat([
+    Buffer.from('{"version":1,"task":"'), Buffer.from([0xff]),
+    Buffer.from('","reward":1,"subRewards":{}}'),
+  ]));
+  const refused = run(bad, '--html', html);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /error:/);
+  assert.equal(existsSync(html), false);
+  const input = write('valid.json', card());
+  assert.throws(() => parseArgs([input, '--html', '--bogus']), /--html/);
+  const link = join(dir, 'report-link.mjs');
+  symlinkSync(cliPath, link);
+  const invoked = spawnSync(process.execPath, [link, input, '--html', html], { encoding: 'utf8' });
+  assert.equal(invoked.status, 0, invoked.stderr);
+  assert.match(readFileSync(html, 'utf8'), /gold_pickaxe_rush/);
+});
+
 test('output aliasing an input (path, symlink, hardlink) is refused and leaves the input intact', t => {
   const { dir, write, run } = report(t);
   const input = write('in.json', card());

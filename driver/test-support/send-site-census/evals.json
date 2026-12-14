@@ -17,16 +17,16 @@
   },
   "evals/arenas/report.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1a4d781c40a7e13dd9db453056ce65f6259d76d692c04c4cdca926d3745c269d",
-    "callsSignature": "b8dc07da09ea7aaa7a6e580401767361bd462a3068d101558a7c2b8079063a12",
-    "callCount": 74,
+    "executableSignature": "5e9dcd94dffb5ae5241432932eb917fe9ddabde0d71b3fe58d076731c0e66c72",
+    "callsSignature": "b5bcd370b64c8d0bfe11d3e0c8afe92bda796a979397b16f24e2ef6c005207e0",
+    "callCount": 77,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "74da4108fac3d5312228c13601a6de02df3fa9442a6ce0710fe250a8ee5e5171"
+        "signature": "713148ff6879fbe792f9be7b763d23ef935f9a9fc79669827ff326ac54442c6f"
       },
       {
         "kind": "ImportDeclaration",
