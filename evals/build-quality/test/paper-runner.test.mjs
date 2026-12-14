@@ -282,7 +282,7 @@ test('invalid/duplicate inventory, missing physical boundary and bad timeouts fa
 });
 
 
-test('all six composition requests reach owner chat intact within the Paper limit',async()=>{
+test('all composition requests reach owner chat intact within the Paper limit',async()=>{
   const entries=selectEntries({tier:5});
   const scenarios=Object.fromEntries(entries.map(e=>[e.id,{capture:referenceCapture(e),
     request:catalogCaseSpec(e).request+' Origin x,y,z=(0,1,0).',events:[{type:'refused'}]}]));
@@ -294,8 +294,8 @@ test('all six composition requests reach owner chat intact within the Paper limi
   };
   const result=await runPaperRun({...config,catalog:{tier:5},scheduled:entries.map(e=>({id:e.id,caseId:e.id})),
     physicalPort:physical,port:recordedJudgePort(records)});
-  assert.equal(result.results.length,6);
-  assert.equal(physical.log.filter(l=>l[1]==='chat').length,6);
+  assert.equal(result.results.length,entries.length);
+  assert.equal(physical.log.filter(l=>l[1]==='chat').length,entries.length);
   assert.ok(result.results.every(r=>r.completion==='refused'));
 });
 

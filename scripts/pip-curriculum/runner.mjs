@@ -3,7 +3,7 @@ import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { selectEpisodes } from './curriculum.mjs';
 import { liveGates } from './scorecard.mjs';
-import { perturb, validateConfig, gazeFor, OWNS_TURN } from './perturbations.mjs';
+import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from './perturbations.mjs';
 
 export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
@@ -65,7 +65,7 @@ export async function run(options, config = {}) {
   let latency = { submitAt: null, firstReplyAt: null, firstActionAt: null };
   const latencyMs = () => ({ submit_to_first_reply_ms: latency.submitAt !== null && latency.firstReplyAt !== null ? latency.firstReplyAt - latency.submitAt : null,
     submit_to_first_action_ms: latency.submitAt !== null && latency.firstActionAt !== null ? latency.firstActionAt - latency.submitAt : null });
-  const ctx = { deck, signal, timeoutMs: options.timeoutMs, config, add,
+  const ctx = { runId, deck, signal, timeoutMs: options.timeoutMs, config, add,
     wait: fn => until(fn, { signal, timeoutMs: options.timeoutMs }),
     async observe() {
       const trace = await deck.get('/api/trace');
@@ -160,7 +160,8 @@ export async function run(options, config = {}) {
           forbidFollowAfterBuild: episode.perturb === 'follow-to-build-preempt' });
         add('episode_gates', gates);
         if (!gates.passed) throw Error(`Live gates failed: ${gates.defects.map(d => d.code).join(', ')}`);
-        const verdict = config.verify ? await config.verify(episode, { ...ctx, outcome }) : { status: 'ungraded' };
+        const coordinationVerdict = episode.check === 'multi-helper' ? await verifyCoordination(episode, { ...ctx, outcome }) : null;
+        const verdict = config.verify ? await config.verify(episode, { ...ctx, outcome }) : coordinationVerdict ?? { status: 'ungraded' };
         if (verdict?.status === 'failed' || verdict?.pass === false) throw Error('Independent episode verification failed');
         results.push({ id: episode.id, level: episode.level, status: 'completed', verdict, duration_ms: Date.now()-start, latency: latencyMs(), gates });
         add('episode_latency', latencyMs());
