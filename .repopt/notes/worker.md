@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Native `run_skill` dispatch, bounded policy loop and focused fixture/guest commands: `examples/flightdeck/executable-skills.md`.
+
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model routing/spend: `examples/flightdeck/session-spend.md`; unknown costs stay unknown; cached input is in prompt totals.

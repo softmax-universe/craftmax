@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Executable installed Cogent policies and Factory recipe boundaries: `examples/flightdeck/executable-skills.md`; memory metadata is not executable authority.
+
 - Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
 - Required: [active project notes](../../docs/runbooks/pr86-relocated-project-notes.md).
