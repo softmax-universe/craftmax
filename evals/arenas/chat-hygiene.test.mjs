@@ -23,6 +23,15 @@ test('coordinate axes in one message count as one leak, not one per axis', () =>
   }
 });
 
+test('compact and spaced axis syntax never double counts internal IDs', () => {
+  for (const text of ['x:4', 'y:-60', 'z:.25', 'X: 4 Y: -60', 'x:4,y:-60,z:8']) {
+    assert.equal(grade(text).coordinateLeaks, 1, text);
+    assert.equal(grade(text).internalLeaks, 0, text);
+    assert.equal(grade(`${text} minecraft:stone`).internalLeaks, 1, text);
+    assert.equal(grade(`mc.goto ${text}`).internalLeaks, 1, text);
+  }
+});
+
 test('internal ID and tool diagnostics count each offending message once', () => {
   for (const text of [
     'minecraft:stone', 'crafting_table', 'mc.goto', 'mc_goto',

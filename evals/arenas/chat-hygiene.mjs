@@ -53,7 +53,10 @@ export function gradeChatHygiene(input) {
   let coordinateLeaks = 0, internalLeaks = 0, violatingMessages = 0;
   for (const text of messages) {
     const coordinate = AXIS.test(text) || TRIPLE.test(text);
-    const internal = INTERNAL.test(text);
+    // Axis-number spans are coordinates, not namespace IDs (x:4 vs x: 4).
+    // Replace all spans, retaining genuine IDs/tools elsewhere in the message.
+    const withoutAxes = text.replace(new RegExp(AXIS.source, 'gi'), ' ');
+    const internal = INTERNAL.test(withoutAxes);
     coordinateLeaks += Number(coordinate);
     internalLeaks += Number(internal);
     violatingMessages += Number(coordinate || internal);
