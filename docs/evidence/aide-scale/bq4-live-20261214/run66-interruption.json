@@ -1,0 +1,40 @@
+{
+  "runId": "bq4-subscription-r66",
+  "sourceHead": "ee841a5bc7ff866cecc9bd505a5cc9757cd9c829",
+  "outcome": "interrupted-no-final-report",
+  "scheduledSamples": 90,
+  "completedSamples": null,
+  "quality": null,
+  "aggregateElo": null,
+  "baselineEligible": false,
+  "usage": {
+    "calls": 83,
+    "models": {"claude-sonnet-5": 35, "gpt-6-astra": 35, "gpt-6-luna": 13},
+    "statuses": {"ok": 83},
+    "firstTimestamp": "2026-12-14T23:17:24.104Z",
+    "lastTimestamp": "2026-12-14T23:37:40.145Z",
+    "promptTokens": 500935,
+    "completionTokens": 39691,
+    "estimatedUsd": 0,
+    "billingMode": "subscription",
+    "sha256": "91083d0b3de3aada5a6ec702ec9d711861d575e17d511284af0109a5aee77082"
+  },
+  "observedLogCounts": {
+    "paperStarts": 14,
+    "unsupportedDrafts": 7,
+    "previewRefusals": 1,
+    "previewConfirmations": 4,
+    "buildStartRejectedInvalid": 4,
+    "observationDeadlines": 7
+  },
+  "liveLogSha256": "9495a13f3141009fffc98fa0a6d2238f88d682f0a4f42db410adb57b144048dc",
+  "collectorObservedExitAt": "2026-12-14T23:38:11Z",
+  "finalReportPresent": false,
+  "calibrationArtifactPresent": false,
+  "notes": [
+    "Counts are log occurrences, not scored or completed samples.",
+    "Candidate world starts imply calibration admitted them; no persisted final calibration verdict was recovered.",
+    "Usage is the recovered successful-call ledger, not a reconstructed final spend-ledger snapshot.",
+    "No new live run, baseline, promotion, or regression comparison was performed."
+  ]
+}
