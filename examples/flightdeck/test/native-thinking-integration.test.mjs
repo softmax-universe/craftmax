@@ -19,7 +19,7 @@ for(const mode of ['complete','cancel','error'])test(`Deck thinking spans Fast a
   const deck=await nativeDeck({env:{LLM_MODEL:'test'},directory,connector,sidecar,body:'h_pip',owner:'p_owner',
     createHud:()=>({thinking:active=>moods.push(active),syncHud(){},admitTurn(){},close(){},invalidate(){}}),
     modelPort:{async dispatch(){assert.equal(moods.at(-1),true);await fast.promise;
-      return {kind:'llm.reply',payload:{reply:{route_slow:{mode:'start',intent:'Build'}}}};}},
+      return {kind:'llm.reply',payload:{reply:{route_slow:{mode:'start',intent:'Build',context_hint:''}}}};}},
     createHost:()=>({boot:async()=>{},close(){slow.resolve();},trace:()=>[],async event(_guest,event){
       if(event.kind==='user.request'){entered=true;await slow.promise;if(mode==='error')throw Error('guest failed');}
     }})});

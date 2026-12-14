@@ -3,7 +3,7 @@ export function nativeThinking({hudFor, sidecar, selected, refresh}) {
   const turns = new Map();
   const project = () => {
     const body = selected();
-    if (turns.get(body)?.size && !['working','snag','revising'].includes(sidecar.view?.presence?.mood) && !sidecar.view?.status?.watchdog) sidecar.emit('presence.update', {
+    if (turns.get(body)?.size && !['working','snag','revising','done'].includes(sidecar.view?.presence?.mood) && !sidecar.view?.status?.watchdog) sidecar.emit('presence.update', {
       body, mood:'thinking', label:'💭 Thinking…', detail:'', milestoneText:null,
     });
   };
