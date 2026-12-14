@@ -156,6 +156,11 @@ export class Sidecar {
     this.serverSession = crypto.randomUUID(); // lets browsers detect a restarted server and drop stale errors
     this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
+  attachUsage(logger) {
+    this.detachUsage?.();
+    this.view.spend = logger.snapshot();
+    this.detachUsage = logger.subscribe(record => this.emit('usage.update', record));
+  }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
     if (this.thread && this.thread !== thread) throw Error('Cannot replace pinned conversation thread; restart the deck');
@@ -480,6 +485,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    if(type==='usage.update') v.spend = d.cumulative;
     if(type==='turn.latency') {v.latency=this.latency.snapshot();this.persistLatency?.(d);}
     let timelineMutated = false;
     if (chat) {
@@ -647,7 +653,7 @@ export class Sidecar {
     const frame=`event: voice.hud\ndata: ${JSON.stringify(data)}\n\n`;
     for(const res of this.clients)this.write(res,frame);
   }
-  close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
+  close() {this.detachUsage?.();for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
 export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceContext,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');

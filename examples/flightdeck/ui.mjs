@@ -10,7 +10,7 @@ import { VoiceTurns } from '../voice-companion/turns.mjs';
 import { actionOutcome } from './outcome.mjs';
 import { styles } from './ui-styles.mjs';
 import { shellHTML, shellScript } from './ui-telemetry.mjs';
-import { vitalsHTML, vitalsScript } from './ui-settings.mjs';
+import { vitalsHTML, vitalsScript, spendScript } from './ui-settings.mjs';
 import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
 import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
@@ -70,7 +70,7 @@ function startCraftMaxDeck(modules) {
       getHelpers: () => list(overview.bodies), ...callbacks,
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
-  ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
+  ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}${spendScript}
   ${shellScript}${chatScript}${inspectorScript}${rackScript}${buildScript}${busScript}${minecraftKbScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
@@ -87,7 +87,7 @@ function startCraftMaxDeck(modules) {
     }
   }
   const render = () => {
-    renderIdentity(); renderModels(); syncVoice(); renderChat(); renderRack(); renderDiagnostics();
+    renderIdentity(); renderModels(); renderSpend(); syncVoice(); renderChat(); renderRack(); renderDiagnostics();
   };
   let scheduled = false, disposed = false;
   function scheduleRender() {
@@ -169,6 +169,7 @@ function startCraftMaxDeck(modules) {
           }
           break;
         }
+        case 'usage.update': overview.spend = data.cumulative; break;
         case 'memory.update':
           if (matchesHelper)
             overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']};
@@ -232,7 +233,7 @@ function startCraftMaxDeck(modules) {
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['turn.ack','turn.latency','state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
+  for (const type of ['usage.update','turn.ack','turn.latency','state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
