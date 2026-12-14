@@ -2079,9 +2079,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8fdbcd91ebbb17881a70ea6f24611fc960efcb65b73522942bb1efd3afc1fa69",
-    "callsSignature": "9d6344d51dd59a369af0b59aff9d6995e2de56ab514ce5a8fc29c2030d68cfa7",
-    "callCount": 548,
+    "executableSignature": "a5c842186f41e6ac458d85512baa76c049a4ee71bfbf6f61a485dc3a2526a81c",
+    "callsSignature": "9e2d58859245cd45219dc137df072680b3e6be38582f1e0ffc8cdf4c16fb2978",
+    "callCount": 544,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2263,7 +2263,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./steering-hold.mjs",
         "target": "examples/flightdeck/steering-hold.mjs",
-        "signature": "716513af9005dddbc6ab2d558abedf061b9fe213708575ad69b82fc93bf66b27"
+        "signature": "ef3f4a2199e02ad3c19696f44e2515ba44a778b104f6a5c55ef08076e398d14c"
       },
       {
         "kind": "ExportNamedDeclaration",
@@ -2756,9 +2756,9 @@
   },
   "examples/flightdeck/steering-hold.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "631deadee9d4ed1a6e21f87237fba40fba3540ff6761fed9d5cf5b05cdceb716",
-    "callsSignature": "5f5fdc48bd52ca2e8ce1f7b710dfc6988f976f372cde1c50add57386ef8dbb75",
-    "callCount": 13,
+    "executableSignature": "2042e833b42768ab86d4719498991229f7a90e21b3c9863ec82bd6fb4a997599",
+    "callsSignature": "5858a1f6913dc7b502a09c62574b8bd9c6bb319d333e6e77a6ec3d4dc29d69e4",
+    "callCount": 18,
     "sendSites": [],
     "imports": []
   },
