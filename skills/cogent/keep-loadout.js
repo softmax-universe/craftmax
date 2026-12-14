@@ -30,26 +30,32 @@ export function policy(o, m) {
     return { ...refuse(m.fenced), unknown: true };
   }
   const p = o.task?.params;
-  if (!bounded(o.task?.id, 80) || !only(p, ['targets']) || !Array.isArray(p.targets)
-      || p.targets.length < 1 || p.targets.length > 16
-      || p.targets.some(t => !only(t, ['item', 'components', 'count']) || !resource(t.item)
-        || !identity(t.components) || !Number.isSafeInteger(t.count) || t.count < 0 || t.count > 64)
-      || new Set(p.targets.map(key)).size !== p.targets.length) return refuse('invalid_targets: 1..16 distinct identities with counts 0..64 required');
-  const targets = JSON.stringify(p.targets);
+  const targets = JSON.stringify(p?.targets);
   if (m.targets !== undefined && m.targets !== targets) {
     m.fenced = 'targets_changed: start a new owner invocation';
     return refuse(m.fenced);
   }
+  if (!bounded(o.task?.id, 80) || !only(p, ['targets']) || !Array.isArray(p.targets)
+      || p.targets.length < 1 || p.targets.length > 16
+      || Array.from(p.targets).some(t => !only(t, ['item', 'components', 'count']) || !resource(t.item)
+        || !identity(t.components) || !Number.isSafeInteger(t.count) || t.count < 0 || t.count > 64)
+      || new Set(p.targets.map(key)).size !== p.targets.length) return refuse('invalid_targets: 1..16 distinct identities with counts 0..64 required');
   m.targets = targets;
   const stock = o.carried;
+  // Observation ordering survives unknown/partial stock; it is not an inventory
+  // success watermark. Never let an older complete view replace a newer gap.
+  const ordered = Number.isSafeInteger(o.now) && Number.isSafeInteger(o.observedAt)
+    && o.now >= o.observedAt && Number.isSafeInteger(o.sequence) && o.sequence >= 1
+    && (m.seenSequence === undefined || (o.sequence >= m.seenSequence && o.observedAt >= m.seenAt));
+  if (ordered) { m.seenSequence = o.sequence; m.seenAt = o.observedAt; }
   // No fallback to o.items: its material-only projection discards components.
-  if (!Number.isSafeInteger(o.now) || !Number.isSafeInteger(o.observedAt)
+  if (!ordered || !Number.isSafeInteger(o.now) || !Number.isSafeInteger(o.observedAt)
       || o.now < o.observedAt || o.now - o.observedAt > MAX_AGE
       || !Number.isSafeInteger(o.sequence) || o.sequence < 1 || o.truncated !== false
       || !stock || stock.complete !== true || stock.observedAt !== o.observedAt
       || stock.sequence !== o.sequence || stock.scope !== scope
       || !Array.isArray(stock.stacks) || stock.stacks.length > 256
-      || stock.stacks.some(s => !only(s, ['item', 'components', 'count']) || !resource(s.item)
+      || Array.from(stock.stacks).some(s => !only(s, ['item', 'components', 'count']) || !resource(s.item)
         || !identity(s.components) || !Number.isSafeInteger(s.count) || s.count < 1 || s.count > 64)
       || (m.sequence !== undefined && (o.sequence < m.sequence || o.observedAt < m.at))) {
     return { ...refuse('unknown_stock: fresh complete component-identified carried inventory required'), unknown: true };

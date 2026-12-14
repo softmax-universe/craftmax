@@ -94,6 +94,32 @@ test('new fresh observations recalculate, never crediting a receipt or prior ari
   o.now++; o.observedAt++; o.sequence++; o.carried.observedAt++; o.carried.sequence++; o.carried.stacks = [stack(8)];
   assert.equal(check(o, m).done, true);
 });
+test('invalid target transitions permanently fence an established invocation', () => {
+  for (const targets of [undefined, [], [stack(65)], Array(1)]) {
+    const m = {}, initial = observation([stack(8)]); check(initial, m);
+    const changed = structuredClone(initial); changed.task.params.targets = targets;
+    assert.match(check(changed, m).failed, /targets_changed/);
+    assert.match(check(initial, m).failed, /targets_changed/);
+  }
+});
+test('newer unknown inventory advances observation ordering independently of stock', () => {
+  for (const change of [o => delete o.carried, o => o.carried.complete = false, o => o.truncated = true]) {
+    const m = {}, initial = observation([stack(8)]); check(initial, m);
+    const newer = structuredClone(initial); newer.now++; newer.observedAt++; newer.sequence++;
+    newer.carried.observedAt++; newer.carried.sequence++; change(newer);
+    assert.equal(check(newer, m).unknown, true);
+    initial.now = newer.now + 1;
+    assert.equal(check(initial, m).unknown, true);
+    const fresh = observation([stack(8)]); fresh.now += 2; fresh.observedAt += 2;
+    fresh.sequence = fresh.carried.sequence = 3; fresh.carried.observedAt = fresh.observedAt;
+    assert.equal(check(fresh, m).done, true);
+  }
+});
+test('sparse target and stock arrays refuse without throwing or claiming completion', () => {
+  assert.match(check(observation([], Array(1))).failed, /invalid_targets/);
+  const r = check(observation(Array(1))); assert.equal(r.unknown, true);
+  assert.equal(r.done, undefined); assert.equal(r.deficits, undefined);
+});
 test('rollback and contradictory same-sequence stock are unknown', () => {
   const o = observation(), m = {}; check(o, m); o.carried.stacks[0].count++;
   assert.match(check(o, m).failed, /contradictory/);

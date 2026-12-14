@@ -69,7 +69,11 @@ without numeric deficits. No prior `items`, memory count or receipt fills gaps.
 Stop, offline/disconnect, missing custody, or changed app/body/world/owner/Stop/
 presence/task identity fences completion and deficit disclosure before inventory
 inspection. The refusal latches even if the original identity later reappears.
-Target changes also latch a refusal. Caller memory is scoped to one invocation;
+Target changes, including invalid or missing replacements, also latch a refusal.
+Sparse target arrays refuse; sparse stock arrays are unknown. Trustworthy enclosing
+observation sequence/time advances the ordering watermark even when stock is
+missing or partial, so an older complete snapshot cannot replace a newer gap.
+Caller memory is scoped to one invocation;
 persist it if retrying the same invocation. Never clear fenced memory to resume
 an old command. Older sequence/time or changed contents at the same sequence
 are unknown rather than promoted to fresh inventory. Memory is comparison-only,
