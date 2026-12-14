@@ -10,7 +10,8 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const levels = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5'];
+const levels = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'];
+import { FACTORY_FINDINGS } from './factory.mjs';
 const weights = { critical: 4, high: 3, medium: 2, low: 1 };
 const terminal = new Set(['done', 'archived', 'cancelled', 'canceled', 'closed', 'merged']);
 const measured = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
@@ -127,6 +128,7 @@ export function cardPayload(cluster) {
       `2. Replay the affected episode with its original fixture/configuration and inspect the cited defect codes.\n` +
       `3. Reproduce the failing assertion before changing production code.\n\n` +
       `Defect codes: ${cluster.codes.join(', ')}.\n\n` +
+      cluster.codes.filter(code => FACTORY_FINDINGS[code]).map(code => `Factory finding: ${FACTORY_FINDINGS[code]}\n`).join('') +
       `Affected episodes (private content omitted):\n${JSON.stringify(cases, null, 2)}\n\n` +
       `Measured telemetry (null = not measured):\n${JSON.stringify(telemetry, null, 2)}\n\n` +
       `Required invariant: add a permanent automated regression test that fails before the fix and passes after it. ` +

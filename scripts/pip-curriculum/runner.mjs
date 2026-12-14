@@ -2,7 +2,7 @@ import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { selectEpisodes } from './curriculum.mjs';
-import { perturb, validateConfig, gazeFor } from './perturbations.mjs';
+import { perturb, validateConfig, gazeFor, verifyCoordination } from './perturbations.mjs';
 
 export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
@@ -58,7 +58,7 @@ export async function run(options, config = {}) {
   // belongs to the owner, so cleanup must never send Stop.
   let admittedByRunner = false;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
-  const ctx = { deck, signal, timeoutMs: options.timeoutMs, config, add,
+  const ctx = { runId, deck, signal, timeoutMs: options.timeoutMs, config, add,
     wait: fn => until(fn, { signal, timeoutMs: options.timeoutMs }),
     async observe() {
       const trace = await deck.get('/api/trace');
@@ -141,7 +141,8 @@ export async function run(options, config = {}) {
         if (episode.check === 'memory-world' && !outcome.overview.memory?.world?.builds?.length) throw Error('memory/world missing builds');
         // A diagnostic run can complete without a rubric verdict. Never label
         // reply/idle, a reference blueprint, or memory metadata a world pass.
-        const verdict = config.verify ? await config.verify(episode, { ...ctx, outcome }) : { status: 'ungraded' };
+        const coordinationVerdict = episode.check === 'multi-helper' ? await verifyCoordination(episode, { ...ctx, outcome }) : null;
+        const verdict = config.verify ? await config.verify(episode, { ...ctx, outcome }) : coordinationVerdict ?? { status: 'ungraded' };
         if (verdict?.status === 'failed' || verdict?.pass === false) throw Error('Independent episode verification failed');
         results.push({ id: episode.id, level: episode.level, status: 'completed', verdict, duration_ms: Date.now()-start });
         add('episode_completed', { outcome: results.at(-1), replies: outcome.replies });

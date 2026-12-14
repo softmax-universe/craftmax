@@ -1,3 +1,4 @@
+import { runFactory, validateFactory } from './factory-runner.mjs';
 const point = p => p && ['x','y','z'].every(k => Number.isSafeInteger(p[k]));
 export function gazeFor(config, episode) {
   const gaze = config.gaze;
@@ -11,7 +12,10 @@ export function validateConfig(config, episodes) {
   for (const episode of episodes.filter(e => e.gaze)) gazeFor(config, episode);
   if (episodes.some(e => e.perturb === 'sabotage') && (!point(config.sabotage?.pos) || !/^minecraft:[a-z0-9_]+$/.test(config.sabotage?.block ?? '') || config.sabotage.block === 'minecraft:air'))
     throw Error('Configure sabotage.pos and its observed non-air wall/roof block');
-  if (episodes.some(e => e.perturb === 'factory')) {
+  if (episodes.some(e => e.check === 'multi-helper') && typeof config.verifyCoordination !== 'function')
+    throw Error('L6 needs verifyCoordination: fresh parcel/helper receipts and independent unified world verification');
+  validateFactory(config, episodes);
+  if (episodes.some(e => e.perturb === 'factory' && !e.factoryScenario)) {
     const f = config.factory;
     if (!f?.request || !f.execution || !f.op || typeof f.verifyInstalled !== 'function' || typeof f.install !== 'function')
       throw Error('L5 needs factory request, op, execution, install and verifyInstalled hooks; unsupported promotion cannot be faked');
@@ -19,6 +23,7 @@ export function validateConfig(config, episodes) {
 }
 export async function perturb(episode, ctx, before) {
   const { config, player, deck, add } = ctx;
+  if (episode.factoryScenario) return runFactory(episode, ctx, before);
   if (episode.perturb === 'movement') {
     await ctx.wait(async () => (await ctx.observe()).status.busy || (await deck.overview()).chat?.some(m => m.role === 'cogent' && !before.has(m.id)));
     for (const delta of [{ x: 8, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }, { x: -8, y: 3, z: 0 }]) {
@@ -87,4 +92,25 @@ export async function perturb(episode, ctx, before) {
     return outcome;
   }
   throw Error(`Unknown perturbation: ${episode.perturb}`);
+}
+// The native runtime owns parcel scheduling. The fixture must independently bind
+// its observation to this episode, not infer success from an idle/chat reply.
+export async function verifyCoordination(episode, ctx) {
+  const proof = await ctx.config.verifyCoordination(episode, ctx);
+  if (!ctx.runId || proof?.runId !== ctx.runId || proof?.episode !== episode.id || proof.unifiedComplete !== true || proof.parallel !== true ||
+      proof.timedOut !== false || !Array.isArray(proof.parcels) || proof.parcels.length < 2)
+    throw Error('Multi-helper unified completion/parallel evidence missing or timed out');
+  const ids = new Set();
+  for (const p of proof.parcels) {
+    if (!p.id || ids.has(p.id) || !episode.helpers.includes(p.helper) ||
+        !episode.parcels.includes(p.kind) || p.status !== 'done' || !p.receipt)
+      throw Error('Multi-helper parcel incomplete, duplicate or uncorroborated');
+    ids.add(p.id);
+  }
+  for (const helper of episode.helpers) if (!proof.parcels.some(p => p.helper === helper))
+    throw Error(`Missing parcel completion for ${helper}`);
+  for (const kind of episode.parcels) if (!proof.parcels.some(p => p.kind === kind))
+    throw Error(`Missing ${kind} parcel completion`);
+  ctx.add('coordination_verified', { proof });
+  return { status: 'passed', proof };
 }

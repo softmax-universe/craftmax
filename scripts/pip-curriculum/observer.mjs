@@ -7,11 +7,13 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { evaluateEpisode, scorecardMarkdown } from './scorecard.mjs';
 export { consumeSSE };
+export { evaluateFactory, factoryState, leaksTicketId } from './factory.mjs';
 export { evaluateEpisode, scorecardMarkdown } from './scorecard.mjs';
 
 export function attachSnapshot(episode, snapshot) {
   attachCogletSnapshot(episode, snapshot);
   const session = snapshot.server_session ?? '';
+  if (snapshot.native) episode.events.push({type:'native.context', data:snapshot.native, server_session:session});
   const within = event => timestamp(event.time ?? event.at) >= timestamp(episode.startedAt);
   episode.events.push(...(snapshot.errors ?? []).filter(within).map(event => ({...event, server_session:session})));
   episode.events.push(...(snapshot.chat ?? []).filter(within).map((data, i) => ({
@@ -91,7 +93,7 @@ export async function main(args=process.argv.slice(2)) {
   const opts={};
   for (let i=0;i<args.length;i++) {
     if (args[i]==='--help') { console.log('observer.mjs (--episode recorded.json | --url http://127.0.0.1:25800) [--out dir] [--duration-s 60] [--interval-s 5] [--usage-dir .craftmax] [--id ID] [--level LEVEL] [--captures captures.json]');return; }
-    if (!['--episode','--url','--out','--duration-s','--interval-s','--usage-dir','--id','--level','--captures'].includes(args[i]) || !args[i+1] || args[i+1].startsWith('--')) throw Error(`invalid argument: ${args[i]}`);
+    if (!['--episode','--url','--out','--duration-s','--interval-s','--usage-dir','--id','--level','--captures','--runner-events'].includes(args[i]) || !args[i+1] || args[i+1].startsWith('--')) throw Error(`invalid argument: ${args[i]}`);
     opts[args[i].slice(2)]=args[++i];
   }
   if (!!opts.episode===!!opts.url) throw Error('choose exactly one of --episode or --url');
@@ -99,6 +101,10 @@ export async function main(args=process.argv.slice(2)) {
   if (opts.episode) {
     const episode=JSON.parse(await readFile(opts.episode,'utf8'));
     if (opts['usage-dir']) episode.usage=await readUsage(opts['usage-dir']);
+    if (opts['runner-events']) {
+      episode.events.push(...(await readJSONL(opts['runner-events'])).filter(e => e.episode === episode.id && timestamp(e.at) >= timestamp(episode.startedAt) && timestamp(e.at) <= timestamp(episode.endedAt)));
+      episode.events.sort((a,b) => timestamp(a.at ?? a.time) - timestamp(b.at ?? b.time));
+    }
     card=await writeScorecard(episode,out);
   } else {
     const durationMs=Number(opts['duration-s'] ?? 60)*1000, intervalMs=Number(opts['interval-s'] ?? 5)*1000;

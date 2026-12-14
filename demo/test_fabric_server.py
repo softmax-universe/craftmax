@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +15,94 @@ spec = importlib.util.spec_from_file_location('fabric_fixture', Path(__file__).w
 assert spec is not None and spec.loader is not None
 fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
+
+
+class WorldTests(unittest.TestCase):
+    def test_presets_and_seed(self):
+        for preset in [None, 'flat', 'populated']:
+            with self.subTest(preset=preset), patch.dict(os.environ, {} if preset is None else {'CRAFTMAX_WORLD_PRESET': preset}, clear=True):
+                props = fixture.world_properties()
+                populated = preset == 'populated'
+                self.assertEqual(props['level-type'], 'minecraft\\:normal' if populated else 'minecraft\\:flat')
+                self.assertEqual(props['generate-structures'], str(populated).lower())
+                self.assertEqual('generator-settings' in props, not populated)
+                self.assertEqual(str(props['level-seed']), fixture.POPULATED_SEED if populated else '1')
+        with patch.dict(os.environ, {'CRAFTMAX_WORLD_PRESET': 'populated', 'CRAFTMAX_WORLD_SEED': '-42'}, clear=True):
+            self.assertEqual(fixture.world_properties()['level-seed'], '-42')
+        for env in [{'CRAFTMAX_WORLD_PRESET': 'typo'}, {'CRAFTMAX_WORLD_PRESET': 'populated', 'CRAFTMAX_WORLD_SEED': '1\nfoo=true'}]:
+            with patch.dict(os.environ, env, clear=True), self.assertRaises(RuntimeError):
+                fixture.world_properties()
+
+    def test_snapshot_overrides_flat_and_does_not_override_seed(self):
+        with patch.dict(os.environ, {'CRAFTMAX_WORLD_PRESET': 'flat', 'CRAFTMAX_WORLD_SNAPSHOT': '/backup/world', 'CRAFTMAX_WORLD_SEED': '123'}, clear=True):
+            self.assertEqual(fixture.world_properties(), {'level-type': 'minecraft\\:normal', 'generate-structures': 'true'})
+
+    def world(self, root):
+        root.mkdir()
+        (root / 'level.dat').write_bytes(b'original spawn and seed')
+        (root / 'region').mkdir()
+        (root / 'region/r.0.0.mca').write_bytes(b'buildings')
+        (root / 'session.lock').write_bytes(b'stale')
+        (root / 'region/session.lock').touch()
+        return root
+
+    def assert_import(self, source, dest):
+        fixture.import_world(source, dest)
+        self.assertEqual((dest / 'level.dat').read_bytes(), b'original spawn and seed')
+        self.assertEqual((dest / 'region/r.0.0.mca').read_bytes(), b'buildings')
+        self.assertEqual(list(dest.rglob('session.lock')), [])
+        with self.assertRaisesRegex(RuntimeError, 'fresh world'):
+            fixture.import_world(source, dest)
+
+    def test_directory_copy_preserves_source_and_strips_locks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.world(Path(tmp) / 'source')
+            self.assert_import(source, Path(tmp) / 'server/world')
+            self.assertEqual((source / 'session.lock').read_bytes(), b'stale')
+            self.assertEqual((source / 'level.dat').read_bytes(), b'original spawn and seed')
+            (Path(tmp) / 'server/world/level.dat').write_bytes(b'changed copy')
+            self.assertEqual((source / 'level.dat').read_bytes(), b'original spawn and seed')
+
+    def test_tar_import_root_and_wrapped_world(self):
+        for extension in ['.tar', '.tar.gz']:
+            for prefix in ['.', 'world', 'backup/server/world']:
+                with self.subTest(extension=extension, prefix=prefix), tempfile.TemporaryDirectory() as tmp:
+                    source = self.world(Path(tmp) / 'source')
+                    archive = Path(tmp) / ('backup' + extension)
+                    with tarfile.open(archive, 'w:gz' if extension == '.tar.gz' else 'w') as tar:
+                        tar.add(source, arcname=prefix)
+                    before = archive.read_bytes()
+                    self.assert_import(archive, Path(tmp) / 'server/world')
+                    self.assertEqual(archive.read_bytes(), before)
+
+    def test_tar_rejects_traversal_links_and_devices_before_publish(self):
+        for name, kind in [('../escape', tarfile.REGTYPE), ('/absolute', tarfile.REGTYPE),
+                           ('world/../../escape', tarfile.REGTYPE), ('world/link', tarfile.SYMTYPE),
+                           ('world/hard', tarfile.LNKTYPE), ('world/device', tarfile.CHRTYPE)]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                archive = Path(tmp) / 'bad.tar'
+                with tarfile.open(archive, 'w') as tar:
+                    member = tarfile.TarInfo(name)
+                    member.type = kind
+                    member.linkname = '../../escape'
+                    tar.addfile(member)
+                dest = Path(tmp) / 'server/world'
+                with self.assertRaisesRegex(RuntimeError, 'unsafe'):
+                    fixture.import_world(archive, dest)
+                self.assertFalse(dest.exists())
+                self.assertFalse((Path(tmp) / 'escape').exists())
+                self.assertEqual(list(dest.parent.iterdir()), [])
+
+    def test_directory_rejects_links_and_missing_level(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.world(Path(tmp) / 'source')
+            (source / 'link').symlink_to(source / 'level.dat')
+            with self.assertRaisesRegex(RuntimeError, 'unsafe'):
+                fixture.import_world(source, Path(tmp) / 'server/world')
+            (source / 'link').unlink()
+            (source / 'level.dat').unlink()
+            with self.assertRaisesRegex(RuntimeError, 'level.dat'):
+                fixture.import_world(source, Path(tmp) / 'server/world')
 
 
 class FixtureTests(unittest.TestCase):
