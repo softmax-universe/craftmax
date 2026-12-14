@@ -25,6 +25,14 @@ This repository is continuously optimized using [`softmax-universe/repoptimizer`
 - **3-altitude Git memory:** Read `.repopt/notes/project.md`, `.repopt/notes/worker.md`, and `.repopt/notes/judge.md` before starting work, and update them in the same commit/PR whenever commands, gotchas, or architectural invariants change (keep each note `<= 4,000` tokens).
 - **One PR per focused slice:** Never bundle unrelated cleanups or multi-PR epics into a single PR. File out-of-scope improvements as a new idea doc instead of yak-shaving.
 
+## Send-site census scope
+
+Required invariant: builders adding new `.mjs` modules are pre-authorized to add the minimal exact entries for **their own newly added files only** in `driver/test-support/send-site-census/*.json`, even when a builder card generically forbids shared census/registry edits. This narrow exception needs no `shared_wall` human-inbox escalation. It does not authorize unrelated entries, changes to existing module identities/classifications, or edits to census collectors, audit logic, exclusions, tests or enforcement checks; other explicit scope restrictions remain binding.
+
+Required verification: independent blind-first cold review must inspect each new module and its exact census entry (classification, executable AST, calls and imports), and `node --test driver/test/send-site-census.test.mjs` must pass before landing. Zero send sites does not exempt a module from registration. Snapshot refresh alone is not safety evidence.
+
+Suggested mechanism: inspect `node driver/test-support/review-send-site-census.mjs` output; after identity review, use its `--write-reviewed-snapshot` option as a generation aid, retaining only the new-file entries in the appropriate package shard. Inspect the final diff: no unrelated module/package rewrites or deletion of sibling entries. Tests never refresh snapshots; preserve all enforcement checks and normal exact-head review/CI gates.
+
 ## Source hygiene
 
 - **Required invariant:** Keep hand-written source files `<1,000` LOC; split by responsibility before growth, and review `minds/` modules at 500 LOC. The ratchet probe rejects `>1,000` (`minds/`: `>500`) physical lines, including blanks/comments. Existing oversized files may only shrink via `.repopt/file-size-allowlist.json`; no new exemptions or raised ceilings. Generated/vendor code, JSON recordings and lockfiles are excluded.

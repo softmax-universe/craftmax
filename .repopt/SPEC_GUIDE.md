@@ -28,6 +28,10 @@ Every spec in `docs/specs/{proposed,active}/` must contain:
 
 ---
 
+## Builder card scope guidance
+
+When decomposing a slice that adds `.mjs` modules, include the corresponding `driver/test-support/send-site-census/*.json` shard in its touch-set. Generic shared census/registry edit bans must carry the [new-module census exception](../AGENTS.md#send-site-census-scope): builders are pre-authorized to add only their own newly added files' minimal exact entries without a `shared_wall` human ask. Require independent cold review of modules/entries and `node --test driver/test/send-site-census.test.mjs`; preserve every enforcement check and all unrelated entries. This is not permission to refresh existing module identities or broaden the feature scope.
+
 ## 3. Three-Altitude Git Memory (`.repopt/notes/`)
 
 - **`.repopt/notes/project.md`** — Verified build/test commands, architecture boundaries, and cross-module invariants.

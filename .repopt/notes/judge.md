@@ -7,6 +7,8 @@
 - Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
 
 - Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
+- New `.mjs` census entries: [scope](../../AGENTS.md#send-site-census-scope). Verify only the builder's newly added files have minimal exact entries; inspect classifications/AST/calls/imports, require `node --test driver/test/send-site-census.test.mjs`, reject unrelated snapshot churn or weakened enforcement. No human shared-wall approval needed for this exception.
+
 ## Required invariants
 
 - Blind-first: read idea/spec acceptance and run subsystem fast checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base integration need fresh approval. Record inline verdict with `repopt record-judge --lane craftmax --verdict approve|request_changes --pr N` (best effort).
