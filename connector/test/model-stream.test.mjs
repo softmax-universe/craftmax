@@ -7,6 +7,30 @@ import { streamingModelBackend } from '../model-stream.mjs';
 import { FakeClock } from '../../minds/test-support/stream-clock.js';
 import { createModelPort, modelPortFromConfig } from '../../minds/model-port/index.js';
 
+for (const [provider,model] of [['openai','gpt-5.4-nano'],['openrouter','anthropic/claude-haiku-5.5']]) {
+  test(`ultra-fast ${provider} routes priority/latency and disables Fast reasoning`,async()=>{
+    const f=fixture({provider,model,ultraFast:true});
+    const pending=f.backend.complete({...request,purpose:'native-fast-concierge'});
+    await f.clock.flush();f.delta({content:'{"ok":true}'});f.done();await pending;
+    const body=JSON.parse(f.init.body);
+    if(provider==='openai'){assert.equal(body.service_tier,'priority');assert.equal(body.reasoning_effort,'none');}
+    else {assert.equal(body.provider.sort,'latency');assert.equal(body.reasoning.enabled,false);assert.equal(body.service_tier,undefined);}
+  });
+}
+test('priority tier rejection retries once; quota/auth/schema refusals never retry',async()=>{
+  for(const [status,error,retries] of [[400,'service_tier unsupported',1],[422,'priority unavailable',1],[401,'priority unauthorized',0],[429,'priority limited',0],[400,'schema invalid',0]]) {
+    const calls=[];
+    const backend=streamingModelBackend({url:'https://api.openai.com/v1/chat/completions',model:'gpt-5.4',ultraFast:true,
+      usageLogger:{record(){}},fetchImpl:async(_url,init)=>{
+        calls.push(JSON.parse(init.body));
+        if(calls.length===1)return new Response(error,{status});
+        return new Response('data: {"choices":[{"index":0,"delta":{"content":"{}"}}]}\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+      }});
+    if(retries)await backend.complete(request);else await assert.rejects(backend.complete(request),/refused/);
+    assert.equal(calls.length,1+retries);assert.equal(calls[0].service_tier,'priority');
+    if(retries)assert.equal(calls[1].service_tier,undefined);
+  }
+});
 const request = { purpose: 'test', prompt: 'JSON', schema: { type: 'object' }, reasoningEffort: 'high' };
 function fixture(options = {}) {
   const clock = new FakeClock();
@@ -60,7 +84,7 @@ for (const [maxTokens, expected] of [[undefined, 4096], [null, 4096], [1024, 102
 for (const [model, reasoningModel] of [
   ['gpt-5.4', true], ['gpt-5.2', true], ['o1', true], ['o3-mini', true], ['o4-mini', true],
   ['openai/gpt-5.4', true], ['openai/o4-mini', true],
-  ['gpt-4.1', false], ['openai/gpt-6.1-sol', false], ['other/gpt-5.4', false],
+  ['gpt-4.1', false], ['openai/gpt-6.3-astra', true], ['other/gpt-5.4', false],
   ['anthropic/claude-sonnet-4', false],
 ]) {
   for (const url of ['https://api.openai.com/v1/chat/completions', 'https://example.com/chat/completions',

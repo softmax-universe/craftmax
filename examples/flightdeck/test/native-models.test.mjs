@@ -61,13 +61,13 @@ test('live models require a configured Slow identifier while injected ports can 
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const env = { OPENAI_API_KEY: 'fixture-key' }, calls = [];
   const createPort = async ({ env }) => { calls.push(env.LLM_MODEL); return {}; };
-  await assert.rejects(nativeModels({ env, directory, createPort }), /Configure a Slow model/);
+  await assert.rejects(nativeModels({ env: {}, directory, createPort }), /Configure a Slow model/);
   await assert.rejects(nativeModels({ env: { ...env, LLM_MODEL: 'host configured' }, directory, createPort }), /real model identifier/);
   assert.deepEqual(calls, []);
   const live = await nativeModels({ env: { ...env, CRAFTMAX_SLOW_MODEL: 'real-slow' }, directory, createPort });
   assert.equal(live.snapshot().selected.slow, 'real-slow');
   assert.deepEqual(calls, ['real-slow']);
-  const injected = await nativeModels({ env, directory, modelPort: { dispatch() {} } });
+  const injected = await nativeModels({ env: {}, directory, modelPort: { dispatch() {} } });
   assert.equal(injected.snapshot().selected.slow, 'host configured');
 });
 
@@ -76,30 +76,41 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const seen = [];
   const createPort = async ({ env }) => ({ dispatch: async () => { seen.push({ model: env.LLM_MODEL, base: env.OPENAI_BASE_URL, key: env.OPENAI_API_KEY }); } });
-  const both = await nativeModels({ env: { LLM_MODEL: 'gpt-4.1', OPENAI_API_KEY: 'openai-fixture', OPENROUTER_API_KEY: 'router-fixture' }, directory, createPort });
+  const both = await nativeModels({ env: { LLM_MODEL: 'gpt-5.4', OPENAI_API_KEY: 'openai-fixture', OPENROUTER_API_KEY: 'router-fixture' }, directory, createPort });
   const choices = both.snapshot().choices;
-  for (const model of ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini', 'openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-argon']) assert.ok(choices.includes(model), model);
+  for (const model of ['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'openai/gpt-6.2-sol', 'openai/gpt-6.3-astra', 'openai/gpt-6-luna', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-neon']) assert.ok(choices.includes(model), model);
   assert.equal(new Set(choices).size, choices.length);
-  const selected = { fast: 'gpt-4.1-mini', slow: 'anthropic/claude-sonnet-5.5', face: 'o4-mini', factory: 'gpt-4.1' };
+  const selected = { fast: 'gpt-5.4-nano', slow: 'anthropic/claude-sonnet-5.5', face: 'gpt-5.4-mini', factory: 'gpt-5.4' };
   await both.update(selected);
   await both.dispatch({});
   assert.deepEqual(seen.at(-1), { model: 'anthropic/claude-sonnet-5.5', base: 'https://openrouter.ai/api/v1', key: 'router-fixture' });
-  await both.update({ ...selected, slow: 'o4-mini' }); await both.dispatch({});
-  assert.deepEqual(seen.at(-1), { model: 'o4-mini', base: undefined, key: 'openai-fixture' });
+  await both.update({ ...selected, slow: 'gpt-5.4-mini' }); await both.dispatch({});
+  assert.deepEqual(seen.at(-1), { model: 'gpt-5.4-mini', base: undefined, key: 'openai-fixture' });
   assert.ok(!JSON.stringify(both.snapshot()).includes('fixture'));
   // Only OpenAI key: no OpenRouter choices. Explicit CRAFTMAX_MODELS still wins.
   const dir2 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir2, { recursive: true, force: true }));
-  const only = await nativeModels({ env: { LLM_MODEL: 'gpt-4.1', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
-  assert.deepEqual(only.snapshot().choices, ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini']);
+  const only = await nativeModels({ env: { LLM_MODEL: 'gpt-5.4', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
+  assert.deepEqual(only.snapshot().choices, ['gpt-5.4-nano', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-6.3-astra']);
   // OpenRouter-only: Slow defaults to the frontier model, and LLM_MODEL still overrides it.
   const dir4 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir4, { recursive: true, force: true }));
   const router = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture' }, directory: dir4, createPort });
-  assert.equal(router.snapshot().selected.slow, 'openai/gpt-6.1-sol');
-  assert.ok(router.snapshot().choices.includes('google/gemini-4-argon'));
+  assert.equal(router.snapshot().selected.slow, 'openai/gpt-6.3-astra');
+  assert.ok(router.snapshot().choices.includes('google/gemini-4-neon'));
   const dir5 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir5, { recursive: true, force: true }));
   const overridden = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture', LLM_MODEL: 'google/gemini-3.8-flash' }, directory: dir5, createPort });
   assert.equal(overridden.snapshot().selected.slow, 'google/gemini-3.8-flash');
   const dir3 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir3, { recursive: true, force: true }));
   const pinned = await nativeModels({ env: { LLM_MODEL: 'x', CRAFTMAX_MODELS: 'x', OPENAI_API_KEY: 'openai-fixture' }, directory: dir3, createPort });
   assert.deepEqual(pinned.snapshot().choices, ['x']);
+});
+test('frontier defaults separate intelligence and latency without legacy models',async t=>{
+  for(const router of [false,true]) {
+    const directory=mkdtempSync(join(tmpdir(),'frontier-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+    const env=router?{OPENROUTER_API_KEY:'fixture'}:{OPENAI_API_KEY:'fixture'};
+    const models=await nativeModels({env,directory,createPort:async()=>({})});
+    const snapshot=models.snapshot();
+    assert.deepEqual(snapshot.selected,{slow:router?'openai/gpt-6.3-astra':'gpt-5.4',factory:router?'openai/gpt-6.3-astra':'gpt-5.4',
+      fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano',face:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano'});
+    assert.ok(snapshot.choices.every(m=>!/gpt-4|o4-mini/.test(m)));
+  }
 });

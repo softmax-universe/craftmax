@@ -3,14 +3,14 @@ import { completeModel, modelLimits } from '../minds/model-port/stream.js';
 // Opt-in host adapter; the endpoint-facing Minecraft Connector is unchanged.
 // OpenAI-compatible chat-completions SSE, with credentials supplied by the host.
 export function streamingModelBackend({ url, model, headers = {}, fetchImpl = globalThis.fetch,
-  inactivityTimeoutMs, maxWallMs, clock, usageLogger, provider = 'openai-compatible', billing_mode = 'api' } = {}) {
+  inactivityTimeoutMs, maxWallMs, clock, usageLogger, provider = 'openai-compatible', billing_mode = 'api', ultraFast = process.env.CRAFTMAX_ULTRA_FAST === '1' } = {}) {
   const endpoint = new URL(url);
   if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
       (endpoint.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))) throw new TypeError('Invalid model endpoint');
   if (typeof model !== 'string' || !model || typeof fetchImpl !== 'function') throw new TypeError('Invalid model backend');
   // OpenAI reasoning models reject the legacy max_tokens parameter, including
   // when addressed with an OpenAI prefix through a compatible proxy.
-  const tokenLimitKey = /^(openai\/)?(gpt-5|o[134])/.test(model) ? 'max_completion_tokens' : 'max_tokens';
+  const tokenLimitKey = /^(openai\/)?(gpt-[56]|o[134])/.test(model) ? 'max_completion_tokens' : 'max_tokens';
   // Completion limits include hidden reasoning tokens as well as the JSON reply.
   const defaultMaxTokens = tokenLimitKey === 'max_completion_tokens' ? 16384 : 4096;
   const limits = modelLimits({ inactivityTimeoutMs, maxWallMs, clock });
@@ -22,9 +22,11 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     let reader;
     let toolIndex;
     try {
-      const response = await fetchImpl(endpoint.href, {
-        method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
-        body: JSON.stringify({ model, [tokenLimitKey]: request.maxTokens ?? defaultMaxTokens, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
+      const openRouter = provider === 'openrouter' || endpoint.hostname === 'openrouter.ai';
+      const directOpenAI = provider === 'openai' || endpoint.hostname === 'api.openai.com';
+      const quick = /fast|face/.test(request.purpose ?? '');
+      const body = {
+        model, [tokenLimitKey]: request.maxTokens ?? defaultMaxTokens, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
           ? [{ role: 'user', content: request.prompt }]
           : [...(request.systemPrompt === undefined ? [] : [{ role: 'system', content: request.systemPrompt }]),
             { role: 'user', content: request.userPrompt ?? request.prompt }],
@@ -33,8 +35,24 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
           response_format: request.purpose === 'native-fast-concierge'
             ? { type: 'json_object' }
             : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
-          ...(request.reasoningEffort === undefined ? {} : { reasoning_effort: request.reasoningEffort }) }),
-      });
+          ...(ultraFast && openRouter ? { provider: { sort: 'latency' }, ...(quick ? { reasoning: { enabled: false } } : {}) } : {}),
+          ...(ultraFast && directOpenAI ? { service_tier: 'priority' } : {}),
+          ...(!openRouter && ultraFast && quick && /^(openai\/)?gpt-[56]/.test(model)
+            ? { reasoning_effort: 'none' }
+            : request.reasoningEffort === undefined || (ultraFast && quick) ? {} : { reasoning_effort: request.reasoningEffort })
+      };
+      const send = () => fetchImpl(endpoint.href, { method: 'POST', headers: new Headers(suppliedHeaders),
+        redirect: 'error', signal, body: JSON.stringify(body) });
+      let response = await send();
+      // Retry only a tier-specific request rejection, never auth/quota/server failures.
+      if (body.service_tier && [400, 422].includes(response.status)) {
+        const detail = await response.clone().text();
+        if (/service[_ -]?tier|priority/i.test(detail)) {
+          await response.body?.cancel();
+          delete body.service_tier;
+          response = await send();
+        }
+      }
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
         await response.body?.cancel();
         throw new Error(`Model streaming response refused (HTTP ${response.status})`);
