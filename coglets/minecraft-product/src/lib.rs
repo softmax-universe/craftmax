@@ -182,8 +182,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 }
 mod steering;
 use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
-/// Finite installed code, not arbitrary model-selected capability names. The
-/// Connector and Paper still enforce capability, owner, claim, stock and reach.
+/// Finite installed code, not model-selected capabilities; Connector/Paper enforce owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(bad());
