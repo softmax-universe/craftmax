@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { memoryNarration } from './ui-memory.mjs';
+import { memoryRows } from './vendor/coglet/model.mjs';
 
 const assets = new Map(['index.mjs','model.mjs','craftmax.mjs','styles.css'].map(name => [
   '/flightdeck-inspector/' + name,
@@ -197,6 +199,28 @@ export const inspectorScript = String.raw`
       updates:list(memory['memory/updates']).slice().reverse().map(row => ({...row,id:row.id ?? JSON.stringify([row.at,row.coglet,row.kind,row.summary]),title:[row.coglet,{added:'＋',changed:'✎',removed:'−'}[row.kind],row.summary].filter(Boolean).join(' · ')}))
     };
   }
+  const memoryNarration = ${memoryNarration.toString()};
+  const memoryRows = ${memoryRows.toString()};
+  function decorateMemory(memory) {
+    for (const id of memoryIds) {
+      const rows = memoryRows(memory,id[0].toUpperCase() + id.slice(1)) ?? [];
+      const nodes = [...$('memory-' + id).querySelectorAll('[data-memory-entry]')];
+      nodes.forEach((node,index) => {
+        const entry = rows[index];
+        if (!entry) return;
+        node.classList.add('memory-entry');
+        for (const copy of node.querySelectorAll('.fd-copy')) copy.remove();
+        const narration = memoryNarration(entry.value,id,entry.title);
+        const summary = node.firstChild;
+        const prose = make('span',narration.narrative,'memory-narrative');
+        const badge = make('span',narration.icon,'memory-category');
+        badge.setAttribute('aria-label',narration.category);
+        badge.title = narration.category;
+        summary.replaceChildren(...(narration.time ? [make('time',narration.time,'memory-time'),make('span',' · ','muted')] : []),badge,prose);
+        summary.title = narration.narrative + ' · Expand for technical details';
+      });
+    }
+  }
   function decorateSkills(memory) {
     const kinds = {'mc.goto':'move','mc.follow':'move','mc.query':'query','mc.dig':'dig','mc.clear_area':'dig',
       'mc.place':'build','mc.fill_area':'build','mc.blueprint':'build','mc.give':'give','mc.stop':'stop'};
@@ -209,9 +233,7 @@ export const inspectorScript = String.raw`
       row.classList.add('skill-row');
       row.dataset.op = kinds[skill.op] ?? 'other';
       row.dataset.verification = verified ? 'verified' : 'installed';
-      const badge = make('span',verified ? 'verified' : row.dataset.key.startsWith('memory:Skills:known:') ? 'installed' : skill.record?.status ?? 'learned','verify-badge');
-      badge.dataset.state = row.dataset.verification;
-      row.firstChild.replaceChildren(make('span',skill.op ?? 'learned','op-pill'),make('b',skill.id),badge);
+
     }
   }
   function summarizeWork(tasks) {
@@ -335,6 +357,7 @@ export const inspectorScript = String.raw`
       for (const row of promptBody('slow').children) {
         if (changedLayers.has(row.dataset.key?.slice('slow:'.length))) row.firstChild.append(make('span','Changed','badge'));
       }
+      decorateMemory(projection.memory);
       decorateSkills(projection.memory);
       decorateWork(projection.work);
       if (dependencyFocus) Array.from(workBody.querySelectorAll('[data-focus-key]'))

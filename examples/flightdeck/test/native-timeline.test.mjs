@@ -156,6 +156,8 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.equal(h.$('memory-timeline').textContent.includes('{'), false, 'no raw JSON on screen');
     assert.equal(h.$('memory-timeline').textContent.includes('"'), false);
     assert.equal(h.$('memory-section-copy'),undefined);
+    assert.equal(h.$('memory-copy'),undefined);
+    assert.ok(rows.every(row => row.open === false));
   }
 });
 

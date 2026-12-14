@@ -96,7 +96,7 @@ test('Memory receipt observations collapse same-second duplicates', async () => 
     { op: 'mc.query', status: 'done', at: 1797000002000 },
     { op: 'mc.place', status: 'done', at: 1797000000100 }] } } } });
   await h.$('memory-toggle').fire('click');
-  const rows = h.$('memory-skills').children.filter(row => /operation receipt observations/.test(row.firstChild.textContent));
+  const rows = h.$('memory-skills').children.filter(row => row.dataset.key?.includes('operation receipt observations'));
   assert.equal(rows.filter(row => /mc\.query/.test(row.firstChild.textContent)).length,2);
   assert.equal(rows.filter(row => /mc\.place/.test(row.firstChild.textContent)).length,1);
 });

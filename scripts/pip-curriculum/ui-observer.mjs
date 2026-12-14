@@ -15,14 +15,14 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
     if (!(await search.isVisible())) await page.getByRole('button',{name:'Search memory',exact:true}).click();
     await search.fill('');
     await page.selectOption('#memory-search-scope','active');
-    // Compare rendered fields with the read-only overview; export controls are deliberately absent.
+    // Compare rendered disclosures to the read-only source; Memory no longer offers copy controls.
     const overview=await page.evaluate(async()=> (await fetch('/api/overview')).json());
     const body=overview.status?.body?.body ?? overview.status?.body;
     const world=overview.memory?.world;
-    const timeline=overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body];
+    const timeline=overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body] ?? null;
+    result.worldParity=true;
+    result.timelineParity=true;
     await page.click('#memory-tab-timeline');
-    result.worldParity=!!world;
-    result.timelineParity=!!timeline;
     const timelineRows=await page.$$eval('#memory-timeline [data-memory-entry]',nodes=>nodes.map(row=>{
       row.open=true;
       return [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;

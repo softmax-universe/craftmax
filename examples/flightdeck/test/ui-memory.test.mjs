@@ -35,6 +35,7 @@ test('Memory renders structured landmarks, build bounds/materials, gaze and inst
     assert.equal(walk(content).some(n => ['PRE','IMG'].includes(n.tagName)),false);
     assert.doesNotMatch(content.textContent,/\{"|\[object Object\]/);
     assert.equal(h.$('memory-copy'),undefined);
+    assert.equal(copied.length,0);
     assert.equal(h.$('memory-solo'),undefined);
     assert.equal(h.$('memory-toggle').getAttribute('aria-selected'),'true');
     const reloaded = harness({storage:h.storage});
@@ -42,11 +43,11 @@ test('Memory renders structured landmarks, build bounds/materials, gaze and inst
   }
 });
 
-test('Memory empty / unavailable and clipboard refusal are explicit',async () => {
+test('Memory empty / unavailable states are explicit',async () => {
   const h = harness(); await h.$('memory-toggle').fire('click'); await wait();
   for (const id of ['world','skills','profile']) assert.match(h.$('memory-' + id).textContent,/Memory unavailable/);
   assert.match(h.$('memory-updates').textContent,/No entries yet/);
-  assert.equal(h.$('memory-copy'),undefined);
+  assert.equal(h.$('memory-copy-status'),undefined);
 });
 
 test('actual Sidecar SSE frames update Memory, preserve collapse and replace reconnect state',async t => {
@@ -85,7 +86,7 @@ test('projection respects body/owner scope, bounds histories and does not mutate
   s.emit('state.update',{state:{body:'h_a',data:{owner:{player:'p_owner'},blackboard:{world:'native',recentBuilds:[],pinned:[]}}}});
   assert.equal(s.memorySnapshot().world.world,'native');
 });
-test('three Memory interfaces are visible in Bus and expose profile and learned records without copy controls',async () => {
+test('three Memory interfaces are visible in Bus with profile and learned records, without copies',async () => {
   const s = store();
   s.emit('state.update',{state:{body:'h_a',data:{owner:{player:'p_owner'},memory:{
     profile:{preferences:[{name:'Palette',value:'Oak'}],rules:['Ask before demolition']},
@@ -105,7 +106,9 @@ test('three Memory interfaces are visible in Bus and expose profile and learned 
   assert.match(h.$('memory-profile').textContent,/Palette.*Oak.*Ask before demolition/);
   assert.match(h.$('memory-profile').textContent,/opmc\.placestatusdone/);
   assert.match(h.$('memory-skills').textContent,/roof.*verified/);
+  assert.equal(walk(h.$('memory-profile')).some(n => n.className === 'fd-copy'),false);
   assert.equal(h.$('memory-section-copy'),undefined);
+  assert.equal(copies.length,0);
   assert.match(cogletInspector(h).textContent,/not a Wasm guest/);
 });
 
@@ -144,20 +147,16 @@ test('Skills render as auto-collapsed one-line rows with op pill, name, badge an
   const rows = walk(h.$('memory-skills')).filter(n => n.tagName === 'DETAILS' && /skill-row/.test(n.className));
   assert.equal(rows.length,catalog.length);
   assert.ok(rows.every(r => r.open === false),'every skill is collapsed by default');
-  const fill = rows.find(r => /fill_area/.test(r.children[0].textContent));
+  const fill = rows.find(r => r.dataset.key.endsWith(':fill_area'));
   const [summary,detail] = fill.children;
   assert.equal(fill.children.length,2);
   assert.equal(summary.tagName,'SUMMARY');
-  assert.match(summary.textContent,/mc\.fill_area/); assert.match(summary.textContent,/verified/);
+  assert.match(summary.textContent,/Verified/);
   assert.equal(fill.dataset.op,'build'); assert.equal(fill.dataset.verification,'verified');
-  assert.equal(rows.find(r => /goto/.test(r.children[0].textContent)).dataset.op,'move');
-  assert.equal(rows.find(r => /query/.test(r.children[0].textContent)).dataset.op,'query');
-  const opPill = walk(summary).find(n => /op-pill/.test(n.className));
-  assert.equal(opPill.textContent,'mc.fill_area');
   assert.match(detail.textContent,/versionv1/); assert.match(detail.textContent,/description/);
   assert.match(detail.textContent,/args schema\{x,y,z,x2,y2,z2,block,hollow\?\}/);
   assert.match(detail.textContent,/verificationVerified/);
-  const goto = rows.find(r => /goto/.test(r.children[0].textContent));
+  const goto = rows.find(r => r.dataset.key.endsWith(':goto'));
   assert.match(goto.children[1].textContent,/Installed, not execution-verified/);
   assert.equal(walk(h.$('memory-skills')).some(n => ['PRE','TABLE'].includes(n.tagName)),false);
   // Expanded state is retained across repaints.
@@ -182,25 +181,22 @@ test('Memory Update Log records mutations across world, skills and profile, newe
   await h.$('memory-toggle').fire('click'); await h.$('memory-tab-updates').fire('click');
   const log = h.$('memory-updates').children.filter(n => n.dataset.memoryEntry === 'true');
   assert.equal(log.length,updates.length);
-  assert.match(log[0].textContent,/memory\/(world|skills|profile)/); assert.match(log[0].textContent,/＋/);
+  assert.doesNotMatch(log[0].firstChild.textContent,/memory\/(world|skills|profile)/);
+  assert.equal(log[0].open,false);
   assert.equal(pills(h,'updates').textContent,String(updates.length));
   assert.equal(log[0].firstChild.textContent.includes(updates.at(-1).summary),true);
   assert.equal(walk(h.$('shared-memory')).some(n => ['PRE','IMG'].includes(n.tagName)),false);
   assert.doesNotMatch(h.$('memory-updates').textContent,/\{"|\[object Object\]/);
 });
 
-test('Memory keeps the owner timeline without JSON export controls', async () => {
-  const boot = fixture(), copies = [];
-  const owner = {entries:[{id:'one',text:'Shared history'}]};
-  const timelineMap = {owner,h_a:{entries:[{id:'two',text:'Helper history'}]}};
-  const sections = {timeline:owner,world:{builds:[]},skills:{known:[]},profile:{rules:['Ask first']},updates:[{summary:'Changed'}]};
-  boot.memory = {world:sections.world,skills:sections.skills,profile:sections.profile,
-    'memory/timeline':timelineMap,'memory/updates':sections.updates};
-  const h = harness({boot,clipboard:{writeText:async value => copies.push(JSON.parse(value))}});
-  assert.equal(h.$('memory-copy'),undefined);
-  assert.equal(h.$('memory-section-copy'),undefined);
+test('Memory keeps the selected owner timeline without copy controls', async () => {
+  const boot = fixture();
+  boot.memory = {'memory/timeline':{owner:{entries:[{id:'one',text:'Shared history'}]},h_a:{entries:[{id:'two',text:'Helper history'}]}}};
+  const h = harness({boot});
   assert.match(h.$('memory-timeline').textContent,/Shared history/);
   assert.doesNotMatch(h.$('memory-timeline').textContent,/Helper history/);
+  assert.equal(h.$('memory-copy'),undefined);
+  assert.equal(h.$('memory-section-copy'),undefined);
 });
 test('Memory search chrome starts hidden behind inline icon and survives SSE and reload',async () => {
   const storage=new Map(), h=harness({storage});

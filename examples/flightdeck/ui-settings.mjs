@@ -60,3 +60,35 @@ export const vitalsScript = String.raw`
 
   }
 `;
+export const spendHTML = `<button id="spend" type="button" aria-controls="spend-popover" aria-expanded="false">$0.00 · 0 tok</button>
+<section id="spend-popover" class="popover" role="dialog" aria-label="Session spend" hidden>
+<strong>Session spend · estimated USD</strong><p id="spend-summary"></p><div id="spend-breakdown"></div></section>`;
+export const spendScript = String.raw`
+  function renderSpend() {
+    const spend = object(overview.spend), usd = Number(spend.usd ?? 0);
+    const tokens = Number(spend.prompt_tokens ?? 0) + Number(spend.completion_tokens ?? 0);
+    const compact = tokens >= 1000 ? (tokens / 1000).toFixed(tokens < 10000 ? 1 : 0) + 'k' : String(tokens);
+    const label = '$' + usd.toFixed(2) + ' · ' + compact + ' tok';
+    $('spend').textContent = label + (spend.unknown_cost_calls || spend.unknown_usage_calls ? ' + ?' : '');
+    $('spend-summary').textContent = label + ' · ' + (spend.calls ?? 0) + ' calls' +
+      (spend.unknown_cost_calls ? ' · ' + spend.unknown_cost_calls + ' unpriced calls' : '') + (spend.unknown_usage_calls ? ' · missing token usage: ' + spend.unknown_usage_calls : '');
+    const groups = [];
+    for (const [title, entries] of [['By role',spend.by_role],['By coglet',spend.by_coglet],['By model',spend.by_model]]) {
+      const section = document.createElement('section'), heading = document.createElement('h4');
+      heading.textContent = title; section.append(heading);
+      const rows = Object.entries(object(entries));
+      const dl = document.createElement('dl');
+      for (const [name, value] of rows) {
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = name;
+        dd.textContent = '$' + Number(value.usd ?? 0).toFixed(4) + ' · ' + (value.calls ?? 0) + ' calls · ' +
+          (value.prompt_tokens ?? 0) + ' input / ' + (value.cached_tokens ?? 0) + ' cached / ' + (value.completion_tokens ?? 0) + ' output' +
+          (value.unknown_cost_calls ? ' · unpriced: ' + value.unknown_cost_calls : '') + (value.unknown_usage_calls ? ' · missing token usage: ' + value.unknown_usage_calls : '');
+        dl.append(dt,dd);
+      }
+      section.append(dl); groups.push(section);
+    }
+    $('spend-breakdown').replaceChildren(...groups);
+    $('spend').title = $('spend-summary').textContent + '\n' + $('spend-breakdown').textContent;
+  }
+`;

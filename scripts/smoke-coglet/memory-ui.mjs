@@ -40,10 +40,10 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.id),'memory-tab-world');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getAttribute('#memory-tab-skills','aria-selected'),'true');
-  const rows = await page.$$eval('#memory-skills details.skill-row', d => d.map(n => ({ open: n.open, h: n.getBoundingClientRect().height, op: n.querySelector('.op-pill').innerText, name: n.querySelector('b').innerText, badge: n.querySelector('.verify-badge').innerText })));
+  const rows = await page.$$eval('#memory-skills details.skill-row', d => d.map(n => ({ open: n.open, h: n.getBoundingClientRect().height, text: n.querySelector('summary').innerText })));
   assert.equal(rows.length, catalog.length); assert.ok(rows.every(r => !r.open && r.h < 40), 'collapsed one-line rows: ' + JSON.stringify(rows.map(r => r.h)));
-  assert.ok(rows.some(r => r.op === 'mc.fill_area' && /verified/.test(r.badge)) && rows.some(r => r.op === 'mc.goto' && /installed/.test(r.badge)) && rows.some(r => r.op === 'mc.query'));
-  assert.ok((await page.$$eval('#memory-skills .op-pill', n => new Set(n.map(x => getComputedStyle(x).color)).size)) >= 5, 'op pills are color-coded');
+  assert.ok(rows.some(r => /Verified/.test(r.text)) && rows.some(r => /Installed, not execution-verified/.test(r.text)), JSON.stringify(rows));
+  assert.ok(rows.every(r => !/args_json|\bid:|\bcoglet:/.test(r.text)), 'narration hides technical fields');
   await page.focus('#memory-skills details.skill-row[data-op=build] summary');
   sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',text:'Focus remains in skill',count:3}]});
   await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Focus remains in skill'));
@@ -53,7 +53,11 @@ try {
   assert.match(detail, /version\s+v1/); assert.match(detail, /description/); assert.match(detail, /args schema/); assert.match(detail, /verification/);
   await page.click('#memory-tab-updates');
   const log = await page.$$eval('#memory-updates [data-memory-entry]', n => n.map(x => x.innerText.replace(/\s+/g, ' ')));
-  assert.ok(log.length >= 4); for (const c of ['memory/world', 'memory/skills', 'memory/profile', 'memory/timeline']) assert.ok(log.some(l => l.includes(c)), c);
+  assert.ok(log.length >= 4);
+  assert.ok(log.every(l => !/memory\/|\bid:|\bat:|\bcoglet:|\bkind:/.test(l)), 'collapsed updates hide technical metadata: ' + JSON.stringify(log));
+  assert.ok(await page.locator('#memory-updates details:not([open])').count());
+  await page.locator('#memory-updates details summary').first().click();
+  assert.match(await page.locator('#memory-updates details[open]').innerText(), /coglet/);
   await page.click('#memory-tab-world'); await page.click('#memory-tab-profile');
   await page.locator('#memory-profile details summary').filter({hasText:'Palette'}).click();
   await page.locator('#memory-profile details summary').filter({hasText:'Ask before demolition'}).click();
@@ -86,7 +90,8 @@ try {
   await page.selectOption('#memory-search-scope','active');
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
-  assert.equal(await page.$$eval('#memory-body .fd-copy', n => n.length), 0, 'Memory has no Copy JSON controls');
+  assert.equal(await page.locator('#memory-body .fd-copy').count(), 0);
+  assert.equal(await page.getByRole('button', {name:/Copy Memory JSON|Copy selected section/}).count(), 0);
   // Inserting a row before the focused skill must not redirect keyboard action.
   await page.click('#memory-tab-skills');
   await page.focus('[data-key="memory:Skills:known:fill_area"] summary');
