@@ -349,7 +349,7 @@ export class Sidecar {
     const direct=/^mc\.(place|dig|fill_area|clear_area|blueprint)$/.test(op);
     const group=typeof d.message_id==='string' && d.message_id ? d.message_id : null;
     // Wire traces and late results cannot establish a new user turn.
-    const newDirectTurn=direct && type==='action.start' && !!existing && !!group && existing.group!==group;
+    const newDirectTurn=direct && type==='action.start' && !!existing && existing.group!==group;
     const delta=this.buildPlan.consume(type,tracked,{newDirectTurn});
     if(newDirectTurn && !delta)return;
     if(!delta && !id && !(direct && existing))return;

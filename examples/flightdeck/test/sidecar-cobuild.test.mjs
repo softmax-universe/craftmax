@@ -31,7 +31,7 @@ async function serve(t,store) {
   };
 }
 
-test('sequential direct builds reset membership and cells at the HTTP response boundary',async t=>{
+for (const nextGroup of ['sculpture',undefined]) test('sequential direct builds reset membership and cells at the HTTP response boundary: ' + (nextGroup ?? 'untagged'),async t=>{
   const store=new Sidecar(), get=await serve(t,store);
   store.emit('state.update',{status:{body:'pip'},bodies:['pip','dot'].map(body=>({body,owner:{player:'David'}}))});
   finish(store,start(store,'pip','house',0));
@@ -43,13 +43,13 @@ test('sequential direct builds reset membership and cells at the HTTP response b
   assert.deepEqual(plan.collaborators.map(p=>p.body),['dot']);
   assert.deepEqual(plan.collaborators[0].voxels.map(({x,state})=>[x,state]),[[3,'confirmed'],[4,'inflight']]);
 
-  const next=start(store,'dot','sculpture',99);
+  const next=start(store,'dot',nextGroup,99);
   let overview=await get('/api/overview');
   assert.deepEqual(overview.build_plan.collaborators,[]);
   assert.equal(overview.build_plan.voxels[0].receipt.id,'wire-pip0');
   store.emit('state.update',{status:{body:'dot'}});
   plan=await get('/api/build-plan');
-  assert.equal(plan.build_group,'sculpture');
+  assert.equal(plan.build_group,nextGroup ?? null);
   assert.deepEqual(plan.voxels.map(({x,state})=>[x,state]),[[99,'inflight']]);
   const delta=store.view.recent_events.findLast(e=>e.type==='voxel.delta').data;
   assert.equal(delta.reset,true);
