@@ -257,7 +257,7 @@ jobs:
         if: steps.scope.outputs.physical == 'true'
         run: |
           eval "$(demo/server.sh env)"
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "merge_group" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke
           else
             CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
