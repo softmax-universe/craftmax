@@ -142,7 +142,7 @@ source at the exact SDK revision first. Fetch locked dependencies during setup:
     npm --prefix driver ci
     rustup target add wasm32-wasip1
     git clone https://github.com/softmax-universe/coglet ../coglet
-    git -C ../coglet checkout abeac8bf5bf3289170d76f4d5ff3d33e44a7046e
+    git -C ../coglet checkout "$(python3 scripts/coglet_pin.py)"
     cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
     cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml
     cargo fetch --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml

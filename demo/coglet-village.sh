@@ -44,9 +44,11 @@ rustup target add wasm32-wasip1
 (cd coglets/minecraft-villager && CARGO_TARGET_DIR="$ROOT/coglets/minecraft-villager/target" RUSTFLAGS="-C link-arg=--max-memory=16777216" cargo build --locked --release --target wasm32-wasip1)
 (cd coglets/minecraft-helper && CARGO_TARGET_DIR="$ROOT/coglets/minecraft-helper/target" RUSTFLAGS="-C link-arg=--max-memory=16777216" cargo build --locked --release --target wasm32-wasip1)
 CARGO_TARGET_DIR="$ROOT/coglets/minecraft-villager/host/target" cargo build --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml --bins
-git ls-files -z Cargo.toml Cargo.lock coglets/minecraft-villager/src coglets/minecraft-villager/Cargo.toml coglets/minecraft-villager/Cargo.lock coglets/minecraft-villager/.cargo coglets/minecraft-villager/personas | tar --null -T - -cf "$CRAFTMAX_VILLAGE_RUN/villager-source.tar"
-git ls-files -z Cargo.toml Cargo.lock coglets/minecraft-helper | tar --null -T - -cf "$CRAFTMAX_VILLAGE_RUN/helper-source.tar"
-printf '%s\n' 'cargo build --locked --release --target wasm32-wasip1; local native unsigned package' > "$CRAFTMAX_VILLAGE_RUN/recipe"
+# Cargo resolves every workspace member even for a single-package build.
+# Preserve the complete tracked workspace, not just the selected guest source.
+git ls-files -z Cargo.toml Cargo.lock coglets connector/runtime examples/coglet-companion | tar --null -T - -cf "$CRAFTMAX_VILLAGE_RUN/villager-source.tar"
+cp "$CRAFTMAX_VILLAGE_RUN/villager-source.tar" "$CRAFTMAX_VILLAGE_RUN/helper-source.tar"
+printf '%s\n' 'cargo build --locked --release --target wasm32-wasip1 -p craftmax-minecraft-villager -p minecraft-helper; local native unsigned package' > "$CRAFTMAX_VILLAGE_RUN/recipe"
 printf '%s\n' 'Owned local demo admission. Five body-bound villager grants; native owner-helper command seat and exact body-bound physical actuator grants. No managed enrollment.' > "$CRAFTMAX_VILLAGE_RUN/policy"
 started=1
 bash "$SERVER_SCRIPT" up
