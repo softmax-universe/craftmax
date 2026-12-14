@@ -98,6 +98,7 @@ Run the acceptance suite from the repository root:
 
 It covers denominators, leakage, duplicate IDs, malformed data and scores,
 incomplete outcomes, empty coverage, bounds, privacy and determinism. No
-additional dependencies or live services are needed. Repository PR CI remains
-required independently; this isolated directory does not change shared CI or
-the existing `evals/package.json` test list.
+additional dependencies or live services are needed. `npm --prefix evals test`
+includes this suite in the existing PR evals-unit job. The shared capability
+census registers only this offline module; no runtime authority is added.
+Repository PR CI and landing guards remain required independently.
