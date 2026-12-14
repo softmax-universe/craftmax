@@ -38,7 +38,7 @@ const tally = counts => list(Object.entries(counts).sort((a, b) => b[1] - a[1]).
 const AGGREGATE_OPS = new Set(['mc.fill_area', 'mc.clear_area', 'mc.blueprint', 'mc.place', 'mc.dig']);
 const MATERIALS_MAX = 8;
 const addMaterial = (materials, block, n) => {
-  const key = name(block), slot = key in materials || Object.keys(materials).length < MATERIALS_MAX ? key : 'other blocks';
+  const key = clip(name(block), 80), slot = key in materials || Object.keys(materials).length < MATERIALS_MAX ? key : 'other blocks';
   materials[slot] = (materials[slot] ?? 0) + n;
 };
 const mergeMaterials = (into, from) => { for (const [k, v] of Object.entries(from ?? {})) addMaterial(into, k, v); };
@@ -54,12 +54,12 @@ function outcomeOf(op, args, receipt, ok) {
   const changed = Array.isArray(evidence?.changed) ? evidence.changed : [];
   const materials = {};
   const completed = Number.isFinite(evidence?.completed) && evidence.completed >= 0 ? Math.round(evidence.completed) : null;
-  if (ok) {
+  {
     const side = op === 'mc.dig' || op === 'mc.clear_area' ? 'from' : 'to';
     for (const c of changed) if (typeof c?.[side] === 'string' && !AIR.has(c[side])) addMaterial(materials, c[side], 1);
   }
-  const blocks = !ok ? 0 : completed ?? (changed.length || (op === 'mc.place' || op === 'mc.dig' ? 1 : 0));
-  if (ok && !Object.keys(materials).length && blocks) {
+  const blocks = completed ?? (changed.length || (ok && (op === 'mc.place' || op === 'mc.dig') ? 1 : 0));
+  if (!Object.keys(materials).length && blocks) {
     const hint = op === 'mc.dig' ? args?.expectedBlock : op === 'mc.clear_area' ? undefined : args?.block;
     if (typeof hint === 'string') addMaterial(materials, hint, blocks);
   }
@@ -76,11 +76,11 @@ const describe = {
     return kinds.length > 1 ? `placed ${materialText(d.materials)}` : `placed ${plural(total, (kinds[0] ?? name(a.block)) + ' block')}`;
   },
   'mc.fill_area': (_a, ok, _n, d) => ok
-    ? (d.blocks ? `filled ${Object.keys(d.materials ?? {}).length ? materialText(d.materials) : plural(d.blocks, 'block')}` : 'filled an area')
+    ? (d.blocks ? `filled ${Object.keys(d.materials ?? {}).length ? materialText(d.materials) : plural(d.blocks, 'block')}` : 'finished filling with no confirmed block changes')
     : 'fill an area',
-  'mc.clear_area': (_a, ok, _n, d) => ok ? (d.blocks ? `cleared ${plural(d.blocks, 'block')}` : 'checked an area with nothing to clear') : 'clear an area',
+  'mc.clear_area': (_a, ok, _n, d) => ok ? (d.blocks ? `cleared ${plural(d.blocks, 'block')}` : 'finished clearing with no confirmed block changes') : 'clear an area',
   'mc.blueprint': (_a, ok, n, d) => ok
-    ? `built ${n > 1 || !d.shape ? plural(n, 'structure') : `a ${d.shape}`}${from(d)}`
+    ? (d.blocks ? `built ${n > 1 || !d.shape ? plural(n, 'structure') : `a ${d.shape}`}${from(d)}` : 'finished a blueprint with no confirmed block changes')
     : 'build a structure',
   'mc.give': (_a, ok) => ok ? 'handed you items' : 'hand you items',
   'mc.stop': () => 'stopped what I was doing',
@@ -105,7 +105,12 @@ export function narrate(entry) {
     case 'action': {
       const make = describe[d.op];
       if (!make) return `I ran ${d.op}.`;
-      if (d.failed && !d.ok) return `I tried to ${make(d.args ?? {}, false, 0, d)} but it ended ${d.status}.`;
+      if (d.failed && !d.ok) {
+        const partial = AGGREGATE_OPS.has(d.op) && d.blocks > 0
+          ? (d.op === 'mc.blueprint' ? `placed ${plural(d.blocks, 'block')} toward a structure` : make(d.args ?? {}, true, 1, d)) : null;
+        return partial ? `I ${partial} before the work ended ${d.status}.`
+          : `I tried to ${make(d.args ?? {}, false, 0, d)} but it ended ${d.status}.`;
+      }
       const bursts = AGGREGATE_OPS.has(d.op) && d.op !== 'mc.blueprint' && d.ok > 1 ? ` (${d.ok} ops)` : '';
       return `I ${make(d.args ?? {}, true, d.ok, d)}${bursts}.${d.failed ? ` (${plural(d.failed, 'attempt')} did not finish)` : ''}`;
     }
@@ -155,7 +160,7 @@ export class EpisodicTimeline {
       this.entries.push(entry);
       if (this.entries.length > this.limit) this.entries.splice(0, this.entries.length - this.limit);
     }
-    entry.text = narrate(entry);
+    entry.text = clip(narrate(entry), 400);
     this.touch();
     return entry;
   }
