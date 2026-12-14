@@ -10,6 +10,7 @@ export function capabilityEvidence(text) {
   for(const [index,line] of text.split('\n').entries()) {
     if(!line.trim()) continue;
     let r; try {r=JSON.parse(line);} catch {incomplete=true;continue;}
+    if(!r || typeof r!=='object' || Array.isArray(r)) {incomplete=true;continue;}
     if(r.message?.type==='trace_overflow') incomplete=true;
     const {connection,pid,direction,message:m}=r;
     if(typeof connection!=='string' || !Number.isInteger(pid)) continue;
@@ -32,7 +33,7 @@ export function capabilityEvidence(text) {
       for(const op of data.capabilities.ops) add({kind:'advertised',body,op,connected:s.connected});
       continue;
     }
-    if(direction==='in' && m?.method==='body.disappeared') {
+    if(direction==='in' && m?.method==='body.gone' && validateMessage('to_runtime',m).ok) {
       s.bodies.delete(m.params?.body);
       for(const [id,req] of s.requests) if(req.request.body===m.params?.body) s.requests.delete(id);
       continue;
@@ -65,7 +66,7 @@ export function capabilityEvidence(text) {
     }
     if(direction==='observation' && !req.conflict && req.done && s.connected && s.bodies.has(req.request.body) &&
       m.op===req.request.op && m.body===req.request.body && typeof m.check==='string' &&
-      m.views?.includes('server') && m.views?.includes('owner')) {
+      Array.isArray(m.views) && m.views.includes('server') && m.views.includes('owner')) {
       add({...req.request,kind:'observed_effect',check:m.check,views:['server','owner']});
     }
   }

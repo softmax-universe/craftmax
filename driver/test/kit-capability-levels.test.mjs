@@ -76,9 +76,21 @@ test('disconnect, replacement, overflow and malformed capture retire completion 
   }
   const records=[...setup(),...trial('one'),...trial('two')];
   const text=records.map(r=>JSON.stringify(r)).join('\n');
-  for(const suffix of ['\n{broken', '\n'+JSON.stringify({direction:'trace',message:{type:'trace_overflow'}})]) {
+  for(const suffix of ['\n{broken', '\nnull', '\n42', '\n[]', '\n'+JSON.stringify({direction:'trace',message:{type:'trace_overflow'}})]) {
     const s=suite([]);s.capabilityEvidence=capabilityEvidence(text+suffix);
     assert.equal(capabilityLevels([s]).find(r=>r.op==='mc.goto').levels.completed,false);
+  }
+});
+
+test('body.gone retires pending and future requests; malformed observation views cannot complete',()=>{
+  const gone=example('event.body.gone.removed');gone.params.body=body;
+  for(const records of [
+    [...setup(),record('in',gone),...trial('one')],
+    [...setup(),request('one'),receipt('one'),record('in',gone),observation('one')],
+  ]) assert.equal(row(records).levels.completed,false);
+  for(const views of ['server owner',42,{},null]) {
+    const obs=observation('one');obs.message.views=views;
+    assert.equal(row([...setup(),request('one'),receipt('one'),obs]).levels.completed,false);
   }
 });
 
