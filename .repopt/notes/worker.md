@@ -1,6 +1,8 @@
 # CraftMax worker notes
 
 - Native planner: 32 actions + optional `build_brief`; consecutive invalid drafts retry then abort, reset on valid. Native-product/model/coworld tests. Core primitives stay on site/reach stalls; learned-skill retirement intact.
+- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
+- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
