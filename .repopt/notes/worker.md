@@ -2,6 +2,7 @@
 
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
 - Pip catalog has 51 entries. `--suite standard` preserves 19 L0-L5 episodes; `quick` is 3 and `full-10x` covers L0-L7. L6 requires an independent run/episode-bound `verifyCoordination` hook; never grade idle/chat as parcel or unified world completion. See `docs/skills/pip-curriculum/SKILL.md`.

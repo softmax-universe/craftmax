@@ -14,12 +14,12 @@ export function sanitize(value, env = process.env) {
       .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
   };
   return JSON.parse(JSON.stringify(value,(key,item)=>{
-    if(!['prompt_tokens','cached_tokens'].includes(key) && /secret|token|password|credential|authorization|api.?key/i.test(key))return '[redacted]';
+    if(!['prompt_tokens','cached_tokens','completion_tokens','reasoning_tokens'].includes(key) && /secret|token|password|credential|authorization|api.?key/i.test(key))return '[redacted]';
     if(typeof item==='string')return redact(item);
     // Native observations/receipts may carry arbitrary object keys too.
     if(item && typeof item==='object' && !Array.isArray(item))
       return Object.fromEntries(Object.entries(item).map(([name,value])=>[redact(name),
-        !['prompt_tokens','cached_tokens'].includes(name) && /secret|token|password|credential|authorization|api.?key/i.test(name)?'[redacted]':value]));
+        !['prompt_tokens','cached_tokens','completion_tokens','reasoning_tokens'].includes(name) && /secret|token|password|credential|authorization|api.?key/i.test(name)?'[redacted]':value]));
     return item;
   }));
 }
