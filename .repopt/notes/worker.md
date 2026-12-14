@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Offline tutorial: `node evals/cogent-tutorial/run.mjs --offline`; setup, recording/upload contract and speech-only Paper control: `evals/cogent-tutorial/README.md`. Normal-player actions are checked independently by RCON; the loopback invitation is not production owner-link proof.
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 
