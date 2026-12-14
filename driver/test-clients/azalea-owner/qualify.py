@@ -1,7 +1,9 @@
 import os, pathlib, socket, subprocess, time, hashlib
 root=pathlib.Path(__file__).resolve().parents[3]
 import tempfile
-workspace=tempfile.TemporaryDirectory(prefix='scripted-owner-', dir=os.environ['TMPDIR'])
+scratch=pathlib.Path(os.environ.get('TMPDIR') or root/'driver/test-clients/azalea-owner/target/qualification')
+scratch.mkdir(parents=True, exist_ok=True)
+workspace=tempfile.TemporaryDirectory(prefix='scripted-owner-', dir=scratch)
 work=pathlib.Path(workspace.name)
 jar=pathlib.Path(os.environ['AZALEA_PAPER_JAR']).resolve()
 assert hashlib.sha256(jar.read_bytes()).hexdigest()=='8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e'
