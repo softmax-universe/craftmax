@@ -14,7 +14,7 @@ export const JUDGE_PRICES=Object.freeze({
 const KEYS={anthropic:'ANTHROPIC_API_KEY',openai:'OPENAI_API_KEY'};
 const URLS={anthropic:'https://api.anthropic.com/v1/messages',openai:'https://api.openai.com/v1/chat/completions'};
 function parts(request) {
-  const text=`${JSON.stringify(request.prompt)}\nReply with ONLY one JSON object matching "output". No prose, no code fence.`;
+  const text=`${JSON.stringify(request.prompt)}\nReply with ONLY one JSON object shaped exactly like the value of the "output" field above: its top-level keys are the keys inside "output". Do not repeat "instruction" or wrap the answer in "output". No prose, no code fence.`;
   const labels=request.layer==='pairwise'?['Image A:','Image B:']:['Scanned build contact sheet (eight labelled views):'];
   return {text,labels};
 }

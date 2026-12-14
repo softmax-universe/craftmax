@@ -24,7 +24,7 @@ test('subscription endpoint preserves native vendor images and transport-bound r
     const content=responses?wire.input[0].content:wire.messages[0].content;
     assert.ok(Array.isArray(content),'image content must never be serialized as text');
     assert.equal(content[0].text,layer==='pairwise'?'Image A:':'Scanned build contact sheet (eight labelled views):');
-    assert.match(content.at(-1).text,/matching "output"/);
+    assert.match(content.at(-1).text,/top-level keys are the keys inside "output"/);
     images.forEach((im,i)=>assert.deepEqual(content[2*i+1],responses
      ?{type:'input_image',image_url:`data:image/png;base64,${im.data}`}
      :{type:'image',source:{type:'base64',media_type:'image/png',data:im.data}}));

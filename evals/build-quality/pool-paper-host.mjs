@@ -18,7 +18,7 @@ export async function provision({signal,ledger}){
    // The pool passes content blocks through to each vendor's native API.
    const labels=request.layer==='pairwise'?['Image A:','Image B:']:['Scanned build contact sheet (eight labelled views):'];
    const content=request.images.flatMap((im,i)=>[{type:'text',text:labels[i]},request.provider==='anthropic'?{type:'image',source:{type:'base64',media_type:im.mimeType,data:im.data}}:{type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}}]);
-   content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReply with ONLY one JSON object matching "output". No prose, no code fence.'});
+   content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReply with ONLY one JSON object shaped exactly like the value of the "output" field above: its top-level keys are the keys inside "output". Do not repeat "instruction" or wrap the answer in "output". No prose, no code fence.'});
    // The pool's Chat -> Codex translator stringifies content arrays. Use the
    // native Responses path so GPT receives images, not base64 JSON as prose.
    const responses=request.provider==='openai';
