@@ -801,9 +801,9 @@
   },
   "examples/flightdeck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "eaedf9031aa78dd36c8ed30f8c61a290fe86cc98ca69ba9805189a98ed95f5dd",
-    "callsSignature": "c0e2c27b113ae19c0d9f548e6fa8ab7cf422323ecf038711d52036a986b56454",
-    "callCount": 271,
+    "executableSignature": "99328e286178bb49f4747f7c0a99ef6925fa0b639a8d8d52514df71363d0bad5",
+    "callsSignature": "33b1d21e66bd374c28a33ef1de082c168e2a45c2c4642012d8c22499bf06bb6e",
+    "callCount": 276,
     "sendSites": [
       {
         "context": "<module>/CoworldMemoryBridge/#write/reply",
@@ -1953,8 +1953,8 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f35569e8b867b81bc02be4bb38d65848ba7c693e7f152c341ab264b32fc79ead",
-    "callsSignature": "5e397ccd22d4ee1adf232e480e48c89c06c1c5b10058b6619323e67094763c8e",
+    "executableSignature": "e97f436483c3acb523178638d562ab841b311b3c4a73110c42da67c19d0cf796",
+    "callsSignature": "76fd891b0c21ceeed8e90bfae2f2a16e7cf72dd147fdf8246990a4cc97f2b328",
     "callCount": 68,
     "sendSites": [],
     "imports": [
@@ -1974,9 +1974,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "255861ab6839aa452ac1b4224c01039c11a4824ccdecf07df36b30d4025d0586",
-    "callsSignature": "291376b377951b25b63275de2c1c194db7222954a7e583a466aba4a48cfa1b8a",
-    "callCount": 544,
+    "executableSignature": "085fa6800141ae7e980d37e1ef33853be53c8775e9e3848e6aad5ab7e19117d2",
+    "callsSignature": "e27ead0358a5617f09ded9812f184996bbda9724bce9591df4e11298b43ff656",
+    "callCount": 543,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",

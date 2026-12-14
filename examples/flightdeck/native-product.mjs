@@ -39,7 +39,7 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
 // Planner responses include escaped observations/receipts; input stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
-const MAX_BATCH = 8;
+const MAX_BATCH = 32;
 const MAX_ROUNDS = 64; // Matches the product guest.
 // Each round can emit a planner request, thought, Face request and speech,
 // plus an action and a working report per step. Reserve the initial planning
@@ -58,7 +58,8 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
     disposition: { type: 'string', enum: ['done', 'needs_help'] },
     action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
     // Bounded sequential batch run by the Fast Loop without a planner call per step.
-    actions: { description: 'Up to 8 grounded steps run in order; null when using action.',
+    build_brief: { description: 'Optional inline advisory build summary; never grants world authority.', anyOf: [{ type: 'string', minLength: 1, maxLength: 2048 }, { type: 'null' }] },
+    actions: { description: 'Up to 32 grounded steps run in order; null when using action.',
       anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
   },
 });
@@ -600,7 +601,7 @@ export class NativeProduct {
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
-          if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
+          if (op === 'mc.follow' && (
             !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
             throw Error('invalid native follow arguments');
           }
