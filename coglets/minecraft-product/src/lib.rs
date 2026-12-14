@@ -37,7 +37,6 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
-    // Advisory surprises: emit nothing and cannot start or retry actions.
     #[serde(default)]
     surprises: Vec<String>,
     #[serde(default)]
