@@ -1012,9 +1012,9 @@
   },
   "driver/conformance/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e68dcf8ff59cee9de78faed698e7070b4bd0a6da2aec2c31b058db514345ecd4",
-    "callsSignature": "2bd8d1a81fcc434b3b5fdc47bf148fd4fe20573191c40fa5891e66164d74d347",
-    "callCount": 62,
+    "executableSignature": "627762b0fe7f611a5359e23f1368f9a681f9c661de2b9898ab0b469498b89238",
+    "callsSignature": "20fb37ec00520c254a46a2cdd4c970753c7c62985ad8d0fd5e7a3670ee2d36da",
+    "callCount": 78,
     "sendSites": [],
     "imports": [
       {
