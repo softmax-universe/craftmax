@@ -39,7 +39,7 @@ export class TurnLatency {
       const retained=new Set((snapshot.turns??[]).map(t=>t.turn));
       for(const [id,row] of this.turns)if(row.coreAdmitted && !retained.has(id))this.turns.delete(id);
     })().catch(error=>{if(ackId)this.turns.delete(ackId);this.emit('latency.error',{message:error.message});});
-    this.tail=Promise.all([this.tail,completed]);
+    this.tail=Promise.all([this.tail,completed]).then(()=>{});
     return completed;
   }
   ack({id,body,voice_turn,timing={},source='web'}) {
