@@ -19,6 +19,10 @@ def validate(root=ROOT):
             assert dep.get('git') == pin['repository'], name
             assert dep.get('rev') == pin['revision'], name
             assert 'path' not in dep and 'branch' not in dep, name
+    for overrides in [*manifest.get('patch', {}).values(), manifest.get('replace', {})]:
+        for name, dep in overrides.items():
+            package = dep.get('package', name) if isinstance(dep, dict) else name
+            assert not name.startswith('coglet-') and not package.startswith('coglet-'), f'Coglet override: {name}'
     tracked = subprocess.check_output(['git', '-C', str(root), 'ls-files', '*Cargo.toml'], text=True).splitlines()
     for path in tracked:
         if path == 'Cargo.toml':
@@ -38,7 +42,7 @@ def validate(root=ROOT):
     if lock.exists():
         for package in tomllib.loads(lock.read_text())['package']:
             source = package.get('source', '')
-            if 'github.com/softmax-universe/coglet' in source:
+            if package['name'].startswith('coglet-') or 'github.com/softmax-universe/coglet' in source:
                 assert source == f"git+{pin['repository']}?rev={pin['revision']}#{pin['revision']}", source
     return pin['revision']
 

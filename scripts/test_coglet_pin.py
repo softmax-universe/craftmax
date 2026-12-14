@@ -39,6 +39,24 @@ class PinTests(unittest.TestCase):
                         with self.assertRaises(AssertionError):
                             validate(root)
 
+    def test_root_patch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            text = (ROOT / 'Cargo.toml').read_text()
+            text += '\n[patch."https://github.com/softmax-universe/coglet"]\ncoglet-types = { path = "../coglet-types" }\n'
+            (root / 'Cargo.toml').write_text(text)
+            with self.assertRaises(AssertionError):
+                validate(root)
+
+    def test_replaced_lock_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'Cargo.toml').write_text((ROOT / 'Cargo.toml').read_text())
+            (root / 'Cargo.lock').write_text('[[package]]\nname = "coglet-types"\nversion = "0.1.0"\n')
+            with patch('coglet_pin.subprocess.check_output', return_value=''):
+                with self.assertRaises(AssertionError):
+                    validate(root)
+
     def test_central_revision_drift_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
