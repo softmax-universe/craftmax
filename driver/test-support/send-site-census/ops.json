@@ -59,6 +59,70 @@
       }
     ]
   },
+  "ops/image/mesh-rotation.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "77d1fa71c0dbcf0d717cbaa50f3653ef4f570bf122d17dd66114c9f6d5cc4db7",
+    "callsSignature": "a2b9f57c3e184e1def8fd18e813359e75ea60aca9462c72392b93b3950563560",
+    "callCount": 52,
+    "sendSites": [
+      {
+        "context": "<module>/held",
+        "callee": "c.act",
+        "type": "CallExpression",
+        "signature": "0c5664e5f1fa423b6f66fd60954f7f0fc57ebe7f0f08e33d6738ed4a2126dd79"
+      },
+      {
+        "context": "<module>/next",
+        "callee": "c.act",
+        "type": "CallExpression",
+        "signature": "0c5664e5f1fa423b6f66fd60954f7f0fc57ebe7f0f08e33d6738ed4a2126dd79"
+      },
+      {
+        "context": "<module>",
+        "callee": "a.latest.send",
+        "type": "CallExpression",
+        "signature": "23147b4db8babf6871363ecc720e0606f351d25605b73de232386e6201efb223"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "adc07dd52502856c5d5afa99c2a1dd74263df2bdc529159def9b1a196e13bf56"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/index.mjs",
+        "target": "connector/index.mjs",
+        "signature": "0ebe54055297861fee5bb6e67446aaaceefb171394070c3714917971098c97ad"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/mesh.mjs",
+        "target": "connector/mesh.mjs",
+        "signature": "4a3e306c59a511fbd8ba1e6864895404a831b70b22c0ecf5b840a6cc48fd2d1f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/wire-log.mjs",
+        "target": "connector/wire-log.mjs",
+        "signature": "b4d39200e48ed8668e1cfae73402a02451462677e8f196c4c8711f766e139f5b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/test/endpoint.mjs",
+        "target": "connector/test/endpoint.mjs",
+        "signature": "58d397aa2d61a005b4c979df6a932be65b088aff1e467b084185c6a71991a939"
+      }
+    ]
+  },
   "ops/inspector.mjs": {
     "classification": "fixture-only",
     "executableSignature": "c328628386f87f34b9bc83c6a636226d4dd48f8551bafef52587af253d4bc384",
