@@ -1149,9 +1149,9 @@
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d956596de5f2647b9a0cd3777fe9ba55b4947f0facbfa59884bd8ea32ec753e3",
-    "callsSignature": "02296b814b6a7dcf0196bc354030537abfe8f1a514f047c7683ce8d4bdf4db64",
-    "callCount": 121,
+    "executableSignature": "d6d0b156fb5759b80b39e920ca3d3a29ee56d9995799263ff8f5fcd269682e11",
+    "callsSignature": "acd254bc871b25429d043184a6504e12e3ac6843a6cb9aecd3a13ad72d5a13f9",
+    "callCount": 122,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -3656,9 +3656,9 @@
   },
   "examples/macos-ptt/state.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1e4eb6745c4884ca8bd2fe5e41bb99bc0a978a2994c75dd5f3491da3aed95fba",
-    "callsSignature": "172ab82db70b22c80316ae3e73c48e386c8e508f11508d6ae3cbb8c896afe020",
-    "callCount": 110,
+    "executableSignature": "f63eaf42f0f3f3945a6e013091ee570053fa80358d5e6f919f2c1d379086f0e3",
+    "callsSignature": "475b70289a652f3063867accfda05785fcdd1eb4919279a27f96fc3ad45d1728",
+    "callCount": 111,
     "sendSites": [
       {
         "context": "<module>/Session/device",
