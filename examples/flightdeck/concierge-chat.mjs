@@ -56,8 +56,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     let steered = false;
     if (wasBusy && decision.route_slow && decision.route_slow.mode !== 'cancel' && !(preempt && parcelAssigned(target))) {
       const route = decision.route_slow;
-      const handoff = `${text}\n[Fast concierge steer] ${route.intent}${route.context_hint ? `\nContext hint: ${route.context_hint}` : ''}`;
-      steered = !!queueWhileBusy(target, handoff, effectiveOwnerSnapshotJson, forwarded);
+      steered = !!queueWhileBusy(target, text, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route });
       if (steered) releaseHold();
     }
     if (decision.face_reply) {
@@ -70,9 +69,8 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
         if (!live()) { releaseHold(); return; }
         telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
         const route = decision.route_slow;
-        const handoff = `${text}\n[Fast concierge ${route.mode}] ${route.intent}${route.context_hint ? `\nContext hint: ${route.context_hint}` : ''}`;
         const pending = route.mode === 'cancel' ? stop(target, { scoped })
-          : slowChatTo(target, handoff, turn, effectiveOwnerSnapshotJson, forwarded);
+          : slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route });
         Promise.resolve(pending).catch(fail).finally(releaseHold);
       });
     } else releaseHold();

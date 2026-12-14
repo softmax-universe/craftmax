@@ -22,18 +22,27 @@ export const compactSkills = skills => skills.map(({ id, description, requires }
  * request/observation/target grounding is never silently truncated: fail closed
  * if it alone exceeds the budget. Legacy non-JSON custom hosts remain supported.
  */
-export function plannerMessages(prompt, schema, recalledSkills = [], shownReply) {
+export function plannerMessages(prompt, schema, recalledSkills = [], routing = [], shownReply) {
   const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
   const schemaBytes = bytes(JSON.stringify(wireSchema));
+  const customPrompt = document => {
+    if (routing.length) {
+      const enriched = document && typeof document === 'object' && !Array.isArray(document)
+        ? JSON.stringify({ ...document, fast_concierge: routing })
+        : prompt + '\n\nFast concierge routing notes (advisory): ' + JSON.stringify(routing);
+      if (bytes(enriched) + schemaBytes < PLANNER_PROMPT_BYTES) prompt = enriched;
+    }
+    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    return { prompt, userPrompt: prompt };
+  };
   let document;
   try { document = JSON.parse(prompt); } catch {
-    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
-    return { prompt, userPrompt: prompt };
+    return customPrompt();
   }
   if (!document || Array.isArray(document) || typeof document !== 'object' || typeof document.instruction !== 'string' || !document.catalog) {
-    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
-    return { prompt, userPrompt: prompt };
+    return customPrompt(document);
   }
+  if (routing.length) document.fast_concierge = routing.slice();
   const available = document.catalog;
   document.catalog = standingCatalog;
   document.available_catalog = { ...available, skills: (available.skills ?? []).map(skill => {
@@ -54,6 +63,9 @@ export function plannerMessages(prompt, schema, recalledSkills = [], shownReply)
   else if (Array.isArray(document.skill_memory)) document.skill_memory = compactSkills(document.skill_memory);
   const systemPrompt = JSON.stringify(system);
   const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
+  // Discard all advisory routing before touching observed receipts or memory.
+  while (!fits() && Array.isArray(document.fast_concierge) && document.fast_concierge.length > 1) document.fast_concierge.shift();
+  if (!fits()) delete document.fast_concierge;
   // Receipts, timeline and registry recall are chronological (oldest first).
   const oldest = [
     [document.adapter_receipts_json, 'shift'],
@@ -68,7 +80,7 @@ export function plannerMessages(prompt, schema, recalledSkills = [], shownReply)
   }
   // Optional advisory blobs may be large, but current goal, observation and last
   // receipt identity remain intact. Never slice JSON into invalid evidence.
-  for (const key of ['memory_context', 'skill_memory', 'recent_user_requests']) {
+  for (const key of ['fast_concierge', 'memory_context', 'skill_memory', 'recent_user_requests']) {
     if (fits()) break;
     delete document[key];
   }

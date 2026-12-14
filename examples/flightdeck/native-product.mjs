@@ -519,13 +519,14 @@ export class NativeProduct {
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
           if (output.goal !== this.activeGoal) continue;
-          const messages = plannerMessages(this.recallPrompt(guided), schema, recall.skills, this.conciergeReply?.());
+          const recalled = this.recallPrompt(guided);
+          const messages = plannerMessages(recalled, schema, recall.skills, this.conciergeRoutes, this.conciergeReply?.());
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
           if (!this.preflightRecorded) { this.preflightRecorded = true; this.onAction('turn.stage',{id:this.turnCorrelation,preflight_ms:modelStarted-this.turnStarted}); }
-          this.tel('plannerRequest', this.body, prompt);
+          this.tel('plannerRequest', this.body, plannerMessages(recalled, schema, recall.skills).prompt);
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
@@ -746,7 +747,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, shownReply, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, concierge_route, shownReply, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -762,6 +763,7 @@ export class NativeProduct {
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
     this.activeGoal = text; this.conciergeReply = shownReply;
+    this.conciergeRoutes = concierge_route ? [concierge_route] : [];
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -851,7 +853,7 @@ export class NativeProduct {
   }
   holdForSteer(maxMs) { return holdForSteer.call(this, maxMs); }
   releaseSteerHold(hold) { return releaseSteerHold.call(this, hold); }
-  steer(text, { ownerSnapshotJson, concierge_reply, shownReply } = {}) {
+  steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
       throw Error('native product unavailable for steering');
@@ -859,6 +861,7 @@ export class NativeProduct {
       throw Error('Too many owner steering messages');
     const epoch = this.epoch;
     this.activeGoal += `\nOwner adjustment: ${text}`;
+    if (concierge_route) this.conciergeRoutes = [...(this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
     this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);

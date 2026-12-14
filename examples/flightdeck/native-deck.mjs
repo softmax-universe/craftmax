@@ -495,18 +495,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   // Mid-turn input updates the active goal, never a second deferred turn.
-  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, shownReply } = {}) {
+  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, shownReply } = {}) {
     const product = products.get(target);
     if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch)) return undefined;
-    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, shownReply });
+    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply });
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, shownReply, scoped = true } = {}) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, concierge_route, shownReply, scoped = true } = {}) {
     const product = products.get(target);
     const check = () => {
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
@@ -545,7 +545,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const watch = watchNativeTurn(target, product, correlation, { sidecar, ownedRoute, bodies, watchdogTurns,
       products, isLive, directWork, refresh, isClosing: () => closing, isActive: target => target === activeBody, clearFace: () => { faceLabel = undefined; } });
     const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } }, ...sidecar.memoryContext });
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, shownReply, teamWork: !scoped,
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, concierge_route, shownReply, teamWork: !scoped,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     if (turn) hud?.admitTurn(turn, text); refresh();
