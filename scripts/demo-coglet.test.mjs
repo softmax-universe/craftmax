@@ -91,6 +91,8 @@ test('populated and snapshot joins place safely before claim/spawn, without worl
       close: () => { closed = true; }, run: async c => {
         ran.push(c);
         if (c === 'list') return 'Players: Notch';
+        if (c.includes('if block')) return 'Seed: [8624896]';
+        if (c.endsWith('helper spawn Pip')) return 'helper: spawned [AI] Pip';
         return c.includes('spreadplayers') ? 'Spread 1 entity/entities around 12.0, 34.0 with an average distance of 0.00 block(s) apart' : 'ok';
       }
     }) });
@@ -107,6 +109,29 @@ test('populated and snapshot joins place safely before claim/spawn, without worl
   }), /Safe surface placement failed/);
   assert.equal(closed, true);
   assert.ok(!ran.some(c => c.endsWith('helper claim') || c.endsWith('helper spawn Pip')));
+});
+
+test('nonflat helper clearance rejects obstructions without editing them or hiding spawn refusal', async () => {
+  const { onJoinDemo } = await import('./demo-coglet-setup.mjs');
+  for (const blocked of [true, false]) {
+    const ran = [];
+    await assert.rejects(onJoinDemo({ CRAFTMAX_PLAYER: 'Notch', CRAFTMAX_WORLD_PRESET: 'populated' }, {
+      connect: async () => ({ close() {}, run: async c => {
+        ran.push(c);
+        if (c === 'list') return 'Players: Notch';
+        if (c.includes('spreadplayers')) return 'Spread 1 entity/entities around 0, 0';
+        if (c.includes('if block')) return blocked ? '' : 'Seed: [1]';
+        if (c.endsWith('helper spawn Pip')) return 'helper: spawn obstructed';
+        return 'ok';
+      } })
+    }), blocked ? /No clear helper spawn/ : /Helper creation failed/);
+    const checks = ran.filter(c => c.includes('if block'));
+    assert.equal(checks.length, blocked ? 8 : 1);
+    assert.ok(checks[0].includes('if block ~1 ~1 ~0 minecraft:air'));
+    assert.ok(checks[0].includes('if block ~2 ~3 ~1 minecraft:air'));
+    assert.equal(ran.filter(c => c.endsWith('helper spawn Pip')).length, blocked ? 0 : 1);
+    assert.ok(ran.every(c => !/setblock|fill /.test(c)));
+  }
 });
 
 test('launcher world defaults keep smoke, CI and Paper flat, and respect explicit selection', () => {

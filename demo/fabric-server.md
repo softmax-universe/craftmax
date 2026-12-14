@@ -56,7 +56,9 @@ Snapshot settings take precedence over the preset and seed override.
 
 On non-flat joins, vanilla `spreadplayers` finds a dry surface within 32 blocks
 of the owner's current position (the world's spawn or saved player position),
-then the demo claims and spawns Pip there. No Y coordinate is assumed and no
+then checks air clearance around Pip’s adjacent spawn before claiming/spawning.
+Up to eight candidate surfaces are tried without editing obstacles; helper spawn
+refusals are reported and never retried. No Y coordinate is assumed and no
 blocks are placed/cleared. If no safe surface exists, setup fails before claim or
 helper creation; move to dry land and rerun `demo-coglet-setup.mjs --join` with
 the run environment. Existing buildings and world spawn metadata are untouched.
