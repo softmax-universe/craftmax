@@ -900,9 +900,9 @@
   },
   "examples/flightdeck/episodic-timeline.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6e2dd4b27ac1e2578c4bff795f468a576e96b41bdb0c7cb2c6bc7773fa54df93",
-    "callsSignature": "dceee2af37ef5a1cb0dde042ee20ec0f2508014bb25465d3eb8109ae092156cc",
-    "callCount": 168,
+    "executableSignature": "c7191c374433aa9c01d6e8bbeea36d1cb98bab7c13eb6206bb55be0513dc11fc",
+    "callsSignature": "42c6e72da29314a941ff9ccb4efc61c0dd1b4b2c241238f6911e3ec575f7fa44",
+    "callCount": 209,
     "sendSites": [],
     "imports": [
       {
