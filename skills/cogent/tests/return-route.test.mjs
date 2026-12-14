@@ -67,6 +67,26 @@ test('Stop after goto receipt overrides completion; lost receipt retains unknown
   const other = setup(); await other.run('mark-worksite'); other.io.failures.push(Error('lost receipt'));
   const { result, r } = await other.run('return-route'); assert.equal(result.unknown, true); await r.tick(); assert.equal(acts(other.io).length, 1);
 });
+for (const [label, revoke] of [
+  ['Stop', s => { s.io.owner.stop_epoch = 'stop-b'; }],
+  ['presence', s => { s.io.owner.presence_epoch = 'presence-b'; }],
+  ['capability', s => { s.io.reg.apps[0].actuators = []; }],
+]) test(`${label} during final world read fences goto`, async () => {
+  const s = setup(); await s.run('mark-worksite');
+  let reads = 0;
+  s.io.observeWorld = async () => { if (++reads === 2) revoke(s); return s.io.world; };
+  const { result, r } = await s.run('return-route');
+  assert.equal(result.unknown, true, JSON.stringify(result));
+  assert.match(result.error, /custody_changed|unsupported capability/);
+  await r.tick(); assert.equal(acts(s.io).length, 0);
+});
+for (const skill of ['mark-worksite', 'return-route']) test(`${skill} refuses Stop during initial world read`, async () => {
+  const s = setup(); await s.run('mark-worksite');
+  s.io.observeWorld = async () => { s.io.owner.stop_epoch = 'stop-b'; return s.io.world; };
+  const { result } = await s.run(skill);
+  assert.match(result.failed, /custody_changed/); assert.equal(acts(s.io).length, 0);
+  assert.equal(Object.values(s.worksites)[0].stop, 'stop-a');
+});
 test('mark requires world/claim/owner observations and does not accept coordinates', async () => {
   const s = setup(); delete s.io.observeWorld;
   assert.match((await s.run('mark-worksite')).result.failed, /unsupported_route/); assert.equal(Object.keys(s.worksites).length, 0);
