@@ -15,7 +15,7 @@ export function validateModelIdentifier(value, label, maxLength = 512, env = pro
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
-export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
+export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini']);
 // Current OpenRouter frontier ids (verified against openrouter.ai/api/v1/models).
 export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6-luna',
   'openai/gpt-5.4', 'openai/gpt-5.4-mini', 'openai/gpt-5.4-nano', 'anthropic/claude-haiku-5.5',
@@ -33,7 +33,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
   const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined);
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
   const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
-  const quick = env.CRAFTMAX_MODELS !== undefined ? fallback : env.OPENROUTER_API_KEY ? 'anthropic/claude-haiku-5.5' : env.OPENAI_API_KEY ? 'gpt-5.4-nano' : fallback;
+  const quick = env.CRAFTMAX_MODELS !== undefined ? fallback : env.OPENROUTER_API_KEY ? 'anthropic/claude-haiku-5.5' : env.OPENAI_API_KEY ? 'gpt-5.4-mini' : fallback;
   const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? (['fast', 'face'].includes(role) ? quick : env.CRAFTMAX_MODELS !== undefined ? fallback : slow ?? fallback)]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');

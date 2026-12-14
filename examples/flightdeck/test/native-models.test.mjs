@@ -80,6 +80,10 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   const choices = both.snapshot().choices;
   for (const model of ['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'openai/gpt-6.2-sol', 'openai/gpt-6.3-astra', 'openai/gpt-6-luna', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-neon']) assert.ok(choices.includes(model), model);
   assert.equal(new Set(choices).size, choices.length);
+  assert.ok(!choices.includes('gpt-6.3-astra'));
+  await both.update({ ...both.snapshot().selected, slow: 'openai/gpt-6.3-astra' });
+  await both.dispatch({});
+  assert.deepEqual(seen.at(-1), { model: 'openai/gpt-6.3-astra', base: 'https://openrouter.ai/api/v1', key: 'router-fixture' });
   const selected = { fast: 'gpt-5.4-nano', slow: 'anthropic/claude-sonnet-5.5', face: 'gpt-5.4-mini', factory: 'gpt-5.4' };
   await both.update(selected);
   await both.dispatch({});
@@ -90,7 +94,7 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   // Only OpenAI key: no OpenRouter choices. Explicit CRAFTMAX_MODELS still wins.
   const dir2 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir2, { recursive: true, force: true }));
   const only = await nativeModels({ env: { LLM_MODEL: 'gpt-5.4', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
-  assert.deepEqual(only.snapshot().choices, ['gpt-5.4-nano', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-6.3-astra']);
+  assert.deepEqual(only.snapshot().choices, ['gpt-5.4-mini', 'gpt-5.4', 'gpt-5.4-nano']);
   // OpenRouter-only: Slow defaults to the frontier model, and LLM_MODEL still overrides it.
   const dir4 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir4, { recursive: true, force: true }));
   const router = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture' }, directory: dir4, createPort });
@@ -107,7 +111,7 @@ test('retired persisted defaults migrate before startup',async t=>{
   const directory=mkdtempSync(join(tmpdir(),'migration-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
   writeFileSync(join(directory,'models.json'),JSON.stringify({fast:'gpt-4.1-mini',slow:'gpt-4.1',face:'o4-mini',factory:'gpt-4.1'}));
   const models=await nativeModels({env:{OPENAI_API_KEY:'fixture'},directory,createPort:async()=>({})});
-  assert.equal(models.snapshot().selected.fast,'gpt-5.4-nano');assert.equal(models.snapshot().selected.slow,'gpt-5.4');
+  assert.equal(models.snapshot().selected.fast,'gpt-5.4-mini');assert.equal(models.snapshot().selected.slow,'gpt-5.4');
 });
 
 test('frontier defaults separate intelligence and latency without legacy models',async t=>{
@@ -117,7 +121,7 @@ test('frontier defaults separate intelligence and latency without legacy models'
     const models=await nativeModels({env,directory,createPort:async()=>({})});
     const snapshot=models.snapshot();
     assert.deepEqual(snapshot.selected,{slow:router?'openai/gpt-6.3-astra':'gpt-5.4',factory:router?'openai/gpt-6.3-astra':'gpt-5.4',
-      fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano',face:router?'anthropic/claude-haiku-5.5':'gpt-5.4-nano'});
+      fast:router?'anthropic/claude-haiku-5.5':'gpt-5.4-mini',face:router?'anthropic/claude-haiku-5.5':'gpt-5.4-mini'});
     assert.ok(snapshot.choices.every(m=>!/gpt-4|o4-mini/.test(m)));
   }
 });
