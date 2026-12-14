@@ -130,8 +130,8 @@ final class FabricCommands {
                         // Owner subtitles do not depend on the in-world projection gate.
                         if(op.equals("hud"))body.hud.renderSubtitle(recipient,request.text());
                         if(r.visible(body)) {
-                            body.hud.set(request);
-                            body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                            if(op.equals("hud"))body.hud.set(request);
+                            body.presence.status(request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()),op.equals("hud"));
                         } else if(op.equals("mood"))throw new IllegalArgumentException("helper: HUD in-world projection unavailable");
                         message="helper: HUD updated";
                     }
@@ -166,7 +166,7 @@ final class FabricCommands {
     record HudStatus(String body,String text,HelperMood mood) {}
     static HudStatus parseHud(String raw) {
         var request=FabricHud.parse(raw);
-        return new HudStatus(request.body(),request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+        return new HudStatus(request.body(),request.text(),HelperMood.parse(request.mood().isEmpty()?FabricHud.inferMood(request.text()):request.mood()));
     }
     static UUID playerId(CommandSourceStack source,String value) {
         ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);
