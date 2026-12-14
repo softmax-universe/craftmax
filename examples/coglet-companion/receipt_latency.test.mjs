@@ -52,6 +52,7 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
     decision_json: JSON.stringify({ reply: '', actions }) });
   const pid = product.host.process.child.pid;
   const actionIds = new Set();
+  const timings = [];
   const started = performance.now();
   for (let i = 0; i < 10; i++) {
     const action = product.outputs.filter(o => o.type === 'minecraft.act').at(-1)?.action;
@@ -61,10 +62,13 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
     assert.equal(action.args.op, i % 2 ? 'mc.place' : 'mc.fill_area');
     // Exercise both observation and receipt commits, not just the dedupe fast path.
     product.observation = wire(i);
+    const before = performance.now();
     await product.commitReceipt(0, action.id, corr, JSON.stringify({ id: `adapter-${i}`,
       source: 'adapter', result: { status: 'done', code: 'placed' } }));
+    timings.push(performance.now() - before);
   }
   const elapsed = performance.now() - started;
+  t.diagnostic(`per receipt pair ms: ${timings.map(ms => ms.toFixed(1)).join(', ')}`);
   t.diagnostic(`10 observation + receipt pairs: ${elapsed.toFixed(1)}ms; resident pid ${pid}`);
   assert.equal(product.host.process.child.pid, pid);
   const trace = product.host.trace();
