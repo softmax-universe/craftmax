@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { minecraftTarget, minecraftState } from '../minecraft-target.mjs';
+import { minecraftTarget, minecraftState } from '../factory-skills.mjs';
 
 test('Minecraft target advertises only installed primitives and live state fields', () => {
   const target = minecraftTarget();

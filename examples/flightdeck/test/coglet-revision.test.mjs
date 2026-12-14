@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { COGLET_REVISION } from '../coglet-host.mjs';
 
 test('native build, handshake, product and profiling pins stay on the upstream revision', () => {
-  assert.equal(COGLET_REVISION, 'e61ebd7a3d48cd133d584e3faa5dcb7a2e430854');
+  assert.equal(COGLET_REVISION, 'e6774a2159fb7c47aafa272293537d9e71799651');
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   assert.equal(read('../../coglet-companion/build.sh').match(/^revision=([0-9a-f]{40})$/m)?.[1], COGLET_REVISION);
   assert.equal(read('../../coglet-companion/src/main.rs').match(/const REVISION: &str = "([0-9a-f]{40})";/)?.[1], COGLET_REVISION);

@@ -32,3 +32,19 @@ test('installed executable skill drains through product pump instead of being re
   assert.deepEqual(f.calls,['mc.goto']);
   assert.ok(f.events.some(e=>e.kind==='body.receipt' && e.payload.action_id===aid));
 });
+for (const mode of ['steer','pause','custody']) test(`real script pump fences persistent follow on ${mode}`,async t=>{
+  const f=fixture(t,'async function run(ctx,params){while(!ctx.signal.aborted){await ctx.act("mc.follow",{dist:3,seconds:5});await ctx.sleep(20);}}');
+  await f.product.boot();
+  const turning=f.product.chat('follow',{correlation_id:corr});
+  const deadline=Date.now()+2000;
+  while(!f.calls.includes('mc.follow')) {assert.ok(Date.now()<deadline);await new Promise(r=>setTimeout(r,5));}
+  if(mode==='steer') await f.product.steer('do something else',{supersede:true});
+  else if(mode==='pause') await f.product.pause();
+  else f.product.revoke();
+  await turning.catch(()=>{});
+  const count=f.calls.filter(op=>op==='mc.follow').length;
+  await new Promise(r=>setTimeout(r,150));
+  assert.equal(f.calls.filter(op=>op==='mc.follow').length,count);
+  assert.equal(count,1);
+  if(mode!=='custody') assert.ok(f.calls.includes('mc.stop'));
+});

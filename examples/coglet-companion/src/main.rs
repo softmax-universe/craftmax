@@ -21,7 +21,7 @@ mod inbox;
 mod normalize;
 mod provision;
 mod voice;
-const REVISION: &str = "e61ebd7a3d48cd133d584e3faa5dcb7a2e430854";
+const REVISION: &str = "e6774a2159fb7c47aafa272293537d9e71799651";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]

@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CogletHost } from '../coglet-host.mjs';
+import { createModelPort, scriptedBackend } from '../../../minds/model-port/port.js';
 import { generateSkill } from '../factory-skills.mjs';
-import { minecraftTarget } from '../minecraft-target.mjs';
+import { minecraftTarget } from '../factory-skills.mjs';
 const bin=fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion',import.meta.url));
 test('provisioned profile equals the live embedding target',()=>{
  assert.deepEqual(JSON.parse(readFileSync(new URL('../../coglet-companion/minecraft-target.json',import.meta.url))),minecraftTarget());
@@ -21,13 +22,13 @@ test('actual generic Factory commits synthesis, immutable reply and retained exe
  const host=new CogletHost({stateRoot:state,timeoutMs:60000,maxResponseBytes:262144});
  try {
   await host.boot();let calls=0;
-  const port={submitCapability:input=>host.submitCapability(input,{modelPort:{async dispatch(message){
-   calls++;const prompt=JSON.parse(message.payload.prompt);
+  const port={submitCapability:input=>host.submitCapability(input,{modelPort:createModelPort({backend:scriptedBackend(async message=>{
+   calls++;const prompt=JSON.parse(message.prompt);
    assert.equal(prompt.target.runtime_target,'js-sandbox-v1');assert.ok(prompt.target.primitives['mc.follow']);
    assert.match(prompt.goal,/jump/);
-   return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply:{outcome:'script',description:'Jump with live state',
-    params_schema:{type:'object'},code:'async function run(ctx,params){const p=ctx.state().pos;await ctx.act("mc.goto",{x:Math.round(p.x),y:Math.round(p.y)+2,z:Math.round(p.z),r:1});}'}}};
-  }}})};
+   return {outcome:'script',description:'Jump with live state',
+    params_schema:{type:'object'},code:'async function run(ctx,params){const p=ctx.state().pos;await ctx.act("mc.goto",{x:Math.round(p.x),y:Math.round(p.y)+2,z:Math.round(p.z),r:1});}'};
+  })})})};
   const artifact=await generateSkill(port,'a'.repeat(32),{requested_capability:'jump',user_intent:'jump'}, {},
    {observation_wire_json:JSON.stringify({pos:{x:10,y:70,z:10}})});
   assert.equal(calls,1);assert.equal(artifact.kind,'script');assert.equal(artifact.id,'learned_jump');

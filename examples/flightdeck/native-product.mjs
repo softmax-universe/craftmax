@@ -19,8 +19,7 @@ import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
-import { processFactory } from './native-factory-skills.mjs';
-import { executeMinecraftScript, scriptMetadata } from './minecraft-script.mjs';
+import { processFactory, settleMinecraftScript, scriptMetadata } from './native-factory-skills.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
@@ -624,18 +623,7 @@ export class NativeProduct {
             }, output.action.correlation_id);
             continue;
           }
-          if (op === 'learned.script') {
-            try {
-              await executeMinecraftScript.call(this,args,epoch);
-              await this.commitReceipt(epoch,output.action.id,output.action.correlation_id,guestReceipt({source:'local',result:{status:'uncertain',code:'script_finished_requires_verification'}}));
-            } catch (error) {
-              this.check(epoch);
-              await this.steerStop; this.steerStop = undefined;
-              await this.flushSteering(epoch);
-              await this.commitReceipt(epoch,output.action.id,output.action.correlation_id,guestReceipt({source:'local',result:{status:'cancelled',code:'script_retired',note:error.message}}));
-            }
-            continue;
-          }
+          if (op === 'learned.script') { await settleMinecraftScript.call(this,args,epoch,output); continue; }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
           const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
@@ -895,7 +883,7 @@ export class NativeProduct {
     const committing = Promise.all([previous, pending]);
     this.steerPending = committing;
     committing.finally(() => { if (this.steerPending === committing) this.steerPending = undefined; }).catch(() => {});
-    if (this.activeOp === 'mc.follow') {
+    if (this.activeOp === 'mc.follow' || this.scriptAbort) {
       const binding = this.bodyBinding, lease = this.lease;
       this.steerStop ??= binding.pause(lease).then(result => {
         this.check(epoch);

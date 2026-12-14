@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'e61ebd7a3d48cd133d584e3faa5dcb7a2e430854';
+export const COGLET_REVISION = 'e6774a2159fb7c47aafa272293537d9e71799651';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -210,7 +210,7 @@ export class CogletHost {
   // replies return through the same immutable inbox, never a JS synthesis shortcut.
   async submitCapability({ticket, request, targetProfile}, {modelPort, signal} = {}) {
     if (!this.ready || this.active) throw Error('native host unavailable');
-    const { minecraftTarget } = await import('./minecraft-target.mjs');
+    const { minecraftTarget } = await import('./factory-skills.mjs');
     if (JSON.stringify(targetProfile) !== JSON.stringify(minecraftTarget()))
       throw Error('Factory target differs from provisioned Minecraft profile');
     this.active = true;
@@ -232,7 +232,7 @@ export class CogletHost {
         if (!effect || effect.model !== 'minecraft-factory' || typeof effect.input?.prompt !== 'string')
           throw Error('Factory committed model request missing');
         const reply = await modelPort.dispatch({kind:'llm.complete',correlation_id:effect.id,
-          payload:{purpose:'native-factory-skill',prompt:effect.input.prompt}}, {signal});
+          payload:{purpose:'native-factory-skill',prompt:effect.input.prompt,schema:{type:'object'}}}, {signal});
         if (signal?.aborted) throw Error('Factory cancelled');
         if (reply?.kind !== 'llm.reply' || reply.correlation_id !== effect.id) throw Error('Factory provider reply mismatch');
         result = await this.process.request({op:'capability',reply:true,request:{request_id:effect.id,

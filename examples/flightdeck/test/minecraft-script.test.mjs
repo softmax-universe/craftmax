@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { executeMinecraftScript } from '../minecraft-script.mjs';
+import { executeMinecraftScript } from '../native-factory-skills.mjs';
 import { bindFsfBody } from '../fsf-body.mjs';
 import { nativeBodyConnector } from '../native-body-connector.mjs';
 const skill = code => ({kind:'script',id:'learned_hop',description:'Hop',target:'js-sandbox-v1',

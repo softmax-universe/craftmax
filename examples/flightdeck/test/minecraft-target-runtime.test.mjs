@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { runSkill, synthesizeTargetSkill, trialSkill } from '../../coglet-companion/.source/coglet/sdk/factory-runtime/index.mjs';
-import { minecraftTarget } from '../minecraft-target.mjs';
+import { minecraftTarget } from '../factory-skills.mjs';
 
 test('Minecraft profile passes generic synthesis/trial then runs params against live adapter state', async () => {
   const profile = minecraftTarget(['mc.goto']);

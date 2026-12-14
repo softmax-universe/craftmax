@@ -30,6 +30,7 @@ test('install retains code host-side, guest sees only metadata and current reque
     requestMemory:{snapshot:()=>({requests:[{id:ticket,factory_ticket_id:ticket,status:'waiting_for_factory',text:'jump'}]}),
       update:(...a)=>updates.push(a),install:s=>installed.push(s)},installedRecipes:new Map(),
     factory:async(_id,c)=>c.op==='result'?{state:'queued',request:{goal:'{"requested_capability":"jump"}'}}:{},
+    host:{gate:async c=>c.op==='gate.admit'?{approved:true}:{verdict:{Passed:{}}}},
     run:async fn=>fn(),native:async(...a)=>events.push(a),tel(){},onAction(){},body:'body'};
   await processFactory.call(context,1,'user');
   const patch=JSON.parse(events.find(e=>e[2]==='factory.patch')[3].recipe_json);
@@ -41,6 +42,7 @@ test('historical installation must never restart an old request',async()=>{
   const context={turnCorrelation:'b'.repeat(32),check(){},factoryWorker:async()=>jumps,
     requestMemory:{snapshot:()=>({requests:[{id:ticket,factory_ticket_id:ticket,status:'waiting_for_factory'}]}),update(){},install(){}},
     installedRecipes:new Map(),factory:async(_id,c)=>c.op==='result'?{state:'queued',request:{goal:'{}'}}:{},
+    host:{gate:async c=>c.op==='gate.admit'?{approved:true}:{verdict:{Passed:{}}}},
     run:async fn=>fn(),native:async(...a)=>events.push(a),tel(){},onAction(){}};
   await processFactory.call(context,1,'user');assert.ok(!events.some(e=>e[2]==='user.steer'));
 });
