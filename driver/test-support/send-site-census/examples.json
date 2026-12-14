@@ -591,8 +591,8 @@
   },
   "examples/flightdeck/concierge-chat.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a5701e775a8c2b2a5aa4ea707a68452316e5cfd686977be325ba80819f458ec7",
-    "callsSignature": "0d5434509742535a121d11fab8301797b97389d9f33feeaae3207e8ea90e0b13",
+    "executableSignature": "2c9d333cd9c2aee70578dfb3717e46f78df9d00e98101cc9553a0fbd384416fe",
+    "callsSignature": "ce462f5921c68225c7a481a879fcc33ca2057c9dd7da969a35866d28babb4942",
     "callCount": 90,
     "sendSites": [],
     "imports": [
