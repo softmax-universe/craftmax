@@ -56,7 +56,7 @@ export async function launch(env = process.env, dependencies = {}) {
   const latencyLog=createWriteStream(join(directory,'turn-latency.jsonl'),{flags:'a',mode:0o600});
   latencyLog.on('error',()=>sidecar.error({message:'Latency log unavailable'}));
   sidecar.persistLatency=row=>{if(!latencyLog.destroyed && latencyLog.writableLength<262144)latencyLog.write(JSON.stringify(row)+'\n');};
-  let deck, handler, refreshTimer, closing, voice;
+  let deck, handler, refreshTimer, healthTimer, closing, voice;
   const trace = ownerTraceConnector(sidecar, target => deck?.ownedRoute(target));
   const connector = new Connector({ log: trace.log,
     servers: [{ id: 'paper', url: adapter, token: adapterToken }],
@@ -69,7 +69,7 @@ export async function launch(env = process.env, dependencies = {}) {
   const port = Number(env.COMMAND_DECK_PORT ?? 25800);
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   const close = () => closing ??= (async () => {
-    clearInterval(refreshTimer);
+    clearInterval(refreshTimer); clearInterval(healthTimer);
     await voice?.close?.();
     await deck?.close();
     connector.stop(); sidecar.close();latencyLog.end();
@@ -100,7 +100,10 @@ export async function launch(env = process.env, dependencies = {}) {
       const health = await deck.controls.getHealth();
       if (!closing) sidecar.emit('state.update', { status: { ...sidecar.view.status, health } });
     };
-    refreshTimer = setInterval(() => { deck.refresh(); void refreshHealth().catch(() => {}); }, 1000);
+    refreshTimer = setInterval(() => deck.refresh(), 1000);
+    // Idle readiness must not generate completions every UI refresh. Explicit
+    // /health requests retain the strict 5s cache; background probes run once/minute.
+    healthTimer = setInterval(() => { void refreshHealth().catch(() => {}); }, 60_000);
     void refreshHealth().catch(() => {});
     deck.refresh();
     console.log(JSON.stringify({ url: origin, body, mode: 'coglet' }));

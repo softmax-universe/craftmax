@@ -53,9 +53,10 @@ Generic adapter errors are never evidence of provider credential rejection.
 Diagnostics must not contain endpoints, credentials, or provider error bodies,
 and health remains advisory rather than task admission authority.
 
-Suggested mechanism: `/health` returns 200 when ready, 503 when degraded. Idle
-polling authenticates the selected active model routes using a cheap completion,
-caches both success and failure for strictly less than five seconds, and
+Suggested mechanism: `/health` returns 200 when ready, 503 when degraded. Startup
+and once-per-minute idle polling authenticate selected active routes with a cheap
+completion, independently of one-second UI refresh. Explicit `/health` requests
+cache both success and failure for strictly less than five seconds, and
 invalidates on model changes or known provider failures. Credentials are fixed
 for the process lifetime; restart after credential/config changes. Terminal
 metadata is visible in the Flightdeck status and exported trace, even without
