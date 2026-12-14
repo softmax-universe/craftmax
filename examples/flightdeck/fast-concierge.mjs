@@ -59,9 +59,10 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
     // Core's generic FALLBACK is not a Minecraft refusal. Preserve non-empty
     // owner input for Slow to assess (including commands Fast failed to parse).
     // This is only a planning handoff: native custody/Stop/effect guards still run.
+    // Unknown input must not supersede active work before Slow assesses it.
     if (!slow && text.trim() && face?.args?.text === "I couldn't assess that request.") {
-      face = { args: { text: 'On it now.' } };
-      slow = { args: { mode: 'start', intent: text, context_hint: '' } };
+      face = { args: { text: context.busy ? 'Let me check.' : 'On it now.' } };
+      slow = { args: { mode: context.busy ? 'steer' : 'start', intent: text, context_hint: '' } };
     }
     if (slow?.args?.mode === 'start' && sequence > session.winner) {
       session.target = target; session.winner = sequence;

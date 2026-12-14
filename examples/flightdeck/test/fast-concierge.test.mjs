@@ -195,16 +195,17 @@ for (const text of minecraftCommands) {
   });
 }
 test('fallback recovery is bounded, preserves original input, and does not route empty input', async () => {
-  for (const text of ['Destroy this tree.', '  ']) {
+  for (const busy of [false, true]) for (const text of [...minecraftCommands, 'What are you doing?', 'Good morning.', '  ']) {
     const ops = [];
     const primitives = {async request(command) {
       ops.push(command.op);
       return {actions:[{capability:'face.say',args:{text:"I couldn't assess that request."}}]};
     }};
     const result = await runConcierge({primitives,dispatch:()=>{throw Error('no inference expected');},
-      context:{addressed_body:'pip'},text,correlation_id:'fallback-test'});
+      context:{addressed_body:'pip',busy},text,correlation_id:'fallback-test'});
     assert.deepEqual(ops, ['concierge','concierge_close']);
     assert.deepEqual(result.decision.route_slow, text.trim()
-      ? {mode:'start',intent:text,context_hint:''} : null);
+      ? {mode:busy ? 'steer' : 'start',intent:text,context_hint:''} : null);
+    if (busy && text.trim()) assert.equal(result.decision.face_reply, 'Let me check.');
   }
 });
