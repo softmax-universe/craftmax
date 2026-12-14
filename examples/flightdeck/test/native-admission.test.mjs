@@ -349,9 +349,8 @@ test('mid-turn web, voice and heard adjustments echo immediately with steering s
   } finally { commit.resolve(); }
   await new Promise(setImmediate);
   const steers = delivered.filter(e => e.kind === 'user.steer');
-  assert.deepEqual(steers.map(e => e.payload.text), ['Build here'], 'fallback replacement purges earlier pending goals');
-  assert.equal(steers[0].payload.supersede, true);
-  assert.equal(JSON.parse(steers[0].payload.owner_snapshot_json).looking_at.x, 9);
+  assert.deepEqual(steers.map(e => e.payload.text), messages.slice(1).map(m => m.text));
+  assert.equal(JSON.parse(steers[2].payload.owner_snapshot_json).looking_at.x, 9);
   assert.ok(steers.every(e => e.correlation_id === delivered.find(e => e.kind === 'user.request').correlation_id));
 });
 

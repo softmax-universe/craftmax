@@ -30,6 +30,7 @@ fn build_supersedes_active_and_queued_follow_and_confirmation_keeps_build() {
     let p = prompt(&h);
     assert_eq!(p["active_request"],"Build a house with spacious rooms and tall ceilings");
     assert_eq!(p["owner_request"],p["active_request"]);
+    assert_eq!(p["adapter_receipts_json"], json!([]), "retired follow receipt stays out of the new prompt");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(),1,"queued follow was purged");
     plan(&mut h, json!({"action":null,"disposition":"needs_help"}));
     h.event(USER,"user.request",json!({"intent":"Yes"}),&"2".repeat(32)).unwrap();

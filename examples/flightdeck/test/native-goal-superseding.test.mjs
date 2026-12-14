@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
 import { until } from '../../../connector/test/endpoint.mjs';
 const deferred = () => Promise.withResolvers();
-const reply = (text, mode='start') => ({kind:'llm.reply',payload:{reply:{face_reply:null,route_slow:{mode,intent:text}}}});
+const reply = (text, mode='start') => ({kind:'llm.reply',payload:{reply:{route_slow:{mode,intent:text,context_hint:''}}}});
 async function fixture(t, dispatch, handle) {
   const directory = mkdtempSync(join(tmpdir(),'goal-replacement-'));
   const connector = new EventEmitter(), events=[], calls=[], errors=[];
@@ -29,7 +29,7 @@ async function fixture(t, dispatch, handle) {
   return {deck,events,calls,errors};
 }
 test('new Build start supersedes active Follow and stops it before planning the house',async t=>{
-  const f=await fixture(t,async m=>reply(JSON.parse(m.payload.prompt).owner_message), (e,output)=>{
+  const f=await fixture(t,async m=>reply(JSON.parse(m.payload.prompt).request.intent), (e,output)=>{
     if(e.kind==='user.request') output({type:'minecraft.act',guest:'product',action:{id:'3'.repeat(32),correlation_id:e.correlation_id,args:{op:'mc.follow',args_json:'{"dist":3,"seconds":60}'}}});
   });
   await f.deck.controls.chat('Follow me');
@@ -48,7 +48,7 @@ test('new Build start supersedes active Follow and stops it before planning the 
 test('late old Follow concierge completion never drains after a newer Build handoff',async t=>{
   const held=deferred(),entered=deferred();
   const f=await fixture(t,async m=>{
-    const text=JSON.parse(m.payload.prompt).owner_message;
+    const text=JSON.parse(m.payload.prompt).request.intent;
     if(text==='Follow me') {entered.resolve();return held.promise;}
     return reply(text);
   });

@@ -109,6 +109,8 @@ struct Flight {
     id: String,
     op: String,
     args_json: String,
+    #[serde(default)]
+    superseded: bool,
 }
 impl Job {
     fn supports(&self, op: &str) -> bool {
@@ -679,6 +681,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.intent = adjustment.into();
                 job.active_request = adjustment.into();
                 job.receipts.clear();
+                if let Some(flight) = job.flight.as_mut() { flight.superseded = true; }
                 job.rounds = 0;
                 job.validation_errors.clear();
                 job.last_done = None;
@@ -800,6 +803,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             };
             if job.correlation != e.correlation_id || text(e, "action_id")? != flight.id {
+                s.active = Some(job);
+                return Ok(());
+            }
+            if flight.superseded {
+                job.flight = None; // Retired goal receipts cannot contaminate the new goal.
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
                 return Ok(());
             }

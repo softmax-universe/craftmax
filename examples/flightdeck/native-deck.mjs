@@ -10,7 +10,8 @@ import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
-import { runConcierge, summarizeRequests } from './fast-concierge.mjs';
+import { runConcierge } from './fast-concierge.mjs';
+import { routingContext, ownerSnapshot } from './native-concierge-context.mjs';
 import { FlightPrimitives } from './flight-primitives.mjs';
 import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
@@ -682,40 +683,37 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
-  const latestInputs = new Map(); // Target-local: old concierge results cannot revive an earlier goal.
+  const latestInputs = new Map(); let inputSequence = 0; // Only replacement work supersedes pending goals.
   // Pin route/custody/Stop generation across inference and the deferred handoff.
   async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt, scoped = true, preempt = scoped } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    const input = {}; latestInputs.set(target, input);
-    const pin = pinHelper(target, isLive, false), admission = chatAdmission, currentInput = () => latestInputs.get(target) === input;
+    const input = ++inputSequence;
+    const pin = pinHelper(target, isLive, false), admission = chatAdmission, currentInput = () => (latestInputs.get(target) ?? 0) <= input;
     const live = () => !closed && !closing && currentInput() && pin() && admission === chatAdmission && stillCurrent();
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
     const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt };
-    const ctx = telemetry.ctx(target), plan = ctx.plan ?? {}; let snapshot;
+    const ctx = telemetry.ctx(target);
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
-    try { snapshot = effectiveOwnerSnapshotJson ? JSON.parse(effectiveOwnerSnapshotJson) : undefined; } catch { /* no owner grounding */ }
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
       result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context: { primitive_target:`${target}:${primitiveGeneration(custody.get(target))}`, busy:wasBusy, factory_summary: JSON.stringify({ factory: summarizeRequests([...telemetry.factory.values()]), requests: summarizeRequests(products.get(target)?.requestMemory?.snapshot().requests ?? []) }), addressed_body: target, doing: { goal: ctx.goal?.title, phase: plan.phase ?? ctx.goal?.status, progress: ctx.goal?.progress, active_op: ctx.active_op?.op,
-          mood: sidecar.view?.presence?.mood }, user: { position: snapshot?.pos, gaze: snapshot?.looking_at ?? snapshot?.block ?? snapshot?.entity,
-          }, } });
+        context:routingContext({target,input,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
     } catch (error) {
       if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
-      if(error.message === 'concierge already pending')throw error;
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
-      return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, supersede: true });
+      return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
     }
     if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
     if (!live()) throw Error('Helper custody changed during concierge');
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
+    if (decision.route_slow?.mode === 'start') latestInputs.set(target, input);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
