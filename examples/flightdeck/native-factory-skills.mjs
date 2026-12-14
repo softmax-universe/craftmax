@@ -40,7 +40,7 @@ export async function processFactory(epoch, source) {
       const {try_prediction: supplied, ...skill} = installed;
       recipe = skill;
       const metadata = recipe.kind === 'script' ? scriptMetadata(recipe) : recipe;
-      const prediction = supplied ?? installationPrediction(metadata);
+      const prediction = supplied ?? (recipe.kind === 'script' ? installationPrediction(metadata) : undefined);
       const gate = command => this.brain ? this.brain.use(host => { this.check(epoch); return host.gate(command); }) : this.host.gate(command);
       let admission;
       try { admission = prediction && await gate({op:'gate.admit',recipe:metadata,prediction}); }
