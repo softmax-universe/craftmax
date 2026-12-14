@@ -32,6 +32,10 @@ handle.cancel();                    // or abort `signal`; both SIGKILL the child
 
 ## Residual risk / not delivered
 
+Node 22's permission model does not deny sockets (`net.connect` reaches ECONNREFUSED). Raw-socket denial rests on
+the vm boundary (program code has no `process`/`require`), plus the child dropping `require`, `getBuiltinModule`
+and `binding` before any program text exists; the parent refuses a child that did not report `hardened`.
+
 Effects already sent when Stop lands may still complete and are listed in `actions`. This is not an OS-level
 sandbox (a Node permission-model or V8 bug could escape; the wire still bounds game power). RSS limit needs
 `/proc`; elsewhere only the heap cap and OOM detection apply. Not wired into any mind or owner chat; no Paper

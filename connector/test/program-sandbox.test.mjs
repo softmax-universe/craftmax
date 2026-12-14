@@ -112,6 +112,13 @@ test('permission model: the child itself cannot read files, spawn, or open socke
   assert.equal(session.frames.length, 0);
 });
 
+test('child drops its own routes to node builtins before running any program', async () => {
+  const r = await sandbox().run({ session: fakeSession(), body: 'h_1', source: `return [typeof require, typeof process, typeof module]` });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.returned, ['undefined', 'undefined', 'undefined']);
+  assert.equal(r.child.hardened, true);
+});
+
 test('threat: async programs and dynamic import never resolve to anything', async () => {
   await threat(`return Promise.resolve(1)`, 'program_error');
   await threat(`return (async () => 1)()`, 'program_error');

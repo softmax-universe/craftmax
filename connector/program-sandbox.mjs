@@ -44,7 +44,12 @@ function childMain() {
       buf += chunk.toString('utf8', 0, n);
     }
   };
-  out({ t: 'ready', env_keys: Object.keys(process.env).length });
+  // Defense in depth: Node's permission model does not deny sockets, so drop the host-realm routes to them
+  // (require, builtin loader, binding) before any program text exists. Program code never sees these anyway.
+  const guard = (o, k) => { try { delete o[k]; } catch (e) { /* non-configurable */ } try { Object.defineProperty(o, k, { value: undefined }); } catch (e) { /* gone */ } };
+  for (const k of ['require', 'module', 'exports', '__filename', '__dirname']) guard(globalThis, k);
+  for (const k of ['getBuiltinModule', 'binding', '_linkedBinding', 'dlopen', 'mainModule']) guard(process, k);
+  out({ t: 'ready', env_keys: Object.keys(process.env).length, hardened: typeof globalThis.require === 'undefined' && typeof process.getBuiltinModule === 'undefined' });
   const start = parse(readLine());
   let id = 0;
   const bridge = (op, argsJson) => {
@@ -192,7 +197,8 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
       if (m.t === 'hb') return;
       if (m.t === 'ready' && !state.ready) {
         if (m.env_keys !== 0) return kill('env_leak', `child environment has ${m.env_keys} keys`);
-        state.ready = { env_keys: 0 };
+        if (m.hardened !== true && childSource === PROGRAM_CHILD_SOURCE) return kill('not_hardened', 'child did not drop require/getBuiltinModule');
+        state.ready = { env_keys: 0, hardened: m.hardened === true };
         return send({ t: 'start', source, ops: [...allowed], limits: { calls: lim.facade_calls, log_lines: lim.log_lines,
           log_chars: lim.log_chars, returned_bytes: lim.returned_bytes } });
       }
