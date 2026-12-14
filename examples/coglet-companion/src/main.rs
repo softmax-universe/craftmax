@@ -13,6 +13,7 @@ use std::{
 
 mod catalog;
 mod flight;
+mod guest_engine;
 mod guests;
 mod inbox;
 mod normalize;

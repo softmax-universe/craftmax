@@ -26,3 +26,20 @@ Wall seconds (minor / adult):
 The capture reports six invocations and zero validation failures. The server
 and owner bridge were stopped after capture. These are the three selected
 product stories for both classes, not full product readiness or launch proof.
+
+## Requalification after Fabric flight (#488)
+
+Main `b7261d9b` failed `evals-unit` because #488 changed
+`adapter/.../core/BodyPort.java` and `TaskRunner.java` without refreshing the
+current-source D1b captures (the only two mismatches in the 790-file manifest).
+No runtime code or acceptance assertions changed. The post-watchdog captures
+remain retrievable at
+`cf2bf4ee:docs/evidence/reply-filter/d1b-product-stories.jsonl`; a historical
+regression (`72b78a9c`) verifies their complete original manifest.
+
+Six actual serial public CLI executions on this tree (freshly built adapter,
+isolated disposable Paper 26.4, same capture script and settings as above, no
+live LLM) exited 0 with empty stderr and all 790 source files unchanged before
+and after each. Wall seconds (minor / adult): US-OWN-05 167.771 / 164.368,
+US-OWN-07 15.499 / 14.385, US-OWN-20 4.231 / 3.99. The capture was
+promoted unchanged to `d1b-product-stories.jsonl`.

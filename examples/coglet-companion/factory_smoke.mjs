@@ -90,7 +90,9 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
   assert.equal(sidecar.view.native.factory.tasks[0].id, ticket);
   assert.ok(!speech.includes(ticket));
   assert.equal(prompts.length,3,'same owner turn resumes automatically after patch, then confirms all receipts');
-  assert.equal(prompts[1].active_request,'Do a little dance.');
+  const resumedGoal = 'Do a little dance.\nOwner adjustment (supersedes conflicting earlier instructions): Factory installed learned_dance. Use it now to finish the original request: Do a little dance.';
+  assert.equal(prompts[1].active_request,resumedGoal,'Factory steering preserves the original request and makes the installed skill available to the active goal');
+  assert.equal(prompts[2].active_request,resumedGoal,'receipt continuation retains the adjusted goal');
   assert.ok(prompts[1].available_catalog.skills.some(s=>s.id===recipe.id));
   assert.ok(!prompts[1].catalog.skills.some(s=>s.id===recipe.id),'learned recipes must not mutate the cacheable standing catalog');
 });

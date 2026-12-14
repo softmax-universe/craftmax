@@ -54,15 +54,41 @@ fn calls(
     if expanded.len() > MAX_BATCH {
         return Err(format!("Decision.actions: expanded recipes exceed {MAX_BATCH} steps"));
     }
+    let build_op = |op: &str| matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.dig");
+    let mut building = job.build_plan.is_some() || job.receipts.iter().any(|raw|
+        serde_json::from_str::<Value>(raw).is_ok_and(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op)));
+    let mut fresh_queries = Vec::new();
+    // Reads may be separated by other reads/local lookups, but any world action
+    // (including uncertain work) invalidates the cache and permits verification.
+    for raw in job.receipts.iter().rev() {
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { break; };
+        let op = receipt["op"].as_str().unwrap_or("");
+        if op == "mc.query" && receipt["outcome"]["result"]["status"] == "done" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                fresh_queries.push(args);
+            }
+        } else if op != "mc.query" && !op.starts_with("kb.") { break; }
+    }
     expanded
         .into_iter()
         .map(|step| {
-            let call = skill(step).map_err(|error| {
+            let mut call = skill(step).map_err(|error| {
                 let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
+            if call.0 == "mc.follow" && building {
+                return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
+            }
+            building |= build_op(call.0);
+            if call.0 == "mc.query" {
+                if fresh_queries.contains(&call.1) {
+                    return Err("duplicate_fresh_query: use the successful query receipt for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
+                }
+                fresh_queries.push(call.1.clone());
+            } else if call.0.starts_with("mc.") { fresh_queries.clear(); }
+            if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
                 // Local planners consume one round and cannot share a physical batch.
                 if decision.action.is_none() { return Err(format!("skill {}: local planning requires a single action, not an actions batch", step.skill)); }

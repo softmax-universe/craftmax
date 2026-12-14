@@ -9,8 +9,10 @@ import { prepareVerification, verifyCompletion, recordInterruptedRun } from './v
 // IO is the AIDE CLI boundary; fixtures use this same interface, not a different runner.
 export class MinecraftRunner {
   static protocol = 'craftmax-v0.1';
-  constructor({ io, config, task, snapshot, save = async () => {}, skillLibrary = skills }) {
+  constructor({ io, config, task, snapshot, save = async () => {}, skillLibrary = skills, worksites = {}, saveWorksites = async () => {} }) {
     this.io = io;
+    this.worksites = worksites;
+    this.saveWorksites = saveWorksites;
     this.config = checkConfig(config);
     this.task = checkTask(task, skillLibrary);
     this.definition = skillLibrary[this.task.skill]; // A running task pins its code across reloads.
@@ -63,6 +65,19 @@ export class MinecraftRunner {
     }
     return obs;
   }
+  async observeRoute(obs = null) {
+    obs ??= await this.observe();
+    // The host world read can yield to Stop, presence or movement. Never bind
+    // its result to a state whose custody changed while that read was pending.
+    const world = await this.io.observeWorld?.(structuredClone(obs));
+    const current = await this.observe();
+    for (const key of ['owner', 'claim', 'bodyTask']) {
+      if (JSON.stringify(current[key]) !== JSON.stringify(obs[key])) throw new Error('custody_changed: observation changed during world read');
+    }
+    if (JSON.stringify(current.own.pos) !== JSON.stringify(obs.own.pos)) throw new Error('target_changed: position changed during world read');
+    Object.assign(current, { world, app: this.config.app, body: this.config.body, expectedOwner: this.config.owner, now: Date.now(), worksites: this.worksites });
+    return current;
+  }
   async tick() {
     if (this.state.status !== 'running') {
       if (this.state.status === 'outcome_unknown') await this.checkpoint();
@@ -81,9 +96,22 @@ export class MinecraftRunner {
         const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
         if (!availability.supported) throw new Error(availability.reason);
       }
-      const obs = await this.observe(); // Always a fresh pull after an act; no buffered pre-act state.
+      let obs = await this.observe(); // Always a fresh pull after an act; no buffered pre-act state.
       if (obs.bodyTask !== null) throw new Error('body busy: do not adopt another running action');
+      const routeSkill = ['mark-worksite', 'return-route'].includes(this.task.skill);
+      if (routeSkill) {
+        // Optional trusted host observation seam: canonical mc.state has no world ID.
+        // No config/task/model string is accepted as an observed world.
+        obs = await this.observeRoute(obs);
+      }
       const output = this.definition.policy(obs, this.state.mem) || {};
+      if (routeSkill && output.worksite && output.done) {
+        const next = { ...this.worksites, [output.worksite.key]: output.worksite.value };
+        // Bound endpoint memory; replacement marks of the same name do not grow it.
+        if (Object.keys(next).length > 128) throw new Error('worksite memory full');
+        await this.saveWorksites(next);
+        Object.assign(this.worksites, next);
+      }
       if (output.failed) { this.state.status = 'failed'; this.state.error = output.failed; }
       else if (output.act) {
         const { op, name, payload } = this.translateAct(output.act);
@@ -98,6 +126,12 @@ export class MinecraftRunner {
         try {
           // Persistence yields to other owners. Re-read authorization after it,
           // not only before it; a revoked route cannot acquire an act meanwhile.
+          if (routeSkill) {
+            const current = await this.observeRoute();
+            if (current.bodyTask !== null) throw new Error('body busy');
+            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            if (guard.failed) throw new Error(guard.failed);
+          }
           capability(await this.app(), 'act', name, payload);
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);

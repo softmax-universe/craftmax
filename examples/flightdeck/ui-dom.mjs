@@ -16,16 +16,6 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
     /listening/.test(status ?? '') ? 'listening' : 'working';
   function feedMark(icon,label) { const node = make('span',icon,'feed-icon'); node.setAttribute('aria-label',label); return node; }
   const milliseconds = value => !Number.isFinite(value) ? '—' : value > 0 && value < 1 ? '<1ms' : Math.round(value) + 'ms';
-  function copyJSON(value) {
-    const button = make('button','Copy JSON','copy-json'); button.type = 'button';
-    button.setAttribute('aria-label','Copy JSON'); button.setAttribute('aria-live','polite');
-    button.addEventListener('click',async () => {
-      try { await navigator.clipboard.writeText(json(value)); button.textContent = 'Copied'; }
-      catch (_) { button.textContent = 'Copy failed'; }
-      setTimeout(() => { button.textContent = 'Copy JSON'; },1500);
-    });
-    return button;
-  }
   function structured(value, key = '') {
     // Tool results may arrive as serialized objects; never display their JSON syntax.
     if (typeof value === 'string' && /^\s*[\[{]/.test(value)) {
@@ -81,7 +71,7 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
     return root;
   }
   function inspection(value) {
-    const root = make('div',undefined,'inspection'); root.append(copyJSON(value),structured(value)); return root;
+    const root = make('div',undefined,'inspection'); root.append(structured(value)); return root;
   }
 `;
 

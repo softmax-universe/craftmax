@@ -19,7 +19,8 @@ export function realGoal(goal, parts) {
 
 // Count real stream events, not just elapsed time. A dead SSE connection must fail.
 export async function preserveOpenState(page) {
-  await panelText(page, 'slow');
+  await panelText(page, 'work');
+  await page.locator('#developer-details').evaluate(n => { n.open = true; });
   const policy = page.locator('#slow-layers details').filter({ has: page.locator('summary', { hasText: 'Standing Policy' }) }).first();
   await policy.waitFor();
   await policy.evaluate(n => { n.open = true; });
@@ -55,7 +56,7 @@ export async function preserveOpenState(page) {
 export async function inspectorSummary(page) {
   const summary = page.locator('.fd-coglet-inspector .fd-coglet-line');
   assert.equal(await summary.count(), 1, 'one compact coglet header (no duplicate State wall)');
-  assert.equal(await summary.getByRole('button', { name: 'Copy JSON' }).count(), 1);
+  assert.equal(await summary.getByRole('button', { name: 'Copy JSON' }).count(), 0);
   assert.equal(await page.locator('.fd-coglet-inspector svg.fd-spark').count(), 2, 'inbox and outbox latency sparklines');
   const recent = page.locator('.fd-coglet-inspector details');
   assert.equal(await recent.count(), 1, 'one All fields disclosure');

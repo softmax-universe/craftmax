@@ -47,6 +47,7 @@ function summary(s) {
  * consume accepts sidecar action.start/action.result (also trace.action) envelopes.
  * Bind an owner with {owner:'p_...'} or setParts({body,owner},parts); subsequent
  * explicit foreign owners are rejected. Host must supply authenticated body scope.
+ * newDirectTurn starts a fresh projection on a valid, new direct action start.
  * snapshot(body) is a detached full projection; consume/setParts return the latest
  * delta or null for a no-op. delta is a detached latest `voxel.delta` payload:
  * {body,owner,base_revision,revision,reset,upserts,...summary}. Apply reset first,
@@ -56,7 +57,7 @@ function summary(s) {
  */
 export function createBuildPlanTracker({owner=null}={}) {
   if(owner!==null && !text(owner))throw Error('Invalid owner');
-  const bodies=new Map();let latest=null;
+  const bodies=new Map();let latest=null,confirmedOrder=0;
   function scope(value,create=true) {
     const d=typeof value==='string'?{body:value}:value;
     if(!text(d?.body) || (d.owner!=null && !text(d.owner)) || (owner && d.owner && d.owner!==owner))return null;
@@ -64,7 +65,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(s && d.owner && s.owner && s.owner!==d.owner)return null;
     if(!s && create) {
       if(bodies.size===BODY_CAP)return null; // Never evict an active body's custody.
-      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,epoch:0,requests:new Map(),cells:new Map(),parts:[],actions:new Map(),retired:new Set(),direct:new Set(),recover:true,truncated:false,reportedTotal:null,nextCursor:null};
+      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,epoch:0,requests:new Map(),cells:new Map(),parts:[],actions:new Map(),retired:new Set(),retiredActions:new Set(),direct:new Set(),recover:true,truncated:false,reportedTotal:null,nextCursor:null};
       bodies.set(d.body,s);
     }
     if(s && !s.owner && d.owner)s.owner=d.owner;
@@ -81,6 +82,13 @@ export function createBuildPlanTracker({owner=null}={}) {
     const base=s.revision;s.revision++;
     latest={...summary(s),base_revision:base,reset,upserts:clone([...changes.values()])};
     return clone(latest);
+  }
+  function retireActions(s) {
+    for(const id of s.actions.keys()) {
+      s.retiredActions.add(id);
+      if(s.retiredActions.size>ACTION_CAP)s.retiredActions.delete(s.retiredActions.values().next().value);
+    }
+    s.actions.clear();
   }
   function setParts(body,parts) {
     latest=null;
@@ -104,7 +112,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     const before=JSON.stringify(summary(s)),changes=new Map();
     // A new structured plan is an explicit structure boundary, invalidating old actions.
     if(s.job)s.retired.add(s.job);
-    s.epoch++;s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
+    s.epoch++;s.job=null;s.parts=normalized;s.cells=cells;retireActions(s);s.direct.clear();s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
     if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
     for(const [k,c] of cells)changes.set(k,c);
     return finish(s,changes,before,true);
@@ -115,7 +123,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(s.job!==r.job_id) {
       if(s.job || !s.parts.length) {
         if(s.job)s.retired.add(s.job);
-        s.epoch++;s.cells.clear();s.parts=[];s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;reset=true;
+        s.epoch++;s.cells.clear();s.parts=[];retireActions(s);s.direct.clear();s.recover=false;s.truncated=false;reset=true;
       }
       if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
       s.job=r.job_id;
@@ -152,8 +160,10 @@ export function createBuildPlanTracker({owner=null}={}) {
           (a.op==='mc.place'?!air(c.from)||c.to!==a.block:air(c.from)||!air(c.to)||(a.args.expectedBlock&&c.from!==a.args.expectedBlock)))return false;
       }
     }catch{return false;}
-    const updates=new Map();
-    for(const c of e.changed ?? [])updates.set(key(c.pos),{state:'confirmed',outcome:'placed',block:c.to});
+    // Adapter changes carry a tracker-wide order. Controller pages are historical
+    // and cannot establish when a cell changed relative to another helper.
+    const updates=new Map(), confirmed_order=++confirmedOrder;
+    for(const c of e.changed ?? [])updates.set(key(c.pos),{state:'confirmed',outcome:'placed',block:c.to,confirmed_order});
     for(const c of e.skipped ?? [])updates.set(key(c.pos),{state:'refused',reason:c.code});
     // Rejected primitives/composites have no processed prefix. Attribute the
     // refusal to their known targets; never infer a changed block from status.
@@ -173,14 +183,14 @@ export function createBuildPlanTracker({owner=null}={}) {
     }
     return true;
   }
-  function consume(type,data) {
+  function consume(type,data,{newDirectTurn=false}={}) {
     latest=null;
     if(type==='trace.action')type=data?.phase==='result'?'action.result':'action.start';
     if(!['action.start','action.result'].includes(type)||!data)return null;
     const op=String(data.op ?? '').replace(/^mc_/, 'mc.');
     if(!composites.has(op)&&!primitives.has(op)&&!builds.has(op))return null;
     const s=scope(data);if(!s)return null;
-    const before=JSON.stringify(summary(s)),changes=new Map();let reset=false;
+    const before=JSON.stringify(summary(s)),changes=new Map();
     if(builds.has(op)) {
       const id=String(data.id ?? '');
       if(type==='action.start') {
@@ -195,17 +205,23 @@ export function createBuildPlanTracker({owner=null}={}) {
       if(!request&&!s.recover)return null;
       if(request && (request.epoch!==s.epoch||request.op!==op))return null;
       const r=type==='action.result'?unwrap(data.receipt):null;
-      if(r?.source==='controller')reset=jobSnapshot(s,r,changes);
+      const reset=r?.source==='controller' && jobSnapshot(s,r,changes);
       return finish(s,changes,before,reset);
     }
     if(!text(String(data.id ?? '')))return null;
-    const id=String(data.id);let a=s.actions.get(id);
-    if(a && a.op!==op)return null;
+    const id=String(data.id);let a=s.actions.get(id),reset=false;
+    if(s.retiredActions.has(id) || (a && a.op!==op))return null;
     if(!a) {
       // Result-only recovery is safe only before any reset or correlation loss:
       // otherwise an unrecognized result may belong to a retired structure.
       if(type==='action.result'&&!s.recover)return null;
       const args=data.args ?? {}, cells=plan(op,args);if(!cells)return null;
+      if(type==='action.start' && newDirectTurn) {
+        if(s.job)s.retired.add(s.job);
+        if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
+        s.epoch++;s.job=null;s.cells.clear();s.parts=[];retireActions(s);s.direct.clear();
+        s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;reset=true;
+      }
       a={id,op,args:clone(args),cells,block:material(op,args),settled:false,started:type==='action.start'};
       s.actions.set(id,a);
       while(s.actions.size>ACTION_CAP){s.actions.delete(s.actions.keys().next().value);s.recover=false;}

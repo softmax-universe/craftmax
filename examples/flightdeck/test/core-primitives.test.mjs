@@ -30,10 +30,11 @@ test('real core: one read-only summary hop, bounded prompts and no invented phys
  })});
  assert.equal(calls,2);assert.equal(result.decision.route_slow,null);
 });
-test('real core: malformed decision is face-only and status needs no inference',async t=>{
+test('real core: malformed decision preserves owner work and status needs no inference',async t=>{
  const primitives=fixture(t);
  const a=await runConcierge({primitives,context:{addressed_body:'pip'},text:'Do something',correlation_id:turn(4),dispatch:dispatch(()=>({physical_action:'dig'}))});
- assert.equal(a.decision.route_slow,null);assert.ok(a.decision.face_reply);
+ assert.deepEqual(a.decision.route_slow,{mode:'start',intent:'Do something',context_hint:''});
+ assert.equal(a.decision.face_reply,'On it now.');
  const b=await runConcierge({primitives,context:{addressed_body:'pip'},text:'What are you working on?',correlation_id:turn(5),dispatch:()=>{throw Error('must not infer')}});
  assert.equal(b.turns,0);assert.equal(b.decision.route_slow,null);
 });
@@ -61,13 +62,17 @@ test('core lifecycle projection reports active and then idle without inference',
   assert.match(result.decision.face_reply,new RegExp(busy?'Verified body steps 0':'Body is idle'));
  }
 });
-test('bridge refuses overlap and ignores model results after its wall deadline',async t=>{
+test('bridge isolates overlapping input and ignores model results after its wall deadline',async t=>{
  const primitives=fixture(t);let release, entered;
  const started=new Promise(r=>entered=r);
- const pending=runConcierge({primitives,context:{addressed_body:'pip'},text:'dig',correlation_id:turn(9),timeoutMs:60,dispatch:()=>{entered();return new Promise(r=>release=r);}});
+ const pending=runConcierge({primitives,context:{addressed_body:'pip'},text:'dig',correlation_id:turn(9),timeoutMs:2000,dispatch:()=>{entered();return new Promise(r=>release=r);}});
+ // Attach the rejection handler before awaiting the replacement, so a slow
+ // runner cannot surface an unhandled timeout while the core starts up.
+ const expired=assert.rejects(pending,/timeout/i);
  await started;
- await assert.rejects(runConcierge({primitives,context:{addressed_body:'pip'},text:'build',correlation_id:turn(10),dispatch:()=>{throw Error('must not infer')}}),/already pending/);
- await assert.rejects(pending,/timeout/i);
+ const replacement=await runConcierge({primitives,context:{addressed_body:'pip'},text:'build',correlation_id:turn(10),dispatch:dispatch(()=>({face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'Build a house',context_hint:''}}))});
+ assert.equal(replacement.decision.route_slow.intent,'Build a house');
+ await expired;
  release({kind:'llm.reply',payload:{reply:{face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'dig',context_hint:''}}}});
  const result=await runConcierge({primitives,context:{addressed_body:'pip'},text:'status',correlation_id:turn(11),dispatch:()=>{throw Error('must not infer')}});
  assert.equal(result.decision.route_slow,null);
