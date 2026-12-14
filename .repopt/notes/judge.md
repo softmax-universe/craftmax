@@ -70,10 +70,6 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
 - Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
-- **Partner & boundary audit:**
-  1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
-  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 

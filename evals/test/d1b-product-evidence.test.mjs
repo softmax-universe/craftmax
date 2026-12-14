@@ -199,7 +199,11 @@ for(const [original,artifact,artifactRef] of [
  // Preserve the real post-watchdog executions before the Fabric flight source change (#488).
  ['72b78a9cfd3721f86ecb02c91e1ac83fb0d44b2b','d1b-product-stories.jsonl','cf2bf4ee7d42289efd658f0d531d1f93b5cf156b'],
  // Retain planner resilience qualification before main's newer Fabric capture.
- ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1']
+ ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
+ // Preserve Fabric-flight qualification before the reflex/navigation integration.
+ ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Retain main's reflex qualification before waterline protocol integration.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1ccdb5cf098784fe80261c265fd524063d0']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

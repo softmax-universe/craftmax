@@ -27,3 +27,23 @@ behavior proof. Separate offline regressions passed: 10 WaterSurfaceFabricTest
 cases, 27 OwnerSnapshotLoadedOnlyTest cases, both Rust water_grounding tests,
 the complete Minecraft product Rust suite, and the planner prompt-budget test.
 The fast regression gate passed all 135 measured metrics.
+
+## Requalification after merging main f7175f96
+
+The original waterline captures predated main's reflex core changes. Main's
+new captures in #590 in turn lacked this branch's three changed schema/type
+files. Neither capture was relabeled: the current artifact was replaced only
+after six new serial public CLI executions against a freshly built Paper
+adapter on the merged executable tree. Main's captures remain at
+`d405e1cc:docs/evidence/reply-filter/d1b-product-stories.jsonl`, with a historical
+exact-source regression against `dcf220bf`.
+
+Using the same capture script, Node 22, isolated loopback Paper 26.4-53,
+claim radius 16, max helpers 2 and fill_area enabled, all six exited 0 with
+empty stderr, zero validation failures, and all 790 source files unchanged
+before and after each execution. Wall seconds (minor/adult): US-OWN-05
+167.721/164.289, US-OWN-07 12.775/12.499, US-OWN-20 2.328/2.269.
+The fresh artifact was promoted byte-for-byte, and the current-source test
+passed. Paper and the owner bridge were stopped afterward. Fresh Fabric
+mock tests passed 38/38 and Rust water_grounding passed 2/2; these do not
+claim live-model island completion.
