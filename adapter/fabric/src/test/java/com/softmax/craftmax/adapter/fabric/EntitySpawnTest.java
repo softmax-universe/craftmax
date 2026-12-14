@@ -92,6 +92,8 @@ class EntitySpawnTest {
         }
     }
     @Test void nativeFactoryCreatesPassiveAnimal() {
+        when(f.level.enabledFeatures()).thenReturn(net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS);
+        when(f.level.getServer()).thenReturn(runtime.server);
         when(f.level.getBlockState(new BlockPos(2,63,2))).thenReturn(Blocks.STONE.defaultBlockState());
         var r=FabricEntitySpawn.spawn(body,act(args("sheep",1,2,64,2)));
         assertEquals("spawned",r.code());
