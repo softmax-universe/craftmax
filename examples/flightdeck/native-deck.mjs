@@ -701,7 +701,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         context:routingContext({target,input,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
     } catch (error) {
       if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
-      // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
       return await slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
