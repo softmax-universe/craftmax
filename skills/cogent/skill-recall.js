@@ -21,6 +21,8 @@ export function skillRequest(line, { requester, owner, registry, config } = {}) 
       if (tail) { m = /^(?:(total) )?(\d+)$/.exec(tail); if (!m) continue; params[m[1] || 'count'] = Number(m[2]); }
     } else if (['farm-and-replant', 'fell-and-replant'].includes(skill)) {
       if (tail) { if (!/^\d+$/.test(tail)) continue; params[skill === 'farm-and-replant' ? 'count' : 'maxLogs'] = Number(tail); }
+    } else if (['mark-worksite', 'return-route'].includes(skill)) {
+      if (tail) params.name = tail;
     } else if (skill === 'go-to') {
       if (tail) {
         m = new RegExp(`^${XYZ}$`).exec(tail);

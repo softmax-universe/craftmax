@@ -42,7 +42,7 @@ test('production retrieval never recommends descent strategies unrepresentable b
 test('every shipped skill has one-line indexed metadata and capability requirements', () => {
   const entries = skillIndex();
   assert.deepEqual(entries.map(e => e.id), Object.keys(skills).sort());
-  assert.equal(entries.length, 23);
+  assert.equal(entries.length, 25);
   const sorting = retrieveSkills('sort category destination chests', { advertisedOps: ['mc.goto', 'mc.view_container', 'mc.take', 'mc.store'] });
   assert.equal(sorting[0].id, 'sort-chests');
   assert.deepEqual(sorting[0].requiredOps, ['mc.goto', 'mc.store', 'mc.take', 'mc.view_container']);
@@ -51,7 +51,8 @@ test('every shipped skill has one-line indexed metadata and capability requireme
     assert.ok(entry.description.length > 10);
     assert.ok(!entry.description.includes('\n'));
     assert.ok(entry.requiredOps.every(op => op.startsWith('mc.')));
-    assert.ok(entry.requiredOps.length);
+    if (entry.id === 'mark-worksite') assert.deepEqual(entry.requiredOps, []);
+    else assert.ok(entry.requiredOps.length);
   }
 });
 

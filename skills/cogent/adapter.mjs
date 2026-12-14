@@ -67,6 +67,7 @@ export function normalize(state, queries, { body, owner, task, last = null, sequ
   const relative = pos => ({ dx: pos.x - d.pos.x, dy: pos.y - d.pos.y, dz: pos.z - d.pos.z, dist: Math.hypot(pos.x - d.pos.x, pos.y - d.pos.y, pos.z - d.pos.z) });
   const blocks = list => list.map(b => ({ name: b.block, pos: { ...b.pos }, ...relative(b.pos) }));
   return {
+    claim: d.claim,
     connected: true, sequence, own: { pos: { ...d.pos }, hp: d.hp }, items,
     near: blocks(q.nearest_blocks?.blocks ?? d.near), view: blocks(d.scan),
     // Policy convenience projection must not discard contradictory raw world evidence.

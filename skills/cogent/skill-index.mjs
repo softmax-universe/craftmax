@@ -5,6 +5,8 @@ const descriptions = Object.freeze({
   'build-shelter': 'Build a floor, wall, hut or pillar from gathered blocks.',
   'gather-wood': 'Gather wood logs for building and tools.',
   'go-to': 'Navigate to coordinates or an owner player.',
+  'mark-worksite': 'Remember the current observed worksite endpoint; requires trusted world, owner epochs and claim observations.',
+  'return-route': 'Return to a fresh owner/world-bound worksite endpoint using goto, not a recorded path.',
   'follow-friend': 'Follow the owner for a bounded time, or stop following.',
   unstick: 'Escape a stuck position with bounded navigation attempts.',
   'scout-stash': 'Stash items in a chest or fetch items from a chest.',
