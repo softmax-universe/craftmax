@@ -56,6 +56,7 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
   // Receipts, timeline and registry recall are chronological (oldest first).
   const oldest = [
+    [document.fast_concierge, 'shift'],
     [document.adapter_receipts_json, 'shift'],
     [document.recent_timeline?.entries, 'shift'],
     [document.recent_requests, 'shift'],
@@ -68,7 +69,7 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   }
   // Optional advisory blobs may be large, but current goal, observation and last
   // receipt identity remain intact. Never slice JSON into invalid evidence.
-  for (const key of ['memory_context', 'skill_memory', 'recent_user_requests']) {
+  for (const key of ['fast_concierge', 'memory_context', 'skill_memory', 'recent_user_requests']) {
     if (fits()) break;
     delete document[key];
   }
