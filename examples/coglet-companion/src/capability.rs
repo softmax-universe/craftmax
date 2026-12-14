@@ -134,7 +134,16 @@ impl Companion {
             if result["journal"]["status"] != "committed" {
                 return Err(format!("Factory capability did not commit: {result}"));
             }
-            records.push(result["journal"].clone());
+            // Return only the committed effects needed by the embedding. The
+            // full journal includes input/output files (including Wasm); it
+            // remains in the WAL, not duplicated into a bounded JSONL reply.
+            let journal = &result["journal"];
+            records.push(json!({
+                "status": journal["status"],
+                "record_hash": journal["record_hash"],
+                "llm_requests": journal["llm_requests"],
+                "logs": journal["logs"],
+            }));
         }
         if self.runtime.queued() != 0 || records.is_empty() {
             return Err("capability step bound exceeded".into());

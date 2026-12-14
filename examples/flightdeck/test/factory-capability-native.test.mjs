@@ -21,7 +21,20 @@ test('actual generic Factory commits synthesis, immutable reply and retained exe
  execFileSync(bin,['--init','--approve-bootstrap',state],{timeout:60000});
  const host=new CogletHost({stateRoot:state,timeoutMs:60000,maxResponseBytes:262144});
  try {
-  await host.boot();let calls=0;
+  await host.boot();let calls=0,commits=0;
+  const request=host.process.request.bind(host.process);
+  host.process.request=async(...args)=>{
+   const result=await request(...args);
+   if(args[0].op==='capability'){
+    commits+=result.records.length;
+    assert.ok(Buffer.byteLength(JSON.stringify(result))<262144);
+    for(const record of result.records){
+     assert.deepEqual(Object.keys(record).sort(),['llm_requests','logs','record_hash','status']);
+     assert.equal(record.status,'committed');assert.match(record.record_hash,/^[a-f0-9]{64}$/);
+    }
+   }
+   return result;
+  };
   const port={submitCapability:input=>host.submitCapability(input,{modelPort:createModelPort({backend:scriptedBackend(async message=>{
    calls++;const prompt=JSON.parse(message.prompt);
    assert.equal(prompt.target.runtime_target,'js-sandbox-v1');assert.ok(prompt.target.primitives['mc.follow']);
@@ -31,7 +44,7 @@ test('actual generic Factory commits synthesis, immutable reply and retained exe
   })})})};
   const artifact=await generateSkill(port,'a'.repeat(32),{requested_capability:'jump',user_intent:'jump'}, {},
    {observation_wire_json:JSON.stringify({pos:{x:10,y:70,z:10}})});
-  assert.equal(calls,1);assert.equal(artifact.kind,'script');assert.equal(artifact.id,'learned_jump');
+  assert.ok(commits>=2);assert.equal(calls,1);assert.equal(artifact.kind,'script');assert.equal(artifact.id,'learned_jump');
   assert.match(artifact.digest,/^sha256:[a-f0-9]{64}$/);
   await host.close();
   const reopened=new CogletHost({stateRoot:state,timeoutMs:60000});
