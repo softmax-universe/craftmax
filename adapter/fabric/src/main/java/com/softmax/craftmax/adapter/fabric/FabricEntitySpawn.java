@@ -22,13 +22,14 @@ final class FabricEntitySpawn {
     static Result spawn(FabricBody body, Action a) { return spawn(body, a, factoryFor(body)); }
 
     static Result spawn(FabricBody body, Action a, Function<String, Entity> factory) {
+        long generation = body.generation(); Object session = body.runtime.connection;
         Map<String, Object> args = a.args();
         if (!(args.get("entity") instanceof String name) || !ALLOWED.contains(name)) return Result.rejected("bad_args", "entity not in passive-animal allowlist");
         if (!(args.get("count") instanceof Integer count) || count < 1 || count > MAX_COUNT) return Result.rejected("bad_args", "count must be 1..8");
         if (!(args.get("x") instanceof Integer x) || !(args.get("y") instanceof Integer y) || !(args.get("z") instanceof Integer z)) return Result.rejected("bad_args", "x,y,z required");
         BlockPos pos = new BlockPos(x, y, z);
         var level = body.level();
-        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !body.claimed(pos)) return Result.rejected("not_in_claim", "outside claim");
+        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !body.claimed(pos) || !body.nativeInteraction(pos)) return Result.rejected("not_in_claim", "outside claim or native protection");
         var at = body.entity.blockPosition();
         if (Math.abs((long)x - at.getX()) > RADIUS || Math.abs((long)z - at.getZ()) > RADIUS || Math.abs((long)y - at.getY()) > VERTICAL) return Result.rejected("not_in_claim", "outside sandbox radius");
         if (!grounded(body, pos, AQUATIC.contains(name))) return Result.rejected("blocked", "target is not a free grounded cell");
@@ -38,6 +39,7 @@ final class FabricEntitySpawn {
             if (e == null) break;
             e.snapTo(x + .5, y, z + .5);
             if (!level.noCollision(e, e.getBoundingBox())) break;
+            if (!body.custody(generation, session) || body.level() != level) break;
             if (!level.addFreshEntity(e)) break;
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("entity", "e_" + e.getUUID()); row.put("kind", name); row.put("pos", Map.of("x", x + .5, "y", y, "z", z + .5));

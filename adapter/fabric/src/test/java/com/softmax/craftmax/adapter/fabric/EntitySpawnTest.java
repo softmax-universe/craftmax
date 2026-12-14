@@ -100,6 +100,22 @@ class EntitySpawnTest {
         assertEquals("minecraft:sheep",net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(added.getFirst().getType()).toString());
         assertEquals(2.5,added.getFirst().getX());
     }
+    @Test void nativeProtectionDenialPreventsSpawning() {
+        when(f.level.getBlockState(new BlockPos(2,63,2))).thenReturn(Blocks.STONE.defaultBlockState());
+        doReturn(false).when(body).nativeInteraction(any());
+        assertEquals("not_in_claim",spawn(args("sheep",1,2,64,2)).code()); assertTrue(added.isEmpty());
+    }
+    @Test void stopInsideClaimCallbackPreventsSpawning() {
+        when(f.level.getBlockState(new BlockPos(2,63,2))).thenReturn(Blocks.STONE.defaultBlockState());
+        doAnswer(i->{body.cancel("stopped");return true;}).when(body).claimed(any());
+        spawn(args("sheep",1,2,64,2)); assertTrue(added.isEmpty());
+    }
+    @Test void stopDuringAdmissionPreventsRemainingSpawns() {
+        when(f.level.getBlockState(new BlockPos(2,63,2))).thenReturn(Blocks.STONE.defaultBlockState());
+        doAnswer(i->{added.add(i.getArgument(0));body.cancel("stopped");return true;}).when(f.level).addFreshEntity(any());
+        var r=spawn(args("sheep",8,2,64,2));
+        assertEquals(1,added.size()); assertEquals(1,((List<?>)r.evidence().get("spawned")).size());
+    }
     @Test void collisionRefusesBeforeAdmission() {
         when(f.level.getBlockState(new BlockPos(2,63,2))).thenReturn(Blocks.STONE.defaultBlockState());
         when(f.level.noCollision(any(),any())).thenReturn(false);
