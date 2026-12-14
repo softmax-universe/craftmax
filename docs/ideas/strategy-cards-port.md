@@ -54,6 +54,23 @@ owner/presence/Stop isolation, current claim/observation precedence, missing got
 failed goto and unknown-receipt no replay. Run `npm --prefix skills/cogent test`.
 The rest of #144 remains open.
 
+## Make-torches subset evidence
+
+`skills/cogent/make-torches.js` reaches carried torch stock only: `total` 1..64
+(default 16), `maxCrafts` 1..16 (default 16). Each call requests at most four
+output items, i.e. one recipe execution, from a carried stick and coal/charcoal.
+`mc.craft.args.count` requests output, not repetitions (canonical schema and
+`client-adapter/survival-craft.mjs`); actual four-item batch overshoot is accepted
+only from fresh inventory, never by adding receipt counts. No mining, smelting,
+placement, table acquisition, or new acts. Owner/Stop/presence observations are
+required; capability loss and uncertain receipts are terminal without replay.
+
+Required invariant: success needs fresh observed stock, not a crafted receipt.
+Suggested verification: `node --test skills/cogent/tests/make-torches.test.mjs`
+and `npm --prefix skills/cogent test`. These are synthetic offline fixtures,
+not Paper recipe qualification, physical acceptance, or whole-catalog completion.
+Physical acceptance remains unqualified; #144 and all catalog criteria remain open.
+
 ## Acceptance Criteria
 
 - [ ] Every row is either merged, shipped as a skill with a test under `skills/cogent/test/`, or listed as blocked with the missing act.

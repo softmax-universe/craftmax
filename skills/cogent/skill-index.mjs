@@ -15,6 +15,7 @@ const descriptions = Object.freeze({
   'farm-and-replant': 'Harvest mature crops, replant empty farmland and deposit surplus food into nearby chests.',
   'fell-and-replant': 'Fell a bounded visible tree and replant a matching sapling on its cleared stump.',
   'craft-tools': 'Craft wooden, stone, iron or diamond tools.',
+  'make-torches': 'Reach bounded carried torch stock using carried sticks and coal or charcoal only; no gathering or placement.',
   'mine-stone': 'Mine stone and gather cobblestone with a suitable pickaxe.',
   'mine-iron': 'Mine iron ore and optionally smelt iron ingots.',
   'mine-down-safely': 'Descend safely toward a requested mining depth.',

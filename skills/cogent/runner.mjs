@@ -63,6 +63,11 @@ export class MinecraftRunner {
       for (const k of ['food', 'light', 'sky']) if (extra[k] !== undefined) obs.own[k] = extra[k];
       if (extra.daylight !== undefined) obs.time = { isDay: extra.daylight };
     }
+    if (this.task.skill === 'make-torches') {
+      const current = await this.io.pull(this.config.state, stateArgs, this.config.app);
+      validateContract(current, 'events/mc.state.json');
+      if (current.body !== this.config.body || JSON.stringify(current.data.owner) !== JSON.stringify(state.data.owner) || current.data.task !== null) throw new Error('custody_changed: state changed during inventory read');
+    }
     return obs;
   }
   async observeRoute(obs = null) {
@@ -92,7 +97,7 @@ export class MinecraftRunner {
         if (!this.config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');
         capability(await this.app(), 'pull', this.config.container, { body: this.config.body, deadline_s: 10, args: this.task.params.destination });
       }
-      if (wave2Requirements[this.task.skill] || homesteadRequirements[this.task.skill]) {
+      if (this.task.skill === 'make-torches' || wave2Requirements[this.task.skill] || homesteadRequirements[this.task.skill]) {
         const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
         if (!availability.supported) throw new Error(availability.reason);
       }
@@ -104,6 +109,7 @@ export class MinecraftRunner {
         // No config/task/model string is accepted as an observed world.
         obs = await this.observeRoute(obs);
       }
+      if (this.task.skill === 'make-torches' && obs.owner.player !== this.config.owner) throw new Error('custody_changed: foreign owner');
       const output = this.definition.policy(obs, this.state.mem) || {};
       if (routeSkill && output.worksite && output.done) {
         const next = { ...this.worksites, [output.worksite.key]: output.worksite.value };
@@ -129,6 +135,12 @@ export class MinecraftRunner {
           if (routeSkill) {
             const current = await this.observeRoute();
             if (current.bodyTask !== null) throw new Error('body busy');
+            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            if (guard.failed) throw new Error(guard.failed);
+          }
+          if (this.task.skill === 'make-torches') {
+            const current = await this.observe();
+            if (current.bodyTask !== null || current.owner.player !== this.config.owner) throw new Error('custody_changed: body busy or foreign owner');
             const guard = this.definition.policy(current, structuredClone(this.state.mem));
             if (guard.failed) throw new Error(guard.failed);
           }

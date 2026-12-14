@@ -14,6 +14,7 @@ import { policy as unstick } from './unstick.js';
 import { policy as stash } from './scout-stash.js';
 import { policy as haul } from './haul.js';
 import { policy as tools } from './craft-tools.js';
+import { policy as torches } from './make-torches.js';
 import { policy as stone } from './mine-stone.js';
 import { policy as iron } from './mine-iron.js';
 import { policy as down } from './mine-down-safely.js';
@@ -47,6 +48,7 @@ const builtinSkills = Object.freeze({
   'farm-and-replant': { policy: farmAndReplant, params: object({ radius: int(4, 8), count: int(1, 64), crop: { enum: ['minecraft:wheat', 'minecraft:carrots', 'minecraft:potatoes', 'minecraft:beetroots'] } }) },
   'fell-and-replant': { policy: fellAndReplant, params: object({ radius: int(1, 16), maxLogs: int(1, 64) }) },
   haul: { policy: haul, params: object({ source: pos, destination: pos, item: defs.resource_id, count }) },
+  'make-torches': { policy: torches, requiredOps: ['mc.craft'], params: object({ total: int(1, 64), maxCrafts: int(1, 16) }) },
   'craft-tools': { policy: tools, params: object({ tier: { enum: ['wooden', 'stone', 'iron', 'diamond'] }, kinds: { type: 'array', minItems: 1, maxItems: 5, items: { enum: ['pickaxe', 'axe', 'sword', 'shovel', 'hoe'] } } }) },
   'mine-stone': { policy: stone, params: object({ count: int(1, 256), total: int(1, 256) }) },
   'mine-iron': { policy: iron, params: object({ count: int(1, 32), total: int(1, 32), smelt: { type: 'boolean' } }) },

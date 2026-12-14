@@ -34,6 +34,7 @@ EXACT = {
     'skills/cogent/skill-index.mjs', 'skills/cogent/verification.mjs',
     'skills/cogent/_toolbox.js', 'skills/cogent/survival-toolbox.js',
     'skills/cogent/build-shelter.js', 'skills/cogent/craft-tools.js',
+    'skills/cogent/make-torches.js',
     'skills/cogent/delve.js', 'skills/cogent/eat-when-hungry.js',
     'skills/cogent/farm-and-replant.js', 'skills/cogent/fell-and-replant.js',
     'skills/cogent/fight-hostile.js', 'skills/cogent/flee-and-return.js',
