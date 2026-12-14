@@ -194,7 +194,10 @@ test('restoring a checkpoint cannot resurrect a revoked conversation or promote 
 
 test('fresh sessions cannot revive a foreign checkpoint and revocation precedes look',async()=>{
   const a=harness(),b=harness();await a.tick();await b.tick();
-  const cp=a.d.checkpoint();a.d.finish();b.d.restore(cp);
+  const cp=a.d.checkpoint(),local=b.d.checkpoint();a.d.finish();b.d.restore(cp);
+  assert.equal(b.d.conversation,null);
+  assert.equal(b.d.ledger.valid(local.conversation.stamp),false);
+  b.d.setOnlinePlayers(0);b.d.setOnlinePlayers(1);b.d.restore(local);
   assert.equal(b.d.conversation,null);
   const h=harness();await h.tick();h.d.ledger.revoke(h.d.conversation.stamp.key);
   h.acts.length=0;h.speech.length=0;h.time(6000);await h.tick();

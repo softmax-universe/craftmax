@@ -92,7 +92,8 @@ export class VillageDirector {
     const c=cp?.conversation, online=this.playersOnline();
     const previous=this.conversation;
     this.modelAbort?.abort();this.epoch++;
-    if(previous?.stamp && (previous.stamp.key!==c?.stamp?.key || previous.stamp.generation!==c?.stamp?.generation))
+    if(previous?.stamp && (previous.stamp.key!==c?.stamp?.key || previous.stamp.generation!==c?.stamp?.generation
+      ||previous.stamp.issuer!==c?.stamp?.issuer))
       this.revokeConversation();
     this.conversation=null;
     if(!online) {

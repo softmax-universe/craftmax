@@ -3051,7 +3051,7 @@
   },
   "minds/village-director/index.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "95d766d83f342b7f8eab12ad7d3f0d913cdaa67b4739e4cba636d59aa5c6b884",
+    "executableSignature": "8c53ae714dabf0bb6f4a21cc43933347e53b8bc5b85e9644422a4d4ae784fbe4",
     "callsSignature": "e7c03e67eac0d006dad5338265f98364fb6a9d70eb7d130e210bac1f6bb2d814",
     "callCount": 142,
     "sendSites": [
