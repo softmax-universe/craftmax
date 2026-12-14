@@ -162,13 +162,13 @@ test('CB-1 blueprints and CB-2 palette index into skill-memory and are found by 
 
 test('Cogent skills index as digest-only records with real capability requirements', async () => {
   const records = loadCogentSkills();
-  assert.equal(records.length, 23);
+  assert.equal(records.length, 25);
   const wood = records.find(r => r.id === 'gather-wood');
   assert.deepEqual(wood.requires, ['mc.collect', 'mc.goto']);
   assert.match(wood.managed_code_sha256, /^[0-9a-f]{64}$/);
   assert.equal(wood.data, null);
   const g = fakeGuest(), m = mk(g);
-  assert.equal((await m.indexSkills(records)).indexed.length, 23);
+  assert.equal((await m.indexSkills(records)).indexed.length, 25);
   const hit = await m.lookupSkills('gather wood', ['mc.collect', 'mc.goto'], 3);
   assert.equal(hit.skills[0].id, 'gather-wood');
 });
