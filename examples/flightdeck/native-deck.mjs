@@ -10,7 +10,8 @@ import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
-import { runConcierge, summarizeRequests } from './fast-concierge.mjs';
+import { runConcierge } from './fast-concierge.mjs';
+import { routingContext, ownerSnapshot } from './native-concierge-context.mjs';
 import { FlightPrimitives } from './flight-primitives.mjs';
 import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
@@ -34,7 +35,6 @@ import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { conciergeFace, boundedFaceReply } from './concierge-face.mjs';
-
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
   if(!custody || typeof custody !== 'object')return 'initial';
@@ -46,9 +46,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
-  const { sessionUsageLogger } = await import('../../minds/model-port/usage.js');
-  const usageLogger = sessionUsageLogger(env);
-  sidecar.attachUsage?.(usageLogger);
+  const usageLogger = (await import('../../minds/model-port/usage.js')).sessionUsageLogger(env); sidecar.attachUsage?.(usageLogger);
   const port = await nativeModels({ env, directory, modelPort, usageLogger });
   const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
   sidecar.latency.bind(primitives);
@@ -495,11 +493,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   // Mid-turn input updates the active goal, never a second deferred turn.
-  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route } = {}) {
+  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, supersede = false } = {}) {
     const product = products.get(target);
     if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch)) return undefined;
-    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route });
+    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, supersede });
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
@@ -685,36 +683,37 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
+  const latestInputs = new Map(); let inputSequence = 0; // Only replacement work supersedes pending goals.
   // Pin route/custody/Stop generation across inference and the deferred handoff.
   async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt, scoped = true, preempt = scoped } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    const pin = pinHelper(target), admission = chatAdmission;
-    const live = () => !closed && !closing && pin() && admission === chatAdmission && stillCurrent();
+    const input = ++inputSequence;
+    const pin = pinHelper(target, isLive, false), admission = chatAdmission, currentInput = () => (latestInputs.get(target) ?? 0) <= input;
+    const live = () => !closed && !closing && currentInput() && pin() && admission === chatAdmission && stillCurrent();
     const correlation = receipt?.id ?? randomBytes(16).toString('hex');
     const wasBusy = products.get(target)?.turnBusy === true;
-    const forwarded = { echoed: false, correlation, stillCurrent, scoped, preempt };
-    const ctx = telemetry.ctx(target), plan = ctx.plan ?? {}; let snapshot;
+    const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt };
+    const ctx = telemetry.ctx(target);
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
-    try { snapshot = effectiveOwnerSnapshotJson ? JSON.parse(effectiveOwnerSnapshotJson) : undefined; } catch { /* no owner grounding */ }
     telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
     let result;
     try {
       result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context: { primitive_target:`${target}:${primitiveGeneration(custody.get(target))}`, busy:wasBusy, factory_summary: JSON.stringify({ factory: summarizeRequests([...telemetry.factory.values()]), requests: summarizeRequests(products.get(target)?.requestMemory?.snapshot().requests ?? []) }), addressed_body: target, doing: { goal: ctx.goal?.title, phase: plan.phase ?? ctx.goal?.status, progress: ctx.goal?.progress, active_op: ctx.active_op?.op,
-          mood: sidecar.view?.presence?.mood }, user: { position: snapshot?.pos, gaze: snapshot?.looking_at ?? snapshot?.block ?? snapshot?.entity,
-          }, } });
+        context:routingContext({target,input,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
     } catch (error) {
-      if(error.message === 'concierge already pending')throw error;
+      if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
       // Provider outage is visible, never a fabricated model answer. Preserve the original request.
       telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
       if (!live()) throw Error('Helper custody changed during concierge');
       return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
     }
+    if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
     if (!live()) throw Error('Helper custody changed during concierge');
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
+    if (decision.route_slow?.mode === 'start') latestInputs.set(target, input);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
@@ -730,6 +729,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!live()) return;
         telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
         const route = decision.route_slow;
+        forwarded.supersede = route.mode === 'start';
         const pending = route.mode === 'cancel' ? stop(target, { scoped })
           : slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route });
         Promise.resolve(pending).catch(fail);
