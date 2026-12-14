@@ -61,15 +61,15 @@
   },
   "sdk/js/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0b5e348f58e91d6230e12c2141a73906c52ce5653f979c7575e5ed5abdc22f93",
-    "callsSignature": "4c2847bb860224f2980cf343183ea9f439c843e48b54ead37319d50e1c8cdacb",
+    "executableSignature": "3f20b2d833593ad7d6e073c67e845103426fcd9165b06d004e6f49d0aa376abb",
+    "callsSignature": "34fa5144acd78defd18c467c20e7e39bb6f2ff37d93f94961a308436f603247a",
     "callCount": 50,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "50bca42a90a80e0656387b171b677ce79015b8b55c042cda81f624e5cfae2e9f"
+        "signature": "686bd1d559564b358af9b8f16d1270b7ea5727938ad17a4fdb892b7aad7b8139"
       },
       {
         "context": "<module>/AgentSession/act",

@@ -70,7 +70,7 @@ export class AgentSession {
    */
   async request(op, body, args, deadline_s = 10, admission = {}) {
     const response = await this.connector.act(op, this.body(body), args,
-      {deadline_s, id:`session-act-${randomUUID()}`, admit: admission.admit});
+      {deadline_s, id:`session-act-${randomUUID()}`, ...(admission.admit ? {admit: admission.admit} : {})});
     this.connector.ops.delete(response.id);
     if (response.error) throw new Error(`adapter protocol error: ${response.error.message}`);
     return response;
