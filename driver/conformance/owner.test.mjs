@@ -25,8 +25,16 @@ test('owner: real join, chat command, walk, look, point and teardown', { timeout
   await sleep(800);
   const pos = async () => numbers(await r.run(`data get entity ${name} Pos`));
   const rotation = async () => numbers(await r.run(`data get entity ${name} Rotation`));
-  await owner.chat('/tag @s add scripted_owner_chat');
-  await until(async () => (await r.run(`tag ${name} list`)).includes('scripted_owner_chat'));
+  const witnessChat = async (send, timeout = 10000) => {
+    await r.run(`tag ${name} remove scripted_owner_chat`);
+    assert.ok(!(await r.run(`tag ${name} list`)).includes('scripted_owner_chat'), 'old chat effect must be absent');
+    await send('/tag @s add scripted_owner_chat');
+    await until(async () => (await r.run(`tag ${name} list`)).includes('scripted_owner_chat'), timeout);
+  };
+  // Seed a previous-run effect, then prove dropped chat cannot reuse it.
+  await r.run(`tag ${name} add scripted_owner_chat`);
+  await assert.rejects(witnessChat(async () => {}, 250), /observation did not converge/);
+  await witnessChat(text => owner.chat(text));
   await owner.look(90, 20);
   await until(async () => { const [yaw, pitch] = await rotation(); return Math.abs(yaw - 90) < 2 && Math.abs(pitch - 20) < 2; });
   await owner.look(0, 0); await sleep(200);
