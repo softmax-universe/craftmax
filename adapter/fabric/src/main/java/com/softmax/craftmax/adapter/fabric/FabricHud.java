@@ -42,7 +42,7 @@ final class FabricHud {
     }
     static String inferMood(String text) {
         String lower=text.toLowerCase(Locale.ROOT);
-        if(lower.startsWith("listening"))return "listening";
+        if(lower.startsWith("listening") || lower.startsWith("🎙"))return "listening";
         if(lower.startsWith("thinking"))return "thinking";
         if(lower.startsWith("revising"))return "revising";
         return text.isEmpty()?"idle":"working";

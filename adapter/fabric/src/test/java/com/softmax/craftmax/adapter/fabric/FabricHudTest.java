@@ -181,6 +181,42 @@ class FabricHudTest {
         for(int t=0;t<40;t++)body.hud.language.tick("thinking",t,false);
         verify(f.entity,times(40)).snapTo(0,64,0);
     }
+    @Test void commandSendsOwnerSubtitleWithoutLineOfSightOrInWorldVisibility() throws Exception {
+        CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();FabricCommands.register(dispatcher,()->runtime);
+        String text="🎙️ [->Pip] Destroy this tree";
+        String command="helper hud "+body.helper.id()+" --mood listening "+text;
+        // Occlusion is not adapter visibility: exercise both absent LOS and the
+        // policy projection gate separately. Neither may suppress owner subtitles.
+        when(owner.hasLineOfSight(f.entity)).thenReturn(false);
+        assertTrue(runtime.current(body));
+        assertEquals(1,dispatcher.execute(command,source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().equals(text)));
+        clearInvocations(owner.connection);body.hud.clear();body.presence.clear();
+        runtime.healthy=false;assertFalse(runtime.visible(body));
+        assertEquals(1,dispatcher.execute(command,source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().equals(text)));
+        assertEquals("",body.hud.external);assertEquals("",body.presence.text);
+        body.hud.tick(1);body.presence.tick();verify(f.level,never()).addFreshEntity(any());
+        assertEquals(1,dispatcher.execute("helper hud "+body.helper.id()+" clear",source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().isEmpty()));
+    }
+    @Test void commandRejectsMissingOfflineAndStaleBodiesWithSpecificReasons() throws Exception {
+        CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);when(permissions.hasPermission(any())).thenReturn(true);
+        CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();FabricCommands.register(dispatcher,()->runtime);
+        assertEquals(0,dispatcher.execute("helper hud h_missing text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD body not found")));
+        doReturn(null).when(body).owner();
+        assertEquals(0,dispatcher.execute("helper hud "+body.helper.id()+" text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD owner offline")));
+        doReturn(owner).when(body).owner();when(f.entity.isRemoved()).thenReturn(true);
+        assertEquals(0,dispatcher.execute("helper hud "+body.helper.id()+" text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD body is not current")));
+        verifyNoInteractions(owner.connection);
+    }
     @Test void commandIsStaffOnlyExactBodyIdAndSupportsExplicitMoodAndClear() throws Exception {
         CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
         PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);

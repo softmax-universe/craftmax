@@ -82,13 +82,14 @@ for (const speechTurn of [false, true]) {
     const product = f.deck.products.get('h_pip'), oldDispatch = product.dispatchAbort;
     assert.equal((await f.post('/api/cancel', {})).paused, true);
     assert.equal(oldDispatch.signal.aborted, true);
+    const stoppedFace = f.stalledOptions();
     assert.notEqual(product.dispatchAbort, oldDispatch);
     assert.equal(product.dispatchAbort.signal.aborted, false);
     assert.equal(product.turnBusy, false);
     assert.equal((await f.post('/api/chat', { text: 'come here' })).accepted, true);
     assert.equal((await f.post('/api/voice/pcm', null, true)).at(-1).type, 'result');
     await until(() => f.requests.length === 3);
-    if (speechTurn) assert.equal(f.stalledOptions().dispatchSignal.aborted, true);
+    if (speechTurn) assert.equal(stoppedFace.dispatchSignal.aborted, true);
   });
 }
 
@@ -96,6 +97,9 @@ test('stalled concierge reply fails open to Slow and subsequent PCM; late reply 
   const f = await fixture(t, { stallReply: true });
   assert.equal((await f.post('/api/chat', { text: 'come here' })).accepted, true);
   await until(() => f.requests.length === 1);
+  // Slow admission must precede the stalled Face deadline.
+  assert.equal(f.errors.length, 0);
+  await until(() => f.errors.some(e => /Face.*timed out/.test(e)));
   assert.match(f.errors.join('\n'), /Face.*timed out/);
   assert.equal(f.stalledOptions().dispatchSignal.aborted, true);
   assert.equal(f.stalledOptions().admit(), false);

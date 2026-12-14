@@ -28,20 +28,35 @@ export function providerEnv(env, model) {
     return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
   return { ...env, LLM_MODEL: model };
 }
+export const DEFAULT_OPENAI_FAST = 'gpt-5.4-mini';
+export const DEFAULT_OPENROUTER_FAST = 'anthropic/claude-haiku-5.5';
+const openAIModel = model => /^(?:gpt-|chatgpt-|o\d)/.test(model ?? '') && !model.includes('/');
+// Fast/Face are latency-critical tiny prompts: default them to a fast non-reasoning model of the Slow model's provider.
+// Returns undefined (inherit Slow) for unknown/custom providers, custom OpenAI-compatible endpoints or fixtures.
+export function defaultFastModel(env, slow) {
+  const openrouter = typeof slow === 'string' && (OPENROUTER_MODELS.includes(slow) || slow.includes('/')) ||
+    (!env.OPENAI_API_KEY && !!env.OPENROUTER_API_KEY && !openAIModel(slow));
+  if (openrouter) return env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_FAST : undefined;
+  const nativeOpenAI = !env.OPENAI_BASE_URL || /^https:\/\/api\.openai\.com(?:\/|$)/.test(env.OPENAI_BASE_URL);
+  return nativeOpenAI && (openAIModel(slow) || env.OPENAI_API_KEY) ? DEFAULT_OPENAI_FAST : undefined;
+}
 export async function nativeModels({ env, directory, modelPort, usageLogger, createPort = nativeModelPortFromConfig }) {
   const placeholder = 'host configured';
-  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined);
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (!modelPort ? env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : env.OPENAI_API_KEY ? 'gpt-5.4' : undefined : undefined);
   if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
-  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
-  const quick = env.CRAFTMAX_MODELS !== undefined ? fallback : env.OPENROUTER_API_KEY ? 'anthropic/claude-haiku-5.5' : env.OPENAI_API_KEY ? 'gpt-5.4-mini' : fallback;
-  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? (['fast', 'face'].includes(role) ? quick : env.CRAFTMAX_MODELS !== undefined ? fallback : slow ?? fallback)]));
+  const fallback = slow ?? placeholder;
+  const quick = modelPort ? undefined : defaultFastModel(env, slow);
+  const quickAllowed = quick && (env.CRAFTMAX_MODELS === undefined || env.CRAFTMAX_MODELS.split(',').includes(quick)) ? quick : undefined;
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, (role === 'fast' ? env.FAST_LLM_MODEL : undefined) ?? env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ??
+    (role === 'fast' || role === 'face' ? quickAllowed : undefined) ??
+    (role === 'factory' && env.CRAFTMAX_MODELS !== undefined ? env.LLM_MODEL ?? env.OPENAI_MODEL : undefined) ?? fallback]));
   const identifier = value => {
     if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
     return validateModelIdentifier(value, 'model identifier', 200, env);
   };
   for (const value of Object.values(defaults)) identifier(value);
   const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
-    ? [...Object.values(defaults), ...defaultModelCatalog(env)].map(identifier)
+    ? [...defaultModelCatalog(env), ...Object.values(defaults)].map(identifier)
     : env.CRAFTMAX_MODELS.split(',').filter(Boolean).map(identifier))];
   if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
   const file = join(directory, 'models.json');

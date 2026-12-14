@@ -52,13 +52,13 @@ test('cleaned text replaces raw before admit(), result/HUD text and telemetry lo
 });
 test('cleaner failure or throw fails open to the raw transcript; voice never blocks',async t=>{
   for(const cleanTranscript of [async args=>({raw:args.raw,cleaned:args.raw,cleaner_ms:600,ok:false,error:'timeout'}),async()=>{throw Error('boom');}]){
-    const r=await turn(t,{cleanTranscript,text:'build a house'});
-    assert.equal(r.admitted[0].value,'build a house');assert.equal(r.result.text,'build a house');assert.equal('raw' in r.result,false);
+    const r=await turn(t,{cleanTranscript,text:'um build a house'});
+    assert.equal(r.admitted[0].value,'um build a house');assert.equal(r.result.text,'um build a house');assert.equal('raw' in r.result,false);
   }
 });
 test('conversation changes during cleaning refuse admission even when the cleaner throws',async t=>{
   for(const throws of [false,true]){
-    const r=await turn(t,{text:'build a house',cleanTranscript:async(args,sidecar)=>{
+    const r=await turn(t,{text:'um build a house',cleanTranscript:async(args,sidecar)=>{
       sidecar.thread='replacement';
       if(throws)throw Error('cleaner unavailable');
       return {raw:args.raw,cleaned:'Build a house',cleaner_ms:10};
@@ -85,7 +85,7 @@ test('WAV fallback preserves companion hints including empty in multipart',async
   }
 });
 test('cleaner-produced prompt echoes are never admitted',async t=>{
-  const r=await turn(t,{text:'come here',cleanTranscript:async()=>({cleaned:'ChatGPT,'})});
+  const r=await turn(t,{text:'um come here',cleanTranscript:async()=>({cleaned:'ChatGPT,'})});
   assert.equal(r.admitted.length,0);assert.equal(r.lines.at(-1).type,'error');
 });
 test('without a cleaner or context the route is unchanged; context throw does not block; WAV fallback gets the prompt',async t=>{
@@ -93,4 +93,15 @@ test('without a cleaner or context the route is unchanged; context throw does no
   assert.equal(r.admitted[0].value,'hello there');assert.equal(r.seen.streamPrompt,undefined);
   const w=await turn(t,{noStream:true,text:'wav text',voiceContext:()=>flightdeckVoiceContext({helpers:['Dot']}),realtimeSession:async()=>({asr_prompt:'Dot.'})});
   assert.equal(w.admitted[0].value,'wav text');assert.match(w.seen.walPrompt,/Dot/);assert.equal(w.seen.walPrompt,'Dot.');
+});
+test('short clean "Follow me." skips the cleaner (cleaner_ms 0) while disfluent speech still calls it',async t=>{
+  let calls=0;
+  const cleanTranscript=async args=>{calls++;return {raw:args.raw,cleaned:'Build another house',cleaner_ms:42};};
+  const clean=await turn(t,{text:'Follow me.',cleanTranscript});
+  assert.equal(calls,0);assert.equal(clean.admitted[0].value,'Follow me.');
+  const row=clean.latency.snapshot()[0];assert.equal(row.cleaner_ms,0);
+  assert.deepEqual(row.transcript,{raw:'Follow me.',cleaned:'Follow me.'});
+  const messy=await turn(t,{text:'Um, build another. another house',cleanTranscript});
+  assert.equal(calls,1);assert.equal(messy.admitted[0].value,'Build another house');
+  assert.equal(messy.latency.snapshot()[0].cleaner_ms,42);
 });
