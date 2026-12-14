@@ -52,11 +52,42 @@ canaries, engine diagnostics, assertion operands, matched snippets or raw logs.
 No SHA/tag is invented when Docker is unavailable. Inspect sourceHashes as well
 as sourceRevision: local uncommitted edits are not identified by HEAD alone.
 
-## Local evidence, 2026-12-14
+## Actual Docker evidence, 2026-12-14
+
+[CI run 49409710267](https://github.com/softmax-universe/craftmax/actions/runs/49409710267)
+completed the existing foundation build/checks and the new runtime proof with
+exit 0. [Retained digest/count-only report](ci-image-proof.json) records checkout
+merge revision `c3c306388771463c95b1fb683430f9ae16a1ed91` for PR head
+`e924563b1157b51c57d19cd4a490a1167b98add2`. Every recorded proof/build/connector
+source hash was compared to the current branch and matched; the later census
+entry changes no image or proof bytes.
+
+Actual immutable local image ID:
+`sha256:04ef3d214c9b99924bfa016c447aa5beab1f71e640330ef69ecaf4ab2387f26b`.
+Docker-save SHA256:
+`0415906296004d14712ce33df705f6e3cb0fe92386b4a86bcbba6a311670cba7`.
+All 28 layers / 32,713 regular-file visits / one config: zero findings.
+Exported final rootfs: 31,454 regular files, zero findings. OLD and NEW each
+successfully authenticate once; two adapter results, zero cancellations.
+Wire/event logs: 8,440 / 3,049 bytes, zero findings for both canaries; stdout and
+stderr also scanned. Both individual canaries are detected in seeded layer and
+log controls (two detections each). All build/save/export/fixture/cleanup command
+exits are zero. This satisfies the image/log canary acceptance only; no runtime
+enrollment, production host, Paper rerun, registry publication or adoption claim.
+
+Local regression evidence: new harness 8/8, focused Node mesh/evidence 16/16,
+existing image scanner 5/5, AST census admission 1/1. Ops suite: 147 pass, two
+explicit skips, zero failures. Installed doctor initially rejected the inherited
+`approvals.mode: auto` and an over-budget note; the note was shortened, policy
+was not weakened. Current repoptimizer `b718f89094cc40dcbd36db7b1a35ac2021e8da43`
+via `PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes --quiz`
+passes 165 checks, with one existing source-hash-freeze warning.
+
+## Local unavailable evidence, 2026-12-14
 
 This worker has Docker but `docker info` exits 1: daemon socket permission denied.
 `sudo -n docker info` also exits 1 because no-new-privileges prevents elevation.
-No permission/host changes were attempted. The image acceptance box stays OPEN.
+No permission/host changes were attempted. This local run did not qualify the image.
 `local-image-proof.json` records the normal unavailable path and
 `local-offline-proof.json` records the fresh offline path, with exact commands,
 exits and source hashes. Neither is image evidence.

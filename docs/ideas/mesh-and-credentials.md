@@ -33,7 +33,7 @@ The connector needs to know which servers exist and hold a credential for each. 
 
 - [x] `T-OPS-token-rotate`: rotating a token under load loses no action results and no helper is unroutable for more than 10 s.
 - [x] `T-CONN-discovery`: a server added to the list has helpers working within 30 s; a removed one is drained with zero cancelled tasks.
-- [ ] A grep of the image and logs finds no token.
+- [x] A grep of the image and logs finds no token.
 
 ## Partial implementation and evidence (Part of #45)
 
@@ -53,9 +53,10 @@ receipt. [Raw capture, hashes and verifier](../evidence/mesh/README.md).
 These first two boxes qualify this endpoint-facing host component, not production
 runtime enrollment, the host server's implementation, fleet scale or certificate issuance.
 
-The image-and-logs box stays OPEN locally: the executable [image/log harness](../evidence/mesh/image-scan.md)
-now reuses the actual runtime build path and existing layer scanner, with fresh
-authenticated disposable-canary logs and seeded negative controls. Docker daemon
-access is unavailable on the collecting worker; offline proof is not an image scan. The immutable authenticated runtime host
+The [image/log proof](../evidence/mesh/image-scan.md) now includes a real isolated
+runtime image built on CI, all saved layers/config and final files scanned with
+both disposable canaries, fresh authenticated rotation logs and seeded negative
+controls. The local worker remains Docker-unavailable; its offline evidence is
+not counted as an image scan. The immutable authenticated runtime host
 has not yet adopted this discovery component; enrollment/grant reconciliation must
 remain fenced. Keep #45 open rather than treating a source archive as an image.
