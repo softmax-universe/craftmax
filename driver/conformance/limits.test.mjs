@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, connector, sleep, until, agree } from './fixture.mjs';
+import { fixture, connector, sleep, until, agree, adapterBehavior } from './fixture.mjs';
 
 // Raw fault injection intentionally bypasses the opt-in connector pacer.
 test('T-CONF-limits / T-FAULT-ratelimit: body burst changes only the accepted owner displays; refusal replays', async t => {
@@ -24,7 +24,7 @@ test('T-CONF-limits / T-FAULT-ratelimit: body burst changes only the accepted ow
   t.diagnostic(`burst ${n}: accepted=${accepted.length}, rate_limited=${refused.length}, owner displays=${seen.length}`);
 });
 
-test('5,000 unobstructed non-air blocks produce a truncated mc.state below the advertised full-frame cap', async t => {
+test('5,000 unobstructed non-air blocks produce a bounded mc.state below the advertised full-frame cap', async t => {
   const f=await fixture(t),p=f.initialState.pos;
   // Light blocks have empty collision shapes: all 5,000 candidates have clear eye rays.
   // This is a real Paper scene, not fabricated wire observations or an opaque cube.
@@ -40,13 +40,16 @@ test('5,000 unobstructed non-air blocks produce a truncated mc.state below the a
     f.c.inbox=[];
     const request=await f.c.act('mc.query',f.body,{what:'inventory'});
     assert.equal(request.result.code,'queried');
-    const m=await f.c.next(m=>m.method==='mc.state' && m.params.body===f.body && m.params.data.truncated===true);
+    const m=await f.c.next(m=>m.method==='mc.state' && m.params.body===f.body &&
+      (adapterBehavior.scan_blocks ? m.params.data.scan.length===adapterBehavior.scan_blocks : m.params.data.truncated===true));
+    if(adapterBehavior.scan_blocks) assert.ok(m.params.data.scan.length<=adapterBehavior.scan_blocks);
+    else assert.equal(m.params.data.truncated,true);
     const bytes=Buffer.byteLength(JSON.stringify(m),'utf8');
     assert.ok(bytes<=f.c.hello.limits.state_bytes_max); assert.ok(m.params.data.scan.length<5000);
     for(const k of ['pos','hp','inventory','owner','task']) assert.ok(k in m.params.data);
     assert.deepEqual(m.params.data.inventory,[]); assert.equal(m.params.data.owner.online,true); assert.equal(m.params.data.task,null);
     assert.deepEqual(m.params.data.pos,p); assert.deepEqual(f.c.violations,[]);
-    t.diagnostic(`Paper scene=5000 unobstructed light blocks; frame=${bytes} cap=${f.c.hello.limits.state_bytes_max} truncated=true`);
+    t.diagnostic(`Paper scene=5000 unobstructed light blocks; frame=${bytes} cap=${f.c.hello.limits.state_bytes_max} truncated=${m.params.data.truncated===true} scan=${m.params.data.scan.length}`);
   } finally {
     await f.r.run(`fill ${p.x-8} ${p.y-8} ${p.z-8} ${p.x+9} ${p.y+8} ${p.z+8} air`);
     await f.r.run('fill -24 77 -24 24 77 24 stone');

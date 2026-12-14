@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, serverPos, agree, until, distance, owner } from './fixture.mjs';
+import { fixture, serverPos, agree, until, distance, owner, adapterBehavior } from './fixture.mjs';
 import { blockViews, setBlock, setHand, inventory, query, hasBlock, drainStates, state, result, running } from './blocks-fixture.mjs';
 
 const visible={x:3,y:80,z:-2},hidden={x:7,y:80,z:0};
@@ -30,14 +30,14 @@ test('query and pushed state see exposed blocks, never x-ray through an opaque w
   await agree(f,f.initialState.pos);
 });
 
-test('observations are radius-sixteen bounded while near contains only reachable blocks',async t=>{
-  const f=await fixture(t),close={x:3,y:80,z:2},far={x:14,y:80,z:2},outside={x:21,y:80,z:-2};
+test('observations honor the adapter scan radius while near contains only reachable blocks',async t=>{
+  const f=await fixture(t),close={x:3,y:80,z:2},far={x:adapterBehavior.scan_radius-2,y:80,z:2},outside={x:adapterBehavior.scan_radius+5,y:80,z:-2};
   for(const p of [close,far,outside]) await setBlock(f,p,'minecraft:emerald_block');
   const q=await query(f,'nearest_blocks');
   for(const blocks of [q.evidence.blocks,q.state.scan]) {
     assert.ok(hasBlock(blocks,close)); assert.ok(hasBlock(blocks,far));
     assert.ok(!hasBlock(blocks,outside),'loaded client blocks outside radius must not leak to wire');
-    for(const b of blocks) assert.ok(distance(b.pos,q.state.pos)<=17,'observation outside scan radius (allow block-centre rounding)');
+    for(const b of blocks) assert.ok(distance(b.pos,q.state.pos)<=adapterBehavior.scan_radius+1,'observation outside scan radius (allow block-centre rounding)');
   }
   assert.ok(hasBlock(q.state.near,close));
   assert.ok(!hasBlock(q.state.near,far)); assert.ok(!hasBlock(q.state.near,outside));

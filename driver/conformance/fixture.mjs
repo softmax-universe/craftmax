@@ -21,6 +21,7 @@ export async function until(fn, timeout=10000) {
 }
 const root=resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG ?? resolve(root,'driver/conformance/config.demo.json'),'utf8'));
+export const adapterBehavior=config.adapter_behavior ?? {scan_radius:16,scan_blocks:null,terminal_no_path:false};
 const expand=p=>p.replace(/^~(?=\/)/,homedir());
 export async function rcon() {
   return Rcon.connect({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',

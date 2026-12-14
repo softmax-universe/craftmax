@@ -110,7 +110,7 @@
             },
             "skipped": {
               "type": "array",
-              "maxItems": 96,
+              "maxItems": 2000,
               "items": {
                 "type": "object",
                 "additionalProperties": false,

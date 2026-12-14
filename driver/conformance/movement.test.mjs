@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, agree, idleState, serverPos, sleep, distance, until } from './fixture.mjs';
+import { fixture, agree, idleState, serverPos, sleep, distance, until, adapterBehavior } from './fixture.mjs';
 import { arrivalTarget } from './capabilities.mjs';
 
 test('goto reaches its radius and state agrees with both independent world views',async t=>{
@@ -55,7 +55,7 @@ test('stop cancels the running task exactly once and both views see a stationary
   const idle=await f.c.act('mc.stop',f.body); assert.deepEqual(idle.result.evidence,{cancelled:null});
 });
 
-test('an enclosed body reports stuck after three seconds, stays running and expires at deadline',async t=>{
+test('an enclosed body terminates unreachable flight or reports stuck until deadline',async t=>{
   const f=await fixture(t); const at=await serverPos(f);
   // A sealed 3x3 room around the body; owner and RCON both see its enclosing wall.
   const x=Math.floor(at.x),y=Math.floor(at.y),z=Math.floor(at.z);
@@ -63,10 +63,17 @@ test('an enclosed body reports stuck after three seconds, stays running and expi
   await until(()=>f.o.blockAt(x+1,y,z)==='glass');
   assert.match(await f.r.run(`execute if block ${x+1} ${y} ${z} glass`),/Test passed/);
   const start=Date.now(); const pending=f.c.act('mc.goto',f.body,{x:16,y,z},{id:'stuck',deadline_s:5});
-  const stuck=await f.c.next(m=>m.method==='mc.stuck');
-  assert.equal(stuck.params.data.task,'stuck'); assert.ok(Date.now()-start>=2900);
-  assert.ok(!f.c.inbox.some(m=>m.id==='stuck'),'stuck is not completion');
-  const result=await pending; assert.equal(result.result.status,'timed_out');
+  let result;
+  if(adapterBehavior.terminal_no_path) {
+    result=await pending;
+    assert.equal(result.result.status,'failed'); assert.equal(result.result.code,'no_path');
+    assert.ok(Date.now()-start<2500,'unreachable flight must terminate before stuck/deadline');
+  } else {
+    const stuck=await f.c.next(m=>m.method==='mc.stuck');
+    assert.equal(stuck.params.data.task,'stuck'); assert.ok(Date.now()-start>=2900);
+    assert.ok(!f.c.inbox.some(m=>m.id==='stuck'),'stuck is not completion');
+    result=await pending; assert.equal(result.result.status,'timed_out');
+  }
   const end=await agree(f,result.result.evidence.pos);
   assert.ok(end.x>x && end.x<x+1 && end.z>z && end.z<z+1 && end.y<y+2,'body stayed inside sealed room');
   await sleep(300); await agree(f,end,0.15);

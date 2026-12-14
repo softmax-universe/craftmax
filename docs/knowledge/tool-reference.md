@@ -95,7 +95,7 @@ Kind: task. Done code: `attacked`. Source: `spec/v0.1/ops/mc.attack.json`.
 
 ### mc.blueprint
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded protected auto-approach and without replacement. Inclusive corners normalize independently; host-configured envelope volume (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.json`.
 
@@ -145,7 +145,7 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.blueprint.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded protected auto-approach and without replacement. Inclusive corners normalize independently; host-configured envelope volume (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -165,17 +165,17 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
           "additionalProperties": false,
           "properties": {
             "x": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "y": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "z": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             }
@@ -325,7 +325,7 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 
 ### mc.clear_area
 
-Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
+Clear an inclusive normalized box of at most the host-configured areaMaxCells (default 96, hard ceiling 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
 
 Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json`.
 
@@ -370,7 +370,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
                 ],
                 "type": "object"
               },
-              "maxItems": 96,
+              "maxItems": 2000,
               "type": "array"
             }
           },
@@ -396,7 +396,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
+  "description": "Clear an inclusive normalized box of at most the host-configured areaMaxCells (default 96, hard ceiling 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -480,7 +480,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
 
 ### mc.collect
 
-Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
+Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, host-configured candidate limit (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded protected auto-approach; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
 
 Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
 
@@ -530,7 +530,7 @@ Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.collect.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
+  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, host-configured candidate limit (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded protected auto-approach; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1024,7 +1024,7 @@ Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
 
 ### mc.fill_area
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded protected auto-approach and without replacement. Inclusive corners normalize independently; host-configured envelope volume (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
@@ -1074,7 +1074,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.fill_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded protected auto-approach and without replacement. Inclusive corners normalize independently; host-configured envelope volume (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -5234,11 +5234,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "items": {
         "$ref": "#/$defs/block_change"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "completed": {
-      "maximum": 96,
+      "maximum": 2000,
       "minimum": 0,
       "type": "integer"
     },
@@ -5634,7 +5634,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     },
     "region": {
       "additionalProperties": false,
-      "description": "Inclusive normalized box, clipped to claim; reference maximum volume 96 blocks. Ordering/volume enforced by adapter and consumer.",
+      "description": "Inclusive normalized box, clipped to claim; host-configured volume (default 96, maximum 2000 blocks). Ordering/volume enforced by adapter and consumer.",
       "properties": {
         "max": {
           "$ref": "#/$defs/pos"
@@ -5680,7 +5680,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         ],
         "type": "object"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "target_block": {
