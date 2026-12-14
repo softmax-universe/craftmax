@@ -3,7 +3,7 @@
 import { T, h, wood } from './_toolbox.js';
 export function policy(obs, mem) {
   const have = Object.entries(obs.items).reduce((n, [k, v]) => n + (wood(k) ? v : 0), 0);
-  const g = T.goal(obs, mem, have, 4, 64);
+  const g = T.goal(obs, mem, have, 4, 4096);
   if (have >= g.want && !mem.work?._tag) return { done: true };
   if (mem.mv) {
     const r = T.run(mem.mv, obs, mem.mvSpec);

@@ -17,7 +17,7 @@ for (const [text, expected] of [
   ['get it from the chest minecraft:oak_log 4', { skill: 'scout-stash', params: { mode: 'fetch', item: 'minecraft:oak_log', count: 4 } }],
   ['haul items minecraft:oak_log 70 from 2 64 0 to 10 64 0', { skill: 'haul', params: { item: 'minecraft:oak_log', count: 70, source: { x: 2, y: 64, z: 0 }, destination: { x: 10, y: 64, z: 0 } } }],
 ]) test(`phrase recall: ${text}`, () => assert.deepEqual(skillRequest(text, auth), expected));
-for (const text of ['do not gather wood', 'gather wood and build a hut', 'gather wood tomorrow', 'can you gather wood?', 'gather wood 999', 'gather wood 0', 'go to 1.5 64 2', 'go to 1 64', 'go to Alice', 'follow me for 0 seconds', '"gather wood"', 'Alice said gather wood', 'stash items oak_log 4', 'explore for diamonds', 'haul items minecraft:dirt 4 from 1 2 3 to 1 2', 'please stop follow me']) test(`unhandled language never acts: ${text}`, () => assert.equal(skillRequest(text, auth), null));
+for (const text of ['do not gather wood', 'gather wood and build a hut', 'gather wood tomorrow', 'can you gather wood?', 'gather wood 999999', 'gather wood 0', 'go to 1.5 64 2', 'go to 1 64', 'go to Alice', 'follow me for 0 seconds', '"gather wood"', 'Alice said gather wood', 'stash items oak_log 4', 'explore for diamonds', 'haul items minecraft:dirt 4 from 1 2 3 to 1 2', 'please stop follow me']) test(`unhandled language never acts: ${text}`, () => assert.equal(skillRequest(text, auth), null));
 test('only authorized owner may phrase-dispatch', () => {
   assert.equal(skillRequest('gather wood', { ...auth, requester: 'p_stranger' }), null);
   assert.equal(skillRequest('gather wood'), null);

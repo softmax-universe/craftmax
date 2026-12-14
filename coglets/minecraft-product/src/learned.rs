@@ -20,7 +20,7 @@ impl Recipe {
         }
         for step in &self.steps {
             let (op, _) = skill(step)?;
-            if op == "factory.request" {
+            if matches!(op, "factory.request" | "mc.run_skill") {
                 return Err(bad());
             }
         }

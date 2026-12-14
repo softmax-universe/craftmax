@@ -6,7 +6,7 @@ export function policy(o, m) {
   const p = T.P(o), visible = blocks(o);
   m.origin ??= { ...o.own.pos };
   if (!m.logs) {
-    const bases = visible.filter(b => species.test(b.name) && distance(b.pos, m.origin) <= (p.radius ?? 16)
+    const bases = visible.filter(b => (!p.at || (b.pos.x === p.at.x && b.pos.z === p.at.z)) && species.test(b.name) && distance(b.pos, m.origin) <= (p.radius ?? 16)
       && visible.some(s => s.pos.x === b.pos.x && s.pos.z === b.pos.z && s.pos.y === b.pos.y - 1 && /^minecraft:(dirt|grass_block)$/.test(s.name)))
       .sort((a,b) => distance(a.pos,m.origin)-distance(b.pos,m.origin));
     for (const base of bases) {
