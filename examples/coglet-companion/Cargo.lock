@@ -636,6 +636,7 @@ dependencies = [
  "coglet-engine-wamr",
  "coglet-factory",
  "coglet-fast-loop-reference",
+ "coglet-gate",
  "coglet-guest-rust",
  "coglet-hub",
  "coglet-llm",

@@ -1,20 +1,47 @@
 name: pip-curriculum
 on:
+  # The offline prompt guard is unconditional: domain policy can disappear in
+  # core pins or adapters outside the curriculum directory.
   pull_request:
-    paths:
-      - 'scripts/pip-curriculum/**'
-      - 'docs/skills/pip-curriculum/**'
-      - 'evals/build-quality/catalog/**'
-      - '.github/workflows/pip-curriculum.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/pip-curriculum/**'
+      - 'examples/flightdeck/**'
+      - 'examples/coglet-companion/**'
+      - 'connector/model-stream.mjs'
       - '.github/workflows/pip-curriculum.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  fast-concierge:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1
+      - name: Build the real pinned prompt producer and install transport
+        run: |
+          npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          bash examples/coglet-companion/build.sh --release
+      - name: Offline Fast prompt grounding guard (every PR, no secrets)
+        run: node --test --test-name-pattern='offline:' examples/flightdeck/test/fast-concierge.test.mjs
+      - name: Live Fast routing canary (trusted runs, when keys are configured)
+        if: github.event_name != 'pull_request'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: node --test --test-name-pattern='live:' examples/flightdeck/test/fast-concierge.test.mjs
   offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

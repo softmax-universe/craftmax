@@ -37,6 +37,23 @@ for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
   });
 }
 
+test('native Fast gpt-4.1-mini retries a 429 and sends only supported OpenAI parameters', async () => {
+  let calls = 0; const rows = [];
+  const port = await nativeModelPortFromConfig({env:{OPENAI_API_KEY:'test-only',LLM_MODEL:'gpt-4.1-mini'},
+    usageLogger:{record:r=>rows.push(r)},fetchImpl:async(_url,options)=>{
+      const body=JSON.parse(options.body);
+      assert.equal('reasoning_effort' in body,false);
+      assert.equal(body.max_tokens,4096); assert.equal('max_completion_tokens' in body,false);
+      assert.deepEqual(body.response_format,{type:'json_object'});
+      if(++calls===1)return new Response('private detail test-only',{status:429});
+      return new Response(`data: ${JSON.stringify({choices:[{index:0,delta:{content:'{"ok":true}'}}]})}\n\ndata: [DONE]\n\n`,{headers:{'content-type':'text/event-stream'}});
+    }});
+  const result=await port.dispatch({kind:'llm.complete',correlation_id:'fast',payload:{purpose:'native-fast-concierge',prompt:'JSON',reasoningEffort:'low',schema:{type:'object'}}});
+  assert.deepEqual(result.payload,{reply:{ok:true}});assert.equal(calls,2);
+  assert.equal(rows[0].error.http_status,429);assert.equal(rows[1].status,'ok');
+  assert.equal(JSON.stringify(rows).includes('test-only'),false);
+});
+
 test('missing live configuration cannot silently select a recorded or canned model', async () => {
   await assert.rejects(nativeModelPortFromConfig({ env: {} }), /requires OPENAI_API_KEY and LLM_MODEL/);
 });
@@ -46,7 +63,8 @@ test('provider error text is sanitized before becoming a guest model failure', a
     usageLogger: { record: () => {} }, fetchImpl: async () => { throw Error('private provider detail'); } });
   const reply = await port.dispatch({ kind: 'llm.complete', correlation_id: '1'.repeat(32),
     payload: { purpose: 'native-minecraft-plan', prompt: 'Question', schema: NATIVE_DECISION_SCHEMA } });
-  assert.equal(reply.payload.error.code, 'MODEL_FAILURE');
+  assert.equal(reply.payload.error.code, 'MODEL_NETWORK');
+  assert.equal(reply.payload.error.retries_exhausted, true);
   assert.equal(JSON.stringify(reply).includes('private provider detail'), false);
 });
 

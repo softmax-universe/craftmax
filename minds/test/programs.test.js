@@ -97,6 +97,13 @@ test('program completion: cached state, missing/clipped/conflicting cells and mo
   assert.deepEqual(twice(state(),out.memory).actions,[]);
 });
 
+test('legacy program completion accepts an explicit goal cell in a truncated Paper snapshot',()=>{
+  let out=done(start());
+  out=twice(event('mc.state',{...state().payload,truncated:true}),out.memory);
+  assert.equal(out.memory.job.status,'done');
+  assert.equal(out.actions[0].kind,'mc.reply');
+});
+
 test('program preemption: come-here offer during place waits for exact act receipt, then replaces',()=>{
   let out=start();const old=out.memory.inFlight.action;
   out=twice(offer(go(10),'come-here'),out.memory);

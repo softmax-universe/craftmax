@@ -2,6 +2,7 @@
 import {appendFileSync, mkdirSync, renameSync, writeFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {modelErrorDetails} from './errors.js';
 
 import { FRONTIER_PRICES } from './prices.js';
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
@@ -62,7 +63,7 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
   if (metricsPath) mkdirSync(dirname(metricsPath), {recursive:true, mode:0o700});
   return {
     snapshot, summary, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }, close() {summary();},
-    record({component='model-port', provider='unknown', model='unknown', coglet=component, role=coglet.split('/')[0], billing_mode='unknown', usage, status='ok'} = {}) {
+    record({component='model-port', provider='unknown', model='unknown', coglet=component, role=coglet.split('/')[0], billing_mode='unknown', usage, status='ok', error} = {}) {
       const tokens = parseUsage(usage);
       const estimated_usd = ['recorded','scripted','local','subscription'].includes(billing_mode) ? 0
         : Number.isFinite(usage?.cost) && usage.cost >= 0 ? usage.cost
@@ -83,7 +84,7 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
         map.set(key,group);
       }
       const record = {timestamp:new Date(now()).toISOString(), session, component, provider, model, coglet, role,
-        ...tokens, estimated_usd, billing_mode, status, cumulative:snapshot()};
+        ...tokens, estimated_usd, billing_mode, status, ...(error ? {error} : {}), cumulative:snapshot()};
       if (path) appendFileSync(path, `${JSON.stringify(record)}\n`, {mode:0o600});
       if (metricsPath) {
         const temp = `${metricsPath}.${process.pid}.next`;
@@ -111,8 +112,9 @@ export function sessionUsageLogger(env = process.env) {
 // Nested provider adapters report into the outer call rather than double count.
 // onUsage accepts provider usage (not a model reply). Missing usage remains null.
 export async function accountCall(metadata, operation, {logger, onUsage} = {}) {
-  let observed, status = 'error';
+  let observed, detail, status = 'error';
   const report = value => {observed = value; onUsage?.(value);};
   try {const result = await operation(report); status = 'ok'; return result;}
-  finally {if (!onUsage) (logger ?? sessionUsageLogger()).record({...metadata, ...observed, status});}
+  catch (error) { detail = modelErrorDetails(error); throw error; }
+  finally {if (!onUsage) (logger ?? sessionUsageLogger()).record({...metadata, ...observed, status, ...(detail ? {error:detail} : {})});}
 }
