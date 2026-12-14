@@ -45,7 +45,7 @@ test('live HTTP mock: village, sidecar and SSE emit exact JSONL counts/costs onc
   const rows=readFileSync(path,'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(requests.length,4);assert.equal(rows.length,4);
   for(const row of rows){assert.equal(row.prompt_tokens,1000);assert.equal(row.completion_tokens,200);
-    assert.equal(row.reasoning_tokens,50);assert.equal(row.estimated_usd,0.00027);assert.equal(row.model,'gpt-4o-mini-2024-07-18');}
+    assert.equal(row.reasoning_tokens,50);assert.equal(row.estimated_usd,0.00027);assert.equal(row.model, row.component === 'connector' ? 'gpt-4o-mini' : 'gpt-4o-mini-2024-07-18');}
   assert.equal(meter.snapshot().prompt_tokens,4000);assert.equal(meter.snapshot().estimated_usd,0.00108);
   assert.doesNotMatch(JSON.stringify(rows),/private|placeholder/);
   console.log('Live mock verified: 4 calls, each 1000 prompt / 200 completion / 50 reasoning, $0.00027; cumulative $0.00108.');

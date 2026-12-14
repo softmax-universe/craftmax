@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
+
 - Required: [active project notes](../../docs/runbooks/pr86-relocated-project-notes.md).
 - Deck Factory pins Origin/custody. Fast applies guidance/native journal adds; tickets/promotion retain native contracts.
 - Stop fences dispatch; working intent/presence stay pending or refused. Custody loss clears. Confirm mc.stop before guest cancel/HUD clear or new work. Deadline/pending-event: replace WAL atomically, no replay. Other errors discard Stop. Await retired host close.

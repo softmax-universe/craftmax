@@ -113,7 +113,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
   }
   return {
     usageTotals: () => meter?.snapshot() ?? null,
-    async dispatch(action, { signal, onMetrics } = {}) {
+    async dispatch(action, { signal, onMetrics, coglet } = {}) {
       if (action?.kind !== 'llm.complete' || typeof action.correlation_id !== 'string' || !action.correlation_id) {
         throw new TypeError('Expected llm.complete with a nonempty correlation_id');
       }
@@ -134,7 +134,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       let reply;
       try {
         reply = mode === 'live' || typeof backend.stream === 'function'
-          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter, onMetrics })
+          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter, onMetrics, coglet })
           : await backend.complete(structuredClone(request));
         reply = JSON.parse(canonicalJSON(reply));
       } catch (error) {
