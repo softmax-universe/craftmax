@@ -26,6 +26,7 @@ export declare class AgentSession {
      * @param {K} op
      * @param {string | undefined} body
      * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+     * @param {{admit?: () => boolean}} [admission] Host-only final-write guard, never wire data.
      * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
      */
     request<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number, admission?: {
@@ -36,6 +37,7 @@ export declare class AgentSession {
      * @param {K} op
      * @param {string | undefined} body
      * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+     * @param {{admit?: () => boolean}} [admission]
      * @returns {Promise<import('./protocol.d.ts').OpResult<K>>}
      */
     act<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number, admission?: {
