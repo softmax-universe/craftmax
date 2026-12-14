@@ -125,7 +125,9 @@ KB browser, Build Plan, gaze grounding, live chat and voice remain CraftMax pane
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts); Build Plan retains task details and Prompts holds Fast/Slow loop X-ray. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
+- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts). Task details show goal, activity, progress and unique milestones; raw loop diagnostics and prompt layers live in persisted, initially closed Developer Details. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
+- `ui-build.mjs`: display-only union of helpers sharing the same build turn and owner, hydrated through `build_plan.collaborators` and updated by voxel deltas. Receipt states remain unchanged and steering always uses the selected body's original plan, never the union.
+- Owner-facing inspection omits JSON export buttons without changing pinned upstream modules. Vitals use one compact line; Memory search opens from its persistent magnifier toggle. Chat retains one live HUD slot per helper instead of appending status history.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
 
