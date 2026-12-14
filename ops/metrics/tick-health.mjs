@@ -40,10 +40,11 @@ export function reduceTickHealth(state, {now, observation} = {}) {
     throw new RangeError('now must be a monotonic non-negative integer millisecond clock');
   }
   const servers = state.servers.map(previous => {
-    // Retain the timestamp watermark through expiry/invalidation so delayed
-    // samples cannot resurrect old evidence. Retention is still constant-size.
+    // lastAt is an ordering barrier, not necessarily a valid measurement.
+    // Retain it through expiry; invalidation advances it so delayed samples
+    // cannot resurrect pre-gap evidence. Retention is still constant-size.
     let current = previous;
-    const clear = () => ({...empty(previous.server), lastAt: previous.lastAt});
+    const clear = (lastAt = previous.lastAt) => ({...empty(previous.server), lastAt});
     if (previous.lastAt !== null && now - previous.lastAt >= state.staleAfterMs) {
       current = clear();
     }
@@ -53,7 +54,10 @@ export function reduceTickHealth(state, {now, observation} = {}) {
     if (trusted !== true || !time(at) || at > now || now - at >= state.staleAfterMs ||
         typeof tps !== 'number' || !Number.isFinite(tps) || tps < 0 || tps > 20 ||
         typeof mspt !== 'number' || !Number.isFinite(mspt) || mspt < 0) {
-      return clear();
+      // An invalid reading establishes a gap at receipt time; neither an old
+      // timestamp nor an untrusted/future timestamp may move that gap backwards
+      // or poison it forwards. A subsequent sample must be strictly newer.
+      return clear(now);
     }
     const highSince = mspt > 50 ? (current.highSince ?? at) : null;
     return {server: previous.server, lastAt: at, tps, mspt, highSince,

@@ -93,6 +93,23 @@ test('out of order/duplicate observations cannot recover, extend, or resurrect e
   assert.equal(s.servers[0].lastAt, 120_000);
 });
 
+test('invalid observation barriers prevent delayed healthy/lagging resurrection', () => {
+  for (const extra of [{mspt: NaN}, {trusted: false}, {at: null}, {at: 999_999}]) {
+    for (const delayedMspt of [0, 70]) {
+      let s = sample(createTickHealth(['a']), 0);
+      s = sample(s, 10_000, 70, 'a', extra);
+      assert.equal(s.servers[0].lastAt, 10_000);
+      s = sample(s, 5_000, delayedMspt, 'a', {}, 10_001);
+      assert.equal(view(s).status, 'unknown');
+      for (let at = 15_000; at <= 125_000; at += 10_000) s = sample(s, at);
+      assert.equal(view(s).status, 'pending');
+      assert.equal(s.servers[0].highSince, 15_000);
+      s = sample(s, 135_000);
+      assert.equal(view(s).status, 'lagging');
+    }
+  }
+});
+
 test('explicit clock rejects rollback/non-finite time and never consults wall clock', () => {
   const s = sample(createTickHealth(['a']), 100, 0);
   for (const now of [99, NaN, Infinity, -1, '100', 100.1, undefined]) {
