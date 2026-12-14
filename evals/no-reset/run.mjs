@@ -64,6 +64,7 @@ export function offlineHost() {
     },
     async damage() {assert.equal(world.get(key(CELLS[1])),BLOCK); world.delete(key(CELLS[1]));},
     async observe() {
+      assert.ok(entities.has(body),'persistent helper entity disappeared');
       return {supply:containers.get(key(SUPPLY)),storage:containers.get(key(STORAGE)),hand:held?[copy(held)]:[],
         cells:CELLS.map(p=>world.get(key(p))??'minecraft:air'),
         orphanedEntities:[...entities].filter(id=>id!==body)};
@@ -85,7 +86,7 @@ export function hygiene({observation, storage, episodic, prompt, previous}) {
 }
 
 export async function runSequence({openHost=async()=>offlineHost(), afterEpisode=async()=>{}}={}) {
-  let host, root, report={version:1,scope:'offline-reference',passed:false,episodes:[],
+  let host, root, actionCount=0, report={version:1,scope:'offline-reference',passed:false,episodes:[],
     tokenAccounting:'ceil(JSON chars/4) estimates; prompt is prospective storageRequest projection, not inference usage',
     modelRequests:0,resetCount:0};
   try {
@@ -99,7 +100,6 @@ export async function runSequence({openHost=async()=>offlineHost(), afterEpisode
       claim:{min:{x:-8,y:70,z:-8},max:{x:7,y:90,z:7}},
       members:[{body:host.body,owner:OWNER,inventoryStacks:1,ops:OPS}],
       sources:[{pos:SUPPLY,slots:27}],destinations:[{pos:STORAGE,slots:27}],stackLimits:{[BLOCK]:64}});
-    let actionCount=0;
     const deliver=async a=>{
       assert.ok(++actionCount<=500,'sequence action budget exceeded');
       if(a.kind==='llm.complete') {report.modelRequests++;return {...await port.dispatch(a),body:a.body};}
@@ -152,12 +152,12 @@ export async function runSequence({openHost=async()=>offlineHost(), afterEpisode
       report.episodes.push({id,taskPassed,passed:taskPassed&&carryOver.passed,before,damageObserved,
         observation,carryOver,controllerSequence:controller.sequence,storageSequence:storage.sequence});
     }
-    report.taskPassRate=report.episodes.filter(e=>e.taskPassed).length/5;
-    report.hygienePassRate=report.episodes.filter(e=>e.carryOver.passed).length/5;
     report.passed=report.episodes.length===5 && report.episodes.every(e=>e.passed);
-    report.actions=actionCount;
   } catch(error) {report.error=error.message;report.passed=false;}
   finally {
+    report.taskPassRate=report.episodes.filter(e=>e.taskPassed).length/5;
+    report.hygienePassRate=report.episodes.filter(e=>e.carryOver.passed).length/5;
+    report.actions=actionCount;
     try {await host?.close();} catch(error) {report.cleanupError=error.message;report.passed=false;}
     if(root) await rm(root,{recursive:true,force:true});
   }

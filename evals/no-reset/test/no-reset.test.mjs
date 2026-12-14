@@ -63,6 +63,32 @@ test('deterministic repeated runs match all scores, counts and estimates',async(
   assert.deepEqual(await runSequence(),await runSequence());
 });
 
+test('helper disappearance fails closed instead of grading an absent helper',async()=>{
+  const report=await runSequence({afterEpisode:({id,host})=>{
+    if(id==='gather') host.entities.delete(host.body);
+  }});
+  assert.equal(report.passed,false);
+  assert.match(report.error,/persistent helper entity disappeared/);
+  assert.equal(report.episodes.length,0);
+  assert.equal(report.taskPassRate,0);
+});
+
+test('interrupted sequence retains prefix rates with the five-task denominator',async()=>{
+  let calls=0,closed=false;
+  const report=await runSequence({openHost:async()=>{
+    const host=offlineHost(),act=host.act;
+    return {...host,act:async a=>{
+      if(++calls===35) throw Error('mid-sequence fault');
+      return act(a);
+    },close:async()=>{closed=true;await host.close();}};
+  }});
+  assert.equal(report.passed,false);assert.equal(closed,true);
+  assert.match(report.error,/mid-sequence fault/);
+  assert.deepEqual(report.episodes.map(e=>e.id),['gather']);
+  assert.equal(report.taskPassRate,0.2);assert.equal(report.hygienePassRate,0.2);
+  assert.equal(report.actions,35);
+});
+
 test('failed action retains failed report and closes the single host',async()=>{
   let closed=false;
   const report=await runSequence({openHost:async()=>({...offlineHost(),
