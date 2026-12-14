@@ -27,6 +27,8 @@ const HEX32 = /^[0-9a-f]{32}$/;
 const AIR = new Set(['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air']);
 const COORD = 30_000_000;
 const PLACING = new Set(['mc.place', 'mc.blueprint', 'mc.fill_area']);
+// Adapter refusals describe a site/reach problem, not a broken reusable skill.
+const CORE_BUILD_SKILLS = new Set(['place', 'dig', 'fill_area', 'clear_area', 'blueprint']);
 const key = p => `${p.x},${p.y},${p.z}`;
 const validPos = p => p !== null && typeof p === 'object' && ['x', 'y', 'z'].every(k => Number.isSafeInteger(p[k]) && Math.abs(p[k]) <= COORD);
 const blockOf = b => typeof b === 'string' && RESOURCE.test(b) && b.length <= 128 ? (AIR.has(b) ? null : b) : undefined;
@@ -300,13 +302,13 @@ export class CoworldMemoryBridge {
 
   /** ExpectedDelta surprise escalation: a `stall_detected` outcome retires the skill that issued it. */
   async onOutcome(skillId, outcome) {
-    if (outcome?.result?.code !== 'stall_detected') return null;
+    if (CORE_BUILD_SKILLS.has(skillId) || outcome?.result?.code !== 'stall_detected') return null;
     return this.setAsideSkill(skillId, `expected delta stall: ${outcome.result.evidence?.op ?? 'op'} x${outcome.result.evidence?.surprises ?? 3}`);
   }
 
   /** Goal-serving watchdog (FSF-5): consecutive no-progress uses of a skill set it aside. */
   async noteProgress(skillId, progressed) {
-    if (progressed) { this.#stalls.delete(skillId); return null; }
+    if (CORE_BUILD_SKILLS.has(skillId) || progressed) { this.#stalls.delete(skillId); return null; }
     const n = (this.#stalls.get(skillId) ?? 0) + 1;
     this.#stalls.set(skillId, n);
     if (n < this.watchdogLimit) return null;

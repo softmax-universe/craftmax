@@ -200,6 +200,19 @@ test('ExpectedDelta stall escalates to set_aside; lookup falls back live, even o
   assert.deepEqual((await m2.lookupSkills('chair2 blueprint', ['mc.place'])).skills, []);
 });
 
+test('core build primitives survive repeated reach/occupied zero-change outcomes', async () => {
+  const g = fakeGuest(), m = mk(g);
+  for (const skill of ['place','dig','fill_area','clear_area','blueprint']) {
+    for (let i=0;i<6;i++) {
+      assert.equal(await m.noteProgress(skill, false), null);
+      assert.equal(await m.onOutcome(skill, {result:{code:'stall_detected',evidence:{op:'mc.'+skill}}}), null);
+    }
+    assert.equal(await m.noteProgress(skill, true), null);
+  }
+  assert.deepEqual(m.setAside, []);
+  assert.equal(g.log.filter(e=>e.payload.write?.kind==='set_aside').length, 0);
+});
+
 test('goal-serving watchdog sets a skill aside after consecutive no-progress uses', async () => {
   const g = fakeGuest(), m = mk(g, { watchdogLimit: 3 });
   assert.equal(await m.noteProgress('gather-wood', false), null);
