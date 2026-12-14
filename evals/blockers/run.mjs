@@ -13,6 +13,9 @@ export function request(c) {
   // independent public-bridge tests; do not re-key authored recordings.
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'').replace(followGuide,historicalFollowGuide);
   const sensor=app.sensors.find(s=>s.name==='mc_state');
+  // The frozen corpus predates optional creative animal spawning.
+  const capabilities=sensor.value.properties.bodies.items.properties.capabilities;
+  capabilities.items.enum=capabilities.items.enum.filter(op=>op!=='mc.spawn_entity');
   delete sensor.value.properties.bodies.items.properties.play_profile;
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
