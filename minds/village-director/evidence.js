@@ -4,6 +4,8 @@
 // min-authority inheritance), so it can never fill a Policy field used for
 // village-director / claim / kit decisions. Policy values are host-supplied
 // plain primitives; an object that carries the evidence tag is never Policy.
+import {randomUUID} from 'node:crypto';
+
 export const EVIDENCE = 'evidence';
 export const evidenceSources = Object.freeze(['chat', 'sign', 'book', 'item_name', 'world', 'derived']);
 
@@ -38,17 +40,19 @@ export const isPolicyPrimitive = v => ['string', 'number', 'boolean'].includes(t
  */
 export class AuthorityLedger {
   #generation = 0;
-  #live = new Map(); // key -> Set<generation>
+  #issuer = randomUUID();
+  #live = new Map(); // key -> Map<generation, host binding>
   get generation() { return this.#generation; }
-  issue(key) {
+  issue(key, binding = null) {
     const generation = ++this.#generation;
-    if (!this.#live.has(key)) this.#live.set(key, new Set());
-    this.#live.get(key).add(generation);
-    return Object.freeze({key, generation});
+    if (!this.#live.has(key)) this.#live.set(key, new Map());
+    this.#live.get(key).set(generation, JSON.stringify(binding));
+    return Object.freeze({key, generation, issuer: this.#issuer});
   }
   revoke(key) { this.#generation++; this.#live.delete(key); }
-  valid(stamp) {
-    return typeof stamp?.key === 'string' && Number.isSafeInteger(stamp.generation)
-      && this.#live.get(stamp.key)?.has(stamp.generation) === true;
+  valid(stamp, binding) {
+    return typeof stamp?.key === 'string' && stamp.issuer === this.#issuer && Number.isSafeInteger(stamp.generation)
+      && this.#live.get(stamp.key)?.has(stamp.generation) === true
+      && (binding === undefined || this.#live.get(stamp.key).get(stamp.generation) === JSON.stringify(binding));
   }
 }

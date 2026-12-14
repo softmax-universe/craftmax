@@ -101,17 +101,18 @@ export class VillageDirector {
     }
     if(!c||!this.ledger.valid(c.stamp))return true;
     const discard=()=>{this.ledger.revoke(c.stamp.key);return true;};
-    if(!Array.isArray(c.pair)||!Array.isArray(c.history)||containsEvidence(c))return discard();
+    if(!Array.isArray(c.pair)||!Array.isArray(c.history)||containsEvidence(c)
+      ||!this.ledger.valid(c.stamp,c.pair))return discard();
     const pair=c.pair.map(id=>this.villagers.find(v=>v.id===id));
     if(pair.length!==2||pair.includes(undefined)||pair[0]===pair[1]
       ||!Number.isSafeInteger(c.turn)||c.turn<0||c.turn>=this.turns||c.history.length>this.turns)return discard();
     const history=[];
     for(const h of c.history) {
       if(!h||Object.keys(h).some(k=>!['speaker','line'].includes(k))
-        ||!pair.some(v=>v.name===h.speaker)||!Object.hasOwn(dialogue,h.line))return discard();
+        ||typeof h.line!=='string'||!pair.some(v=>v.name===h.speaker)||!Object.hasOwn(dialogue,h.line))return discard();
       history.push({speaker:h.speaker,line:h.line});
     }
-    this.conversation={pair,turn:c.turn,history,stamp:{key:c.stamp.key,generation:c.stamp.generation}};
+    this.conversation={pair,turn:c.turn,history,stamp:{key:c.stamp.key,generation:c.stamp.generation,issuer:c.stamp.issuer}};
     return true;
   }
   // Only finite classifications escape this boundary. Never retain input text.
@@ -174,7 +175,8 @@ export class VillageDirector {
         if(!a.moving&&!b.moving&&distance(a.pos,b.pos)<=8)pairs.push([a,b]);
       }
       if(!pairs.length)return;
-      this.conversation={pair:pairs[this.cursor++%pairs.length],turn:0,history:[],stamp:this.ledger.issue(`conversation:${++this.grants}`)};
+      const pair=pairs[this.cursor++%pairs.length];
+      this.conversation={pair,turn:0,history:[],stamp:this.ledger.issue(`conversation:${++this.grants}`,pair.map(v=>v.id))};
     }
     this.working=true;
     this.nextSpeech=this.now()+this.gapMs; // attempts, not just successful speech
@@ -186,6 +188,7 @@ export class VillageDirector {
     const current=()=>!this.closed&&this.playersOnline()&&this.epoch===epoch&&this.conversation===c&&this.ledger.valid(c.stamp);
     const speaker=c.pair[c.turn%2], listener=c.pair[(c.turn+1)%2];
     try {
+      if(!current()) {this.finish();return;}
       const look=await this.act('villager.look',speaker.id,{target:listener.id},{deadline_s:2});
       if(!current() || !success(look)) {if(current())this.finish();return;}
       const prompt=JSON.stringify({

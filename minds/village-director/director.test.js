@@ -192,6 +192,16 @@ test('restoring a checkpoint cannot resurrect a revoked conversation or promote 
   assert.equal(ledger.valid({key:'k'}),false);
 });
 
+test('fresh sessions cannot revive a foreign checkpoint and revocation precedes look',async()=>{
+  const a=harness(),b=harness();await a.tick();await b.tick();
+  const cp=a.d.checkpoint();a.d.finish();b.d.restore(cp);
+  assert.equal(b.d.conversation,null);
+  const h=harness();await h.tick();h.d.ledger.revoke(h.d.conversation.stamp.key);
+  h.acts.length=0;h.speech.length=0;h.time(6000);await h.tick();
+  assert.deepEqual(h.acts,[]);assert.deepEqual(h.speech,[]);
+  assert.equal(h.d.conversation,null);
+});
+
 test('whole-intent Evidence cannot ground host move fields',()=>{
   const h=harness();
   const intent={...tagEvidence('chat','source'),villager:'h_tavi',landmark:'Forge'};
@@ -214,6 +224,9 @@ test('restore rebuilds only reviewed history and rejects tainted/malformed entri
     c=>{c.history[0].note='untrusted prompt prose';},
     c=>{c.history[0].speaker='Unknown';},
     c=>{c.history=null;}, c=>{c.pair=null;},
+    c=>{c.history[0].line=['forge'];},
+    c=>{c.history[0].line={toString:0};},
+    c=>{c.pair.reverse();},
   ]) {
     const h=harness();await h.tick();const cp=h.d.checkpoint();mutate(cp.conversation);
     assert.doesNotThrow(()=>h.d.restore(cp));assert.equal(h.d.conversation,null);
