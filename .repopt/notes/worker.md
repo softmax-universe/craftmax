@@ -119,4 +119,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - Factory gate: `examples/coglet-companion/README.md`.
 
-- Paper #303: preserve `HelperBodies.authorityChanged()` on configuration reload/session changes and per-body invalidation before every claim write, including same-value writes. There is no Paper kit command: capability policy is configuration plus fixed body capacity. Direct config edits are detected at fences; code that performs policy ABA must call the invalidation hook. `TaskAuthorityPaperTest` exercises production Body/TaskRunner/BlockWorld with deterministic time and mocked Paper.
+- Paper: preserve `HelperBodies.authorityChanged()` on reload/session changes and per-body invalidation before all claim writes, including same-value. Kit policy is config plus fixed capacity; direct edits are detected at fences, policy ABA requires invalidation. `TaskAuthorityPaperTest` uses production Body/TaskRunner/BlockWorld, deterministic time and mocked Paper.
