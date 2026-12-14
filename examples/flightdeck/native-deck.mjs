@@ -851,6 +851,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
             const previous = activeBody;
             hudCustody = undefined;
             hud = previous ? hudFor(previous) : null;
+            thinking.resume(previous);
           }
           throw Error('Helper unavailable while switching');
         }
