@@ -17,12 +17,18 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     const wasBusy = products.get(target)?.turnBusy === true;
     // Mid-build: no further unstarted op of the running batch starts while Fast triages this message.
     const releaseHold = wasBusy ? products.get(target).holdForSteer() : () => {};
-    let shown;
+    let shown, faceSequence = 0;
     const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt, shownReply: () => shown };
     const speakAck = text => conciergeFace({
       ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
-      speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text } } }, signal),
+      speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face-' + ++faceSequence, correlation_id: correlation, args: { text } } }, signal),
       warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
+    // A receipt is not an owner-visible reply. Start Face before Fast inference;
+    // neither Fast nor Slow waits for delivery, and Stop/custody still fence it.
+    if (!wasBusy) {
+      forwarded.concierge_reply = 'Let me check that.';
+      void speakAck(forwarded.concierge_reply).then(value => { shown = value; }, fail);
+    }
     try {
     const ctx = telemetry.ctx(target);
     const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);

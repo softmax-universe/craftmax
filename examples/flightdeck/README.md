@@ -44,7 +44,11 @@ one read-only factory-summary hop, admission and four-milestone latency ledger.
 The Minecraft adapters project owner pose/goal, model-port requests and surface
 rows only. Stop, owner/route fencing, moderation and final effect admission stay
 in their existing Minecraft paths. The ledger is process-local, not recovery
-or world-completion evidence; missing provider samples remain null.
+or world-completion evidence; missing provider samples remain null. Idle owner
+turns start a neutral Face acknowledgement before Fast inference (also covering
+Fast timeout/fallback); Face delivery never gates Slow and remains fenced by
+Stop and helper custody. Creative reach recovery uses a radius-1 goto and retries
+the unchanged action once, without relaxing adapter visibility or protection.
 
 ## Model-switch custody
 
