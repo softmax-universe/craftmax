@@ -44,7 +44,13 @@ if (process.env.CRAFTMAX_SECOND_VIEW_CHILD !== 'yes') {
   try {
     r=await Rcon.connect({host:'127.0.0.1',port:+process.env.RCON_PORT,password:process.env.RCON_PASSWORD});
     observer=await joinOwner({port:+process.env.MC_PORT,username:'SecondObserver'});
-    actor=await joinNativeOwner({port:+process.env.MC_PORT,username:'SecondProof',createBot:upstream.createBot});
+    actor=await joinNativeOwner({port:+process.env.MC_PORT,username:'SecondProof',createBot(options){
+      const bot=upstream.createBot(options),write=bot._client.write.bind(bot._client);
+      // Same real movement framing as the owner fixture, with the pinned actor
+      // factory/postinstall intact. ViaProxy 26.x needs end-of-client-tick.
+      bot._client.write=(name,params)=>{const result=write(name,params);if(['position','position_look','look','flying'].includes(name))write('tick_end',{});return result;};
+      return bot;
+    }});
     assert.match(await r.run('cogent status SecondProof'),/cogent=true frozen=false/);
     await r.run('fill -4 77 -4 8 77 4 stone');await r.run('fill -4 78 -4 8 85 4 air');
     await r.run('gamemode creative SecondObserver');await r.run('tp SecondObserver 3.5 78 3.5');await r.run('give SecondObserver dirt 4');
