@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Tick-local Fabric safety/recovery: `adapter/body-reflexes.md`; retain monotonic executor tokens across suspend/resume, shift action/follow clocks, reobserve uncommitted blocks, and guard native commits after claim callbacks. Core/native-port tests are not physical survival proof.
+
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.

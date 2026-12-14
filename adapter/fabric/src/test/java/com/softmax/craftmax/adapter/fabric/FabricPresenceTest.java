@@ -92,6 +92,42 @@ class FabricPresenceTest {
         assertEquals("follow",body.runner.activeId());
     }
 
+    @Test void nativeHazardsSuspendActsAndSuppressCosmeticsEvenWithoutStatus() {
+        when(fixture.level.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        when(fixture.level.getFluidState(any())).thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
+        var results=new ArrayList<Result>();
+        body.submit(new Action("travel","mc.goto",body.helper.id(),60,Map.of("x",5,"y",64,"z",0)),results::add);
+        when(fixture.entity.isInLava()).thenReturn(true);
+        presence.tick(); assertTrue(body.runner.suspended()); assertEquals("lava",body.reflex());
+        long stale=body.runner.movementOwner();
+        when(fixture.entity.isInLava()).thenReturn(false); when(fixture.entity.isOnFire()).thenReturn(true);
+        presence.tick();assertEquals("fire",body.reflex());assertTrue(results.isEmpty());
+        when(fixture.entity.isOnFire()).thenReturn(false); when(fixture.entity.isUnderWater()).thenReturn(true);
+        when(fixture.entity.getAirSupply()).thenReturn(100);
+        presence.tick();assertEquals("drowning",body.reflex());
+        when(fixture.entity.isUnderWater()).thenReturn(false); when(fixture.entity.isInWater()).thenReturn(true);
+        presence.tick();assertEquals("treadWater",body.reflex());
+        when(fixture.entity.isInWater()).thenReturn(false);
+        presence.tick();assertFalse(body.runner.suspended()); assertFalse(body.runner.ownsMovement(stale));
+        assertEquals("travel",body.runner.activeId()); assertTrue(results.isEmpty());
+    }
+    @Test void nativeFinalHopRejectsMovementOwnerRevokedInsideClaimCallback() {
+        var port=spy(body);runtime.bodies.put(body.helper.id(),port);
+        long token=port.runner.movementOwner();
+        doAnswer(i->{port.runner.cancel("stopped");return true;}).when(port).canRoam(any());
+        clearInvocations(fixture.entity);
+        port.move(new com.softmax.craftmax.adapter.core.Vec3(1,64,0),()->port.runner.ownsMovement(token));
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
+    }
+    @Test void openSkyAndPitAreNativeObservedNotAssumedFromHeight() {
+        when(fixture.level.canSeeSky(any())).thenReturn(false);
+        assertFalse(body.reflexes.atOpenSky());
+        when(fixture.level.canSeeSky(any())).thenReturn(true);
+        assertTrue(body.reflexes.atOpenSky());
+        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenReturn(false);
+        assertTrue(body.reflexes.inPit());
+    }
     @Test void thinkingFramesSparklesAndGazeAreTickAnimatedAndOwnerPrivate() {
         presence.status("💭 Thinking…",HelperMood.THINKING); ticks(9);
         verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));
