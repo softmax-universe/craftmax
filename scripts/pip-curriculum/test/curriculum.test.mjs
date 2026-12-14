@@ -6,20 +6,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LEVELS, selectEpisodes, plan } from '../curriculum.mjs';
 import { options } from '../run.mjs';
-import { perturb, validateConfig, gazeFor } from '../perturbations.mjs';
+import { perturb, validateConfig, gazeFor, verifyCoordination } from '../perturbations.mjs';
 import { run, transcript, httpDeck } from '../runner.mjs';
 import { openPlayer } from '../player.mjs';
 import { Rcon } from '../../../driver/src/rcon.mjs';
 const cli = new URL('../run.mjs', import.meta.url);
 
-test('six progressive levels reference the 30-entry catalog without fabricated blueprints', () => {
-  assert.deepEqual(LEVELS.map(l => l.id), ['L0','L1','L2','L3','L4','L5']);
-  assert.equal(new Set(plan({}).catalog.map(e => e.id)).size, 30);
+test('eight progressive levels reference the expanded catalog without fabricated blueprints', () => {
+  assert.deepEqual(LEVELS.map(l => l.id), ['L0','L1','L2','L3','L4','L5','L6','L7']);
+  assert.equal(new Set(plan({}).catalog.map(e => e.id)).size, 51);
   assert.deepEqual(selectEpisodes({ level: 'L1' }).map(e => e.catalogId), ['park-bench','stone-fountain','christmas-tree']);
   assert.deepEqual(selectEpisodes({ level: 'L4' }).map(e => e.catalogId), ['town-square','large-park','mountain-retreat-center']);
   assert.match(selectEpisodes({ episode: 'stories' })[0].text, /2 more stories.*stairs/);
   assert.deepEqual(selectEpisodes({ level: 'L3' }).map(e => e.perturb ?? null), ['steering','sabotage',null]);
-  assert.throws(() => selectEpisodes({ level: 'L6' }));
+  assert.throws(() => selectEpisodes({ level: 'L8' }));
   assert.throws(() => selectEpisodes({ level: 'L1', episode: 'dance' }));
 });
 
@@ -318,5 +318,47 @@ test('CLI executes through both file and directory symlinks', t => {
   for (const entry of [file, join(directory, 'run.mjs')]) {
     const output = execFileSync(process.execPath, [entry, '--dry-run', '--level', 'L1'], { encoding: 'utf8' });
     assert.deepEqual(JSON.parse(output).episodes.map(e => e.id), ['park-bench', 'stone-fountain', 'christmas-tree']);
+  }
+});
+test('suites preserve standard L0-L5 and expose the full catalog across L0-L7', () => {
+  const standard = selectEpisodes(), full = selectEpisodes({suite:'full-10x'});
+  assert.deepEqual(standard, selectEpisodes({suite:'standard'}));
+  assert.equal(standard.length, 19);
+  assert.ok(standard.every(e => Number(e.level.slice(1)) <= 5));
+  assert.deepEqual(new Set(full.map(e => e.level)), new Set(LEVELS.map(l => l.id)));
+  assert.equal(new Set(full.filter(e => e.catalogId).map(e => e.catalogId)).size, 51);
+  assert.ok(selectEpisodes({suite:'quick'}).length < standard.length);
+  assert.deepEqual(selectEpisodes({suite:'quick',level:'L6'}), selectEpisodes({level:'L6'}));
+  assert.equal(selectEpisodes({episode:'unicorn-sculpture'})[0].level, 'L7');
+  for (const suite of ['', 'full', 'STANDARD']) assert.throws(() => selectEpisodes({suite}));
+  for (const suite of ['quick','standard','full-10x']) {
+    const p = JSON.parse(execFileSync(process.execPath, [cli.pathname,'--dry-run','--suite',suite], {encoding:'utf8'}));
+    assert.equal(p.suite,suite); assert.deepEqual(p.episodes,selectEpisodes({suite}));
+  }
+  assert.equal(options(['--level','L7']).level,'L7');
+  assert.throws(() => options(['--suite','bad']));
+});
+
+test('L6 requires two helpers, ground/elevated parcels and independent unified verification', async () => {
+  const episodes = selectEpisodes({level:'L6'}), e=episodes[0];
+  const config = {ownedFixture:true,gaze:{x:0,y:64,z:0}};
+  assert.throws(() => validateConfig(config,episodes),/verifyCoordination/);
+  const proof = {runId:'run-1',episode:e.id,parallel:true,unifiedComplete:true,timedOut:false,parcels:[
+    {id:'ground-1',helper:'Dot',kind:'ground',status:'done',receipt:'adapter-1'},
+    {id:'upper-1',helper:'Pip',kind:'elevated',status:'done',receipt:'adapter-2'}]};
+  let value = proof;
+  config.verifyCoordination=async()=>value;
+  validateConfig(config,episodes);
+  for(const episode of episodes) {
+    assert.equal(episode.requires,'Dot');
+    assert.match(episode.text,/Dot/);assert.match(episode.text,/Pip/);
+    assert.match(episode.text,/parallel/);assert.match(episode.text,/timeout/);
+  }
+  assert.equal((await verifyCoordination(e,ctx({config,runId:'run-1'}))).status,'passed');
+  for(const change of [{runId:'old-run'},{episode:'stale'},{parallel:false},{unifiedComplete:false},{timedOut:true},
+      {parcels:proof.parcels.slice(0,1)}, {parcels:proof.parcels.map(p=>({...p,helper:'Pip'}))},
+      {parcels:proof.parcels.map(p=>({...p,receipt:null}))},
+      {parcels:proof.parcels.map(p=>({...p,status:'timed_out'}))}]) {
+    value={...proof,...change}; await assert.rejects(verifyCoordination(e,ctx({config,runId:'run-1'})),/Multi-helper|Missing/);
   }
 });

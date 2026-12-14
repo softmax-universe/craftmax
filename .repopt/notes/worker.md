@@ -1,6 +1,7 @@
 # CraftMax worker notes
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
+- Pip catalog has 51 entries. `--suite standard` preserves 19 L0-L5 episodes; `quick` is 3 and `full-10x` covers L0-L7. L6 requires an independent run/episode-bound `verifyCoordination` hook; never grade idle/chat as parcel or unified world completion. See `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
