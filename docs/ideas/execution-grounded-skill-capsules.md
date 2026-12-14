@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: high
 issue: 295
 source: SkillCache (Ni et al., NVIDIA, NeurIPS 2026 AgenticOS Workshop, arXiv:2611.10022)
@@ -43,7 +43,7 @@ Extend `minds/programs/` rather than building a separate capsule runtime:
 
 ## Acceptance Criteria
 
-- [ ] Unit tests in `minds/test/` prove a recorded multi-step helper trace compiles into a parameterized `minds/programs/` capsule with relative/symbolic slots, strips all raw world prose, and replays warm with zero `llm.complete` calls when guards hold.
-- [ ] Guard-trip tests prove a mid-run world change (empty chest, missing block, or claim boundary) transitions cleanly to the residual `llm.complete` node (with recorded `model-port` replies, no live network) or source-skill fallback while preserving stop barriers and fuel/claim checks.
-- [ ] Security tests prove unconfirmed capsule drafts fail closed on export/replay and out-of-claim or out-of-kit slots are rejected before any action is emitted.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Unit tests in `minds/test/` prove a recorded multi-step helper trace compiles into a parameterized `minds/programs/` capsule with relative/symbolic slots, strips all raw world prose, and replays warm with zero `llm.complete` calls when guards hold.
+- [x] Guard-trip tests prove a mid-run world change (empty chest, missing block, or claim boundary) transitions cleanly to the residual `llm.complete` node (with recorded `model-port` replies, no live network) or source-skill fallback while preserving stop barriers and fuel/claim checks.
+- [x] Security tests prove unconfirmed capsule drafts fail closed on export/replay and out-of-claim or out-of-kit slots are rejected before any action is emitted.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
