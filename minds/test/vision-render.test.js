@@ -75,6 +75,17 @@ test('corner ties advance all axes and do not select edge-only cells',()=>{
   const snapshot={blocks:[block(1,0,0),block(0,0,1),block(2,0,2,'minecraft:blue_wool')]};
   assert.equal(traceSnapshot(snapshot,origin,{x:1,y:0,z:1}).block,'minecraft:blue_wool');
 });
+test('unequal-component corner ties are numerically robust',()=>{
+  const eye={x:.5,y:.5,z:.5};
+  assert.equal(traceSnapshot({blocks:[block(1,0,1)]},eye,{x:3,y:0,z:1}),null);
+  assert.equal(traceSnapshot({blocks:[block(1,0,1),block(3,0,1,'minecraft:blue_wool')]},eye,{x:3,y:0,z:1}).block,'minecraft:blue_wool');
+  // Direction (k,0,1), k odd, crosses the lattice corner (x=(k+1)/2, z=1).
+  for (let k=1;k<=21;k+=2) {
+    const x=(k+1)/2,d={x:k,y:0,z:1};
+    assert.equal(traceSnapshot({blocks:[block(x-1,0,1)]},eye,d),null,`k=${k} a`);
+    assert.equal(traceSnapshot({blocks:[block(x,0,0)]},eye,d),null,`k=${k} b`);
+  }
+});
 test('conflicts including air fail closed; identical duplicates are harmless',()=>{
   const gold=block(0,0,2),air=block(0,0,2,'minecraft:air');
   for (const blocks of [[gold,air],[air,gold]]) {

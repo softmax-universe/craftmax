@@ -35,6 +35,8 @@ function directionVector(direction) {
   for (const a of axes) d[a]/=norm;
   return d;
 }
+// Distances accumulate rounding error; treat sub-nanometre gaps as exact ties.
+const TIE_EPS=1e-9;
 function trace(cells,origin,d,limits) {
   // At an integer boundary, a negative ray immediately enters the lower
   // voxel. Do not report the voxel behind the ray as a zero-distance hit.
@@ -52,7 +54,7 @@ function trace(cells,origin,d,limits) {
     distance=Math.max(0,Math.min(next.x,next.y,next.z));
     // Half-open voxels: advance every tied axis. Cells touched only at an
     // edge/corner are not occupied by the ray (no arbitrary axis-order hits).
-    for (const a of axes) if (next[a]===distance) {
+    for (const a of axes) if (next[a]-distance<=TIE_EPS) {
       cell[a]+=step[a];next[a]+=delta[a];
     }
   }
