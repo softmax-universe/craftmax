@@ -1,5 +1,5 @@
-// Minecraft context/model-port adapter. Policy, bounds, decisions and handoff
-// validation are exclusively the pinned Coglet Fast router's responsibility.
+// Minecraft context/model-port adapter. Core owns bounds and decision admission;
+// the companion adds Minecraft policy without granting physical effect authority.
 export const FAST_PURPOSE = 'native-fast-concierge';
 // Provider wire envelope only; semantic admission remains in core. Optional
 // fields stay absent (core distinguishes absent from null on a context hop).
@@ -54,8 +54,16 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
       if (reply?.kind !== 'llm.reply' || reply.payload?.error) throw Error('Core concierge model failure');
       result = await primitives.request({op:'concierge_reply',target,turn:correlation_id,request:request.id,decision:reply.payload?.reply});
     }
-    const face = result.actions?.find(a=>a.capability==='face.say');
-    const slow = result.actions?.find(a=>a.capability==='slow.route');
+    let face = result.actions?.find(a=>a.capability==='face.say');
+    let slow = result.actions?.find(a=>a.capability==='slow.route');
+    // Core's generic FALLBACK is not a Minecraft refusal. Preserve non-empty
+    // owner input for Slow to assess (including commands Fast failed to parse).
+    // This is only a planning handoff: native custody/Stop/effect guards still run.
+    // Unknown input must not supersede active work before Slow assesses it.
+    if (!slow && text.trim() && face?.args?.text === "I couldn't assess that request.") {
+      face = { args: { text: context.busy ? 'Let me check.' : 'On it now.' } };
+      slow = { args: { mode: context.busy ? 'steer' : 'start', intent: text, context_hint: '' } };
+    }
     if (slow?.args?.mode === 'start' && sequence > session.winner) {
       session.target = target; session.winner = sequence;
     }
