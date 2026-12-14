@@ -10,12 +10,14 @@ import { launch } from '../run.mjs';
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
 
-async function run(t, text, { slowReply } = {}) {
+async function run(t, text, { slowReply, holdFace = false, refuseMovement = false } = {}) {
   const adapter = await endpoint(t);
   adapter.respond = (ws, frame) => {
+    if (holdFace && frame.method === 'mc.reply') return;
     const result = frame.method === 'mc.reply'
       ? { status: 'done', code: 'shown', note: '', evidence: { shown: frame.params.args.text, moderation: 'passed' } }
       : frame.method === 'mc.stop' ? { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } }
+      : refuseMovement ? { status: 'refused', code: 'not_in_claim', note: '', evidence: {} }
       : { status: 'done', code: 'started', note: '', evidence: {} };
     ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result }));
   };
@@ -53,6 +55,17 @@ for (const [text, op] of [['Follow me.', 'mc.follow'], ['Come here.', 'mc.goto']
     assert.deepEqual(runtime.sidecar.view.errors, []);
     assert.equal(physical().filter(frame => frame.method === op).length, 1);
   });
+
+test('real guest: movement dispatch does not wait for a pending Face receipt', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
+  const { adapter, slow, physical } = await run(t, 'Follow me.', { holdFace: true });
+  await until(() => adapter.applications.some(frame => frame.method === 'mc.reply') && physical().some(frame => frame.method === 'mc.follow'));
+  assert.deepEqual(slow, []);
+});
+
+test('real guest: refused reflex receipt falls back to Slow instead of claiming completion', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
+  const { slow } = await run(t, 'Come here.', { refuseMovement: true });
+  await until(() => slow.includes('native-minecraft-plan'));
+});
 
 test('real guest: a qualified command still falls back to Slow', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
   const { runtime, slow, physical } = await run(t, 'Follow me then build a house', { slowReply: { reply: null, action: { skill: 'follow', args_json: '{}' } } });
