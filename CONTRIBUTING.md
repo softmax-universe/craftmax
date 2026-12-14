@@ -61,6 +61,38 @@ installation, comparing against the exact PR base SHA via `CRAFTMAX_GATE_BASE`.
 Missing base history or an invalid baseline fails closed. The repopt hygiene
 probe also runs this check.
 
+## Rust and Coglet dependencies
+
+All eight Coglet-consuming packages are members of the root Cargo workspace.
+`Cargo.toml` owns the exact Coglet git revision in workspace dependencies and
+`workspace.metadata.coglet`; member manifests must use `workspace = true`.
+The root `Cargo.lock` is the only lockfile for these packages. The independent
+Azalea test client retains its own manifest/lockfile to isolate its prereleases.
+
+When upgrading, select a green upstream `main` SHA, update the central entries,
+run `cargo update`, and update the native handshake/profiling/product mirrors
+checked by `node --test examples/flightdeck/test/coglet-revision.test.mjs`.
+`python3 scripts/coglet_pin.py` rejects dependency or lockfile drift and supplies
+the source-checkout pin for companion guest builds and Village CI.
+
+Verification:
+
+```sh
+python3 -m unittest discover -s scripts -p test_coglet_pin.py -v
+cargo check --locked --workspace --exclude craftmax-coglet-companion
+cargo test --locked --workspace --exclude craftmax-coglet-companion
+bash examples/coglet-companion/build.sh --release
+CARGO_TARGET_DIR="$PWD/examples/coglet-companion/target" cargo test --locked -p craftmax-coglet-companion
+cargo check --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml
+cargo test --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml
+```
+
+Install Node dependencies as above and the Rust `wasm32-wasip1` and
+`wasm32-unknown-unknown` targets first. The companion needs its real embedded
+guests; do not substitute empty Wasm files. Default workspace artifacts live in
+root `target/`; build.sh and Village check.py explicitly retain their established
+target directories for native supervisors and guest fixtures.
+
 ## Wire Contract Discipline
 
 - `spec/v0.1/` is the single source of truth for all operations, events, result codes, and envelopes.

@@ -57,7 +57,7 @@ test('T-CONN-runtime real coglet-runtime guest moves one block through runtime a
  };
  if(process.env.CRAFTMAX_RUNTIME_CAPTURE){
   const paths=['connector/runtime/paper.test.mjs','connector/runtime/binding.py','connector/runtime/endpoint.mjs','adapter/build/libs/craftmax-adapter.jar'];
-  paths.push('connector/runtime/guest_host.py',...['Cargo.toml','Cargo.lock','build.rs','guest.rs','src/main.rs','src/tests.rs','target/debug/craftmax-real-guest-fixture'].map(p=>`connector/runtime/guest-fixture/${p}`));
+  paths.push('Cargo.toml','Cargo.lock','target/debug/craftmax-real-guest-fixture','connector/runtime/guest_host.py',...['Cargo.toml','build.rs','guest.rs','src/main.rs','src/tests.rs'].map(p=>`connector/runtime/guest-fixture/${p}`));
   const hashes=Object.fromEntries(paths.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]));
   writeFileSync(process.env.CRAFTMAX_RUNTIME_CAPTURE,JSON.stringify({backend,hashes,results:complete.result.results,durableOutcomes:complete.durable_outcomes,audit:changes,views,guest:complete.guest,runtime:complete.runtime},null,2)+'\n');
  }

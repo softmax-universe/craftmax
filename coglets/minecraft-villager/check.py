@@ -7,8 +7,10 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import tomllib
+
 ROOT = Path(__file__).resolve().parent
-PIN = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e"
+PIN = tomllib.loads((ROOT.parents[1] / "Cargo.toml").read_text())["workspace"]["metadata"]["coglet"]["revision"]
 
 def run(args, cwd=ROOT, env=None):
     subprocess.run(args, cwd=cwd, env=env, check=True)
