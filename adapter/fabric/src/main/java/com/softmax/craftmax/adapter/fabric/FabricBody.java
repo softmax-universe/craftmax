@@ -370,8 +370,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState()
-            : FabricPlacementState.apply(Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p), a.args().get("state"));
+        BlockState after = Blocks.AIR.defaultBlockState();
+        if (!dig) {
+            BlockState base = requested(a).defaultBlockState();
+            BlockState connected = Block.updateFromNeighbourShapes(base, level(), p);
+            // In creative single-cell work an absent door half/support may resolve
+            // defaults to air. Do not parse the requested properties against air.
+            if (runtime.creativeHelper && connected.isAir()) connected = base;
+            after = FabricPlacementState.apply(connected, a.args().get("state"));
+        }
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);

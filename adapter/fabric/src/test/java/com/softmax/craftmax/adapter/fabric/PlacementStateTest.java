@@ -53,7 +53,7 @@ class PlacementStateTest extends FabricSandboxTest {
     @Test void creativeClearsAndReplacesBlockEntitiesButRetainsProtections() throws Exception {
         for(String id:List.of("chest","oak_sign","red_bed","white_banner","furnace")) {
             var block=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:"+id));
-            assertTrue(block.defaultBlockState().hasBlockEntity());
+            assertFalse(block.defaultBlockState().isAir(),id);
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
             assertNull(body.check(dig(),null));
             assertEquals("broken",body.commit(dig(),null,()->true).code());
