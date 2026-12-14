@@ -86,7 +86,7 @@ export function matches(action,r) {
     && canonical(changed[0])===canonical({pos:point(a),from:action.kind==='mc.dig'?a.expectedBlock:'minecraft:air',to:action.kind==='mc.dig'?'minecraft:air':a.block});
 }
 
-export function observedCondition(c, observation) {
+export function observedCondition(c, observation, {requireComplete=true}={}) {
   if (c.positionAt) {
     const p=observation?.pos;
     // State reports floored cells: the ENTIRE cell must fit inside the sphere,
@@ -94,8 +94,9 @@ export function observedCondition(c, observation) {
     if (!xyz(p)) return null;
     return ['x','y','z'].reduce((s,k)=>s+Math.max(Math.abs(p[k]-c.positionAt[k]),Math.abs(p[k]+1-c.positionAt[k]))**2,0)<=c.radius**2;
   }
-  // Unknown, clipped or contradictory observations are never a successful check.
-  if (observation?.truncated === true) return null;
+  // Capsules need complete evidence; legacy programs may use an explicit
+  // observed cell even when unrelated cells were omitted from the snapshot.
+  if (requireComplete && observation?.truncated === true) return null;
   const cells=[...(observation?.near??[]),...(observation?.scan??[])]
     .filter(b=>canonical(b.pos)===canonical(c.blockAt));
   return cells.length && cells.every(b=>b.block===cells[0].block) ? cells[0].block===c.is : null;
@@ -148,7 +149,7 @@ export function step(event, memory, capsule) {
   };
   const condition = c => c.binding
     ? (Object.hasOwn(m.job.bindings,c.binding) ? m.job.bindings[c.binding] : null)
-    : observedCondition(c,m.observation);
+    : observedCondition(c,m.observation,{requireComplete:!!m.job.capsule});
   const advance = () => {
     if (!m.available||m.killed||m.exhausted||m.inFlight||m.stop||!m.job||m.job.status!=='running') return;
     const j=m.job;
