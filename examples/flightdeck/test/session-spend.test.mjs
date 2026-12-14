@@ -19,7 +19,7 @@ test('catalog pricing covers cached tokens, tiers, provider costs and JSONL/SSE 
   for(const coglet of ['fast','slow','face','factory','voice/cleaner','memory/summary'])meter.record({coglet,provider:'openai',model:'gpt-5.4-nano',billing_mode:'api',
     usage:{prompt_tokens:1000,prompt_tokens_details:{cached_tokens:500},completion_tokens:100,completion_tokens_details:{reasoning_tokens:0}}});
   const snap=sidecar.snapshot().spend;
-  const live = JSON.parse(events.at(-1).split('data: ')[1]);
+  const live = JSON.parse(events.at(-1).split('data: ')[1]).data;
   assert.equal(live.cumulative.completion_tokens,600);
   assert.equal(snap.completion_tokens,600);
   const ui=harness({boot:fixture()});ui.event('usage.update',live);
