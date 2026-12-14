@@ -1,12 +1,12 @@
 # CraftMax worker notes
 
-- Native planner boundary: 32 sequential actions + optional advisory `build_brief`; validation retries count consecutive invalid rounds and reset on valid plans. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` plus native-product/model/coworld Node tests guard the cross-layer contract. Core build primitives are not automatically retired for site/reach stalls; learned-skill retirement remains intact.
+- Native planner: 32 actions + optional `build_brief`; consecutive invalid drafts retry then abort, reset on valid. Native-product/model/coworld tests. Core primitives stay on site/reach stalls; learned-skill retirement intact.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Fabric flight mocks must cover both snapTo overloads.
-- Water: loaded-only solid/fluid gaze rays≤64; claimed/visible ground waterline≤128, column≤4096 cells, solids (waterlogged too) occlude. Top-voxel Y≠sea level. Tests: `cd adapter/fabric && ../gradlew test --tests '*WaterSurfaceFabricTest' --tests '*OwnerSnapshotLoadedOnlyTest'`; `cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml --test water_grounding`. Mocks≠live-model proof.
+- Water: loaded-only gaze≤64; waterline≤128, column≤4096; solids (waterlogged too) occlude; top Y≠sea_level. WaterSurfaceFabric + OwnerSnapshotLoadedOnly + `cargo test --test water_grounding`. Mocks≠live.
 - Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
 - Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
 
