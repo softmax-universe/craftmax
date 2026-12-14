@@ -94,10 +94,16 @@ impl Knowledge {
             let mut c=s.clone();
             let result=(|| {
                 if !mine.tools.is_empty() && !mine.tools.iter().any(|t|c.held(t)>0) {
-                    let tool=&mine.tools[0];
-                    let reason=gap("need_tool",tool,format!("need {tool} to harvest {}; held tools do not satisfy its harvest tier",mine.block));
-                    c.requirements.push(reason.clone());
-                    self.ensure(tool,1,input,&mut c,&stack,budget).map_err(|_|reason)?;
+                    let mut choice:Option<Search>=None;
+                    for tool in &mine.tools {
+                        let mut candidate=c.clone();
+                        if self.ensure(tool,1,input,&mut candidate,&stack,budget).is_ok()
+                            && choice.as_ref().is_none_or(|b|candidate.cost()<b.cost()) {
+                            choice=Some(candidate);
+                        }
+                        if choice.as_ref().is_some_and(|b|b.cost().0==0) { break; }
+                    }
+                    c=choice.ok_or_else(||gap("need_tool",n,format!("need a qualifying tool to harvest {}; held tools do not satisfy its harvest tier",mine.block)))?;
                 }
                 if !input.known.contains(&mine.block) { c.requirements.push(gap("no_source",n,format!("no {} in sight or known for {n}; explore before mining",mine.block))); }
                 *c.missing.entry(n.into()).or_default()+=deficit;
@@ -115,7 +121,13 @@ impl Knowledge {
             let result=(|| {
                 if let Some(station)=&recipe.station {self.station(station,input,&mut c,&stack,budget)?;}
                 for slot in &recipe.slots {
-                    let amount=slot.count.checked_mul(reps).filter(|n|*n<=65536).ok_or_else(||gap("search_limit",n,"quantity exceeds search bound".into()))?;
+                    let mut amount=slot.count.checked_mul(reps).filter(|n|*n<=65536).ok_or_else(||gap("search_limit",n,"quantity exceeds search bound".into()))?;
+                    // Across repeated crafts, different valid ingredients may fill
+                    // this physical slot. Reserve supplied alternatives first.
+                    for alt in &slot.alts {
+                        let used=c.held(alt).min(amount); c.take(alt,used); amount-=used;
+                    }
+                    if amount==0 { continue; }
                     let mut choice:Option<(Search,String)>=None; let mut err=None;
                     // Try held alternatives first; preserve exact recipe slots (no
                     // cross-slot union that invents unsupported ingredient combos).
@@ -126,6 +138,7 @@ impl Knowledge {
                             Ok(()) => {candidate.take(alt,amount); if choice.as_ref().is_none_or(|(b,_)| candidate.cost()<b.cost()) {choice=Some((candidate,alt.clone()));}},
                             Err(e)=>if err.is_none(){err=Some(e);}
                         }
+                        if choice.as_ref().is_some_and(|(b,_)|b.cost().0==0) { break; }
                     }
                     c=choice.map(|(c,_)|c).ok_or_else(||err.unwrap_or_else(||gap("no_recipe",n,"empty ingredient alternatives".into())))?;
                 }

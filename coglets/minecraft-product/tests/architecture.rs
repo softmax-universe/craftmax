@@ -206,6 +206,34 @@ fn feasibility_recipes_tools_smelts_sources_and_gap_explanations() {
     assert_eq!(k.plan_for("minecraft:coal",0,&i).blocker.unwrap().kind,"invalid_count");
 }
 #[test]
+fn feasibility_bootstraps_tools_and_consumes_mixed_recipe_slots() {
+    use craftmax_minecraft_product::knowledge::{vanilla, FeasibilityInput};
+    let k=vanilla(); let mut i=FeasibilityInput::default();
+    i.inventory.insert("minecraft:oak_log".into(),5);
+    i.known.insert("minecraft:stone".into());
+    let r=k.plan_for("minecraft:stone_pickaxe",1,&i);
+    assert!(r.feasible,"{r:?}");
+    i.inventory=[("minecraft:oak_planks".into(),1),("minecraft:birch_planks".into(),1)].into();
+    assert!(k.plan_for("minecraft:stick",4,&i).feasible);
+    i.inventory=["oak", "birch", "spruce", "jungle"].map(|n|(format!("minecraft:{n}_planks"),1)).into();
+    assert!(k.plan_for("minecraft:crafting_table",1,&i).feasible);
+    i.inventory=[("minecraft:oak_planks".into(),2),("minecraft:birch_planks".into(),2)].into();
+    assert!(k.plan_for("minecraft:stick",8,&i).feasible);
+}
+#[test]
+fn soft_targets_reject_partial_collision_blocks() {
+    let b=bp(json!({"place":[{"at":{"x":0,"y":0,"z":0},"block":"minecraft:stone","soft":true}]})).compile().unwrap();
+    let mut w=world();
+    w.solid_blocks.insert("minecraft:chest".into()); // even caller attestation cannot override registry
+    w.blocks.insert(p(0,64,0),"minecraft:chest".into());
+    assert!(!b.verify(&w).done);
+    assert_eq!(b.verify(&w).wrong.len(),1);
+    assert_eq!(b.shopping_list(&w,&Default::default(),&Default::default()).needs["minecraft:stone"],1);
+    assert!(!craftmax_minecraft_product::knowledge::vanilla().blocks["minecraft:chest"].full);
+    w.blocks.insert(p(0,64,0),"minecraft:cobblestone".into());
+    assert!(b.verify(&w).done);
+}
+#[test]
 fn failure_metadata_is_local_and_preserves_raw_outcome() {
     use craftmax_minecraft_product::knowledge::{annotate_failure, FeasibilityInput};
     let outcome=json!({"source":"adapter","result":{"status":"rejected","code":"no_item","evidence":{}}});
