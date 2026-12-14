@@ -1,5 +1,5 @@
 import {dialogue, replySchema} from './dialogue.js';
-import {AuthorityLedger, tagEvidence} from './evidence.js';
+import {AuthorityLedger, tagEvidence, containsEvidence} from './evidence.js';
 import {groundMove, groundLine, GROUNDING} from './grounding.js';
 
 export const landmarks = Object.freeze({
@@ -89,12 +89,29 @@ export class VillageDirector {
     this.memory=(Array.isArray(cp?.memory)?cp.memory:[]).slice(-16)
       .filter(e=>typeof e?.kind==='string'&&typeof e.value==='string')
       .map(e=>({kind:e.kind,value:e.value,authority:'evidence'}));
+    const c=cp?.conversation, online=this.playersOnline();
+    const previous=this.conversation;
+    this.modelAbort?.abort();this.epoch++;
+    if(previous?.stamp && (previous.stamp.key!==c?.stamp?.key || previous.stamp.generation!==c?.stamp?.generation))
+      this.revokeConversation();
     this.conversation=null;
-    const c=cp?.conversation;
-    if(!c||!this.ledger.valid(c.stamp)||!this.playersOnline())return true;
+    if(!online) {
+      if(this.ledger.valid(c?.stamp))this.ledger.revoke(c.stamp.key);
+      return true;
+    }
+    if(!c||!this.ledger.valid(c.stamp))return true;
+    const discard=()=>{this.ledger.revoke(c.stamp.key);return true;};
+    if(!Array.isArray(c.pair)||!Array.isArray(c.history)||containsEvidence(c))return discard();
     const pair=c.pair.map(id=>this.villagers.find(v=>v.id===id));
-    if(pair.length!==2||pair.includes(undefined)||!Number.isSafeInteger(c.turn)||c.turn<0||c.turn>=this.turns)return true;
-    this.conversation={pair,turn:c.turn,history:c.history.filter(h=>Object.hasOwn(dialogue,h?.line)),stamp:c.stamp};
+    if(pair.length!==2||pair.includes(undefined)||pair[0]===pair[1]
+      ||!Number.isSafeInteger(c.turn)||c.turn<0||c.turn>=this.turns||c.history.length>this.turns)return discard();
+    const history=[];
+    for(const h of c.history) {
+      if(!h||Object.keys(h).some(k=>!['speaker','line'].includes(k))
+        ||!pair.some(v=>v.name===h.speaker)||!Object.hasOwn(dialogue,h.line))return discard();
+      history.push({speaker:h.speaker,line:h.line});
+    }
+    this.conversation={pair,turn:c.turn,history,stamp:{key:c.stamp.key,generation:c.stamp.generation}};
     return true;
   }
   // Only finite classifications escape this boundary. Never retain input text.

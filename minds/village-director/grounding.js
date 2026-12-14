@@ -18,6 +18,7 @@ function field(value) {
 
 /** Ground a director move intent {villager, landmark} against the host roster. */
 export function groundMove(intent, {villagers, landmarks}) {
+  if (containsEvidence(intent)) return out(GROUNDING.missing, 'evidence_not_policy');
   const v = field(intent?.villager);
   if (v.status) return v;
   const l = field(intent?.landmark);

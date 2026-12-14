@@ -192,6 +192,39 @@ test('restoring a checkpoint cannot resurrect a revoked conversation or promote 
   assert.equal(ledger.valid({key:'k'}),false);
 });
 
+test('whole-intent Evidence cannot ground host move fields',()=>{
+  const h=harness();
+  const intent={...tagEvidence('chat','source'),villager:'h_tavi',landmark:'Forge'};
+  assert.equal(groundMove(intent,{villagers,landmarks}).reason,'evidence_not_policy');
+  assert.equal(h.d.proposeMove(intent).acted,false);
+  assert.deepEqual(h.acts,[]);assert.deepEqual(h.speech,[]);
+});
+
+test('expired presence during restore permanently revokes the checkpoint grant',async()=>{
+  const h=harness({presenceTtlMs:100});await h.tick();
+  const cp=h.d.checkpoint();assert.ok(cp.conversation);
+  h.time(101);h.d.restore(cp);
+  assert.equal(h.d.conversation,null);assert.equal(h.d.ledger.valid(cp.conversation.stamp),false);
+  h.d.setOnlinePlayers(1);h.d.restore(cp);assert.equal(h.d.conversation,null);
+});
+
+test('restore rebuilds only reviewed history and rejects tainted/malformed entries',async()=>{
+  for(const mutate of [
+    c=>{c.history[0].speaker=tagEvidence('chat','Tavi');},
+    c=>{c.history[0].note='untrusted prompt prose';},
+    c=>{c.history[0].speaker='Unknown';},
+    c=>{c.history=null;}, c=>{c.pair=null;},
+  ]) {
+    const h=harness();await h.tick();const cp=h.d.checkpoint();mutate(cp.conversation);
+    assert.doesNotThrow(()=>h.d.restore(cp));assert.equal(h.d.conversation,null);
+    assert.equal(h.d.ledger.valid(cp.conversation.stamp),false);
+  }
+  const h=harness();await h.tick();const cp=h.d.checkpoint();h.d.restore(cp);
+  assert.deepEqual(h.d.conversation.history,[{speaker:'Tavi',line:'forge'}]);
+  cp.conversation.history[0].speaker='Unknown';
+  assert.equal(h.d.conversation.history[0].speaker,'Tavi');
+});
+
 test('reply-filter provenance refuses Evidence-tagged inputs and revoked grants',()=>{
   const ctx={owner:'p_1',custody:'c',available:true,villager:'h_tavi',click:'k',ops:['villager.say_local'],policy:{data_class:'minor',owner_online:true,reply_allowed:true}};
   const act={kind:'villager.say_local',body:'h_tavi',payload:{text:dialogue.forge}};
