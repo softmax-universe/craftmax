@@ -20,7 +20,10 @@ async function setup(t,model,change={}) {
   let publication;const paused=new Set();
   t.after(async()=>{
     clearInterval(publication);
-    if(cleanup.supervisor?.fault)console.error('supervisor fault:',cleanup.supervisor.fault);
+    if(cleanup.supervisor?.fault) {
+      console.error('supervisor fault:',cleanup.supervisor.fault);
+      console.error('native stderr:',await readFile(join(temp,'native-stderr'),'utf8').catch(()=>''));
+    }
     await cleanup.supervisor?.close();await rm(temp,{recursive:true,force:true});
   });
   const e=await endpoint(t,{bodies:[],limits:{actions_per_s_connection:10000,actions_per_s_body:10000}});
