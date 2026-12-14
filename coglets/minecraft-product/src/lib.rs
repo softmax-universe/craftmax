@@ -78,6 +78,8 @@ struct Job {
     parcel_workers: bool,
     rounds: u64,
     #[serde(default)]
+    model_errors: u64,
+    #[serde(default)]
     validation_errors: Vec<Value>,
     model: Option<String>,
     flight: Option<Flight>,
@@ -646,6 +648,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 advertised_ops,
                 parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
+                model_errors: 0,
                 validation_errors: vec![],
                 model: None,
                 flight: None,
@@ -699,6 +702,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.command_owner_snapshot = snapshot;
             job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
+            job.model_errors = 0;
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
             if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
@@ -717,13 +721,21 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
-                say(
-                    ctx,
-                    "I couldn't get a plan. No further actions were sent.",
-                    &job.correlation,
-                )?;
-                return report(ctx, &job, "failed");
+                job.model_errors += 1;
+                // Hosts can mark permanent errors or their own exhausted retry
+                // budget. Legacy hosts still receive two bounded policy retries.
+                if !matches!(e.payload.get("retryable"), Some(Cbor::Bool(false)))
+                    && job.model_errors <= 2 && job.rounds < MAX_ROUNDS {
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    s.active = Some(job);
+                    return Ok(());
+                }
+                say(ctx, "Planning is temporarily unavailable. Progress is saved; ask me to continue when you're ready.", &job.correlation)?;
+                report(ctx, &job, "needs_help")?;
+                s.settled = Some(job);
+                return Ok(());
             }
+            job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
                 Ok(valid) => valid,

@@ -51,7 +51,7 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
         payload:{purpose:FAST_PURPOSE,systemPrompt:system,userPrompt:user,prompt:user,
           schema:CONCIERGE_SCHEMA,reasoningEffort:'low'}},{signal}),new Promise((_,reject)=>{if(signal.aborted)reject(signal.reason);else signal.addEventListener('abort',()=>reject(signal.reason),{once:true});})]);
       signal.throwIfAborted();
-      if (reply?.kind !== 'llm.reply' || reply.payload?.error) throw Error('Core concierge model failure');
+      if (reply?.kind !== 'llm.reply' || reply.payload?.error) throw Error(`Core concierge model failure: ${reply?.payload?.error?.message ?? 'unmatched completion'}`);
       result = await primitives.request({op:'concierge_reply',target,turn:correlation_id,request:request.id,decision:reply.payload?.reply});
     }
     const face = result.actions?.find(a=>a.capability==='face.say');

@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { completeModel, modelLimits, ModelTimeoutError } from './stream.js';
+import { completeModel, modelLimits } from './stream.js';
 import { sessionUsageLogger } from './usage.js';
+import { modelErrorDetails } from './errors.js';
 import { imageInputs } from './images.js';
 
 export const DEFAULT_RECORDINGS = new URL('../../evals/recordings/', import.meta.url);
@@ -90,7 +91,7 @@ export function liveBackend(adapter) {
  * function and enqueues the returned event in a later step, never in that step.
  * Missing recordings are fatal, not an ordinary model failure that tests can ignore.
  */
-export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', usageLogger, inactivityTimeoutMs, maxWallMs, clock } = {}) {
+export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', usageLogger, inactivityTimeoutMs, maxWallMs, clock, maxRetries = 0 } = {}) {
   if (record && mode !== 'live') throw new TypeError('record requires the live backend');
   if (typeof routeReasoning !== 'boolean') throw new TypeError('routeReasoning must be a boolean');
   if (typeof backend?.complete !== 'function' && typeof backend?.stream !== 'function') throw new TypeError('backend.complete or backend.stream must be a function');
@@ -134,14 +135,13 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       let reply;
       try {
         reply = mode === 'live' || typeof backend.stream === 'function'
-          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter, onMetrics, coglet })
+          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter, onMetrics, coglet, maxRetries })
           : await backend.complete(structuredClone(request));
         reply = JSON.parse(canonicalJSON(reply));
       } catch (error) {
         if (error instanceof MissingRecordingError) throw error;
-        if (error instanceof ModelTimeoutError) return replyEvent({ error: { code: error.code, message: error.message } });
         // Provider errors may contain credentials; do not put their text in the wire log.
-        return replyEvent({ error: { code: 'MODEL_FAILURE', message: 'Model backend failed to produce JSON' } });
+        return replyEvent({ error: { ...modelErrorDetails(error), ...(maxRetries ? { retries_exhausted: true } : {}) } });
       }
       if (!validate(reply)) {
         return replyEvent({ error: { code: 'SCHEMA_VIOLATION', message: 'Model reply failed JSON Schema validation', details: structuredClone(validate.errors) } });

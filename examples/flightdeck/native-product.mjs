@@ -545,9 +545,12 @@ export class NativeProduct {
             if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
               payload.decision_json = decision_json;
           }
-          if (!payload.decision_json) payload.error = 'model_failure';
+          if (!payload.decision_json) {
+            payload.error = reply.payload?.error?.message ?? 'Model decision exceeded native event size';
+            payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
+          }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: 'model_failure' });
+            correlation_id, ok: !payload.error, error: reply.payload?.error ?? (payload.error ? {message:payload.error} : undefined) });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});

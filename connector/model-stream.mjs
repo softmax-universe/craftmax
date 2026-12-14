@@ -1,9 +1,10 @@
 import { completeModel, modelLimits } from '../minds/model-port/stream.js';
+import { ModelProviderError } from '../minds/model-port/errors.js';
 
 // Opt-in host adapter; the endpoint-facing Minecraft Connector is unchanged.
 // OpenAI-compatible chat-completions SSE, with credentials supplied by the host.
 export function streamingModelBackend({ url, model, headers = {}, fetchImpl = globalThis.fetch,
-  inactivityTimeoutMs, maxWallMs, clock, usageLogger, provider = 'openai-compatible', billing_mode = 'api', ultraFast = process.env.CRAFTMAX_ULTRA_FAST === '1' } = {}) {
+  inactivityTimeoutMs, maxWallMs, clock, usageLogger, provider = 'openai-compatible', billing_mode = 'api', maxRetries = 0, ultraFast = process.env.CRAFTMAX_ULTRA_FAST === '1' } = {}) {
   const endpoint = new URL(url);
   if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
       (endpoint.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))) throw new TypeError('Invalid model endpoint');
@@ -39,10 +40,10 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
           ...(ultraFast && directOpenAI ? { service_tier: 'priority' } : {}),
           ...(!openRouter && ultraFast && quick && /^(openai\/)?gpt-[56]/.test(model)
             ? { reasoning_effort: /gpt-6\.3-astra/.test(model) ? 'low' : 'none' }
-            : request.reasoningEffort === undefined || (ultraFast && quick) ? {} : { reasoning_effort: request.reasoningEffort })
+            : /^(openai\/)?gpt-4(?:[.-]|$)/.test(model) || request.reasoningEffort === undefined || (ultraFast && quick) ? {} : { reasoning_effort: request.reasoningEffort })
       };
       const send = () => fetchImpl(endpoint.href, { method: 'POST', headers: new Headers(suppliedHeaders),
-        redirect: 'error', signal, body: JSON.stringify(body) });
+        redirect: 'error', signal, body: JSON.stringify(body) }).catch(() => { throw new ModelProviderError('MODEL_NETWORK', 'Model network request failed', { retryable: !signal.aborted }); });
       let response = await send();
       // Retry only a tier-specific request rejection, never auth/quota/server failures.
       if (body.service_tier && [400, 422].includes(response.status)) {
@@ -72,7 +73,8 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
       }
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
         await response.body?.cancel();
-        throw new Error(`Model streaming response refused (HTTP ${response.status})`);
+        throw new ModelProviderError('MODEL_HTTP', `Model streaming response refused (HTTP ${response.status})`,
+          { http_status: response.status, retryable: [408, 429].includes(response.status) || response.status >= 500 });
       }
       reader = response.body.getReader();
       // Abort actively releases a blocked network read, even if iterator.return
@@ -84,9 +86,11 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
         const decoder = new TextDecoder('utf-8', { fatal: true });
         let buffer = '', total = 0;
         while (true) {
-          const { value, done } = await reader.read();
+          const { value, done } = await reader.read().catch(() => {
+            throw new ModelProviderError('MODEL_STREAM_DROP', 'Model stream read failed', { retryable: !signal.aborted });
+          });
           if (signal.aborted) throw new Error('Model call cancelled');
-          if (done) throw new Error('Truncated model stream');
+          if (done) throw new ModelProviderError('MODEL_STREAM_DROP', 'Truncated model stream', { retryable: true });
           total += value.byteLength;
           if (total > 8_388_608) throw new Error('Model stream exceeds size limit');
           buffer += decoder.decode(value, { stream: true });
@@ -101,7 +105,12 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
             if (data === '[DONE]') return;
             let event;
             try { event = JSON.parse(data); } catch { throw new Error('Malformed model stream'); }
-            if (event.error) throw new Error('Model stream failed');
+            if (event.error) {
+              const status = Number(event.error.status ?? event.error.code);
+              const transient = ['server_error', 'rate_limit_exceeded'].includes(event.error.type) || status === 429 || status >= 500;
+              throw new ModelProviderError('MODEL_STREAM_ERROR', 'Provider reported a model stream error',
+                { retryable: transient, ...(Number.isInteger(status) && status >= 400 && status <= 599 ? { http_status: status } : {}) });
+            }
             if (event.usage) yield {type:'usage',usage:event.usage,model,provider,billing_mode};
             for (const choice of event.choices ?? []) {
               if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
@@ -136,6 +145,6 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     // standalone complete wrapper below uses the adapter's own configured limits.
     usageMetadata:{component:'connector',provider,model,billing_mode},
     stream,
-    complete(request, { signal } = {}) { return completeModel({stream,usageMetadata:{component:'connector',provider,model,billing_mode}}, request, {...limits,signal,usageLogger}); },
+    complete(request, { signal } = {}) { return completeModel({stream,usageMetadata:{component:'connector',provider,model,billing_mode}}, request, {...limits,signal,usageLogger,maxRetries}); },
   };
 }

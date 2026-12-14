@@ -25,5 +25,5 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
       ...request.schema, ...(request.purpose === 'native-fast-concierge' ? {} : {required: Object.keys(request.schema.properties)}),
     } }, options);
   } };
-  return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
+  return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000, maxRetries: 2 });
 }

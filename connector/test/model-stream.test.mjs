@@ -247,6 +247,70 @@ test('EOF without SSE terminator discards valid JSON', async () => {
   await rejected; assert.equal(f.clock.timers.size, 0);
 });
 
+const successSSE = `data: ${JSON.stringify({choices:[{index:0,delta:{content:JSON.stringify({ok:true})}}]})}\n\ndata: [DONE]\n\n`;
+
+test('gpt-4.1-mini Fast Concierge omits unsupported reasoning and completion-token parameters', async () => {
+  for (const model of ['gpt-4.1-mini', 'openai/gpt-4.1-mini']) {
+    const f = fixture({ model });
+    const pending = f.backend.complete({ ...request, purpose: 'native-fast-concierge' });
+    await f.clock.flush(); f.delta({ content: '{"ok":true}' }); f.done();
+    await pending;
+    const sent = JSON.parse(f.init.body);
+    assert.equal(sent.max_tokens, 4096);
+    assert.equal('max_completion_tokens' in sent, false);
+    assert.equal('reasoning_effort' in sent, false);
+    assert.deepEqual(sent.response_format, {type:'json_object'});
+  }
+});
+
+for (const failure of ['429', '503', 'network', 'drop', 'empty', 'timeout']) {
+  test(`transient ${failure} retries with backoff and discards partial drafts`, async () => {
+    const clock = new FakeClock(), rows = []; let calls = 0;
+    const backend = streamingModelBackend({ url: 'https://example.com/api', model: 'gpt-4.1-mini', clock,
+      inactivityTimeoutMs: 10, maxWallMs: 2000, maxRetries: 2, usageLogger: {record:r=>rows.push(r)},
+      fetchImpl: async () => {
+        if (++calls === 1) {
+          if (failure === 'network') throw Error('Bearer secret owner prompt');
+          if (failure === 'timeout') return new Response(new ReadableStream({}), {headers:{'content-type':'text/event-stream'}});
+          if (/^\d+$/.test(failure)) return new Response('secret', {status:Number(failure)});
+          return new Response(failure === 'empty' ? 'data: [DONE]\n\n' : 'data: {"choices":[{"index":0,"delta":{"content":"partial"}}]}\n\n', {headers:{'content-type':'text/event-stream'}});
+        }
+        return new Response(successSSE, {headers:{'content-type':'text/event-stream'}});
+      } });
+    const pending = backend.complete(request);
+    await clock.flush(); if (failure === 'timeout') await clock.advance(10);
+    await clock.advance(249); assert.equal(calls, 1);
+    await clock.advance(1);
+    assert.deepEqual(await pending, {ok:true}); assert.equal(calls, 2);
+    assert.equal(rows.length, 2); assert.equal(rows[0].error.retryable, true);
+    assert.equal(JSON.stringify(rows).includes('secret'), false);
+    assert.equal(clock.timers.size, 0);
+  });
+}
+
+test('retry budget and cancellation prevent further model admission', async () => {
+  for (const cancel of [false, true]) {
+    const clock = new FakeClock(), controller = new AbortController(); let calls = 0;
+    const backend = streamingModelBackend({url:'https://example.com/api',model:'gpt-5.4',clock,
+      maxWallMs:2000,maxRetries:2,usageLogger:{record(){}},fetchImpl:async()=>{calls++;return new Response('',{status:503});}});
+    const pending = backend.complete(request,{signal:controller.signal});
+    const rejected = assert.rejects(pending, cancel ? /cancelled/ : /503/);
+    await clock.flush();
+    if (cancel) controller.abort();
+    await clock.advance(250); await clock.advance(500); await rejected;
+    assert.equal(calls,cancel ? 1 : 3); assert.equal(clock.timers.size,0);
+  }
+});
+
+for (const status of [400,401,403]) test(`permanent HTTP ${status} is not retried and retains safe detail`,async()=>{
+  let calls=0;const rows=[];
+  const backend=streamingModelBackend({url:'https://example.com/api',model:'gpt-4.1-mini',maxRetries:2,
+    usageLogger:{record:r=>rows.push(r)},fetchImpl:async()=>{calls++;return new Response('private prompt Bearer abc',{status});}});
+  await assert.rejects(backend.complete(request),new RegExp(String(status)));
+  assert.equal(calls,1);assert.equal(rows[0].error.http_status,status);assert.equal(rows[0].error.retryable,false);
+  assert.equal(JSON.stringify(rows).includes('private'),false);
+});
+
 test('reject unsafe endpoint and unbounded deadlines before fetch', () => {
   for (const url of ['http://example.com/api', 'https://u:p@example.com/api', 'https://example.com/api?token=x']) {
     assert.throws(() => streamingModelBackend({ url, model: 'test' }), /Invalid/);
