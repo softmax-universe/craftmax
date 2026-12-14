@@ -852,9 +852,9 @@
   },
   "examples/flightdeck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "eaedf9031aa78dd36c8ed30f8c61a290fe86cc98ca69ba9805189a98ed95f5dd",
-    "callsSignature": "c0e2c27b113ae19c0d9f548e6fa8ab7cf422323ecf038711d52036a986b56454",
-    "callCount": 271,
+    "executableSignature": "99328e286178bb49f4747f7c0a99ef6925fa0b639a8d8d52514df71363d0bad5",
+    "callsSignature": "33b1d21e66bd374c28a33ef1de082c168e2a45c2c4642012d8c22499bf06bb6e",
+    "callCount": 276,
     "sendSites": [
       {
         "context": "<module>/CoworldMemoryBridge/#write/reply",
@@ -1000,8 +1000,8 @@
   },
   "examples/flightdeck/factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0813c91f54b4862431ef01b62dde5ec26238de3c2462d413cefe7a4a23d97e4c",
-    "callsSignature": "34327e654938b6c7741d48ad713116123edc29bb11bdce28b17247e4d0a37d96",
+    "executableSignature": "b77899d8bb7b0b726c4094cc7eb7875ae235aece0e3a2471a7bf780fc3d136e3",
+    "callsSignature": "33084970784e666cd3884c2231906323e92a07abb09b2f88c60995c2438f9f92",
     "callCount": 48,
     "sendSites": [],
     "imports": [
@@ -2058,8 +2058,8 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f35569e8b867b81bc02be4bb38d65848ba7c693e7f152c341ab264b32fc79ead",
-    "callsSignature": "5e397ccd22d4ee1adf232e480e48c89c06c1c5b10058b6619323e67094763c8e",
+    "executableSignature": "e97f436483c3acb523178638d562ab841b311b3c4a73110c42da67c19d0cf796",
+    "callsSignature": "76fd891b0c21ceeed8e90bfae2f2a16e7cf72dd147fdf8246990a4cc97f2b328",
     "callCount": 68,
     "sendSites": [],
     "imports": [
@@ -2079,9 +2079,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4aee4a1a1e649dcf55dee05e4b9793fffc4c90be115ad021d511dd9c783793c1",
-    "callsSignature": "ba2b1c75ed027ed0e496e2a4542c9660309979472ecc37dcc49a7059d6ff3c49",
-    "callCount": 549,
+    "executableSignature": "8fdbcd91ebbb17881a70ea6f24611fc960efcb65b73522942bb1efd3afc1fa69",
+    "callsSignature": "9d6344d51dd59a369af0b59aff9d6995e2de56ab514ce5a8fc29c2030d68cfa7",
+    "callCount": 548,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
