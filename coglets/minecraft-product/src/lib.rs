@@ -119,6 +119,9 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
+        if op == "mc.run_skill" {
+            return self.advertised_ops.as_ref().is_some_and(|ops| ops.iter().any(|op| op == "mc.query"));
+        }
         op == "factory.request"
             || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
@@ -162,24 +165,7 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 
 mod confirmation;
 pub use confirmation::is_confirmation;
-fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
-    e.payload.get("concierge_reply").map(|v| {
-        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
-        Ok(reply.to_owned())
-    }).transpose()
-}
-fn clip_chars(s: &str, cap: usize) -> String {
-    s.chars().take(cap).collect()
-}
-fn bad() -> HostError {
-    HostError::InvalidArgument
-}
-fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
-    e.payload.get(key).and_then(Cbor::as_text).ok_or_else(bad)
-}
-fn bounded(s: &str, cap: usize) -> bool {
-    !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
-}
+use confirmation::{bad, bounded, clip_chars, concierge_reply, text};
 mod steering;
 use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
 /// Finite installed code, not arbitrary model-selected capability names. The
@@ -195,6 +181,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     }
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
+        "run_skill" => ("mc.run_skill", &["skill", "params"]),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
         "query" => ("mc.query", &["what"]),
@@ -216,6 +203,11 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "kb_read" => ("kb.read", &["id"]),
         _ => return Err(bad()),
     };
+    if op == "mc.run_skill" {
+        let name = m.get("skill").and_then(Value::as_str).ok_or_else(bad)?;
+        if name.is_empty() || name.len() > 80 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+            || !m.get("params").is_some_and(Value::is_object) { return Err(bad()); }
+    }
     if op == "factory.request" {
         factory::validate(m)?;
     }
@@ -334,7 +326,9 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     }
 }
 fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
+    (matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator"))
+        || (row["op"] == "mc.run_skill" && row["outcome"]["source"] == "skill"))
+        && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 fn receipt_complete(row: &Value) -> bool {
@@ -881,6 +875,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             let source_ok = if flight.op == "factory.request" {
                 receipt["source"] == "factory"
+            } else if flight.op == "mc.run_skill" {
+                receipt["source"] == "skill" || receipt["source"] == "adapter"
             } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {

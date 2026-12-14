@@ -159,8 +159,8 @@
   },
   "skills/cogent/fell-and-replant.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cf1e10ad21097618d06e7a5c381943b438045a6e50b7569f9a858a6bf3df38fc",
-    "callsSignature": "a7dfe4a51504df9c9d7a0b150e8c4f2c3edee83597a220841d9d84a886c5f153",
+    "executableSignature": "a2c88531d5734b8a53ebc51a884204381dd3b5c9fcd4fba5951be4b755462544",
+    "callsSignature": "c8ecd2d03d8d63cb0b950dea358952ed8509f87c55e215eafbce8b7d4053ed47",
     "callCount": 52,
     "sendSites": [],
     "imports": [
@@ -234,8 +234,8 @@
   },
   "skills/cogent/gather-wood.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d3c3ba99668d83c8512bc1da92673ea5830e48c826ab810d9289860a4fe7f282",
-    "callsSignature": "d0124ac7b8e9e6147f46cddeee5af0c5687637b456252fb6ea2c968e21e2a764",
+    "executableSignature": "90f716669481ff0ce008c18dd28b191acc67cf4a15cf5ebc13235541cc46040f",
+    "callsSignature": "4ff892b2488a9ecafe61ba19c83dd9a2e7fc7c2c4906471e9b8f0fcfde6370c8",
     "callCount": 12,
     "sendSites": [],
     "imports": [
@@ -332,8 +332,8 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1cbf6b5d5c6c042a0e4d31dcb350362c054ada6ac3ffd41de1ce2b162ac75b8e",
-    "callsSignature": "4dc8a612244529cd796994d6c8201170de5cf665a41c447834d1fb71159e8164",
+    "executableSignature": "a3fcfee5915ceda873c245b9acbe0b504dc7c3c1a54409cb68cb24d978576718",
+    "callsSignature": "05cb627ce761740f06b3f7d8eb84f72673dc8267b8333d52719580df788830af",
     "callCount": 100,
     "sendSites": [],
     "imports": [
@@ -565,6 +565,21 @@
       }
     ]
   },
+  "skills/cogent/mark-worksite.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "186918a5e6ddee1263bc6a7a86c8e28699a6e1b723f97fdbd23d87d1f7a9e9e2",
+    "callsSignature": "bbad97bc572d52bf7af3fd1ee02e0be852a9b0bf51613e97845a888c366ddf0b",
+    "callCount": 2,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./worksites.mjs",
+        "target": "skills/cogent/worksites.mjs",
+        "signature": "04bb004c14bf12c82c884e4c22f8a0be26bf26428c5b348a1babc92814ff1237"
+      }
+    ]
+  },
   "skills/cogent/mine-down-safely.js": {
     "classification": "reviewed-runtime",
     "executableSignature": "b742dccfbb448e818da94f76c8e2aaa3e88c94ff47b009bd863ed652c042c9f0",
@@ -607,6 +622,45 @@
         "specifier": "./survival-toolbox.js",
         "target": "skills/cogent/survival-toolbox.js",
         "signature": "4a46345486b4a36e300849b63425c1ec6ca11f262fbc819c93875b39b879df20"
+      }
+    ]
+  },
+  "skills/cogent/native-dispatch.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "702d2234bc8952352e18970a54168bd3d0d265c86dcc6291bad154f6bd9c7d6d",
+    "callsSignature": "49d47bec27a4325b7f11be02e5033e468452c71ebf3ed752ef34153662f1b866",
+    "callCount": 63,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "f8b2e4469d3597ac6763858f553ab5d99d05b9b8f83c55f586a6eb126e8e31b8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "b21b27c1cf58f70fedd462505cea9f35a6803755ed4dd25174d5b5fb14bbb6d8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "274b70b2ca507a7a0e3badf66840ce02dadb48c16eb3fda589f869f1cbc102a6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "71895233dc92170efd3b35d238f0f25fcde37524a0491e4e786bcfb3a1457ecd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "dc5586729b1254731758eabba0edbf392144a9902c5be8e1c7045955bceb156c"
       }
     ]
   },
@@ -746,6 +800,33 @@
         "specifier": "./build-shelter.js",
         "target": "skills/cogent/build-shelter.js",
         "signature": "591a6ea417375e9cf95568f677ce1d9c306dfda551dc611ce0cf4a8886c32be7"
+      }
+    ]
+  },
+  "skills/cogent/return-route.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "4148b0ceaf66157ef35eae53926f772b6284cca8cc3be0ad9b27b240c7be1e23",
+    "callsSignature": "8d604400e9ef1e077fc92dcd05780d744c54e26d4ecf1990cbb6db5fbfaa3d49",
+    "callCount": 13,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./go-to.js",
+        "target": "skills/cogent/go-to.js",
+        "signature": "c0667922f46875dc56b303eb99ce6a38dff43544b3097d273fc370fe183e1d7b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "14bf55f52feb701966154cdee8b2afe6115046e2e92980165990167f96cb6d8a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./worksites.mjs",
+        "target": "skills/cogent/worksites.mjs",
+        "signature": "62dcb2087c024b911bde6067f4ca849e431fed42e9133bdd84289bb411395c3e"
       }
     ]
   },
@@ -1111,6 +1192,45 @@
       }
     ]
   },
+  "skills/cogent/tests/homestead-fixture.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "16a42c87553b0915c0aacedbd7482523bb0210adb5f567aeaf85dc726231edbe",
+    "callsSignature": "57ef62aec34786041d405718d1a097067461ed80febe1349f4b264b5a26c1da8",
+    "callCount": 61,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "2cf83cfc51376ce86be78475e32ea2d74c6d44f2a5a7074b1600394c73075329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "20e7fd4490ea7736af20e8c513f791f694cc304aa5b65d3e2e0e83a806b03632"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "3015734d83800f46157459a8a068ada534cf2fae8ca78d23fc20548a4935e083"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-fixture.mjs",
+        "target": "skills/cogent/tests/survival-fixture.mjs",
+        "signature": "ccd3b6b6073262f0f3ef84f2a01ef8bcc00db1b7aab20bad5252301b5a718b0a"
+      }
+    ]
+  },
   "skills/cogent/tests/survival-fixture.mjs": {
     "classification": "reviewed-simulation",
     "executableSignature": "6f9acc5264edaf5c7a9d42642370d0d50298ece65cbaaaf1755a83ffefc8bb28",
@@ -1198,48 +1318,6 @@
         "specifier": "./schema.mjs",
         "target": "skills/cogent/schema.mjs",
         "signature": "294ae8797ac851cc5f6d267801a1131c1c3cfdda92383155bbe0aa08505c684d"
-      }
-    ]
-  },
-  "skills/cogent/mark-worksite.js": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "186918a5e6ddee1263bc6a7a86c8e28699a6e1b723f97fdbd23d87d1f7a9e9e2",
-    "callsSignature": "bbad97bc572d52bf7af3fd1ee02e0be852a9b0bf51613e97845a888c366ddf0b",
-    "callCount": 2,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./worksites.mjs",
-        "target": "skills/cogent/worksites.mjs",
-        "signature": "04bb004c14bf12c82c884e4c22f8a0be26bf26428c5b348a1babc92814ff1237"
-      }
-    ]
-  },
-  "skills/cogent/return-route.js": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "4148b0ceaf66157ef35eae53926f772b6284cca8cc3be0ad9b27b240c7be1e23",
-    "callsSignature": "8d604400e9ef1e077fc92dcd05780d744c54e26d4ecf1990cbb6db5fbfaa3d49",
-    "callCount": 13,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./go-to.js",
-        "target": "skills/cogent/go-to.js",
-        "signature": "c0667922f46875dc56b303eb99ce6a38dff43544b3097d273fc370fe183e1d7b"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./schema.mjs",
-        "target": "skills/cogent/schema.mjs",
-        "signature": "14bf55f52feb701966154cdee8b2afe6115046e2e92980165990167f96cb6d8a"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./worksites.mjs",
-        "target": "skills/cogent/worksites.mjs",
-        "signature": "62dcb2087c024b911bde6067f4ca849e431fed42e9133bdd84289bb411395c3e"
       }
     ]
   },

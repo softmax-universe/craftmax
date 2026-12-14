@@ -20,15 +20,17 @@ import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
+import { cogentOps, runNativeSkill, skillPrompt } from '../../skills/cogent/native-dispatch.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
-const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
+const ops = new Set([...baselineOps, ...cogentOps, 'mc.run_skill']);
+// memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
-const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
+const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint', 'mc.run_skill']), op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
 import { drainSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
@@ -64,7 +66,7 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
 });
 function decisionSchema(advertisedOps, learned = []) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || (skill === 'run_skill' ? allowed.includes('mc.query') : allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill)));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) {
@@ -140,7 +142,7 @@ export class NativeProduct {
         brain?.observeProfile(data.memory?.profile);
         try { this.timeline?.observeState(body, data); } catch { /* memory is best effort */ }
         // Coalesce rather than queue every Paper tick while the native host is busy.
-        this.memoryState = structuredClone(message.params);
+        this.skillState = this.memoryState = structuredClone(message.params);
       }
       if (message.method === 'body.appeared') {
         this.presenceRevoked = false;
@@ -205,7 +207,7 @@ export class NativeProduct {
     this.timeline?.gaze?.delete(this.body);
     this.stoppedEpoch = undefined;
     this.observation = undefined;
-    this.memoryState = undefined;
+    this.skillState = this.memoryState = undefined;
     this.committedObservation = undefined;
     this.presenceRevoked = false;
     this.live = false;
@@ -339,7 +341,7 @@ export class NativeProduct {
   // Installed AND advertised by the selected helper's route (same gate as the planner schema).
   hasInstalledSkill(skill) {
     const allowed = this.advertisedOps ?? baselineOps;
-    return skills.includes(skill) && allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill);
+    return skills.includes(skill) && (skill === 'run_skill' ? allowed.includes('mc.query') : allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   }
   setSkillGuidance(skill, guidance) { this.skillGuidance.set(skill, guidance); }
   guidePrompt(prompt) {
@@ -517,7 +519,7 @@ export class NativeProduct {
           this.check(epoch);
           const schema = decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills);
           if (output.goal !== this.activeGoal) continue;
-          const recalled = this.recallPrompt(guided);
+          const recalled = skillPrompt(this, this.recallPrompt(guided));
           const messages = plannerMessages(recalled, schema, recall.skills, this.conciergeRoutes, this.conciergeReply?.());
           const { prompt } = messages;
           const abort = this.abort = new AbortController();
@@ -651,10 +653,11 @@ export class NativeProduct {
           });
           try {
             // Retire pending receipts before a successor reconciles with Paper Stop.
-            const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
+            const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d, admit: () => op !== 'mc.run_skill' || (epoch === this.epoch && goal === this.activeGoal && this.route?.capabilities?.ops?.includes(o) === true && !this.coworldMemory.setAside.some(s => [args.skill, o.slice(3)].includes(s.skill_id))) });
             outcome = await Promise.race([retired,
-              (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
-                onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
+              (op === 'mc.run_skill' ? runNativeSkill(this, args, output.action.id, epoch, goal, act) :
+                actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
+                  onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))]);
           } catch (error) {
             if (!error.steeringNotDispatched) throw error;
             this.check(epoch);
@@ -667,9 +670,9 @@ export class NativeProduct {
           } finally {
             signal.removeEventListener('abort', abandonReceipt);
             this.timeline?.active?.delete(output.action.id);
+            await this.steerStop;
+            this.steerStop = undefined;
           }
-          await this.steerStop;
-          this.steerStop = undefined;
           this.activeOp = undefined;
           await this.flushSteering(epoch);
           this.onAction('turn.stage',{id:this.turnCorrelation,adapter_ms:performance.now()-actStarted});
@@ -879,7 +882,7 @@ export class NativeProduct {
     const committing = Promise.all([previous, pending]);
     this.steerPending = committing;
     committing.finally(() => { if (this.steerPending === committing) this.steerPending = undefined; }).catch(() => {});
-    if (this.activeOp === 'mc.follow') {
+    if (['mc.follow', 'mc.run_skill'].includes(this.activeOp)) {
       const binding = this.bodyBinding, lease = this.lease;
       this.steerStop ??= binding.pause(lease).then(result => {
         this.check(epoch);

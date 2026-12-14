@@ -1,6 +1,6 @@
 # CraftMax judge notes
 
-- Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
+- Spend (cached input included): `examples/flightdeck/session-spend.md`. Skills: `examples/flightdeck/executable-skills.md`.
 
 - Native build ordering runs before sequential guest admission; preserve creative-only auto-approach and dependency barriers. `native-build-order*.test.mjs` covers current-position ordering and failure-stop wiring. Target-centre travel is not physical flight-distance proof.
 
@@ -23,7 +23,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 ## Suggested verification
 
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
 ## Review gotchas
 
 - Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.

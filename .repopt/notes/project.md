@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Executable installed Cogent policies and Factory recipe boundaries: `examples/flightdeck/executable-skills.md`; Minecraft dispatch lives beside the library in `skills/cogent/native-dispatch.mjs`, not a new Flightdeck module. Memory metadata is not executable authority.
+
 - Model routing/spend: `examples/flightdeck/session-spend.md`; OpenRouter Slow/Factory default to Sol. Priority routing is request-scoped to Fast/Face even on shared ports; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
 ## Project context

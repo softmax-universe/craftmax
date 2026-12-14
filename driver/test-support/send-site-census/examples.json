@@ -1974,9 +1974,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ccd29de47bc4b1ec93bbc496980abdc1a6c332cfaa78cacd0115bec63c579fdb",
-    "callsSignature": "2b0c19467f80c37e8c869a4a443a1845e43b2f6cf9e87a9dc14b0581af9b6291",
-    "callCount": 544,
+    "executableSignature": "fbac01139134295219d67dceeca5f9d0c9b52b8808f1e1fb35b6136cff3ba46f",
+    "callsSignature": "7fa108098c4572d2addd1c3c452bfe0fbf2bc7ffbdf406ad6cf0de5c125131af",
+    "callCount": 553,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2006,7 +2006,7 @@
         "context": "<module>/NativeProduct/run/act",
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
-        "signature": "4362a78913efa8e991eb708325ddb7226e8f1f18b9a1061f6aaae1adc7ce0c2e"
+        "signature": "145cdf8028a5ba7c3c0dca94064f84c3f3d9945ec223d6633cacd5f7a3febf99"
       },
       {
         "context": "<module>/NativeProduct/chat",
@@ -2153,6 +2153,12 @@
         "specifier": "./native-factory-skills.mjs",
         "target": "examples/flightdeck/native-factory-skills.mjs",
         "signature": "d8713fe172f2260269f7e4d9c73e3dbbd37e7d01a4c0aec6751f225f679ce0dc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/native-dispatch.mjs",
+        "target": "skills/cogent/native-dispatch.mjs",
+        "signature": "325d35868b04172f31c31f0ba8e7f2eb7632c1745d94ec33454923df1cc81726"
       },
       {
         "kind": "ImportDeclaration",
