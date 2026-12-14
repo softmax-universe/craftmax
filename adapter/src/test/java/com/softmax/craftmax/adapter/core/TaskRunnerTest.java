@@ -23,6 +23,23 @@ class TaskRunnerTest {
     final TaskRunner runner = new TaskRunner(world, () -> now, (id, pos) -> stuck.add(id));
     Action go(String id, int deadline) { return new Action(id,"mc.goto","h_1",deadline,Map.of("x",10,"y",80,"z",0)); }
     void tick(int n) { for (int i=0;i<n;i++) { now += 50; runner.tick(); } }
+    @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
+        int[] stops = {0}; String[] hazard = {null};
+        World body = new World() {
+            public void stopNavigation() { stops[0]++; }
+            public String reflex() { return hazard[0]; }
+        };
+        TaskRunner idle = new TaskRunner(body, () -> now, (id, pos) -> {});
+        idle.cancel("body_gone");
+        assertEquals(0, stops[0]);
+        hazard[0] = "lava"; idle.tick();
+        int before = stops[0];
+        idle.cancel("stopped");
+        assertEquals(before + 1, stops[0]);
+        assertFalse(idle.suspended());
+        idle.cancel("stopped");
+        assertEquals(before + 1, stops[0]);
+    }
     @Test void synchronousBorderCancellationDuringMoveCannotFinishAgain() {
         TaskRunner[] ref = new TaskRunner[1];
         World border = new World() {

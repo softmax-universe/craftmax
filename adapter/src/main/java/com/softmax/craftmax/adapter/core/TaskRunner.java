@@ -341,9 +341,10 @@ public final class TaskRunner {
         return task == t && !suspended();
     }
     public void cancel(String code) {
+        boolean wasReflex = suspended();
         owner++; reflex = null; unstuckUntil = 0;
         if (task != null) finish("cancelled", code);
-        else body.stopNavigation();
+        else if (wasReflex) body.stopNavigation();
     }
     private void finish(String status, String code) {
         Task t = task; task = null; owner++;
