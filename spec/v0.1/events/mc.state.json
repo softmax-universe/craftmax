@@ -333,9 +333,6 @@
               "items": {
                 "type": "object",
                 "maxProperties": 54,
-                "propertyNames": {
-                  "$ref": "../defs.json#/$defs/resource_id"
-                },
                 "additionalProperties": {
                   "type": "integer",
                   "minimum": 1,
