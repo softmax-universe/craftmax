@@ -101,7 +101,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; `npm --prefix driver test`; `npm --prefix connector test`; `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast`; driver/connector npm tests; offline minds tests (above). Physical scope: `evals/gate/README.md`; preserve consent/claim/watchdog gates.
 
 
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
@@ -109,6 +109,6 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
-- Native goal replacement: busy Fast `start` sends `user.steer.supersede=true`; `steer` adjusts. Replace host/guest standing goal, drop queued work/drafts, Stop active follow. Retain mutation evidence as superseded, including late receipts, without old goal authority. Concierge context follows latest input per helper. Reject fresh identical queries until world work; cap follow slices at 5s. Regressions: Rust `tests/goal_superseding.rs`, Node `test/native-goal-superseding.test.mjs` and `test/native-steering*.test.mjs`. Fixtures ≠ live-model/Paper proof.
+- Native Fast `start` supersedes host/guest goals, queues/drafts and active follow; `steer` adjusts. Preserve superseded mutation evidence, including late receipts, not old authority. Latest per-helper Concierge input wins. Reject repeated fresh queries; follow≤5s. Rust/Node goal-superseding and steering fixtures≠live/Paper proof.
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
