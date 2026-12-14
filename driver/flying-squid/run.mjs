@@ -225,6 +225,11 @@ export async function runCourse(opts = {}) {
   const pid = child.pid
   let ready
   let report
+  const onSignal = () => {
+    reapChild(child).finally(() => process.exit(143))
+  }
+  process.once('SIGTERM', onSignal)
+  process.once('SIGINT', onSignal)
   try {
     ready = await waitReady(child, opts.startupDeadlineMs ?? STARTUP_DEADLINE_MS)
     const coldStartMs = Date.now() - suiteStarted
@@ -251,6 +256,8 @@ export async function runCourse(opts = {}) {
     }
   } finally {
     const reaped = await reapChild(child)
+    process.off('SIGTERM', onSignal)
+    process.off('SIGINT', onSignal)
     const leaks = []
     if (reaped.alive) leaks.push(`child pid ${pid} still alive after reap`)
     if (ready?.port && await portListening(ready.port)) {

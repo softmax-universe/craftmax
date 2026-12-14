@@ -5642,9 +5642,9 @@
   },
   "driver/flying-squid/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f3e3b016a1066558faf92703e6a3c626e35ac6b31345dacb3c4df7796b0a374b",
-    "callsSignature": "2d96a6d0a8497f7d4d85def1bd10981be142cc1549672da9c99683df47913f63",
-    "callCount": 176,
+    "executableSignature": "e3613f9aaeb820c034235bf063143d05832c71e009203f08eeb8f63ead3123d9",
+    "callsSignature": "69d61cd9352fff2afb51e90fd4e9ba60e1cc7a6d9452390260896ba0a0791016",
+    "callCount": 183,
     "sendSites": [
       {
         "context": "<module>/runServe",

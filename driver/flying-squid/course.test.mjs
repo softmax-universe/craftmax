@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, execFile } from 'node:child_process'
+import net from 'node:net'
+import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
   HOST,
@@ -25,6 +28,14 @@ test('loopback course smoke joins and walks, then reaps the child', { timeout: S
   assert.ok(!pidAlive(report.pid), `leaked pid ${report.pid}`)
   assert.equal(await portListening(report.port), false)
   t.diagnostic(`cold_start_ms=${report.cold_start_ms} suite_ms=${report.suite_ms} elapsed=${Date.now() - started}`)
+})
+
+test('real course path deadline reaps server and socket', async () => {
+  const report = await runCourse({ pathDeadlineMs: 1 })
+  assert.equal(report.ok, false)
+  assert.match(report.error, /path deadline/)
+  assert.equal(pidAlive(report.pid), false)
+  assert.equal(await portListening(report.port), false)
 })
 
 test('startup deadline kills a hung child before the 60s budget', async () => {
@@ -58,6 +69,31 @@ test('reapChild SIGKILLs a process that ignores SIGTERM', async () => {
   assert.equal(reaped.alive, false)
   assert.equal(pidAlive(pid), false)
   assert.equal(reaped.signal, 'SIGKILL')
+})
+
+test('silent peer hits join deadline and closes the client socket', async () => {
+  const sockets = new Set()
+  const server = net.createServer((socket) => {
+    sockets.add(socket)
+    socket.on('data', () => {})
+    socket.on('close', () => sockets.delete(socket))
+  })
+  await new Promise((resolve) => server.listen(0, HOST, resolve))
+  try {
+    await assert.rejects(playCourse({ host: HOST, port: server.address().port, version: '1.21.4' },
+      { joinDeadlineMs: 150 }), /join deadline/)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    assert.equal(sockets.size, 0)
+  } finally {
+    for (const socket of sockets) socket.destroy()
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('standalone smoke exits naturally within budget (no forced exit)', { timeout: SUITE_BUDGET_MS }, async () => {
+  const { stdout } = await promisify(execFile)(process.execPath,
+    [fileURLToPath(new URL('./run.mjs', import.meta.url))], { timeout: SUITE_BUDGET_MS })
+  assert.equal(JSON.parse(stdout).ok, true)
 })
 
 test('playCourse join deadline does not leave the bot hanging', async () => {
