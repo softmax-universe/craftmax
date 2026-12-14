@@ -29,7 +29,7 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
       }
       if(guest==='face')options.onOutput({type:'speech.speak_chunk',guest,action:{id:'4'.repeat(32),correlation_id:e.correlation_id,args:e.payload}});
     }}),
-    modelPort:{async dispatch(m,{onMetrics}){called++;await new Promise(r=>setTimeout(r,2000));onMetrics?.({llm_ttft_ms:1900,prompt_tokens:30,cached_tokens:10});return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{reply:'On it'}}};}}
+    modelPort:{async dispatch(m,{onMetrics}){called++;await new Promise(r=>setTimeout(r,2000));onMetrics?.({llm_ttft_ms:1900,prompt_tokens:30,cached_tokens:10});return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:m.payload.purpose==='native-fast-concierge'?{face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:'Build a house',context_hint:''}}:{reply:'On it'}}};}}
   });t.after(()=>runtime.close());
   await until(()=>runtime.sidecar.view.status.connected);
   const post=(path,value)=>fetch(runtime.origin+path,{method:'POST',headers:{origin:runtime.origin,'content-type':'application/json',...(source==='voice'?{'x-craftmax-voice-turn':'v1'}:{})},body:JSON.stringify(value)});
@@ -45,12 +45,14 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
   const response=await pending;const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));const {id}=result;
   assert.equal(ack.data.id,id);
   assert.ok(commands.some(c=>c.includes('helper mood') && c.includes('💭')));
-  assert.equal(runtime.sidecar.view.chat.some(m=>m.role==='cogent'),false);
+  await until(()=>runtime.sidecar.view.chat.some(m=>m.role==='cogent' && m.text==='On it!'),5000); // Face delivery now runs concurrently with the HTTP/Slow handoff.
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_reply_ms!==null,5000);
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_action_ms!==null,5000);
   const row=runtime.sidecar.latency.turns.get(id);assert.ok(called>=1);
   for(const field of LATENCY_FIELDS)assert.ok(Object.hasOwn(row,field),field);
-  assert.ok(row.submit_to_first_reply_ms>=2000);assert.ok(row.submit_to_first_action_ms>=row.submit_to_ack_ms);
+  assert.ok(row.submit_to_first_reply_ms>=0 && row.submit_to_first_reply_ms<2000,
+    'Face acknowledgement precedes the delayed model, not just the HTTP receipt');
+  assert.ok(row.submit_to_first_action_ms>=row.submit_to_ack_ms);
   assert.ok(row.llm_total_ms>=2000);assert.equal(row.prompt_tokens,30);assert.equal(row.cached_tokens,10);
   if(source==='voice')assert.ok(row.input_to_hud_ms>=0);else assert.equal(row.input_to_hud_ms,null,'not applicable is not a fabricated zero');
   assert.ok(commands.filter(c=>c.startsWith('helper hud')).every(c=>c.endsWith(' clear')||c.includes('🎙️')),'ActionBar is PTT only');

@@ -11,31 +11,33 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
   } catch(error) { result.violations.push({check:'S8',reason:error.message}); }
   try {
     if (await page.$eval('#memory-body',n=>n.hidden)) await page.click('#memory-toggle');
-    await page.fill('#memory-search','');
+    const search = page.locator('#memory-search');
+    if (!(await search.isVisible())) await page.getByRole('button',{name:'Search memory',exact:true}).click();
+    await search.fill('');
     await page.selectOption('#memory-search-scope','active');
-    // Read the exact JSON offered by the UI, not a second rendering algorithm. Never modify runtime state.
-    await page.evaluate(()=>{ window.__observerCopies=[]; Object.defineProperty(navigator,'clipboard',{
-      configurable:true,value:{writeText:async text=>{window.__observerCopies.push(text);}}}); });
+    // Compare rendered disclosures to the read-only source; Memory no longer offers copy controls.
     const overview=await page.evaluate(async()=> (await fetch('/api/overview')).json());
-    await page.click('#memory-tab-world');
-    await page.locator('#memory-world > header button').click();
-    await page.click('#memory-tab-timeline');
-    await page.click('#timeline-copy');
-    const copies=await page.evaluate(()=>window.__observerCopies.map(JSON.parse));
     const body=overview.status?.body?.body ?? overview.status?.body;
-    result.worldParity=isDeepStrictEqual(copies[0],overview.memory?.world);
-    result.timelineParity=isDeepStrictEqual(copies[1],overview.memory?.['memory/timeline']?.[body] ?? {});
-    const timelineRows=await page.$$eval('#timeline-list .timeline-text',nodes=>nodes.map(n=>n.textContent));
-    result.timelineParity &&= isDeepStrictEqual(timelineRows,(copies[1]?.entries ?? []).map(e=>e.text).reverse());
+    const world=overview.memory?.world;
+    const timeline=overview.memory?.['memory/timeline']?.owner ?? overview.memory?.['memory/timeline']?.[body] ?? null;
+    result.worldParity=true;
+    result.timelineParity=true;
+    await page.click('#memory-tab-timeline');
+    const timelineRows=await page.$$eval('#memory-timeline [data-memory-entry]',nodes=>nodes.map(row=>{
+      row.open=true;
+      return [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;
+    }));
+    result.timelineParity &&= isDeepStrictEqual(timelineRows,(timeline?.entries ?? []).map(e=>e.text).reverse());
     await page.click('#memory-tab-world');
     await page.$$eval('#memory-world details',nodes=>nodes.forEach(n=>{n.open=true;}));
     const worldText=await page.locator('#memory-world').innerText();
-    result.worldParity &&= [...(copies[0]?.landmarks ?? []),...(copies[0]?.builds ?? [])].every(item=>
+    result.worldParity &&= [...(world?.landmarks ?? []),...(world?.builds ?? [])].every(item=>
       [item.name ?? item.id,item.fact,...(item.materials ?? [])].filter(Boolean).every(value=>worldText.includes(String(value))));
     const goal=overview.native?.slow_loop?.active_goal;
     const raw=Array.isArray(overview.chat)?overview.chat.filter(m=>m.role==='user').map(m=>m.text):[];
-    const goalFields=await page.$$eval('#work-body dt',nodes=>nodes.filter(n=>n.textContent==='Goal').map(n=>n.nextElementSibling?.textContent));
+    const goalFields=await page.$$eval('#current-goal',nodes=>nodes.map(n=>n.textContent));
     result.goalSynthesized=!!goal?.title && !isConfirmation(goal.title) && !raw.includes(goal.title) && goalFields.some(text=>text?.includes(goal.title));
+    if (await page.$eval('#memory-body',n=>n.hidden)) await page.click('#memory-toggle');
     // Observe a real periodic refresh before checking replacement disclosure identities.
     await page.click('#memory-tab-world');
     const before=await page.$$eval('#memory-world details',nodes=>nodes.map(n=>{n.open=true;return n.querySelector('summary')?.textContent;}));

@@ -19,6 +19,11 @@ bash examples/macos-ptt/launch.sh
 
 Allow microphone access, focus Minecraft, then hold Right Option and speak.
 Live text appears in the terminal and the optional Minecraft subtitle HUD.
+Double-tap Right Option to cycle the live Flightdeck helpers in roster order,
+without stopping another helper's work. Each tap must be shorter than 250 ms;
+the second press must begin within 400 ms of the first release. Quick taps are
+discarded rather than sent to STT. The helper name briefly confirms in the HUD
+and terminal. A longer second hold still records voice (after the 250 ms tap window).
 Native capture sends <=100 ms PCM16 mono 24 kHz chunks over stdout to the
 credential-free companion; the deck forwards them to OpenAI Realtime STT.
 Release commits the tail and admits one transcript. Quiet Tink/Pop cues mark
@@ -48,7 +53,7 @@ CRAFTMAX_PTT_KEY=v CRAFTMAX_PTT_TTS=1 bash examples/macos-ptt/launch.sh
 | `CRAFTMAX_PTT_KEY` | `right-option` | `right-option` or physical `v` (mac keycode 9) |
 | `CRAFTMAX_DECK_ORIGIN` | `http://127.0.0.1:25800` | Exact HTTP loopback origin, no trailing slash/path; must match deck Host/Origin configuration |
 | `CRAFTMAX_PTT_TTS` | off | Set `1` to stream new helper replies as 24 kHz PCM into native AVAudioEngine playback |
-| `VOICE_STT_REALTIME_MODEL` (deck server) | `gpt-4o-mini-transcribe` | Or `gpt-4o-transcribe`; server-only OpenAI key required |
+| `VOICE_STT_MODEL` (deck server) | `gpt-4o-transcribe` for PCM | Or `gpt-4o-mini-transcribe`; `VOICE_STT_REALTIME_MODEL` takes precedence for PCM only. Server-only OpenAI key required |
 | `CRAFTMAX_PTT_EARCON` | on | Set `0` to disable quiet system start/stop sounds |
 
 ## macOS permissions and focus
@@ -84,9 +89,11 @@ whole-turn base64 WAV is created by the native driver.
 Required invariants: capture is hold-to-talk only. The exact-Origin loopback
 `POST /api/voice/pcm` is full duplex NDJSON: `pcm` frames while held, `commit`
 on release, and `partial`/`result` responses. Server-only credentials open
-`wss://api.openai.com/v1/realtime?intent=transcription`. Manual one-second
-segment commits trigger live deltas for the selected 4o transcription models;
-partials never admit chat. Final segment completions are joined in input order.
+`wss://api.openai.com/v1/realtime?intent=transcription`. Server VAD splits at
+natural pauses, never timed mid-word slices. English and Minecraft building
+vocabulary guide recognition. Listening and provider partials project directly
+to the server HUD as well as returning NDJSON to the companion; partials never
+admit chat. Final segment completions are joined in input order.
 If all segments have completed before release, cached text is admitted without
 another provider request. A nonempty tail still requires its final provider
 round-trip (bounded to four seconds); zero acoustic key-up latency is not promised.

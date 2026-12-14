@@ -34,6 +34,22 @@ Controller, relay, workspace registry or orchestrator database is used.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Core concierge and turn latency
+
+Build `bash examples/coglet-companion/build.sh --release` before running Deck
+or `node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs`.
+Flightdeck uses the same pinned native companion for `--flight-primitives`:
+Coglet owns Fast prompt bounds, exchange history, clarification/Slow decisions,
+one read-only factory-summary hop, admission and four-milestone latency ledger.
+The Minecraft adapters project owner pose/goal, model-port requests and surface
+rows only. Stop, owner/route fencing, moderation and final effect admission stay
+in their existing Minecraft paths. The ledger is process-local, not recovery
+or world-completion evidence; missing provider samples remain null. Idle owner
+turns start a neutral Face acknowledgement if Fast is still pending at 250ms (also covering
+Fast timeout/fallback); Face delivery never gates Slow and remains fenced by
+Stop and helper custody. Creative reach recovery uses a radius-1 goto and retries
+the unchanged action once, without relaxing adapter visibility or protection.
+
 ## Model-switch custody
 
 Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f4183b92578ddbd93dd3f3af3b82d8d237165e; remains active:
@@ -103,25 +119,37 @@ Fast pure-Node coverage: `node --test examples/flightdeck/test/trace.test.mjs`.
 
 ## UI module ownership
 
-Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
-no external stylesheets, scripts or module requests are needed. Preserve DOM IDs,
-ARIA attributes, text-only rendering and shared stream state when editing views.
-
-Suggested mechanism: edit the focused zero-dependency source-fragment module:
+The sidecar serves the Deck document and pinned Coglet Inspector modules from
+the same loopback origin. The Inspector renders topology, coglet fields, Bus
+events, Memory, Work, Factory, and Fast/Slow prompts. CraftMax supplies scoped
+projections and adds causal highlighting to shared Bus event rows. The Minecraft
+KB browser, Build Plan, gaze grounding, live chat and voice remain CraftMax panels.
 
 - `ui-styles.mjs`: CSS and responsive layout.
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-running.mjs`: coglets, policies, goals and tasks.
+- `ui-running.mjs`: pinned Currently Working On summary and persistent right-pane tabs (Memory, Build Plan, Factory, Coglets & Bus, Prompts). Task details show goal, activity, progress and unique milestones; raw loop diagnostics and prompt layers live in persisted, initially closed Developer Details. Only the active panel scrolls; tab summaries remain in tooltips and badges update off-tab.
+- `ui-build.mjs`: display-only union of helpers sharing the same build turn and owner, hydrated through `build_plan.collaborators` and updated by voxel deltas. Receipt states remain unchanged and steering always uses the selected body's original plan, never the union.
+- Owner-facing inspection omits JSON export buttons without changing pinned upstream modules. Vitals use one compact line; Memory search opens from its persistent magnifier toggle. Chat retains one live HUD slot per helper instead of appending status history.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
 
-These modules export `String.raw` strings, not browser-side ES modules. `ui.mjs`
-embeds them in the existing order inside a single browser IIFE; script names
-resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
-preserve fragment boundary whitespace. The existing voice modules remain embedded
-via `toString()`. Run `node --test examples/flightdeck/test/*.test.mjs`.
+The CraftMax fragments share the browser controller in `ui.mjs`.
+`ui-inspector.mjs` projects Deck data into the shared Inspector. Its scope tracks
+the server session, owner and selected helper. Publish only the sidecar's
+sanitized projection.
+
+The hash pin in `scripts/coglet-ui-observer-upstream.json` covers both the Inspector
+and the modules used by Pip's observer. Run
+`node scripts/sync-coglet-ui-observer.mjs` to check local bytes, or pass a Coglet
+checkout as its sole argument to restore the pinned files from Git. Runtime
+loads the checked-in copies.
+
+Run `node --test examples/flightdeck/test/*.test.mjs` for Deck regressions.
+With the browser setup from the Pip observer workflow, run
+`node --test scripts/smoke-coglet/{audit,inspector}.browser.test.mjs`
+for the Chromium checks.
 
 ## Suggested setup mechanism
 
@@ -159,13 +187,14 @@ Keep the prior state directory. For an upgrade, start Flightdeck with
 then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
 with its own history and does not resume work from the previous deployment.
 
-Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
-`CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
-`CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
+Settings → Models offers Fast/Slow/Factory selections from the host catalog
+`CRAFTMAX_MODELS` (comma-separated), with optional
+`CRAFTMAX_{FAST,SLOW,FACTORY}_MODEL` overrides. Choices persist privately in
 `CRAFTMAX_STATE_ROOT/models.json`; `/api/models` never accepts keys or endpoints.
-Slow is the Minecraft planner's active model route. Fast/Face/Factory are native
-deterministic guests at this revision; their selections are retained, not falsely
-reported as inference. Settings apply only to later calls and refuse active turns.
+Fast handles tiny owner prompts and concierge speech, Slow plans Minecraft actions,
+and Factory drafts skills. Face is not an independent model selection: legacy
+`face` settings are ignored and legacy `native-face` requests use Fast.
+Settings apply only to later model calls, not in-flight replies.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
 (`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
@@ -269,7 +298,8 @@ credentials private in the launcher environment. The subtitle path sends
 `helper hud <pinned-body>`. The action bar is blank when idle:
 helper tasks, thoughts, movement, completion and Face replies never fill it.
 On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
-The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+While PCM STT finalizes after key release, empty sending shows `🎙️ …` rather than blank.
+The final transcript shows `🎙️ words` for 3.5 seconds, then clears to blank,
 including after chat admission/client cleanup. New PTT input supersedes that hold.
 Labels are sanitized, Unicode-safe and capped at 48 characters including the
 microphone/cursor. Stalled listening/partials expire after three seconds; clients
@@ -364,12 +394,14 @@ Run the fixtures with `node --test examples/flightdeck/test/helper-spawn.test.mj
 
 ## Memory navigation and search
 
-Click any `memory/*` graph node to open its compact view and focus Memory Search.
-The shared search bar filters collapsed entry text immediately; choose Active coglet
-or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
-Counts show matching entries, not occurrences. Clear restores the current scope.
-Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
-references and remembered context remain advisory, never action authority.
+Click a Memory graph node to open its tab and focus search. The shared Memory
+browser searches collapsed entry text within the active tab or across Timeline,
+World & Builds, Skills, Profile and Updates. Copy selected section exports the
+original sidecar projection.
+
+The Minecraft KB graph node opens the Minecraft KB browser and focuses its
+search form. The browser queries the bundled Java 26.4 reference through the
+offline KB routes. References and remembered context are advisory.
 
 ## Optional push-to-talk and spoken replies
 
@@ -537,7 +569,7 @@ Slow Loop recall: the native planner prompt gains a `recent_timeline` field (old
 happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
-panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+panel shows narrative rows with expandable timestamps and a section JSON export. The coglet also appears in Coglets & Bus as a Memory node.
 
 memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
 receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
@@ -552,7 +584,7 @@ and Updates (selection persists in localStorage; arrow keys move between tabs). 
 `<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
 Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
 skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
-(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+(timestamp, target memory coglet, summary and diff). It records observed mutations only and grants no
 recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.
 
 ## Coworld World-Memory / Skill-Memory bridge

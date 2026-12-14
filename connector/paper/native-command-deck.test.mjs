@@ -28,7 +28,9 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   await f.r.run('tp Owner 6.0 78 0.0');
   await until(() => f.o.bot.entity.position.distanceTo({ x: 6, y: 78, z: 0 }) < 0.1);
   f.c.close(); await f.c.whenClosed();
-  const replyText = 'I arrived beside you.', bubbleText = '🎙️ Come beside me.';
+  const replyText = 'I arrived beside you.';
+  // The head bubble wraps long labels with a single newline (HelperHud.bubbleText); compare the unwrapped text.
+  const bubbleText = `🎙️ [->${f.data.name.replace(/^\[AI\]\s*/, '')}] Come beside me.`;
   const prompts = [], ownerChat = [], actionBars = [], bubblePackets = [];
   // ViaProxy/Mineflayer decode NBT modified-UTF-8 surrogate pairs (6 bytes) as six U+FFFD; restore the 🎙 microphone.
   const repair = text => typeof text === 'string' ? text.replace(/\uFFFD{6}/g, '\u{1F399}') : text;
@@ -38,7 +40,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   f.o.bot.on('messagestr', (text, position) => { if (position === 'system') ownerChat.push(text); });
   f.o.bot._client.on('packet', (data, meta) => {
     if (meta.name === 'action_bar') actionBars.push(literal(data.text));
-    if (meta.name === 'entity_metadata' && data.metadata.some(field => field.key === textIndex && literal(field.value) === bubbleText)) {
+    if (meta.name === 'entity_metadata' && data.metadata.some(field => field.key === textIndex && literal(field.value)?.replace(/\n/g, ' ') === bubbleText)) {
       const display = f.o.bot.entities[data.entityId];
       if (display?.name === 'text_display') bubblePackets.push(display.uuid);
     }
@@ -49,8 +51,9 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
     modelPort: { dispatch: async message => {
       if (message.payload.purpose === 'native-fast-concierge') return {
         kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
-          face_reply: null, route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: null },
-          load_context: null,
+          // Core routes only acknowledged work with a string context hint.
+          face_reply: { kind: 'ack', text: 'Coming beside you.' },
+          route_slow: { mode: 'start', intent: 'Come beside me.', context_hint: '' },
         } },
       };
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
@@ -79,7 +82,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(response.status, 200, JSON.stringify({ response: await response.clone().text(), errors: runtime.sidecar.view.errors }));
   await observed(() => runtime.sidecar.view.chat.some(m =>
     m.body === f.body && m.text === replyText && m.receipt === true && m.source === 'adapter'), 30000);
-  const face = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'bus' && e.data.publisher === 'native/face');
+  const face = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'bus' &&
+    e.data.publisher === 'native/face' && e.data.receipt?.result?.evidence?.shown === replyText);
   assert.equal(face?.data.receipt.source, 'adapter');
   assert.equal(face.data.receipt.result.status, 'done');
   assert.equal(face.data.receipt.result.code, 'shown');
@@ -93,7 +97,8 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(state.params.body, f.body);
   assert.equal(state.params.data.owner.player, f.data.owner.player);
   await agree(f, { x: 6, y: 78, z: 0 }, 1.5);
-  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result');
+  const result = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'action.result' &&
+    e.data.receipt?.result?.code === 'arrived');
   assert.equal(result.data.receipt.source, 'adapter');
   assert.equal(result.data.receipt.result.code, 'arrived');
   assert.ok(!actionBars.some(text => text && /Thinking|Moving|waiting for orders|I arrived/.test(text)));
@@ -102,10 +107,11 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
       origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ state, text, turn: 'paper-ptt' }) });
     assert.equal(response.status, 200);
   };
-  await subtitle('listening');await until(() => actionBars.includes('🎙️ ▌'));
-  await subtitle('partial', 'Come beside');await until(() => actionBars.includes('🎙️ Come beside ▌'));
-  await subtitle('final', 'Come beside me.');await until(() => actionBars.includes('🎙️ Come beside me.'));
-  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === '🎙️ Come beside me.'));
+  const voicePrefix = `🎙️ [->${f.data.name.replace(/^\[AI\]\s*/, '')}] `;
+  await subtitle('listening');await until(() => actionBars.includes(`${voicePrefix}▌`));
+  await subtitle('partial', 'Come beside');await until(() => actionBars.includes(`${voicePrefix}Come beside ▌`));
+  await subtitle('final', 'Come beside me.');await until(() => actionBars.includes(`${voicePrefix}Come beside me.`));
+  await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === `${voicePrefix}Come beside me.`));
   // Match the server's helper UUID tag against the display UUID observed in the owner's metadata packet.
   const displaySelector = `@e[type=minecraft:text_display,nbt={BukkitValues:{"craftmaxadapter:helper_bubble":"${f.e.uuid}"}},limit=1]`;
   const displayUuid = await until(async () => {

@@ -22,7 +22,7 @@ async function expandAll(root) {
 
 const providerError = 'Provider call failed: {"error":{"code":"deadline_exceeded","message":"retryable upstream timeout"}}; usage={"input_tokens":12,"output_tokens":0}';
 
-test('Errors dropdown shows structured fields and a Copy JSON pill, never raw embedded JSON', async () => {
+test('Errors dropdown shows structured fields without copy controls, never raw embedded JSON', async () => {
   const copied = [], h = harness({ clipboard: { writeText: async v => copied.push(v) } });
   h.event('error', { message: providerError });
   await h.$('unread-errors').fire('click');
@@ -34,9 +34,7 @@ test('Errors dropdown shows structured fields and a Copy JSON pill, never raw em
   assert.match(errors.textContent, /input tokens/);
   assert.equal(walk(errors).some(n => n.tagName === 'PRE'), false);
   const pill = walk(errors).find(n => n.className === 'copy-json');
-  assert.ok(pill);
-  await pill.fire('click');
-  assert.match(JSON.parse(copied.at(-1)).data.message, /deadline_exceeded/);
+  assert.equal(pill,undefined);
 });
 
 test('plain and object errors keep their message without embedded JSON handling', async () => {
@@ -98,9 +96,9 @@ test('Memory receipt observations collapse same-second duplicates', async () => 
     { op: 'mc.query', status: 'done', at: 1797000002000 },
     { op: 'mc.place', status: 'done', at: 1797000000100 }] } } } });
   await h.$('memory-toggle').fire('click');
-  const section = walk(h.$('memory-content')).find(n => n.tagName === 'SECTION' && /Operation receipt/.test(n.textContent));
-  assert.equal((section.textContent.match(/mc\.query/g) ?? []).length, 2);
-  assert.equal((section.textContent.match(/mc\.place/g) ?? []).length, 1);
+  const rows = h.$('memory-skills').children.filter(row => row.dataset.key?.includes('operation receipt observations'));
+  assert.equal(rows.filter(row => /mc\.query/.test(row.firstChild.textContent)).length,2);
+  assert.equal(rows.filter(row => /mc\.place/.test(row.firstChild.textContent)).length,1);
 });
 
 test('Helper filter pill keeps its label when toggled', async () => {

@@ -1,5 +1,6 @@
 // Host I/O only: deadlines never enter reducer state or recording keys.
 import {accountCall, parseUsage} from './usage.js';
+import { ModelProviderError, modelErrorDetails } from './errors.js';
 export const systemClock = Object.freeze({
   now: () => performance.now(),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
@@ -26,7 +27,34 @@ export function modelLimits({ inactivityTimeoutMs = 30_000, maxWallMs = 600_000,
  * Other chunks (usage, keepalive, role) are not progress. Only full JSON escapes.
  */
 export async function completeModel(backend, request, options = {}) {
-  return accountCall({component:'model-port', ...backend.usageMetadata},
+  const retries = options.maxRetries ?? 0;
+  if (!Number.isSafeInteger(retries) || retries < 0 || retries > 3) throw new TypeError('Invalid maxRetries');
+  const { clock, maxWallMs } = modelLimits(options);
+  const start = clock.now();
+  for (let attempt = 0; ; attempt++) {
+    if (clock.now() - start >= maxWallMs) throw new ModelTimeoutError('model_max_wall_timeout');
+    try {
+      return await completeAttempt(backend, request, { ...options, maxWallMs: Math.max(1, Math.floor(maxWallMs - (clock.now() - start))) });
+    } catch (error) {
+      if (options.signal?.aborted || !modelErrorDetails(error).retryable || attempt >= retries) throw error;
+      const delay = 250 * (attempt + 1);
+      if (clock.now() - start + delay >= maxWallMs) throw error;
+      await new Promise((resolve, reject) => {
+        const abort = () => { clock.clearTimeout(timer); reject(new Error('Model call cancelled')); };
+        const timer = clock.setTimeout(() => { options.signal?.removeEventListener('abort', abort); resolve(); }, delay);
+        options.signal?.addEventListener('abort', abort, { once: true });
+        if (options.signal?.aborted) abort();
+      });
+    }
+  }
+}
+
+async function completeAttempt(backend, request, options) {
+  const purpose = request.purpose ?? '';
+  const coglet = options.coglet ?? request.coglet ?? (/fast/.test(purpose) ? 'fast' : /factory/.test(purpose) ? 'factory'
+    : /face/.test(purpose) ? 'face' : /voice|cleaner/.test(purpose) ? 'voice/cleaner'
+    : purpose.startsWith('memory/') ? purpose : 'slow');
+  return accountCall({component:'model-port', ...backend.usageMetadata, coglet, role:coglet.split('/')[0]},
     onUsage => completeWithLimits(backend, request, {...options, onUsage: usage => {
       onUsage(usage);
       const tokens = parseUsage(usage);
@@ -104,6 +132,7 @@ async function completeWithLimits(backend, request, options = {}) {
     }
     // Ambiguous dual outputs must not quietly select a different response.
     if (output && argumentsText) throw new Error('Ambiguous model output');
+    if (!(output || argumentsText).trim()) throw new ModelProviderError('MODEL_EMPTY', 'Model returned an empty completion', { retryable: true });
     return JSON.parse(output || argumentsText);
   } finally {
     clock.clearTimeout(wallTimer);

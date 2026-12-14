@@ -1,3 +1,5 @@
+import { inspectorAssets } from './ui-inspector.mjs';
+import { mergeObservedOwner, reconcileRosterReadings } from './inspector-custody.mjs';
 import {TurnLatency} from './turn-latency.mjs';
 import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
@@ -134,6 +136,7 @@ export function hint(value) {
   ]) if (pattern.test(text)) return advice;
   return 'Inspect the authoritative receipt and service logs before retrying.';
 }
+import {projectWatchdog} from './watchdog-status.mjs';
 import {sanitize} from './diagnostic-sanitize.mjs';
 export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
@@ -152,6 +155,11 @@ export class Sidecar {
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
     this.serverSession = crypto.randomUUID(); // lets browsers detect a restarted server and drop stale errors
     this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+  }
+  attachUsage(logger) {
+    this.detachUsage?.();
+    this.view.spend = logger.snapshot();
+    this.detachUsage = logger.subscribe(record => this.emit('usage.update', record));
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -188,7 +196,10 @@ export class Sidecar {
     const plan=this.buildPlan.snapshot(id);
     const spatial=this.spatialFor(id);
     const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
-    return plan ? {...this.decorateBuild(plan),spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
+    const group=this.buildViews.get(id)?.group;
+    const collaborators=group && plan?.owner ? [...this.buildViews].filter(([other,view])=>other!==id && view.group===group)
+      .map(([other])=>this.buildPlan.snapshot(other)).filter(other=>other?.owner===plan.owner).map(other=>this.decorateBuild(other)) : [];
+    return plan ? {...this.decorateBuild(plan),collaborators,spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
   }
   spatialFor(body) {
     const s=this.spatial.get(body);
@@ -294,7 +305,7 @@ export class Sidecar {
     }
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
     const directActive=view.pending?.size>0 && life?.status!=='running';
-    return {...plan,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
+    return {...plan,build_group:view.group ?? null,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;
@@ -326,7 +337,8 @@ export class Sidecar {
     // Include planned cells in the same page as the admission. The tracker
     // checks request identity and epoch before replacing the current structure.
     let parts;
-    let tracked=d;
+    const owner=this.inspectorOwner(d.body);
+    let tracked={...d,owner:d.owner ?? owner.uuid ?? owner.player};
     if(id && op==='mc.build' && id!==existing?.job?.id) {
       const page=sourcedReceipt(d.receipt);
       if(Array.isArray(page?.cells) && page.cells.length<=4096) {
@@ -334,18 +346,27 @@ export class Sidecar {
         if(parts) {
           const cells=new Map([...parts].map(([key,part])=>[key,{...part.min,block:part.block}]));
           for(const cell of page.cells)if(cell)cells.set(cellKey(cell),cell);
-          if(cells.size<=4096)tracked={...d,receipt:{...page,cells:[...cells.values()]}};
+          if(cells.size<=4096)tracked={...tracked,receipt:{...page,cells:[...cells.values()]}};
           else parts=null;
         }
       }
     }
-    const delta=this.buildPlan.consume(type,tracked);
     const direct=/^mc\.(place|dig|fill_area|clear_area|blueprint)$/.test(op);
+    const group=typeof d.message_id==='string' && d.message_id ? d.message_id : null;
+    // Wire traces and late results cannot establish a new user turn.
+    const newDirectTurn=direct && type==='action.start' && !!existing && existing.group!==group;
+    const delta=this.buildPlan.consume(type,tracked,{newDirectTurn});
+    if(newDirectTurn && !delta)return;
     if(!delta && !id && !(direct && existing))return;
     const plan=delta ?? this.buildPlan.snapshot(d.body);
-    if(!plan || (!existing && !delta))return;
+    if(!plan || (!existing && !delta) || (tracked.owner && plan.owner!==tracked.owner))return;
     const view=existing ?? {revision:0};
     this.buildViews.set(plan.body,view);
+    if(delta?.reset) {
+      view.group=group;
+      view.pending=undefined;
+      if(direct) {view.job=undefined;view.parts=undefined;}
+    } else if(!existing) view.group=group;
     if(direct) {
       view.pending ??= new Set();
       const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;
@@ -374,8 +395,12 @@ export class Sidecar {
     // Only host-bound context may select disk-backed diagnostic sources. The
     // launch(env) workspace can differ from process.env; guessing can show a
     // different workspace as though it were the live helper's prompt.
-    const command=this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context);
-    const admitted=command?.thread===this.thread ? command : null;
+    const owner = this.inspectorOwner().player;
+    const matches = command => command?.thread === this.thread && command?.context &&
+      (command.context.body == null || command.context.body === body) &&
+      (owner == null || command.context.owner == null || command.context.owner === owner);
+    const admitted = matches(this.lastCommand) ? this.lastCommand :
+      v.chat.findLast(message => message.role === 'user' && matches(message));
     // The projector derives its conversation scope from lastCommand.thread.
     // Pin that scope even before the first command; until pinning, do not open
     // disk sources that otherwise fall back to workspace-wide conversations.
@@ -395,7 +420,8 @@ export class Sidecar {
     this.memoryUpdates.bind(projection.body,owner);
     if (projection.owner) {
       this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
-      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      const timelines = this.view.memory?.['memory/timeline'];
+      const timeline = timelines?.owner ?? timelines?.[projection.body];
       if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
     }
     return projection;
@@ -405,9 +431,23 @@ export class Sidecar {
     return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
       'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
   }
+  inspectorOwner(body = bodyId(this.view.status.body) ?? null) {
+    const {status,bodies,state} = this.view;
+    const roster = bodies.find(row => row.body === body) ?? (bodyId(status.body) === body ? status.body : null);
+    const reading = Array.isArray(state?.bodies) ? state.bodies.find(row => row.body === body)
+      : (state?.body ?? bodyId(status.body) ?? null) === body ? state : null;
+    return mergeObservedOwner(roster?.owner,(reading?.data ?? reading)?.owner);
+  }
+  inspectorScope(body = bodyId(this.view.status.body) ?? null) {
+    const owner = this.inspectorOwner(body);
+    return JSON.stringify([this.serverSession,owner.uuid ?? owner.player,body]);
+  }
   snapshot() {
     const memory=this.memorySnapshot();
-    return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+    const scope = this.inspectorScope();
+    const work = this.workInspectorScope === scope ? {} : {tasks:[],goals:[]};
+    const native = this.nativeInspectorScope === scope ? {} : {native:null};
+    return structuredClone({...this.view,...work,...native,inspector_since:this.inspectorSince,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
   }
   traceSnapshot() {
     const body=this.view.status.body;
@@ -446,6 +486,8 @@ export class Sidecar {
       ...(conversation_text===undefined ? {} : {text:conversation_text,shown_text:data.text})}, shownAuthority);
   }
   emit(type, data, authority) {
+    if ((type === 'native.context' || type === 'task.update') &&
+        authority !== undefined && authority !== this.inspectorScope()) return null;
     const chat = type === 'chat.message' || type === 'chat.thought';
     if (chat && !this.acceptThread(data.thread)) return null;
     if (type === 'chat.thought') data = {...data,role:'thought'};
@@ -456,6 +498,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    if(type==='usage.update') v.spend = d.cumulative;
     if(type==='turn.latency') {v.latency=this.latency.snapshot();this.persistLatency?.(d);}
     let timelineMutated = false;
     if (chat) {
@@ -463,11 +506,13 @@ export class Sidecar {
       const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
-      const next = messages.slice(-this.limit);
+      const next = messages.slice(-(type === 'chat.message' ? Math.min(100, this.limit) : this.limit));
       if (type === 'chat.message') this.persistChat?.(next);
       v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
+    if (['bus','error','action.start','action.result','presence.update','trace.action'].includes(type))
+      event.inspector_scope = this.inspectorScope();
     this.recordTrace(type,d,event.time);
     // Share the action feed envelope with the browser while keeping transport
     // observations on their existing trace, presence and build projection paths.
@@ -479,9 +524,13 @@ export class Sidecar {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
     if (type === 'state.update') {
+      const previousScope = this.inspectorScope();
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       if (d.bodies) {
+        const state = Object.hasOwn(d,'state') ? d.state : v.state;
+        const reconciled = reconcileRosterReadings(state,d.bodies,bodyId(status.body));
+        if (reconciled !== state) d.state = reconciled;
         const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
         if (changed.size) {
           v.chat=v.chat.filter(m=>!changed.has(m.body));
@@ -490,6 +539,22 @@ export class Sidecar {
         }
       }
       Object.assign(v,d);v.status=status;
+      const scope = this.inspectorScope();
+      if (previousScope !== scope) {
+        this.nativeInspectorScope = this.workInspectorScope = undefined;
+        v.native = null;
+        v.tasks = []; v.goals = [];
+        if (!Object.hasOwn(d,'intent') && Object.hasOwn(v,'intent')) v.intent = null;
+        this.inspectorSince = event.id;
+        const [,previousOwner,previousBody] = JSON.parse(previousScope);
+        const [,owner] = JSON.parse(scope);
+        if (previousOwner !== owner && v.memory?.['memory/timeline']) {
+          const timelines = {...v.memory['memory/timeline']};
+          delete timelines.owner;
+          delete timelines[previousBody];
+          v.memory = {...v.memory,'memory/timeline':timelines};
+        }
+      }
       for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
         if (state?.body) this.observeMemory(state.body);
       }
@@ -501,9 +566,11 @@ export class Sidecar {
       v.status.hud=d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;
     }
     if (type === 'presence.update') v.presence = d;
-    if (type === 'memory.update') {
+    const selected = bodyId(v.status.body);
+    const matchesHelper = selected == null || d.body == null || d.body === selected;
+    if (type === 'memory.update' && matchesHelper) {
       v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
-      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(v.memory)];
     }
     // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
     if (type === 'memory.timeline' && typeof d.body === 'string') {
@@ -512,12 +579,18 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
-      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
-      this.memoryUpdates.bind(body,owner);
-      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
+      const target = body === 'owner' ? bodyId(v.status.body) : body;
+      const owner=v.bodies.find(b=>b.body===target)?.owner?.player;
+      this.memoryUpdates.bind(target,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(target,snapshot.entries) > 0;
     }
-    if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
-    if (type === 'native.context') v.native = d;
+    if (['state.update','watchdog.stall','watchdog.clear','action.start'].includes(type))projectWatchdog(v,type,d);
+    if (type === 'task.update' && matchesHelper) {
+      if (Object.hasOwn(d,'tasks')) v.tasks = d.tasks;
+      if (Object.hasOwn(d,'goals')) v.goals = d.goals;
+      this.workInspectorScope = this.inspectorScope();
+    }
+    if (type === 'native.context' && matchesHelper) {v.native = d; this.nativeInspectorScope = this.inspectorScope();}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
@@ -548,8 +621,10 @@ export class Sidecar {
       if(this.transportTrace && outcome.source!=='controller') {
         input='action.settled';
       } else d={...data,...outcome};
-    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
-    const presence=this.face.consume(input,d,this.view);
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick','watchdog.stall','watchdog.clear'].includes(type))return;
+    let presence=this.face.consume(input,d,this.view);
+    if (this.view.status.thinking && !['working','snag','revising','done'].includes(presence.mood) && this.view.status.connected !== false && !this.view.status.watchdog)
+      presence={mood:'thinking',label:'💭 Thinking…',detail:'',milestoneText:null};
     const previous=this.view.presence;
     const body=bodyId(this.view.status.body);
     if(body!==previous.body || presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
@@ -571,11 +646,17 @@ export class Sidecar {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
     const snap = this.snapshot();
+    // The browser refreshes /api/build-plan after every snapshot. Defer large
+    // geometry to that response so reconnects retain the complete team plan.
+    const {recent_events,errors,thoughts,chat,...current}=snap;
+    if (Buffer.byteLength(JSON.stringify(current)) > 524288) delete snap.build_plan;
     // Histories duplicate streamed data; trim the projection, never live state.
     while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
-      const histories = [snap.recent_events,snap.chat,snap.errors].filter(items=>items.length);
-      if (!histories.length) break;
-      for (const items of histories) items.splice(0,Math.ceil(items.length/2));
+      // Diagnostics can repeat large wire frames. Shed those before conversation;
+      // a busy turn must not evict the session's small chat transcript.
+      const items = [recent_events,errors,thoughts,chat].find(items=>items.length);
+      if (!items) break;
+      items.splice(0,Math.ceil(items.length/2));
     }
     this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
     this.clients.add(res);
@@ -589,26 +670,31 @@ export class Sidecar {
     const frame=`event: voice.hud\ndata: ${JSON.stringify(data)}\n\n`;
     for(const res of this.clients)this.write(res,frame);
   }
-  close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
+  close() {this.detachUsage?.();for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceContext,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
-  const handlePCM=pcmVoiceRoute({sidecar,chat,captureVoiceChat,...voice});
+  const handlePCM=pcmVoiceRoute({sidecar,voiceHud,chat,captureVoiceChat,voiceContext,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
+    const asset = req.method === 'GET' && inspectorAssets(path);
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
     if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!asset && !traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if (asset) {
+        res.writeHead(200,{'content-type':asset[0]+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+        res.end(asset[1]);return true;
+      }
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/pcm') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
@@ -620,7 +706,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
         let body='';const timer=setTimeout(()=>req.destroy(),1000);timer.unref();
         try {for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)throw Error('Request too large');}}
         finally {clearTimeout(timer);}
-        const value=JSON.parse(body);voiceHudLabel(value);sidecar.voiceMirror?.(voiceHudMirror(value));voiceHud(value);json(200,{accepted:true});return true;
+        const value=JSON.parse(body);voiceHudLabel(value);
+        // The server's selected roster entry owns the target, not client display data.
+        value.helper=sidecar.view.bodies.find(b=>b.body===sidecar.view.status.body)?.name;
+        sidecar.voiceMirror?.(voiceHudMirror(value));voiceHud(value);json(200,{accepted:true});return true;
       }
       if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
@@ -742,8 +831,12 @@ export function observeController(sidecar) {
       const message_id = attribution.origin==='builder' || op==='mc.stop' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
-      const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,body:p.body ?? body,args,...attribution,message_id,started:Date.now()});
+      // Typed status sensors receive flat args at the Connector. An extra nested
+      // args object must not supply a different job ID for a refused poll.
+      const typedStatus=event.type==='pull' && ['mc_clear_status','mc_build_status'].includes(p.sensor);
+      const args = typedStatus ? flatArgs : ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
+      const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
+      actions.set(id,{id,op,args,body:typedStatus ? body : p.body ?? body,...attribution,task_id,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Minecraft',status:'running'});
     }

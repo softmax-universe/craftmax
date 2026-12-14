@@ -1,0 +1,367 @@
+//! Process-local embedding of the pinned core router and trace ledger.
+//! Inputs are trusted-local context/samples, never Minecraft effect authority.
+use coglet_fast_loop_reference::{
+    AUTHORITY, COGLET, USER,
+    routing::{Config, Router},
+};
+use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
+use coglet_trace::latency::{Measurements, Milestone, TurnLatency};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    io::{self, BufRead, Write},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+#[derive(Default)]
+struct Session {
+    files: BTreeMap<String, Vec<u8>>,
+    actions: Vec<Action>,
+    requests: Vec<LlmRequest>,
+    step: u64,
+    rows: u64,
+    inbox_base: u64,
+}
+impl Host for Session {
+    fn call(&mut self, op: Operation, bytes: &[u8]) -> i32 {
+        match op {
+            Operation::Emit => match coglet_types::decode_typed("common::action", bytes) {
+                Ok(a) => self.actions.push(a),
+                Err(_) => return 1,
+            },
+            Operation::Llm => match coglet_types::decode_typed("abi::llm-request", bytes) {
+                Ok(r) => self.requests.push(r),
+                Err(_) => return 1,
+            },
+            _ => return 2,
+        }
+        0
+    }
+    fn read_file(&mut self, path: &str) -> Result<Option<Vec<u8>>, HostError> {
+        Ok(self.files.get(path).cloned())
+    }
+    fn read_file_range(
+        &mut self,
+        path: &str,
+        offset: u64,
+        limit: usize,
+    ) -> Result<Option<Vec<u8>>, HostError> {
+        Ok(self.files.get(path).map(|b| {
+            let offset = if path == "/data/inbox.jsonl" {
+                offset.saturating_sub(self.inbox_base)
+            } else {
+                offset
+            };
+            let start = (offset as usize).min(b.len());
+            b[start..start.saturating_add(limit).min(b.len())].to_vec()
+        }))
+    }
+    fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), HostError> {
+        self.files.insert(path.into(), bytes.into());
+        Ok(())
+    }
+}
+impl Session {
+    fn step(&mut self, event: Value) -> Result<Value, String> {
+        self.step += 1;
+        self.actions.clear();
+        self.requests.clear();
+        let event: Event = serde_json::from_value(event).map_err(|e| e.to_string())?;
+        // No reference-body reflexes: Minecraft owns deterministic Stop and effects.
+        let router = Router(Config {
+            coglet: COGLET.into(),
+            user: USER.into(),
+            llm_sender: AUTHORITY.into(),
+            world: coglet_fast_loop_reference::WORLD.into(),
+            slow: coglet_fast_loop_reference::SLOW.into(),
+            body: coglet_fast_loop_reference::BODY.into(),
+            skills: vec![],
+            action_deadline_us: 1_000_000,
+        });
+        let n = self.step;
+        router
+            .wake(&mut Context::new(self, n, n, 42), &[event])
+            .map_err(|e| format!("{e:?}"))?;
+        let mut result = json!({"actions":self.actions,"requests":self.requests});
+        // Domain grounding belongs to this Minecraft embedding, not the generic
+        // pinned router. Apply it to every model hop, including context lookup.
+        for request in result["requests"].as_array_mut().unwrap() {
+            if let Some(system) = request["input"]["system"].as_str() {
+                request["input"]["system"] = json!(format!(
+                    "{system}\n\n{}",
+                    include_str!("../../flightdeck/minecraft-concierge.txt")
+                ));
+            }
+        }
+        Ok(result)
+    }
+    fn sync_busy(&mut self, id: &str, busy: bool) -> Result<(), String> {
+        let state: Value = self
+            .files
+            .get(coglet_fast_loop_reference::routing::STATE_PATH)
+            .and_then(|b| serde_json::from_slice(b).ok())
+            .unwrap_or(json!({}));
+        let active = state["mode"] == "Slow";
+        let (kind, payload) = if busy && !active {
+            ("slow.start", json!({"mission":"minecraft"}))
+        } else if !busy && active {
+            (
+                "slow.release",
+                json!({"mission":"minecraft","lease":state["lease"]}),
+            )
+        } else {
+            return Ok(());
+        };
+        self.step(json!({"source":coglet_fast_loop_reference::SLOW,"kind":kind,"seq":self.step+1,"logical_time":self.step+1,"correlation_id":id,"payload":payload}))?;
+        Ok(())
+    }
+    fn input(&mut self, id: &str, payload: Value) -> Result<Value, String> {
+        self.step(
+            json!({"source":USER,"kind":"user.request","seq":self.step+1,"logical_time":self.step+1,
+            "correlation_id":id,"payload":payload}),
+        )
+    }
+    fn reply(&mut self, id: &str, request: &str, output: &Value) -> Result<Value, String> {
+        // Only this embedding creates the authenticated local gateway row; callers
+        // cannot select a sender, wake index, event kind or physical capability.
+        let index = self.rows;
+        self.rows += 1;
+        let row_id = format!("{index:032x}");
+        let row = json!({"index":index,"id":row_id,"sender":AUTHORITY,"event":{
+            "source":AUTHORITY,"kind":"llm.reply","seq":self.step+1,"logical_time":self.step+1,
+            "correlation_id":id,"payload":{"status":"succeeded","request_id":request,"output":{"text":output.to_string()}}}});
+        let bytes = self.files.entry("/data/inbox.jsonl".into()).or_default();
+        self.inbox_base += bytes.len() as u64;
+        bytes.clear();
+        bytes.extend(serde_json::to_vec(&row).map_err(|e| e.to_string())?);
+        bytes.push(b'\n');
+        self.step(json!({"source":COGLET,"kind":"runtime.inbox","seq":self.step+1,"logical_time":self.step+1,
+            "correlation_id":id,"payload":{"index":index,"id":row_id}}))
+    }
+}
+#[derive(Default)]
+struct Flight {
+    latency: TurnLatency,
+    sessions: BTreeMap<String, Session>,
+    pending: BTreeMap<String, String>,
+}
+impl Flight {
+    fn command(&mut self, v: &Value) -> Result<Value, String> {
+        let id = v["turn"].as_str().ok_or("turn required")?;
+        let target = v["target"].as_str().unwrap_or("flightdeck");
+        match v["op"].as_str().unwrap_or_default() {
+            "admit" => {
+                let now = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_err(|e| e.to_string())?
+                    .as_millis() as u64;
+                let age = v["submitted_at"]
+                    .as_f64()
+                    .filter(|t| t.is_finite() && *t >= 0.0)
+                    .map(|t| (now as f64 - t).max(0.0).round() as u64)
+                    .unwrap_or_else(|| v["age_ms"].as_u64().unwrap_or(0))
+                    .min(180_000);
+                let submitted = Instant::now()
+                    .checked_sub(Duration::from_millis(age))
+                    .ok_or("invalid age")?;
+                let ack = self.latency.admit(target, id, submitted);
+                Ok(json!({"ack":ack,"snapshot":self.latency.snapshot(target)}))
+            }
+            "stages" => {
+                let p = &v["samples"];
+                self.latency.stages(
+                    target,
+                    id,
+                    Measurements {
+                        input_to_hud_ms: p["input_to_hud_ms"].as_u64(),
+                        preflight_ms: p["preflight_ms"].as_u64(),
+                        llm_ttft_ms: p["llm_ttft_ms"].as_u64(),
+                        llm_total_ms: p["llm_total_ms"].as_u64(),
+                        prompt_tokens: p["prompt_tokens"].as_u64(),
+                        cached_tokens: p["cached_tokens"].as_u64(),
+                        adapter_ms: p["adapter_ms"].as_u64(),
+                        ..Default::default()
+                    },
+                );
+                Ok(self.latency.snapshot(target))
+            }
+            "milestone" => {
+                let milestone = match v["field"].as_str() {
+                    Some("submit_to_first_reply_ms") => Milestone::FirstReply,
+                    Some("submit_to_first_action_ms") => Milestone::FirstAction,
+                    _ => return Err("unknown milestone".into()),
+                };
+                self.latency.milestone(target, id, milestone);
+                Ok(self.latency.snapshot(target))
+            }
+            "concierge" => {
+                if self.pending.contains_key(target) {
+                    return Err("concierge already pending".into());
+                }
+                // Minecraft custody generations never inherit prior conversations.
+                if let Some((body, _)) = target.rsplit_once(':') {
+                    let prefix = format!("{body}:");
+                    self.sessions
+                        .retain(|key, _| key == target || !key.starts_with(&prefix));
+                    self.pending
+                        .retain(|key, _| key == target || !key.starts_with(&prefix));
+                }
+                if !self.sessions.contains_key(target) && self.sessions.len() >= 32 {
+                    // Retain bounded conversation context, never permanent capacity
+                    // exhaustion from helpers that have already finished their turns.
+                    let retired = self
+                        .sessions
+                        .keys()
+                        .find(|key| !self.pending.contains_key(*key))
+                        .cloned();
+                    if let Some(retired) = retired {
+                        self.sessions.remove(&retired);
+                    } else {
+                        return Err("concierge capacity".into());
+                    }
+                }
+                let session = self.sessions.entry(target.into()).or_default();
+                session.files.insert(
+                    "/data/factory-summary.txt".into(),
+                    v["summary"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .as_bytes()
+                        .iter()
+                        .take(256)
+                        .copied()
+                        .collect(),
+                );
+                session.sync_busy(id, v["busy"].as_bool().unwrap_or(false))?;
+                let result = session.input(id, v["context"].clone())?;
+                self.pending.insert(target.into(), id.into());
+                Ok(result)
+            }
+            "concierge_reply" => {
+                if self.pending.get(target).map(String::as_str) != Some(id) {
+                    return Err("concierge absent".into());
+                }
+                self.sessions
+                    .get_mut(target)
+                    .ok_or("concierge absent")?
+                    .reply(
+                        id,
+                        v["request"].as_str().ok_or("request required")?,
+                        &v["decision"],
+                    )
+            }
+            "concierge_close" => {
+                if self.pending.get(target).map(String::as_str) == Some(id) {
+                    self.pending.remove(target);
+                }
+                Ok(json!({}))
+            }
+            _ => Err("unknown flight primitive".into()),
+        }
+    }
+}
+pub fn run() -> Result<(), String> {
+    let mut flight = Flight::default();
+    let mut out = io::stdout().lock();
+    let mut input = io::stdin().lock();
+    loop {
+        use std::io::Read;
+        let mut line = Vec::new();
+        let n = input
+            .by_ref()
+            .take(32769)
+            .read_until(b'\n', &mut line)
+            .map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        if n > 32768 {
+            return Err("oversized primitive request".into());
+        }
+        // A malformed request is refused without ending the process-local ledger.
+        let v: Value = match serde_json::from_slice(&line) {
+            Ok(v) => v,
+            Err(error) => {
+                serde_json::to_writer(
+                    &mut out,
+                    &json!({"id":null,"ok":false,"error":error.to_string()}),
+                )
+                .map_err(|e| e.to_string())?;
+                out.write_all(b"\n")
+                    .and_then(|_| out.flush())
+                    .map_err(|e| e.to_string())?;
+                continue;
+            }
+        };
+        let result = match flight.command(&v) {
+            Ok(result) => json!({"id":v["id"],"ok":true,"result":result}),
+            Err(error) => json!({"id":v["id"],"ok":false,"error":error}),
+        };
+        serde_json::to_writer(&mut out, &result).map_err(|e| e.to_string())?;
+        out.write_all(b"\n")
+            .and_then(|_| out.flush())
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn core_routes_and_suppresses_clarification_handoff() {
+        let mut s = Session::default();
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let r = s.input(id, json!({"intent":"build a house"})).unwrap();
+        let request = r["requests"][0]["id"].as_str().unwrap();
+        let r=s.reply(id,request,&json!({"face_reply":{"kind":"clarify","text":"How large?"},"route_slow":{"mode":"start","intent":"build","context_hint":""}})).unwrap();
+        assert_eq!(r["actions"].as_array().unwrap().len(), 1);
+        assert_eq!(r["actions"][0]["capability"], "face.say");
+    }
+    #[test]
+    fn minecraft_policy_reaches_initial_and_context_hop() {
+        let mut s = Session::default();
+        let id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let first = s.input(id, json!({"intent":"Destroy this tree."})).unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        let second = s.reply(id, request, &json!({"load_context":true})).unwrap();
+        for result in [&first, &second] {
+            let system = result["requests"][0]["input"]["system"].as_str().unwrap();
+            assert!(system.contains("Pip's fast concierge in Minecraft"));
+            assert!(system.contains("owner always has full authority"));
+            assert!(system.contains("MUST immediately return face_reply"));
+            assert!(system.contains("adapter's owner, claim, material and safety checks"));
+            let user = result["requests"][0]["input"]["user"].as_str().unwrap();
+            assert!(system.len() + user.len() <= 10_000);
+        }
+    }
+    #[test]
+    fn retained_inbox_is_bounded_across_many_core_turns() {
+        let mut s = Session::default();
+        for n in 0..200 {
+            let id = format!("{n:032x}");
+            let r = s.input(&id, json!({"intent":"hello"})).unwrap();
+            let request = r["requests"][0]["id"].as_str().unwrap();
+            s.reply(
+                &id,
+                request,
+                &json!({"face_reply":{"kind":"answer","text":"Hello!"}}),
+            )
+            .unwrap();
+            assert!(s.files["/data/inbox.jsonl"].len() < 1024);
+        }
+        assert!(s.inbox_base > 10000);
+    }
+    #[test]
+    fn core_admission_and_stages() {
+        let mut f = Flight::default();
+        let v = f.command(&json!({"op":"admit","turn":"a"})).unwrap();
+        assert!(v["ack"]["submit_to_ack_ms"].as_u64().unwrap() < 250);
+        let v = f
+            .command(
+                &json!({"op":"stages","turn":"a","samples":{"prompt_tokens":37,"cached_tokens":0}}),
+            )
+            .unwrap();
+        assert_eq!(v["turns"][0]["measurements"]["cached_tokens"], 0);
+        assert_eq!(v["rolling"]["prompt_tokens"]["p50"], 37);
+    }
+}

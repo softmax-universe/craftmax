@@ -231,7 +231,7 @@ export class CoworldMemoryBridge {
    * evidence.changed are admitted. Attribution covers only blocks this agent placed.
    */
   recordReceipt(receipt) { return this.#serial(() => this.#recordReceipt(receipt)); }
-  async #recordReceipt({ id, op, result }) {
+  async #recordReceipt({ id, op, result, body = this.bodyId }) {
     const receiptId = typeof id === 'string' ? id.replace(/^action-/, '').replaceAll('-', '') : '';
     const changed = result?.evidence?.changed;
     if (!HEX32.test(receiptId) || result?.status !== 'done' || !Array.isArray(changed) || !changed.length || changed.length > 96) return { skipped: true, revision: this.revision };
@@ -247,7 +247,7 @@ export class CoworldMemoryBridge {
     let attributed = 0;
     if (PLACING.has(op)) {
       for (const v of verified.filter(v => v.block !== null).slice(0, LIMITS.perReceiptAttribution)) {
-        await this.#write({ kind: 'agent_block', entry: { agent: this.bodyId, at: v.at, block: v.block, receipt_id: receiptId } });
+        await this.#write({ kind: 'agent_block', entry: { agent: body, at: v.at, block: v.block, receipt_id: receiptId } });
         attributed++;
       }
     }

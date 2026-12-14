@@ -1,0 +1,55 @@
+use super::*;
+
+fn footprint(step: &Queued) -> Option<([i64; 2], [i64; 2], Value)> {
+    if !matches!(step.op.as_str(), "mc.fill_area" | "mc.clear_area") {
+        return None;
+    }
+    let args: Value = serde_json::from_str(&step.args_json).ok()?;
+    if args["hollow"] == true {
+        return None;
+    }
+    let (x, x2, z, z2) = (args["x"].as_i64()?, args["x2"].as_i64()?, args["z"].as_i64()?, args["z2"].as_i64()?);
+    Some(([x.min(x2), z.min(z2)], [x.max(x2), z.max(z2)], args))
+}
+
+fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
+    let Some((min, max, _)) = footprint(first) else { return vec![]; };
+    let mut bounds = vec![(min, max)];
+    let mut parcels = Vec::new();
+    for next in queue.iter().take(7).take_while(|next| next.op == first.op) {
+        let Some((min, max, args)) = footprint(next) else { break; };
+        if bounds.iter().any(|(a, b)| (0..2).all(|axis| a[axis] <= max[axis] && min[axis] <= b[axis])) {
+            break;
+        }
+        bounds.push((min, max));
+        parcels.push(args);
+    }
+    drop(queue.drain(..parcels.len()));
+    parcels
+}
+
+// Only the opt-in host can receive a group of independently validated area calls.
+// Move, query, hollow and overlapping calls retain their sequential receipt barriers.
+pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
+    while !job.queue.is_empty() {
+        let next = job.queue.remove(0);
+        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
+            && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
+        {
+            continue;
+        }
+        let mut args = json!({"op":next.op,"args_json":next.args_json});
+        if job.parcel_workers {
+            let parcels = parcel_prefix(&next, &mut job.queue);
+            if !parcels.is_empty() {
+                args["parcels"] = json!(parcels);
+            }
+        }
+        report(ctx, job, "working")?;
+        let cap = if next.op == "factory.request" { "factory.request" } else { "minecraft.act" };
+        let id = emit(ctx, cap, args, &job.correlation)?;
+        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
+        return Ok(true);
+    }
+    Ok(false)
+}

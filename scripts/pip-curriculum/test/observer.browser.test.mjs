@@ -1,3 +1,4 @@
+import {inspectorAssets} from '../../../examples/flightdeck/ui-inspector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -11,9 +12,12 @@ test('observer invokes S8 on real Flightdeck and checks JSON memory parity, goal
   const timeline={entries:[{id:'t1',at:1700000000000,category:'build',text:'Placed oak planks.',count:1}]};
   const overview={status:{connected:true,body:'pip'},state:{body:'pip'},memory:{world,'memory/timeline':{pip:timeline}},
     chat:[{id:'request',role:'user',body:'pip',text:'Please build me a cottage out of oak'}],
-    coglets:[{name:'product',health:'healthy',status:'ready',code_revision:'recorded-build'}],
+    coglets:[{name:'product',health:'healthy',status:'ready',code_revision:'recorded-build'},
+      {name:'memory/world',health:'projected',available:false}],
     native:{slow_loop:{active_goal:{title:'Build an oak cottage',status:'active'}},factory:{tasks:[]}},recent_events:[]};
   const server=http.createServer((req,res)=>{
+    const asset = inspectorAssets(req.url);
+    if (asset) { res.writeHead(200,{'content-type':asset[0]}); res.end(asset[1]); return; }
     res.setHeader('content-type','application/json');
     if(req.url==='/') {
       res.setHeader('content-type','text/html');

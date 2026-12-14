@@ -2,7 +2,10 @@
 // out_of_reach is retried exactly once after moving the helper within reach,
 // instead of burning a Slow planner round. Never loops and never widens scope.
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
-const APPROACH_RADIUS = 2; // adapter reach is 4 blocks; stop comfortably inside it.
+// Goto arrival measures feet, while place also checks eye-to-cell visibility.
+// Radius 2 can stop behind the preceding bench row: arrive at the target cell
+// instead of treating a nearby (but still occluded) pose as a usable stance.
+const APPROACH_RADIUS = 1;
 
 function isZeroChangeReachRefusal(outcome) {
   if (outcome?.source !== 'adapter' || outcome.truncated) return false;
@@ -11,8 +14,8 @@ function isZeroChangeReachRefusal(outcome) {
   if (evidence?.truncated || (changed !== undefined && (!Array.isArray(changed) || changed.length !== 0)) ||
     (completed !== undefined && completed !== 0)) return false;
   // Rejection is pre-effect. Interrupted work needs an explicit zero-change receipt.
-  return (status === 'rejected' && code === 'out_of_reach') ||
-    (status === 'failed' && (code === 'out_of_reach' || (code === 'interrupted' && note === 'out_of_reach')) &&
+  return (status === 'rejected' && ['out_of_reach', 'too_far'].includes(code)) ||
+    (status === 'failed' && (['out_of_reach', 'too_far'].includes(code) || (code === 'interrupted' && ['out_of_reach', 'too_far'].includes(note))) &&
       Array.isArray(changed) && completed === 0);
 }
 

@@ -1,3 +1,4 @@
+import { spendHTML } from './ui-settings.mjs';
 export const shellHTML = `<header class="topbar">
   <nav id="roster" aria-label="Fleet target lock"></nav>
   <button id="helper-add" type="button" aria-controls="helper-picker" aria-expanded="false" hidden>+ Helper</button>
@@ -13,6 +14,7 @@ export const shellHTML = `<header class="topbar">
   <button id="stop" type="button" title="Shift-click to stop the fleet">■ Stop</button>
   <button id="connection" type="button" aria-controls="diagnostics" aria-expanded="false">Connecting</button>
   <button id="unread-errors" type="button" aria-controls="error-popover" aria-expanded="false">⚠ Errors</button>
+  ${spendHTML}
   <button id="settings" type="button" aria-controls="settings-popover" aria-expanded="false">Settings</button>
 </header>`;
 
@@ -24,7 +26,7 @@ export const shellScript = String.raw`
   function savePref(key, value) {
     try { window.localStorage.setItem('flightdeck.' + key, JSON.stringify(value)); } catch (_) {}
   }
-  const popovers = [['connection','diagnostics'],['unread-errors','error-popover'],['settings','settings-popover']];
+  const popovers = [['spend','spend-popover'],['connection','diagnostics'],['unread-errors','error-popover'],['settings','settings-popover']];
   function openPopover(id) {
     for (const [button, panel] of popovers) {
       $(panel).hidden = panel !== id;
@@ -115,7 +117,7 @@ export const shellScript = String.raw`
     selecting = true;
     voice.interrupt();
     try { await post('/api/helper',{body}); }
-    catch(error) { localError('Helper selection failed',error.message); }
+    catch(error) { $('chat-notice').textContent = 'Helper selection failed: ' + error.message; localError('Helper selection failed',error.message); }
     finally { selecting = false; }
   }
   $('stop').addEventListener('click', async event => {

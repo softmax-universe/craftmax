@@ -115,11 +115,11 @@ test('floorplan draws every roster helper reach circle plus claim and floor_y, a
   assert.equal(labels().some(text => /^floor_y 64 · datum layer/.test(text)),true);
   assert.equal(h.$('build-floor').canvasCalls.some(call => call[0] === 'strokeRect'),true);
   // looking_at x=40 is outside the claim: amber badge on the Gaze Anchor chip and rack summary.
-  assert.match(h.$('slow-toggle').textContent,/outside claim/);
+  assert.match(h.$('slow-toggle').title,/outside claim/);
   await h.$('slow-toggle').fire('click');
   assert.equal(walk(h.$('grounding')).some(node => node.dataset.badge === 'gaze-claim'),true);
   h.event('spatial.update',{body:'h_a',preview:null,claim:{min:{x:30,y:60,z:-8},max:{x:50,y:90,z:12}},floor_y:null});
-  assert.doesNotMatch(h.$('slow-toggle').textContent,/outside claim/);
+  assert.doesNotMatch(h.$('slow-toggle').title,/outside claim/);
   assert.equal(walk(h.$('grounding')).some(node => node.dataset.badge === 'gaze-claim'),false);
 });
 
@@ -153,7 +153,10 @@ test('isometric floor datum projects at its actual elevation while the 2D footpr
     const datum = calls.slice(0,datumEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
     assert.equal(datum.length,4);
     for (const [,x,y] of datum) assert.ok(x > 0 && x < iso.width && y > 0 && y < iso.height);
-    const roofEnd = calls.findLastIndex(call => call[0] === 'fill');
+    // Helper markers now follow the voxel faces; exclude their triangles.
+    const markerStart = calls.findIndex(call => call[0] === 'fillText');
+    const firstMarker = calls.findLastIndex((call,i) => i < markerStart && call[0] === 'beginPath');
+    const roofEnd = calls.findLastIndex((call,i) => i < firstMarker && call[0] === 'fill');
     const roofStart = calls.findLastIndex((call,i) => i < roofEnd && call[0] === 'beginPath');
     const roof = calls.slice(roofStart,roofEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
     const meanY = points => points.reduce((sum,point) => sum + point[2],0) / points.length;

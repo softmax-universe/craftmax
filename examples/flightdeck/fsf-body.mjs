@@ -18,14 +18,14 @@ export function bindFsfBody({ connector, body }) {
     leases.set(token, current);
     return token;
   }
-  function act(token, op, args = {}, { deadline_s = 10 } = {}) {
+  function act(token, op, args = {}, { deadline_s = 10, admit = () => true } = {}) {
     const state = leases.get(token);
     if (!state || !owns(state)) throw Error('body lease revoked');
     // The final Connector fence runs after reentrant log/text hooks. Factory
     // receives no lease, and callers cannot override admission or safety flags.
-    return connector.act(op, body, args, { deadline_s, admit: () => () => owns(state) });
+    return connector.act(op, body, args, { deadline_s, admit: () => () => owns(state) && admit() === true });
   }
-  function pause(token) {
+  function pause(token, stopArgs = {}) {
     const state = leases.get(token);
     if (state && live(state) && state.phase === 'pausing') return state.pending;
     if (!state || !owns(state)) throw Error('body lease revoked');
@@ -33,7 +33,7 @@ export function bindFsfBody({ connector, body }) {
     // Publish pending before Connector callbacks can reenter pause().
     state.pending = Promise.resolve().then(async () => {
       try {
-        const outcome = await connector.act('mc.stop', body, {}, {
+        const outcome = await connector.act('mc.stop', body, stopArgs, {
           deadline_s: 1, safetyStop: true,
           admit: () => () => live(state) && state.phase === 'pausing',
         });

@@ -187,15 +187,15 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
     seed:'2,64,3',cells:['2,64,3'],mode:'retry'};
   await deck.controls.chat('Dot, build');
   await entered.h_dot.promise;
+  await deck.controls.chat('Build'); // A sibling build does not block this helper.
+  await entered.h_pip.promise;
   pick.scope = sidecar.view.status.steering_scope;
   await assert.rejects(deck.controls.steer('',pick),/busy/);
   holds.h_dot.resolve();
   await until(() => events.some(e => e.body === 'h_dot' && e.kind === 'body.receipt'));
 
-  // Let the sibling turn settle, then hold the selected helper's build.
+  // The selected helper remains independently busy.
   await new Promise(setImmediate);
-  await deck.controls.chat('Build');
-  await entered.h_pip.promise;
   const result = await deck.controls.steer('keep the eaves', {...pick,mode:'steer'});
   assert.equal(result.steering,true);
   await until(() => events.some(e => e.kind === 'user.steer'));
@@ -216,4 +216,164 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
   const retry = events.find(e => e.payload?.intent?.startsWith('[Retry'));
   assert.equal(retry.payload.intent,`[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`);
   assert.deepEqual(errors,[]);
+});
+
+test('mid-build hold parks the next batch op; steer drops remainder and commits before current receipt', async t => {
+  const entered = deferred(), release = deferred();
+  let receipts = 0;
+  const f = fixture(t, {
+    handle({ event, output, model }) {
+      if (event.kind === 'user.request') output('minecraft.act', {op:'mc.fill_area',args_json:'{}'});
+      if (event.kind === 'body.receipt' && ++receipts < 3)
+        output('minecraft.act', {op:'mc.fill_area',args_json:'{}'});
+      if (event.kind === 'user.steer') model('new footprint');
+    },
+    async act() { entered.resolve(); await release.promise; return outcome; },
+    dispatch: () => ({action:null}),
+  });
+  const turn = f.product.chat('Build', {correlation_id:corr});
+  await entered.promise;
+  const unhold = f.product.holdForSteer();
+  release.resolve();
+  await until(() => receipts === 1);
+  await new Promise(setImmediate);
+  assert.equal(f.calls.length, 1);
+  await f.product.steer('Enlarge rooms');
+  unhold();
+  await turn;
+  assert.equal(f.calls.length, 1, 'no obsolete second or third wall reaches adapter');
+  assert.equal(f.events.filter(e => e.kind === 'user.steer').length, 1);
+  assert.equal(f.modelCalls.length, 1, 'Slow wakes for replacement without another wall receipt');
+  assert.ok(f.events.some(e => e.kind === 'body.not_dispatched'));
+});
+
+test('steer hold releases when Fast decides no steer and at bounded timeout', async t => {
+  const f = fixture(t);
+  f.product.turnBusy = true;
+  const release = f.product.holdForSteer(100);
+  const first = f.product.steerHold;
+  release();
+  await first.promise;
+  assert.equal(f.product.steerHold, undefined);
+  f.product.holdForSteer(5);
+  const second = f.product.steerHold;
+  await new Promise(resolve => setTimeout(resolve, 10));
+  await second.promise;
+  assert.equal(f.product.steerHold, undefined);
+  f.product.turnBusy = false;
+});
+
+test('steering waiting on a world surprise precedes the current real receipt', { timeout: 2000 }, async t => {
+  const persisting = deferred(), persisted = deferred(), observing = deferred(), observed = deferred();
+  const fill = { op: 'mc.fill_area', args_json: '{}' };
+  let steered = false;
+  const f = fixture(t, {
+    async handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', fill);
+      if (event.kind === 'world.surprise') { observing.resolve(); await observed.promise; }
+      if (event.kind === 'user.steer') steered = true;
+      if (event.kind === 'body.receipt' && !steered) output('minecraft.act', fill);
+    },
+  });
+  t.after(() => { persisted.resolve(); observed.resolve(); });
+  f.product.rememberReceipt = async () => { persisting.resolve(); await persisted.promise; };
+  const turn = f.product.chat('Build', { correlation_id: corr });
+  await persisting.promise;
+  await f.product.deliver({ source: sources.world, kind: 'world.surprise', seq: 1, correlation_id: corr,
+    payload: { reason: 'block_changed', key: 'changed-block' } });
+  const steer = f.product.steer('Enlarge rooms');
+  await observing.promise;
+  persisted.resolve();
+  await new Promise(setImmediate);
+  observed.resolve();
+  await Promise.all([steer, turn]);
+  assert.deepEqual(f.events.map(event => event.kind), ['user.request', 'world.surprise', 'user.steer', 'body.receipt']);
+  assert.deepEqual(f.calls.map(call => call.op), ['mc.fill_area']);
+  assert.deepEqual(JSON.parse(f.events.at(-1).payload.outcome_json).result, outcome.result);
+  assert.equal(f.actionResults.length, 1);
+});
+
+test('confirmed Stop cancels the guest while Fast still owns the steering hold', { timeout: 2000 }, async t => {
+  const entered = deferred(), settled = deferred(), stopping = deferred(), confirmed = deferred();
+  const fill = { op: 'mc.fill_area', args_json: '{}' };
+  const f = fixture(t, {
+    handle({ event, output }) {
+      if (event.kind === 'user.request' || event.kind === 'body.receipt') output('minecraft.act', fill);
+    },
+    async act(call) {
+      if (call.op === 'mc.fill_area') { entered.resolve(); await settled.promise; return outcome; }
+      assert.equal(call.op, 'mc.stop');
+      assert.equal(call.options.admit()(), true);
+      stopping.resolve();
+      await confirmed.promise;
+      return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+    },
+  });
+  const turn = f.product.chat('Build', { correlation_id: corr });
+  await entered.promise;
+  const releaseHold = f.product.holdForSteer();
+  t.after(() => { releaseHold(); confirmed.resolve(); });
+  settled.resolve();
+  await until(() => f.events.some(event => event.kind === 'body.receipt'));
+  await new Promise(setImmediate);
+  assert.ok(f.product.steerHold);
+  const retired = assert.rejects(turn, /custody revoked/);
+  const stop = f.product.pause();
+  try {
+    await stopping.promise;
+    assert.equal(f.product.steerHold, undefined);
+    assert.ok(!f.events.some(event => event.kind === 'host.cancel'));
+  } finally {
+    confirmed.resolve();
+  }
+  assert.equal((await stop).paused, true);
+  await retired;
+  assert.ok(f.events.some(event => event.kind === 'host.cancel'));
+  assert.deepEqual(f.calls.map(call => call.op), ['mc.fill_area', 'mc.stop']);
+});
+
+test('verified late Face text reaches the next steering planner round without blocking the guest', { timeout: 2000 }, async t => {
+  const entered = deferred(), settled = deferred();
+  let shown;
+  const f = fixture(t, {
+    handle({ event, output, model }) {
+      if (event.kind === 'user.request') output('minecraft.act', { op: 'mc.fill_area', args_json: '{}' });
+      if (event.kind === 'body.receipt') model(JSON.stringify({ instruction: 'Plan', catalog: { skills: [] },
+        concierge_acked: false, concierge_reply: null }));
+    },
+    async act() { entered.resolve(); await settled.promise; return outcome; },
+    dispatch: () => ({ action: null }),
+  });
+  t.after(settled.resolve);
+  const turn = f.product.chat('Build', { correlation_id: corr });
+  await entered.promise;
+  await f.product.steer('Enlarge rooms', { shownReply: () => shown });
+  assert.ok(!Object.hasOwn(f.events.find(event => event.kind === 'user.steer').payload, 'concierge_reply'));
+  shown = 'Exact shown text';
+  settled.resolve();
+  await turn;
+  const prompt = JSON.parse(f.modelCalls[0].message.payload.userPrompt);
+  assert.equal(prompt.concierge_reply, shown);
+  assert.equal(prompt.concierge_acked, true);
+});
+test('replacement goal stops follow immediately and discards queued pre-admission follow steering', async t => {
+  const entered = deferred(), release = deferred();
+  const f = fixture(t, {
+    handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', { op: 'mc.follow', args_json: '{"dist":3,"seconds":60}' });
+    },
+    async act(call) {
+      if (call.op === 'mc.follow') { assert.equal(call.args.seconds,5); entered.resolve(); return release.promise; }
+      assert.equal(call.op,'mc.stop');
+      release.resolve({ source:'adapter',result:{status:'cancelled'} });
+      return { source:'adapter',result:{status:'done',code:'stopped'} };
+    },
+  });
+  const turn = f.product.chat('Follow me', { correlation_id:corr });
+  await entered.promise;
+  await f.product.steer('Build a house', { supersede:true });
+  await turn;
+  assert.equal(f.product.activeGoal,'Build a house');
+  assert.equal(f.events.find(e => e.kind === 'user.steer').payload.supersede,true);
+  assert.deepEqual(f.calls.map(c => c.op),['mc.follow','mc.stop']);
 });

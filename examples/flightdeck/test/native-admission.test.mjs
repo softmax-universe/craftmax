@@ -69,7 +69,7 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   if (stopQueued) {
     stopped = c.cancel();
     await new Promise(setImmediate);
-    assert.deepEqual(ops, ['mc.stop']);
+    assert.deepEqual(ops, ['mc.reply', 'mc.stop'], 'queued steering is acknowledged before Stop');
   }
   commit.resolve();
   if (stopped) assert.equal((await stopped).paused, true);
@@ -96,7 +96,9 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
   assert.equal(admit()(), true);
   async function refused() {
     await assert.rejects(c.chat('Build here'), /busy/);
-    await assert.rejects(c.selectHelper('h_dot'), /Stop active work/);
+    assert.deepEqual(await c.selectHelper('h_dot'), {body:'h_dot'});
+    assert.equal(admit()(), true, 'selection preserves Follow admission');
+    await c.selectHelper('h_pip');
     await assert.rejects(c.setModels(c.getModels().selected), /Wait for the active turn/);
     assert.throws(() => c.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
   }
@@ -154,7 +156,7 @@ test('helper boot owns admission across awaits', async t => {
   const c = deck.controls, switching = c.selectHelper('h_dot');
   await new Promise(setImmediate);
   await assert.rejects(c.chat('Old helper must not start'), /busy/);
-  await assert.rejects(c.selectHelper('h_dot'), /Stop active work/);
+  await assert.rejects(c.selectHelper('h_dot'), /switch already in progress/);
   await assert.rejects(c.setModels(c.getModels().selected), /Wait for the active turn/);
   assert.throws(() => c.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
   assert.equal(deck.products.get('h_pip').busy, false);
@@ -333,12 +335,19 @@ test('mid-turn web, voice and heard adjustments echo immediately with steering s
   connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
     body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'Build here',
       owner_snapshot: { looking_at: { x: 9, y: 70, z: 0 } } } } } });
-  await new Promise(setImmediate); // Heard input first passes asynchronous Fast inference.
-  const messages = events.filter(e => e.type === 'chat.message').map(e => e.data);
-  assert.deepEqual(messages.map(m => m.text), ['Build a square', 'Make the park five times larger', 'I said larger', 'Build here']);
-  assert.ok(messages.slice(1).every(m => m.steering === true));
-  assert.equal(delivered.filter(e => e.kind === 'user.steer').length, 0, 'guest commits serialized, UI never waits');
-  commit.resolve();
+  // Heard input now crosses the real core IPC before its provider fallback.
+  // Always release the held guest before teardown, including assertion failures.
+  let messages;
+  try {
+    const deadline = Date.now() + 5000;
+    const ownerMessages = () => events.filter(e => e.type === 'chat.message' && e.data.role === 'user');
+    while (ownerMessages().length < 4 && Date.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 10));
+    messages = ownerMessages().map(e => e.data);
+    assert.deepEqual(messages.map(m => m.text), ['Build a square', 'Make the park five times larger', 'I said larger', 'Build here']);
+    assert.ok(messages.slice(1).every(m => m.steering === true));
+    assert.equal(delivered.filter(e => e.kind === 'user.steer').length, 0, 'guest commits serialized, UI never waits');
+  } finally { commit.resolve(); }
   await new Promise(setImmediate);
   const steers = delivered.filter(e => e.kind === 'user.steer');
   assert.deepEqual(steers.map(e => e.payload.text), messages.slice(1).map(m => m.text));

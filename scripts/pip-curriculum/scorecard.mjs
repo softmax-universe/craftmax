@@ -1,24 +1,88 @@
+import { evaluateEpisode as evaluateCogletEpisode, uniqueEvents, timestamp, MILESTONES } from './vendor/coglet/scorecard.mjs';
 import { checkCapture } from '../../evals/build-quality/checks.mjs';
 import { findViolations } from '../smoke-coglet/audit.mjs';
+export { uniqueEvents };
+import { evaluateFactory } from './factory.mjs';
 
 const quantile = (values, q) => values.length ? [...values].sort((a,b)=>a-b)[Math.ceil(values.length*q)-1] : null;
 const finite = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
-const time = value => typeof value === 'number' ? value : Date.parse(value);
 const array = value => Array.isArray(value) ? value : [];
-export function uniqueEvents(events) {
-  const seen = new Set();
-  return array(events).filter(e => {
-    if (!e || typeof e.type !== 'string') throw new TypeError('episode event requires type');
-    if (e.id == null) return true;
-    const key = `${e.server_session ?? ''}:${e.id}`;
-    if (seen.has(key)) return false;
-    seen.add(key); return true;
-  });
+const parityChecks = ['worldParity','timelineParity','goalSynthesized','detailsStable'];
+
+// Live-play latency / anti-spin budgets (overridable per episode via episode.latencyBudget).
+export const DEFAULT_BUDGET = Object.freeze({ submit_to_first_reply_ms: 8000, submit_to_first_action_ms: 20000, maxRedundantQuerySpin: 2 });
+const MUTATING_OP = /^mc\.(place|fill_area|blueprint|build|break|fill|structure)/;
+const opName = d => d.op ?? d.method;
+
+// Longest run of adjacent identical mc.query calls (same body and args), counting repeats only.
+export function querySpin(rows) {
+  let last = null, run = 0, longest = 0, redundant = 0;
+  for (const d of rows) {
+    const key = opName(d) === 'mc.query' ? JSON.stringify([d.body, d.args ?? {}]) : null;
+    if (key !== null && key === last) { run++; redundant++; } else run = 0;
+    longest = Math.max(longest, run); last = key;
+  }
+  return { redundant, longestRun: longest };
+}
+// Goals the runtime already cancelled or superseded must never run again.
+export function zombieGoals(rows, { forbidFollowAfterBuild = false } = {}) {
+  const zombies = [], cancelled = new Set(), built = new Set();
+  for (const d of rows) {
+    const id = `${d.body}:${d.id}`, op = opName(d);
+    if (d.phase === 'result' && /cancel|abort|preempt/i.test(String(d.status ?? d.result?.status ?? ''))) { cancelled.add(id); continue; }
+    if (cancelled.has(id) && d.phase === 'dispatch-attempt') zombies.push({ kind: 'cancelled-id-reactivated', id: d.id, op });
+    else if (forbidFollowAfterBuild && d.phase === 'dispatch-attempt' && op === 'mc.follow' && built.has(d.body)) zombies.push({ kind: 'follow-after-build', id: d.id, op });
+    if (d.phase === 'dispatch-attempt' && MUTATING_OP.test(op ?? '')) built.add(d.body);
+  }
+  return zombies;
+}
+
+// Collapse mirrored action.result/trace.action rows by wire ID and phase.
+export function normalizeActions(events) {
+  const rows = [], terminals = new Set();
+  for (const e of events.filter(e => ['trace.action','action.result'].includes(e.type))) {
+    const d=e.data ?? {}, r=d.receipt ?? {};
+    const row={...d, id:d.wire_id ?? r.id ?? d.id, phase:e.type==='action.result'?'result':d.phase,
+      status:d.status ?? r.result?.status ?? r.status};
+    const key = `${row.body}:${row.id}`;
+    // Dispatch attempts are separate occurrences, even with reused wire IDs.
+    if (row.phase === 'dispatch-attempt') { terminals.delete(key); rows.push(row); }
+    else if (!terminals.has(key)) { terminals.add(key); rows.push(row); }
+  }
+  return rows;
+}
+export function liveGates({ latency, actions = [], budget: overrides, forbidFollowAfterBuild = false, actionRequired = true }) {
+  const budget = { ...DEFAULT_BUDGET, ...overrides };
+  for (const [key,value] of Object.entries(budget)) if (!finite(value)) throw Error(`Invalid latency budget: ${key}`);
+  const defects = [];
+  for (const key of ['submit_to_first_reply_ms','submit_to_first_action_ms']) {
+    if (key === 'submit_to_first_action_ms' && !actionRequired && latency[key] == null) continue;
+    if (!finite(latency[key]) || latency[key] > budget[key]) defects.push({code:'latency-budget', key, value:latency[key], budget:budget[key]});
+  }
+  const spin = querySpin(actions.filter(d => d.phase === 'dispatch-attempt'));
+  if (spin.longestRun > budget.maxRedundantQuerySpin) defects.push({code:'mc-query-spin', ...spin});
+  const zombies = zombieGoals(actions,{forbidFollowAfterBuild});
+  if (zombies.length) defects.push({code:'zombie-goal-resurrection', zombies});
+  return { passed: !defects.length, latency, spin, zombieGoalResurrections:zombies.length, budget, defects };
 }
 
 export function evaluateEpisode(episode) {
   if (!episode || episode.version !== 1 || !Array.isArray(episode.events)) throw new TypeError('expected episode version 1 with events');
   const events = uniqueEvents(episode.events), defects = [], missing = [];
+  // CraftMax measures only the model-port stream, retaining all observed turn stages.
+  const hops = events.filter(e=>e.type==='bus').map(e=>e.data?.event).filter(Boolean);
+  const generic = evaluateCogletEpisode({
+    ...episode, expectedCoglets:undefined, parityChecks,
+    // Pip replay assigns supplied events to the episode. The live snapshot adapter clips history on ingress.
+    events:[
+      ...events.filter(e=>['error','coglet.status'].includes(e.type)).map(e=>({...e,time:undefined,at:undefined})),
+      // Non-model-port completions still count as bus hops for reliability.
+      ...hops.map(event=>({type:'bus',data:{event:event.type==='llm.complete' && event.to!=='model-port' ? {ok:event.ok} : event}})),
+    ],
+    usage:array(episode.usage).filter(u=>u.component==='model-port'),
+  });
+  const {totalErrors:errors,failedBusHops:failedHops,cogletHealth} = generic.reliability;
+  const {durationMs,promptTokens,modelLatencyMs,llmRounds} = generic.efficiency;
   const defect = (code, count = 1, detail) => {
     const category = code.startsWith('ui-') ? 'ui-memory-parity' : code==='world-quality' ? 'world-quality' : code==='observer-error' ? 'observation' : 'reliability';
     if (count) defects.push({code, category, severity:'error', reason:code.replaceAll('-',' '), evidence:detail ?? null, count});
@@ -31,42 +95,26 @@ export function evaluateEpisode(episode) {
   const uncertainReceiptHardStops = events.filter(e=>(e.type==='intent.report' && e.data?.status==='uncertain') ||
     (e.type==='bus' && e.data?.publisher==='native/product' && e.data?.event?.args?.intent_status==='uncertain')).length;
   // A chat ID is an upsert, not another bubble. Different IDs with the same request/body/role/text are duplicates.
-  const bubbles = new Map(), bubbleKeys = new Set(); let duplicateChatBubbles = 0;
-  for (const [i,m] of replies.entries()) bubbles.set(m.id ?? `event-${i}`,m);
-  for (const m of bubbles.values()) {
+  const bubbleKeys = new Set(); let duplicateChatBubbles = 0;
+  for (const m of replies) {
     const key = JSON.stringify([m.body,m.message_id,m.role,m.text]);
     if (bubbleKeys.has(key)) duplicateChatBubbles++; else bubbleKeys.add(key);
   }
-  const hops = events.filter(e=>e.type==='bus').map(e=>e.data?.event).filter(Boolean);
-  const rounds = hops.filter(h=>h.to==='model-port' && h.type==='llm.complete');
-  const latencies = rounds.map(h=>h.ms).filter(finite);
   const turnRows=new Map(array(episode.initial?.latency).map(t=>[t.id,t]));
   for(const e of events)if(e.type==='turn.latency')turnRows.set(e.data.id,e.data);
-  const turnLatency=Object.fromEntries(['input_to_hud_ms','submit_to_ack_ms','submit_to_first_reply_ms','submit_to_first_action_ms','preflight_ms','llm_ttft_ms','llm_total_ms','prompt_tokens','cached_tokens','adapter_ms'].map(key=>{
+  const turnLatency=Object.fromEntries([...MILESTONES,'preflight_ms','llm_ttft_ms','llm_total_ms','prompt_tokens','cached_tokens','adapter_ms'].map(key=>{
     const values=[...turnRows.values()].map(t=>t[key]).filter(finite);
     return [key,{samples:values.length,p50:quantile(values,.5),p95:quantile(values,.95)}];
   }));
-  const errors = events.filter(e=>e.type==='error').length;
-  const failedHops = hops.filter(h=>h.ok===false).length;
-  const coglets = new Map(array(episode.initial?.coglets).map(c=>[c.name,c]));
-  for (const e of events) if (e.type==='coglet.status') coglets.set(e.data.name,e.data);
-  const nodes = [...coglets.values()];
-  // Native telemetry has 9 guests/ports plus 5 read-only memory projections. A projection is healthy only when available.
-  const healthy = nodes.filter(c=>c.health==='healthy' || (c.health==='projected' && c.available===true)).length;
-  const cogletErrors = nodes.reduce((n,c)=>n+(finite(c.errors)?c.errors:0),0);
-  const health = {healthy, total:nodes.length, target:14, errors:cogletErrors,
-    unhealthy:nodes.filter(c=>!(c.health==='healthy' || (c.health==='projected' && c.available===true))).map(c=>c.name)};
-  if (!nodes.length) missing.push('coglet health');
-  else defect('coglet-health', healthy!==14 || nodes.length!==14 || cogletErrors>0 ? 1:0,health);
+  // Native telemetry has 9 guests/ports and 5 read-only memory projections.
+  const {healthy,total,errors:cogletErrors,unhealthy} = cogletHealth;
+  const health = {healthy,total,target:14,errors:cogletErrors,unhealthy};
+  if (!total) missing.push('coglet health');
+  else defect('coglet-health', healthy!==14 || total!==14 || cogletErrors>0 ? 1:0,health);
   defect('plan-validation-abort',planValidationAborts); defect('owner-text-gate-rewrite',ownerTextGateRewrites);
   defect('uncertain-receipt-hard-stop',uncertainReceiptHardStops); defect('duplicate-chat-bubble',duplicateChatBubbles);
   defect('error',errors); defect('failed-bus-hop',failedHops);
-  const start = time(episode.startedAt), end = time(episode.endedAt);
-  const durationMs = Number.isFinite(start) && Number.isFinite(end) && end>=start ? end-start : null;
-  if (durationMs===null) missing.push('wall-clock duration');
-  const usage = array(episode.usage).filter(u=>u.component==='model-port' && (!Number.isFinite(start) || time(u.timestamp)>=start) && (!Number.isFinite(end) || time(u.timestamp)<=end));
-  const prompts = usage.map(u=>u.prompt_tokens).filter(finite);
-  if (!usage.length || prompts.length!==usage.length || usage.length!==rounds.length) missing.push('prompt token usage');
+  for (const key of ['wall-clock duration','prompt token usage']) if (generic.coverage.missing.includes(key)) missing.push(key);
   // Only adapter-source receipts count as effects. trace.action and action.result may mirror the same wire ID.
   const receipts = new Map();
   for (const e of events) {
@@ -86,6 +134,25 @@ export function evaluateEpisode(episode) {
       lastQueries.set(key,result);
     }
   }
+  const budget = { ...DEFAULT_BUDGET, ...episode.latencyBudget };
+  const orderedTurns = [...turnRows.values()];
+  // Every submitted turn matters; an early fast reply must not hide a slow interrupt.
+  const firstTurn = key => { const values = orderedTurns.map(t => t[key]).filter(finite); return values.length ? Math.max(...values) : null; };
+  const slow = [];
+  const perEpisodeLatency = Object.fromEntries(['submit_to_first_reply_ms','submit_to_first_action_ms'].map(key => {
+    const value = firstTurn(key);
+    if (episode.latencyBudget?.[key] !== undefined &&
+        (!orderedTurns.length || orderedTurns.some(t => !finite(t[key]) || t[key] < 0))) missing.push(`latency:${key}`);
+    if (value !== null && value > budget[key]) slow.push({ key, value, budget: budget[key] });
+    return [key, value];
+  }));
+  for (const s of slow) defect('latency-budget', 1, s);
+  const actionRows = normalizeActions(events);
+  const requests = actionRows.filter(d=>d.phase==='dispatch-attempt');
+  const spin = querySpin(requests.length ? requests : actionRows.filter(d=>d.phase==='result'));
+  if (spin.longestRun > budget.maxRedundantQuerySpin) defect('mc-query-spin', 1, { ...spin, max: budget.maxRedundantQuerySpin });
+  const zombies = zombieGoals(actionRows,{forbidFollowAfterBuild:episode.forbidFollowAfterBuild===true||episode.perturb==='follow-to-build-preempt'});
+  defect('zombie-goal-resurrection', zombies.length, zombies);
   const worldResults = array(episode.captures).map(({capture,caseSpec})=> {
     try { return checkCapture(capture,caseSpec); }
     catch(error) { return {pass:false,error:error.message}; }
@@ -97,23 +164,26 @@ export function evaluateEpisode(episode) {
   if (!ui) missing.push('S8 UI and memory parity');
   else {
     for (const v of findViolations(array(ui.snapshots))) defect('ui-field',1,v);
-    for (const v of array(ui.violations)) defect('ui-check',1,v);
-    if (ui.checked!==true) missing.push('completed S8 audit');
-    for (const field of ['worldParity','timelineParity','goalSynthesized','detailsStable']) {
-      if (ui[field]===false) defect('ui-'+field);
-      else if (ui[field]!==true) missing.push(field);
+    for (const issue of generic.defects.filter(d=>d.code==='ui-check')) defect(issue.code,issue.count,issue.evidence);
+    if (generic.coverage.missing.includes('completed S8 audit')) missing.push('completed S8 audit');
+    for (const field of parityChecks) {
+      if (generic.defects.some(d=>d.code===`ui-${field}`)) defect(`ui-${field}`);
+      else if (generic.coverage.missing.includes(`S8:${field}`)) missing.push(field);
     }
   }
-  if (!rounds.length) missing.push('model-port rounds and latency');
-  else if (latencies.length!==rounds.length) missing.push('model-port latency samples');
-  for (const issue of array(episode.observerErrors)) defect('observer-error',1,issue);
-  return {version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
+  if (!llmRounds) missing.push('model-port rounds and latency');
+  else if (modelLatencyMs.samples!==llmRounds) missing.push('model-port latency samples');
+  for (const issue of generic.defects.filter(d=>d.category==='observation')) defect(issue.code,issue.count,issue.evidence);
+  const factory = evaluateFactory(episode, episode.events.filter(e => e && typeof e.type === 'string'));
+  if (factory) { defects.push(...factory.defects); missing.push(...factory.missing); }
+  return {factory,version:1, schema:'pip-episode-scorecard/v1', episode:{id:episode.id ?? null,level:episode.level ?? null}, passed:!defects.length && !missing.length, status:defects.length?'fail':missing.length?'incomplete':'pass',
     reliability:{planValidationAborts,ownerTextGateRewrites,uncertainReceiptHardStops,duplicateChatBubbles,
       totalErrors:errors,failedBusHops:failedHops,cogletHealth:health},
-    efficiency:{turnLatency,durationMs,llmRounds:rounds.length,modelPortLatencyMs:{samples:latencies.length,p50:quantile(latencies,.5),p95:quantile(latencies,.95)},
-      promptTokens:{samples:prompts.length,total:prompts.length?prompts.reduce((a,b)=>a+b,0):null,first:prompts[0]??null,last:prompts.at(-1)??null,
-        growth:prompts.length?prompts.at(-1)-prompts[0]:null,peak:prompts.length?Math.max(...prompts):null},
+    efficiency:{turnLatency,durationMs,llmRounds,modelPortLatencyMs:modelLatencyMs,
+      promptTokens,
       blocksChanged,blocksPerSecond:durationMs>0?blocksChanged/(durationMs/1000):null,queryRounds,wastedQueryRounds,
+      submit_to_first_reply_ms:perEpisodeLatency.submit_to_first_reply_ms,submit_to_first_action_ms:perEpisodeLatency.submit_to_first_action_ms,
+      redundantConsecutiveQueries:spin.redundant,longestQuerySpinRun:spin.longestRun,zombieGoalResurrections:zombies.length,latencyBudget:budget,
       wastedQueryDefinition:'identical adapter query args/result repeated without intervening observed block changes'},
     worldQuality:{status:worldResults.length?(worldResults.every(r=>r.pass)?'pass':'fail'):worldApplicable?'incomplete':'not-applicable',captures:worldResults},
     uiMemoryParity:ui ?? {checked:false},coverage:{events:events.length,missing},defects};

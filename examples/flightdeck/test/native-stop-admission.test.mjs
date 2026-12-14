@@ -46,7 +46,7 @@ async function setup(t, { retained = false } = {}) {
     stopEntered, receipt, cancelEntered, commit };
 }
 
-test('pending Stop fences helper selection, models, chat and direct work until host.cancel commits', async t => {
+test('pending Stop permits selection but fences models, chat and direct work until host.cancel commits', async t => {
   const { controls, product, calls, events, stopEntered, receipt, cancelEntered, commit } = await setup(t);
   const selected = controls.getModels().selected;
   const next = { ...selected, slow: 'two' };
@@ -54,7 +54,7 @@ test('pending Stop fences helper selection, models, chat and direct work until h
   await stopEntered.promise;
   async function refused() {
     assert.equal(product.busy, events.includes('host.cancel'));
-    await assert.rejects(controls.selectHelper('h_pip'), /Stop active work/);
+    assert.deepEqual(await controls.selectHelper('h_pip'), {body:'h_pip'});
     await assert.rejects(controls.setModels(next), /Wait for the active turn/);
     await assert.rejects(controls.chat('Too soon'), /busy/);
     assert.throws(() => controls.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);

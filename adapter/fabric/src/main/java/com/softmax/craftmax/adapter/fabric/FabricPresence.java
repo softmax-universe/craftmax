@@ -24,8 +24,15 @@ final class FabricPresence {
 
     FabricPresence(FabricBody body) { this.body = body; bubble = new FabricBubble(body); }
 
-    void status(String value, HelperMood mood) {
+    private boolean moodOwned;
+
+    void status(String value, HelperMood mood) { status(value, mood, false); }
+
+    void status(String value, HelperMood mood, boolean fromHud) {
         body.runtime.assertThread();
+        // Voice subtitles (including their TTL clear) never replace explicit mood.
+        if (fromHud && moodOwned) return;
+        moodOwned = !fromHud;
         if (value == null || value.isBlank() || value.equalsIgnoreCase("clear")) { clear(); return; }
         text = value;
         if (mood != requested) { requested = mood; since = clock; celebrated = false; }
@@ -34,7 +41,7 @@ final class FabricPresence {
 
     void clear() {
         if (!text.isEmpty()) settling = true;
-        text = ""; requested = HelperMood.IDLE; displayed = HelperMood.IDLE;
+        text = ""; requested = HelperMood.IDLE; displayed = HelperMood.IDLE; moodOwned = false;
         state.mood(requested, clock);
         since = clock; celebrated = false;
         bubble.close();
@@ -78,8 +85,11 @@ final class FabricPresence {
             }
             if (!body.runtime.current(body) || body.generation() != generation || body.runner.activeId() != null
                 || body.admitting() || body.owner() != owner || body.level() != level || !body.runtime.visible(body)) { bubble.close(); anchor(); return; }
-            float yaw = anchorYaw + pose.yaw();
-            float pitch = 0;
+            boolean thinking = displayed == HelperMood.THINKING || displayed == HelperMood.REVISING;
+            long age = clock - since;
+            // A small gaze sweep, not the portable pose's full-body spin.
+            float yaw = anchorYaw + (thinking ? (float)(12 * Math.sin(age * Math.PI / 40)) : pose.yaw());
+            float pitch = thinking ? (float)(5 * Math.sin(age * Math.PI / 30)) : 0;
             if (displayed == HelperMood.LISTENING && current.distanceToSqr(owner.position()) <= 64) {
                 Vec3 look = owner.getEyePosition().subtract(body.entity.getEyePosition());
                 yaw = (float)Math.toDegrees(Math.atan2(-look.x(), look.z()));
@@ -89,8 +99,16 @@ final class FabricPresence {
             body.entity.setYRot(bodyYaw); body.entity.setYHeadRot(yaw); body.entity.setYBodyRot(bodyYaw); body.entity.setXRot(pitch);
             if (displayed == HelperMood.DONE && !celebrated) { celebrate(owner); celebrated = true; }
         }
-        if (!text.isEmpty() && displayed != HelperMood.IDLE) bubble.show(owner, text, displayed);
+        if ((displayed == HelperMood.THINKING || displayed == HelperMood.REVISING) && (clock - since) % 10 == 0) sparkle(owner);
+        if (!text.isEmpty() && displayed != HelperMood.IDLE) bubble.show(owner, FabricBubble.frame(text, displayed, clock - since), displayed);
         else bubble.close();
+    }
+
+    private void sparkle(ServerPlayer owner) {
+        if (owner.connection == null) return;
+        var p = body.entity.getEyePosition().add(0, .35, 0);
+        owner.connection.send(new ClientboundLevelParticlesPacket(ParticleTypes.ENCHANT, false, false,
+            p.x(), p.y(), p.z(), .15f, .1f, .15f, 0f, 2));
     }
 
     private void celebrate(ServerPlayer owner) {

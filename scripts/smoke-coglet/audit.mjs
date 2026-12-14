@@ -50,7 +50,8 @@ export function findViolations(snapshots, { allowlist = ALLOWLIST, forbidden = F
 // Runs inside the page. Returns [{label, text}] snapshots. Everything is driven by real DOM clicks/open toggles.
 const pageAudit = async () => {
   const snaps = [], tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
-  const shown = n => !n.closest('[hidden]');
+  snaps.push({label:'panel vitals',text:document.querySelector('#vitals')?.innerText ?? document.querySelector('#status-strip')?.innerText ?? ''});
+  const shown = n => n && !n.closest('[hidden]');
   const openAll = async () => {
     for (let pass = 0; pass < 12; pass++) {
       const closed = [...document.querySelectorAll('details:not([open])')].filter(shown);
@@ -84,18 +85,18 @@ const pageAudit = async () => {
     return button;
   };
 
-  // Discover rack disclosures so newly added panels cannot silently escape S8.
-  const panels = [...document.querySelectorAll('#instrument-rack button[aria-controls], #vitals-toggle')];
+  // Select each exclusive rack tab before discovering its nested disclosures/tabs.
+  const panels = [...document.querySelectorAll('#instrument-rack > [role="tablist"] button[aria-controls], #vitals-toggle')];
   if (!panels.length) throw Error('audit found no panel disclosures');
-  for (const button of panels) await disclose(button.id, 'panel ' + button.id.replace(/-toggle$/, ''));
-
-  // Walk every rendered tab (including Memory's lazily rebuilt tab panes).
-  const tabs = [...document.querySelectorAll('[role="tab"]')].filter(shown).map(n => n.id);
-  for (const id of tabs) {
-    const tab = document.getElementById(id);
-    click(tab); await tick(40);
-    if (document.getElementById(id)?.getAttribute('aria-selected') !== 'true') throw Error('audit could not select tab ' + id);
-    await snap('tab ' + id);
+  for (const button of panels) {
+    await disclose(button.id, 'panel ' + button.id.replace(/-toggle$/, ''));
+    const tabs = [...document.querySelectorAll('[role="tab"]')]
+      .filter(n => shown(n) && !panels.includes(n)).map(n => n.id);
+    for (const id of tabs) {
+      click(document.getElementById(id)); await tick(40);
+      if (document.getElementById(id)?.getAttribute('aria-selected') !== 'true') throw Error('audit could not select tab ' + id);
+      await snap('tab ' + id);
+    }
   }
 
   // Enable every chat layer together so fleet-scope rows are included too. Restore the initial filters.
@@ -110,30 +111,40 @@ const pageAudit = async () => {
   for (const button of changedFilters) click(button);
   await tick(40);
 
+  await disclose('bus-toggle','Coglets & Bus');
+
   // Live boot updates can add/reorder topology nodes while the audit runs. Follow stable runtime names,
   // not positions or display labels (which can collide), and include newly arriving nodes before finishing.
-  const nodes = () => [...document.querySelectorAll('.topology-node')];
+  const nodes = () => [...document.querySelectorAll('.fd-node')];
   const inspected = new Set();
   if (!nodes().length) throw Error('audit found no coglet inspector rows');
   for (let pass = 0; ; pass++) {
     if (pass >= 200) throw Error('audit coglet topology did not settle');
-    const node = nodes().find(n => !inspected.has(n.dataset.cogletName));
+    const node = nodes().find(n => !inspected.has(n.dataset.focusKey?.slice(7)));
     if (!node) {
       await tick(40);
-      if (nodes().every(n => inspected.has(n.dataset.cogletName))) break;
+      if (nodes().every(n => inspected.has(n.dataset.focusKey?.slice(7)))) break;
       continue;
     }
-    const name = node.dataset.cogletName;
+    const name = node.dataset.focusKey?.slice(7);
     if (!name) throw Error('audit coglet row lacks runtime identity');
     const label = 'coglet ' + (inspected.size + 1) + ' ' + node.getAttribute('aria-label');
     if (node.getAttribute('aria-pressed') !== 'true') { click(node); await tick(40); }
-    const selected = nodes().find(n => n.dataset.cogletName === name);
+    // Memory nodes deliberately route to the Memory tab; audit that destination,
+    // then return to Bus to inspect the same selected node's runtime fields.
+    if (name.startsWith('memory/')) {
+      const memory = document.getElementById('memory-body');
+      if (!shown(memory)) throw Error('audit could not open Memory for ' + label);
+      await snap(label + ' Memory');
+      await disclose('bus-toggle','Coglets & Bus');
+    }
+    const selected = nodes().find(n => n.dataset.focusKey?.slice(7) === name);
     if (!selected || selected.getAttribute('aria-pressed') !== 'true' ||
-        !shown(document.getElementById('coglet-inspector'))) throw Error('audit could not open ' + label);
+        !shown(document.querySelector('.fd-coglet-inspector .fd-coglet-line'))) throw Error('audit could not open ' + label);
     await snap(label);
     inspected.add(name);
   }
-  const picked = [...document.querySelectorAll('.topology-node')].find(n => n.getAttribute('aria-pressed') === 'true');
+  const picked = [...document.querySelectorAll('.fd-node')].find(n => n.getAttribute('aria-pressed') === 'true');
   if (picked) click(picked);
 
   // Bus: every category pill, then every hop row.
@@ -143,17 +154,19 @@ const pageAudit = async () => {
   }
   const all = document.getElementById('bus-all');
   if (all && all.getAttribute('aria-pressed') !== 'true') { click(all); await tick(40); }
-  const hopCount = document.querySelectorAll('#bus-waterfall .bus-hop > button').length;
+  const hopCount = document.querySelectorAll('#bus-waterfall details > summary').length;
   for (let i = 0; i < hopCount; i++) {
-    const b = document.querySelectorAll('#bus-waterfall .bus-hop > button')[i];
+    const b = document.querySelectorAll('#bus-waterfall details > summary')[i];
     if (!b) break;
     click(b); await tick(10);
     await snap('bus hop ' + i);
   }
 
-  // Work & Factory task graph nodes, Build Plan parts.
-  const tasks = document.querySelectorAll('#task-dag button').length;
-  for (let i = 0; i < tasks; i++) { const b = document.querySelectorAll('#task-dag button')[i]; if (b) { click(b); await tick(30); await snap('task ' + i); } }
+  await disclose('build-toggle','Build Plan');
+
+  // Work dependency details and Build Plan parts. Factory rows are opened in its panel above.
+  const tasks = document.querySelectorAll('#shared-work details > summary').length;
+  for (let i = 0; i < tasks; i++) { const b = document.querySelectorAll('#shared-work details > summary')[i]; if (b) { click(b); await tick(30); await snap('task ' + i); } }
   const parts = document.querySelectorAll('#build-parts button').length;
   for (let i = 0; i < parts; i++) { const b = document.querySelectorAll('#build-parts button')[i]; if (b) { click(b); await tick(30); await snap('build part ' + i); } }
 

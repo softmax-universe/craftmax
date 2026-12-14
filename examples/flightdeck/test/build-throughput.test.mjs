@@ -17,8 +17,25 @@ test('out_of_reach in creative-sandbox moves within reach and retries exactly on
   const out=await actWithApproach({act,op:'mc.fill_area',args:{x:0,y:70,z:0,x2:10,y2:72,z2:4,block:'minecraft:stone'},playProfile:'creative-sandbox',onStep:s=>steps.push(s)});
   assert.equal(out.result.code,'placed');
   assert.deepEqual(calls.map(c=>c[0]),['mc.fill_area','mc.goto','mc.fill_area']);
-  assert.deepEqual(calls[1][1],{x:5,y:71,z:2,r:2});
+  assert.deepEqual(calls[1][1],{x:5,y:71,z:2,r:1});
   assert.equal(steps[0].ok,true);
+});
+test('bench recovery closes the radius-2 arrival dead zone before retrying place', async () => {
+  const args = {x:248,y:77,z:9,block:'minecraft:oak_planks'};
+  // Geometry port: an intervening placed row occludes the radius-2 stance.
+  // Native LOS remains authoritative; this is a host recovery regression only.
+  let distance = 2, placements = 0;
+  const calls = [];
+  const act = async (op, target) => {
+    calls.push(op);
+    if (op === 'mc.goto') { distance = target.r; return done('arrived'); }
+    placements++;
+    return distance > 1 ? reach : done('placed');
+  };
+  const result = await actWithApproach({act,op:'mc.place',args,playProfile:'creative-sandbox'});
+  assert.equal(result.result.code,'placed');
+  assert.equal(placements,2);
+  assert.deepEqual(calls,['mc.place','mc.goto','mc.place']);
 });
 test('auto-approach never loops, ignores other profiles/ops and surfaces the original refusal on failure',async()=>{
   let n=0;const always=async()=>{n++;return reach;};

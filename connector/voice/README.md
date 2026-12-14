@@ -89,3 +89,23 @@ grounding/reply-filter reducers, and Paper's real moderation class. Bukkit is
 mocked: this is offline integration evidence, not a running Paper/browser or
 live-provider acceptance claim. `VoiceAuthorityTest` isolates UUID ownership,
 policy/expiry and stale grant rejection.
+
+## Wispr-style pipeline
+
+Flightdeck maps live state to product-neutral coglet-llm `VoiceContext` fields. The
+trusted-local companion exposes `voice.realtime_session` (ephemeral token, URL,
+GA session update, ASR hint) and `voice.clean_transcript` (raw/cleaned/timing/fallback).
+`realtime-stt.mjs` only transports PCM and ordered transcript events. It takes a
+`realtimeSession` RPC function, not a provider key or a JS prompt builder.
+
+Only concise helper proper names enter ASR hints; goals, recent chat, builds and
+vocabulary are cleaner-only context. Full JSON context must never enter an ASR
+prompt. The same bounded hint is used by the same-turn WAV fallback.
+
+The dedicated `--voice` companion inherits operator credentials/configuration;
+no keys enter RPC requests or guest journals. Provider I/O cannot stall the body
+companion's Stop/Factory work. The cleaner is fail-open, has a 600 ms provider
+budget (700 ms transport deadline), and never retries. Env: `VOICE_CLEANER_MODEL`
+(default coglet-llm `gpt-4.1-nano`), `VOICE_CLEANER_TIMEOUT_MS` (1..600),
+`VOICE_CLEANER=off`. Cancellation and conversation/helper custody checks still
+run after RPC waits. Fixtures are not live-provider/acoustic proof.

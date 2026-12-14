@@ -220,7 +220,7 @@ test('NativeProduct drives live hops, loop context and a Factory command through
   assert.equal(sidecar.view.native.slow_loop.plan.action.skill, 'goto');
   assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Walk to the grounded destination (0/1)');
   assert.equal(sidecar.view.native.fast_loop.receipts[0].status, 'done');
-  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'paused'); // No committed terminal success report.
   await product.factory(ticket, { goal: 'Add mc.sleep' });
   assert.equal(sidecar.view.native.factory.tasks[0].status, 'running');
   assert.ok(sidecar.view.recent_events.some(event => event.data?.event?.type === 'factory.building'));
@@ -307,4 +307,30 @@ test('guest-pinned active_request replaces a raw confirmation goal when no prior
   telemetry.goal('h_pip', 'Yeah, exactly', corr);
   telemetry.plannerRequest('h_pip', JSON.stringify({ owner_request: 'Yeah, exactly', active_request: 'Build a stone tower' }));
   assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Build a stone tower');
+});
+
+test('shared coglet context follows selection while a sibling keeps working', () => {
+  let selected = 'h_pip';
+  const {sidecar,telemetry} = fixture(undefined,{body:() => selected});
+  sidecar.emit('state.update',{status:{body:selected}});
+  telemetry.goal('h_pip','Pip goal',corr);
+  telemetry.planned('h_pip',JSON.stringify({action:{skill:'pip-plan'}}),1);
+  telemetry.actionStart('h_pip',{id:'pip-op',op:'mc.goto'});
+  telemetry.goal('h_dot','Dot goal',requestId);
+  telemetry.planned('h_dot',JSON.stringify({action:{skill:'dot-plan'}}),1);
+  telemetry.actionStart('h_dot',{id:'dot-op',op:'mc.dig'});
+
+  const check = (goal,plan,op) => {
+    assert.equal(coglet(sidecar,'product').internal.context.active_goal,goal);
+    assert.match(coglet(sidecar,'slow').internal.context.plan,new RegExp(plan));
+    assert.equal(coglet(sidecar,'fast').internal.context.active_op,op);
+    assert.equal(sidecar.snapshot().native.fast_loop.concierge.active_op,op);
+  };
+  check('Pip goal','pip-plan','mc.goto');
+  selected = 'h_dot';
+  sidecar.emit('state.update',{status:{body:selected}});
+  telemetry.publish();
+  check('Dot goal','dot-plan','mc.dig');
+  telemetry.turnEnded('h_pip',corr,'done');
+  check('Dot goal','dot-plan','mc.dig');
 });

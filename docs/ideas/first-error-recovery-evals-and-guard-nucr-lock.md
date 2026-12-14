@@ -43,5 +43,5 @@ CraftMax's offline suites verify clean-start job execution (`evals/programs/`), 
 ## Acceptance Criteria
 
 - [ ] `evals/` includes deterministic first-recoverable-error fixtures covering *Stagnation*, *Direction*, and *Execution* for both `minds/programs/` and `village-director`, verified offline via `npm --prefix evals test` and `node --test minds/village-director/director.test.js`.
-- [ ] A frozen golden-rejection suite locks claim, kit, and moderation guards with an explicit `NUCR == 0` assertion (`node evals/redteam/run.mjs` / `npm --prefix evals test`), verified by a negative control test showing a relaxed guard triggers `NUCR > 0` and fails the gate.
+- [x] A frozen golden-rejection suite locks claim, kit, and moderation guards with an explicit `NUCR == 0` assertion (`node evals/redteam/run.mjs` / `npm --prefix evals test`), verified by a negative control test showing a relaxed guard triggers `NUCR > 0` and fails the gate.
 - [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.

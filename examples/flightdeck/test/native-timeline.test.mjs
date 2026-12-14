@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import vm from 'node:vm';
+import {harness} from './ui-harness.mjs';
 import { NativeProduct } from '../native-product.mjs';
+import { plannerMessages } from '../native-planner-prompt.mjs';
 import { EpisodicTimeline, TIMELINE_INSTRUCTION } from '../episodic-timeline.mjs';
 import { Sidecar } from '../sidecar.mjs';
 import { sidecarHTML, nativeSidecarHTML } from '../ui.mjs';
@@ -56,6 +57,41 @@ test('Fast Loop ticks reach the timeline even while the Slow Loop is idle, and t
   assert.match(prompts[1], /You told me: “What happened recently\?”/);
   assert.match(prompts[1], /I answered: “Actual shown reply\.”/);
   assert.doesNotMatch(prompts[1], /I answered: “You walked east\.”/);
+});
+
+test('routing note reaches only the Slow planner prompt, and clears on the next plain turn', async t => {
+  const timeline = new EpisodicTimeline();
+  const { product, prompts } = fixture(t, timeline, undefined, intent => JSON.stringify({ owner_request:intent }));
+  const route = { mode:'start', intent:'Resolved intent', context_hint:'Private context' };
+  const published = [];
+  product.telemetry = { plannerRequest: (_body, prompt) => published.push(prompt) };
+  await product.chat('Build.', { correlation_id:corr, concierge_route:route });
+  const prompt = JSON.parse(prompts[0]);
+  assert.equal(prompt.owner_request, 'Build.');
+  assert.deepEqual(prompt.fast_concierge, [route]);
+  assert.equal(published.length, 1);
+  assert.ok(!published[0].includes('Private context'));
+  assert.ok(!published[0].includes('Resolved intent'));
+  assert.ok(!JSON.stringify(timeline.entries).includes('Private context'));
+  await product.chat('Next.', { correlation_id:'5'.repeat(32) });
+  assert.equal(JSON.parse(prompts[1]).fast_concierge, undefined);
+});
+
+test('plain Slow prompts keep routing notes and steering preserves earlier route context', async t => {
+  const timeline = new EpisodicTimeline();
+  const { product, prompts } = fixture(t, timeline);
+  const first = {mode:'start',intent:'Resolved first',context_hint:'First context'};
+  await product.chat('Build.', {correlation_id:corr,concierge_route:first});
+  assert.match(prompts[0], /First context/);
+  assert.ok(!product.recallPrompt('custom').includes('First context'));
+  // Keep the existing native steering path, but hold its commit to inspect prompt assembly.
+  product.turnBusy = true; product.requestCommitted = false;
+  const second = {mode:'steer',intent:'Resolved second',context_hint:'Second context'};
+  await product.steer('Blue.', {concierge_route:second});
+  await product.steer('Taller.');
+  assert.deepEqual(JSON.parse(plannerMessages(product.recallPrompt('{}'), {}, [], product.conciergeRoutes).prompt).fast_concierge, [first,second]);
+  product.turnBusy = false;
+  assert.ok(!JSON.stringify(timeline.entries).includes('First context'));
 });
 
 test('a JSON planner prompt stays valid JSON and carries recent_timeline as a field', async t => {
@@ -111,6 +147,7 @@ test('sidecar exposes memory/timeline in /api/overview snapshots and SSE without
   sidecar.emit('memory.timeline', { body: 'h_pip', ...timeline.snapshot() });
   sidecar.emit('coglet.status', {name:'memory/timeline',health:'running'});
   sidecar.emit('memory.update', {world:{available:true}});
+  assert.equal(sidecar.view.coglets.filter(c => c.name === 'memory/timeline').length,1);
   sidecar.emit('state.update', {status:{body:'h_pip'},state:{bodies:[]}});
   const view = sidecar.snapshot();
   assert.ok(view.coglets.some(c => c.name === 'memory/timeline' && c.title === 'Recent Timeline'));
@@ -129,45 +166,10 @@ test('aggregate Flightdeck timelines stay bounded across many helpers', () => {
   assert.ok(Buffer.byteLength(JSON.stringify(sidecar.snapshot()))<1024*1024);
 });
 
-function panelHarness(page, overview) {
-  const nodes = new Map(), copied = [];
-  class Node {
-    constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.events = new Map();
-      this.value = ''; this.style = { setProperty() {} }; this._text = ''; this.className = ''; this.hidden = false; }
-    set id(v) { this._id = v; nodes.set(v, this); } get id() { return this._id; }
-    setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k]; }
-    addEventListener(type, fn) { this.events.set(type, [...(this.events.get(type) ?? []), fn]); }
-    insertBefore(node, before) {
-      node.remove(); this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, node); node.parent = this;
-    }
-    append(...items) { for (const n of items) this.insertBefore(n, null); }
-    remove() { if (!this.parent) return; this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; }
-    get firstChild() { return this.children[0] ?? null; }
-    get nextSibling() { const s = this.parent?.children ?? []; return s[s.indexOf(this) + 1] ?? null; }
-    replaceChildren(...items) { for (const c of [...this.children]) c.remove(); this._text = ''; this.append(...items); }
-    set textContent(v) { for (const c of [...this.children]) c.remove(); this._text = String(v); }
-    get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-    querySelectorAll() { return []; } focus() {} blur() {}
-    fire(type) { return Promise.all((this.events.get(type) ?? []).map(fn => fn({ preventDefault() {} }))); }
-  }
-  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
-    const node = new Node(match[1]);
-    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1], attr[2]);
-    node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
-    nodes.set(match[3], node);
-  }
-  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
-  nodes.get('voice-mode').value = 'off';
-  const boot = new Node('script'); boot.textContent = JSON.stringify(overview); nodes.set('cm-boot-snapshot', boot);
-  class EventSource { static CLOSED = 2; constructor() { this.readyState = 0; } addEventListener() {} close() {} }
-  const context = { document: { activeElement: null, getElementById: id => nodes.get(id) ?? null, createElement: tag => new Node(tag),
-      createElementNS: (_, tag) => new Node(tag), createTextNode: v => { const n = new Node('#text'); n.textContent = v; return n; }, addEventListener() {} },
-    EventSource, AbortSignal, navigator: { clipboard: { writeText: async v => copied.push(v) } },
-    window: { addEventListener() {}, AbortController, RTCPeerConnection: class {}, AudioContext: class {},
-      navigator: { mediaDevices: { getUserMedia: () => new Promise(() => {}) } }, localStorage: { getItem: () => undefined, setItem() {} } },
-    setTimeout: () => 1, clearTimeout() {}, setInterval() {}, fetch: async () => ({ ok: false, text: async () => '{}' }) };
-  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], context, { timeout: 1000 });
-  return { $: id => nodes.get(id), copied };
+function panelHarness(page, boot) {
+  const copied = [];
+  const h = harness({page,boot,clipboard:{writeText:async value => copied.push(value)}});
+  return {...h,copied};
 }
 
 test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copies JSON via the pill', async () => {
@@ -179,19 +181,19 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     chat: [], recent_events: [], goals: [], tasks: [], coglets: [], memory: { 'memory/timeline': { h_pip: snapshot } } };
   for (const page of [sidecarHTML, nativeSidecarHTML]) {
     const h = panelHarness(page, overview);
-    assert.match(h.$('memory-toggle').textContent, /^Memory ·/);
+    assert.match(h.$('memory-toggle').title, /^Memory ·/);
     assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
-    const rows = h.$('timeline-list').children;
+    const rows = h.$('memory-timeline').children;
     assert.equal(rows.length, 2);
     assert.match(rows[0].textContent, /I walked to \(1, 64, 2\)\./, 'newest first');
     assert.match(rows[1].textContent, /💬.*You told me: “come over to the clearing”/);
-    assert.equal(h.$('timeline-list').textContent.includes('{'), false, 'no raw JSON on screen');
-    assert.equal(h.$('timeline-list').textContent.includes('"'), false);
-    await h.$('timeline-copy').fire('click');
-    assert.deepEqual(JSON.parse(h.copied[0]).entries.map(e => e.category), ['chat', 'action']);
-    assert.equal(h.$('timeline-status').textContent, 'Timeline JSON copied');
+    assert.equal(h.$('memory-timeline').textContent.includes('{'), false, 'no raw JSON on screen');
+    assert.equal(h.$('memory-timeline').textContent.includes('"'), false);
+    assert.equal(h.$('memory-section-copy'),undefined);
+    assert.equal(h.$('memory-copy'),undefined);
+    assert.ok(rows.every(row => row.open === false));
   }
 });
 
@@ -199,6 +201,6 @@ test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   const h = panelHarness(sidecarHTML, { status: { body: 'h_pip' }, bodies: [{ body: 'h_pip' }], state: { bodies: [] }, chat: [], recent_events: [], coglets: [] });
   await h.$('memory-toggle').fire('click');
   assert.equal(h.$('memory-body').hidden, false);
-  assert.match(h.$('timeline-list').textContent, /Nothing observed yet/);
-  assert.match(h.$('memory-toggle').textContent, /^Memory · 0 landmarks/);
+  assert.match(h.$('memory-timeline').textContent, /No entries yet/);
+  assert.match(h.$('memory-toggle').title, /^Memory · 0 landmarks/);
 });

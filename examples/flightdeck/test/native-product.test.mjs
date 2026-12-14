@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { until } from '../../../connector/test/endpoint.mjs';
 import { COGLET_REVISION, fitsCogletRequest } from '../coglet-host.mjs';
+import { NativeTelemetry } from '../native-telemetry.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
@@ -58,6 +59,19 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   t.after(() => product.close());
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
+
+for (const [status, expected] of [['failed','failed'], ['refused','failed'], ['cancelled','aborted'], ['uncertain','paused'], ['needs_help','paused'], ['answered','done']])
+test(`goal reflects committed terminal report ${status}, not pump completion`, async t => {
+  const projections = [];
+  const tel = new NativeTelemetry({ emit: (type,data) => { if(type === 'task.update') projections.push(data); }, body: () => 'h_pip' });
+  const f = fixture(t, { handle({event,output}) {
+    if(event.kind === 'user.request') output('product.report',{status});
+  } });
+  f.product.telemetry = tel;
+  await f.product.chat('Build a second unicorn', {correlation_id:corr});
+  assert.equal(projections.at(-1).goals[0].status,expected);
+  assert.equal(tel.ctx('h_pip').goal.status,expected);
+});
 
 test('escaped advisory memory is omitted when the complete chat event exceeds the host frame', async t => {
   const f = fixture(t, { handle() {} });
@@ -259,7 +273,7 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
 test('Deck close awaits superseded fresh initialization after body removal', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-init-removal-'));
   const bin = join(directory, 'init-fixture'), entered = join(directory, 'entered'), release = join(directory, 'release');
-  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nappendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
+  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nif (process.argv[2] === '--init') appendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async () => { assert.fail('unexpected action'); };
@@ -403,6 +417,7 @@ test('coalesced fresh FSF observation reaches native policy before model result'
   const f = fixture(t, { dispatch: async () => { entered.resolve(); await wait.promise; return { reply: '', action: null }; } });
   const pending = f.product.chat('Look around.', { correlation_id: corr });
   await entered.promise;
+  f.notify('body.appeared', {kind:'allay',capabilities:{moves:'fly'},owner:{player:'p_owner',online:true}});
   for (let seq = 1; seq <= 2; seq++) {
     assert.deepEqual(await f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
       correlation_id: corr, payload: { state: { wire_json: stateWire(seq + 0.25) } } }), { observation: 'coalesced' });
@@ -410,7 +425,9 @@ test('coalesced fresh FSF observation reaches native policy before model result'
   wait.resolve(); await pending;
   const observations = f.events.filter(e => e.kind === 'world.observation');
   assert.equal(observations.length, 1);
-  assert.equal(observations[0].payload.wire_json, stateWire(2.25));
+  const data = JSON.parse(observations[0].payload.wire_json).params.data;
+  assert.equal(data.kind,'allay'); assert.equal(data.capabilities.moves,'fly');
+  assert.equal(data.x, 2.25);
   assert.ok(f.events.indexOf(observations[0]) < f.events.findIndex(e => e.kind === 'model.result'));
   await assert.rejects(f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 2, correlation_id: corr }), /ingress/);
 });
@@ -856,9 +873,9 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
     act({ op, args, options }) {
       const [skill, expected, code, evidence] = steps[sendIndex++];
       assert.equal(op, 'mc.' + skill);
-      assert.deepEqual(args, expected);
+      assert.deepEqual(args, op === 'mc.follow' ? { ...expected, seconds: 5 } : expected);
       assert.equal(options.admit()(), true);
-      assert.equal(options.deadline_s, op === 'mc.follow' ? 12 : 10);
+      assert.equal(options.deadline_s, 10);
       return { source: 'adapter', result: { status: 'done', code, evidence } };
     },
     dispatch(message, _options, count) {
@@ -975,7 +992,7 @@ test('oversized serialized model decisions become a guest failure without retiri
     handle({ event, model }) { if (event.kind === 'user.request') model(); },
   });
   await f.product.chat('Oversized plan', { correlation_id: corr });
-  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'Model decision exceeded native event size', retryable: true });
   assert.equal(f.isClosed(), false);
   assert.equal(f.calls.length, 0);
   await f.product.chat('Smaller plan', { correlation_id: corr });

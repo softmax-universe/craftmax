@@ -38,6 +38,6 @@ export function restoreNativeConversation(sidecar, directory, { body, owner, ada
   }
   if (source === undefined) persistChat(messages);
   sidecar.pinThread(thread);
-  sidecar.view.chat = messages;
+  sidecar.view.chat = messages.slice(-Math.min(100, sidecar.limit));
   sidecar.persistChat = persistChat;
 }

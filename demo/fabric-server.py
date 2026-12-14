@@ -15,6 +15,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import tarfile
+import stat
 import time
 import urllib.request
 
@@ -199,6 +201,83 @@ def ports():
     return values
 
 
+# Java terrain seed selected for a plains/village exploration demo. Worldgen
+# changes between Minecraft releases; snapshots are the reproducible scene option.
+POPULATED_SEED = '8624896'
+
+
+def world_properties():
+    preset = os.environ.get('CRAFTMAX_WORLD_PRESET', 'flat')
+    if preset not in ('flat', 'populated'):
+        raise RuntimeError('CRAFTMAX_WORLD_PRESET must be flat or populated')
+    snapshot = os.environ.get('CRAFTMAX_WORLD_SNAPSHOT')
+    if snapshot or preset == 'populated':
+        props = {'level-type': 'minecraft\\:normal', 'generate-structures': 'true'}
+        # Existing level.dat owns the seed and spawn; do not supply a replacement.
+        if not snapshot:
+            seed = os.environ.get('CRAFTMAX_WORLD_SEED', POPULATED_SEED)
+            if not re.fullmatch(r'-?[0-9]{1,19}', seed) or not -(2**63) <= int(seed) < 2**63:
+                raise RuntimeError('CRAFTMAX_WORLD_SEED must be a signed 64-bit integer')
+            props['level-seed'] = seed
+        return props
+    generator = json.dumps({'layers': [{'block': 'minecraft:bedrock', 'height': 1},
+                                      {'block': 'minecraft:stone', 'height': 140}], 'biome': 'minecraft:plains'})
+    return {'level-type': 'minecraft\\:flat', 'level-seed': 1,
+            'generator-settings': generator, 'generate-structures': 'false'}
+
+
+def import_world(source, destination):
+    """Copy a stopped backup into a fresh world; never extract over live state."""
+    source, destination = Path(source).expanduser().resolve(), Path(destination)
+    if destination.exists() or destination.is_symlink():
+        raise RuntimeError('snapshot requires a fresh world destination; use a new CRAFTMAX_STATE or wipe first')
+    if source == destination.resolve() or source in destination.resolve().parents:
+        raise RuntimeError('snapshot source must be outside the destination')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    # Validate/extract in private staging, then publish only a complete world.
+    with tempfile.TemporaryDirectory(dir=destination.parent, prefix='.world-import-') as tmp:
+        stage = Path(tmp)
+        if source.is_dir():
+            root = source
+        elif source.is_file() and (source.name.endswith('.tar.gz') or source.name.endswith('.tar')):
+            root = stage / 'archive'
+            root.mkdir()
+            with tarfile.open(source, 'r:*') as archive:
+                members = archive.getmembers()
+                for member in members:
+                    path = Path(member.name)
+                    if path.is_absolute() or '..' in path.parts or not (member.isfile() or member.isdir()):
+                        raise RuntimeError('unsafe snapshot archive member: ' + member.name)
+                # No links/devices and no traversal; do not restore backup ownership/modes.
+                for member in members:
+                    target = root / member.name
+                    if member.isdir():
+                        target.mkdir(parents=True, exist_ok=True)
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        src = archive.extractfile(member)
+                        assert src is not None  # validated regular file
+                        with src, target.open('wb') as dst:
+                            shutil.copyfileobj(src, dst)
+            worlds = [p.parent for p in root.rglob('level.dat') if p.is_file()]
+            if len(worlds) != 1:
+                raise RuntimeError('snapshot archive must contain exactly one world level.dat')
+            root = worlds[0]
+        else:
+            raise RuntimeError('snapshot must be a world directory or .tar/.tar.gz archive')
+        if not (root / 'level.dat').is_file():
+            raise RuntimeError('snapshot world must contain level.dat')
+        # Reject symlinks and special files in directory snapshots too, rather than
+        # following a link into unrelated source data or blocking on a FIFO.
+        for path in (p for group in ([root], root.rglob('*')) for p in group):
+            mode = path.lstat().st_mode
+            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+                raise RuntimeError('unsafe snapshot file: ' + str(path))
+        copied = stage / 'world'
+        shutil.copytree(root, copied, ignore=shutil.ignore_patterns('session.lock'))
+        copied.rename(destination)
+
+
 def up():
     def terminated(signum, frame):
         raise InterruptedError('fixture launch terminated')
@@ -211,6 +290,7 @@ def up():
     if profile not in ('conformance', 'creative-sandbox'):
         raise RuntimeError('invalid CRAFTMAX_FABRIC_PROFILE')
     creative = profile == 'creative-sandbox'
+    terrain = world_properties()
     p = ports()
     if any(process(n) and alive(process(n)) for n in ['fabric', 'proxy']):
         raise RuntimeError('fixture already running (or partially running); use down before up')
@@ -245,16 +325,14 @@ def up():
             path.write_text(secrets.token_hex(24))
         path.chmod(0o600)
     (SERVER / 'eula.txt').write_text('eula=true\n')
-    generator = json.dumps({'layers': [{'block': 'minecraft:bedrock', 'height': 1},
-                                      {'block': 'minecraft:stone', 'height': 140}], 'biome': 'minecraft:plains'})
+    if os.environ.get('CRAFTMAX_WORLD_SNAPSHOT'):
+        import_world(os.environ['CRAFTMAX_WORLD_SNAPSHOT'], SERVER / 'world')
     props = {'server-ip': '127.0.0.1', 'server-port': p['FABRIC_MC_PORT'], 'online-mode': 'false',
              'white-list': 'false', 'enforce-whitelist': 'false', 'pause-when-empty-seconds': 0,
              'enable-rcon': 'true', 'rcon.port': p['RCON_PORT'], 'rcon.password': (STATE / 'rcon.secret').read_text(),
              'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
              'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'creative' if creative else 'survival',
-             'pvp': 'false', 'level-type': 'minecraft\\:flat', 'level-seed': 1,
-             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20,
-             'max-tick-time': -1}
+             'pvp': 'false', 'max-players': 20, 'max-tick-time': -1, **terrain}
     properties = SERVER / 'server.properties'
     properties.write_text(''.join(f'{key}={value}\n' for key, value in props.items()))
     properties.chmod(0o600)
