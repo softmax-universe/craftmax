@@ -536,6 +536,57 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         rememberMutation(b);
         return null;
     }
+    public HazardWork.Port hazards() { return new HazardWork.Port() {
+        public boolean enabled(String op) { return plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+        private Block read(HazardWork.Cell c,BooleanSupplier active) { return survivalBlock(c.x(),c.y(),c.z(),active); }
+        public HazardWork.View observe(HazardWork.Cell c,BooleanSupplier active) {
+            Block b=read(c,active);
+            if(b==null || !active.getAsBoolean() || !survivalVisible(b,8)) return null;
+            Material m=b.getType();
+            return new HazardWork.View(m.getKey().toString(),b.getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel()==0,m.isAir(),m.isSolid());
+        }
+        private boolean dry(Block b) {
+            return b!=null && b.getType().isAir();
+        }
+        public boolean dryStand(HazardWork.Cell c,BooleanSupplier active) {
+            Block feet=read(c,active),head=read(c.add(0,1,0),active),floor=read(c.add(0,-1,0),active);
+            return active.getAsBoolean() && dry(feet) && dry(head) && floor!=null && floor.getType().isSolid()
+                && !Set.of(Material.MAGMA_BLOCK,Material.CACTUS,Material.CAMPFIRE,Material.SOUL_CAMPFIRE).contains(floor.getType());
+        }
+        public boolean safeDig(HazardWork.Cell c,BooleanSupplier active) {
+            // Restrictive local safety check: never expose hidden materials to the caller.
+            // Fence all six neighbours (including the layer above) before inspecting liquids.
+            for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
+                if(Math.abs(x)+Math.abs(y)+Math.abs(z)>1) continue;
+                Block b=read(c.add(x,y,z),active);
+                if(b==null || !active.getAsBoolean() || b.isLiquid()
+                    || b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wet && wet.isWaterlogged()) return false;
+            }
+            // Require an immediate dry support: conservative subset of the <=3 drop limit.
+            Block floor=read(c.add(0,-1,0),active);
+            return active.getAsBoolean() && floor!=null && floor.getType().isSolid()
+                && !Set.of(Material.MAGMA_BLOCK,Material.CACTUS,Material.CAMPFIRE,Material.SOUL_CAMPFIRE).contains(floor.getType());
+        }
+        public Result seal(HazardWork.Cell c,String liquid,String block,BooleanSupplier active) {
+            if(!enabled("mc.seal_liquid")) return survivalRefusal("unsupported");
+            Location at=entity.getLocation();
+            HazardWork.Cell standing=new HazardWork.Cell(at.getBlockX(),at.getBlockY(),at.getBlockZ());
+            if(!dryStand(standing,active)) return survivalRefusal("unsafe");
+            Block b=read(c,active); Material material=Material.matchMaterial(block);
+            if(b==null) return survivalRefusal("not_in_claim");
+            if(!active.getAsBoolean()) return null;
+            if(!b.getType().getKey().toString().equals(liquid)) return survivalRefusal("target_changed");
+            if(material==null || !Set.of(Material.DIRT,Material.COBBLESTONE,Material.STONE).contains(material)) return survivalRefusal("no_blocks");
+            ItemStack[] before=inventory.snapshot(),after=HelperInventory.cloneSlots(before);
+            if(HelperInventory.remove(after,new ItemStack(material),1)!=1) return survivalRefusal("no_blocks");
+            BoundingBox box=new BoundingBox(c.x(),c.y(),c.z(),c.x()+1,c.y()+1,c.z()+1);
+            if(entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).size()>0) return survivalRefusal("unsafe");
+            String refusal=survivalChange(b,material.createBlockData(),new ItemStack(material),before,after,false,
+                ()->active.getAsBoolean() && dryStand(new HazardWork.Cell(entity.getLocation().getBlockX(),entity.getLocation().getBlockY(),entity.getLocation().getBlockZ()),active)
+                    && active.getAsBoolean() && entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).isEmpty());
+            return refusal==null ? new Result("done","sealed","",Map.of()) : survivalRefusal(refusal);
+        }
+    }; }
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {
