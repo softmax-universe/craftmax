@@ -179,6 +179,9 @@ export class CreativePreimageLedger {
       else restorable.push({ pos: { ...cell.pos }, restore_to: cell.prior });
     }
     restorable.sort(topDown);
+    // A superseded stop epoch withholds every cell: old data is reported, never offered.
+    const withheld = stale ? restorable.length : 0;
+    if (stale) restorable.length = 0;
     const out = {
       authority: 'none',
       actions: [],
@@ -186,6 +189,7 @@ export class CreativePreimageLedger {
       stale,
       total_changed: changed,
       restorable: restorable.length,
+      withheld_stale: withheld,
       unknown,
       contested,
       unattested,

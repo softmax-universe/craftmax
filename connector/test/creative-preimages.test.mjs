@@ -221,7 +221,10 @@ test('epoch change: stale-epoch writes are rejected, old scope previews stale, n
   assert.equal(l.bindReceipt(S(), receipt(2, [ch(1, 'minecraft:a', 'minecraft:b')]), { creative: C }).code, 'stale_epoch');
   const old = l.preview(S(), { creative: C });
   assert.equal(old.stale, true);
-  assert.equal(old.restorable, 1, 'stale data stays honest but is flagged; it grants no authority');
+  assert.equal(old.restorable, 0, 'stale epoch withholds all cells');
+  assert.deepEqual(old.cells, []);
+  assert.equal(old.withheld_stale, 1);
+  assert.equal(old.total_changed, 1);
   assert.equal(old.authority, 'none');
   // Rolling back to an old epoch is refused; new epoch scope is separate.
   assert.equal(l.observeEpoch(S()).code, 'stale_epoch');
