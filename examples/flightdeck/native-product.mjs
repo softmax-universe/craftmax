@@ -30,6 +30,7 @@ const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
+import { holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
@@ -43,6 +44,7 @@ const MAX_ROUNDS = 64; // Matches the product guest.
 // Each round can emit a planner request, thought, Face request and speech,
 // plus an action and a working report per step. Reserve the initial planning
 // report and the terminal Face/speech/report.
+
 const MAX_TURN_OUTPUTS = MAX_ROUNDS * (2 * MAX_BATCH + 4) + 4;
 const STEP_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
@@ -577,6 +579,8 @@ export class NativeProduct {
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
+          // An owner steer is being triaged by Fast: never start another obsolete op of this batch meanwhile.
+          while (this.steerHold) { await this.steerHold.promise; this.check(epoch); }
           if (output.goal !== this.activeGoal) {
             await this.flushSteering(epoch);
             await this.flushObservation(this.turnCorrelation);
@@ -840,6 +844,7 @@ export class NativeProduct {
       this.turnBusy = false;
       this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
+      this.releaseSteerHold();
       this.steering = [];
       this.steerPending = undefined;
       this.tel('turnEnded', this.body, correlation_id, outcome);
@@ -849,6 +854,8 @@ export class NativeProduct {
     const work = () => processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user);
     return this.brain ? this.brain.processFactory(work) : work();
   }
+  holdForSteer(maxMs) { return holdForSteer.call(this, maxMs); }
+  releaseSteerHold(hold) { return releaseSteerHold.call(this, hold); }
   steer(text, { ownerSnapshotJson, concierge_reply } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
@@ -858,6 +865,7 @@ export class NativeProduct {
     const epoch = this.epoch;
     this.activeGoal += `\nOwner adjustment: ${text}`;
     this.abort?.abort();
+    this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
     this.tel('goal', this.body, this.activeGoal, this.turnCorrelation);
     this.steering.push({ text, ...(concierge_reply && { concierge_reply }), ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) });
@@ -979,6 +987,7 @@ export class NativeProduct {
       this.stopBinding?.close();
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
+    this.releaseSteerHold();
     this.revoke(); this.closed = true; this.outputs.length = 0;
     this.closeAbort.abort();
     try { if (!this.brain) this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }

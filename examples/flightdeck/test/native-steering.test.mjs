@@ -217,3 +217,48 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
   assert.equal(retry.payload.intent,`[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`);
   assert.deepEqual(errors,[]);
 });
+
+test('mid-build hold parks the next batch op; steer drops remainder and commits before current receipt', async t => {
+  const entered = deferred(), release = deferred();
+  let receipts = 0;
+  const f = fixture(t, {
+    handle({ event, output, model }) {
+      if (event.kind === 'user.request') output('minecraft.act', {op:'mc.fill_area',args_json:'{}'});
+      if (event.kind === 'body.receipt' && ++receipts < 3)
+        output('minecraft.act', {op:'mc.fill_area',args_json:'{}'});
+      if (event.kind === 'user.steer') model('new footprint');
+    },
+    async act() { entered.resolve(); await release.promise; return outcome; },
+    dispatch: () => ({action:null}),
+  });
+  const turn = f.product.chat('Build', {correlation_id:corr});
+  await entered.promise;
+  const unhold = f.product.holdForSteer();
+  release.resolve();
+  await until(() => receipts === 1);
+  await new Promise(setImmediate);
+  assert.equal(f.calls.length, 1);
+  await f.product.steer('Enlarge rooms');
+  unhold();
+  await turn;
+  assert.equal(f.calls.length, 1, 'no obsolete second or third wall reaches adapter');
+  assert.equal(f.events.filter(e => e.kind === 'user.steer').length, 1);
+  assert.equal(f.modelCalls.length, 1, 'Slow wakes for replacement without another wall receipt');
+  assert.ok(f.events.some(e => e.kind === 'body.not_dispatched'));
+});
+
+test('steer hold releases when Fast decides no steer and at bounded timeout', async t => {
+  const f = fixture(t);
+  f.product.turnBusy = true;
+  const release = f.product.holdForSteer(100);
+  const first = f.product.steerHold;
+  release();
+  await first.promise;
+  assert.equal(f.product.steerHold, undefined);
+  f.product.holdForSteer(5);
+  const second = f.product.steerHold;
+  await new Promise(resolve => setTimeout(resolve, 10));
+  await second.promise;
+  assert.equal(f.product.steerHold, undefined);
+  f.product.turnBusy = false;
+});
