@@ -48,6 +48,8 @@ final class ContainerWorld implements ContainerWork.Port {
         return List.of(block);
     }
     private String access(Action a) {
+        String access = LiveAccess.block(body, a, claimed);
+        if (access != null) return access;
         int y=((Number)a.args().get("y")).intValue();
         if (y<body.getWorld().getMinHeight() || y>=body.getWorld().getMaxHeight()) return "not_in_claim";
         Block b=at(a);
@@ -58,6 +60,7 @@ final class ContainerWorld implements ContainerWork.Port {
         Inventory inv=((Container)s).getInventory();
         // Double chests cannot tunnel across the plot boundary through the permitted half.
         for (Block part:parts(inv,b)) {
+            if (!part.getWorld().isChunkLoaded(part.getX() >> 4, part.getZ() >> 4)) return "out_of_reach";
             if (!claimed.test(part.getLocation())) return "not_in_claim";
             BlockState ps=part.getState();
             if (!(ps instanceof Container c) || !supported(ps)) return "not_a_container";
@@ -77,6 +80,7 @@ final class ContainerWorld implements ContainerWork.Port {
         return null;
     }
     public String check(Action a) {
+        if (!body.isValid()) return "body_gone";
         if (a.op().equals("mc.give")) return giveAccess();
         if (a.op().equals("mc.pickup")) {
             if (owner.get()==null || !owner.get().getWorld().equals(body.getWorld())) return "no_owner_online";
