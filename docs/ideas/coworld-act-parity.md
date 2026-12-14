@@ -30,6 +30,16 @@ Every new op is optional: a schema in `spec/v0.1/ops/`, a false-by-default `opti
 
 **Receipt vocabulary.** CraftMax `done` already needs per-op `$defs/done` evidence, which is stricter than coworld's `completion` ladder. Take only the mapping rule: upstream `settled` or `none` never becomes wire `done`; only `observed_effect` plus the op's own native evidence does. Add the five capability words (available, connected, acting, completed, reliable) to the conformance report in `driver/conformance/capabilities.mjs` so a report says which level each advertised op reached.
 
+## Reporting slice outcome
+
+The qualification kit now projects attributable available/connected/acting/
+completed/reliable levels into JSON and HTML (`driver/kit/capability-levels.mjs`).
+Completion requires explicit request-bound independent server+owner assertions;
+repeat evidence is scoped to distinct requests, never inferred from a suite pass
+or cached receipt. See `driver/kit/README.md` for coverage and limits. The survival
+act batches and their physical acceptance below remain unimplemented by this
+reporting-only slice; issue #132 is not closed.
+
 ## What Not to Take / Non-Goals
 
 - `burst` raw keys, `window` raw slot clicks, `program`, `board`, `break_at`: they bypass per-op evidence.

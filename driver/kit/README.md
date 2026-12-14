@@ -69,6 +69,33 @@ up to 4 MiB per process. It is not a raw TCP capture; low-level malformed-frame
 checks can fail without connector messages. JSON diagnostics carry check
 names. Reports may contain test chat and world data: review them before sharing.
 No automatic upload or delivery occurs.
+## Capability evidence levels
+
+JSON `capabilities` and the HTML table report the highest demonstrated level per
+connection/body/op, retaining source line, suite, request ID and check attribution.
+These are historical levels reached in this report, not current connectivity or
+permission to act. No evidence means unknown (not unsupported).
+
+- available: a schema-valid body advertisement names the op;
+- connected: that advertisement follows a successful hello on the same connection;
+- acting: a valid dispatch has a matching running-task notification or valid done
+  receipt (rejected/error/unsent requests do not count);
+- completed: a schema-valid done receipt AND an explicit op/request-bound
+  server+owner observation from a passed selected check in a passed suite;
+- reliable: at least two distinct completed request IDs in that connection/body
+  scope, with all recorded dispatches observed, no refusal/conflict and no
+  failed/skipped checks in contributing suites. This is bounded repeat evidence,
+  not a production success-rate, general survival qualification or SLA.
+
+The projection never changes suite results or merge/qualification gates. Cached
+IDs are not repeat trials. Disconnect/body replacement retires pending attribution;
+conflicts invalidate affected completions. Malformed/truncated traces cannot
+qualify completion. Receipts alone never prove an independent effect. Currently
+explicit completion observations are instrumented for the movement goto check and
+the two-material dig check; other ops conservatively stop below completed until
+their own independent assertions are instrumented. Node synthetic tests exercise
+report logic only; they are not physical qualification evidence.
+
 ## Border fixture
 
 `--suite border` requires two disposable loopback adapters named `demo-a` and

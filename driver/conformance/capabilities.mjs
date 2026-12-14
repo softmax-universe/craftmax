@@ -1,5 +1,14 @@
 // Scenario choices, not capability waivers: every required suite still executes.
 import assert from 'node:assert/strict';
+import {trace} from '../kit/trace.mjs';
+
+// Call only after BOTH independent server and owner assertions have passed.
+// A receipt or suite pass alone is deliberately insufficient.
+export function observedCapability(f, response, op, check) {
+  assert.equal(response.result?.status, 'done');
+  trace('observation', {id:response.id, body:f.body, op, check, views:['server','owner']}, [], f.c.kitConnection);
+}
+
 
 export function bodyProfile(data) {
   const c = data.capabilities;

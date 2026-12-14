@@ -3,7 +3,7 @@ import { arrivalTarget } from './capabilities.mjs';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { fixture, serverPos, agree } from './fixture.mjs';
-import { bareHandDrop, bodyProfile } from './capabilities.mjs';
+import { bareHandDrop, bodyProfile, observedCapability } from './capabilities.mjs';
 import { collectDigDrop } from './drops-fixture.mjs';
 import { fullInventory } from './inventory-fixture.mjs';
 import { setBlock, blockViews, setHand, setInventory, inventory, result, unchanged, running, drainStates, state } from './blocks-fixture.mjs';
@@ -113,6 +113,7 @@ test('bare-hand stone takes at least five dirt break times and both drops are co
       changed:[{pos:target,from:`minecraft:${block}`,to:'minecraft:air'}],held:bodyProfile(f.data).drops==='vanilla'?null:held});
     if(held) await collectDigDrop(f,target,held.item);
     await blockViews(f,target,'minecraft:air'); await inventory(f,held?[held]:[]);
+    observedCapability(f,response,'mc.dig',t.name);
     if(held) {
       result(await f.c.act('mc.place',f.body,{...target,block:`minecraft:${block}`}),'done','placed');
       await blockViews(f,target,`minecraft:${block}`); await inventory(f,[]);

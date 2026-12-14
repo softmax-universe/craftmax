@@ -4,6 +4,7 @@
 // only safe shared primitives flow from product to fixture (never the reverse).
 import { WebSocket as NodeWebSocket } from 'ws';
 import { trace } from '../kit/trace.mjs';
+import { randomUUID } from 'node:crypto';
 import { networkSocket } from '../src/transport.mjs';
 import { validateMessage, VERSION } from '../src/schema.mjs';
 import { ActionPacer, WireError } from '../src/client.mjs';
@@ -12,6 +13,7 @@ export { endpointConfig } from '../src/client.mjs';
 export class Connector {
   /** @param {{url: string, token: string, tls?: object, strict?: boolean, pace?: boolean, WebSocket?: typeof NodeWebSocket}} opts */
   constructor({ url, token, tls = {}, strict = true, pace = false, WebSocket = NodeWebSocket }) {
+    this.kitConnection = randomUUID();
     this.url = url;
     this.tls = tls;
     this.WebSocket = WebSocket;
@@ -41,6 +43,7 @@ export class Connector {
       ws.addEventListener('message', (ev) => this.#receive(ev.data));
       ws.addEventListener('close', (ev) => {
         this.closed = { code: ev.code, reason: ev.reason };
+        trace('transport', {closed:true}, [], this.kitConnection);
         this.pacer?.close(new WireError(`closed (${ev.code}) while queued for action admission`));
         this.#wake();
       });
@@ -63,7 +66,7 @@ export class Connector {
   }
 
   #receive(data) {
-    trace('in', typeof data === 'string' ? data : Buffer.from(data).toString('utf8'), [this.token]);
+    trace('in', typeof data === 'string' ? data : Buffer.from(data).toString('utf8'), [this.token], this.kitConnection);
     let msg;
     try {
       msg = JSON.parse(typeof data === 'string' ? data : Buffer.from(data).toString('utf8'));
@@ -86,7 +89,7 @@ export class Connector {
 
   /** Sends a raw frame: a string as is, anything else as JSON. */
   sendRaw(msg) {
-    trace('out', msg, [this.token]);
+    trace('out', msg, [this.token], this.kitConnection);
     this.ws.send(typeof msg === 'string' || msg instanceof Uint8Array ? msg : JSON.stringify(msg));
   }
 

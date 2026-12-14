@@ -12,13 +12,13 @@ export function redact(value, secrets=[]) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v])=>[redact(k,secrets), /token|password|authorization|secret/i.test(k) ? '[REDACTED]' : redact(v,secrets)]));
   return value;
 }
-export function trace(direction, message, secrets=[]) {
+export function trace(direction, message, secrets=[], connection) {
   const path=process.env.CRAFTMAX_KIT_TRACE;
   if (!path) return;
   let size=0; try {size=statSync(path).size;} catch(e) {if(e.code!=='ENOENT') throw e;}
   if(size>=LIMIT) return;
   if(typeof message==='string') {try {message=JSON.parse(message);} catch { /* retain malformed frame text */ }}
-  const record={pid:process.pid, time:new Date().toISOString(), direction, message:redact(message,secrets)};
+  const record={pid:process.pid, connection, time:new Date().toISOString(), direction, message:redact(message,secrets)};
   const line=JSON.stringify(record)+'\n';
   const overflow=JSON.stringify({pid:process.pid,time:record.time,direction:'trace',
     message:{type:'trace_overflow',incomplete:true,limitBytes:LIMIT}});

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, agree, idleState, serverPos, sleep, distance, until } from './fixture.mjs';
-import { arrivalTarget } from './capabilities.mjs';
+import { arrivalTarget, observedCapability } from './capabilities.mjs';
 
 test('goto reaches its radius and state agrees with both independent world views',async t=>{
   const f=await fixture(t); const target=arrivalTarget(f.data,{x:15,y:78,z:0},82);
@@ -15,6 +15,7 @@ test('goto reaches its radius and state agrees with both independent world views
     m.params.data.task===null && distance(m.params.data.pos,r.result.evidence.pos)===0)).params.data;
   assert.deepEqual(state.pos,r.result.evidence.pos);
   await agree(f,state.pos);
+  observedCapability(f,r,'mc.goto',t.name);
 });
 
 test('implicit-owner goto and follow track only the moving owner for the requested duration',async t=>{
