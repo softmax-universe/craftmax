@@ -51,6 +51,7 @@ export function parseTape(text, lower = {}) {
     let r; try { r = JSON.parse(line); } catch { fail('json'); }
     charge(); start = end + 1;
     if (!r || typeof r !== 'object' || !integer(r.at, 0, Number.MAX_SAFE_INTEGER)) fail('timestamp');
+    if (typeof r.type !== 'string') fail('unsupported');
     const order = { snapshot: 0, block: 1, poses: 2, action: 3 }[r.type];
     if (!Object.hasOwn({ snapshot: 0, block: 1, poses: 2, action: 3 }, r.type)) fail('unsupported');
     if (r.at < last || (r.at === last && order < rank)) fail('order');

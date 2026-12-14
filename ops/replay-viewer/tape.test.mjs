@@ -33,6 +33,17 @@ test('CLI reads a real local file, exercises final/reset/forward, refuses trunca
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('CLI refuses a FIFO without waiting for a writer', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'world-tape-fifo-'));
+  try {
+    const fifo = join(dir, 'input');
+    const made = spawnSync('mkfifo', [fifo], { encoding: 'utf8' }); assert.equal(made.status, 0, made.stderr);
+    const result = spawnSync(process.execPath, [new URL('./play.mjs', import.meta.url).pathname, fifo], { encoding: 'utf8', timeout: 2000 });
+    assert.equal(result.error, undefined); assert.equal(result.status, 1);
+    assert.match(result.stderr, /Local playback refused/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('initial/final cells, x/z/y run order, unknown vs observed air, action annotations', () => {
   const tape = parseTape(text(fixture())), p = createPlayback(tape);
   assert.equal(tape.frames, 6); assert.deepEqual(tape.actors, ['h_1', 'p_1']);
@@ -89,7 +100,7 @@ test('complete rows, format and explicit allowlists only; unsupported tapes refu
   for (const raw of ['', text([snapshot()]).slice(0, -1), text([snapshot()]) + '{', '\n', 'null\n', '[]\n', '{bad}\n']) {
     assert.throws(() => parseTape(raw), TapeError);
   }
-  for (const type of ['chat', 'model', 'constructor', '__proto__']) rejects([snapshot(), { type, at: 1 }], 'unsupported');
+  for (const type of ['chat', 'model', 'constructor', '__proto__', ['action'], ['block'], {}, null, 1]) rejects([snapshot(), { type, at: 1 }], 'unsupported');
   rejects([{ ...snapshot(), version: 2 }], 'fields');
   rejects([snapshot(), { ...block(), name: 'Alice' }], 'fields');
   rejects([snapshot(), { ...action(), op: 'mc.say' }], 'action');

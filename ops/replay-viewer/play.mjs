@@ -1,10 +1,10 @@
 // Local CLI/file smoke: exercises the same module as viewer.html, no network.
-import { openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { openSync, fstatSync, readSync, closeSync, constants } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { LIMITS, parseTape, createPlayback } from './tape.mjs';
 try {
   if (process.argv.length !== 3) throw Error('usage: node ops/replay-viewer/play.mjs tape.jsonl');
-  const fd = openSync(process.argv[2], 'r');
+  const fd = openSync(process.argv[2], constants.O_RDONLY | constants.O_NONBLOCK);
   let raw;
   try {
     const stat = fstatSync(fd);
