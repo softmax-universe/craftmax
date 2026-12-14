@@ -54,11 +54,17 @@ for (const [text, op] of [['Follow me.', 'mc.follow'], ['Come here.', 'mc.goto']
       // An unqualified Follow remains active; completion now requires revocation.
       await until(() => physical().filter(frame => frame.method === op).length >= 2);
       assert.equal(runtime.deck.products.get(bodyId(1)).busy, true);
-      runtime.deck.products.get(bodyId(1)).pause('test', { explicit: true });
+      const stopped = await runtime.deck.products.get(bodyId(1)).pause('test', { explicit: true });
+      assert.equal(stopped.paused, true, 'adapter confirmed Stop');
+      const count = physical().filter(frame => frame.method === op).length;
+      await new Promise(resolve => setTimeout(resolve, 100));
+      assert.equal(physical().filter(frame => frame.method === op).length, count, 'no renewal after Stop');
     }
     await until(() => !runtime.deck.products.get(bodyId(1)).busy);
     assert.deepEqual(slow, [], 'Slow planner must not be called for an unambiguous reflex');
-    assert.deepEqual(runtime.sidecar.view.errors, []);
+    // Explicit pause retires the in-flight pump through its existing custody fence.
+    assert.deepEqual(runtime.sidecar.view.errors.map(e => e.data.message),
+      op === 'mc.follow' ? ['native product custody revoked'] : []);
     if (op !== 'mc.follow') assert.equal(physical().filter(frame => frame.method === op).length, 1);
   });
 

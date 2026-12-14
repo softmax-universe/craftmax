@@ -46,6 +46,11 @@ export const scenarios = {
     const o = await stack.overview();
     assert.ok(o.recent_events.length > 0, 'bus hops flow');
     noErrorSignals(o);
+    // A new movement directive ends persistent follow before the shared UI audit.
+    const redirected = await stack.say('come here');
+    assert.equal(redirected.overview.status.busy, false, 'replacement completed');
+    assert.equal(stack.world.following, false, 'replacement cancelled follow');
+    noErrorSignals(redirected.overview);
   } },
 
   's2-build-house': { title: 'build a house with no questionnaire', async run(stack, ctx) {
