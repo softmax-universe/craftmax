@@ -24,12 +24,16 @@ def validate(root=ROOT):
         if path == 'Cargo.toml':
             continue
         data = tomllib.loads((root / path).read_text())
-        for section in ('dependencies', 'dev-dependencies', 'build-dependencies'):
-            for name, dep in data.get(section, {}).items():
-                if name.startswith('coglet-'):
-                    assert str(Path(path).parent) in workspace['members'], path
-                    assert dep.get('workspace') is True, f'{path}: {name} must inherit workspace pin'
-                    assert not {'path', 'git', 'rev', 'branch', 'version'} & dep.keys(), f'{path}: {name}'
+        tables = [data, *data.get('target', {}).values()]
+        for table in tables:
+            for section in ('dependencies', 'dev-dependencies', 'build-dependencies'):
+                for name, dep in table.get(section, {}).items():
+                    package = dep.get('package', name) if isinstance(dep, dict) else name
+                    if name.startswith('coglet-') or package.startswith('coglet-'):
+                        assert str(Path(path).parent) in workspace['members'], path
+                        assert isinstance(dep, dict) and dep.get('workspace') is True, f'{path}: {name} must inherit workspace pin'
+                        assert name in workspace['dependencies'], f'{path}: {name} missing central dependency'
+                        assert not {'path', 'git', 'rev', 'branch', 'version', 'package'} & dep.keys(), f'{path}: {name}'
     lock = root / 'Cargo.lock'
     if lock.exists():
         for package in tomllib.loads(lock.read_text())['package']:

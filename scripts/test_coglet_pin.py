@@ -23,6 +23,22 @@ class PinTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         validate(root)
 
+    def test_target_specific_and_renamed_dependencies_are_rejected(self):
+        for section in ('dependencies', 'dev-dependencies', 'build-dependencies'):
+            for name in ('coglet-types', 'renamed-types'):
+                with self.subTest(section=section, name=name), tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    (root / 'Cargo.toml').write_text((ROOT / 'Cargo.toml').read_text())
+                    member = root / 'coglets/minecraft-helper'
+                    member.mkdir(parents=True)
+                    text = (ROOT / 'coglets/minecraft-helper/Cargo.toml').read_text()
+                    text += f'\n[target.\'cfg(windows)\'.{section}]\n'
+                    text += f'{name} = {{ package = "coglet-types", git = "https://example.com/coglet", rev = "drift" }}\n'
+                    (member / 'Cargo.toml').write_text(text)
+                    with patch('coglet_pin.subprocess.check_output', return_value='coglets/minecraft-helper/Cargo.toml\n'):
+                        with self.assertRaises(AssertionError):
+                            validate(root)
+
     def test_central_revision_drift_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
