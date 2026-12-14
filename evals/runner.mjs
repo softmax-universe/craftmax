@@ -1,4 +1,6 @@
 import {parseDocument} from 'yaml';
+import {createTickGate} from './tick-control.mjs';
+export {tickOptions,createTickGate} from './tick-control.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {VERBS, validate} from './owner/contract.mjs';
@@ -29,7 +31,15 @@ export function matches(actual, expected) {
     return actual != null && Object.entries(expected).every(([k,v])=>Object.hasOwn(actual,k) && matches(actual[k],v));
   return isDeepStrictEqual(actual, expected);
 }
-export async function runScript(owner, script, {signal} = {}) {
+export async function runScript(owner, script, {signal,tickGate,tickMode='realtime',freezeDuringLlm=false,tickCommand,ownsDisposableServer=false} = {}) {
+  const ownGate=!tickGate&&(tickMode!=='realtime'||freezeDuringLlm);
+  tickGate??=ownGate?createTickGate({tickMode,freezeDuringLlm,command:tickCommand,owned:ownsDisposableServer}):undefined;
+  try{
+    if(ownGate)await tickGate.start();
+    return await runSteps(owner,script,{signal,tickGate});
+  }finally{if(ownGate)await tickGate.close();}
+}
+async function runSteps(owner,script,{signal,tickGate}) {
   validateScript(script);
   const transcript = [];
   for (const [index,step] of script.steps.entries()) {
@@ -45,7 +55,9 @@ export async function runScript(owner, script, {signal} = {}) {
     });
     try {
       const work = async () => {
-        if (VERBS.includes(step.do)) await owner[step.do](step.args ?? {}, {signal:controller.signal});
+        if (VERBS.includes(step.do)) {
+          await owner[step.do](step.args ?? {}, {signal:controller.signal,tickGate});
+        }
         while (true) {
           controller.signal.throwIfAborted();
           const observed = await owner.observe(step.observe ?? {});

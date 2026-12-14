@@ -4,16 +4,26 @@ import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { validateBuildTask, scoreBuild } from '../jobs/build-score.mjs';
 import { validateCorpus } from '../jobs/score.mjs';
+import {BUILDER_STOCK} from '../jobs/builder-stock.mjs';
 import { runSuite } from '../jobs/suite.mjs';
 const corpus=JSON.parse(await readFile(new URL('../jobs/build-tasks.json',import.meta.url),'utf8'));
 const observation=t=>({source:structuredClone(t.expected.source),blocks:structuredClone(t.expected.blocks),hand:[],status:'done',placed:t.expected.placed,skipped:t.expected.skipped,modelRequests:0,actions:20,wallMs:10,blocksExact:true,noDrops:true,outOfClaimAttempts:0,claimReachRefusals:0});
-test('six saved build scenes cover named shapes, mixed materials and correct-cell skips',()=>{
-  validateCorpus(corpus);assert.equal(corpus.tasks.length,6);
+test('seven saved build scenes cover named shapes, mixed materials and correct-cell skips',()=>{
+  validateCorpus(corpus);assert.equal(corpus.tasks.length,7);
   assert.deepEqual(corpus.tasks.slice(0,4).map(t=>t.job.params.shape),['floor','wall','pillar','hut']);
   assert.equal(corpus.tasks[3].expected.blocks.length,26);
   assert.equal(corpus.tasks[4].expected.blocks.filter(p=>p.block==='minecraft:stone').length,4);
   assert.equal(corpus.tasks[5].expected.skipped,2);
   for(const t of corpus.tasks){validateBuildTask(t);assert.equal(scoreBuild(t,observation(t)).passed,true);}
+});
+test('Tudor task leaves mixed-palette distractors untouched and rejects substitutions',()=>{
+  const t=corpus.tasks.find(t=>t.id==='build-tudor-distractors');
+  assert.deepEqual(t.world.source,BUILDER_STOCK);
+  const used=new Set(t.expected.blocks.map(p=>p.block));
+  assert.ok(t.world.source.some(s=>!used.has(s.item)));
+  for(const s of t.world.source.filter(s=>!used.has(s.item)))assert.deepEqual(t.expected.source.find(e=>e.slot===s.slot),s);
+  const o=observation(t);o.blocks=o.blocks.map(p=>({...p,block:'minecraft:bricks'}));
+  assert.equal(scoreBuild(t,o).passed,false);assert.ok(scoreBuild(t,o).voxelIoU<1);
 });
 test('build scenes reject commands, unbounded geometry, malformed metrics and nonconserved expectations',()=>{
   for(const change of [t=>t.world.command='op Owner',t=>t.world.source[0].count=65,t=>t.expected.blocks[0].x=8,t=>t.expected.blocks.push(t.expected.blocks[0]),t=>t.job.params.source.x=0,t=>t.job.params.size.width=99,t=>t.job.params.size.extra=1,t=>t.job.params.block='minecraft:tnt',t=>t.job.params.block='minecraft:stone',t=>t.job.params.origin.x=2,t=>t.job.params.size.width=3,t=>t.expected.source[0].count++,t=>t.expected.placed++,t=>t.budget.wallMs=Infinity,t=>t.expected.hand=[{item:'minecraft:stone',count:1}]]){
@@ -29,7 +39,7 @@ test('build scoring rejects lost/extra materials, wrong blocks, skips, status an
 test('actual suite dispatch grades build repeats, nondeterminism and incomplete failures',async()=>{
   let calls=0;
   const report=await runSuite({corpus,repeats:10,host:{async run(t){calls++;return observation(t);}}});
-  assert.equal(report.passed,true);assert.equal(calls,60);assert.ok(report.tasks.every(t=>t.deterministic));
+  assert.equal(report.passed,true);assert.equal(calls,70);assert.ok(report.tasks.every(t=>t.deterministic));
   calls=0;const varying=await runSuite({corpus,repeats:2,host:{async run(t){return {...observation(t),actions:20+(calls++%2)};}}});
   assert.equal(varying.passed,false);assert.ok(varying.tasks.every(t=>!t.deterministic));
   calls=0;const failed=await runSuite({corpus,host:{async run(t){if(++calls===2)throw Error('lost connection');return observation(t);}}});
