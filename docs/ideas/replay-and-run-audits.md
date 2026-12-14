@@ -50,12 +50,13 @@ CraftMax's replay checks hashes per step but has none of these audits.
 ## Evidence & Outcome — wasted-action slice
 
 `evals/replay/action-audit.mjs` audits original normalized mind-tape actions and
-receipts offline, joined by body and correlation ID. It reports exclusive
+receipts offline, joined by body and correlation ID. Tape input is limited to
+direct-receipt helper-core/menu/guard bindings; wrapped product bindings reject. It reports exclusive
 blocked/failed/noop/unknown/done counts, original-action and known-outcome
 denominators, explicit XYZ target-cell coverage, and a strictly >50% blocked
 flag. Missing or conflicting receipts remain unknown. See the replay README
 for classification and duplicate policy. `node --test
-evals/test/action-audit.test.mjs` passes nine regressions, including an authored
+evals/test/action-audit.test.mjs` passes ten regressions, including an authored
 926/960 blocked four-cell fixture and normal control; these are not Paper
 captures. Replay units also passed (257 existing tests). The other idea slices,
 real stuck/normal capture qualification, BQ4/nightly, build-quality, world replay

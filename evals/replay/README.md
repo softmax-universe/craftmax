@@ -38,7 +38,10 @@ This reads a complete sealed original mind tape; it does not re-run the reducer,
 contact Paper, dispatch actions, infer world changes, or consume projected wire logs.
 The API `auditActions({actions, results})` accepts original normalized host
 `mc.*` actions and `mc.result` events for one run; `auditMindTape(readTape(path))`
-extracts those envelopes. Other action families are outside this denominator.
+extracts those envelopes. Tape bindings are explicitly limited to `helper-core`,
+`helper-menu`, and `helper-guard`, whose receipts are direct events; product
+bindings (including wrapped roof receipts) are rejected, not silently counted as
+missing. Other action families are outside this denominator.
 
 Accounting contract:
 
@@ -52,7 +55,8 @@ Accounting contract:
   `occupied`, `no_support`, `unbreakable`, `protected`, `not_in_claim`,
   `out_of_reach`, `no_path`, `stuck`; other non-done outcomes are failed except
   `already_satisfied`, which is explicit noop. A schema-valid empty `changed`
-  list on dig/place/clear/fill/blueprint is also noop. Done is receipt success,
+  list on dig/place/clear/fill/blueprint/collect or integer `changed: 0` on legacy
+  interact is also noop. Done is receipt success,
   not a claim that the act served the goal or changed the world.
 - Report all original unique actions, matched receipts and known outcomes as
   separate denominators. `blockedFraction = blocked / actions`; `stuck` only

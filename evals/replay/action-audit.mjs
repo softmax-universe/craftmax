@@ -11,13 +11,14 @@ const id = x => typeof x === 'string' && x.length > 0;
 const key = x => id(x?.body) && id(x?.correlation_id) ? JSON.stringify([x.body, x.correlation_id]) : null;
 const blockedCodes = new Set(['blocked', 'occupied', 'no_support', 'unbreakable', 'protected',
   'not_in_claim', 'out_of_reach', 'no_path', 'stuck']);
-const changedOps = new Set(['mc.dig', 'mc.place', 'mc.clear_area', 'mc.fill_area', 'mc.blueprint']);
+const changedOps = new Set(['mc.dig', 'mc.place', 'mc.clear_area', 'mc.fill_area', 'mc.blueprint', 'mc.collect']);
 
 function outcome(action, receipt) {
   const r = receipt?.payload;
   if (!validateResult(action.kind, r).ok || !codes.status[r.status]?.includes(r.code)) return 'unknown';
   if (r.status === 'done') {
     if (changedOps.has(action.kind) && Array.isArray(r.evidence.changed) && r.evidence.changed.length === 0) return 'noop';
+    if (action.kind === 'mc.interact' && r.evidence.changed === 0) return 'noop';
     return 'done'; // Not proof of progress; no-op is never inferred from absent evidence.
   }
   if (r.status === 'rejected' && r.code === 'already_satisfied') return 'noop';
@@ -80,6 +81,8 @@ export function auditActions({ actions, results }) {
 
 export function auditMindTape(tape) {
   if (!Array.isArray(tape?.steps)) throw Error('mind tape required');
+  // Product bindings may wrap receipts; never silently treat those as missing.
+  if (!['helper-core', 'helper-menu', 'helper-guard'].includes(tape.header?.mind)) throw Error('unsupported audit binding');
   return auditActions({ actions: tape.steps.flatMap(s => s.actions),
     results: tape.steps.filter(s => s.event?.kind === 'mc.result').map(s => s.event) });
 }

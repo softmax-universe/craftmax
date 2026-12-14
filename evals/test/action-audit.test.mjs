@@ -85,6 +85,16 @@ test('receipt-bound failed, blocked, noop and done buckets are mutually exclusiv
   assert.equal(audit([action(0, { kind: 'mc.query' })], [result(0, 'done', 'queried')]).counts.noop, 0);
 });
 
+test('explicit collect and legacy interact zero work are noop; wrapped bindings fail closed', () => {
+  assert.equal(audit([action(0, { kind: 'mc.collect' })],
+    [result(0, 'done', 'collected', { changed: [], skipped: [], completed: 0 })]).counts.noop, 1);
+  assert.equal(audit([action(0, { kind: 'mc.interact' })],
+    [result(0, 'done', 'interacted', { pos: { x: 0, y: 64, z: 0 }, open: true, changed: 0 })]).counts.noop, 1);
+  assert.throws(() => auditMindTape({ header: { mind: 'product-roof' }, steps: [{
+    actions: [action(0)], event: { kind: 'roof.input', payload: { kind: 'roof.receipt', payload: result(0) } },
+  }] }), /unsupported audit binding/);
+});
+
 test('cell coverage uses explicit original XYZ, floors positions, never receipts or regions', () => {
   const r = audit([action(0, { payload: { x: -0.2, y: 64, z: 0 } }),
     action(1, { payload: { x: -0.9, y: 64, z: 0 } }),
