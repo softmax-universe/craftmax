@@ -11,7 +11,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
-import { actFollow } from './native-follow.mjs';
+import { actFollow } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { ownerEmergencyPause } from './native-owner-pause.mjs';

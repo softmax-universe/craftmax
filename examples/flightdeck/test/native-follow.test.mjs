@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actFollow, FOLLOW_SLICE_S } from '../native-follow.mjs';
+import { actFollow, FOLLOW_SLICE_S } from '../native-approach.mjs';
 const expiry = { source: 'adapter', result: { status: 'done', code: 'deadline_reached' } };
 
 test('persistent follow renews past five seconds and one hour until explicitly revoked', async () => {
