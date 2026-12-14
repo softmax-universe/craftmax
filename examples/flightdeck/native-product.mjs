@@ -20,6 +20,7 @@ import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
+import { terminal, failureTerminal } from './native-chat-text.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
@@ -87,11 +88,11 @@ export { nativeModelPortFromConfig } from './native-model-port.mjs';
 // Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, brain, parcels, timeline = brain?.timeline, telemetry, registry, requestMemory = brain?.requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onTerminal = () => {}, onUnavailable = () => {}, needsRecovery = false, brain, parcels, timeline = brain?.timeline, telemetry, registry, requestMemory = brain?.requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, brain, parcels, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onTerminal, onUnavailable, needsRecovery, brain, parcels, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
     this.fencedConnector = nativeBodyConnector(this);
     this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
     this.skillGuidance = brain?.skillGuidance ?? new Map();
@@ -580,7 +581,7 @@ export class NativeProduct {
           const record = await this.factory(ticket, { op: 'submit', request: {
             target: 'coglet:' + '9'.repeat(64), base: this.host.productBase,
             goal: JSON.stringify(details), expires_at: this.seq + 86_400_000_000 } });
-          this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
+          this.turnTerminal = terminal('missing_primitive'); this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
           this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
           await this.commitReceipt(epoch, ticket, correlation, JSON.stringify({source:'factory',result:{status:'done',
             evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}), this.turnCorrelation);
@@ -697,7 +698,10 @@ export class NativeProduct {
           const projected = await this.onOutput(structuredClone(output));
           if (output.type === 'product.report') {
             const corr = output.action.correlation_id, status = projected?.action?.args?.status ?? output.action.args.status;
-            if (corr === this.turnCorrelation) this.turnOutcome = goalOutcome(status) ?? this.turnOutcome;
+            if (corr === this.turnCorrelation) {
+              this.turnOutcome = goalOutcome(status) ?? this.turnOutcome;
+              if (['cancelled', 'refused', 'bounded'].includes(status)) this.turnTerminal = terminal({ cancelled: 'stopped_by_user', refused: 'refused', bounded: 'budget_exhausted' }[status]);
+            }
             const previous = this.requestMemory?.snapshot().requests.find(r => r.id === corr);
             if (status === 'cancelled') this.requestMemory?.update(corr,'cancelled');
             else if (['failed','refused','uncertain','bounded'].includes(status)) this.requestMemory?.update(corr,'failed');
@@ -768,8 +772,8 @@ export class NativeProduct {
     this.reflexDispatch = ['follow', 'come'].includes(reflex) ? reflexPlanner(reflex, this.modelPort.dispatch.bind(this.modelPort)) : undefined;
     this.steering = [];
     this.requestCommitted = false;
-    this.turnOutcome = undefined;
-    let epoch = this.epoch, outcome = 'interrupted';
+    this.turnOutcome = undefined; this.turnTerminal = undefined; this.userStopping = false;
+    let epoch = this.epoch, outcome = 'interrupted', ending;
     try {
       // Recorded now so a later turn remembers it; this turn's own prompt omits it (see recallPrompt).
       this.currentChat = this.recordChat(text);
@@ -834,6 +838,7 @@ export class NativeProduct {
       return result;
     } catch (error) {
       outcome = this.current(epoch) ? 'failed' : 'aborted';
+      ending = failureTerminal(error);
       const request = this.requestMemory?.snapshot().requests.find(r => r.id === correlation_id);
       if (request?.status === 'active') this.requestMemory.update(correlation_id, this.current(epoch) ? 'failed' : 'cancelled');
       throw error;
@@ -845,8 +850,10 @@ export class NativeProduct {
       this.requestCommitted = false;
       this.releaseSteerHold();
       this.conciergeReply = undefined;
-      this.steering = [];
-      this.steerPending = undefined;
+      this.steering = []; this.steerPending = undefined;
+      const fallback = ending ?? this.turnTerminal ?? terminal(outcome === 'done' ? 'completed' : 'no_progress');
+      if (this.userStopping && this.pausing) void this.pausing.then(result => this.onTerminal(correlation_id, result.paused ? terminal('stopped_by_user') : fallback), () => this.onTerminal(correlation_id, fallback));
+      else this.onTerminal(correlation_id, fallback);
       this.tel('turnEnded', this.body, correlation_id, outcome);
     }
   }

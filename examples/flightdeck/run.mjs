@@ -96,7 +96,12 @@ export async function launch(env = process.env, dependencies = {}) {
       voice, voiceHud: value => deck.voiceHud(value),
       getState: () => sidecar.snapshot().state, getTasks: () => sidecar.snapshot().tasks });
     connector.start();
-    refreshTimer = setInterval(() => deck.refresh(), 1000);
+    const refreshHealth = async () => {
+      const health = await deck.controls.getHealth();
+      if (!closing) sidecar.emit('state.update', { status: { ...sidecar.view.status, health } });
+    };
+    refreshTimer = setInterval(() => { deck.refresh(); void refreshHealth().catch(() => {}); }, 1000);
+    void refreshHealth().catch(() => {});
     deck.refresh();
     console.log(JSON.stringify({ url: origin, body, mode: 'coglet' }));
     return { origin, close, connector, sidecar, deck };
