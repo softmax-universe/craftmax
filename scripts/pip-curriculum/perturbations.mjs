@@ -1,3 +1,4 @@
+import { runFactory, validateFactory } from './factory-runner.mjs';
 const point = p => p && ['x','y','z'].every(k => Number.isSafeInteger(p[k]));
 export function gazeFor(config, episode) {
   const gaze = config.gaze;
@@ -13,7 +14,8 @@ export function validateConfig(config, episodes) {
     throw Error('Configure sabotage.pos and its observed non-air wall/roof block');
   if (episodes.some(e => e.check === 'multi-helper') && typeof config.verifyCoordination !== 'function')
     throw Error('L6 needs verifyCoordination: fresh parcel/helper receipts and independent unified world verification');
-  if (episodes.some(e => e.perturb === 'factory')) {
+  validateFactory(config, episodes);
+  if (episodes.some(e => e.perturb === 'factory' && !e.factoryScenario)) {
     const f = config.factory;
     if (!f?.request || !f.execution || !f.op || typeof f.verifyInstalled !== 'function' || typeof f.install !== 'function')
       throw Error('L5 needs factory request, op, execution, install and verifyInstalled hooks; unsupported promotion cannot be faked');
@@ -21,6 +23,7 @@ export function validateConfig(config, episodes) {
 }
 export async function perturb(episode, ctx, before) {
   const { config, player, deck, add } = ctx;
+  if (episode.factoryScenario) return runFactory(episode, ctx, before);
   if (episode.perturb === 'movement') {
     await ctx.wait(async () => (await ctx.observe()).status.busy || (await deck.overview()).chat?.some(m => m.role === 'cogent' && !before.has(m.id)));
     for (const delta of [{ x: 8, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }, { x: -8, y: 3, z: 0 }]) {
