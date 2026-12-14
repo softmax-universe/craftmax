@@ -1,0 +1,36 @@
+{
+  "fixtureKind": "authored-offline-contract-cases-not-paper-captures",
+  "runs": [
+    {
+      "id": "mind-only-forged-cache",
+      "body": "Golem_1",
+      "maxTicks": 24000,
+      "reported": ["diamond", "iron_pickaxe", "diamond"],
+      "score": 2047000,
+      "milestoneTick": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "evidence": []
+    },
+    {
+      "id": "partial-out-of-order",
+      "body": "Golem_1",
+      "maxTicks": 24000,
+      "reported": ["diamond", "log"],
+      "evidence": [
+        {"rung": "iron_ore", "tick": 500, "command": "execute if items entity Golem_1 container.* minecraft:raw_iron", "response": "Test passed, count: 1"},
+        {"rung": "log", "tick": 8, "command": "execute if items entity Golem_1 container.* #minecraft:logs", "response": "Test passed, count: 1"},
+        {"rung": "diamond", "tick": 250, "command": "execute if items entity Golem_1 container.* minecraft:diamond", "response": "Test failed"},
+        {"rung": "iron_ore", "tick": 300, "command": "execute if items entity Golem_1 container.* minecraft:deepslate_iron_ore", "response": "Test passed, count: 1"},
+        {"rung": "planks", "tick": 15, "command": "execute if items entity Golem_1 container.* #minecraft:planks", "response": "Test passed, count: 1"}
+      ]
+    },
+    {
+      "id": "diamond-at-budget",
+      "body": "Golem_1",
+      "maxTicks": 24000,
+      "reported": [],
+      "evidence": [
+        {"rung": "diamond", "tick": 24000, "command": "execute if items entity Golem_1 container.* minecraft:diamond", "response": "Test passed, count: 1"}
+      ]
+    }
+  ]
+}
