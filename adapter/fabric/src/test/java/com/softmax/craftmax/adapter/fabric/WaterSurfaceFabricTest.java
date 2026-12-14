@@ -85,6 +85,15 @@ class WaterSurfaceFabricTest {
         doReturn(false).when(f.body).claimed(new BlockPos(0,62,0));
         assertFalse(f.body.query("ground").containsKey("water_surface_y"));
     }
+    @Test void solidWaterloggedRoofDoesNotBecomeAWaterline() {
+        var roots=Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true);
+        assertTrue(roots.isSolid()); assertFalse(roots.getFluidState().isEmpty());
+        when(f.level.getBlockState(new BlockPos(0,90,0))).thenReturn(roots);
+        var evidence=f.body.query("ground");
+        assertFalse(evidence.containsKey("water_surface_y"));
+        assertFalse(evidence.containsKey("seabed_y"));
+    }
     @Test void roofHidesWaterAndUnavailableBedIsNotInvented() {
         when(f.level.getBlockState(new BlockPos(0,90,0))).thenReturn(Blocks.STONE.defaultBlockState());
         assertFalse(f.body.query("ground").containsKey("water_surface_y"));

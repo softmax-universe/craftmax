@@ -26,6 +26,7 @@
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
+- Fabric water: solid gaze≠fluid/surface. Ground adds observed `water_surface_y`, `sea_level`, available `seabed_y`; hover Y−1 is not ground. Loaded/claimed/visible bounds/tests: worker/judge notes.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
 ## Required Invariant: `coglet` Engine vs. `craftmax` Thin Target Boundary

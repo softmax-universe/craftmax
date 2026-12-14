@@ -19,6 +19,11 @@ final class FabricWaterColumn {
             var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
             if(chunk==null) return;
             BlockState state=chunk.getBlockState(p);
+            // Waterlogged solid roofs still occlude the water below them.
+            if(state.isSolid()) {
+                if(waterY!=null) evidence.put("seabed_y",y);
+                return;
+            }
             var fluid=state.getFluidState();
             if(waterY==null && (fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)) {
                 // Fluid height is 8/9 for an exposed source; the block placement
@@ -32,10 +37,6 @@ final class FabricWaterColumn {
                 waterY=(double)y+1;
                 evidence.put("water_surface_y",waterY);
                 evidence.put("sea_level",level.getSeaLevel());
-            }
-            if(state.isSolid()) {
-                if(waterY!=null) evidence.put("seabed_y",y);
-                return;
             }
             // A non-water fluid is not a water column and may hide deeper water.
             if(!fluid.isEmpty() && !(fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)) return;
