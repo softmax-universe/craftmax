@@ -9,7 +9,63 @@ import { join } from 'node:path';
 import { runConcierge } from '../fast-concierge.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import {until} from '../../../connector/test/endpoint.mjs';
+import { FlightPrimitives } from '../flight-primitives.mjs';
+import { runConcierge } from '../fast-concierge.mjs';
+import { nativeModels } from '../native-models.mjs';
 
+const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop'];
+const turn = n => n.toString(16).padStart(32, '0');
+test('offline: dispatched Fast prompt grounds Minecraft action-first routing', async t => {
+  const primitives = new FlightPrimitives();
+  t.after(() => primitives.close());
+  let dispatched = 0;
+  await runConcierge({ primitives, context: { addressed_body: 'pip' }, text: commands[0], correlation_id: turn(100),
+    dispatch: async message => {
+      dispatched++;
+      assertMinecraftGrounding(message.payload.systemPrompt);
+      return reply({ face_reply: { kind: 'ack', text: 'On it!' }, route_slow: { mode: 'start', intent: commands[0], context_hint: '' } });
+    } });
+  assert.equal(dispatched, 1);
+});
+
+test('live: all five Minecraft commands route_slow without clarification', {
+  skip: !process.env.OPENAI_API_KEY && !process.env.OPENROUTER_API_KEY ? 'No live provider key' : false,
+  timeout: 5000,
+}, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'concierge-live-'));
+  const primitives = new FlightPrimitives();
+  t.after(async () => { await primitives.close(); rmSync(directory, { recursive: true, force: true }); });
+  // Same role selection and provider transport as the real Deck, no scripted backend.
+  const port = await nativeModels({ env: process.env, directory });
+  const started = performance.now();
+  await Promise.all(commands.map(async (text, n) => {
+    let calls = 0;
+    const result = await runConcierge({ primitives, context: { addressed_body: `pip-${n}` }, text,
+      correlation_id: turn(200 + n), timeoutMs: 3000,
+      dispatch: async (message, options) => {
+        calls++;
+        assertMinecraftGrounding(message.payload.systemPrompt);
+        const response = await port.dispatch(message, options);
+        const decision = response.payload?.reply;
+        assert.ok(decision?.route_slow, `${text}: ${JSON.stringify(decision)}`);
+        assert.equal(decision.face_reply?.kind, 'ack', `${text}: no clarify/refusal`);
+        return response;
+      } });
+    assert.equal(calls, 1, `${text}: no context/clarification loop`);
+    assert.ok(result.decision.route_slow, `${text}: core must admit the route`);
+    assert.doesNotMatch(result.decision.face_reply ?? '', /couldn't assess|clarif/i);
+  }));
+  t.diagnostic(`Five real Fast routes in ${Math.round(performance.now() - started)}ms`);
+});
+
+// Inspect the actual system message emitted by the pinned core, not a copied
+// test prompt or a mocked route_slow decision. Missing domain policy is fatal.
+function assertMinecraftGrounding(system) {
+  assert.match(system, /Minecraft/i, 'Fast must know this is Minecraft, not real-world destruction');
+  assert.match(system, /helper/i, 'Fast must know its helper role');
+  assert.match(system, /route_slow/, 'clear commands must be handed to Slow');
+  assert.match(system, /action.first/i, 'Fast must prefer action over clarification for clear commands');
+}
 const tick = () => new Promise(setImmediate);
 async function fixture(t, decide) {
   const directory = mkdtempSync(join(tmpdir(), 'concierge-'));
@@ -28,6 +84,7 @@ async function fixture(t, decide) {
     modelPort: { dispatch: async message => {
       assert.equal(message.payload.purpose, 'native-fast-concierge');
       assert.equal(message.payload.reasoningEffort, 'low');
+      assertMinecraftGrounding(message.payload.systemPrompt);
       const text = JSON.parse(message.payload.prompt).request.intent;
       if (decide) return reply(decide(text, JSON.parse(message.payload.prompt), message.payload.systemPrompt));
       return reply(/working on/.test(text) ? { face_reply: {kind:'status',text:'Building your house.'} }
