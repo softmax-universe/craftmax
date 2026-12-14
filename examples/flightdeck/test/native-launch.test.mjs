@@ -104,11 +104,11 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal((await get('/api/settings')).status, 404);
   assert.equal((await post('/api/settings', {})).status, 404);
   const settings = await (await get('/api/models')).json();
-  assert.deepEqual(Object.keys(settings.selected), ['fast','slow','face','factory']);
+  assert.deepEqual(Object.keys(settings.selected), ['fast','slow','factory']);
   const changed = { ...settings.selected, slow: 'model-two' };
   assert.equal((await post('/api/models', changed)).status, 200);
   assert.deepEqual((await (await get('/api/models')).json()).selected, changed);
-  assert.equal((await post('/api/models', { ...changed, face: 'unknown' })).status, 400);
+  assert.equal((await post('/api/models', { ...changed, fast: 'unknown' })).status, 400);
   const stream = await fetch(runtime.origin + '/api/stream', { signal });
   const reader = stream.body.getReader();
   await readEvent(reader, text => text.includes('event: snapshot'));
