@@ -23,5 +23,21 @@ US-OWN-20 2.628 / 2.497. Actual rows were promoted unchanged to
 `d1b-product-stories.jsonl`; the source manifest was not edited after capture.
 Paper and the owner bridge were stopped after capture, with all four ports closed.
 
+## Main reflex integration requalification
+
+After integrating main `d405e1cc`, the combined executable tree needed fresh
+captures: the old PR capture predates reflex/navigation changes, while main's
+capture predates this PR's state schema. Historical tests retain both original
+source identities (`7f39b067` from `c5430eaf`, `dcf220bf` from `d405e1cc`).
+
+Six actual serial CLI executions on the combined tree, using the freshly built
+adapter, Java 25, and disposable Paper 26.4 on the same isolated loopback ports,
+passed with empty stderr and unchanged 790-file manifests before and after each.
+Wall seconds (minor / adult): US-OWN-05 168.326 / 166.232; US-OWN-07
+13.214 / 12.670; US-OWN-20 2.545 / 2.803. The real output was promoted
+byte-for-byte; no historical output was rehashed. Two failed setup attempts
+(missing minds dependency, then fill-area disabled at server startup) were
+retained separately and are not qualification evidence.
+
 This is disposable reference Paper evidence for these three product stories,
 not physical client-adapter qualification, full product readiness, or launch proof.
