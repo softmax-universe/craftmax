@@ -10,7 +10,7 @@ export function select(event, base, head, cwd = process.cwd()) {
   // A missing base or failed merge-base diff must never silently omit qualification.
   try {
     if (!base || !head) return true;
-    const paths = execFileSync('git', ['diff', '--name-only', '-z', `${base}...${head}`], {cwd, encoding: 'utf8'}).split('\0').filter(Boolean);
+    const paths = execFileSync('git', ['diff', '--no-renames', '--name-only', '-z', `${base}...${head}`], {cwd, encoding: 'utf8'}).split('\0').filter(Boolean);
     return paths.some(relevant);
   } catch { return true; }
 }

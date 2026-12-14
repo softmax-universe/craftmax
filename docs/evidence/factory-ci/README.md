@@ -25,8 +25,22 @@ Raw jobs/step API projections: [baseline.json](baseline.json).
 - Before this change, factory-companion.yml had no merge_group or schedule
   trigger, so no successful same-workflow queue/schedule baseline exists.
 
-After measurements and cold-review/landing receipts remain pending. No speedup
-is claimed from the graph alone.
+## Measured parallel run (cold cache)
+
+[after-cold.json](after-cold.json) records all seven successful check jobs for
+PR run49248879309 at d502bbc1. First selector start08:55:47Z to summary
+completion09:07:54Z was727s, including inter-job scheduling (not initial queue).
+Pinned build356s; Full Flightdeck126s; native335s, Flightdeck137s and Paper62s
+ran in parallel after the375s build job. Every qualification command passed.
+The successful serial PR baseline was905s including initial queue; exact
+initial queue comparison remains pending REST quota recovery. Comparing only
+first-job-start to completion against successful main's890s gives163s (18.3%)
+less elapsed execution/scheduling; these are different heads/runs, not a
+controlled cache-only speedup. No warm-cache gain is claimed.
+
+Independent cold review found rename-out-of-scope selection could skip gates;
+selector now uses `--no-renames` with PR/merge-group regression coverage.
+Final exact-head CI and native queue/landing receipts remain pending.
 
 ## Executable checks
 

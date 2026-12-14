@@ -49,6 +49,10 @@ test('behind-main selection uses merge-base, preserves paths and fails closed', 
     assert.equal(select('merge_group',main,head,dir),false);
     git('checkout','feature'); const code = commit('connector/index.mjs','code');
     assert.equal(select('pull_request',main,code,dir),true);
+    git('mv','connector/index.mjs','docs/moved.mjs');
+    git('commit','-qm','rename out of qualified scope');
+    const renamed = git('rev-parse','HEAD');
+    for (const event of ['pull_request','merge_group']) assert.equal(select(event,code,renamed,dir),true);
     assert.equal(select('pull_request','missing',head,dir),true);
     assert.equal(select('pull_request','',head,dir),true);
     for (const event of ['push','schedule','workflow_dispatch']) assert.equal(select(event,main,head,dir),true);
