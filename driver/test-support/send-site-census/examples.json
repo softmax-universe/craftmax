@@ -1271,6 +1271,45 @@
     "sendSites": [],
     "imports": []
   },
+  "examples/flightdeck/native-cogent-skills.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "fa64b5bdea7bfbc66087cbc824baa7ffae4fdff292af91bb1802351c0efc066a",
+    "callsSignature": "49d47bec27a4325b7f11be02e5033e468452c71ebf3ed752ef34153662f1b866",
+    "callCount": 63,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "9ea930a43a3d26ede3890094420841ca2b45a5663548c1fb38e554f1a099be30"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "a4a5e8682884fe113a9816b759ed5bdb396b99ad21e649de0b9b343842f57d59"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "1b5a87462c2f790c75944175ef0273bd6c376d244cec2f31522507180e7f0e97"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "e966b88e2afac9a6bc4d96720449c0079349f746322ea485b2f75d1cb86f7c46"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "0e2fae21a4e40a260b5c461576d5aa06a1c708abbdd8e45155fae50527c27100"
+      }
+    ]
+  },
   "examples/flightdeck/native-concierge-context.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "d82c56a049f85decdcbed128648d3005f2482c50046bdad6dd4a900fb92fda0d",
@@ -1905,9 +1944,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f595539a99049be43eee39420d075e87e96bf2a374df374fc4089a3ba0e8d1c7",
-    "callsSignature": "232e8c94a1bede9834ce6e7488db32871330a2a21e533e2548f230f3fca2804b",
-    "callCount": 541,
+    "executableSignature": "e5ef27d52308546ca8b04af284f0290646995c42402dd12970f7c6e99e5cdf34",
+    "callsSignature": "1cba74dcc9a994d891a26340d6e597e413cccda2c59589be64e483d2d0e4d092",
+    "callCount": 550,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -1937,7 +1976,7 @@
         "context": "<module>/NativeProduct/run/act",
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
-        "signature": "4362a78913efa8e991eb708325ddb7226e8f1f18b9a1061f6aaae1adc7ce0c2e"
+        "signature": "145cdf8028a5ba7c3c0dca94064f84c3f3d9945ec223d6633cacd5f7a3febf99"
       },
       {
         "context": "<module>/NativeProduct/chat",
@@ -2084,6 +2123,12 @@
         "specifier": "./native-factory-skills.mjs",
         "target": "examples/flightdeck/native-factory-skills.mjs",
         "signature": "d8713fe172f2260269f7e4d9c73e3dbbd37e7d01a4c0aec6751f225f679ce0dc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-cogent-skills.mjs",
+        "target": "examples/flightdeck/native-cogent-skills.mjs",
+        "signature": "9a571d6bead4acc696ceda0a393443daf3259396e2fafb1ef6b0446b0dc30099"
       },
       {
         "kind": "ExportNamedDeclaration",

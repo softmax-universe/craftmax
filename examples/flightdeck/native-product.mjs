@@ -664,9 +664,9 @@ export class NativeProduct {
           } finally {
             signal.removeEventListener('abort', abandonReceipt);
             this.timeline?.active?.delete(output.action.id);
+            await this.steerStop;
+            this.steerStop = undefined;
           }
-          await this.steerStop;
-          this.steerStop = undefined;
           this.activeOp = undefined;
           await this.flushSteering(epoch);
           this.onAction('turn.stage',{id:this.turnCorrelation,adapter_ms:performance.now()-actStarted});

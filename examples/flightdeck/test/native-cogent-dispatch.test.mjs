@@ -51,7 +51,7 @@ function fixture(t, { skill = 'gather-wood', params = {count:4}, interrupt, worl
   notify('body.appeared',{owner:{player:config.owner,online:true}});
   const state=io.state(); state.data.owner.player=config.owner; notify('mc.state',state.data);
   t.after(()=>product.close());
-  return {product,calls,events,io,planned:()=>planned,models:()=>models};
+  return {product,connector,calls,events,io,planned:()=>planned,models:()=>models};
 }
 test('Slow run_skill emits adapter collect under FSF lease with one model call',async t=>{
   const f=fixture(t);
@@ -79,6 +79,28 @@ test('unknown installed policy name becomes clean failure, no adapter ops',async
   assert.deepEqual(f.calls,[]);
   const receipt=JSON.parse(f.events.find(e=>e.kind==='body.receipt').payload.outcome_json);
   assert.equal(receipt.result.code,'skill_refused');
+});
+test('steering holds macro retirement until confirmed Stop then releases lease',async t=>{
+  let releaseStop, startedStop, steering;
+  const stopped=new Promise(resolve=>{startedStop=resolve;});
+  const hold=new Promise(resolve=>{releaseStop=resolve;});
+  const f=fixture(t,{interrupt:{at:'receipt',run(product){steering=product.steer('Go home instead');}}});
+  const act=f.connector.act;
+  f.connector.act=async(op,...args)=>{
+    if(op!=='mc.stop') return act(op,...args);
+    startedStop(); await hold;
+    return {source:'adapter',result:{status:'done',code:'stopped',evidence:{}}};
+  };
+  let settled=false;
+  const chat=f.product.chat('Collect four wood',{correlation_id:'1'.repeat(32)}).finally(()=>{settled=true;});
+  await stopped; await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(settled,false);
+  assert.throws(()=>f.product.bodyBinding.acquire('slow'),/busy or unconfirmed/);
+  assert.equal(f.calls.filter(op=>op==='mc.collect').length,1);
+  releaseStop(); await steering; await chat;
+  assert.equal(f.product.steerStop,undefined);
+  assert.equal(f.product.lease,undefined);
+  assert.ok(f.product.bodyBinding.acquire('slow'));
 });
 for(const at of ['admit','receipt']) test(`custody revoke at ${at} fences macro and prevents successors`,async t=>{
   const f=fixture(t,{interrupt:{at,run(product){product.revoke();}}});
