@@ -1,5 +1,6 @@
 # Internal qualification fixture only; never included in the conformance archive.
-FROM node:22-bookworm AS build
+# Official multi-platform index verified from registry-1.docker.io, 2026-12-14.
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
 WORKDIR /source
 COPY adapter adapter
@@ -23,7 +24,9 @@ RUN ADAPTER_JAR=/jars/craftmax-adapter.jar demo/server.sh up && demo/server.sh d
 RUN ADAPTER_JAR=/jars/craftmax-adapter.jar CRAFTMAX_STATE=/warm-mesh demo/server.sh up --mesh && \
     CRAFTMAX_STATE=/warm-mesh demo/server.sh down --mesh && rm -rf /warm-mesh
 
-FROM node:22-bookworm
+# Official multi-platform index verified from registry-1.docker.io, 2026-12-14.
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+LABEL org.craftmax.qualification.base="sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070"
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl iproute2 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.cache/craftmax /root/.cache/craftmax
 COPY --from=build /jars /fixture/jars
