@@ -109,6 +109,6 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
-- Native Fast `start` supersedes host/guest goals, queues/drafts and active follow; `steer` adjusts. Preserve superseded mutation evidence, including late receipts, not old authority. Latest per-helper Concierge input wins. Reject repeated fresh queries; follow≤5s. Rust/Node goal-superseding and steering fixtures≠live/Paper proof.
+- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
