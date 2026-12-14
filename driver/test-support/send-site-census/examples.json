@@ -1817,9 +1817,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7dfc302ff98306ba2368c7a207ed84033ad0cbf30f5eba0ad4de0bca782c9c5e",
-    "callsSignature": "bd11b44280302ca45dde0b65538c94128c270fc433747fa05924a57000bf58da",
-    "callCount": 63,
+    "executableSignature": "0ed49e9bbf6250a74507c251dd39bc0af9e607aad82e59a77507198de7ef871a",
+    "callsSignature": "be38e1d9ab223f5fb47e3f2a8b9aa592f9e7205449a8bcee3a3985945de8797a",
+    "callCount": 64,
     "sendSites": [],
     "imports": [
       {
@@ -1838,9 +1838,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dfd67388bd459c7c9cbae11e8f56816b81f0e798a36b36e85f54a15322ad0ded",
-    "callsSignature": "dde6e8a9bcf6d63a96556bd817557d338b0d9db03f6698655f07b09c7ed56603",
-    "callCount": 537,
+    "executableSignature": "9cb789ad0c537ad01d0b33ac4498f6bbdb867d12bd6bc962b635d1b069578bb4",
+    "callsSignature": "2a2795d4e49b7831be5843d25d6ee2c020b51fe50f0813c2b1daab91aa3986bf",
+    "callCount": 536,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2016,9 +2016,9 @@
   },
   "examples/flightdeck/native-recall.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "29f307d7a6f1ac8354eef6013cf5c3a3821c1cf276ca913b405873cf30f99d4d",
-    "callsSignature": "f4d313e8ea2e42ad56ce6226db58540604c24d7e05aad0070cc42fc9060db7cf",
-    "callCount": 17,
+    "executableSignature": "02a74c81c0807815ec307d304b387371eac33449c9194d76412af0cced51c4f4",
+    "callsSignature": "b4d84bd6f87d5e6cb8bf20c6aa3adc8b3303281c0e2bbe5162f282e488479eb2",
+    "callCount": 16,
     "sendSites": [],
     "imports": [
       {
@@ -2591,8 +2591,8 @@
   },
   "examples/flightdeck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bd73805485f9a1172b8b58684246bd212d17546c00916a1ed6b5902505b9a891",
-    "callsSignature": "8dc8b170246eee22df0ae4d6f509406f47d3d49d3d145d5c3e54487d8836a37f",
+    "executableSignature": "57090e2d45bc23b269ee7c5bb73ae723af122caf40e5b1e6dee049746b555a91",
+    "callsSignature": "7b008d85458d666981d53a764815ac76b3ed5abcd1b51951caa9b44259a08cc3",
     "callCount": 2,
     "sendSites": [],
     "imports": []
