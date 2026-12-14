@@ -1,6 +1,10 @@
 # CraftMax worker notes
 
 Demo owns daemon lifecycle; port25801 (fixture tests).
+- Server grading: `evals/graders/README.md`. Reconnect on policy swap; record committed mutations only. Loose drops stay unknown; persist placed-stone exclusion.
+
+- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
+- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.

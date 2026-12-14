@@ -66,6 +66,31 @@ class EndpointTest {
 		return "{\"jsonrpc\":\"2.0\",\"id\":\"" + id + "\",\"method\":\"hello\",\"params\":{\"version\":\"" + version + "\",\"token\":\"" + token + "\"}}";
 	}
 
+    @Test void authenticatedHelloBindsPolicyRevisionOnceAndReplacementGetsFreshBinding() throws Exception {
+        var sessions = new java.util.concurrent.CopyOnWriteArrayList<com.softmax.craftmax.adapter.core.Session>();
+        ActionHandler handler = new ActionHandler() {
+            public void handle(com.softmax.craftmax.adapter.core.Action a, java.util.function.Consumer<com.softmax.craftmax.adapter.core.Result> done) {}
+            public void opened(Object c) { sessions.add((com.softmax.craftmax.adapter.core.Session)c); }
+        };
+        endpoint = new Endpoint(EndpointConfig.of("127.0.0.1", port, TOKEN, "test-a"), SpecExamplesTest.SCHEMAS,
+            Runnable::run, handler, Logger.getLogger("test"));
+        endpoint.start(); awaitListening();
+        Client first = new Client(port), second = new Client(port);
+        try {
+            assertTrue(first.connectBlocking());
+            ObjectNode request = (ObjectNode)JSON.readTree(hello("h1", "0.1", TOKEN));
+            ((ObjectNode)request.get("params")).put("policyRevision", "rev-1");
+            String nonce = first.call(request.toString()).path("result").path("session").asText();
+            ((ObjectNode)request.get("params")).put("policyRevision", "rev-2");
+            first.call(request.toString());
+            assertEquals("rev-1", sessions.getFirst().policyRevision());
+            assertTrue(second.connectBlocking()); second.call(request.toString());
+            for (int i = 0; i < 100 && sessions.size() < 2; i++) Thread.sleep(10);
+            assertEquals("rev-2", sessions.getLast().policyRevision());
+            assertNotEquals(nonce, sessions.getLast().nonce());
+        } finally { first.closeBlocking(); second.closeBlocking(); }
+    }
+
     private static String poseHello(String id) throws Exception {
         var extended = (ObjectNode) JSON.readTree(hello(id, "0.1", TOKEN));
         ((ObjectNode) extended.get("params")).putArray("extensions").add("owner_snapshot_v1");
