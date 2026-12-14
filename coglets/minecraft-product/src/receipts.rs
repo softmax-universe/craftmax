@@ -89,7 +89,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
         *raw = serde_json::json!({"op":v["op"],"args_json":v["args_json"],"prompt_summary":summary,
-            "superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
+            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
     }
 }
 
