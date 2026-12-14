@@ -1221,6 +1221,76 @@
     "sendSites": [],
     "imports": []
   },
+  "connector/program-sandbox.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "498700d640968587e629487aefc12c96f21d5b1d742708cc292725e42a3a58f0",
+    "callsSignature": "bc061cc673e94ad1f7b83a03cb0d45a0332969bbd5e88d12dd2b25084969f8a4",
+    "callCount": 180,
+    "sendSites": [
+      {
+        "context": "<module>/createProgramSandbox/start/send",
+        "callee": "child.stdin.write",
+        "type": "CallExpression",
+        "signature": "a4c1a9422ef73efe34abdb4aacd33d2ecfd44b4d1293502f6af1a5b1ba970cac"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start/onCall/response",
+        "callee": "session.request",
+        "type": "CallExpression",
+        "signature": "325868f45ed4f620c23b405acd07b3d616878944419cd717b7693abfa7c8fcf3"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start/onCall",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "19cb77ccf03a4551441abba33b28a6eb5c26f76b762a3142c0ea4886d1662cb4"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start/onLine",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "7e778026633fd59f1edf47a417bc310e848263e1a2638728c5292c41bdf1c796"
+      },
+      {
+        "context": "<module>/createProgramSandbox/start",
+        "callee": "session.act",
+        "type": "CallExpression",
+        "signature": "8fa9376b5656df172eb3e68ed0587189f536ea7f8787c62c3a9157aef9534702"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "require",
+        "specifier": "fs",
+        "target": null,
+        "signature": "3f32fb15a6e3f91341efcf56d5ddf443351bb99bb1fea7f33e64e883e0630f6a"
+      },
+      {
+        "kind": "require",
+        "specifier": "vm",
+        "target": null,
+        "signature": "c6ee726c45aa93293d7fbf45cac9dfe4bc10fb43725cda6e7989facc7afcf329"
+      }
+    ]
+  },
   "connector/recipes.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "f1e8bee664d2501c4dc11e381dc9678b7f0222033992931a79309f437b81fe70",
