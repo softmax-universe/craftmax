@@ -1,9 +1,9 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
-use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
+use dispatch::dispatch_next;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -159,10 +159,13 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 mod confirmation;
 pub use confirmation::is_confirmation;
 fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
-    e.payload.get("concierge_reply").map(|v| {
-        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
-        Ok(reply.to_owned())
-    }).transpose()
+    e.payload
+        .get("concierge_reply")
+        .map(|v| {
+            let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+            Ok(reply.to_owned())
+        })
+        .transpose()
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
@@ -216,24 +219,43 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad());
     }
-    if matches!(step.skill.as_str(), "dig" | "place") || (step.skill == "goto" && m.contains_key("x")) {
+    if matches!(step.skill.as_str(), "dig" | "place")
+        || (step.skill == "goto" && m.contains_key("x"))
+    {
         for (key, low, high) in AXES {
             integer(m, key, low, high)?;
         }
     }
     if matches!(step.skill.as_str(), "goto" | "follow") {
-        let selectors = ["entity", "player"].iter().filter(|k| m.contains_key(**k)).count();
-        let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
-        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3) {
+        let selectors = ["entity", "player"]
+            .iter()
+            .filter(|k| m.contains_key(**k))
+            .count();
+        let coordinates = ["x", "y", "z"]
+            .iter()
+            .filter(|k| m.contains_key(**k))
+            .count();
+        if selectors > 1
+            || (selectors > 0 && coordinates > 0)
+            || (coordinates > 0 && coordinates != 3)
+        {
             return Err(bad());
         }
         for key in ["entity", "player"] {
             if let Some(v) = m.get(key) {
                 let id = v.as_str().ok_or_else(bad)?;
-                let prefix_ok = if key == "player" { id.starts_with("p_") }
-                    else { id.starts_with("e_") || id.starts_with("h_") };
-                if !prefix_ok || id.len() < 3 || id.len() > 72
-                    || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+                let prefix_ok = if key == "player" {
+                    id.starts_with("p_")
+                } else {
+                    id.starts_with("e_") || id.starts_with("h_")
+                };
+                if !prefix_ok
+                    || id.len() < 3
+                    || id.len() > 72
+                    || !id
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+                {
                     return Err(bad());
                 }
             }
@@ -328,7 +350,10 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     }
 }
 fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
+    matches!(
+        row["outcome"]["source"].as_str(),
+        Some("adapter" | "coordinator")
+    ) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 fn receipt_complete(row: &Value) -> bool {
@@ -339,9 +364,14 @@ fn receipt_complete(row: &Value) -> bool {
             // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            Some(list) => list
+                .iter()
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
             None => {
-                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
+                let composite = matches!(
+                    row["op"].as_str(),
+                    Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint")
+                );
                 !(composite && truncated)
             }
         }
@@ -357,18 +387,20 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
         Some(Disposition::NeedsHelp) => false,
         // Done is always spoken (a silent reply is never a completion). A retried action
         // (same op and args) is judged by its latest receipt; an unretried failure blocks.
-        Some(Disposition::Done) => !reply.trim().is_empty() && {
-            let mut latest: Vec<(String, bool)> = Vec::new();
-            for row in receipts() {
-                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
-                let ok = receipt_complete(&row);
-                match latest.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = ok,
-                    None => latest.push((key, ok)),
+        Some(Disposition::Done) => {
+            !reply.trim().is_empty() && {
+                let mut latest: Vec<(String, bool)> = Vec::new();
+                for row in receipts() {
+                    let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
+                    let ok = receipt_complete(&row);
+                    match latest.iter_mut().find(|(k, _)| *k == key) {
+                        Some(slot) => slot.1 = ok,
+                        None => latest.push((key, ok)),
+                    }
                 }
+                latest.iter().all(|(_, ok)| *ok)
             }
-            latest.iter().all(|(_, ok)| *ok)
-        },
+        }
         // Completion is a structured planner claim, never inferred from receipts.
         None => false,
     };
@@ -386,7 +418,11 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
         .count();
     // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
     let total = job.rounds.max(job.receipts.len() as u64);
-    let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
+    let done = if intent_status == "done" {
+        total.max(done as u64)
+    } else {
+        done as u64
+    };
     emit(
         ctx,
         "product.report",
@@ -416,8 +452,12 @@ fn request<H: Host>(
     compact_receipts(&mut prompt_receipts);
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
-    catalog["skills"].as_array_mut().ok_or_else(bad)?
-        .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
+    catalog["skills"]
+        .as_array_mut()
+        .ok_or_else(bad)?
+        .retain(|skill| {
+            skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op))
+        });
     for recipe in learned {
         if recipe
             .steps
@@ -503,7 +543,8 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch"
+        | "factory.check" | "factory.rollback" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -517,7 +558,27 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => {}
+        "host.bootstrap" => {
+            ctx.write_file("/data/factory-install.json", b"")?;
+        }
+        "factory.check" => {}
+        "factory.rollback" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            let id = text(e, "recipe_id")?;
+            s.learned.retain(|r| r.id != id);
+            let previous = text(e, "previous_json")?;
+            if !previous.is_empty() {
+                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
+                recipe.validate()?;
+                if recipe.id != id {
+                    return Err(bad());
+                }
+                s.learned.push(recipe);
+            }
+            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
         "factory.patch" => {
             if s.active.is_some() {
                 return Err(HostError::Conflict);
@@ -530,6 +591,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             s.learned.push(recipe);
+            ctx.write_file(
+                "/data/factory-install.json",
+                text(e, "recipe_json")?.as_bytes(),
+            )?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -635,11 +700,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
-                memory_context: e.payload.get("memory_context_json").map(|value| {
-                    let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
-                    let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-                    value.is_object().then_some(value).ok_or_else(bad)
-                }).transpose()?,
+                memory_context: e
+                    .payload
+                    .get("memory_context_json")
+                    .map(|value| {
+                        let raw = value
+                            .as_text()
+                            .filter(|s| s.len() <= 16384)
+                            .ok_or_else(bad)?;
+                        let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+                        value.is_object().then_some(value).ok_or_else(bad)
+                    })
+                    .transpose()?,
                 active_request,
                 recent_user_requests,
                 command_owner_snapshot: s.goal_snapshot.clone(),
@@ -663,15 +735,31 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         }
         "user.steer" => {
             let adjustment = text(e, "text")?;
-            if !bounded(adjustment, 4096) { return Err(bad()); }
-            let snapshot = e.payload.get("owner_snapshot_json").map(|value| {
-                let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
-                let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-                parsed.is_object().then_some(parsed).ok_or_else(bad)
-            }).transpose()?;
-            if s.active.as_ref().or(s.settled.as_ref())
-                .is_none_or(|job| job.correlation != e.correlation_id) { return Ok(()); }
-            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
+            if !bounded(adjustment, 4096) {
+                return Err(bad());
+            }
+            let snapshot = e
+                .payload
+                .get("owner_snapshot_json")
+                .map(|value| {
+                    let raw = value
+                        .as_text()
+                        .filter(|s| bounded(s, 4096))
+                        .ok_or_else(bad)?;
+                    let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+                    parsed.is_object().then_some(parsed).ok_or_else(bad)
+                })
+                .transpose()?;
+            if s.active
+                .as_ref()
+                .or(s.settled.as_ref())
+                .is_none_or(|job| job.correlation != e.correlation_id)
+            {
+                return Ok(());
+            }
+            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else {
+                return Ok(());
+            };
             if job.correlation != e.correlation_id {
                 s.active = Some(job);
                 return Ok(());
@@ -683,14 +771,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.intent = adjustment.into();
                 job.active_request = adjustment.into();
                 receipts::supersede(&mut job.receipts);
-                if let Some(flight) = job.flight.as_mut() { flight.superseded = true; }
+                if let Some(flight) = job.flight.as_mut() {
+                    flight.superseded = true;
+                }
                 job.rounds = 0;
                 job.validation_errors.clear();
                 job.last_done = None;
                 job.build_plan = None;
                 job.finishing_plan = None;
             } else {
-                job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+                job.intent
+                    .push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
                 job.intent.push_str(adjustment);
                 job.active_request = job.intent.clone();
             }
@@ -702,7 +793,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue.clear();
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
-            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
+            if job.flight.is_none() {
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+            }
             report(ctx, &job, "steering")?;
             s.active = Some(job);
         }
@@ -735,12 +828,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                         s.active = Some(job);
                         return Ok(());
                     }
-                    say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
+                    say(
+                        ctx,
+                        "I couldn't use that plan. No further actions were sent.",
+                        &job.correlation,
+                    )?;
                     return report(ctx, &job, "refused");
                 }
             };
             if let Some(brief) = &decision.build_brief {
-                job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
+                job.build_plan =
+                    Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
             }
             if decision.thought.is_some() || decision.goal_title.is_some() {
@@ -752,42 +850,82 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let reply = decision.reply.unwrap_or_default();
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            if !call.iter().any(|(op, _)| *op == "factory.request")
+                && !reply.is_empty()
+                && job.last_reply.as_deref() != Some(reply.as_str())
+            {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
-                let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
+                let mut context_wire: Value = s
+                    .observation
+                    .as_deref()
+                    .and_then(|s| serde_json::from_str(s).ok())
+                    .unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
                     // Scope-bound host projection is advisory, never current visibility.
-                    context_wire["params"]["data"]["blackboard"] = json!({"recentBuilds":memory["world"]["builds"]});
+                    context_wire["params"]["data"]["blackboard"] =
+                        json!({"recentBuilds":memory["world"]["builds"]});
                     context_wire["params"]["data"]["memory"]["profile"] = memory["profile"].clone();
                 }
-                let plan = architecture::plan(name, &job.intent, args, Some(&context_wire.to_string()), job.build_plan.as_ref());
-                if name == "refine_build_details" { job.finishing_plan = Some(plan.clone()); }
-                else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
-                emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
-                if job.rounds >= MAX_ROUNDS { report(ctx, &job, "bounded")?; }
-                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; s.active = Some(job); }
+                let plan = architecture::plan(
+                    name,
+                    &job.intent,
+                    args,
+                    Some(&context_wire.to_string()),
+                    job.build_plan.as_ref(),
+                );
+                if name == "refine_build_details" {
+                    job.finishing_plan = Some(plan.clone());
+                } else {
+                    job.build_plan = Some(plan.clone());
+                    job.finishing_plan = None;
+                }
+                emit(
+                    ctx,
+                    "product.thought",
+                    json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}),
+                    &job.correlation,
+                )?;
+                if job.rounds >= MAX_ROUNDS {
+                    report(ctx, &job, "bounded")?;
+                } else {
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    s.active = Some(job);
+                }
                 return Ok(());
             }
-            job.queue = call.into_iter()
-                .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
+            job.queue = call
+                .into_iter()
+                .map(|(op, args)| Queued {
+                    op: op.into(),
+                    args_json: args.to_string(),
+                })
                 .collect();
             if dispatch_next(ctx, &mut job)? {
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                report(
+                    ctx,
+                    &job,
+                    completion_status(&job, &reply, decision.disposition),
+                )?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
             }
         }
         "body.not_dispatched" => {
-            let Some(mut job) = s.active.take() else { return Ok(()); };
-            if job.correlation == e.correlation_id && job.flight.as_ref()
-                .is_some_and(|flight| Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)) {
+            let Some(mut job) = s.active.take() else {
+                return Ok(());
+            };
+            if job.correlation == e.correlation_id
+                && job.flight.as_ref().is_some_and(|flight| {
+                    Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)
+                })
+            {
                 // Host admission suppressed the flight before adapter dispatch.
                 // This is not an adapter receipt and never counts as completion.
                 job.flight = None;
@@ -824,8 +962,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
+                receipt["source"] == "adapter"
+                    || (job.parcel_workers
+                        && matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area")
+                        && receipt["source"] == "coordinator")
             };
             if !source_ok
                 || !receipt["result"].is_object()
@@ -915,7 +1055,9 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {
-        if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
+        if job.active_request.is_empty() {
+            job.active_request = job.intent.clone();
+        }
         if s.goal.is_none() {
             s.goal = Some(job.active_request.clone());
             s.goal_snapshot = job.command_owner_snapshot.clone();

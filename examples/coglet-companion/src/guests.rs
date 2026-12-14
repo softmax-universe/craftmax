@@ -224,7 +224,7 @@ fn step(
     }
     let journal = &result["journal"];
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"]}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
 pub fn initialize(root: &Path) -> Result<()> {
@@ -295,7 +295,11 @@ impl Host {
         // This process is a trusted-local router, not a remote authorization API.
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
-            ("product", "user.request" | "user.steer" | "host.cancel" | "factory.patch") => USER,
+            (
+                "product",
+                "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check"
+                | "factory.rollback",
+            ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
             ("product", "body.receipt") => {

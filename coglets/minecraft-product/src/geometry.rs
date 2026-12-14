@@ -24,7 +24,12 @@ pub(super) const AXES: [(&str, i64, i64); 3] = [
     ("z", -30_000_000, 30_000_000),
 ];
 
-pub(super) fn integer(args: &Map<String, Value>, key: &str, low: i64, high: i64) -> Result<i64, HostError> {
+pub(super) fn integer(
+    args: &Map<String, Value>,
+    key: &str,
+    low: i64,
+    high: i64,
+) -> Result<i64, HostError> {
     args.get(key)
         .and_then(Value::as_i64)
         .filter(|n| (low..=high).contains(n))
@@ -92,4 +97,3 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     };
     valid.then_some(()).ok_or_else(bad)
 }
-
