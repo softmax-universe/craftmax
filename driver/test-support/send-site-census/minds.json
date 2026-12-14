@@ -1,4 +1,25 @@
 {
+  "minds/strategy/principles.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f62e619044a7e91320c65ab227eb422ac49272b5719d3935b3752a3676e50ee8",
+    "callsSignature": "bfef1261a9278b14efbd594f089ca44090504491d2973d640df282569c57db0c",
+    "callCount": 124,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "7ae1b4f38ee4b33d88ee42d26e74d9b523f2152e1f093d8bf7b24b1ed6ac00d4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      }
+    ]
+  },
   "minds/away/index.js": {
     "classification": "pure-reducer",
     "executableSignature": "2bb470fb47e6a8afa0d862ddaca7f27ef0ad22f8cd04f92ff6ff2158e9241edd",
