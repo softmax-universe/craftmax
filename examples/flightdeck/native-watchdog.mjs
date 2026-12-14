@@ -92,7 +92,7 @@ export function terminalLedger(sidecar) {
     if (ended.size > 200) ended.delete(ended.keys().next().value);
     const data = { id, body, terminal: terminal(value.reason, value.provider_route), at: Date.now() };
     sidecar.emit('turn.terminal', data);
-    sidecar.emit('state.update', { status: { ...sidecar.view.status, last_terminal: data } });
+    sidecar.emit('state.update', { status: { last_terminal: data } });
     if (data.terminal.reason !== 'completed') sidecar.error({ body, message_id: id, terminal: data.terminal,
       message: `Turn ended: ${data.terminal.reason}${data.terminal.provider_route ? ' · ' + data.terminal.provider_route : ''}` });
   };

@@ -2,7 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { authenticatedProbeCache, dependencyHealth } from '../native-model-port.mjs';
 import { nativeModelPortFromConfig } from '../native-model-port.mjs';
-import { terminal, failureTerminal } from '../native-watchdog.mjs';
+import { terminal, failureTerminal, terminalLedger } from '../native-watchdog.mjs';
+
+test('terminal projection never replays stale busy or selection fields', () => {
+  const events = [];
+  const sidecar = { view: { status: { busy: true, body: 'h_old' } },
+    emit(type, data) { events.push({ type, data }); }, error() {} };
+  terminalLedger(sidecar)('h_new', 'turn', terminal('no_progress'));
+  assert.deepEqual(events.find(e => e.type === 'state.update').data.status, {
+    last_terminal: events.find(e => e.type === 'turn.terminal').data,
+  });
+});
 
 test('authenticated cache expires success and failure at exact TTL, invalidates, and rejects clock regression', async () => {
   let now = 0, calls = 0, result = 'authenticated';

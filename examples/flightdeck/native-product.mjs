@@ -988,8 +988,7 @@ export class NativeProduct {
       this.stopBinding?.close();
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
-    this.revoke(); this.closed = true; this.outputs.length = 0;
-    this.closeAbort.abort();
+    this.revoke(); this.closed = true; this.outputs.length = 0; this.closeAbort.abort();
     try { if (!this.brain) this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);
