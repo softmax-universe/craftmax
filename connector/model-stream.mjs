@@ -25,7 +25,9 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     try {
       const openRouter = provider === 'openrouter' || endpoint.hostname === 'openrouter.ai';
       const directOpenAI = provider === 'openai' || endpoint.hostname === 'api.openai.com';
-      const quick = /fast|face/.test(request.purpose ?? '');
+      const quick = request.purpose === 'native-fast-concierge' || request.purpose?.startsWith('native-face');
+      // Ports may be shared across roles: only Fast/Face opt into priority routing.
+      const priority = ultraFast && quick;
       const body = {
         model, [tokenLimitKey]: request.maxTokens ?? defaultMaxTokens, stream: true, stream_options: {include_usage:true}, messages: request.systemPrompt === undefined && request.userPrompt === undefined
           ? [{ role: 'user', content: request.prompt }]
@@ -36,11 +38,11 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
           response_format: request.purpose === 'native-fast-concierge'
             ? { type: 'json_object' }
             : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
-          ...(ultraFast && openRouter ? { provider: { sort: 'latency' }, ...(quick ? { reasoning: { enabled: false } } : {}) } : {}),
-          ...(ultraFast && directOpenAI ? { service_tier: 'priority' } : {}),
-          ...(!openRouter && ultraFast && quick && /^(openai\/)?gpt-[56]/.test(model)
+          ...(priority && openRouter ? { provider: { sort: 'latency' }, reasoning: { enabled: false } } : {}),
+          ...(priority && directOpenAI ? { service_tier: 'priority' } : {}),
+          ...(!openRouter && priority && /^(openai\/)?gpt-[56]/.test(model)
             ? { reasoning_effort: /gpt-6\.3-astra/.test(model) ? 'low' : 'none' }
-            : /^(openai\/)?gpt-4(?:[.-]|$)/.test(model) || request.reasoningEffort === undefined || (ultraFast && quick) ? {} : { reasoning_effort: request.reasoningEffort })
+            : /^(openai\/)?gpt-4(?:[.-]|$)/.test(model) || request.reasoningEffort === undefined || priority ? {} : { reasoning_effort: request.reasoningEffort })
       };
       const send = () => fetchImpl(endpoint.href, { method: 'POST', headers: new Headers(suppliedHeaders),
         redirect: 'error', signal, body: JSON.stringify(body) }).catch(() => { throw new ModelProviderError('MODEL_NETWORK', 'Model network request failed', { retryable: !signal.aborted }); });

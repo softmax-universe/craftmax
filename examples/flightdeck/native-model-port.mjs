@@ -14,6 +14,7 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
     headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
     provider: new URL(base).hostname === 'openrouter.ai' ? 'openrouter' : new URL(base).hostname === 'api.openai.com' ? 'openai' : 'openai-compatible',
+    // The backend scopes this to Fast/Face requests, never Slow/Factory.
     ultraFast: env.CRAFTMAX_ULTRA_FAST === '1',
     inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
   // Strict provider schemas require every property. Null represents omission

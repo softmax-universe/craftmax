@@ -1755,7 +1755,7 @@
   },
   "examples/flightdeck/native-models.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "92e41fe669c3c2eedab6cf9189bd0c359fa307461672788c17ffc08ecd4c628f",
+    "executableSignature": "c2650316e33cf138d7ce859e7f20b491735329b53edaf64f9437acc51b580c63",
     "callsSignature": "46a5f581ea4a5afcd1b2754e1ecd23070691cdaa14d35f24b80f7521a4f85979",
     "callCount": 75,
     "sendSites": [
