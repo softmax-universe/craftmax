@@ -22,14 +22,23 @@ cargo test --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked
 cargo test --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked --offline
 cargo build --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked --offline
 AZALEA_OWNER_BIN="$PWD/driver/test-clients/azalea-owner/target/debug/craftmax-azalea-owner" \
-  cargo test --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked --offline -- --include-ignored
+  cargo test --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked --offline -- --include-ignored --skip executable_paper_cleanup
+# Real session cleanup (Python 3 required; Linux for the pipe test):
+AZALEA_OWNER_BIN="$PWD/driver/test-clients/azalea-owner/target/debug/craftmax-azalea-owner" \
+AZALEA_PAPER_JAR=/absolute/path/to/paper-1.21.8-60.jar \
+AZALEA_JAVA=/absolute/path/to/jdk21/bin/java \
+  cargo test --manifest-path driver/test-clients/azalea-owner/Cargo.toml --locked --offline executable_paper_cleanup -- --ignored
 ```
 
-The ignored-by-default test launches the actual executable, not this test harness
-as a fake client. It covers malformed JSON, EOF, oversized input, a silent TCP
-endpoint deadline, refused TCP connection bounded by deadline, and shutdown.
-It imposes a five-second child exit bound. Run the final command explicitly;
-plain `cargo test` alone is not executable lifecycle qualification.
+The ignored-by-default tests launch the actual executable, not this test harness
+as a fake client. They cover malformed JSON, EOF, oversized input, a silent TCP
+endpoint deadline, refused TCP connection bounded by deadline, shutdown, and
+stdout backpressure consuming a join deadline without opening a socket.
+The separate Paper test verifies real Spawn, then kick/disconnect and EOF during
+an active walk, bounded owner exit and Paper's lost-connection receipt. It checks
+the jar SHA-256 before starting its own loopback-only server and stops that server.
+Run these commands explicitly; plain `cargo test` alone is not executable
+lifecycle qualification. No existing fixture or CI workflow is modified here.
 
 ## JSONL contract
 

@@ -100,7 +100,13 @@ async fn execute(
     status: &mut watch::Receiver<Status>,
     tx: &Arc<watch::Sender<Status>>,
     joined: &mut bool,
+    deadline: Instant,
 ) -> Result<Value, &'static str> {
+    // Tokio timeouts may poll an immediately-ready future after expiry.
+    // Admission output can block; gate effects inside the dispatch future too.
+    if Instant::now() >= deadline {
+        return Err("deadline");
+    }
     if let Action::Join { address, username } = &c.action {
         if *joined {
             return Err("join_already_attempted");
@@ -251,7 +257,7 @@ async fn main() {
             why = terminated(&mut stop) => Err(why),
             _ = disconnected(&mut disconnect_status) => Err("disconnected"),
             _ = tokio::signal::ctrl_c() => Err("signal"),
-            r = timeout_at(deadline, execute(&c, &mut status, &tx, &mut joined)) => r.unwrap_or(Err("deadline")),
+            r = timeout_at(deadline, execute(&c, &mut status, &tx, &mut joined, deadline)) => r.unwrap_or(Err("deadline")),
         };
         match result {
             Ok(v) => reply(&c.id, "observation", v).await,
@@ -284,6 +290,143 @@ mod tests {
         net::TcpListener,
         process::{Command as Process, Stdio},
     };
+
+    #[tokio::test]
+    async fn expired_dispatch_has_no_join_effect() {
+        let c = commands::parse(
+            br#"{"id":"j","deadline_ms":1,"op":"join","address":"127.0.0.1:1","username":"Owner"}"#,
+        )
+        .unwrap();
+        let (tx, mut status) = watch::channel(Status::default());
+        let tx = Arc::new(tx);
+        let mut joined = false;
+        assert_eq!(
+            execute(
+                &c,
+                &mut status,
+                &tx,
+                &mut joined,
+                Instant::now() - Duration::from_millis(1)
+            )
+            .await,
+            Err("deadline")
+        );
+        assert!(!joined);
+    }
+
+    // Python stdlib supplies bounded subprocess I/O and Linux pipe sizing.
+    #[test]
+    #[ignore = "requires AZALEA_OWNER_BIN and Linux python3"]
+    fn executable_backpressure() {
+        let script = r#"
+import fcntl, json, os, socket, subprocess, time
+listener = socket.socket()
+listener.bind(('127.0.0.1', 0)); listener.listen(); listener.settimeout(.3)
+p = subprocess.Popen([os.environ['AZALEA_OWNER_BIN']], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+try:
+    fcntl.fcntl(p.stdout, fcntl.F_SETPIPE_SZ, 4096)
+    # Each rejection is 67 bytes. Pace input so the bounded queue never fills.
+    rejection = b'{"id":null,"kind":"rejected","detail":{"code":"invalid_command"}}\n'
+    for _ in range(4096 // len(rejection)):
+        p.stdin.write(b'bad\n'); p.stdin.flush(); time.sleep(.01)
+    p.stdin.write((json.dumps(dict(id='j', deadline_ms=10, op='join', address='%s:%s' % listener.getsockname(), username='Owner'))+'\n').encode()); p.stdin.flush()
+    time.sleep(.25)
+    # Drain without sending EOF, which would cancel the operation independently.
+    import threading
+    rows=[]
+    reader=threading.Thread(target=lambda: rows.extend(p.stdout.readlines()), daemon=True); reader.start()
+    p.wait(timeout=4); reader.join(timeout=1)
+    rows=[json.loads(row) for row in rows]
+    assert any(r.get('id')=='j' and r.get('detail',{}).get('code')=='deadline' for r in rows), rows
+    try:
+        conn, _ = listener.accept(); conn.close()
+        raise AssertionError('expired command connected after blocked admission')
+    except socket.timeout: pass
+finally:
+    if p.poll() is None: p.kill(); p.wait()
+    listener.close()
+"#;
+        assert!(
+            Process::new("python3")
+                .arg("-c")
+                .arg(script)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    #[test]
+    #[ignore = "requires AZALEA_OWNER_BIN, AZALEA_PAPER_JAR, AZALEA_JAVA and python3"]
+    fn executable_paper_cleanup() {
+        let script = r#"
+import hashlib, json, os, pathlib, queue, socket, subprocess, tempfile, threading, time
+jar=pathlib.Path(os.environ['AZALEA_PAPER_JAR']).resolve()
+assert hashlib.sha256(jar.read_bytes()).hexdigest() == '8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e'
+with tempfile.TemporaryDirectory(prefix='azalea-paper-', dir=os.environ['TMPDIR']) as work:
+    work=pathlib.Path(work)
+    sock=socket.socket(); sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]; sock.close()
+    (work/'eula.txt').write_text('eula=true\n')
+    (work/'server.properties').write_text(f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nenforce-secure-profile=false\nlevel-type=minecraft:flat\nspawn-protection=0\nview-distance=2\nsimulation-distance=2\n')
+    log=open(work/'console.log','w')
+    server=subprocess.Popen([os.environ['AZALEA_JAVA'],'-Xms256M','-Xmx1G','-jar',str(jar),'--nogui'],cwd=work,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT,text=True)
+    def console(s): server.stdin.write(s+'\n'); server.stdin.flush()
+    def wait_log(s):
+        end=time.monotonic()+120
+        while time.monotonic()<end:
+            if s in (work/'console.log').read_text(): return
+            assert server.poll() is None, (work/'console.log').read_text()[-4000:]
+            time.sleep(.1)
+        raise AssertionError('Paper log timeout: '+s)
+    try:
+        wait_log('Done (')
+        for mode in ('kick','eof'):
+            name='AzaleaKick' if mode=='kick' else 'AzaleaEof'
+            p=subprocess.Popen([os.environ['AZALEA_OWNER_BIN']],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+            rows=queue.Queue()
+            def read_rows(proc=p, q=rows):
+                for line in proc.stdout: q.put(json.loads(line))
+            t=threading.Thread(target=read_rows,daemon=True); t.start()
+            def send(**v): p.stdin.write(json.dumps(v)+'\n'); p.stdin.flush()
+            def until(predicate):
+                end=time.monotonic()+40
+                while time.monotonic()<end:
+                    row=rows.get(timeout=max(.01,end-time.monotonic()))
+                    if predicate(row): return row
+                raise AssertionError('owner observation timeout')
+            try:
+                send(id='j',op='join',deadline_ms=30000,address=f'127.0.0.1:{port}',username=name)
+                until(lambda r:r.get('id')=='j' and r.get('kind')=='observation')
+                wait_log(name+' joined the game')
+                send(id='w',op='walk',deadline_ms=10000,direction='forward',duration_ms=5000)
+                until(lambda r:r.get('id')=='w' and r.get('kind')=='accepted')
+                time.sleep(.2)
+                if mode=='kick': console('kick '+name+' cleanup-test')
+                else: p.stdin.close()
+                closed=until(lambda r:r.get('kind')=='closed')
+                assert closed['detail']['reason']==('disconnected' if mode=='kick' else 'eof'), closed
+                assert p.wait(timeout=5)==0
+                wait_log(name+' lost connection:')
+                # Process death plus Paper's loss receipt establishes socket cleanup.
+                assert p.poll() is not None
+            finally:
+                if p.poll() is None: p.kill(); p.wait()
+    finally:
+        if server.poll() is None:
+            console('stop')
+            try: server.wait(timeout=30)
+            except subprocess.TimeoutExpired: server.terminate(); server.wait(timeout=10)
+        log.close()
+"#;
+        assert!(
+            Process::new("python3")
+                .arg("-c")
+                .arg(script)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
 
     // Run after cargo build, with AZALEA_OWNER_BIN pointing at the real binary.
     #[test]
