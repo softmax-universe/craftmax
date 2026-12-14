@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Fast send-site membership preflight (exact AST audit remains in driver tests)
+        run: |
+          node --test scripts/test-check-send-site-membership.mjs
+          node scripts/check-send-site-membership.mjs
       - name: Offline capacity arithmetic (no physical qualification)
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
