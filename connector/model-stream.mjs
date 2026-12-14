@@ -38,7 +38,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
           ...(ultraFast && openRouter ? { provider: { sort: 'latency' }, ...(quick ? { reasoning: { enabled: false } } : {}) } : {}),
           ...(ultraFast && directOpenAI ? { service_tier: 'priority' } : {}),
           ...(!openRouter && ultraFast && quick && /^(openai\/)?gpt-[56]/.test(model)
-            ? { reasoning_effort: 'none' }
+            ? { reasoning_effort: /gpt-6\.3-astra/.test(model) ? 'low' : 'none' }
             : request.reasoningEffort === undefined || (ultraFast && quick) ? {} : { reasoning_effort: request.reasoningEffort })
       };
       const send = () => fetchImpl(endpoint.href, { method: 'POST', headers: new Headers(suppliedHeaders),
@@ -47,7 +47,10 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
       // Retry only a tier-specific request rejection, never auth/quota/server failures.
       if (body.service_tier && [400, 422].includes(response.status)) {
         const detail = await response.clone().text();
-        if (/service[_ -]?tier|priority/i.test(detail)) {
+        let error; try { error = JSON.parse(detail).error; } catch { /* plaintext tier refusal */ }
+        const tierRefusal = error?.param ? error.param === 'service_tier'
+          : /^(?:service[_ -]?tier|priority)(?:\s+(?:tier|service))?\s+(?:is\s+)?(?:unsupported|unavailable|not supported|not available)/i.test(error?.message ?? detail);
+        if (tierRefusal) {
           await response.body?.cancel();
           delete body.service_tier;
           response = await send();
@@ -85,7 +88,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
             let event;
             try { event = JSON.parse(data); } catch { throw new Error('Malformed model stream'); }
             if (event.error) throw new Error('Model stream failed');
-            if (event.usage) yield {type:'usage',usage:event.usage,model:event.model ?? model,provider,billing_mode};
+            if (event.usage) yield {type:'usage',usage:event.usage,model,provider,billing_mode};
             for (const choice of event.choices ?? []) {
               if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
               if (choice.finish_reason != null && !['stop', 'tool_calls'].includes(choice.finish_reason)) throw new Error('Incomplete model output');

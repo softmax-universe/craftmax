@@ -51,6 +51,11 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
       MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
     return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
   }
+  // Retired built-in selections migrate on upgrade; arbitrary invalid settings still fail closed.
+  if (env.CRAFTMAX_MODELS === undefined && selected && typeof selected === 'object' && !Array.isArray(selected)) {
+    selected = {...selected};
+    for (const role of MODEL_ROLES) if (/^(?:openai\/)?(?:gpt-4(?:\..*)?|o4-mini)$/.test(selected[role]) && !choices.includes(selected[role])) selected[role] = defaults[role];
+  }
   selected = validate(selected);
   const ports = new Map();
   async function port(model) {

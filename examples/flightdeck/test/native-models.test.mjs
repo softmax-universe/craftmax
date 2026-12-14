@@ -103,6 +103,13 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   const pinned = await nativeModels({ env: { LLM_MODEL: 'x', CRAFTMAX_MODELS: 'x', OPENAI_API_KEY: 'openai-fixture' }, directory: dir3, createPort });
   assert.deepEqual(pinned.snapshot().choices, ['x']);
 });
+test('retired persisted defaults migrate before startup',async t=>{
+  const directory=mkdtempSync(join(tmpdir(),'migration-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  writeFileSync(join(directory,'models.json'),JSON.stringify({fast:'gpt-4.1-mini',slow:'gpt-4.1',face:'o4-mini',factory:'gpt-4.1'}));
+  const models=await nativeModels({env:{OPENAI_API_KEY:'fixture'},directory,createPort:async()=>({})});
+  assert.equal(models.snapshot().selected.fast,'gpt-5.4-nano');assert.equal(models.snapshot().selected.slow,'gpt-5.4');
+});
+
 test('frontier defaults separate intelligence and latency without legacy models',async t=>{
   for(const router of [false,true]) {
     const directory=mkdtempSync(join(tmpdir(),'frontier-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
