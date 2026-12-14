@@ -3,6 +3,8 @@
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
 - Native planner: 32 sequential actions, optional advisory `build_brief`; valid plans reset consecutive validation failures. Guard with product Cargo + native-product/model/coworld Node tests. Site/reach stalls do not retire core build primitives; learned-skill retirement remains.
+- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
+- Planner: 32 actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. Test `coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node suites. Site/reach stalls never retire core build primitives; learned-skill retirement remains.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
@@ -11,7 +13,7 @@
 - Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
 - Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
 
-- Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
+- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -39,7 +41,7 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Native readiness and terminal diagnostics
 
-Use Coglet payloads in `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`; health is advisory, not admission. Confirm Stop/Face delivery before success terminals. Test: `node --test examples/flightdeck/test/native-{launch,health}.test.mjs` (build pinned companion for ready-state tests). Auth/bootstrap injections are offline, not live-provider/Paper proof.
+Readiness contract: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`. Health≠admission; success requires Stop/Face delivery. Test `native-{launch,health}.test.mjs` in Flightdeck (pinned companion for ready state). Auth/bootstrap injections≠live/Paper proof.
 
 ## Face/voice recovery
 
