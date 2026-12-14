@@ -11,6 +11,12 @@ export function groundBodyObservation(message, body) {
   return JSON.stringify(message);
 }
 export const goalOutcome = status => ({ answered: 'done', cancelled: 'aborted', failed: 'failed', refused: 'failed', uncertain: 'paused', bounded: 'paused', needs_help: 'paused' })[status];
+// Only bounded host-authored diagnostics cross into Flightdeck telemetry.
+export function plannerFailureDetails(error, retryable) {
+  return { code: 'MODEL_PLAN_FAILURE', message: 'Planner did not return a usable decision', retryable,
+    ...(Number.isInteger(error?.http_status) && error.http_status >= 400 && error.http_status <= 599
+      ? { http_status: error.http_status } : {}) };
+}
 export const PLANNER_PROMPT_BYTES = 64_000;
 const STATIC = ['instruction', 'architecture_guidance', 'catalog', 'output', 'finish'];
 const bytes = value => Buffer.byteLength(value, 'utf8');

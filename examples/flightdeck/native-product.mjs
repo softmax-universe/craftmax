@@ -17,7 +17,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { groundBodyObservation, goalOutcome, plannerMessages } from './native-planner-prompt.mjs';
+import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -550,11 +550,8 @@ export class NativeProduct {
             payload.retryable = reply.payload?.error?.retryable !== false && !reply.payload?.error?.retries_exhausted;
           }
           this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id, ok: !payload.error, error: payload.error ? {
-              code: 'MODEL_PLAN_FAILURE', message: 'Planner did not return a usable decision',
-              retryable: payload.retryable,
-              ...(Number.isInteger(reply.payload?.error?.http_status) && reply.payload.error.http_status >= 400 && reply.payload.error.http_status <= 599
-                ? {http_status:reply.payload.error.http_status} : {}) } : undefined });
+            correlation_id, ok: !payload.error, error: payload.error
+              ? plannerFailureDetails(reply.payload?.error, payload.retryable) : undefined });
           const selection = reply.payload?.reply?.action?.skill;
           if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
             this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});
