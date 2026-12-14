@@ -33,19 +33,30 @@ export const buildScript = String.raw`
     const members = [...plans.values()].filter(plan => sameBuild(selected,plan));
     if (members.length < 2) return selected;
     const incomplete = members.some(plan => plan.truncated || plan.next_cursor != null || plan.reported_total > list(plan.voxels).length);
-    const voxels = new Map(), parts = [], colors = new Map();
+    const voxels = new Map(), parts = [], colors = new Map(), solid = new Set();
+    const air = block => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(block);
     const priority = {planned:0,inflight:1,refused:2,confirmed:3};
     for (const plan of members) {
       for (const part of list(plan.parts)) parts.push({...part,id:plan.body + ':' + part.id});
       for (const item of list(plan.materials)) colors.set(item.block,item.rgb);
       for (const cell of list(plan.voxels)) {
         const key = voxelKey(cell), old = voxels.get(key);
-        if (!old || priority[cell.state] > priority[old.state]) voxels.set(key,{...cell,body:plan.body,part:plan.body + ':' + cell.part});
+        if (!air(cell.block)) solid.add(key);
+        const newer = cell.state === 'confirmed' && old?.state === 'confirmed' &&
+          (cell.confirmed_order ?? 0) > (old.confirmed_order ?? 0);
+        if (!old || priority[cell.state] > priority[old.state] || newer) {
+          voxels.set(key,{...cell,body:plan.body,part:plan.body + ':' + cell.part});
+        }
       }
     }
     const counts = {planned:0,inflight:0,refused:0,confirmed:0}, materials = new Map();
-    for (const cell of voxels.values()) {
+    let done = 0;
+    for (const [key,cell] of voxels) {
       counts[cell.state]++;
+      if (cell.state === 'confirmed') {
+        if (air(cell.block) && solid.has(key)) cell.removed = true;
+        else done++;
+      }
       const item = materials.get(cell.block) ?? {block:cell.block,rgb:colors.get(cell.block),total:0,placed:0,observed:0};
       item.total++;
       if (cell.state === 'confirmed') { if (cell.outcome === 'placed') item.placed++; else item.observed++; }
@@ -53,7 +64,7 @@ export const buildScript = String.raw`
     }
     return {...selected,revision:members.map(plan => plan.body + ':' + plan.revision).sort().join('|'),parts,
       job_status:members.some(plan => plan.job_status === 'running') ? 'running' : selected.job_status,
-      incomplete,reported_total:null,total:voxels.size,done:counts.confirmed,counts,materials:[...materials.values()],voxels:[...voxels.values()]};
+      incomplete,reported_total:null,total:voxels.size,done,counts,materials:[...materials.values()],voxels:[...voxels.values()]};
   }
   // Display-only: the adapter still enforces claim. Out-of-claim gaze is a pre-flight warning.
   function gazeOutsideClaim(gaze) {
@@ -432,7 +443,8 @@ export const buildScript = String.raw`
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart,colors,true,fleet,undefined,byPart,constraints);
-    canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,fleet,gaze,undefined,constraints);
+    const visible = byPart.filter(cell => !cell.removed);
+    canvasProjection($('build-iso'),visible,colors,true,fleet,undefined,byPart,constraints);
+    canvasProjection($('build-floor'),visible.filter(cell => cell.y === buildY),colors,false,fleet,gaze,undefined,constraints);
   }
 `;

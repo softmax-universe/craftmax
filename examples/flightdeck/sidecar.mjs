@@ -638,11 +638,15 @@ export class Sidecar {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
     const snap = this.snapshot();
+    // The browser refreshes /api/build-plan after every snapshot. Defer large
+    // geometry to that response so reconnects retain the complete team plan.
+    const {recent_events,errors,thoughts,chat,...current}=snap;
+    if (Buffer.byteLength(JSON.stringify(current)) > 524288) delete snap.build_plan;
     // Histories duplicate streamed data; trim the projection, never live state.
     while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
       // Diagnostics can repeat large wire frames. Shed those before conversation;
       // a busy turn must not evict the session's small chat transcript.
-      const items = [snap.recent_events,snap.errors,snap.thoughts,snap.chat].find(items=>items.length);
+      const items = [recent_events,errors,thoughts,chat].find(items=>items.length);
       if (!items) break;
       items.splice(0,Math.ceil(items.length/2));
     }

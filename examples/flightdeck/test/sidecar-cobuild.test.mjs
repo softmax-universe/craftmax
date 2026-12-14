@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
+import {harness,response as uiResponse,wait} from './ui-harness.mjs';
 
 const block='minecraft:stone';
 
@@ -24,10 +25,10 @@ async function serve(t,store) {
   const origin=`http://127.0.0.1:${server.address().port}`;
   handler=createSidecarHandler(store,{origin});
   t.after(()=>{store.close();server.closeAllConnections();server.close();});
-  return async path=>{
-    const response=await fetch(origin+path);
+  return async (path,{raw=false,signal}={})=>{
+    const response=await fetch(origin+path,{signal});
     assert.equal(response.status,200);
-    return response.json();
+    return raw ? response : response.json();
   };
 }
 
@@ -75,4 +76,49 @@ test('HTTP build projections omit same-turn collaborators scoped to another or u
     assert.equal(projection.build_group,'same-id');
     assert.deepEqual(projection.collaborators.map(({body,owner,done})=>({body,owner,done})),[{body:'dot',owner:'David',done:1}]);
   }
+});
+
+test('a large co-build reconnect fits the SSE write limit and keeps full HTTP geometry',async t=>{
+  const store=new Sidecar(), get=await serve(t,store);
+  store.emit('state.update',{status:{body:'pip'},bodies:['pip','dot'].map(body=>({body,owner:{player:'David'}}))});
+  for(const [i,body] of ['pip','dot'].entries()) for(let z=0;z<40;z++) {
+    const x=i*96, y=64;
+    const action={id:body+z,body,message_id:'house',op:'mc.fill_area',args:{x,y,z,x2:x+95,y2:y,z2:z,block}};
+    const changed=Array.from({length:96},(_,n)=>({pos:{x:x+n,y,z},from:'minecraft:air',to:block}));
+    store.emit('action.start',action);
+    store.emit('action.result',{...action,receipt:{id:'wire-'+action.id,source:'adapter',
+      result:{status:'done',code:'area_filled',note:'',evidence:{changed,completed:changed.length,skipped:[]}}}});
+  }
+  const plan=await get('/api/build-plan');
+  assert.deepEqual([plan,...plan.collaborators].map(p=>[p.body,p.voxels.length,p.done]),[['pip',3840,3840],['dot',3840,3840]]);
+  const controller=new AbortController();
+  t.after(()=>controller.abort());
+  const response=await get('/api/stream',{raw:true,signal:controller.signal});
+  const reader=response.body.getReader(), decoder=new TextDecoder();
+  let frame='';
+  while(!frame.includes('\n\n')) {
+    const chunk=await reader.read();
+    assert.equal(chunk.done,false);
+    frame+=decoder.decode(chunk.value,{stream:true});
+  }
+  controller.abort();
+  assert.ok(Buffer.byteLength(frame)<1048576);
+  const snap=JSON.parse(frame.split('data: ')[1]);
+  assert.equal(snap.status.body,'pip');
+  const h=harness({boot:null,fetcher:request=>request.path==='/api/build-plan' ? uiResponse(plan) : undefined});
+  h.event('snapshot',snap);
+  await wait();
+  await h.$('build-toggle').fire('click');
+  assert.match(h.$('material-list').textContent,/7680 placed/);
+});
+
+test('replaying a retired direct start cannot replace the selected newer build',async t=>{
+  const store=new Sidecar(), get=await serve(t,store);
+  store.emit('state.update',{status:{body:'pip'},bodies:[{body:'pip',owner:{player:'David'}}]});
+  const retired=start(store,'pip','house',0);
+  finish(store,retired);
+  start(store,'pip','sculpture',99);
+  const before=await get('/api/build-plan');
+  store.emit('action.start',retired);
+  assert.deepEqual(await get('/api/build-plan'),before);
 });
