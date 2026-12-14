@@ -180,6 +180,8 @@ fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
 fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
+mod steering;
+use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
@@ -739,7 +741,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.build_plan = None;
                 job.finishing_plan = None;
             } else {
-                job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+                let prefix = if additive_steering(adjustment) { STEER_ADDITIVE } else { STEER_REPLACE };
+                job.intent.push_str(prefix);
                 job.intent.push_str(adjustment);
                 job.active_request = job.intent.clone();
             }

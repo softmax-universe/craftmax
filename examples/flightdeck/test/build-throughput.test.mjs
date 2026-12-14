@@ -20,6 +20,13 @@ test('out_of_reach in creative-sandbox moves within reach and retries exactly on
   assert.deepEqual(calls[1][1],{x:5,y:71,z:2,r:1});
   assert.equal(steps[0].ok,true);
 });
+test('approach radius 1 lands inside 4-block 3D reach when Y differs',()=>{
+  const t=approachTarget('mc.place',{x:10,y:74,z:10});
+  assert.equal(t.r,1);
+  const yDelta=3.5; // live demo: XZ stop plus vertical eye/block offset
+  assert.ok(Math.hypot(t.r,yDelta)<4);
+  assert.ok(Math.hypot(2,yDelta)>=4,'r=2 is the out_of_reach miss after goto');
+});
 test('bench recovery closes the radius-2 arrival dead zone before retrying place', async () => {
   const args = {x:248,y:77,z:9,block:'minecraft:oak_planks'};
   // Geometry port: an intervening placed row occludes the radius-2 stance.
