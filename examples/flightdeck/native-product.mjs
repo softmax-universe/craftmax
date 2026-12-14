@@ -1,4 +1,5 @@
 import { recallPrompt } from './native-recall.mjs';
+import { reflexPlanner } from './concierge-handoff.mjs';
 import { nativeBodyConnector } from './native-body-connector.mjs';
 import { areaBox } from './native-parcels.mjs';
 import { randomBytes } from 'node:crypto';
@@ -30,7 +31,7 @@ const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
-import { holdForSteer, releaseSteerHold } from './steering-hold.mjs';
+import { drainSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
@@ -529,7 +530,7 @@ export class NativeProduct {
             () => reject(Error('native product custody revoked')), { once: true }));
           let reply;
           try {
-            reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
+            reply = await Promise.race([cancelled, (this.reflexDispatch ?? this.modelPort.dispatch.bind(this.modelPort))({ kind: 'llm.complete', correlation_id: request.id,
               payload: { purpose: 'native-minecraft-plan', ...messages, schema } }, { signal: abort.signal, onMetrics: metrics => this.onAction('turn.stage',{id:this.turnCorrelation,...metrics}) })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
@@ -744,7 +745,7 @@ export class NativeProduct {
     try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
   }
   recallPrompt(prompt) { return recallPrompt.call(this, prompt); }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, concierge_route, shownReply, teamWork = false } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson, concierge_reply, reflex, concierge_route, shownReply, teamWork = false } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -760,6 +761,7 @@ export class NativeProduct {
     this.turnCorrelation = correlation_id;
     this.brain?.turns.add(correlation_id);
     this.activeGoal = text; this.conciergeReply = shownReply; this.conciergeRoutes = concierge_route ? [concierge_route] : [];
+    this.reflexDispatch = ['follow', 'come'].includes(reflex) ? reflexPlanner(reflex, this.modelPort.dispatch.bind(this.modelPort)) : undefined;
     this.steering = [];
     this.requestCommitted = false;
     this.turnOutcome = undefined;
@@ -833,6 +835,7 @@ export class NativeProduct {
       throw error;
     } finally {
       this.plannerRecall = undefined;
+      this.reflexDispatch = undefined;
       this.turnBusy = false;
       this.brain?.turns.delete(correlation_id);
       this.requestCommitted = false;
@@ -855,7 +858,7 @@ export class NativeProduct {
       throw Error('native product unavailable for steering');
     if (!supersede && (this.steering.length >= 4 || Buffer.byteLength(this.activeGoal + text) > 16000))
       throw Error('Too many owner steering messages');
-    const epoch = this.epoch;
+    const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
     this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
     if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.abort?.abort();
@@ -893,17 +896,7 @@ export class NativeProduct {
     pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
     return pending;
   }
-  async drainSteering(epoch) {
-    while (this.steering?.length) {
-      this.check(epoch);
-      const { goal, reply, payload } = this.steering.shift();
-      this.outputs = this.outputs.filter(output => output.type !== 'llm.complete');
-      await this.flushObservation(this.turnCorrelation);
-      const shown = reply();
-      if (shown) payload.concierge_reply = shown;
-      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.steer', payload, this.turnCorrelation, goal);
-    }
-  }
+  async drainSteering(epoch) { return drainSteering.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
   pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.

@@ -47,6 +47,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
+    if (!wasBusy && result.turns === 1) forwarded.reflex = deps.conciergeReflex?.(text, decision);
     if (decision.route_slow?.mode === 'start') latestInputs.set(target, input);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
@@ -63,8 +64,14 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     }
     if (decision.face_reply) {
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      shown = forwarded.concierge_reply = await speakAck(decision.face_reply);
-      if (!live()) throw Error('Helper custody changed during concierge');
+      if (wasBusy) {
+        shown = forwarded.concierge_reply = await speakAck(decision.face_reply);
+        if (!live()) throw Error('Helper custody changed during concierge');
+      } else {
+        // Preserve main's nonblocking reflex handoff; reserve its preamble now.
+        forwarded.concierge_reply = decision.face_reply;
+        void speakAck(decision.face_reply).then(value => { shown = value; }, fail);
+      }
     }
     if (decision.route_slow && !steered) {
       setImmediate(() => {

@@ -45,7 +45,7 @@ for(const source of ['web','voice'])test(`${source}: receipt precedes 2000ms mod
   const response=await pending;const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));const {id}=result;
   assert.equal(ack.data.id,id);
   assert.ok(commands.some(c=>c.includes('helper mood') && c.includes('💭')));
-  assert.ok(runtime.sidecar.view.chat.some(m=>m.role==='cogent' && m.text==='On it!'),'core-validated Fast acknowledgement was delivered');
+  await until(()=>runtime.sidecar.view.chat.some(m=>m.role==='cogent' && m.text==='On it!'),5000); // Face delivery now runs concurrently with the HTTP/Slow handoff.
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_reply_ms!==null,5000);
   await until(()=>runtime.sidecar.latency.turns.get(id)?.submit_to_first_action_ms!==null,5000);
   const row=runtime.sidecar.latency.turns.get(id);assert.ok(called>=1);

@@ -24,3 +24,14 @@ export function releaseSteerHold(hold = this.steerHold) {
   clearTimeout(hold.timer);
   hold.resolve();
 }
+export async function drainSteering(epoch, source) {
+  while (this.steering?.length) {
+    this.check(epoch);
+    const { goal, reply, payload } = this.steering.shift();
+    this.outputs = this.outputs.filter(output => output.type !== 'llm.complete');
+    await this.flushObservation(this.turnCorrelation);
+    const shown = reply();
+    if (shown) payload.concierge_reply = shown;
+    await this.native('product', source, 'user.steer', payload, this.turnCorrelation, goal);
+  }
+}
