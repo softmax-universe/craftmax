@@ -1062,17 +1062,17 @@
   },
   "examples/flightdeck/hud-rcon.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ba7179b31bc7a2962da39933e32e04f99bcfa4ffc52d9a57ae0e7e850be6ede5",
-    "callsSignature": "f620122a5d4ffba6a1b96a9666ca97b40c9cb9a74a5730b14b15efbd2626ffbd",
+    "executableSignature": "f7d69f415449489979802f38b8beb227f1a4236d37db32ecf78b77e854e6f1dc",
+    "callsSignature": "6cb897fc069081b5c91341d7befcc3982d5a0e27990991c4b088f54a73e1af31",
     "callCount": 13,
     "sendSites": [],
     "imports": []
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2ca805a6ccfa235036dc49a8b1ef242c7fe5cfb9ef58b9358668572e3c1ae728",
-    "callsSignature": "9558f4e744a44bc9b78716d021b09537e2b2c8670173b7de4e44b5787a0ee82d",
-    "callCount": 112,
+    "executableSignature": "5868b020127f12bc7f221a3969b916150aedb586c6bef814c775ca39eab5b0d4",
+    "callsSignature": "5098bbf2b7685689396f8aaf981f3595dccf8054bb9ead39b9d22cfa51cbecc8",
+    "callCount": 115,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -2144,9 +2144,9 @@
   },
   "examples/flightdeck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4f1784903ee58bb8df1c4d4f997eff9d39dbf66cc280e77061b3e8cc1e6a2000",
-    "callsSignature": "32818df3420676391a81ee354456179d4f86bc982f14a1cf6d1a1961e0c5dec5",
-    "callCount": 97,
+    "executableSignature": "4cc384df8b087df79b1e5b6564a2c28f891aa71894038121054dc2cbf6182264",
+    "callsSignature": "029e900c85bcd0f0f5e3622d5af869d00beeab4b7826d3ef073f14443ab6380e",
+    "callCount": 98,
     "sendSites": [
       {
         "context": "<module>/launch",
