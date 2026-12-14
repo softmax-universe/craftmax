@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
 import { until } from '../../../connector/test/endpoint.mjs';
 const deferred = () => Promise.withResolvers();
-const reply = (text, mode='start') => ({kind:'llm.reply',payload:{reply:{route_slow:{mode,intent:text,context_hint:''}}}});
+const reply = (text, mode='start') => ({kind:'llm.reply',payload:{reply:{face_reply:{kind:'ack',text:'Got it!'},route_slow:{mode,intent:text,context_hint:''}}}});
+const chatReply = () => ({kind:'llm.reply',payload:{reply:{face_reply:{kind:'answer',text:'Hello!'}}}});
 async function fixture(t, dispatch, handle) {
   const directory = mkdtempSync(join(tmpdir(),'goal-replacement-'));
   const connector = new EventEmitter(), events=[], calls=[], errors=[];
@@ -61,4 +62,17 @@ test('late old Follow concierge completion never drains after a newer Build hand
   const inputs=f.events.filter(e=>['user.request','user.steer'].includes(e.kind));
   assert.equal(inputs.length,1); assert.match(inputs[0].payload.intent,/Build a house/);
   assert.deepEqual(f.errors,[]);
+});
+test('ordinary chat does not discard a pending Build handoff', async t => {
+  const held=deferred(), entered=deferred();
+  const f=await fixture(t,async m=>{
+    const text=JSON.parse(m.payload.prompt).request.intent;
+    if(text==='Build a house') { entered.resolve(); return held.promise; }
+    return chatReply();
+  });
+  const build=f.deck.controls.chat('Build a house'); await entered.promise;
+  await f.deck.controls.chat('Hello'); held.resolve(reply('Build a house'));
+  assert.notEqual((await build).superseded,true);
+  await until(()=>f.events.some(e=>e.kind==='user.request'));
+  assert.match(f.events.find(e=>e.kind==='user.request').payload.intent,/Build a house/);
 });
