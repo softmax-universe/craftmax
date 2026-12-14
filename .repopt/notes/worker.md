@@ -6,9 +6,10 @@
 - Fabric flight mocks must cover both snapTo overloads.
 - Native model resilience: two transient retries share the 120s wall budget (250/500ms abortable backoff); permanent HTTP/schema errors do not retry. Safe host-authored error codes/statuses enter usage JSONL and Deck diagnostics, never provider bodies. Exhausted plans retain a dormant job/receipts for owner steering; no world action replay. `model_resilience.rs` and connector `model-stream.test.mjs` are offline proof.
 - Model retries/diagnostics: `docs/runbooks/native-model-resilience.md`.
+- Demo world/copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI stays flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
-- Fabric mocks cover both snapTo overloads.
-- Model retries: `docs/runbooks/native-model-resilience.md`.
+- Fabric: mock both snapTo overloads.
+- Model retries: [invariants](../../docs/runbooks/native-model-resilience.md).
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
