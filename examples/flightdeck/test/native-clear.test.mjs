@@ -78,4 +78,3 @@ test('parallel helpers keep one committed bulk operation and bounded wire calls'
   assert.ok(peak>1); assert.deepEqual(new Set(calls.map(c=>c.body)),new Set(['Pip','Dot']));
   assert.equal(remembered.length,calls.length,'keep original adapter receipts in world memory');
 });
-
