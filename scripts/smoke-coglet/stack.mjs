@@ -57,7 +57,14 @@ export function withHttp(stack) {
     const before = (await stack.overview()).chat.length;
     const res = await stack.post('/api/chat', { text });
     if (res.status !== 200) throw Error(`chat ${res.status} ${JSON.stringify(res.data)}`);
-    await until(async () => { const o = await stack.overview(); return !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent'); }, `reply to "${text}"`, timeout);
+    // Fast can acknowledge while Slow admission is still deferred. An idle
+    // snapshot plus that acknowledgement is not completion of this request.
+    const mission = res.data?.id;
+    await until(async () => {
+      const o = await stack.overview(), goal = o.native?.slow_loop?.active_goal;
+      return typeof mission === 'string' && goal?.id === `goal-${mission}` && goal.status !== 'active'
+        && !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent');
+    }, `reply to "${text}"`, timeout);
     const o = await stack.overview();
     return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent'), actions: o };
   };
