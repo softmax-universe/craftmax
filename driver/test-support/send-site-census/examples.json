@@ -907,15 +907,15 @@
   },
   "examples/flightdeck/fast-concierge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d2fc75ec2973d87fc4dcd68414db139b6b3a30d0752bdb4d30d28701b65aebf9",
-    "callsSignature": "497aef91786596f254389d0bd2bace6d03345359c3f10743e9be0410cf805181",
-    "callCount": 40,
+    "executableSignature": "84edfbfbafd00140b432ee7db35b57bd9e0134c853c1ba739688e88ae3bf33bb",
+    "callsSignature": "e18cc9bcb3d14117222e7f3c10ac6bf8e318bc78517e37e44b30be78f143b00a",
+    "callCount": 39,
     "sendSites": [
       {
         "context": "<module>/runConcierge",
         "callee": "primitives.request",
         "type": "CallExpression",
-        "signature": "4b19d81189468940871429e7391d589cead4861ed234d25f7582932c9b85d2df"
+        "signature": "671b19f366dc5bda21220c6fc75654687aeddfb6b4e2f8f3b101d7a2c01bedd4"
       },
       {
         "context": "<module>/runConcierge/reply",
@@ -927,13 +927,13 @@
         "context": "<module>/runConcierge",
         "callee": "primitives.request",
         "type": "CallExpression",
-        "signature": "aff88840616e5cc10f30f40d609886cc9964d3c23c63867e4d12bf5376ca4c2e"
+        "signature": "1680f8dc2b70c24bd736253fa649e6e76cf278d1173374bdb972a8d493a84934"
       },
       {
         "context": "<module>/runConcierge",
         "callee": "primitives.request",
         "type": "CallExpression",
-        "signature": "98a42fd9a3d67645b0d368e1ad6be67a2b309aacd56f164eac988fc0035d9274"
+        "signature": "b946ba9d4b70f2627a041315319526423b416a658c395dcd9fb878cd4f38b7dc"
       }
     ],
     "imports": []
@@ -1239,7 +1239,7 @@
   },
   "examples/flightdeck/native-concierge-context.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2102c504f84f6d21d09bae607a6f37bcbc1f1dba39be41281eaf5aeea270109c",
+    "executableSignature": "d82c56a049f85decdcbed128648d3005f2482c50046bdad6dd4a900fb92fda0d",
     "callsSignature": "3d481346fdc1db10fecc31c39ea4a14ccde2020acbc3181b4fe6651d71d13083",
     "callCount": 23,
     "sendSites": [],
