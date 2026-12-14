@@ -504,8 +504,8 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "13123e27ca67a68fe42d2557abc86040f4edd9ad5d03b64674850ec52d762069",
-    "callsSignature": "2c8724cd50fd3240adeeeb9c87b533ea776e1b70af842fdfe6d608922c038429",
+    "executableSignature": "11fddee0a3e867b65e1a33567a9c79b505142b947ab40d1e49aa6fb46d94617d",
+    "callsSignature": "6fe43a3e62b1be1a86069aa4e1ceb7ab2eb6ee711b3499564f63917541da6455",
     "callCount": 164,
     "sendSites": [
       {
@@ -554,7 +554,7 @@
         "context": "<module>/CogletHost/submitCapability",
         "callee": "this.process.request",
         "type": "CallExpression",
-        "signature": "1838f39d6f4bddaf28a5cdd2ba8c877e3adffa1e2950dc6ff26806ec21b32318"
+        "signature": "1acda1faa34511caaba4f690f11f7d7c25bef6c5f7c7e2861f0b2f500608ac60"
       },
       {
         "context": "<module>/CogletHost/resetProduct/result",
