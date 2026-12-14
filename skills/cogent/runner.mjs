@@ -9,8 +9,10 @@ import { prepareVerification, verifyCompletion, recordInterruptedRun } from './v
 // IO is the AIDE CLI boundary; fixtures use this same interface, not a different runner.
 export class MinecraftRunner {
   static protocol = 'craftmax-v0.1';
-  constructor({ io, config, task, snapshot, save = async () => {}, skillLibrary = skills }) {
+  constructor({ io, config, task, snapshot, save = async () => {}, skillLibrary = skills, worksites = {}, saveWorksites = async () => {} }) {
     this.io = io;
+    this.worksites = worksites;
+    this.saveWorksites = saveWorksites;
     this.config = checkConfig(config);
     this.task = checkTask(task, skillLibrary);
     this.definition = skillLibrary[this.task.skill]; // A running task pins its code across reloads.
@@ -83,7 +85,21 @@ export class MinecraftRunner {
       }
       const obs = await this.observe(); // Always a fresh pull after an act; no buffered pre-act state.
       if (obs.bodyTask !== null) throw new Error('body busy: do not adopt another running action');
+      const routeSkill = ['mark-worksite', 'return-route'].includes(this.task.skill);
+      if (routeSkill) {
+        // Optional trusted host observation seam: canonical mc.state has no world ID.
+        // No config/task/model string is accepted as an observed world.
+        obs.world = await this.io.observeWorld?.(structuredClone(obs));
+        Object.assign(obs, { app: this.config.app, body: this.config.body, expectedOwner: this.config.owner, now: Date.now(), worksites: this.worksites });
+      }
       const output = this.definition.policy(obs, this.state.mem) || {};
+      if (routeSkill && output.worksite && output.done) {
+        const next = { ...this.worksites, [output.worksite.key]: output.worksite.value };
+        // Bound endpoint memory; replacement marks of the same name do not grow it.
+        if (Object.keys(next).length > 128) throw new Error('worksite memory full');
+        await this.saveWorksites(next);
+        Object.assign(this.worksites, next);
+      }
       if (output.failed) { this.state.status = 'failed'; this.state.error = output.failed; }
       else if (output.act) {
         const { op, name, payload } = this.translateAct(output.act);
@@ -99,6 +115,14 @@ export class MinecraftRunner {
           // Persistence yields to other owners. Re-read authorization after it,
           // not only before it; a revoked route cannot acquire an act meanwhile.
           capability(await this.app(), 'act', name, payload);
+          if (routeSkill) {
+            const current = await this.observe();
+            current.world = await this.io.observeWorld?.(structuredClone(current));
+            Object.assign(current, { app: this.config.app, body: this.config.body, expectedOwner: this.config.owner, now: Date.now(), worksites: this.worksites });
+            if (current.bodyTask !== null) throw new Error('body busy');
+            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            if (guard.failed) throw new Error(guard.failed);
+          }
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {

@@ -1,5 +1,36 @@
 # Editable Minecraft strategy skills
 
+## Observed worksites (endpoint-only subset of #144)
+
+`mark-worksite` (`mark worksite [name]`, `remember worksite [name]`,
+`mark a return route [name]`) records only the helper's current observed cell.
+`return-route` (`return to worksite [name]`) reuses `go-to` with radius 1.
+Names default to `worksite`; they are lowercase identifiers, not coordinates.
+No path edges, traversal witness, automatic exploration or portal support exist.
+A successful goto receipt plus a fresh endpoint position is not a path witness
+or Paper qualification; terminal evidence remains `unverified`.
+
+Required invariant: marks are app/body/owner/world scoped, at most five minutes
+old, and invalid after Stop or owner-presence epoch changes. Current owner,
+claim and observed occupied target cells take precedence. Missing claim metadata,
+world identity, owner identity/epochs, stale observations, unknown/foreign marks,
+failed goto and uncertain receipts refuse rather than guess or retry. Null claim
+is explicitly unenforced; omitted claim is unknown. Marks are limited to 128
+entries in the daemon's atomic `worksites.json` under its existing policy lock.
+
+The canonical `mc.state` has no world identity. Therefore the shipped AIDE CLI
+currently refuses these two skills with `unsupported_route`; task/config text
+cannot supply the missing identity. An embedding host may implement the optional
+`io.observeWorld(observation)` read seam, returning its fresh authoritative world
+ID for that exact body/state observation (or undefined if unavailable). It must
+bind dimension/teleport and connection changes to that observation, not return a
+configured default. Native custody/claim/goto checks remain mandatory; this seam
+is not a new wire act or a claim that a production connector supports it.
+`MinecraftRunner` embeddings share `worksites` and persist via `saveWorksites`;
+`runPolicy` persists across tasks/restarts automatically. Tests use explicitly
+synthetic observations, never live inference or raw packets.
+
+
 A zero-dependency Node >=22 skill pack for a Cogent's AIDE 2 daemon policy. The
 scripts compose CraftMax body operations; they do not embed a Minecraft client,
 Mineflayer, an LLM, privileged world access, or a new transport. All files,

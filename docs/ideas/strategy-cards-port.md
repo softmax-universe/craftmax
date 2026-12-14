@@ -41,6 +41,19 @@ or a prompt card the mind can recall. Mapping:
 - Cards that need acts we don't have stay listed as blocked. They are not faked
   with raw packets.
 
+## Return-route subset evidence
+
+The endpoint-only slice adds `skills/cogent/{mark-worksite,return-route}.js`:
+owner/world-bound current-cell marks and bounded returns through existing
+`go-to`. No path witness, edges, exploration or portal behavior is inferred.
+Canonical state lacks world identity, so the shipped CLI refuses this subset;
+only a host with an authoritative `observeWorld` read seam can enable it.
+This is offline synthetic fixture evidence, not Paper or whole-catalog delivery.
+`tests/return-route.test.mjs` covers mark/return, stale/unknown/foreign routes,
+owner/presence/Stop isolation, current claim/observation precedence, missing goto,
+failed goto and unknown-receipt no replay. Run `npm --prefix skills/cogent test`.
+The rest of #144 remains open.
+
 ## Acceptance Criteria
 
 - [ ] Every row is either merged, shipped as a skill with a test under `skills/cogent/test/`, or listed as blocked with the missing act.
