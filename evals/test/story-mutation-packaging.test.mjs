@@ -13,7 +13,13 @@ test('claims mutant stages canonical placement palette and schemas with only the
       assert.deepEqual(await readFile(join(copy,name)),await readFile(new URL(`../../${name}`,import.meta.url)));
     }
     const java='adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java';
-    assert.equal(await readFile(join(copy,java),'utf8'),claimsOff(await readFile(new URL(`../../${java}`,import.meta.url),'utf8')));
+    const original=await readFile(new URL(`../../${java}`,import.meta.url),'utf8');
+    const mutant=await readFile(join(copy,java),'utf8');
+    assert.equal(mutant,claimsOff(original));
+    const admission=mutant.slice(mutant.indexOf('public String check(Action a,String original)'),mutant.indexOf('public long breakMillis'));
+    assert.ok(!admission.includes('claimed.test('),'both mutation claim checks removed');
+    assert.ok(admission.includes('isChunkLoaded('),'loadedness is not the mutated policy');
+    assert.ok(mutant.includes('if(!claimed.test(target)) return "not_in_claim";'),'observation claim fence retained');
     for(const excluded of ['adapter/build','adapter/.gradle','minds/core/build.js'])
       await assert.rejects(access(join(copy,excluded)),{code:'ENOENT'});
   } finally {await rm(copy,{recursive:true,force:true});}
