@@ -1,4 +1,12 @@
 {
+  "evals/robustness/wording-report.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e715f8400909a9b595673c4866d5bbf4b62bed6969f0cb31fa1e5dcc56083639",
+    "callsSignature": "e6831fce3b3064c6f291ce854167aeeb028cd4e48d2a05236a64721e77cda4f8",
+    "callCount": 71,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
