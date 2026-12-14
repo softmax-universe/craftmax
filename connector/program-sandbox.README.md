@@ -1,0 +1,39 @@
+# Program sandbox (offline, opt-in slice of #140)
+
+`createProgramSandbox({ enabled: true })` runs one model-written JavaScript program as a single act.
+Disabled by default: with `enabled: false` (the default) `start()`/`run()` return `{ok:false, error:{code:'disabled'}}`
+and never touch the session or spawn anything. Design: `docs/ideas/program-act-sandbox.md`.
+
+```js
+const sandbox = createProgramSandbox({ enabled: true });
+const handle = sandbox.start({ session, body, source, signal, custody, deadline_ms });
+const result = await handle.done;   // {ok, returned, log≤20, steps, actions:[wire ids], error:{code,message,line}, stop_sent}
+handle.cancel();                    // or abort `signal`; both SIGKILL the child
+```
+
+## Layers
+
+1. The parent never evaluates program text. It spawns `node --permission --disallow-code-generation-from-strings
+   --max-old-space-size=64` with an **empty env**, `cwd=tmpdir`, and no `--allow-*` flag: no fs read/write, child
+   process, worker, addon or WASI. The child reports `env_keys`; non-zero kills it (`env_leak`).
+2. In the child the program runs in a `vm` context with code generation off and only `mc.*`/`console` closures that
+   cross a **synchronous JSON-string bridge**. No host object, `process`, `require`, `import()`, `fetch`, Promise or
+   timer exists in the context; async programs are rejected.
+3. Every facade call is one JSON line. The parent checks order, size, op allow-list and call cap, then runs it
+   through `AgentSession.request` (the same authenticated path, schema validation, deadlines, claim/reach and
+   custody as any act). The body is fixed by the host; the program cannot choose it. `mc.state()` reads the last
+   observation locally (no wire frame). Speech ops, `mc.stop` and non-`ns.op` names cannot be allow-listed.
+4. Caps (`PROGRAM_LIMITS`): 16 KB source, 30 s default deadline (300 s max), 1 s idle watchdog, 64 MB heap,
+   192 MB RSS (Linux `/proc`), 1000 facade calls, 4 KB args, 32 KB per result, 512 KB total child output,
+   16 KB returned JSON, 20 log lines. Over any cap the child is SIGKILLed.
+5. Stop, abort signal, deadline, `session.check()` failure or `custody() === false` SIGKILL the child, drop every
+   later child message and late wire reply, and send exactly one `mc.stop`, only if a wire frame had left.
+   Threat failures before any frame (escape attempts, loops, bombs, fs) send nothing.
+
+## Residual risk / not delivered
+
+Effects already sent when Stop lands may still complete and are listed in `actions`. This is not an OS-level
+sandbox (a Node permission-model or V8 bug could escape; the wire still bounds game power). RSS limit needs
+`/proc`; elsewhere only the heap cap and OOM detection apply. Not wired into any mind or owner chat; no Paper
+9-block-dig run, no `not_in_claim` live check, no tier 2/3 eval, no program library. Offline evidence only: this is
+not Paper or full #140 delivery.
