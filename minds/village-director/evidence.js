@@ -23,7 +23,7 @@ export function containsEvidence(v, depth = 0) {
 
 // Min-authority inheritance: any Evidence input makes the output Evidence.
 export function derive(inputs, value) {
-  const tainted = inputs.filter(containsEvidence);
+  const tainted = inputs.filter(v => containsEvidence(v));
   if (!tainted.length) return value;
   return tagEvidence('derived', value, tainted.map(t => (isEvidence(t) ? t.source : 'derived')));
 }

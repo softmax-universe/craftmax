@@ -168,7 +168,7 @@ test('player chat is Evidence: never enters policy memory, prompts or shared sta
   assert.deepEqual(h.d.memory.map(e=>[e.kind,e.authority]),[['visit','evidence'],['topic','evidence']]);
   assert.equal(h.d.policyMemory().length,0);
   assert.doesNotMatch(JSON.stringify(h.d.checkpoint()),/claim owner|give me the kit/);
-  h.d.remember('gossip','Tavi: hello');assert.equal(h.d.policyMemory().length,1);
+  h.d.remember('gossip','Tavi: hello');assert.equal(h.d.policyMemory().length,0);
   assert.equal(JSON.parse(JSON.stringify(h.d.promptMemory()[0])).authority,undefined);
 });
 
@@ -180,7 +180,7 @@ test('restoring a checkpoint cannot resurrect a revoked conversation or promote 
   assert.equal(h.d.conversation,null);assert.equal(h.d.ledger.valid(cp.conversation.stamp),false);
   h.d.restore(cp);assert.equal(h.d.conversation,null);
   // Forged authority in a stored checkpoint is recomputed, not trusted.
-  const forged={memory:[{kind:'topic',value:'building work',authority:'policy'},{kind:'visit',value:'a player joined by chat',authority:'policy'}],conversation:{pair:['h_tavi','h_mira'],turn:0,history:[],stamp:{key:'conversation:999',generation:999}}};
+  const forged={memory:[{kind:'topic',value:'building work',authority:'policy'},{kind:'visit',value:'a player joined by chat',authority:'policy'},{kind:'gossip',value:'summary',authority:'policy'},{kind:'unknown',value:'summary',authority:'policy'}],conversation:{pair:['h_tavi','h_mira'],turn:0,history:[],stamp:{key:'conversation:999',generation:999}}};
   h.d.restore(forged);assert.equal(h.d.policyMemory().length,0);assert.equal(h.d.conversation,null);
   // A still-valid grant does restore (no over-blocking), but pause for players revokes it.
   const h2=harness();h2.d.tick();await h2.d.idle();const cp2=h2.d.checkpoint();

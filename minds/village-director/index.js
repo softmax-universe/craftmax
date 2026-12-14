@@ -17,7 +17,6 @@ export const personas = Object.freeze({
 });
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const success = r => r?.result?.status==='done';
-const evidenceKinds = new Set(['visit','topic','sighting']);
 
 /** Session-scoped host scheduler. Adapter receipts alone advance positions.
  * No player identities or raw player/world prose enter the shared prompt memory.
@@ -58,9 +57,9 @@ export class VillageDirector {
   }
   // Entries derived from player/world prose are Evidence (min-authority inheritance):
   // they may inform finite dialogue context but never Policy (see policyMemory()).
-  remember(kind, value, authority=evidenceKinds.has(kind)?'evidence':'policy') {
+  remember(kind, value) {
     if(['sighting','topic'].includes(kind) && this.memory.some(e=>e.kind===kind&&e.value===value))return;
-    this.memory.push({kind,value,authority});
+    this.memory.push({kind,value,authority:'evidence'});
     this.memory=this.memory.slice(-16);
   }
   promptMemory() { return this.memory.map(({kind,value})=>({kind,value})); }
@@ -86,10 +85,10 @@ export class VillageDirector {
   }
   restore(cp) {
     if(this.closed)return false;
-    // Authority is recomputed from the kind, never trusted from the checkpoint bytes.
+    // All restored summaries remain Evidence, regardless of checkpoint labels.
     this.memory=(Array.isArray(cp?.memory)?cp.memory:[]).slice(-16)
       .filter(e=>typeof e?.kind==='string'&&typeof e.value==='string')
-      .map(e=>({kind:e.kind,value:e.value,authority:evidenceKinds.has(e.kind)?'evidence':'policy'}));
+      .map(e=>({kind:e.kind,value:e.value,authority:'evidence'}));
     this.conversation=null;
     const c=cp?.conversation;
     if(!c||!this.ledger.valid(c.stamp)||!this.playersOnline())return true;
