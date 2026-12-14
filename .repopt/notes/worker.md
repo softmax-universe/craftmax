@@ -119,5 +119,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Factory gate: `examples/coglet-companion/README.md`. Capability JSONL returns only committed status/hash/model requests/logs; full journal file snapshots remain in WAL, never duplicated into bounded host replies.
-- Factory scripts: build the pinned Coglet companion before importing `sdk/factory-runtime`; for send-census-only CI, fetch the exact `COGLET_REVISION` without a native build. Run `factory-capability-native.test.mjs`, `minecraft-script.test.mjs`, and `native-script-pump.test.mjs`; sandbox/loopback proof is not Paper or live-model success.
+- Factory: `examples/coglet-companion/README.md`. JSONL projects committed status/hash/model requests/logs; file snapshots stay in WAL. Build the pinned companion for `sdk/factory-runtime`; census-only CI fetches `COGLET_REVISION`. Tests: `factory-capability-native`, `minecraft-script`, `native-script-pump`. Sandbox/loopback≠Paper/live-model proof.
