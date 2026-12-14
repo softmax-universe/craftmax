@@ -40,6 +40,11 @@ export class AgentSession extends WireSession {
     }
     this.connector = transport;
   }
+  // Internal MCP replay binding, not a model-supplied generation or authority.
+  // Real sessions catch up authenticated inbox observations before lookup.
+  physicalGeneration(body) {
+    return this.#authority ? this.#authority.physical(body)?.generation : this.helpers.get(body);
+  }
   ingest(message) { this.#authority?.observe(message); }
   #observed(message,custody) {
     this.#nativeTasks.observe(message,custody,this.connector.ws);
@@ -69,7 +74,7 @@ export class AgentSession extends WireSession {
    * @param {import('./protocol.d.ts').OpArgsMap[K]} args
    * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
    */
-  async request(op, body, args, deadline_s = 10) {
+  async request(op, body, args, deadline_s = 10, physicalGeneration = undefined) {
     const id=this.body(body), player=/** @type {Partial<import('./protocol.d.ts').OpArgsMap['mc.follow']>} */ (args)?.player, custody=this.#authority?.context(id)?.custody;
     if(this.#bodyHosts.has(id)&&!['mc.stop','mc.query','mc.view_container','mc.reply','menu.open','villager.say'].includes(op))
       throw Error('body has an exclusive product controller');
@@ -83,7 +88,14 @@ export class AgentSession extends WireSession {
       // Host-issued unpredictable IDs prevent an already queued/premature
       // non-text result from becoming semantic completion evidence. Logical
       // producer IDs remain separate; callers cannot select this wire ID.
-      const response = await super.request(op, id, args, deadline_s);
+      let response;
+      if (physicalGeneration === undefined) response = await super.request(op, id, args, deadline_s);
+      else {
+        response = await this.connector.act(op, id, args, { deadline_s, id: `session-act-${randomUUID()}`,
+          admit: () => !this.closed && this.physicalGeneration(id) === physicalGeneration });
+        this.connector.ops.delete(response.id);
+        if (response.error) throw Error('adapter protocol error');
+      }
       const c=this.#authority?.context(id);
       if(op==='mc.follow' && c?.owner===player && c.custody===custody && response.result?.status==='done' && response.result.code==='deadline_reached')
         this.#followDone.set(id,{owner:c.owner,data_class:c.policy.data_class,custody});
@@ -92,6 +104,11 @@ export class AgentSession extends WireSession {
       // A too_late/refused/uncertain click is terminal locally too. Never retry it.
       if(op==='villager.say') this.#authority?.consumeClick(id,/** @type {Partial<import('./protocol.d.ts').OpArgsMap['villager.say']>} */ (args)?.click);
     }
+  }
+  // Host-only restriction used by explicit MCP operation fencing. Retains the
+  // ordinary request custody/controller checks and unpredictable correlation ID.
+  async actForMcp(op, body, args, deadline_s, generation) {
+    return (await this.request(op, body, args, deadline_s, generation)).result;
   }
   async #fixedReply(body,text) {
     const c=this.#authority?.context(body);
