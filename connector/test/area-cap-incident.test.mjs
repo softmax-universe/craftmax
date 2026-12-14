@@ -32,7 +32,7 @@ for (const overCap of [false, true]) {
       ws.send(JSON.stringify(m));
     };
     const recorded = clears[1], receipt = structuredClone(recorded.result);
-    if (overCap) receipt.evidence.skipped = Array.from({length:2001}, () => receipt.evidence.skipped[0]);
+    if (overCap) receipt.evidence.completed = 2001; // isolate schema rejection below the frame-size cap
     e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: receipt }));
     const statuses = [], c = new Connector({ servers: [e.config], random: () => 0 });
     t.after(() => c.stop()); c.on('status', s => statuses.push(s)); c.start();
