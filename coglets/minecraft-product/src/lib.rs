@@ -181,22 +181,8 @@ fn bounded(s: &str, cap: usize) -> bool {
 fn has_word(hay: &str, word: &str) -> bool {
     hay.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w.eq_ignore_ascii_case(word))
 }
-/// Additive cues extend the standing goal. Replacement/cancel cues still
-/// override conflicting earlier instructions. Replacement wins when both match.
-fn additive_steering(text: &str) -> bool {
-    let t = text.to_ascii_lowercase();
-    let additive = t.contains("as well")
-        || t.contains("and add")
-        || has_word(&t, "also")
-        || has_word(&t, "too");
-    let replacement = t.contains("never mind")
-        || has_word(&t, "instead")
-        || has_word(&t, "stop")
-        || has_word(&t, "cancel");
-    additive && !replacement
-}
-const STEER_ADDITIVE: &str = "\nAlso do this (keep all earlier unfinished work): ";
-const STEER_REPLACE: &str = "\nOwner adjustment (supersedes conflicting earlier instructions): ";
+mod steering;
+use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
