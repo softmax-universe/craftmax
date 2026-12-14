@@ -8,6 +8,19 @@ export function clock(){let time=0,seq=0;const timers=new Map();return {
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
 
+test('transient HUD errors retain explicit listening support for the next voice update',async()=>{
+  const commands=[],errors=[];
+  let fail=true;
+  const hud=createHudSync({body:'h_pip',supportsMood:true,onError:e=>errors.push(e),send:async c=>{
+    commands.push(c);if(fail){fail=false;throw Error('HUD sync failed: connection reset');}
+  }});
+  hud.voiceHud({state:'listening',turn:'retry'});await tick();
+  assert.equal(errors.length,1);assert.equal(commands.length,1);
+  hud.voiceHud({state:'partial',turn:'retry',text:'Build here'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip --mood listening 🎙️ Build here ▌');
+  await hud.close();
+});
+
 test('S8: helper thinking, building, moving, done and idle NEVER own the action bar',async()=>{
   const c=clock(),commands=[],face=createFacePresence();
   const hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
