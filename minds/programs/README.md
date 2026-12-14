@@ -145,3 +145,6 @@ compiles inert checked JSON and requires exact owner confirmation before export
 or replay through the existing program machine. See [LEARNING.md](LEARNING.md)
 for interfaces, safety invariants, limits and the distinction between a trusted
 host observation and a new wire attribution event (not added here).
+
+[Execution-grounded skill capsules](CAPSULES.md) add confirmed, parameterized
+replay with fresh state guards and bounded recovery through the same machine.

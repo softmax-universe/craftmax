@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../aide-command-deck/native-product.mjs';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../flightdeck/native-product.mjs';
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('target/release/craftmax-coglet-companion', import.meta.url));
 const corr = '7'.repeat(32);
@@ -43,7 +43,12 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
   product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', bin, stateRoot, timeoutMs: 30000,
     modelPort: { dispatch: async message => {
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
-      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1 ? 'Can you answer now?' : intent);
+      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 2 ? 'Can you answer now?' : intent);
+      if (invalidSkill && prompts.length === 2) {
+        assert.match(JSON.stringify(prompt.plan_validation_errors), /not_an_installed_skill/);
+        assert.match(JSON.stringify(prompt.plan_validation_errors), /invalid arguments/);
+        assert.deepEqual(prompt.adapter_receipts_json, []);
+      }
       assert.ok(prompt.catalog.skills.some(s => s.id === 'come'));
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
@@ -101,17 +106,19 @@ test('real product Wasm refuses a local done-shaped outcome without continuation
   assert.ok(!outputs.some(o => o.action.args.text === 'I arrived beside you.'));
 });
 
-test('real product Wasm commits an invalid skill refusal and accepts the next turn', async t => {
+test('real product Wasm retries an invalid skill with feedback and accepts the next turn', async t => {
   const { product, outputs, calls, prompts } = await trial(t, { invalidSkill: true });
   assert.equal(product.closed, false);
   assert.deepEqual(calls, []);
-  const refusal = product.trace().find(e => e.kind === 'model.result');
-  assert.match(refusal.record_hash, /^[a-f0-9]{64}$/);
-  assert.deepEqual(refusal.actions.map(action => action.capability), ['face.say', 'product.report']);
-  assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'refused');
-  assert.match(outputs.find(o => o.type === 'speech.speak_chunk').action.args.text, /couldn't use that plan/);
-  await product.chat('Can you answer now?');
+  const rejected = product.trace().find(e => e.kind === 'model.result');
+  assert.match(rejected.record_hash, /^[a-f0-9]{64}$/);
+  assert.deepEqual(rejected.actions, []);
+  assert.equal(rejected.llm_requests.length, 1, 'rejected plan commits a correction request, not effects');
   assert.equal(prompts.length, 2);
+  assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
+  assert.ok(!outputs.some(o => o.action.args.text?.includes("couldn't use that plan")));
+  await product.chat('Can you answer now?');
+  assert.equal(prompts.length, 3);
   assert.deepEqual(calls, []);
   assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
   assert.equal(outputs.findLast(o => o.type === 'speech.speak_chunk').action.args.text, 'Yes, I can answer.');
@@ -139,6 +146,52 @@ test('dense Paper-shaped query receipt reaches real Wasm second inference with b
   assert.deepEqual(retained, blocks.slice(0, retained.length));
   assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
   assert.equal(product.closed, false);
+});
+
+test('real companion commits steering preemption and replans without a fabricated body receipt', { timeout: 60000 }, async t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'native-product-steering-'));
+  const stateRoot = join(tmp, 'state');
+  let product;
+  t.after(async () => {
+    await product?.close();
+    rmSync(tmp, { recursive: true, force: true });
+  });
+  await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 60000 });
+  const connector = new EventEmitter(), prompts = [], outputs = [], calls = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async op => {
+    calls.push(op);
+    // The transport admission lost a race to owner steering. No adapter work
+    // happened: NativeProduct must retire the committed flight via the actual
+    // companion's body.not_dispatched binding, not invent a body.receipt.
+    await product.steer('No roof; leave room for a porch and furniture');
+    throw Object.assign(new Error('superseded before dispatch'), { steeringNotDispatched: true });
+  };
+  product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', bin, stateRoot,
+    timeoutMs: 30000, onOutput: output => outputs.push(output),
+    modelPort: { dispatch: async message => {
+      prompts.push(JSON.parse(message.payload.prompt));
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: prompts.length === 1
+        ? { action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Where should the porch face?', action: null, disposition: 'needs_help' } } };
+    } } });
+  await product.boot();
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  await product.chat('Build a nice big log cabin', { correlation_id: corr });
+  const trace = product.trace().filter(e => e.guest === 'product');
+  assert.deepEqual(trace.map(e => e.kind), ['user.request', 'model.result', 'user.steer',
+    'body.not_dispatched', 'model.result']);
+  const preemption = trace.find(e => e.kind === 'body.not_dispatched');
+  assert.match(preemption.record_hash, /^[a-f0-9]{64}$/);
+  assert.equal(preemption.llm_requests.length, 1, 'retired flight must request a new plan');
+  assert.deepEqual(preemption.actions, [], 'preemption is not completion or dispatch');
+  assert.equal(prompts.length, 2);
+  assert.match(JSON.stringify(prompts[1]), /No roof; leave room for a porch and furniture/);
+  assert.deepEqual(prompts[1].adapter_receipts_json, []);
+  assert.deepEqual(calls, ['mc.goto']);
+  assert.equal(product.closed, false);
+  assert.equal(outputs.findLast(o => o.type === 'speech.speak_chunk').action.args.text, 'Where should the porch face?');
 });
 
 for (const fence of [{ uncertain: true }, { status: 'started' }]) {

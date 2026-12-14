@@ -119,6 +119,16 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('offline action audit stays exact-inventoried and product-unreachable', () => {
+  const file = 'evals/replay/action-audit.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], `missing exact inventory: ${file}`);
+  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/action-audit\.mjs/);
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(audit(changed, snapshot(changed)).some(e => e === `product reaches fixture-only: ${host} -> ${file}`));
+});
+
 test('retained Paper state-ingress collectors stay exact-inventoried and product-unreachable', () => {
   for (const name of ['contract', 'paper', 'proxy']) {
     const file = `evals/stories/product-state-ingress-${name}.mjs`;
@@ -273,7 +283,7 @@ test('recorded Pi transport is fixture-only and cannot enter a product host',()=
 
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
   for(const name of ['native-deck','native-models','run','controls','helper-spawn','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','voice','voice-ui','voice-session','duplex-ui','outcome']) {
-    const file=`examples/aide-command-deck/${name}.mjs`;
+    const file=`examples/flightdeck/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
     const changed=mutate({[host]:`import '../../${file}';`});
@@ -306,7 +316,7 @@ test('build-quality judge modules remain exact reviewed fixtures, never product 
 });
 
 test('native host and router remain inventoried while native smoke is product-unreachable', () => {
-  for (const file of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/coglet-router.mjs']) {
+  for (const file of ['examples/flightdeck/coglet-host.mjs', 'examples/flightdeck/coglet-router.mjs']) {
     assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime', file);
     assert(census.reachable.has(file), file);
     assert(reviewed[file], `missing native inventory: ${file}`);
@@ -321,15 +331,15 @@ test('native host and router remain inventoried while native smoke is product-un
 });
 
 test('native product stays reviewed ingress and rejects fixture or dynamic capability routes after refresh', () => {
-  const file = 'examples/aide-command-deck/native-product.mjs';
+  const file = 'examples/flightdeck/native-product.mjs';
   assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
   assert(census.reachable.has(file), 'native product must remain a product root');
   assert(reviewed[file], 'missing exact native product inventory');
-  for (const dependency of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/fsf-body.mjs']) {
+  for (const dependency of ['examples/flightdeck/coglet-host.mjs', 'examples/flightdeck/fsf-body.mjs']) {
     assert(census.reachable.has(dependency), `missing native product dependency: ${dependency}`);
   }
   rejected(mutate({[file]: 'export const escapedProduct = socket => socket.send("raw");'}),
-    /unreviewed calls: examples\/aide-command-deck\/native-product.mjs/);
+    /unreviewed calls: examples\/flightdeck\/native-product.mjs/);
   const dynamic = mutate({[file]: 'export const escapedImport = moduleName => import(moduleName);'});
   assert(audit(dynamic, snapshot(dynamic)).some(error => error.includes(`product unresolved dynamic import: ${file}:`)));
   for (const fixture of ['examples/coglet-companion/product_smoke.mjs', 'driver/src/rcon.mjs']) {

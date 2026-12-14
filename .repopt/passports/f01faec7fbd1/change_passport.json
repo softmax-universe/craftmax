@@ -1,0 +1,96 @@
+{
+  "artifact_class": "code",
+  "dependencies": [],
+  "evidence": {
+    "baseline_verdict": null,
+    "blind_command": "npm --prefix driver test",
+    "evidence_hashes": {},
+    "judge_verdict": null,
+    "probes": [
+      "python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not p.read_text(encoding=\"utf-8\").startswith(\"---\\n\")]; sys.exit(\"Missing frontmatter: \"+\",\".join(bad) if bad else 0)'",
+      "npm --prefix driver test",
+      "node --test examples/flightdeck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs",
+      "npm --prefix connector test && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    ]
+  },
+  "mechanism": {
+    "summary": "softmax-universe/craftmax origin/main...HEAD:  31 files changed, 589 insertions(+), 534 deletions(-)",
+    "touched_paths": [
+      ".github/workflows/factory-companion.yml",
+      ".repopt/notes/worker.md",
+      "coglets/minecraft-product/upstream.revision",
+      "connector/test/realtime-stt.test.mjs",
+      "connector/voice/README.md",
+      "connector/voice/realtime-stt.mjs",
+      "connector/voice/sidecar.mjs",
+      "connector/voice/test/transcript-cleaner.test.mjs",
+      "connector/voice/transcript-cleaner.mjs",
+      "connector/voice/transcript-guard.mjs",
+      "connector/voice/voice-context.mjs",
+      "driver/test-support/send-site-census/connector.json",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/coglet-companion/Cargo.lock",
+      "examples/coglet-companion/Cargo.toml",
+      "examples/coglet-companion/README.md",
+      "examples/coglet-companion/build.sh",
+      "examples/coglet-companion/profile_native.py",
+      "examples/coglet-companion/src/main.rs",
+      "examples/coglet-companion/src/voice.rs",
+      "examples/coglet-companion/voice_smoke.py",
+      "examples/flightdeck/coglet-host.mjs",
+      "examples/flightdeck/coglet-voice.mjs",
+      "examples/flightdeck/fsf-intent.md",
+      "examples/flightdeck/run.mjs",
+      "examples/flightdeck/test/coglet-revision.test.mjs",
+      "examples/flightdeck/test/coglet-voice.test.mjs",
+      "examples/flightdeck/test/voice-pcm-cleaner.test.mjs",
+      "examples/flightdeck/voice-context.mjs",
+      "examples/flightdeck/voice-pcm.mjs",
+      "examples/flightdeck/voice.mjs"
+    ]
+  },
+  "provenance": {
+    "base_sha": "7a5332ff98b3eaaad2f183bf47e66131702681d5",
+    "commit_sha": "f01faec7fbd1551989151ae2a35b5e89c7ff2bc6",
+    "origin": "review-bundle:craftmax"
+  },
+  "risk": {
+    "blast_radius": 31,
+    "red_tier_flags": [
+      "red-tier-path:.github/workflows/factory-companion.yml"
+    ],
+    "tier": "red"
+  },
+  "rollback": {
+    "command": "git revert --no-edit 7a5332ff98b3eaaad2f183bf47e66131702681d5..f01faec7fbd1551989151ae2a35b5e89c7ff2bc6",
+    "prior_blob_shas": {
+      ".github/workflows/factory-companion.yml": "7e2b6240aaa078c76cfcd504e7adb329e9fb4fac",
+      ".repopt/notes/worker.md": "36d3de5c2892f0501267964745d9735559d14786",
+      "coglets/minecraft-product/upstream.revision": "3edb91fe601ece2097280f1aad8c0dd76dc10d4f",
+      "connector/test/realtime-stt.test.mjs": "61b5a0a54b04486dab585ab880bdabc211b40974",
+      "connector/voice/README.md": "7ff9a91e5d362da1a3701662025402987bca4c23",
+      "connector/voice/realtime-stt.mjs": "79283e86f0a242f778c6be9678fe5977a373ee69",
+      "connector/voice/sidecar.mjs": "ad35408c1ad9b3ec1f3421693d115dfc46dbab37",
+      "connector/voice/test/transcript-cleaner.test.mjs": "dcdb96fce916cae456888b360957efbecdeea6e3",
+      "connector/voice/transcript-cleaner.mjs": "f7d418a48dc668914265065c1d49badba159aa11",
+      "connector/voice/voice-context.mjs": "23a88fc2d2236b2328dbb8397cf6735b94fd196e",
+      "driver/test-support/send-site-census/connector.json": "b1a29d9c93ed9c6037796e70630ce6e1d76d5c5b",
+      "driver/test-support/send-site-census/examples.json": "8ed36af7b4f2a2cf6b1ac83fd5b593b739b362aa",
+      "examples/coglet-companion/Cargo.lock": "aa10c0c0dccf0f4a92fb4f8a3d7dc05f09be9692",
+      "examples/coglet-companion/Cargo.toml": "430a1a513337793e88863a1884f16940686e2ed2",
+      "examples/coglet-companion/README.md": "eb80916b4e186b631083999d069d0da0ebb935be",
+      "examples/coglet-companion/build.sh": "7fa9320e9b177fcda15785a614ed8e83b0687b7b",
+      "examples/coglet-companion/profile_native.py": "9406dea6c21ef91a9a25fc682b900d1324e072dd",
+      "examples/coglet-companion/src/main.rs": "0e9326bd19e81a1f7be5d2bdb15682bea252aa45",
+      "examples/flightdeck/coglet-host.mjs": "d15193cfd7c76ab88a2e0f544d74808436e51a1e",
+      "examples/flightdeck/fsf-intent.md": "6fb246cba69b493022daa248c3626a073e6b64d6",
+      "examples/flightdeck/run.mjs": "8b6fce93950831be0515a27340a9dd3c7333f458",
+      "examples/flightdeck/test/coglet-revision.test.mjs": "f5f1853401f78c92f907400e82e2bd65de18535a",
+      "examples/flightdeck/test/voice-pcm-cleaner.test.mjs": "3a6a774b8b7d5f9b7d33b3a803ea82bb66ecb4f5",
+      "examples/flightdeck/voice-context.mjs": "39adbed59c443d25a3aee61dd4e530012f1d75f8",
+      "examples/flightdeck/voice-pcm.mjs": "e7451424de4b1097d33a898a9620ea0599378e67",
+      "examples/flightdeck/voice.mjs": "783b873dc80cf54e7160405ca8e0dc4cc4216f1f"
+    }
+  },
+  "schema_version": 1
+}

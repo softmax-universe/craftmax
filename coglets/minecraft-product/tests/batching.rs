@@ -28,8 +28,9 @@ fn local_planning_cannot_be_batched_with_physical_actions() {
             let decision = json!({"action":null,"actions":steps});
             h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
             assert_eq!(acts(&h), 0);
-            assert_eq!(h.models.len(), 1);
-            assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
+            assert_eq!(h.models.len(), 2, "rejected batch must replan, never partially dispatch");
+            let p: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+            assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().contains(name));
         }
     }
 }
@@ -38,18 +39,27 @@ fn local_planning_cannot_be_batched_with_physical_actions() {
 fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
     let (mut h, corr) = build_job();
     let req = h.models[0].id.clone();
-    let decision = json!({"reply":null,"action":null,"actions":[place(0), place(1), place(2)]});
+    assert_eq!(MAX_BATCH, 32);
+    let decision = json!({"reply":null,"build_brief":"Stone walls, timber trim, pitched roof; keep doorway clear.","action":null,"actions":(0..32).map(place).collect::<Vec<_>>()});
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
     assert_eq!(acts(&h), 1);
-    done(&mut h, &corr, "done");
-    done(&mut h, &corr, "done");
-    assert_eq!(acts(&h), 3);
+    for expected in 2..=32 {
+        done(&mut h, &corr, "done");
+        assert_eq!(acts(&h), expected);
+        assert_eq!(h.models.len(), 1);
+    }
     assert_eq!(h.models.len(), 1, "no planner call between batched steps");
     done(&mut h, &corr, "done");
     assert_eq!(h.models.len(), 2, "planner resumes once the batch drains");
     let ops: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
         .map(|a| a.args["args_json"].as_text().unwrap().to_string()).collect();
-    assert!(ops[0].contains("\"x\":0") && ops[1].contains("\"x\":1") && ops[2].contains("\"x\":2"));
+    for (x, args) in ops.iter().enumerate() {
+        assert_eq!(serde_json::from_str::<Value>(args).unwrap()["x"], x);
+    }
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["build_plan"]["kind"], "inline_build_brief");
+    assert_eq!(prompt["build_plan"]["advisory"], true);
+    assert!(prompt["build_plan"]["summary"].as_str().unwrap().contains("doorway"));
 }
 
 #[test]
@@ -189,5 +199,47 @@ fn compact_receipts_keep_blueprint_geometry_before_long_block_id() {
     compact_receipts(&mut receipts);
     for want in ["x=29999990","y=2000","z=-29999990", "size={\"x\":4,\"y\":3,\"z\":8}"] {
         assert!(receipts[0].contains(want), "{want} missing from {}", receipts[0]);
+    }
+}
+
+#[test]
+fn parcel_group_requires_host_opt_in_and_stops_at_the_first_overlapping_footprint() {
+    let fill = |x, x2| json!({"skill":"fill_area","args_json":json!({
+        "x": x, "x2": x2, "y": 70, "y2": 70, "z": 0, "z2": 0, "block":"minecraft:stone",
+    }).to_string()});
+    for enabled in [false, true] {
+        let mut host = MemoryHost::default();
+        let correlation = "3".repeat(32);
+        host.event(USER, "user.request", json!({
+            "intent":"Build two strips, then finish the first", "advertised_ops":["mc.fill_area"],
+            "parcel_workers":enabled
+        }), &correlation).unwrap();
+        let decision = json!({"actions":[fill(2, 1), fill(3, 4), fill(2, 2)]});
+        let model = host.models[0].id.clone();
+        host.event(PLANNER, "model.result", json!({
+            "request_id":model, "decision_json":decision.to_string()
+        }), &correlation).unwrap();
+        let action = host.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+        assert_eq!(acts(&host), 1);
+        if enabled {
+            let Some(coglet_types::Value::Array(parcels)) = action.args.get("parcels") else {
+                panic!("expected an independent committed parcel");
+            };
+            assert_eq!(parcels.len(), 1, "reversed X corners still overlap the third box");
+            let id = action.id.clone();
+            let receipt = json!({"source":"coordinator","result":{
+                "status":"cancelled","code":"parcel_incomplete","evidence":{"completed":2}
+            }});
+            host.event(BODY, "body.receipt", json!({
+                "action_id":id, "outcome_json":receipt.to_string()
+            }), &correlation).unwrap();
+            assert_eq!(acts(&host), 1, "partial group cannot release its dependent successor");
+            let prompt: Value = serde_json::from_str(host.models[1].input["prompt"].as_text().unwrap()).unwrap();
+            assert!(prompt["adapter_receipts_json"][0].as_str().unwrap().contains("parcel_incomplete"));
+        } else {
+            assert!(action.args.get("parcels").is_none());
+            done(&mut host, &correlation, "done");
+            assert_eq!(acts(&host), 2);
+        }
     }
 }

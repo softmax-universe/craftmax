@@ -94,6 +94,8 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
     if (JSON.stringify(requests.identity) !== JSON.stringify(identity)) throw new Error('policy request identity changed');
     const sinkConfig = sink ?? config.factory?.sink ?? { kind: 'file', path: join(dataDir, 'factory-tickets.jsonl') };
     const ticketSink = createTicketSink({ ...sinkConfig, kind: sinkConfig.kind ?? sinkConfig.type });
+    const worksitesFile = join(dataDir, 'worksites.json');
+    const worksites = await readJSON(worksitesFile, true) ?? {};
     let latest = null;
     stopSubscription = io.subscribe(config.state, config.app, line => {
       if (line.sensor !== config.state || !Number.isSafeInteger(line.seq) || line.seq < 1 || !Object.hasOwn(line, 'value')) throw new Error('invalid state subscription line');
@@ -165,7 +167,7 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
         }
         const snapshotFile = join(tasksDir, `${task.id}.json`);
         const snapshot = await readJSON(snapshotFile, true);
-        runner = new MinecraftRunner({ io, config, task, snapshot, save: state => atomicJSON(snapshotFile, state) });
+        runner = new MinecraftRunner({ io, config, task, snapshot, worksites, saveWorksites: next => atomicJSON(worksitesFile, next), save: state => atomicJSON(snapshotFile, state) });
         await runner.checkpoint(); // The active pointer must never name a missing checkpoint.
         if (runner.result().unknown) throw new Error('outcome unknown: reconcile the existing task checkpoint');
         await atomicJSON(currentFile, { id: task.id });

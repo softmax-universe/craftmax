@@ -77,8 +77,27 @@ fn target_schema(root: &Path, owner: &str) -> Result<String> {
     .1)
 }
 pub fn initialize(root: &Path) -> Result<Value> {
-    // Parent must not exist: no reset, adoption, or accidentally modifying live data.
+    initialize_fresh(root, initialize_created)
+}
+
+fn initialize_fresh(root: &Path, provision: impl FnOnce(&Path) -> Result<Value>) -> Result<Value> {
+    // Only clean up a directory we created; existing state is never adopted or reset.
     fs::create_dir(root).map_err(|e| format!("fresh state directory required: {e}"))?;
+    match provision(root) {
+        Ok(value) => Ok(value),
+        Err(error) => {
+            fs::remove_dir_all(root).map_err(|cleanup| {
+                format!(
+                    "{error}; failed to remove partial state at {}: {cleanup}",
+                    root.display()
+                )
+            })?;
+            Err(error)
+        }
+    }
+}
+
+fn initialize_created(root: &Path) -> Result<Value> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -217,4 +236,41 @@ pub fn initialize(root: &Path) -> Result<Value> {
     Ok(
         json!({"state":"initialized","revision":REVISION,"owner":owner,"migration_digest":approval,"wasm_sha256":digest(&code),"initial_step":"committed"}),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_init_removes_partial_state_and_can_retry() {
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("state");
+        let error = initialize_fresh(&root, |created| {
+            fs::create_dir(created.join("guests")).unwrap();
+            fs::write(created.join("deployment.json"), b"partial").unwrap();
+            fs::write(created.join("guests/fast.wal"), b"partial").unwrap();
+            Err("fast guest did not commit: deadline_exceeded".into())
+        })
+        .unwrap_err();
+        assert!(error.contains("deadline_exceeded"));
+        assert!(!root.exists());
+        assert_eq!(initialize(&root).unwrap()["state"], "initialized");
+        drop(Companion::open(&root).unwrap());
+        let (setup, _) = guests::setup("fast").unwrap();
+        assert_eq!(setup["manifest"]["budgets"]["wall_time_us"], 1_000_000);
+        let runtime = RuntimeService::open(&root.join("guests/fast.wal"), &setup, 4).unwrap();
+        assert_eq!(runtime.records().len(), 1);
+        assert_eq!(runtime.records()[0]["status"], "committed");
+    }
+
+    #[test]
+    fn existing_state_is_never_removed_or_provisioned() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("keep"), b"existing").unwrap();
+        let error = initialize_fresh(root.path(), |_| panic!("must not provision existing state"))
+            .unwrap_err();
+        assert!(error.contains("fresh state directory required"));
+        assert_eq!(fs::read(root.path().join("keep")).unwrap(), b"existing");
+    }
 }

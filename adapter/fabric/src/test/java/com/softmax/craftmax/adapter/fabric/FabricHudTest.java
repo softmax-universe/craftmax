@@ -93,6 +93,38 @@ class FabricHudTest {
         hud("idle","");assertEquals("Following you",body.hud.status());
         body.runner.cancel("stopped");assertEquals(FabricHud.IDLE,body.hud.status());
     }
+    @Test void backToBackActionsReuseBubbleAcrossShortIdleGapThenExpire() {
+        var first=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(first,r->{});body.hud.action(first);body.hud.tick(1);
+        assertSame(display,body.hud.bubble);
+        body.runner.cancel("finished");
+        body.hud.tick(2);body.hud.tick(10);
+        assertSame(display,body.hud.bubble);assertFalse(runtime.retiredBubbles.contains(display));
+        var second=new Action("second","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(second,r->{});body.hud.action(second);body.hud.tick(11);
+        assertSame(display,body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
+        body.runner.cancel("finished");body.hud.tick(30);
+        assertSame(display,body.hud.bubble);
+        body.hud.tick(31);assertNull(body.hud.bubble);
+        assertTrue(runtime.retiredBubbles.contains(display));verify(display,never()).discard();
+    }
+    @Test void explicitClearAndRemovedDisplaysDoNotResurrectGraceBubble() {
+        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        body.runner.cancel("finished");body.hud.tick(2);
+        hud("idle","");body.hud.tick(3);assertNull(body.hud.bubble);
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(4);
+        body.runner.cancel("finished");when(display.isRemoved()).thenReturn(true);
+        body.hud.tick(5);assertNull(body.hud.bubble);
+        verify(f.level,times(2)).addFreshEntity(display);
+    }
+    @Test void stopDuringActionBubbleGraceRetiresImmediately() {
+        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        body.runner.cancel("finished");body.hud.tick(2);assertSame(display,body.hud.bubble);
+        body.cancel("stopped");assertNull(body.hud.bubble);body.hud.tick(3);
+        assertNull(body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
+    }
     @Test void idleHasNoBubbleOrActionBarRefresh() {
         body.hud.tick(1);body.hud.tick(2);body.hud.tick(20);
         verifyNoInteractions(owner.connection);verify(f.level,never()).addFreshEntity(any());
@@ -148,6 +180,42 @@ class FabricHudTest {
         doReturn(true).when(body).walks();doReturn(false).when(body).blocked(any());doReturn(new Vec3(0,64,0)).when(body).position();
         for(int t=0;t<40;t++)body.hud.language.tick("thinking",t,false);
         verify(f.entity,times(40)).snapTo(0,64,0);
+    }
+    @Test void commandSendsOwnerSubtitleWithoutLineOfSightOrInWorldVisibility() throws Exception {
+        CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();FabricCommands.register(dispatcher,()->runtime);
+        String text="🎙️ [->Pip] Destroy this tree";
+        String command="helper hud "+body.helper.id()+" --mood listening "+text;
+        // Occlusion is not adapter visibility: exercise both absent LOS and the
+        // policy projection gate separately. Neither may suppress owner subtitles.
+        when(owner.hasLineOfSight(f.entity)).thenReturn(false);
+        assertTrue(runtime.current(body));
+        assertEquals(1,dispatcher.execute(command,source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().equals(text)));
+        clearInvocations(owner.connection);body.hud.clear();body.presence.clear();
+        runtime.healthy=false;assertFalse(runtime.visible(body));
+        assertEquals(1,dispatcher.execute(command,source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().equals(text)));
+        assertEquals("",body.hud.external);assertEquals("",body.presence.text);
+        body.hud.tick(1);body.presence.tick();verify(f.level,never()).addFreshEntity(any());
+        assertEquals(1,dispatcher.execute("helper hud "+body.helper.id()+" clear",source));
+        verify(owner.connection).send(argThat(packet->packet instanceof ClientboundSetActionBarTextPacket p && p.text().getString().isEmpty()));
+    }
+    @Test void commandRejectsMissingOfflineAndStaleBodiesWithSpecificReasons() throws Exception {
+        CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);when(permissions.hasPermission(any())).thenReturn(true);
+        CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();FabricCommands.register(dispatcher,()->runtime);
+        assertEquals(0,dispatcher.execute("helper hud h_missing text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD body not found")));
+        doReturn(null).when(body).owner();
+        assertEquals(0,dispatcher.execute("helper hud "+body.helper.id()+" text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD owner offline")));
+        doReturn(owner).when(body).owner();when(f.entity.isRemoved()).thenReturn(true);
+        assertEquals(0,dispatcher.execute("helper hud "+body.helper.id()+" text",source));
+        verify(source).sendFailure(argThat(c->c.getString().equals("helper: HUD body is not current")));
+        verifyNoInteractions(owner.connection);
     }
     @Test void commandIsStaffOnlyExactBodyIdAndSupportsExplicitMoodAndClear() throws Exception {
         CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);

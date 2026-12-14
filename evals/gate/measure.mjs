@@ -85,6 +85,17 @@ export async function runStories(c,{profile='full'}={}) {
   const {executeStory}=await import('../stories/execute.mjs');
   const {storyFactory}=await import('../stories/factory.mjs');
   const {mkdir,writeFile,rename}=await import('node:fs/promises');
+  // CI shards execute the complete fresh catalog on this workflow SHA. Reuse
+  // their baseline rows without executing another serial 30m+ catalog here.
+  if(process.env.CRAFTMAX_STORY_RESULTS) {
+    assert.equal(profile,'full','sharded results require full membership');
+    const {sha,rows}=JSON.parse(await readFile(process.env.CRAFTMAX_STORY_RESULTS,'utf8'));
+    const {execFileSync}=await import('node:child_process');
+    assert.equal(sha,execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim());
+    await mkdir(new URL('../out/',import.meta.url),{recursive:true});
+    await writeFile(new URL('../out/stories.json',import.meta.url),JSON.stringify(rows)+'\n');
+    return storyMetrics(c,rows);
+  }
   const rows=[],factories={};
   const dir=new URL('../out/',import.meta.url);
   await mkdir(dir,{recursive:true});

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 class NativePortTest {
     @TempDir Path dir;
     FabricRuntime runtime;
+    Properties config=new Properties();
     ServerLevel level;
     Allay entity;
     FabricBody body;
@@ -43,7 +44,7 @@ class NativePortTest {
         Path token=dir.resolve("token"); Files.writeString(token,"test-only-token\n");
         Files.setPosixFilePermissions(token,PosixFilePermissions.fromString("rw-------"));
         MinecraftServer server=mock(MinecraftServer.class); when(server.isSameThread()).thenReturn(true);
-        Properties config=new Properties(); config.setProperty("port","0"); config.setProperty("enforce-claims","true");
+        config.setProperty("port","0"); config.setProperty("enforce-claims","true");
         runtime=new FabricRuntime(server,dir,config);
         level=mock(ServerLevel.class); when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.isInWorldBounds(any())).thenReturn(true); when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
@@ -555,7 +556,7 @@ class NativePortTest {
     @Test void placementConsumesExactlyOne() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(true);
         assertEquals("placed",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
-        verify(level).setBlock(target,Blocks.DIRT.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_CLIENTS); assertEquals(2,hand.get().getCount());
+        verify(level).setBlock(target,Blocks.DIRT.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_ALL); assertEquals(2,hand.get().getCount());
     }
     @Test void actualFabricUseVetoProtectsPlacementAndContainerView() {
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,h,hit)->

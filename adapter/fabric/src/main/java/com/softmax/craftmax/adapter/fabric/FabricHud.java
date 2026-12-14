@@ -42,7 +42,7 @@ final class FabricHud {
     }
     static String inferMood(String text) {
         String lower=text.toLowerCase(Locale.ROOT);
-        if(lower.startsWith("listening"))return "listening";
+        if(lower.startsWith("listening") || lower.startsWith("🎙"))return "listening";
         if(lower.startsWith("thinking"))return "thinking";
         if(lower.startsWith("revising"))return "revising";
         return text.isEmpty()?"idle":"working";
@@ -65,6 +65,9 @@ final class FabricHud {
             default -> a.op().replace("mc.","").replace('_',' ');
         };
     }
+    static final int IDLE_GRACE_TICKS = 20;
+    long actionBubbleUntil = Long.MIN_VALUE;
+    String lastActionText = "";
     final FabricBody body;
     final FabricBodyLanguage language;
     Supplier<Display.TextDisplay> factory;
@@ -74,7 +77,7 @@ final class FabricHud {
         this.body=body;language=new FabricBodyLanguage(body);
         factory=()->new FabricOwnerBubble(body.level(),body.helper.owner());
     }
-    void set(Request request) {external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();}
+    void set(Request request) {actionBubbleUntil=Long.MIN_VALUE;lastActionText="";external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();}
     void renderSubtitle(ServerPlayer owner, String text) {
         var session = body.runtime.connection;
         if (owner.connection == null || session == null || !body.runtime.endpoint.connected(session)) return;
@@ -94,9 +97,16 @@ final class FabricHud {
         long generation=body.generation();
         language.tick(mood(),ticks,active());
         if(body.generation()!=generation || !body.runtime.current(body) || !body.runtime.visible(body)) {removeBubble();return;}
+        if(bubble!=null && bubble.isRemoved())removeBubble();
         String text=mood().equals("idle")?"":bubbleText(status);
+        // Only automatic action status gets a grace period; explicit Face state and
+        // lifecycle/privacy teardown must still take effect immediately.
+        if(external.isEmpty() && active() && !text.isEmpty()) {
+            lastActionText=text;actionBubbleUntil=ticks+IDLE_GRACE_TICKS;
+        } else if(external.isEmpty() && !active() && ticks<actionBubbleUntil && bubble!=null) {
+            text=lastActionText;
+        }
         if(text.isEmpty()) {removeBubble();return;}
-        if(bubble!=null && bubble.isRemoved())bubble=null;
         var eye=body.entity.getEyePosition().add(0,1.25,0);
         if(bubble==null) {
             bubble=factory.get();
@@ -114,7 +124,7 @@ final class FabricHud {
             ((TextDisplayAccess)bubble).craftmax$text(Component.literal(text));
         }
     }
-    void removeBubble() {if(bubble!=null){body.runtime.retiredBubbles.add(bubble);bubble=null;}}
+    void removeBubble() {actionBubbleUntil=Long.MIN_VALUE;lastActionText="";if(bubble!=null){body.runtime.retiredBubbles.add(bubble);bubble=null;}}
     boolean owns(net.minecraft.world.entity.Entity entity) {return bubble==entity;}
     void clear() {external="";externalMood="idle";actionId="";actionText="";removeBubble();language.reset();}
 }

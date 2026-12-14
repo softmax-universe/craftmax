@@ -2317,7 +2317,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 34,
+      "value": 37,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2599,6 +2599,42 @@
       "tolerance": 0
     },
     "stories.US-MIN-04.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-GOL-01.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-GOL-01.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-01.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-01.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-03.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-03.assertions": {
       "value": 3,
       "tier": "stories",
       "direction": "higher",

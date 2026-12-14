@@ -17,7 +17,6 @@ export function schemaParity(spec, installedSpec) {
 export async function preflight(env = process.env) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Node >=22 required');
   if (!env.OPENAI_API_KEY?.trim()) throw Error('OPENAI_API_KEY required for inference and voice');
-  if (!(env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? env.OPENROUTER_API_KEY)?.trim()) throw Error('LLM_MODEL or CRAFTMAX_SLOW_MODEL required');
   if (!/^[a-zA-Z0-9_]{1,16}$/.test(env.CRAFTMAX_PLAYER ?? '')) throw Error('CRAFTMAX_PLAYER required (local offline-mode login name)');
   const port = Number(env.COMMAND_DECK_PORT ?? 25800);
   if (!Number.isSafeInteger(port) || port < 1024 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
@@ -26,7 +25,7 @@ export async function preflight(env = process.env) {
   schemaParity(join(root, 'spec/v0.1'), schema.SPEC_DIR);
   // The actual connector and model dependencies must be importable, not just directories.
   await import('../connector/index.mjs');
-  await import('../examples/aide-command-deck/native-models.mjs');
+  await import('../examples/flightdeck/native-models.mjs');
   accessSync(resolve(env.COGLET_BIN ?? join(root, 'examples/coglet-companion/target/release/craftmax-coglet-companion')), constants.X_OK);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

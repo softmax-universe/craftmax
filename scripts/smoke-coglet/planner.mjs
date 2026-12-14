@@ -20,6 +20,10 @@ export function mockPlanner(world) {
   const calls = [];
   return { calls, async dispatch(message) {
     const prompt = JSON.parse(message.payload.prompt);
+    if (message.payload.purpose === 'native-fast-concierge') { // core Fast router: route every request to Slow
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+        face_reply: { kind: 'ack', text: 'On it.' }, route_slow: { mode: 'start', intent: prompt.request.intent, context_hint: '' } } } };
+    }
     calls.push(prompt);
     const reply = decision => ({ kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: decision } });
     const raw = prompt.adapter_receipts_json ?? [], receipts = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
@@ -31,14 +35,14 @@ export function mockPlanner(world) {
       return reply({ thought: 'done', reply: text, action: null });
     }
     const intent = String(prompt.owner_request ?? '').toLowerCase();
-    if (/come here/.test(intent)) return reply(act('come', {}, 'On my way.'));
-    if (/follow me/.test(intent)) return reply(act('follow', { seconds: 30, dist: 3 }, 'Following you.'));
+    if (/come here/.test(intent)) return reply(act('come', {}, ''));
+    if (/follow me/.test(intent)) return reply(act('follow', { seconds: 30, dist: 3 }, ''));
     if (/build/.test(intent)) {
       queue = /(?:2|two) houses/.test(intent)
         ? [0, 12].flatMap(dx => houseSteps({ ...world, owner: { ...world.owner, x: world.owner.x + dx } }))
         : houseSteps(world);
       const [skill, args] = queue.shift();
-      return reply(act(skill, args, 'Building a stone brick house with an oak floor.', 'build house'));
+      return reply(act(skill, args, '', 'build house'));
     }
     if (/what happened|recent/.test(intent)) { // recall from the actions the world really saw (deterministic stand-in for the LLM)
       const seen = new Set(world.ops.map(o => o.op)), said = [];

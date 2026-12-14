@@ -14,7 +14,7 @@ created: 2026-12-11
 
 ## Problem / Motivation
 
-Today, browser voice (`examples/aide-command-deck/voice-ui.mjs`) and the in-game `Right Option` companion (`examples/macos-ptt/`) behave as disconnected paths with four concrete gameplay frictions:
+Today, browser voice (`examples/flightdeck/voice-ui.mjs`) and the in-game `Right Option` companion (`examples/macos-ptt/`) behave as disconnected paths with four concrete gameplay frictions:
 
 1. **Helper switching forces unlocking the Minecraft cursor:** While playing Minecraft with 2–4 helpers (`Pip`, `Dot`, `Ada`), retargeting Push-to-Talk to another helper without saying its name requires pressing `Esc` in Minecraft, moving the cursor to the browser roster, clicking the helper, and re-focusing Minecraft — even though `owner_snapshot.entity` already raycasts which entity the owner's crosshair is pointing at.
 2. **`macos-ptt` has zero live feedback inside Flightdeck:** `macos-ptt` already posts 150 ms coalesced partial transcripts to `/api/voice/hud`, yet Flightdeck neither displays whether `macos-ptt` is connected nor mirrors live partial words inside the composer while `Right Option` is held in-game.
@@ -45,4 +45,4 @@ Today, browser voice (`examples/aide-command-deck/voice-ui.mjs`) and the in-game
 - [x] Unit tests prove `owner_snapshot.entity` matching a live `CRAFTMAX_OWNER` helper routes an unprefixed voice turn to that helper, spoken name prefixes override gaze entity, and foreign/unknown entities fall back to `activeBody`.
 - [x] Sidecar + UI tests prove `/api/voice/hud` partials from `macos-ptt` render live in Flightdeck's composer preview without creating chat turns until final `/api/chat` admission, and clear cleanly on cancel/timeout.
 - [x] Browser voice tests prove `Voice: PTT` reuses a warm muted track (`track.enabled = false` between holds, `stop()` on `Voice: Off` / `pagehide`), enforces the `30s` / `2 MB` cap with countdown feedback, and cancels PCM TTS cleanly on barge-in.
-- [x] `node --test examples/aide-command-deck/test/*.test.mjs examples/macos-ptt/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [x] `node --test examples/flightdeck/test/*.test.mjs examples/macos-ptt/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.

@@ -7,8 +7,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CogletHost } from '../aide-command-deck/coglet-host.mjs';
-import { CogletRouter } from '../aide-command-deck/coglet-router.mjs';
+import { CogletHost } from '../flightdeck/coglet-host.mjs';
+import { CogletRouter } from '../flightdeck/coglet-router.mjs';
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('target/release/craftmax-coglet-companion', import.meta.url));
 const user = 'hub:' + 'e'.repeat(64), fast = 'coglet:' + 'c'.repeat(64), slow = 'coglet:' + 'b'.repeat(64);
@@ -45,7 +45,7 @@ async function trial(t) {
 
 test('native Fast/Slow routing and lease emit a committed reference body action (no dispatch)', async t => {
   const { host, outputs, event } = await trial(t);
-  await host.deliver(event(user, 'user.request', { intent: 'a novel bounded mission' }));
+  await host.deliver(event('surface:' + 'a'.repeat(64), 'world.observation', { state: { position: 0 } }));
   assert.equal(outputs.at(-1).type, 'slow.route');
   // Explicit authored plan, not an LLM or product-planner acceptance claim.
   await host.event('slow', event(user, 'slow.intent', { request: 'request-1', reconciliation: 'replace',
@@ -73,7 +73,7 @@ test('native output pump consumes an authored planner mission without manual con
     catalog: new Map([['advance', 1]]),
     planner: async route => {
       plans++;
-      assert.equal(route.event.kind, plans === 1 ? 'user.request' : 'world.observation');
+      assert.equal(route.event.kind, 'world.observation');
       return { request: 'pump-request-' + plans, reconciliation: plans === 1 ? 'replace' : 'query',
         mission: 'pump-mission', intent: 'advance', total: 1, unit: 'steps', phase: 'moving', evidence: 'changed',
         tasks: plans === 1 ? [{ id: 'pump-task', skill: 'advance' }] : [] };
@@ -82,9 +82,11 @@ test('native output pump consumes an authored planner mission without manual con
     createHost: options => { host.onOutput = options.onOutput; return host; },
   });
   t.after(() => router.close());
-  const trace = await router.deliver(event(user, 'user.request', { intent: 'a novel bounded mission' }));
+  // Provider-free smoke uses the deterministic observation route; unknown
+  // user requests now wait for the upstream asynchronous concierge instead.
+  const trace = await router.deliver(event('surface:' + 'a'.repeat(64), 'world.observation', { state: { position: 0 } }));
   assert.equal(plans, 1);
-  assert.deepEqual(trace.map(e => e.kind), ['user.request', 'slow.intent', 'slow.start', 'slow.control', 'slow.step']);
+  assert.deepEqual(trace.map(e => e.kind), ['world.observation', 'slow.intent', 'slow.start', 'slow.control', 'slow.step']);
   assert.equal(outputs.at(-1).type, 'body.advance');
   assert.ok(outputs.some(o => o.type === 'intent.report'));
   assert.ok(trace.every(e => /^[a-f0-9]{64}$/.test(e.record_hash)));

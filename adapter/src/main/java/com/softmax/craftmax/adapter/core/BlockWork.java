@@ -17,6 +17,8 @@ public final class BlockWork {
         default String observeCheckFrom(Action action, Vec3 feet) { return "out_of_reach"; }
         /** Opt-in host policy; only clear_area uses immediate, bounded dig batches. */
         default boolean creativeClear() { return false; }
+        /** Fabric creative area placement only; single place and survival retain timing. */
+        default boolean creativeAreaPlace() { return false; }
         String block(Action action);
         default String snapshot(Action action) { return block(action); }
         long breakMillis(Action action);
@@ -34,17 +36,20 @@ public final class BlockWork {
     public BlockWork(Port port, Action action, long now) {
         this(port, action, now, false);
     }
-    public BlockWork(Port port, Action action, long now, boolean immediateDig) {
+    public BlockWork(Port port, Action action, long now, boolean immediateArea) {
         this.port = port; this.action = action; original = port.snapshot(action);
         started = now; duration = action.op().equals("mc.dig")
-            ? (immediateDig && port.creativeClear() ? 0 : Math.max(1, port.breakMillis(action))) : 1;
+            ? (immediateArea && port.creativeClear() ? 0 : Math.max(1, port.breakMillis(action)))
+            : (immediateArea && action.op().equals("mc.place") && port.creativeAreaPlace() ? 0 : 1);
     }
     public String check() { return port.check(action, original); }
     public Result tick(long now, java.util.function.BooleanSupplier active) {
+        if (cancelled || !active.getAsBoolean()) return null;
         String failure = check();
+        if (cancelled || !active.getAsBoolean()) return null;
         if (failure != null) { clear(); return new Result("failed", "interrupted", failure, Map.of()); }
         if (now - started >= duration) { clear(); return port.commit(action, original, () -> !cancelled && active.getAsBoolean()); }
-        if (action.op().equals("mc.dig")) port.progress(action, (float)(now - started) / duration);
+        if (!cancelled && active.getAsBoolean() && action.op().equals("mc.dig")) port.progress(action, (float)(now - started) / duration);
         return null;
     }
     public void cancel() { cancelled = true; clear(); }

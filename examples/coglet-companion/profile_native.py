@@ -10,7 +10,7 @@ import shlex
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-PIN = "8a92adc514f135e0b30c9f396c7b01043074292f"
+PIN = "e61ebd7a3d48cd133d584e3faa5dcb7a2e430854"
 
 
 def main():

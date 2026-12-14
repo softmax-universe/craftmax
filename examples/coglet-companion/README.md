@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`8a92adc514f135e0b30c9f396c7b01043074292f`. It does not launch `cogletd`, widen its
+`e61ebd7a3d48cd133d584e3faa5dcb7a2e430854`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -33,7 +33,8 @@ Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
 one codegen unit to reduce native
 load/execution work without increasing any pinned guest budget. Fast's 50ms
-wall gate still applies to cold admission and execution; a passing trial does
+wall gate still applies to normal event admission and execution; explicit bootstrap
+uses a 1s Fast allowance for cold startup. A passing trial does
 not waive intermittent deadline failures or qualify a product cutover.
 For bounded setup-only timing after a release build, run
 `python3 profile_native.py`. It compiles an isolated probe against the built,
@@ -68,8 +69,10 @@ Factory library's schema and typed catalog, the public approved-migration API,
 and an empty-history-only restore verifier. It installs one trusted-local ticket
 source policy before creating the runtime, and commits a real Wasm inspect step.
 The output includes the exact migration digest, code hash and owner. Backups and
-trial state are retained. A partial initialization fails closed; it is not
-silently reset. There is no default-success replay or migration verifier.
+trial state are retained on success. A failed initialization removes only the
+newly created state directory so explicit initialization can be retried; existing
+state is never removed or silently reset. Cleanup failures are reported alongside
+the original error. There is no default-success replay or migration verifier.
 
 **Product guest setup change.** The Minecraft product guest manifest now also
 subscribes to `world.surprise`. The guest's setup is pinned in its WAL, so a
@@ -151,14 +154,14 @@ Flightdeck, set `CRAFTMAX_STATE_ROOT` to a new directory and launch once with
 `python3 guest_smoke.py` uses the release executable and verifies five real
 initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
 producing `intent.report` / `slow.start`, and both replay fences after process
-reopen. The pinned guest budgets are retained (Fast has a 50ms wall budget);
+reopen. Normal event budgets are retained (Fast has a 50ms wall budget);
 debug-native execution can exceed that budget and is not a reason to raise it.
 
 `node host_smoke.mjs` exercises the real Node facade through Fast routing,
 an explicitly authored Slow intent, Fast lease acquisition, Slow step and the
 committed reference `body.advance` output. It does not dispatch it to Minecraft,
 claim the authored plan came from an LLM, or claim Face/Memory event integration.
-The bounded Node facade in `../aide-command-deck/coglet-host.mjs` selects the
+The bounded Node facade in `../flightdeck/coglet-host.mjs` selects the
 release companion (override with `COGLET_BIN`), checks the revision and committed
 journals before publishing structured outputs, retains a bounded trace, and
 never retries uncertain operations. Its fast offline test is separate from
@@ -181,7 +184,7 @@ bindings, not a qualified CraftMax policy. No body capability is dispatched.
 ## Minecraft product composition (separate from reference Fast/Slow)
 
 `coglets/minecraft-product` is CraftMax-owned Rust policy embedded by `build.sh`.
-`../aide-command-deck/native-product.mjs` pumps its committed `llm.complete`
+`../flightdeck/native-product.mjs` pumps its committed `llm.complete`
 requests through an injected host model port, then delivers completions back to
 Wasm. Only installed `minecraft.act` outputs obtain an FSF body lease; the exact
 Connector outcome returns to the guest before further inference. Owner-facing
@@ -192,7 +195,7 @@ model adapter/SSE helper); this does not replace Fast/Slow/Face/Factory settings
 
 ```sh
 cargo +1.100.0 test --locked --manifest-path ../../coglets/minecraft-product/Cargo.toml
-node --test ../aide-command-deck/test/native-product*.test.mjs
+node --test ../flightdeck/test/native-product*.test.mjs
 node --test product_smoke.mjs
 ```
 
@@ -219,6 +222,14 @@ not evidence that a build, gate, Minecraft action, or human approval happened.
 Never expose this process to untrusted input as an authenticated ticket service.
 ## Authenticated recurring inbox increment
 
+The pinned runtime retains the NativeEngine across managed inbox steps when the
+schedule, code, budgets and guest-read profile are unchanged. This applies to
+Coworld/Memory's authenticated receiver path, not `guests.rs`'s direct-event
+cache. Upstream `managed_native_cache_tests` exercises 100 consecutive managed
+receiver steps and clean WAL recovery; changed admission inputs still rebuild.
+This avoids repeated native engine construction, not a demonstrated WAL replay
+fix. Advisory memory timeouts/queue isolation remain outside this pin update.
+
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
 trusted-local bootstrap provisions private random instance identities, exact
@@ -241,3 +252,23 @@ speech replay fences through Node. `cargo test --release --locked` tests the
 native kill gate and admitted-before-executed inbox crash fence. These are still
 bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
 acceptance. The original Factory DB/WAL composition is unchanged.
+Factory recipe gate
+
+The trusted-local JSONL ops `gate.admit {recipe,prediction}` and
+`gate.score {prediction,trace}` use the pinned coglet-gate crate. Admission
+requires the exact one-step, zero-surprise installation contract over
+`/files/~1data~1factory-install.json` (hex canonical JSON), records a fresh native
+bootstrap/patch episode, validates its archive, and runs offline replay and
+formal statement scoring. The host chooses the corpus; candidates cannot submit
+self-authored rehearsal reports. This is a bounded data-recipe installation
+check, not world-effect, movement, stock, or live-model qualification.
+
+Flightdeck freezes candidates before admission, installs only after approval,
+then scores patch/check journal observations before publishing ready. Failure,
+inconclusive evidence, or scorer errors trigger `factory.rollback`, restoring
+the prior recipe (or removing a new one). Stop/custody fences remain binding;
+uncertain native transport failures require explicit reconciliation rather than
+unsafe dispatch/retry. A trial is retained in native guest state until the live
+score passes and `factory.commit` clears it. `host.cancel` restores its prior
+recipe after interruption/reopen, and user requests cannot use an uncommitted
+trial. No Minecraft actions are executed during rehearsal.

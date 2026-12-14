@@ -81,7 +81,7 @@ class FabricChatReachTest {
         when(f.f.entity.getEyePosition()).thenAnswer(i->feet.get().add(0,1,0));
         when(f.f.entity.getBoundingBox()).thenAnswer(i->new AABB(feet.get().x-.25,feet.get().y,feet.get().z-.25,feet.get().x+.25,feet.get().y+.6,feet.get().z+.25));
         doAnswer(i->{feet.set(new net.minecraft.world.phys.Vec3(i.getArgument(0),i.getArgument(1),i.getArgument(2)));return null;})
-            .when(f.f.entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+            .when(f.f.entity).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
         var primitive=new Action("probe","mc.place",f.body.helper.id(),10,Map.of("x",8,"y",64,"z",0));
         assertEquals("out_of_reach",f.body.observeCheck(primitive));
         var fill=new Action("fill","mc.fill_area",f.body.helper.id(),10,Map.of(
@@ -95,7 +95,7 @@ class FabricChatReachTest {
         assertNotNull(result); assertEquals("area_filled",result.code(),result.toString());
         assertEquals(1,result.evidence().get("completed")); assertEquals(List.of(),result.evidence().get("skipped"));
         assertEquals(Blocks.QUARTZ_BLOCK.defaultBlockState(),world.get(target));
-        verify(f.f.entity,atLeastOnce()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,atLeastOnce()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
         assertTrue(f.f.hand.get().isEmpty());
     }
     @ParameterizedTest @ValueSource(booleans={false,true})

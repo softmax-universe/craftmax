@@ -8,6 +8,19 @@ public interface BodyPort {
     default boolean walks() { return false; }
     default void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active) {}
     default void stopNavigation() {}
+    /** A tick-local observation, null when safe. No model or wire round-trip. */
+    default String reflex() { return null; }
+    default void reflexStep(String reason, long now, java.util.function.BooleanSupplier active) {}
+    /** Recovery effects must use the same claim/material/inventory rails as explicit work. */
+    default void recoverNavigation(String rung, Vec3 goal, long now, java.util.function.BooleanSupplier active) {
+        if (active.getAsBoolean()) stopNavigation();
+    }
+    /** Final-hop fence; hosts with synchronous policy callbacks must recheck at commit. */
+    default void move(Vec3 to, java.util.function.BooleanSupplier active) {
+        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) move(to);
+    }
+    /** Cosmetic owner-arrival pose, still fenced by the current movement task. */
+    default void faceTravelTarget(Vec3 target, java.util.function.BooleanSupplier active) {}
     boolean blocked(Vec3 at);
     String ownerId();
     /** Null when the owner is offline or in another world. */

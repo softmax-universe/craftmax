@@ -17,6 +17,13 @@ public final class TaskRunner {
     private final Events events;
     private Task task;
     private Task ticking;
+    private long owner;
+    private String reflex;
+    private long suspendedAt, unstuckUntil;
+    public boolean suspended() { return reflex != null; }
+    public long movementOwner() { return owner; }
+    public boolean ownsMovement(long token) { return owner == token; }
+    private static final String[] RUNGS = {"repath", "unstick", "dig", "tower", "altApproach"};
 
     private static final class Task {
         final Action action;
@@ -26,7 +33,10 @@ public final class TaskRunner {
         final List<Runnable> stopped=new ArrayList<>();
         String cancellation;
         boolean finishing;
-        final long deadline, until;
+        long deadline, until, paused;
+        final long created;
+        int rung;
+        Vec3 leg, legGoal;
         FlightStepper flight;
         BlockWork blocks;
         AreaWork area;
@@ -37,7 +47,7 @@ public final class TaskRunner {
         Vec3 progressPos;
         long lastProgress;
         Task(Action action, Consumer<Result> done, long now, BooleanSupplier authority, Runnable retired) {
-            this.action = action; this.done = done;
+            this.action = action; this.done = done; created = now;
             this.authority = authority;
             this.retired = retired;
             deadline = now + action.deadlineS() * 1000L;
@@ -108,23 +118,23 @@ public final class TaskRunner {
         }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
         if (recipeAction) {
-            task = new Task(a, done, clock.getAsLong(), authority, retired);
+            task = newTask(a, done, authority, retired);
             task.recipe = body.recipes().start(a); return;
         }
         if (survivalAction) {
-            task = new Task(a, done, clock.getAsLong(), authority, retired);
+            task = newTask(a, done, authority, retired);
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
         }
         if (areaAction) {
             AreaWork area;
             try { area = new AreaWork(body, a); }
             catch (IllegalArgumentException e) { done.accept(Result.rejected("invalid_region", e.getMessage())); return; }
-            task = new Task(a, done, clock.getAsLong(), authority, retired); task.area = area; return;
+            task = newTask(a, done, authority, retired); task.area = area; return;
         }
         if (containerAction) {
             String gate = body.containers().check(a);
             if (gate != null) { done.accept(Result.rejected(gate, "container rule refused")); return; }
-            task = new Task(a, done, clock.getAsLong(), authority, retired); task.container = true; return;
+            task = newTask(a, done, authority, retired); task.container = true; return;
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
@@ -132,7 +142,7 @@ public final class TaskRunner {
             BlockWork work = new BlockWork(body.blocks(), a, clock.getAsLong());
             String code = work.check();
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
-            task = new Task(a, done, clock.getAsLong(), authority, retired); task.blocks = work; return;
+            task = newTask(a, done, authority, retired); task.blocks = work; return;
         }
         if (targetsOwner(a) || (a.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
             if (body.ownerPosition() == null) {
@@ -143,8 +153,12 @@ public final class TaskRunner {
         if (target == null) { done.accept(new Result("failed", "no_path", "target unavailable in this world", Map.of("pos", pos(body.position())))); return; }
         body.prepareTravel(target);
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
-        task = new Task(a, done, clock.getAsLong(), authority, retired);
+        task = newTask(a, done, authority, retired);
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
+    }
+    private Task newTask(Action a, Consumer<Result> done, BooleanSupplier authority, Runnable retired) {
+        owner++;
+        return new Task(a, done, clock.getAsLong(), authority, retired);
     }
     /** Omission means the body's owner, never the requester or an arbitrary nearby player. */
     public static boolean targetsOwner(Action a) {
@@ -159,7 +173,45 @@ public final class TaskRunner {
         return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
     }
     private static double number(Action a, String key) { return ((Number) a.args().get(key)).doubleValue(); }
+    /** Also called by native presence before cosmetic effects, including while idle. */
+    public boolean tickReflexes() {
+        long now = clock.getAsLong();
+        String refusal = body.workRefusal();
+        if (refusal != null) { cancel(refusal); return false; }
+        String hit = body.reflex();
+        if (hit == null && now < unstuckUntil) hit = "unstuck";
+        if (hit != null) {
+            if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
+            reflex = hit;
+            if (task != null && now - Math.max(suspendedAt, task.created) >= 12000) {
+                finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
+            }
+            long token = owner;
+            body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null && owner == token);
+            return true;
+        }
+        if (reflex != null) {
+            owner++; reflex = null; unstuckUntil = 0; body.stopNavigation();
+            if (task != null) {
+                long pause = Math.max(0, now - Math.max(suspendedAt, task.created));
+                task.deadline += pause; task.until += pause; task.paused += pause;
+                task.flight = null; task.leg = null;
+                Task resumed = task;
+                if (resumed.blocks != null) {
+                    resumed.blocks.cancel();
+                    BlockWork fresh = new BlockWork(body.blocks(), resumed.action, now - resumed.paused);
+                    if (task != resumed) { fresh.cancel(); return false; }
+                    resumed.blocks = fresh;
+                }
+                if (task.area != null) task.area.resume();
+                if (task.survival != null) task.survival.resume();
+                if (task == resumed) { resumed.progressPos = body.position(); resumed.lastProgress = now; }
+            }
+        }
+        return false;
+    }
     public void tick() {
+        if (tickReflexes()) return;
         Task t = task;
         if (t == null || ticking != null || t.finishing) return;
         ticking=t;
@@ -171,13 +223,13 @@ public final class TaskRunner {
     }
     private void tickTask(Task t) {
         if (!permitted(t)) return;
+        long token = owner;
+        java.util.function.BooleanSupplier active = () -> owner == token && permitted(t) && owner == token && !suspended() && clock.getAsLong() < t.deadline;
         long now = clock.getAsLong();
         boolean follow = t.action.op().equals("mc.follow");
-        // Equal duration/deadline means a completed follow, not a spurious timeout.
-        if (follow && now >= t.until && t.until <= t.deadline) { finish("done", "deadline_reached"); return; }
-        if (now >= t.deadline) { finish("timed_out", "deadline"); return; }
+        if (timeExpired(t, now)) return;
         if (t.recipe != null) {
-            Result result = t.recipe.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result result = t.recipe.tick(now - t.paused, active);
             if (result != null && task == t) {
                 if (!result.status().equals("done") && clock.getAsLong() >= t.deadline) finish("timed_out", "deadline");
                 else { body.stopNavigation(); complete(t,result); }
@@ -185,7 +237,7 @@ public final class TaskRunner {
             return;
         }
         if (t.survival != null) {
-            Result result = t.survival.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result result = t.survival.tick(now - t.paused, active);
             if (result != null && task == t) {
                 if(clock.getAsLong() >= t.deadline) { finish("timed_out", "deadline"); return; }
                 body.stopNavigation(); complete(t,result);
@@ -193,7 +245,7 @@ public final class TaskRunner {
             return;
         }
         if (t.area != null) {
-            Result result = t.area.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result result = t.area.tick(now - t.paused, active);
             if (result != null && task == t) {
                 if (clock.getAsLong() >= t.deadline && !result.status().equals("done")) finish("timed_out", "deadline");
                 else { complete(t,result); }
@@ -201,7 +253,7 @@ public final class TaskRunner {
             return;
         }
         if (t.container) {
-            Result result = body.containers().commit(t.action, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result result = body.containers().commit(t.action, active);
             if (task == t) {
                 if (clock.getAsLong() >= t.deadline && !result.status().equals("done")) finish("timed_out", "deadline");
                 else { complete(t,result); }
@@ -209,7 +261,7 @@ public final class TaskRunner {
             return;
         }
         if (t.blocks != null) {
-            Result result = t.blocks.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result result = t.blocks.tick(now - t.paused, active);
             if (result != null && task == t) {
                 if (!result.status().equals("done") && clock.getAsLong() >= t.deadline) finish("timed_out", "deadline");
                 else { complete(t,result); }
@@ -222,23 +274,32 @@ public final class TaskRunner {
         if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
         double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
         if (body.position().distance(target) <= radius) {
+            if (!settle(t,target)) return;
             if (!follow) finish("done", "arrived");
             else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
             return;
         }
         if (body.fastTravel() && !body.walks() && body.position().distance(target) > 32) {
             Vec3 spot = findOpenNear(target);
-            if (spot != null && permitted(t) && clock.getAsLong() < t.deadline) body.move(spot);
+            if (spot != null && permitted(t) && clock.getAsLong() < t.deadline) body.move(spot, active);
         }
         if (task != t) return;
-        if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
+        if(body.walks()) {
+            if (t.leg == null || t.legGoal.distance(target) > .25 || body.position().distance(t.leg) <= 1) {
+                t.legGoal = target;
+                Vec3 here = body.position(); double flat = Math.hypot(target.x()-here.x(), target.z()-here.z());
+                t.leg = flat > 48 ? here.add((target.x()-here.x())*32/flat, 0, (target.z()-here.z())*32/flat) : target;
+                if (body.blocked(t.leg)) t.leg = target;
+            }
+            body.navigate(t.leg, t.leg.equals(target) ? radius : 1, now, active);
+        }
         else {
             boolean toOwner = targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()));
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);
                 if (spot != null) {
-                    body.move(spot);
+                    body.move(spot, active);
                     t.flight = null;
                 }
             }
@@ -247,18 +308,33 @@ public final class TaskRunner {
                 double speed = toOwner && body.position().distance(target) > 12.0 ? 0.8 : 0.4;
                 if (t.flight == null || t.flight.target().distance(target) > 0.25)
                     t.flight = new FlightStepper(target, speed, radius, 60);
-                body.move(t.flight.step(body.position(), body::blocked));
+                body.move(t.flight.step(body.position(), body::blocked), active);
             }
         }
         if (task != t || t.cancellation!=null) return; // A host border handoff may synchronously cancel during move.
+        if (!active.getAsBoolean()) return; // Policy callbacks may synchronously revoke the executor.
         if (body.position().distance(t.progressPos) > 0.05) {
-            t.progressPos = body.position(); t.lastProgress = now;
+            t.progressPos = body.position(); t.lastProgress = now; t.rung = 0;
         }
         if (now - t.lastProgress >= 3000 && !t.stuck) {
             t.stuck = true; events.stuck(t.action.id(), pos(body.position()));
         }
+        if (body.walks() && now - t.lastProgress >= 3000) {
+            if (t.rung == RUNGS.length) { finish("failed", "stuck"); return; }
+            String rung = RUNGS[t.rung++]; t.lastProgress = now;
+            // An intermediate geometric leg is only a hint. Repath to the actual
+            // goal before escalating: a solid/unreachable waypoint is not a blocked trip.
+            if (rung.equals("repath")) { t.leg = target; t.legGoal = target; }
+            body.recoverNavigation(rung, target, now, active);
+            if (rung.equals("unstick") && active.getAsBoolean()) {
+                unstuckUntil = now + 800;
+                tickReflexes(); return;
+            }
+            if (!active.getAsBoolean()) return;
+        }
         // Arrival must use the actual body position: a platform may refuse a move.
         if (body.position().distance(target) <= radius) {
+            if (!settle(t,target)) return;
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
@@ -270,6 +346,28 @@ public final class TaskRunner {
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }
+    }
+    private boolean timeExpired(Task t, long now) {
+        // Equal duration/deadline means a completed follow, not a spurious timeout.
+        if (t.action.op().equals("mc.follow") && now >= t.until && t.until <= t.deadline) {
+            finish("done", "deadline_reached"); return true;
+        }
+        if (now >= t.deadline) { finish("timed_out", "deadline"); return true; }
+        return false;
+    }
+    private boolean settle(Task t, Vec3 target) {
+        if (!permitted(t)) return false;
+        if (timeExpired(t, clock.getAsLong())) return false;
+        if (targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()))) {
+            // Claim checks can synchronously move the owner. Retry the next tick
+            // against a fresh target rather than pose/complete at the stale one.
+            if (!target.equals(body.ownerPosition())) return false;
+            long token = owner;
+            body.faceTravelTarget(target, () -> owner == token && permitted(t) && owner == token && !suspended() && clock.getAsLong() < t.deadline);
+        }
+        if (task != t) return false;
+        if (timeExpired(t, clock.getAsLong())) return false;
+        return true;
     }
     private Vec3 findOpenNear(Vec3 target) {
         double[][] offsets = {{0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 1, 1}, {0, 1, -1}, {0, 2, 0}, {1, 0, 0}, {-1, 0, 0}};
@@ -284,11 +382,14 @@ public final class TaskRunner {
         if (!t.authority.getAsBoolean()) { cancel("interrupted"); return false; }
         String refusal = body.workRefusal();
         if (refusal != null) { cancel(refusal); return false; }
-        return true;
+        return task == t && !suspended();
     }
     public void cancel(String code) {
+        boolean wasReflex = suspended();
+        owner++; reflex = null; unstuckUntil = 0;
         Task t=task;
-        if(t==null || t.finishing) return;
+        if(t==null) { if(wasReflex) body.stopNavigation(); return; }
+        if(t.finishing) return;
         // A protection callback can cancel with a placement preview installed.
         // Deny further work now; retire only after its original finally restores.
         if(ticking==t) { if(t.cancellation==null) t.cancellation=code;return; }
@@ -296,7 +397,7 @@ public final class TaskRunner {
     }
     private void complete(Task t,Result result) {
         if(t.cancellation!=null) { finish("cancelled",t.cancellation);return; }
-        task=null;t.retired.run();t.done.accept(result);
+        task=null;owner++;t.retired.run();t.done.accept(result);
     }
     private void finish(String status, String code) {
         Task t = task;t.finishing=true;
@@ -310,9 +411,10 @@ public final class TaskRunner {
             if (t.recipe != null) t.recipe.cancel();
             result=new Result(status, code, "", t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence());
         } finally {
-            task=null;t.retired.run();
+            task=null;owner++;t.retired.run();
         }
         try { t.done.accept(result); }
         finally { for(Runnable acknowledge:t.stopped) acknowledge.run(); }
+
     }
 }

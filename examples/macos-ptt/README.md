@@ -2,7 +2,7 @@
 
 A local companion for unmodified vanilla Minecraft (1.21.8, 26.4, or Pomme).
 No client mod, injection, Minecraft key automation, or second adapter connection.
-The server still needs CraftMax and a running [Command Deck](../aide-command-deck/README.md)
+The server still needs CraftMax and a running [Command Deck](../flightdeck/README.md)
 with its helper/owner pinned (server-side voice is needed only for cloud STT/TTS). The deck default
 is http://127.0.0.1:25800. Start that first; join the server as the pinned owner.
 This companion does not install/start Paper, the deck, or a model provider.
@@ -17,16 +17,19 @@ and starts the companion (no npm install, ffmpeg, or provider key on the client)
 bash examples/macos-ptt/launch.sh
 ```
 
-Allow microphone and Speech Recognition access, focus Minecraft, then hold Right Option and speak.
-When on-device recognition is supported for the Mac's current locale, words
-appear live as `Listening: "..."` on one replaceable terminal line. Release sends
-text directly to the deck, without a WAV upload. Quiet Tink/Pop cues mark capture
-start/stop; `CRAFTMAX_PTT_EARCON=0` disables them.
-Release sends one turn; the cap sends after 120 seconds and requires a physical
-release before rearming. Ctrl-C in the terminal exits and cleans temporary audio. SIGTERM/SIGINT use the
-same native cleanup (recording, engine, recognition, event tap); the companion
-escalates an unresponsive native child to SIGKILL after 1.5 seconds and bounds
-its final wait to another 1.5 seconds.
+Allow microphone access, focus Minecraft, then hold Right Option and speak.
+Live text appears in the terminal and the optional Minecraft subtitle HUD.
+Double-tap Right Option to cycle the live Flightdeck helpers in roster order,
+without stopping another helper's work. Each tap must be shorter than 250 ms;
+the second press must begin within 400 ms of the first release. Quick taps are
+discarded rather than sent to STT. The helper name briefly confirms in the HUD
+and terminal. A longer second hold still records voice (after the 250 ms tap window).
+Native capture sends <=100 ms PCM16 mono 24 kHz chunks over stdout to the
+credential-free companion; the deck forwards them to OpenAI Realtime STT.
+Release commits the tail and admits one transcript. Quiet Tink/Pop cues mark
+capture start/stop (`CRAFTMAX_PTT_EARCON=0` disables them). The 120-second cap
+requires a physical release before rearming. Ctrl-C and handled signals clean
+up capture and playback. An unresponsive native child is reaped after bounded grace.
 
 Required invariant: at most one launcher-owned native capture process per
 `${TMPDIR:-/tmp}`. A second launch requests shutdown of the previous session and
@@ -50,7 +53,7 @@ CRAFTMAX_PTT_KEY=v CRAFTMAX_PTT_TTS=1 bash examples/macos-ptt/launch.sh
 | `CRAFTMAX_PTT_KEY` | `right-option` | `right-option` or physical `v` (mac keycode 9) |
 | `CRAFTMAX_DECK_ORIGIN` | `http://127.0.0.1:25800` | Exact HTTP loopback origin, no trailing slash/path; must match deck Host/Origin configuration |
 | `CRAFTMAX_PTT_TTS` | off | Set `1` to stream new helper replies as 24 kHz PCM into native AVAudioEngine playback |
-| `CRAFTMAX_PTT_STT` | on-device when available | Set `cloud` to skip Speech Recognition and use the existing deck WAV STT path |
+| `VOICE_STT_MODEL` (deck server) | `gpt-4o-transcribe` for PCM | Or `gpt-4o-mini-transcribe`; `VOICE_STT_REALTIME_MODEL` takes precedence for PCM only. Server-only OpenAI key required |
 | `CRAFTMAX_PTT_EARCON` | on | Set `0` to disable quiet system start/stop sounds |
 
 ## macOS permissions and focus
@@ -58,12 +61,9 @@ CRAFTMAX_PTT_KEY=v CRAFTMAX_PTT_TTS=1 bash examples/macos-ptt/launch.sh
 In System Settings → Privacy & Security, grant your launching terminal
 (Terminal/iTerm/etc.) Microphone and Input Monitoring permissions; depending on
 macOS/terminal attribution, also enable Accessibility or the named CraftMax PTT
-executable. Speech Recognition permission enables local streaming; denial or
-unavailable on-device recognition automatically selects cloud STT. The startup
-diagnostic reports the selected mode. If the tap cannot start, grant permission and fully quit/relaunch
-the terminal, then launch again. No permission prompts occur in `--check` mode.
-The embedded microphone/Speech Recognition usage descriptions explain capture. Nothing records
-while waiting for permission; held keys at launch do not start a recording.
+executable. Speech Recognition permission is no longer needed. Nothing records
+while waiting for microphone permission; held keys at launch do not start a turn.
+No device permissions are requested in `--check` mode.
 
 Required invariant: only a fresh press while the frontmost app's name or
 executable basename is exactly Minecraft, java, or pomme-client
@@ -76,35 +76,34 @@ chat. The companion cannot distinguish chat/menu/gameplay inside an unmodified
 client. Right Option is the safer default. macOS Secure Input or missing event
 permissions can prevent the tap; a disabled tap fails closed and exits.
 
-Suggested mechanism: native AppKit activation notifications plus a 100 ms focus
-poll, a listen-only event tap, and a 120-second deadline timer. On-device mode
-streams AVAudioEngine input buffers into an on-device-only Speech request.
-Release stops capture and ends audio, then waits at most 400 ms for a final
-result, otherwise using the latest nonempty partial. Empty results are discarded.
-Early final results are retained until release, never submitted mid-hold.
-Focus loss, shutdown, and a new press retire pending recognition callbacks.
-Cloud mode uses the same 120-second AVAudioRecorder bound.
-A 120-second turn is ~3.8 MB as mono 16 kHz signed-16 PCM WAV (~23 MB at 48 kHz stereo). Native WAV, the
-companion frame reader (`MAX_NATIVE_FRAME`, ~32 MB of base64 JSON), the deck STT route and the connector voice
-socket share the 24 MB cap in `connector/voice/limits.mjs` (`examples/macos-ptt/limits.mjs` mirrors it),
-below OpenAI's 25 MB transcription upload limit. An oversized native frame is dropped through its newline
-with a warning, the turn is cancelled and the companion keeps listening; it never exits. Microphone files live in private temporary directories
-and are removed on release, discard, normal exit, and handled signals. A force
-kill/power loss can leave temporary files; macOS temporary-directory cleanup
-remains the fallback. The driver exits when its parent's stdin closes.
+Suggested mechanism: native AppKit activation notifications, a 100 ms focus
+poll, a listen-only event tap, and a 120-second deadline. AVAudioConverter
+resamples microphone input to signed 16-bit little-endian mono at 24 kHz.
+At most eight converted input callbacks await main-loop delivery. A stalled
+consumer cancels the turn rather than accumulating an unbounded queue.
+Focus loss/new press/exit fences queued callbacks. No temporary audio file or
+whole-turn base64 WAV is created by the native driver.
 
 ## Admission, privacy, and optional speech
 
-Required invariants: recording is hold-to-talk only. On-device recognition uses
-`requiresOnDeviceRecognition = true`; only a final transcript is POSTed once to
-`/api/chat`. Partials are display-only. No WAV file/upload is made on this path.
-Cloud fallback POSTs raw WAV once to `/api/voice/stt`. Both use the exact
-loopback Origin; redirects are refused. This
-reuses the deck's host-pinned chat admission, not synthetic `mc.heard` or direct
-Minecraft actions. A successful transcript admission is not helper completion
-or world success. Timeout/disconnect/refusal is never automatically retried.
-Focus loss aborts pending HTTP but cannot undo a turn the deck already admitted.
-A new physical press is a new explicit turn, not an uncertain-turn replay.
+Required invariants: capture is hold-to-talk only. The exact-Origin loopback
+`POST /api/voice/pcm` is full duplex NDJSON: `pcm` frames while held, `commit`
+on release, and `partial`/`result` responses. Server-only credentials open
+`wss://api.openai.com/v1/realtime?intent=transcription`. Server VAD splits at
+natural pauses, never timed mid-word slices. English and Minecraft building
+vocabulary guide recognition. Listening and provider partials project directly
+to the server HUD as well as returning NDJSON to the companion; partials never
+admit chat. Final segment completions are joined in input order.
+If all segments have completed before release, cached text is admitted without
+another provider request. A nonempty tail still requires its final provider
+round-trip (bounded to four seconds); zero acoustic key-up latency is not promised.
+
+The deck retains at most 5.76 MB of PCM (120 seconds) solely for fallback. Only
+Realtime connection/transcription failure invokes batch HTTP STT, once, using
+a same-turn 24 kHz WAV assembled on the server. Admission errors never trigger
+fallback or replay. Both paths use start-time pinned chat admission and recheck
+the conversation before sending. Focus loss aborts HTTP but cannot undo an
+already admitted turn. A new physical press is a new explicit turn.
 
 Each fresh focused key-down also fires a best-effort `POST /api/voice/prewarm`
 with empty JSON and the exact loopback Origin. The deck refreshes owner/gaze
@@ -114,14 +113,11 @@ spoken coordinates or IDs. Neither prewarm admission nor reply guidance proves
 freshness, completion, or a measured end-to-end latency improvement.
 The request never retries and is aborted on focus loss, a new hold, or exit.
 
-The companion has no provider credentials. On-device audio stays on this Mac;
-the transcript goes to the deck's normal chat/model pipeline. Cloud fallback
-sends audio to the deck's configured speech provider, and optional TTS sends
-reply text: obtain consent and check retention before enabling either. Recognition
-errors never restart capture mid-hold; subsequent holds use cloud STT after an
-on-device task error. Relaunch to retry local recognition. Transcripts are shown
-on stderr, so redirected terminal output can retain them; no companion transcript
-file is created. It does not continuously listen or send ambient audio.
+The companion has no provider credentials. Audio now leaves the Mac during
+the hold via the deck's OpenAI provider; obtain consent and check retention
+before enabling voice. Optional TTS also sends reply text. Terminal stderr may
+retain transcripts if redirected; no companion transcript file is created.
+The driver never continuously listens or sends audio outside a hold.
 
 TTS is opt-in. It consumes `/api/stream`, ignores the initial snapshot/history,
 deduplicates new assistant/cogent message IDs, and calls `/api/voice/tts` with

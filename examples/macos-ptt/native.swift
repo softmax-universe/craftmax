@@ -2,7 +2,6 @@
 import AppKit
 import AVFoundation
 import CoreGraphics
-import Speech
 import Darwin
 
 // read(2) returns available pipe bytes, unlike FileHandle's fill-to-count read.
@@ -30,9 +29,8 @@ func readCommands(_ receive: ([String: Any]) -> Void) throws {
     }
 }
 
-// 120 s of 48 kHz stereo 16-bit WAV is 23 MB; keep in sync with connector/voice/limits.mjs.
+// Hard capture cap; each outbound frame is at most 100 ms of 24 kHz mono PCM.
 let maxTurnSeconds: TimeInterval = 120
-let maxWavBytes = 24_000_000
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
         FileHandle.standardOutput.write(data + Data([10]))
@@ -101,9 +99,49 @@ final class PCMOutput {
     }
 }
 
-final class Driver: NSObject, AVAudioRecorderDelegate {
+// Event time, not callback time: CoreAudio startup can block the main loop.
+// The fallback is only for synthetic events without a HID timestamp.
+func gestureTime(_ event: CGEvent, uptime: @autoclosure () -> TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval {
+    return event.timestamp == 0 ? uptime() : TimeInterval(event.timestamp) / 1_000_000_000.0
+}
+
+// Device-free timing reducer, shared by the real key path and CI boundary probes.
+struct OptionGesture {
+    static let tapSeconds: TimeInterval = 0.300
+    // Preserve raw HID ticks for exact cutoffs even after months of uptime.
+    // Synthetic events use the same zero-only fallback as gestureTime.
+    private func ticks(_ seconds: TimeInterval, _ timestamp: UInt64) -> UInt64 {
+        timestamp == 0 ? UInt64((seconds * 1_000_000_000).rounded()) : timestamp
+    }
+    var pressedAt: UInt64?
+    var firstRelease: UInt64?
+    var second = false
+    mutating func press(_ now: TimeInterval, timestamp: UInt64 = 0) -> Bool {
+        let time = ticks(now, timestamp)
+        pressedAt = time
+        second = firstRelease.map { time >= $0 && time - $0 <= 450_000_000 } == true
+        firstRelease = nil
+        return second
+    }
+    mutating func release(_ now: TimeInterval, timestamp: UInt64 = 0) -> (tap: Bool, cycle: Bool) {
+        let time = ticks(now, timestamp)
+        let tap = pressedAt.map { time >= $0 && time - $0 < 300_000_000 } ?? false
+        let cycle = tap && second
+        pressedAt = nil; second = false
+        firstRelease = tap && !cycle ? time : nil
+        return (tap, cycle)
+    }
+}
+
+final class Driver: NSObject {
     let key: CGKeyCode
     var held = false
+    var gesture = OptionGesture()
+    var gestureTimer: Timer?
+    func resetGesture() {
+        gesture = OptionGesture()
+        gestureTimer?.invalidate(); gestureTimer = nil
+    }
     var active = false
     var sequence = 0
     var playbackGate = 0
@@ -125,23 +163,11 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             catch { output.stop(); emit(["type": "pcm.error", "id": id]) }
         }
     }
-    var recorder: AVAudioRecorder?
-    var directory: URL?
     var timer: Timer?
     var tap: CFMachPort?
     var observer: NSObjectProtocol?
     var poll: Timer?
-    var recognizer: SFSpeechRecognizer?
     var engine: AVAudioEngine?
-    var request: SFSpeechAudioBufferRecognitionRequest?
-    var recognition: SFSpeechRecognitionTask?
-    var latest = ""
-    var speechComplete = false
-    var finalizing = false
-    var finalTimer: Timer?
-    var backupFile: AVAudioFile?
-    var backupDir: URL?
-    var backupUrl: URL?
     let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
     init(key: CGKeyCode) { self.key = key }
     func cue(_ name: String) {
@@ -156,7 +182,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             fencePlayback()
             emit(["type": "focus", "active": now, "gate": playbackGate])
             diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
-            if !now { finish(send: false) }
+            if !now { resetGesture(); finish(send: false) }
         }
     }
     func event(_ type: CGEventType, _ event: CGEvent) {
@@ -179,29 +205,91 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             if down && event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return }
         }
         focus()
-        if !down { held = false; finish(send: active); return }
+        if !down {
+            guard held else { return }
+            held = false
+            gestureTimer?.invalidate(); gestureTimer = nil
+            let now = gestureTime(event)
+            let result = gesture.release(now, timestamp: event.timestamp)
+            if key == 61 && active && result.tap {
+                finish(send: false) // A tap is never an empty STT turn.
+                if result.cycle {
+                    diagnostic("cycle_helper emitted (Right Option double-tap).")
+                    emit(["type": "cycle_helper"])
+                }
+                return
+            }
+            resetGesture()
+            finish(send: active); return
+        }
         guard !held else { return }
         held = true // includes foreign-app presses: focus switching cannot inherit a hold
         guard active else { return }
         // V with shortcuts is never a voice gesture.
         if key == 9 && !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty { return }
-        start()
+        let now = gestureTime(event)
+        let candidate = gesture.press(now, timestamp: event.timestamp)
+        if key == 61 && candidate {
+            finish(send: false)
+            // Delay only the potential second tap. A longer hold is still PTT.
+            gestureTimer = Timer.scheduledTimer(withTimeInterval: OptionGesture.tapSeconds, repeats: false) { [weak self] _ in
+                guard let self = self, self.held, self.active else { return }
+                // Release HID time decides tap vs hold even if this timer ran first.
+                self.start(pressedAt: Date().timeIntervalSince1970 * 1000)
+            }
+        } else { start(pressedAt: Date().timeIntervalSince1970 * 1000) }
     }
-    func start() {
+    // A generation fences queued microphone callbacks on blur/new press.
+    var capturing: Int?
+    var ending = false
+    func start(pressedAt: Double) {
         guard allowedFrontmost() else { return }
-        // A fresh press retires any previous turn still waiting for its final callback.
         fencePlayback()
         finish(send: false)
         sequence += 1
+        let id = sequence
         do {
-            if let recognizer = recognizer, recognizer.isAvailable,
-               recognizer.supportsOnDeviceRecognition,
-               SFSpeechRecognizer.authorizationStatus() == .authorized {
-                try startSpeech(recognizer)
-            } else {
-                try startCloud()
+            let audioEngine = AVAudioEngine()
+            let input = audioEngine.inputNode
+            let source = input.outputFormat(forBus: 0)
+            guard source.sampleRate > 0, source.channelCount > 0,
+                  let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24000, channels: 1, interleaved: true),
+                  let converter = AVAudioConverter(from: source, to: target) else {
+                throw NSError(domain: "Microphone format unavailable", code: 1)
             }
-            emit(["type": "start", "id": sequence, "gate": playbackGate])
+            capturing = id; ending = false; engine = audioEngine
+            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
+            // Bound main-loop delivery rather than accumulating an utterance.
+            let slots = DispatchSemaphore(value: 8)
+            input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
+                guard slots.wait(timeout: .now()) == .success else {
+                    DispatchQueue.main.async { if self?.capturing == id { self?.finish(send: false) } }
+                    return
+                }
+                let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 24000 / source.sampleRate) + 32)
+                guard let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { slots.signal(); return }
+                var supplied = false
+                var error: NSError?
+                converter.convert(to: converted, error: &error) { _, status in
+                    if supplied { status.pointee = .noDataNow; return nil }
+                    supplied = true; status.pointee = .haveData; return buffer
+                }
+                let data: Data
+                if error == nil, let samples = converted.int16ChannelData {
+                    data = Data(bytes: samples[0], count: Int(converted.frameLength) * 2)
+                } else { data = Data() }
+                DispatchQueue.main.async {
+                    defer { slots.signal() }
+                    guard let self = self, self.capturing == id, allowedFrontmost() else { return }
+                    if error != nil { self.finish(send: false); return }
+                    // <=100 ms PCM16 frames; no WAV encoding or whole-turn base64.
+                    for offset in stride(from: 0, to: data.count, by: 4800) {
+                        emit(["type": "pcm", "id": id, "audio": data.subdata(in: offset..<min(offset + 4800, data.count)).base64EncodedString()])
+                    }
+                }
+            }
+            audioEngine.prepare()
+            try audioEngine.start()
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
@@ -211,152 +299,28 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             finish(send: false)
         }
     }
-    func startSpeech(_ recognizer: SFSpeechRecognizer) throws {
-        let audioEngine = AVAudioEngine()
-        let input = audioEngine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            throw NSError(domain: "Microphone unavailable", code: 1)
-        }
-        let audioRequest = SFSpeechAudioBufferRecognitionRequest()
-        audioRequest.requiresOnDeviceRecognition = true
-        audioRequest.shouldReportPartialResults = true
-        audioRequest.addsPunctuation = true
-        audioRequest.taskHint = .dictation
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-speech-" + UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
-            attributes: [.posixPermissions: 0o700])
-        let wavUrl = dir.appendingPathComponent("turn.wav")
-        let wavFile = try? AVAudioFile(forWriting: wavUrl, settings: [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: format.sampleRate,
-            AVNumberOfChannelsKey: Int(format.channelCount), AVLinearPCMBitDepthKey: 16,
-            AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
-        ], commonFormat: format.commonFormat, interleaved: format.isInterleaved)
-        backupDir = dir; backupUrl = wavUrl; backupFile = wavFile
-        latest = ""; speechComplete = false; finalizing = false
-        engine = audioEngine; request = audioRequest
-        let id = sequence
-        recognition = recognizer.recognitionTask(with: audioRequest) { [weak self] result, error in
-            // Speech callbacks are not guaranteed to arrive on the event-tap run loop.
-            DispatchQueue.main.async {
-                guard let self = self, self.sequence == id, self.request === audioRequest else { return }
-                guard allowedFrontmost() else { self.finish(send: false); return }
-                if let result = result {
-                    let text = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !text.isEmpty, text != self.latest {
-                        self.latest = text
-                        emit(["type": "partial", "id": id, "text": text])
-                    }
-                    if result.isFinal { self.speechComplete = true }
-                }
-                if let error = error {
-                    self.speechComplete = true
-                    if self.latest.isEmpty {
-                        diagnostic("On-device speech note: \(error.localizedDescription)")
-                    }
-                }
-                if self.finalizing && self.speechComplete { self.deliverSpeech() }
-            }
-        }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak wavFile] buffer, _ in
-            audioRequest.append(buffer)
-            try? wavFile?.write(from: buffer)
-        }
-        audioEngine.prepare()
-        try audioEngine.start()
-    }
-    func startCloud() throws {
-            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-" + UUID().uuidString)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
-                attributes: [.posixPermissions: 0o700])
-            directory = dir
-            let r = try AVAudioRecorder(url: dir.appendingPathComponent("turn.wav"), settings: [
-                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000,
-                AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
-                AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
-            ])
-            recorder = r
-            r.delegate = self
-            guard r.record(forDuration: maxTurnSeconds) else { throw NSError(domain: "Recording could not start", code: 1) }
-    }
-    func stopEngine() {
-        if let engine = engine {
-            engine.stop()
-            engine.inputNode.removeTap(onBus: 0)
-            self.engine = nil
-        }
-    }
-    func clearSpeech(removeBackup: Bool = true) {
-        finalTimer?.invalidate(); finalTimer = nil
-        stopEngine()
-        backupFile = nil
-        if removeBackup {
-            if let dir = backupDir { try? FileManager.default.removeItem(at: dir) }
-            backupDir = nil; backupUrl = nil
-        }
-        let task = recognition
-        recognition = nil; request = nil; finalizing = false; latest = ""
-        task?.cancel() // detach first: queued callbacks cannot publish after cancellation
-    }
-    func deliverSpeech() {
-        guard request != nil, finalizing else { return }
-        let text = latest
-        let dir = backupDir, url = backupUrl
-        clearSpeech(removeBackup: false)
-        backupDir = nil; backupUrl = nil
-        defer { if let dir = dir { try? FileManager.default.removeItem(at: dir) } }
-        if allowedFrontmost() && !text.isEmpty {
-            emit(["type": "transcript", "id": sequence, "text": text])
-        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= maxWavBytes {
-            diagnostic("On-device speech returned empty; falling back to cloud STT for this turn.")
-            emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
-        } else { emit(["type": "cancel", "id": sequence]) }
-    }
     func finish(send: Bool) {
         timer?.invalidate(); timer = nil
-        if let request = request {
-            if !send || !allowedFrontmost() {
-                clearSpeech()
-                emit(["type": "cancel", "id": sequence])
-                return
-            }
-            guard !finalizing else { return }
-            finalizing = true
-            stopEngine()
-            request.endAudio()
-            cue("Pop")
-            if speechComplete { deliverSpeech() }
-            else {
-                finalTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
-                    self?.deliverSpeech()
-                }
-            }
-            return
+        guard let id = capturing else { return }
+        if !send || !allowedFrontmost() {
+            capturing = nil; ending = false
+            if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
+            emit(["type": "cancel", "id": id]); return
         }
-        guard let r = recorder else {
-            if let dir = directory { try? FileManager.default.removeItem(at: dir) }; directory = nil
-            return
+        guard !ending else { return }
+        ending = true
+        let releasedAt = Date().timeIntervalSince1970 * 1000
+        if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
+        // Already queued chunks precede commit. No recognition/final timer on key-up.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.capturing == id else { return }
+            self.capturing = nil; self.ending = false
+            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id, "t_ptt_release": releasedAt])
+            self.cue("Pop")
         }
-        recorder = nil // detach before delegate callbacks from stop()
-        r.delegate = nil
-        r.stop()
-        if send { cue("Pop") }
-        defer {
-            if let dir = directory { try? FileManager.default.removeItem(at: dir) }
-            directory = nil
-        }
-        if send && allowedFrontmost(), let data = try? Data(contentsOf: r.url), data.count > 44, data.count <= maxWavBytes {
-            emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
-        } else { emit(["type": "cancel", "id": sequence]) }
-        // held stays latched after the cap; only a physical release rearms.
-    }
-    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        if self.recorder === recorder { finish(send: flag && allowedFrontmost()) }
-    }
-    func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
-        if self.recorder === recorder { finish(send: false) }
     }
     func shutdown(_ code: Int32 = 0) -> Never {
+        resetGesture()
         fencePlayback()
         finish(send: false)
         poll?.invalidate(); poll = nil
@@ -406,12 +370,50 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main) { [weak self] _ in self?.focus() }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
-        diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 10 seconds).")
+        diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 120 seconds).")
         RunLoop.main.run()
     }
     var signals: [DispatchSourceSignal] = []
 }
 
+// Device-free regression bridge: real CGEvent timestamp conversion + production reducer.
+if CommandLine.arguments.contains("--check-gesture-events") {
+    var gesture = OptionGesture()
+    do {
+        try readCommands { value in
+            guard let timestamp = value["timestamp"] as? UInt64,
+                  let uptime = value["uptime"] as? Double,
+                  let down = value["down"] as? Bool,
+                  let event = CGEvent(keyboardEventSource: nil, virtualKey: 61, keyDown: down) else { exit(1) }
+            event.timestamp = timestamp
+            let now = gestureTime(event, uptime: uptime)
+            if down { emit(["candidate": gesture.press(now, timestamp: event.timestamp), "time": now]) }
+            else {
+                let result = gesture.release(now, timestamp: event.timestamp)
+                emit(["tap": result.tap, "cycle": result.cycle, "time": now])
+            }
+        }
+        exit(0)
+    } catch { exit(1) }
+}
+if CommandLine.arguments.contains("--check-gestures") {
+    func check(_ first: Double, _ gap: Double, _ second: Double, _ expected: Bool) {
+        var g = OptionGesture()
+        assert(!g.press(0)); assert(!g.release(first).cycle)
+        _ = g.press(first + gap)
+        assert(g.release(first + gap + second).cycle == expected)
+    }
+    check(0.1, 0.2, 0.1, true)
+    check(0.05, 0.45, 0.1, true)
+    check(0.30, 0.1, 0.1, false)
+    check(0.1, 0.451, 0.1, false)
+    check(0.1, 0.1, 0.301, false)
+    var g = OptionGesture()
+    _ = g.press(0); _ = g.release(0.1); g = OptionGesture() // blur
+    assert(!g.press(0.2)); assert(!g.release(0.3).cycle)
+    diagnostic("Option gesture boundary checks passed (no device access).")
+    exit(0)
+}
 if CommandLine.arguments.contains("--check-pipe") {
     do { try readCommands { emit($0) }; exit(0) }
     catch { exit(1) }
@@ -438,20 +440,5 @@ if permission == .notDetermined {
 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
     diagnostic("Microphone denied. Enable your terminal in Privacy & Security > Microphone, then relaunch."); exit(1)
 }
-if ProcessInfo.processInfo.environment["CRAFTMAX_PTT_STT"] == "cloud" {
-    diagnostic("Cloud STT selected.")
-    driver.run()
-} else {
-    // Permission is settled before keys are registered, never during a hold.
-    SFSpeechRecognizer.requestAuthorization { status in
-        DispatchQueue.main.async {
-            if status == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale.current),
-               recognizer.supportsOnDeviceRecognition {
-                driver.recognizer = recognizer
-                diagnostic("On-device streaming STT enabled.")
-            } else { diagnostic("On-device speech unavailable or denied; using cloud STT.") }
-            driver.run()
-        }
-    }
-    RunLoop.main.run()
-}
+diagnostic("Streaming PCM to Command Deck Realtime STT.")
+driver.run()

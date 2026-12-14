@@ -92,6 +92,11 @@ public final class AreaWork {
             .distinct().sorted(Comparator.comparingInt(Cell::y).reversed().thenComparingInt(Cell::x).thenComparingInt(Cell::z))
             .limit(cellLimit(body.maxAreaCells())).toList();
     }
+    /** Keep committed cells; discard uncommitted work and approaches after a reflex. */
+    public void resume() {
+        if (block != null) block.cancel();
+        block = null; approach = null; attemptedSpots.clear(); approachedCursor = -1;
+    }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
         e.put("changed",List.copyOf(changed)); e.put("skipped",List.copyOf(skipped));e.put("completed",changed.size());
@@ -208,6 +213,8 @@ public final class AreaWork {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if(completion()!=null) return completion();
         boolean creativeClear=action.op().equals("mc.clear_area") && body.blocks().creativeClear();
+        boolean creativePlace=Set.of("mc.fill_area","mc.blueprint").contains(action.op())
+            && body.blocks().creativeAreaPlace();
         int commits=0, fastSkips=0;
         while (true) {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
@@ -251,7 +258,7 @@ public final class AreaWork {
                 // Reach/collision probes may cross the deadline or cancel the
                 // task. Revalidate at the physical writer, not just tick entry.
                 if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                if (!next.equals(at)) body.move(next);
+                if (!next.equals(at)) body.move(next,active);
                 if (approach.phase() == FlightStepper.Phase.MOVING) return null;
                 approach = null;
                 // Reselect only after arrival: drain newly observable cells.
@@ -288,8 +295,8 @@ public final class AreaWork {
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
-            // Only creative clear batches are immediate; other digs use platform timing.
-            block=new BlockWork(body.blocks(),primitive,now,creativeClear);
+            // Opt-in area primitives only; retain the same guarded atomic writer.
+            block=new BlockWork(body.blocks(),primitive,now,creativeClear || creativePlace);
         }
         if (block == null) return null;
         Result result=block.tick(now,active);
@@ -300,9 +307,9 @@ public final class AreaWork {
         block=null;cursor++;
         Result done=completion();
         if(done!=null) return done;
-        if(creativeClear && ++commits>=8) return null;
-        // Survival starts the next timed primitive on this same commit tick;
-        // creative clear can commit up to eight, with fresh per-cell guards.
+        if((creativeClear || creativePlace) && ++commits >= (creativePlace ? 2 : 8)) return null;
+        // Two placements/tick caps creative writes at 40/sec at 20 TPS.
+        // Every cell still rechecks reach, claims, protection and task liveness.
         }
     }
 }

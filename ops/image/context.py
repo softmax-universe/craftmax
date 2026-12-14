@@ -18,7 +18,7 @@ EXACT = {
     'minds/package.json', 'connector/test/endpoint.mjs',
     'minds/village-director/dialogue.js',
     'connector/runtime/requirements.txt', 'connector/runtime/upstream.json',
-    # Connector skill-controller/aide2 imports, their transitive runtime modules,
+    # Connector skill-controller imports, their transitive runtime modules,
     # and built-in policies loaded by library.mjs. Keep these exact: a tracked
     # config, generated skill, test fixture or arbitrary JS is not a build input.
     'skills/cogent/package.json',
@@ -39,8 +39,11 @@ EXACT = {
     'skills/cogent/fight-hostile.js', 'skills/cogent/flee-and-return.js',
     'skills/cogent/follow-friend.js', 'skills/cogent/gather-wood.js',
     'skills/cogent/get-food.js', 'skills/cogent/go-to.js',
+    'skills/cogent/mark-worksite.js', 'skills/cogent/return-route.js',
+    'skills/cogent/worksites.mjs',
     'skills/cogent/guard-friend.js', 'skills/cogent/haul.js',
-    'skills/cogent/homestead.js',
+    'skills/cogent/homestead.js', 'skills/cogent/mark-worksite.js',
+    'skills/cogent/return-route.js', 'skills/cogent/worksites.mjs',
     'skills/cogent/mine-down-safely.js', 'skills/cogent/mine-iron.js',
     'skills/cogent/mine-stone.js', 'skills/cogent/prepare-for-night.js',
     'skills/cogent/scout-stash.js', 'skills/cogent/seal_lava.js',

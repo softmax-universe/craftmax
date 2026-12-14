@@ -8,20 +8,26 @@ export async function openDeck(origin) {
   const candidates = [process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   const executablePath = process.env.PLAYWRIGHT_USE_BUNDLED === '1' ? undefined : candidates.find(existsSync);
   const browser = await chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
-  const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
-  const pageErrors = [];
-  page.on('pageerror', e => pageErrors.push(String(e)));
-  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#chat-list', { state: 'attached' });
-  return { browser, page, pageErrors, close: () => browser.close() };
+  try {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+    const pageErrors = [];
+    page.on('pageerror', e => pageErrors.push(String(e)));
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#chat-list', { state: 'attached' });
+    return { browser, page, pageErrors, close: () => browser.close() };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
 }
 
 const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
 
 async function expand(page, id) {
-  const hidden = await page.$eval(`#${id}-body`, n => n.hidden);
+  if (id === 'work') await expand(page, 'build');
+  const hidden = await page.$eval(`#${id}-body`, n => n.hidden || (n.tagName === 'DETAILS' && !n.open));
   if (hidden) await page.click(`#${id}-toggle`);
-  await page.waitForFunction(i => !document.querySelector(`#${i}-body`).hidden, id);
+  await page.waitForFunction(i => { const node = document.querySelector(`#${i}-body`); return !node.hidden && (node.tagName !== 'DETAILS' || node.open); }, id);
 }
 
 export async function panelText(page, id) {
@@ -49,12 +55,12 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   const dom = await page.evaluate(() => {
     const visible = n => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !n.closest('[hidden]'); };
     const pres = [...document.querySelectorAll('pre')].filter(visible).map(n => n.innerText.slice(0, 80));
-    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy JSON/.test(b.textContent)).length,
+    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy (?:Memory )?JSON/.test(b.textContent) || b.getAttribute('aria-label') === 'Copy JSON').length,
       body: document.body.innerText,
       pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
   });
   assert.deepEqual(dom.pres, [], 'no visible raw <pre> dumps');
-  assert.ok(dom.copyJson >= 1, 'Copy JSON pill present');
+  assert.equal(dom.copyJson, 0, 'Copy JSON controls are removed');
   assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
   assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
   for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);
@@ -66,7 +72,12 @@ export async function uiHygiene(page, { expect = {} } = {}) {
 // Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and
 // toggle back; on a fresh boot (nothing thought yet) the pill must at least flip its pressed state.
 export async function thoughtReplyFilter(page, hasThoughts) {
-  const chat = () => page.$eval('#chat-list', n => n.innerText);
+  // Receipt elapsed counters keep ticking independently of the Thought filter.
+  const chat = () => page.$eval('#chat-list', n => {
+    let text = n.innerText;
+    n.querySelectorAll('[data-turn-ack]').forEach(node => { text = text.replace(node.innerText, ''); });
+    return text;
+  });
   const pressed = () => page.$eval('#filter-thought', n => n.getAttribute('aria-pressed'));
   const before = await chat(), p0 = await pressed();
   await page.click('#filter-thought');
@@ -87,8 +98,10 @@ export async function settingsPanel(page) {
   assert.ok(text.trim().length > 40, 'Settings non-empty');
   assert.doesNotMatch(text, /^\s*[{[]\s*"/m, 'Settings is not a raw JSON dump');
   const rows = await page.$$eval('#settings-popover table tr', r => r.length);
-  assert.ok(rows >= 5, `Settings is a structured table (header + Fast/Slow/Face/Factory rows), got ${rows}`);
-  for (const role of ['Fast', 'Slow', 'Face', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
+  assert.equal(rows, 4, `Settings is a structured table (header + active Fast/Slow/Factory rows), got ${rows}`);
+  for (const role of ['Fast', 'Slow', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
+  assert.equal(await page.$('#model-face'), null, 'retired Face selector is absent');
+  assert.equal(await page.$$eval('#model-pickers select', nodes => nodes.length), 3, 'only active model roles have selectors');
   const models = await page.$$eval('#model-pickers select option', o => o.map(x => x.textContent));
   assert.ok(models.length >= 2, 'model catalog has real choices: ' + models.join(','));
   return { text, models };

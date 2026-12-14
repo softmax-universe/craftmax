@@ -56,6 +56,9 @@ test('D1b preserves pre-merchant executions at their original exact source ident
 });
 const retainedSources=[
  ['PR409-before-custody-requalification','486b6edf','d1b-pr409-pre-requalification.jsonl'],
+ ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
+ ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
+ ['before-Factory-speech','94f78351','d1b-before-factory-speech-product-stories.jsonl'],
  ['PR284-before-current-main-requalification','5ca243a5','d1b-pr284-a2ea0f1f-product-stories.jsonl'],
  ['PR284-prior-canonical','9e2ddf21','d1b-9e2ddf21-product-stories.jsonl'],
  ['main-before-local-helper-spawn','486b6edf','d1b-main-486b6edf-product-stories.jsonl'],
@@ -191,7 +194,17 @@ for(const [original,artifact,artifactRef] of [
  ['039843ad868bb2235ed61c40574d1300e1728808','d1b-product-stories.jsonl','16f79826'],
  ['233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
  // Main refreshes the current capture; retain the reviewed historical bytes.
- ['04d07d79313faf227ffb81354170294966196641','d1b-product-stories.jsonl','0ff1b5801cfe42c212d0d014b709a658d85adff8']
+ ['04d07d79313faf227ffb81354170294966196641','d1b-product-stories.jsonl','0ff1b5801cfe42c212d0d014b709a658d85adff8'],
+ // Preserve the real pre-watchdog executions before current-source requalification.
+ ['209e5e10','d1b-product-stories.jsonl','209e5e10'],
+ // Preserve the real post-watchdog executions before the Fabric flight source change (#488).
+ ['72b78a9cfd3721f86ecb02c91e1ac83fb0d44b2b','d1b-product-stories.jsonl','cf2bf4ee7d42289efd658f0d531d1f93b5cf156b'],
+ // Retain planner resilience qualification before main's newer Fabric capture.
+ ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
+ // Preserve Fabric-flight qualification before the reflex/navigation integration.
+ ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Retain custody's real executions at their original source before reflex integration.
+ ['2522f199','d1b-product-stories.jsonl','48143a95']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

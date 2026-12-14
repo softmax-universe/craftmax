@@ -14,7 +14,9 @@ with tempfile.TemporaryDirectory() as tmp:
     def session(requests):
         result = subprocess.run([str(BIN), str(root)], input="".join(json.dumps(r)+"\n" for r in requests), text=True, capture_output=True, check=True, timeout=60)
         return [json.loads(line) for line in result.stdout.splitlines()]
-    event = {"source":"hub:"+"e"*64,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"1"*32}
+    # Unknown user requests now use the asynchronous concierge. Exercise the
+    # deterministic observation-to-Slow route without requiring an LLM provider.
+    event = {"source":"surface:"+"a"*64,"kind":"world.observation","seq":1,"logical_time":1,"payload":{"state":{"position":0}},"correlation_id":"1"*32}
     request = {"id":2,"op":"event","guest":"fast","event":event}
     first = session([{"id":1,"op":"boot"},request])
     assert all(r["ok"] for r in first), first
@@ -37,6 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Every guest event refusal closes the session, including validation before
     # DeviceHandler admission. A subsequent valid event requires explicit reopen.
     for invalid in [
+        event_request("product", "body.not_dispatched", {"action_id": "3" * 32}, 3),
         event_request("face", "runtime.inbox", {}, 3),
         event_request("face", "face.say", {"text": "must not speak"}, 4),
         event_request("memory", "face.say", {"text": "wrong guest"}, 5),
@@ -47,6 +50,8 @@ with tempfile.TemporaryDirectory() as tmp:
         denied = session([{"id":0,"op":"boot"}, invalid, valid,
                           {"id":7,"op":"reopen"}, valid])
         assert denied[0]["ok"] and not denied[1]["ok"], denied
+        if invalid["guest"] == "product":
+            assert denied[1]["error"] == "event source differs from pinned upstream binding", denied
         assert not denied[2]["ok"] and denied[2]["error"] == "not booted", denied
         assert denied[3]["ok"] and denied[4]["ok"], denied
     print("PASS: five actual guests initialized; Fast route and Slow intent/start; process reopen retained both replay fences; inbox source/kind/reserved-event refusals latch closed; no body dispatch")

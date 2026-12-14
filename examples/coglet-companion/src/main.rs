@@ -12,11 +12,15 @@ use std::{
 };
 
 mod catalog;
+mod flight;
+mod gate;
+mod guest_engine;
 mod guests;
 mod inbox;
 mod normalize;
 mod provision;
-const REVISION: &str = "8a92adc514f135e0b30c9f396c7b01043074292f";
+mod voice;
+const REVISION: &str = "e61ebd7a3d48cd133d584e3faa5dcb7a2e430854";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -155,6 +159,33 @@ fn verify_complete_history(runtime: &RuntimeService, db: &Database) -> Result<()
 #[derive(Deserialize)]
 #[serde(tag = "op", deny_unknown_fields)]
 enum Request {
+    #[serde(rename = "gate.admit")]
+    GateAdmit {
+        id: Value,
+        recipe: Value,
+        prediction: Option<coglet_gate::prediction::TryPrediction>,
+    },
+    #[serde(rename = "gate.score")]
+    GateScore {
+        id: Value,
+        prediction: coglet_gate::prediction::TryPrediction,
+        trace: Vec<coglet_gate::statements::TraceStep>,
+    },
+    #[serde(rename = "voice.realtime_session")]
+    VoiceSession {
+        #[serde(rename = "id")]
+        _id: Value,
+        #[serde(default)]
+        context: voice::Context,
+    },
+    #[serde(rename = "voice.clean_transcript")]
+    VoiceClean {
+        #[serde(rename = "id")]
+        _id: Value,
+        raw: String,
+        #[serde(default)]
+        context: voice::Context,
+    },
     #[serde(rename = "event")]
     Event {
         #[serde(rename = "id")]
@@ -187,6 +218,8 @@ enum Request {
 }
 fn run(root: PathBuf) -> Result<()> {
     let mut companion: Option<Companion> = None;
+    let mut voice: Option<voice::Voice> = None;
+    let voice_only = root == Path::new("--voice");
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -208,73 +241,106 @@ fn run(root: PathBuf) -> Result<()> {
             .ok()
             .and_then(|v| v.get("id").cloned())
             .unwrap_or(Value::Null);
-        let result = (|| match parsed.map_err(|e| e.to_string())? {
-            Request::Event {
-                _id: _,
-                guest,
-                event,
-            } => {
-                let owner = companion.as_mut().ok_or("not booted")?;
-                // Keep validation inside the result boundary: an invalid inbox
-                // kind/source must drop the owner just like a native step error.
-                let result = (|| {
-                    if matches!(guest.as_str(), "face" | "memory" | "coworld") {
-                        let expected = match (guest.as_str(), event["kind"].as_str()) {
-                            ("face", Some("face.say"))
-                            | ("memory" | "coworld", Some("memory.command")) => guests::USER,
-                            _ => return Err("unbound guest inbox kind".into()),
-                        };
-                        if event["source"] != expected {
-                            return Err("inbox source differs from pinned binding".into());
+        let result = (|| {
+            let request = parsed.map_err(|e| e.to_string())?;
+            if voice_only
+                && !matches!(
+                    &request,
+                    Request::VoiceSession { .. } | Request::VoiceClean { .. }
+                )
+            {
+                return Err("voice-only companion".into());
+            }
+            match request {
+                Request::GateAdmit {
+                    id: _,
+                    recipe,
+                    prediction,
+                } => gate::admit(recipe, prediction),
+                Request::GateScore {
+                    id: _,
+                    prediction,
+                    trace,
+                } => Ok(
+                    json!({"verdict": coglet_gate::prediction::score_live_try(&prediction, &trace)}),
+                ),
+                Request::VoiceSession { _id: _, context } => voice
+                    .get_or_insert_with(voice::Voice::new)
+                    .realtime_session(context),
+                Request::VoiceClean {
+                    _id: _,
+                    raw,
+                    context,
+                } => Ok(voice
+                    .get_or_insert_with(voice::Voice::new)
+                    .clean(&raw, context)),
+                Request::Event {
+                    _id: _,
+                    guest,
+                    event,
+                } => {
+                    let owner = companion.as_mut().ok_or("not booted")?;
+                    // Keep validation inside the result boundary: an invalid inbox
+                    // kind/source must drop the owner just like a native step error.
+                    let result = (|| {
+                        if matches!(guest.as_str(), "face" | "memory" | "coworld") {
+                            let expected = match (guest.as_str(), event["kind"].as_str()) {
+                                ("face", Some("face.say"))
+                                | ("memory" | "coworld", Some("memory.command")) => guests::USER,
+                                _ => return Err("unbound guest inbox kind".into()),
+                            };
+                            if event["source"] != expected {
+                                return Err("inbox source differs from pinned binding".into());
+                            }
+                            owner.guest_host.event(&root.join("guests"), &guest, event)
+                        } else {
+                            owner.event_host.event(&root, &guest, event)
                         }
-                        owner.guest_host.event(&root.join("guests"), &guest, event)
-                    } else {
-                        owner.event_host.event(&root, &guest, event)
+                    })();
+                    if result.is_err() {
+                        companion.take();
                     }
-                })();
-                if result.is_err() {
+                    result
+                }
+                Request::Boot { _id: _ } => {
+                    if companion.is_some() {
+                        return Err("already booted".into());
+                    }
+                    companion = Some(Companion::open(&root)?);
+                    Ok(
+                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    )
+                }
+                Request::ResetProduct { _id: _ } => {
+                    let owner = companion.as_mut().ok_or("not booted")?;
+                    owner.event_host.reset_product(&root)?;
+                    Ok(
+                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    )
+                }
+                Request::Reopen { _id: _ } => {
                     companion.take();
+                    companion = Some(Companion::open(&root)?);
+                    Ok(
+                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                    )
                 }
-                result
-            }
-            Request::Boot { _id: _ } => {
-                if companion.is_some() {
-                    return Err("already booted".into());
+                Request::Command {
+                    _id: _,
+                    ticket,
+                    command,
+                } => {
+                    let result = companion
+                        .as_mut()
+                        .ok_or("not booted")?
+                        .command(&ticket, &command);
+                    // A denied/uncertain step cannot silently keep dispatching.
+                    // Explicit reopen reconciles DB/WAL before admitting more work.
+                    if result.is_err() {
+                        companion.take();
+                    }
+                    result
                 }
-                companion = Some(Companion::open(&root)?);
-                Ok(
-                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                )
-            }
-            Request::ResetProduct { _id: _ } => {
-                let owner = companion.as_mut().ok_or("not booted")?;
-                owner.event_host.reset_product(&root)?;
-                Ok(
-                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                )
-            }
-            Request::Reopen { _id: _ } => {
-                companion.take();
-                companion = Some(Companion::open(&root)?);
-                Ok(
-                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                )
-            }
-            Request::Command {
-                _id: _,
-                ticket,
-                command,
-            } => {
-                let result = companion
-                    .as_mut()
-                    .ok_or("not booted")?
-                    .command(&ticket, &command);
-                // A denied/uncertain step cannot silently keep dispatching.
-                // Explicit reopen reconciles DB/WAL before admitting more work.
-                if result.is_err() {
-                    companion.take();
-                }
-                result
             }
         })();
         let response = match result {
@@ -291,7 +357,9 @@ fn run(root: PathBuf) -> Result<()> {
 }
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let result = if args.len() == 3 && args[0] == "--init" && args[1] == "--approve-bootstrap" {
+    let result = if args.len() == 1 && args[0] == "--flight-primitives" {
+        flight::run()
+    } else if args.len() == 3 && args[0] == "--init" && args[1] == "--approve-bootstrap" {
         provision::initialize(Path::new(&args[2])).and_then(|value| {
             println!(
                 "{}",

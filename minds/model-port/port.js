@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { completeModel, modelLimits, ModelTimeoutError } from './stream.js';
+import { completeModel, modelLimits } from './stream.js';
 import { sessionUsageLogger } from './usage.js';
+import { modelErrorDetails } from './errors.js';
 import { imageInputs } from './images.js';
 
 export const DEFAULT_RECORDINGS = new URL('../../evals/recordings/', import.meta.url);
@@ -19,19 +20,22 @@ export function canonicalJSON(value) {
   throw new TypeError('Expected a JSON value');
 }
 
-const EFFORTS = Object.freeze(['none', 'medium', 'high']);
+const EFFORTS = Object.freeze(['none', 'low', 'medium', 'high']);
 // Closed purpose policy, not prompt/prose classification. Unknown purposes leave
 // provider defaults alone. Applied by live hosts only; legacy replay stays exact.
 export function reasoningEffortForPurpose(purpose) {
+  if (purpose === 'native-minecraft-plan') return 'low';
   if (['owner-how-to', 'owner-status', 'owner-reply', 'villager-line', 'village-conversation'].includes(purpose)) return 'none';
   if (['move-block-replan', 'instruction-grounding', 'program-owner-grounding', 'basement-owner-grounding', 'owner-team', 'storage-instruction'].includes(purpose)) return 'medium';
   if (['arc-program', 'program-synthesis', 'program-repair', 'skill-synthesis'].includes(purpose)) return 'high';
   return undefined;
 }
 
-function requestFields({ purpose, prompt, schema, reasoningEffort, images }) {
+function requestFields({ purpose, prompt, systemPrompt, userPrompt, schema, reasoningEffort, images }) {
   if (reasoningEffort !== undefined && !EFFORTS.includes(reasoningEffort)) throw new TypeError('Invalid reasoningEffort');
-  return { purpose, prompt, schema, ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+  for (const text of [systemPrompt, userPrompt]) if (text !== undefined && typeof text !== 'string') throw new TypeError('Invalid split prompt');
+  return { purpose, prompt, schema, ...(systemPrompt === undefined ? {} : { systemPrompt }),
+    ...(userPrompt === undefined ? {} : { userPrompt }), ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
     ...(images === undefined ? {} : { images: imageInputs(images) }) };
 }
 
@@ -87,7 +91,7 @@ export function liveBackend(adapter) {
  * function and enqueues the returned event in a later step, never in that step.
  * Missing recordings are fatal, not an ordinary model failure that tests can ignore.
  */
-export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', usageLogger, inactivityTimeoutMs, maxWallMs, clock } = {}) {
+export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', usageLogger, inactivityTimeoutMs, maxWallMs, clock, maxRetries = 0 } = {}) {
   if (record && mode !== 'live') throw new TypeError('record requires the live backend');
   if (typeof routeReasoning !== 'boolean') throw new TypeError('routeReasoning must be a boolean');
   if (typeof backend?.complete !== 'function' && typeof backend?.stream !== 'function') throw new TypeError('backend.complete or backend.stream must be a function');
@@ -110,11 +114,12 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
   }
   return {
     usageTotals: () => meter?.snapshot() ?? null,
-    async dispatch(action, { signal } = {}) {
+    async dispatch(action, { signal, onMetrics, coglet } = {}) {
       if (action?.kind !== 'llm.complete' || typeof action.correlation_id !== 'string' || !action.correlation_id) {
         throw new TypeError('Expected llm.complete with a nonempty correlation_id');
       }
-      const { purpose, prompt, schema, images } = action.payload ?? {};
+      const { purpose, systemPrompt, userPrompt, schema, images } = action.payload ?? {};
+      const prompt = action.payload?.prompt ?? userPrompt;
       if (typeof purpose !== 'string' || !purpose || typeof prompt !== 'string' || schema === undefined) {
         throw new TypeError('Expected purpose, prompt and JSON Schema in payload');
       }
@@ -124,20 +129,19 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       const reasoningEffort = action.payload.reasoningEffort === undefined && routeReasoning
         ? reasoningEffortForPurpose(purpose) : action.payload.reasoningEffort;
       const correlation_id = action.correlation_id;
-      const request = JSON.parse(canonicalJSON(requestFields({ purpose, prompt, schema, reasoningEffort, images })));
+      const request = JSON.parse(canonicalJSON(requestFields({ purpose, prompt, systemPrompt, userPrompt, schema, reasoningEffort, images })));
       const validate = validatorFor(request.schema);
       const replyEvent = payload => ({ kind: 'llm.reply', correlation_id, payload });
       let reply;
       try {
         reply = mode === 'live' || typeof backend.stream === 'function'
-          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter })
+          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter, onMetrics, coglet, maxRetries })
           : await backend.complete(structuredClone(request));
         reply = JSON.parse(canonicalJSON(reply));
       } catch (error) {
         if (error instanceof MissingRecordingError) throw error;
-        if (error instanceof ModelTimeoutError) return replyEvent({ error: { code: error.code, message: error.message } });
         // Provider errors may contain credentials; do not put their text in the wire log.
-        return replyEvent({ error: { code: 'MODEL_FAILURE', message: 'Model backend failed to produce JSON' } });
+        return replyEvent({ error: { ...modelErrorDetails(error), ...(maxRetries ? { retries_exhausted: true } : {}) } });
       }
       if (!validate(reply)) {
         return replyEvent({ error: { code: 'SCHEMA_VIOLATION', message: 'Model reply failed JSON Schema validation', details: structuredClone(validate.errors) } });

@@ -92,6 +92,107 @@ class FabricPresenceTest {
         assertEquals("follow",body.runner.activeId());
     }
 
+    @Test void nativeHazardsSuspendActsAndSuppressCosmeticsEvenWithoutStatus() {
+        when(fixture.level.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        when(fixture.level.getFluidState(any())).thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
+        var results=new ArrayList<Result>();
+        body.submit(new Action("travel","mc.goto",body.helper.id(),60,Map.of("x",5,"y",64,"z",0)),results::add);
+        when(fixture.entity.isInLava()).thenReturn(true);
+        presence.tick(); assertTrue(body.runner.suspended()); assertEquals("lava",body.reflex());
+        long stale=body.runner.movementOwner();
+        when(fixture.entity.isInLava()).thenReturn(false); when(fixture.entity.isOnFire()).thenReturn(true);
+        presence.tick();assertEquals("fire",body.reflex());assertTrue(results.isEmpty());
+        when(fixture.entity.isOnFire()).thenReturn(false); when(fixture.entity.isUnderWater()).thenReturn(true);
+        when(fixture.entity.getAirSupply()).thenReturn(100);
+        presence.tick();assertEquals("drowning",body.reflex());
+        when(fixture.entity.isUnderWater()).thenReturn(false); when(fixture.entity.isInWater()).thenReturn(true);
+        presence.tick();assertEquals("treadWater",body.reflex());
+        when(fixture.entity.isInWater()).thenReturn(false);
+        presence.tick();assertFalse(body.runner.suspended()); assertFalse(body.runner.ownsMovement(stale));
+        assertEquals("travel",body.runner.activeId()); assertTrue(results.isEmpty());
+    }
+    @Test void nativeFinalHopRejectsMovementOwnerRevokedInsideClaimCallback() {
+        var port=spy(body);runtime.bodies.put(body.helper.id(),port);
+        long token=port.runner.movementOwner();
+        doAnswer(i->{port.runner.cancel("stopped");return true;}).when(port).canRoam(any());
+        clearInvocations(fixture.entity);
+        port.move(new com.softmax.craftmax.adapter.core.Vec3(1,64,0),()->port.runner.ownsMovement(token));
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
+    }
+    void recoveryLiquidFence(int hazardPhase) {
+        var target=new net.minecraft.core.BlockPos(1,65,0);
+        var neighbor=target.east();
+        when(fixture.level.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        when(fixture.level.getBlockState(target)).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        when(fixture.level.getFluidState(any())).thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
+        when(fixture.level.getBlockEntity(target)).thenReturn(null);
+        var host=fixture.body;
+        var recovery=new FabricReflexes(host);
+        recovery.start("dig",new com.softmax.craftmax.adapter.core.Vec3(5,64,0),0,()->true);
+        recovery.tick(0,()->true); // creates delayed work, without changing the block
+        verify(host).breakMillis(argThat(a->a.id().equals("reflex_recovery")));
+        verify(fixture.level,never()).setBlock(eq(target),any(),anyInt());
+        if(hazardPhase==2) {
+            // A callback-capable check changes neighboring terrain after admission.
+            doAnswer(i->{
+                var result=i.callRealMethod();
+                when(fixture.level.getFluidState(neighbor)).thenReturn(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState());
+                return result;
+            }).when(host).check(any(Action.class),anyString());
+        } else if(hazardPhase==1) {
+            when(fixture.level.getFluidState(neighbor)).thenReturn(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState());
+        }
+        recovery.tick(20000,()->true);
+        verify(fixture.level,times(hazardPhase==0?1:0)).setBlock(eq(target),any(),anyInt());
+        if(hazardPhase!=0) assertTrue(host.cargo.snapshot()[0].isEmpty());
+    }
+    @Test void recoveryCommitsWhenTerrainRemainsSafe() { recoveryLiquidFence(0); }
+    @Test void recoveryRejectsLiquidArrivingDuringMining() { recoveryLiquidFence(1); }
+    @Test void recoveryRejectsLiquidChangedByValidationCallback() { recoveryLiquidFence(2); }
+    @Test void openSkyAndPitAreNativeObservedNotAssumedFromHeight() {
+        when(fixture.level.canSeeSky(any())).thenReturn(false);
+        assertFalse(body.reflexes.atOpenSky());
+        when(fixture.level.canSeeSky(any())).thenReturn(true);
+        assertTrue(body.reflexes.atOpenSky());
+        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenReturn(false);
+        assertTrue(body.reflexes.inPit());
+    }
+    @Test void thinkingFramesSparklesAndGazeAreTickAnimatedAndOwnerPrivate() {
+        presence.status("💭 Thinking…",HelperMood.THINKING); ticks(9);
+        verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));
+        verify(presence.bubble,atLeastOnce()).show(owner,"💭 Thinking.",HelperMood.THINKING);
+        ticks(1);
+        verify(presence.bubble).show(owner,"💭 Thinking..",HelperMood.THINKING);
+        verify(owner.connection).send(argThat(p -> p instanceof ClientboundLevelParticlesPacket particles
+            && particles.particle() == net.minecraft.core.particles.ParticleTypes.ENCHANT && particles.count() == 2));
+        verify(fixture.entity,atLeastOnce()).setYHeadRot(floatThat(v -> v > 0 && v <= 12));
+        verify(fixture.entity,atLeastOnce()).setXRot(floatThat(v -> v > 0 && v <= 5));
+        ticks(10); verify(presence.bubble).show(owner,"💭 Thinking...",HelperMood.THINKING);
+        ticks(10); verify(presence.bubble,times(10)).show(owner,"💭 Thinking.",HelperMood.THINKING);
+        verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
+        presence.clear(); clearInvocations(owner.connection); ticks(30);
+        verify(owner.connection,never()).send(isA(ClientboundLevelParticlesPacket.class));
+        assertEquals("Revising..",FabricBubble.frame("Revising...",HelperMood.REVISING,10));
+        assertEquals("Working",FabricBubble.frame("Working",HelperMood.WORKING,20));
+    }
+
+    @Test void hudClearAndListeningCannotClobberExplicitMood() throws Exception {
+        var source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        var permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();FabricCommands.register(dispatcher,()->runtime);
+        for (String mood : List.of("thinking","working","revising")) {
+            dispatcher.execute("helper mood h_native --mood "+mood+" Busy",source);
+            dispatcher.execute("helper hud h_native --mood listening Subtitle",source);
+            dispatcher.execute("helper hud h_native clear",source);
+            assertEquals(HelperMood.parse(mood),presence.requested);assertEquals("Busy",presence.text);
+            verify(owner.connection,atLeastOnce()).send(argThat(p -> p instanceof ClientboundSetActionBarTextPacket bar && bar.text().getString().isEmpty()));
+            dispatcher.execute("helper mood h_native --mood idle clear",source);
+            assertEquals("",presence.text);
+        }
+    }
+
     @Test void stopClearsBothPresenceAndUpstreamHudProjection() {
         presence.status("Thinking",HelperMood.THINKING);
         body.hud.set(new FabricHud.Request(body.helper.id(),"thinking","Thinking"));
@@ -242,8 +343,26 @@ class FabricPresenceTest {
         presence.status(full,HelperMood.THINKING);ticks(1);
         presence.clear();ticks(20);
         verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
-        verify(presence.bubble).show(owner,full,HelperMood.THINKING);
+        verify(presence.bubble).show(owner,full+".",HelperMood.THINKING);
         verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
+    }
+
+    @Test void subtitleClearDoesNotClobberExplicitMoodAndMicrophoneInfersListening() throws Exception {
+        var source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        var permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();FabricCommands.register(dispatcher,()->runtime);
+        assertEquals(1,dispatcher.execute("helper hud h_native 🎙️ listening",source));
+        assertEquals(HelperMood.LISTENING,presence.requested);
+        assertEquals("listening",FabricHud.inferMood("🎙️ listening"));
+        for(String mood:List.of("thinking","working","revising")) {
+            assertEquals(1,dispatcher.execute("helper mood h_native --mood "+mood+" Active mood",source));
+            assertEquals(1,dispatcher.execute("helper hud h_native clear",source));
+            assertEquals(HelperMood.parse(mood),presence.requested);assertEquals("Active mood",presence.text);
+            assertEquals("",body.hud.external);
+            assertEquals(1,dispatcher.execute("helper mood h_native --mood idle clear",source));
+            assertEquals("",presence.text);
+        }
     }
 
     @Test void operatorCommandGrammarLegacyInferenceClearAndPermissions() throws Exception {
@@ -257,7 +376,7 @@ class FabricPresenceTest {
         assertEquals(1,dispatcher.execute("helper hud h_native Listening to owner",source));assertEquals(HelperMood.LISTENING,presence.requested);
         assertEquals(1,dispatcher.execute("helper hud h_native clear",source));assertEquals("",presence.text);
         for (String token : List.of("CLEAR", "Clear", "clear")) {
-            presence.status("Thinking", HelperMood.THINKING);
+            presence.status("Thinking", HelperMood.THINKING, true);
             assertEquals(1, dispatcher.execute("helper hud h_native " + token, source));
             assertEquals("", presence.text);
         }

@@ -68,9 +68,11 @@ stop() {
 fetch() {  # $1 jar $2 url $3 sha $4 name: download once, verify before publishing
   [ -f "$1" ] && return 0
   echo "downloading $4"
-  curl -fsSL -o "$1.part" "$2" || { rm -f "$1.part"; die "download of $4 failed"; }
-  [ "$(sha "$1.part")" = "$3" ] || { rm -f "$1.part"; die "checksum mismatch for $4"; }
-  mv "$1.part" "$1"
+  # Unique temp per process: concurrent shards sharing one cache must not clobber each other's .part.
+  local tmp="$1.part.$$"
+  curl -fsSL -o "$tmp" "$2" || { rm -f "$tmp"; die "download of $4 failed"; }
+  [ "$(sha "$tmp")" = "$3" ] || { rm -f "$tmp"; die "checksum mismatch for $4"; }
+  mv -f "$tmp" "$1"
 }
 secret() {  # $1 = file; created once, owner-readable only
   [ -f "$1" ] || (umask 077 && head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > "$1")

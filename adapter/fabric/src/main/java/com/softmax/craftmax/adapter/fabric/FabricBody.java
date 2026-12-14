@@ -33,6 +33,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final net.minecraft.world.entity.Mob entity;
     final FabricCargo cargo;
     final FabricGroundNavigation navigation;
+    final FabricReflexes reflexes;
     FabricGolemRig rig;
     final FabricHud hud;
     final TaskRunner runner;
@@ -58,6 +59,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),runtime.awayWorkDefault),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        reflexes = new FabricReflexes(this);
         presence = new FabricPresence(this);
         hud=new FabricHud(this);
         configure();
@@ -138,12 +140,19 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public boolean walks(){return helper.kind().equals("golem");}
     @Override public int maxAreaCells() { return runtime.areaMaxCells; }
     @Override public boolean creativeClear() { return runtime.creativeHelper; }
-    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
+    @Override public boolean creativeAreaPlace() { return runtime.creativeHelper; }
+    @Override public String reflex() { return reflexes.observe(); }
+    @Override public void reflexStep(String reason,long now,BooleanSupplier active) { reflexes.reflex(reason,now,active); }
+    @Override public void recoverNavigation(String rung,Vec3 target,long now,BooleanSupplier active) { reflexes.start(rung,target,now,active); }
+    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){
+        if(!reflexes.tick(now,active))navigation.tick(target,radius,now,active);
+    }
     void tickBody(){
         presence.tick();
         if(walks()){
             long originGeneration=generation;Object originSession=runtime.connection;
-            navigation.fall(()->custody(originGeneration,originSession));
+            long movement=runner.movementOwner();
+            if(!runner.suspended())navigation.fall(()->custody(originGeneration,originSession) && runner.ownsMovement(movement) && !runner.suspended());
             if(rig==null)rig=new FabricGolemRig(this);rig.tick();
         }
     }
@@ -206,17 +215,49 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!canRoam(at)) return true;
         return !level().noCollision(entity, entity.getBoundingBox().move(at.x()-entity.getX(), at.y()-entity.getY(), at.z()-entity.getZ()));
     }
+    @Override public void move(Vec3 to,BooleanSupplier active) {
+        BooleanSupplier previous=tickCustody;
+        long movement=runner.movementOwner();
+        tickCustody=()->(previous==null || previous.getAsBoolean()) && active.getAsBoolean() && runner.ownsMovement(movement);
+        try { move(to); } finally {tickCustody=previous;}
+    }
     @Override public void move(Vec3 to) {
         runtime.assertThread();
         long originGeneration=generation;Object originSession=runtime.connection;
         BooleanSupplier active=tickCustody!=null?tickCustody:()->custody(originGeneration,originSession);
         // FlightStepper and target validation can invoke claim policy before move;
         // keep the whole tick's generation, not merely a new one at the final hop.
-        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) entity.snapTo(to.x(), to.y(), to.z());
+        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) {
+            Vec3 from = position();
+            double dx = to.x()-from.x(), dy = to.y()-from.y(), dz = to.z()-from.z();
+            if (dx*dx + dz*dz > 1e-6) {
+                float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
+                float pitch = Math.max(-35f, Math.min(35f, (float)-Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));
+                entity.snapTo(to.x(), to.y(), to.z(), yaw, pitch);
+                orient(yaw, pitch);
+            } else entity.snapTo(to.x(), to.y(), to.z());
+        }
+    }
+    @Override public void faceTravelTarget(Vec3 target, BooleanSupplier active) {
+        runtime.assertThread();
+        if (walks() || !active.getAsBoolean()) return;
+        long originGeneration=generation; Object originSession=runtime.connection;
+        if (!custody(originGeneration,originSession) || !active.getAsBoolean()) return;
+        Vec3 from=position();
+        double dx=target.x()-from.x(), dz=target.z()-from.z();
+        if (dx*dx + dz*dz <= 1e-6) return;
+        // Use the shortest equivalent yaw so vanilla client interpolation does not
+        // spin through a full turn when the owner crosses the +/-180 seam.
+        float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz));
+        yaw=entity.getYRot()+net.minecraft.util.Mth.wrapDegrees(yaw-entity.getYRot());
+        orient(yaw,0);
+    }
+    private void orient(float yaw,float pitch) {
+        entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setYBodyRot(yaw); entity.setXRot(pitch);
     }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
-    @Override public void stopNavigation() { navigation.stop(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
+    @Override public void stopNavigation() { navigation.stop(); if(reflexes!=null)reflexes.clear(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
     static BlockPos at(Action a) { return new BlockPos(((Number)a.args().get("x")).intValue(), ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue()); }
     static Map<String,Object> pos(BlockPos p) { return Map.of("x",p.getX(),"y",p.getY(),"z",p.getZ()); }
     static String blockId(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(); }
@@ -298,7 +339,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
@@ -325,7 +366,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockPos p = at(a); BlockState before = level().getBlockState(p); ItemStack[] oldCargo = cargo.snapshot();
         boolean dig = a.op().equals("mc.dig");
         // Fabric's player break hook attributes the native protection veto to the owner.
-        if (dig && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        if ((dig || !before.isAir()) && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        // Break hooks are reentrant too: do not invoke a second native callback
+        // with a revoked actor, changed target or cancelled task.
+        if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
+            || !level().getBlockState(p).equals(before) || !active.getAsBoolean()) return interrupted("world changed during break callback");
         BlockPos supporting = dig ? null : support(a);
         // Floating creative placement still invokes owner-attributed protection on
         // the target. Never fabricate an unclaimed/unloaded support block.
@@ -338,12 +383,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
+        BlockState after = dig ? Blocks.AIR.defaultBlockState()
+            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
-        if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
+        if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
         if(!runtime.creativeHelper) cargo.write(oldCargo);
         Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);

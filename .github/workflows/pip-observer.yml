@@ -1,0 +1,49 @@
+name: Pip observer
+on:
+  pull_request:
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - 'scripts/coglet-ui-observer-upstream.json'
+      - 'scripts/sync-coglet-ui-observer.mjs'
+      - 'scripts/smoke-coglet/**'
+      - 'examples/flightdeck/**'
+      - 'evals/build-quality/**'
+      - '.github/workflows/pip-observer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/pip-curriculum/**'
+      - 'scripts/coglet-ui-observer-upstream.json'
+      - 'scripts/sync-coglet-ui-observer.mjs'
+      - 'examples/flightdeck/**'
+      - 'scripts/smoke-coglet/**'
+      - '.github/workflows/pip-observer.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned Coglet sources
+        run: node scripts/sync-coglet-ui-observer.mjs
+      - name: Offline evaluator and stream replay
+        run: node --test scripts/pip-curriculum/test/observer.test.mjs
+      - name: Install Flightdeck runtime dependencies
+        run: |
+          npm --prefix driver ci
+          npm --prefix connector ci
+          npm --prefix minds ci --ignore-scripts
+      - name: Install pinned browser driver
+        run: |
+          npm --prefix scripts/smoke-coglet ci
+          node scripts/smoke-coglet/node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Real Flightdeck DOM parity
+        env:
+          PLAYWRIGHT_USE_BUNDLED: '1'
+        run: node --test --test-concurrency=1 scripts/pip-curriculum/test/observer.browser.test.mjs scripts/smoke-coglet/{audit,inspector}.browser.test.mjs

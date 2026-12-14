@@ -14,6 +14,12 @@ export async function steeringSmoke(stack, { deck }) {
   const adjustment = 'That park is way too small. Make it five times larger.';
   const prompts = [];
   stack.planner.dispatch = async message => {
+    if (message.payload.purpose === 'native-fast-concierge') {
+      const text = JSON.parse(message.payload.prompt).request.intent;
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
+        face_reply: { kind: 'ack', text: 'Got it.' }, route_slow: { mode: text === adjustment ? 'steer' : 'start', intent: text, context_hint: '' },
+      } } };
+    }
     const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
     const decision = ++calls === 1
       ? { action: null, actions: [{ skill: 'query', args_json: '{"what":"ground"}' },
@@ -30,7 +36,7 @@ export async function steeringSmoke(stack, { deck }) {
     const o = await stack.overview();
     assert.equal(o.status.busy, true, 'old op still held');
     assert.ok(o.chat.some(m => m.text === adjustment && m.steering === true), 'immediate Flightdeck chat');
-    await deck.page.getByText(adjustment, { exact: true }).waitFor({ timeout: 5000 });
+    await deck.page.locator('#chat-list').getByText(adjustment, { exact: true }).waitFor({ timeout: 5000 });
     await deck.page.locator('.steering-badge').getByText('steering', { exact: true }).waitFor({ timeout: 5000 });
     release();
     await until(async () => !(await stack.overview()).status.busy, 'steered turn settles');

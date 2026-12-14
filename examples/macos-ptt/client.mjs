@@ -17,6 +17,7 @@ export async function* pcmChunks(body,signal) {
   } finally {await body.cancel().catch(()=>{});}
 }
 
+import {capturePCM} from './capture.mjs';
 import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
@@ -37,6 +38,17 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(timeoutMs)])});
   }
+  capture(options) {return capturePCM(this.origin,options);}
+  async roster(signal) {
+    const r=await this.request('/api/overview',{signal});
+    return JSON.parse((await bounded(r,1_048_576)).toString());
+  }
+  async selectHelper(body,signal) {
+    const r=await this.request('/api/helper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body}),signal});
+    const value=JSON.parse((await bounded(r,4096)).toString());
+    if(value.error || value.body!==body)throw Error('Helper switch not confirmed');
+    return value;
+  }
   async prewarm(signal) {
     const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
     return JSON.parse((await bounded(r,4096)).toString());
@@ -49,17 +61,17 @@ export class DeckClient {
       await r.body?.cancel();
     } catch {} // Older decks and unavailable optional HUDs are harmless.
   }
-  async transcribe(audio,signal,turn) {
+  async transcribe(audio,signal,turn,timing={}) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>MAX_STT_BYTES ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
-    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal,timeoutMs:STT_DEADLINE_MS});
+    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(timing.t_ptt_press?{'X-Craftmax-Ptt-Press':String(timing.t_ptt_press),'X-Craftmax-Ptt-Release':String(timing.t_ptt_release)}:{}),...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal,timeoutMs:STT_DEADLINE_MS});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
   }
-  async chat(text,signal,turn) {
+  async chat(text,signal,turn,timing) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
-    const body=JSON.stringify({text,source:'voice'});
+    const body=JSON.stringify({text,source:'voice',timing});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
     const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());

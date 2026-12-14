@@ -554,12 +554,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                     Body b = bodies.get(anchor);
                     return b != null && b.player() == owner && owner.isOnline() && b.presenceEpoch.equals(epoch) && endpoint != null && endpoint.connected(connection, nonce);
                 }, this::spawnHelper);
-        if (args[0].equals("hud")) {
+        if (args[0].equals("hud") || args[0].equals("mood")) {
             return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
-                target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
+                if (args[0].equals("hud")) target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });
         }
