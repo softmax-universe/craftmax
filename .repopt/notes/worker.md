@@ -3,7 +3,6 @@
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model routing/spend: `examples/flightdeck/session-spend.md`; unknown costs stay unknown; cached input is in prompt totals.
-- Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
 - Fabric flight mocks must cover both snapTo overloads.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
@@ -113,7 +112,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
-Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
 - Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
