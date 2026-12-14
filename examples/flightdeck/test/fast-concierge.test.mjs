@@ -10,7 +10,6 @@ import { runConcierge } from '../fast-concierge.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import {until} from '../../../connector/test/endpoint.mjs';
 import { FlightPrimitives } from '../flight-primitives.mjs';
-import { runConcierge } from '../fast-concierge.mjs';
 import { nativeModels } from '../native-models.mjs';
 
 const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop'];

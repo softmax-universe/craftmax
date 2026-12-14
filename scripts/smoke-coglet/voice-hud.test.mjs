@@ -24,6 +24,14 @@ test('HUD smoke waits for the successful transport projection', async () => { aw
 test('HTTP acceptance does not hide a failed RCON send', async () => {
   await assert.rejects(voiceHudSmoke(stack({ fail: true })), /zero errors/);
 });
+test('HTTP acceptance without a rendered subtitle fails', async () => {
+  await assert.rejects(voiceHudSmoke(stack({ render: false }), 1), /timed out/);
+});
+test('stale HUD/overview cannot satisfy a new subtitle send', async () => {
+  const stale = stack();
+  stale.get = async () => ({ entries: [{ seq: 7, kind: 'hud', source: 'voice', text: subtitle }] });
+  await assert.rejects(voiceHudSmoke(stale, 1), /timed out/);
+});
 test('HUD trace scan includes non-action errors', () => {
   assert.throws(() => assertNoHudErrors({ entries: [{ kind: 'error', message: 'HUD sync failed' }] }), /zero errors/);
 });

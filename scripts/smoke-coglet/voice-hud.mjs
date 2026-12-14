@@ -7,7 +7,7 @@ export function assertNoHudErrors(trace) {
   // Scan the whole trace: sidecar errors need not have action status/IDs.
   assert.doesNotMatch(JSON.stringify(trace), /HUD sync failed/i, 'RCON HUD transport must have zero errors');
 }
-export async function voiceHudSmoke(stack) {
+export async function voiceHudSmoke(stack, timeoutMs = 5000) {
   const before = await stack.get('/api/trace');
   assertNoHudErrors(before);
   const cursor = Math.max(0, ...before.entries.map(entry => entry.seq));
@@ -22,6 +22,6 @@ export async function voiceHudSmoke(stack) {
     assertNoHudErrors(trace);
     return trace.entries.some(entry => entry.seq > cursor && entry.kind === 'hud' &&
       entry.source === 'voice' && entry.text === subtitle);
-  }, 'real RCON voice subtitle confirmation', 5000);
+  }, 'real RCON voice subtitle confirmation', timeoutMs);
   assertNoHudErrors(await stack.get('/api/trace'));
 }
