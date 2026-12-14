@@ -1,0 +1,76 @@
+{
+  "artifact_class": "code",
+  "dependencies": [],
+  "evidence": {
+    "baseline_verdict": null,
+    "blind_command": "npm --prefix driver test",
+    "evidence_hashes": {},
+    "judge_verdict": null,
+    "probes": [
+      "python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not p.read_text(encoding=\"utf-8\").startswith(\"---\\n\")]; sys.exit(\"Missing frontmatter: \"+\",\".join(bad) if bad else 0)'",
+      "node --test examples/flightdeck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs",
+      "npm --prefix connector test && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs",
+      "npm --prefix minds test && node --test minds/villager/ && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    ]
+  },
+  "mechanism": {
+    "summary": "softmax-universe/craftmax origin/main...HEAD:  21 files changed, 430 insertions(+), 51 deletions(-)",
+    "touched_paths": [
+      ".repopt/notes/judge.md",
+      ".repopt/notes/project.md",
+      ".repopt/notes/worker.md",
+      "connector/model-stream.mjs",
+      "connector/test/model-stream.test.mjs",
+      "examples/flightdeck/coglet-voice.mjs",
+      "examples/flightdeck/native-deck.mjs",
+      "examples/flightdeck/native-model-port.mjs",
+      "examples/flightdeck/native-models.mjs",
+      "examples/flightdeck/session-spend.md",
+      "examples/flightdeck/sidecar.mjs",
+      "examples/flightdeck/test/native-models.test.mjs",
+      "examples/flightdeck/test/session-spend.test.mjs",
+      "examples/flightdeck/ui-settings.mjs",
+      "examples/flightdeck/ui-telemetry.mjs",
+      "examples/flightdeck/ui.mjs",
+      "minds/model-port/port.js",
+      "minds/model-port/prices.js",
+      "minds/model-port/stream.js",
+      "minds/model-port/usage.js",
+      "scripts/demo-coglet.sh"
+    ]
+  },
+  "provenance": {
+    "base_sha": "a295caf380792609e5505a403801882ac016b361",
+    "commit_sha": "916a304835c0f61c8ebf8f7978c71aa368cebd9d",
+    "origin": "review-bundle:craftmax"
+  },
+  "risk": {
+    "blast_radius": 21,
+    "red_tier_flags": [],
+    "tier": "green"
+  },
+  "rollback": {
+    "command": "git revert --no-edit a295caf380792609e5505a403801882ac016b361..916a304835c0f61c8ebf8f7978c71aa368cebd9d",
+    "prior_blob_shas": {
+      ".repopt/notes/judge.md": "3c0507ea866aaef75d38a7a9616b0e0c0c3dba89",
+      ".repopt/notes/project.md": "c55ae8beb77c760482b18c98e52274a47df9754f",
+      ".repopt/notes/worker.md": "c215bac098207592af739fe92ca8836e30377652",
+      "connector/model-stream.mjs": "38dc8872dbf48899ea4ab4d76ca7d12f4f8f0f7f",
+      "connector/test/model-stream.test.mjs": "c3794f9c677fcab0007b5fbd84f5d524561322f6",
+      "examples/flightdeck/coglet-voice.mjs": "d1db0064bd78e455c9bc04aaf9f472d2e7f6974c",
+      "examples/flightdeck/native-deck.mjs": "12aa786e175f06c980a6cb6229dc65bb1bace057",
+      "examples/flightdeck/native-model-port.mjs": "c7d0a9fb927cbca512ae6c357b241a865a8be258",
+      "examples/flightdeck/native-models.mjs": "c04a2fef8ca84a1a1eb37a20f3cc5fb3ad9a339d",
+      "examples/flightdeck/sidecar.mjs": "b86cc82414ea0b53f1a489a2dca3c29d5ed1e653",
+      "examples/flightdeck/test/native-models.test.mjs": "b6e14517235b95ea0c347d24866738d78f62b1f5",
+      "examples/flightdeck/ui-settings.mjs": "6c00739ab03a75bad694a9ca40ea2867cff70928",
+      "examples/flightdeck/ui-telemetry.mjs": "ee921cbcf964572cf5fdaab10b4bab0053e5594d",
+      "examples/flightdeck/ui.mjs": "7e6e02a9a841275365d3602cea26ec5fb5011a85",
+      "minds/model-port/port.js": "a21171c338907100fe5cfe181c45976844d1c079",
+      "minds/model-port/stream.js": "a1b86f674cc15e6dad6419e2123836ccaa5b9132",
+      "minds/model-port/usage.js": "945159473aedaca7775b56b29badcab8dfe5e924",
+      "scripts/demo-coglet.sh": "16ef0c528cf6d9fe37e8937a46d780b1797da358"
+    }
+  },
+  "schema_version": 1
+}

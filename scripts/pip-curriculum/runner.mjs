@@ -2,7 +2,8 @@ import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { selectEpisodes } from './curriculum.mjs';
-import { perturb, validateConfig, gazeFor, verifyCoordination } from './perturbations.mjs';
+import { liveGates } from './scorecard.mjs';
+import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from './perturbations.mjs';
 
 export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
@@ -58,6 +59,12 @@ export async function run(options, config = {}) {
   // belongs to the owner, so cleanup must never send Stop.
   let admittedByRunner = false;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
+  // Per-episode latency from first submission to first observation (conservative
+  // upper bounds including polling/HTTP delay; not fabricated server timestamps).
+  let episodeActions = [];
+  let latency = { submitAt: null, firstReplyAt: null, firstActionAt: null };
+  const latencyMs = () => ({ submit_to_first_reply_ms: latency.submitAt !== null && latency.firstReplyAt !== null ? latency.firstReplyAt - latency.submitAt : null,
+    submit_to_first_action_ms: latency.submitAt !== null && latency.firstActionAt !== null ? latency.firstActionAt - latency.submitAt : null });
   const ctx = { runId, deck, signal, timeoutMs: options.timeoutMs, config, add,
     wait: fn => until(fn, { signal, timeoutMs: options.timeoutMs }),
     async observe() {
@@ -68,6 +75,9 @@ export async function run(options, config = {}) {
       if (traceSeq !== null && entries.length && entries[0].seq > traceSeq + 1) throw Error('Flightdeck trace gap; evidence incomplete');
       for (const row of entries.filter(e => traceSeq === null || e.seq > traceSeq)) {
         if (!baseline) {
+          if (row.kind === 'action') episodeActions.push(row);
+          if (latency.submitAt !== null && row.kind === 'cogent') latency.firstReplyAt ??= Date.now();
+          if (latency.submitAt !== null && row.kind === 'action' && row.phase === 'dispatch-attempt') latency.firstActionAt ??= Date.now();
           if (row.kind === 'action') add(row.phase === 'result' ? (row.source === 'adapter' ? 'action_receipt' : 'action_disposition') : 'action_request', { entry: row, id: row.id, source: row.source, op: row.op,
             method: row.op, params: { body: row.body, args: row.args },
             receipt: row.receipt, result: row.receipt?.result, error: row.receipt?.error });
@@ -80,10 +90,12 @@ export async function run(options, config = {}) {
       const o = await deck.overview();
       if (!o.status?.connected || (body && o.state?.body !== body) || o.server_session !== serverSession) throw Error('Flightdeck binding lost or selected helper changed; no replay');
       add('body_state', { params: o.state });
+      if (latency.submitAt !== null && o.chat?.some(m => m.role === 'cogent' && !ctx.beforeChat.has(m.id))) latency.firstReplyAt ??= Date.now();
       return o;
     },
     async say(text, { steering = false } = {}) {
       add('prompt_sent', { text });
+      latency.submitAt ??= Date.now();
       // Set before the request: a failed/ambiguous POST may still have been admitted.
       admittedByRunner = true;
       const admission = await deck.post('/api/chat', { text });
@@ -120,14 +132,17 @@ export async function run(options, config = {}) {
     for (const episode of episodes) {
       active = episode;
       const start = Date.now();
+      latency = { submitAt: null, firstReplyAt: null, firstActionAt: null };
+      episodeActions = [];
       add('episode_started', { definition: episode });
       try {
         if (episode.requires) await player.requireHelper(episode.requires, ctx);
         if (episode.gaze) await player.gaze(gazeFor(config, episode), ctx);
         const before = new Set((await ctx.observe()).chat?.map(m => m.id));
+        ctx.beforeChat = before;
         ctx.episodeTraceSeq = traceSeq;
         let outcome;
-        if (episode.perturb === 'sabotage' || episode.perturb === 'factory') outcome = await perturb(episode, ctx, before);
+        if (OWNS_TURN.has(episode.perturb)) outcome = await perturb(episode, ctx, before);
         else {
           await ctx.say(episode.text);
           if (episode.perturb) await perturb(episode, ctx, before);
@@ -141,13 +156,18 @@ export async function run(options, config = {}) {
         if (episode.check === 'memory-world' && !outcome.overview.memory?.world?.builds?.length) throw Error('memory/world missing builds');
         // A diagnostic run can complete without a rubric verdict. Never label
         // reply/idle, a reference blueprint, or memory metadata a world pass.
+        const gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
+          forbidFollowAfterBuild: episode.perturb === 'follow-to-build-preempt' });
+        add('episode_gates', gates);
+        if (!gates.passed) throw Error(`Live gates failed: ${gates.defects.map(d => d.code).join(', ')}`);
         const coordinationVerdict = episode.check === 'multi-helper' ? await verifyCoordination(episode, { ...ctx, outcome }) : null;
         const verdict = config.verify ? await config.verify(episode, { ...ctx, outcome }) : coordinationVerdict ?? { status: 'ungraded' };
         if (verdict?.status === 'failed' || verdict?.pass === false) throw Error('Independent episode verification failed');
-        results.push({ id: episode.id, level: episode.level, status: 'completed', verdict, duration_ms: Date.now()-start });
+        results.push({ id: episode.id, level: episode.level, status: 'completed', verdict, duration_ms: Date.now()-start, latency: latencyMs(), gates });
+        add('episode_latency', latencyMs());
         add('episode_completed', { outcome: results.at(-1), replies: outcome.replies });
       } catch (error) {
-        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message });
+        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message, latency: latencyMs() });
         add('episode_failed', { reason: error.message });
         status = 'failed'; break;
       }

@@ -26,7 +26,11 @@ export function modelLimits({ inactivityTimeoutMs = 30_000, maxWallMs = 600_000,
  * Other chunks (usage, keepalive, role) are not progress. Only full JSON escapes.
  */
 export async function completeModel(backend, request, options = {}) {
-  return accountCall({component:'model-port', ...backend.usageMetadata},
+  const purpose = request.purpose ?? '';
+  const coglet = options.coglet ?? request.coglet ?? (/fast/.test(purpose) ? 'fast' : /factory/.test(purpose) ? 'factory'
+    : /face/.test(purpose) ? 'face' : /voice|cleaner/.test(purpose) ? 'voice/cleaner'
+    : purpose.startsWith('memory/') ? purpose : 'slow');
+  return accountCall({component:'model-port', ...backend.usageMetadata, coglet, role:coglet.split('/')[0]},
     onUsage => completeWithLimits(backend, request, {...options, onUsage: usage => {
       onUsage(usage);
       const tokens = parseUsage(usage);
