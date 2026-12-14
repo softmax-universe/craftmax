@@ -28,7 +28,7 @@ export function reflexPlanner(reflex, dispatch) {
       first = false;
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
         goal_title: reflex === 'follow' ? 'Follow the owner' : 'Come to the owner', reply: null,
-        action: { skill: reflex, args_json: JSON.stringify(reflex === 'follow' ? { dist: 3, seconds: 60 } : {}) },
+        action: { skill: reflex, args_json: JSON.stringify(reflex === 'follow' ? { dist: 3 } : {}) },
         disposition: 'needs_help',
       } } };
     }

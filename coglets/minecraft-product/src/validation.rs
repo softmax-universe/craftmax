@@ -88,7 +88,6 @@ fn calls(
                 }
                 fresh_queries.push(call.1.clone());
             } else if call.0.starts_with("mc.") { fresh_queries.clear(); }
-            if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
                 // Local planners consume one round and cannot share a physical batch.
                 if decision.action.is_none() { return Err(format!("skill {}: local planning requires a single action, not an actions batch", step.skill)); }

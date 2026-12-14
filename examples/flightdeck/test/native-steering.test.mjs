@@ -114,6 +114,36 @@ for (const op of ['mc.fill_area' , 'mc.follow']) test(`steering commits while ${
   assert.ok(f.events.indexOf(steer) < f.events.findIndex(e => e.kind === 'body.receipt'));
 });
 
+for (const cancel of ['stop', 'new command', 'owner disconnect']) test(`persistent follow cancels immediately on ${cancel} without renewal`, async t => {
+  const entered = deferred(), release = deferred();
+  const f = fixture(t, {
+    handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', { op: 'mc.follow', args_json: '{"dist":3}' });
+    },
+    async act(call) {
+      if (call.op === 'mc.follow') { entered.resolve(); return release.promise; }
+      assert.equal(call.op, 'mc.stop');
+      // An expiry racing Stop must not renew even if the old task completed.
+      release.resolve({ source: 'adapter', result: { status: 'done', code: 'deadline_reached' } });
+      return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+    },
+  });
+  const turn = f.product.chat('Follow me', { correlation_id: corr });
+  const settled = turn.catch(() => {}); // Stop/owner loss may retire the turn.
+  await entered.promise;
+  assert.equal(f.calls[0].args.seconds, 30);
+  if (cancel === 'new command') await f.product.steer('Build a house', { supersede: true });
+  else if (cancel === 'stop') await f.product.pause();
+  else {
+    f.notify('body.appeared', { owner: { player: 'p_owner', online: false } });
+    release.resolve({ source: 'adapter', result: { status: 'failed', code: 'owner_offline' } });
+  }
+  await settled;
+  await new Promise(setImmediate);
+  assert.equal(f.calls.filter(c => c.op === 'mc.follow').length, 1);
+  if (cancel !== 'owner disconnect') assert.equal(f.calls.filter(c => c.op === 'mc.stop').length, 1);
+});
+
 for (const mode of ['reply', 'rapid']) test(`steering fences obsolete ${mode} outputs from a held guest commit`, async t => {
   const entered = deferred(), release = deferred();
   const prompts = [];
@@ -363,7 +393,7 @@ test('replacement goal stops follow immediately and discards queued pre-admissio
       if (event.kind === 'user.request') output('minecraft.act', { op: 'mc.follow', args_json: '{"dist":3,"seconds":60}' });
     },
     async act(call) {
-      if (call.op === 'mc.follow') { assert.equal(call.args.seconds,5); entered.resolve(); return release.promise; }
+      if (call.op === 'mc.follow') { assert.equal(call.args.seconds,60); entered.resolve(); return release.promise; }
       assert.equal(call.op,'mc.stop');
       release.resolve({ source:'adapter',result:{status:'cancelled'} });
       return { source:'adapter',result:{status:'done',code:'stopped'} };

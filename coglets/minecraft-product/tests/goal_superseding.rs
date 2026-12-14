@@ -24,7 +24,7 @@ fn build_supersedes_active_and_queued_follow_and_confirmation_keeps_build() {
     plan(&mut h, json!({"actions":[follow,follow]}));
     let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
     let args: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
-    assert_eq!(args["seconds"],5);
+    assert_eq!(args["seconds"],60, "an explicit duration is never clamped");
     h.event(USER,"user.steer",json!({"text":"Build a house with spacious rooms and tall ceilings", "supersede":true}),CORR).unwrap();
     receipt(&mut h,"cancelled");
     let p = prompt(&h);
@@ -96,4 +96,20 @@ fn stale_follow_cannot_resume_after_build_work_but_new_owner_follow_can() {
     h.event(USER,"user.steer",json!({"text":"Follow me now instead", "supersede":true}),CORR).unwrap();
     plan(&mut h,json!({"action":follow}));
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(),2);
+}
+#[test]
+fn persistent_follow_is_retired_by_stop_or_new_build_without_a_zombie() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Follow me until I say stop"}),CORR).unwrap();
+    plan(&mut h, json!({"action":{"skill":"follow","args_json":"{\"dist\":3}"}}));
+    let args: Value = serde_json::from_str(h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().args["args_json"].as_text().unwrap()).unwrap();
+    assert!(args.get("seconds").is_none());
+    h.event(USER,"user.steer",json!({"text":"Build a tower","supersede":true}),CORR).unwrap();
+    receipt(&mut h,"cancelled");
+    let p = prompt(&h);
+    assert_eq!(p["active_request"],"Build a tower");
+    assert_eq!(p["adapter_receipts_json"], json!([]), "cancelled persistent follow leaves no receipt that could resume it");
+    plan(&mut h, json!({"action":{"skill":"follow","args_json":"{\"dist\":3}"}}));
+    // Build intent has not produced world work yet, so only the owner's later follow can restart it; none was spoken.
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act" && a.args["op"].as_text() == Some("mc.follow")).count(), 2);
 }
