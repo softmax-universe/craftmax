@@ -18,6 +18,16 @@ pub(super) fn resource(v: Option<&Value>) -> bool {
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_./-".contains(&b))
     })
 }
+pub(super) fn spawn_entity(args: &Map<String, Value>) -> Result<(), HostError> {
+    const ANIMALS: &[&str] = &["sheep", "cow", "pig", "chicken", "rabbit", "horse", "donkey", "turtle", "fox", "cat", "wolf", "parrot", "bee", "axolotl", "goat", "camel", "llama", "dolphin", "frog"];
+    if !args.get("entity").and_then(Value::as_str).is_some_and(|s| ANIMALS.contains(&s)) {
+        return Err(bad());
+    }
+    integer(args, "count", 1, 8)?;
+    for (key, low, high) in AXES { integer(args, key, low, high)?; }
+    Ok(())
+}
+
 pub(super) const AXES: [(&str, i64, i64); 3] = [
     ("x", -30_000_000, 30_000_000),
     ("y", -2048, 2047),

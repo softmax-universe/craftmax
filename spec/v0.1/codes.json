@@ -35,7 +35,8 @@
       "traded",
       "interacted",
       "ignited",
-      "previewed"
+      "previewed",
+      "spawned"
     ],
     "rejected": [
       "bad_args",
@@ -129,7 +130,8 @@
     "mc.trade": "traded",
     "mc.interact": "interacted",
     "mc.ignite": "ignited",
-    "mc.preview": "previewed"
+    "mc.preview": "previewed",
+    "mc.spawn_entity": "spawned"
   },
   "jsonrpc_errors": [
     {

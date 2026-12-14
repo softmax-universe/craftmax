@@ -50,7 +50,7 @@ function designParts(design) {
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
 import {validateParams,validateResult} from '../../driver/src/schema.mjs';
 const composites = new Set(['mc.clear_area','mc.fill_area','mc.blueprint']);
-const supported = new Set([...composites,'mc.place','mc.dig','mc.collect']);
+const supported = new Set([...composites,'mc.place','mc.dig','mc.collect','mc.spawn_entity']);
 const air = value => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(value);
 function sourcedReceipt(receipt) {
   let value = receipt;
@@ -64,11 +64,21 @@ function sourcedReceipt(receipt) {
 function plan(op,args) {
   if (!validateParams(op,{body:'h_progress',deadline_s:60,args}).ok) return null;
   if (composites.has(op)) return planOptional(op,args);
+  if (op==='mc.spawn_entity') return args.count;
   if (op==='mc.collect') return Number.isSafeInteger(args.count) && args.count>0 && args.count<=64 ? args.count : null;
   return ['x','y','z'].every(k=>Number.isSafeInteger(args[k])) ? 1 : null;
 }
 function confirmed(action,result) {
   const {op,args,cells}=action, e=result.evidence;
+  if (op==='mc.spawn_entity') {
+    if (!validateResult(op,result).ok || result.status!=='done' || !Array.isArray(e?.spawned) || e.spawned.length>args.count) return 0;
+    const ids=new Set();
+    for(const row of e.spawned) {
+      if(ids.has(row.entity) || row.kind!==args.entity || row.pos.x!==args.x+.5 || row.pos.y!==args.y || row.pos.z!==args.z+.5) return 0;
+      ids.add(row.entity);
+    }
+    return ids.size;
+  }
   if (!validateResult(op,result).ok || !e || !Array.isArray(e.changed)) return 0;
   if (composites.has(op)) {
     validateCompositeReceipt(op,args,cells,result);
@@ -99,7 +109,7 @@ export function createProgressTracker(limit=500) {
   const idle=()=>({active:false,label:'No block work recorded',done:0,total:null,unit:'blocks changed',pct:null});
   function snapshot() {
     const values=[...actions.values()]; const a=values.findLast(a=>a.active) ?? values.at(-1);
-    return a ? {active:a.active,label:a.op,done:a.done,total:a.total,unit:'blocks changed',pct:a.total===null?null:a.total===0?0:Math.floor(a.done/a.total*100)} : idle();
+    return a ? {active:a.active,label:a.op,done:a.done,total:a.total,unit:a.op==='mc.spawn_entity'?'animals spawned':'blocks changed',pct:a.total===null?null:a.total===0?0:Math.floor(a.done/a.total*100)} : idle();
   }
   return {snapshot,update(type,data) {
     if (!['action.start','action.result'].includes(type) || data.id==null) return snapshot();
