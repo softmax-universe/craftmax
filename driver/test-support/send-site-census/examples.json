@@ -1272,8 +1272,8 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "82f86ed74e6180b92731c91e4d2609003b683106232abe8653b52b17db09e0f5",
-    "callsSignature": "5b3164d7ca6e4aaee70fcdf8867fdf040a1a461c4cd0c436d3d7bb1da8b030b7",
+    "executableSignature": "64b5d4270d3f77fd999cf4bc784f5308ed790e7138b4367d58e233a31e08a89d",
+    "callsSignature": "a10064daa2a1fa5c605a88ceea41f2f216edd2214186efb29ae0c9cab3db800d",
     "callCount": 895,
     "sendSites": [
       {
@@ -1292,7 +1292,7 @@
         "context": "<module>/nativeDeck/admit/pending",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "607330c0caf65376d7577e8e7bae685135e01687a2a03e4f3f5a762a08be9c7b"
+        "signature": "56a22f6fe033576bb92d3e09aa381dfc069a938d4bc649226b976672374bd1a9"
       },
       {
         "context": "<module>/nativeDeck/controls",
@@ -1829,9 +1829,9 @@
   },
   "examples/flightdeck/native-planner-prompt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cf06f489b376c1916b3375adcd9ce11f8af51ec04327ded1ffb4b1d62efdb837",
-    "callsSignature": "f792063c1ab9250efc6bc2b47a85289f0ddf4b224d9585219d8ebb67ec6a37ae",
-    "callCount": 55,
+    "executableSignature": "0ed49e9bbf6250a74507c251dd39bc0af9e607aad82e59a77507198de7ef871a",
+    "callsSignature": "be38e1d9ab223f5fb47e3f2a8b9aa592f9e7205449a8bcee3a3985945de8797a",
+    "callCount": 64,
     "sendSites": [],
     "imports": [
       {
@@ -1850,9 +1850,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8155b1a342bbbe66673b1233515bbdd52a2e542bfa257d6a35c266529038e340",
-    "callsSignature": "2ee6f692eeed6b938d2f10335987ac01a15d3857032af497ef478eb82da489fd",
-    "callCount": 534,
+    "executableSignature": "9cb789ad0c537ad01d0b33ac4498f6bbdb867d12bd6bc962b635d1b069578bb4",
+    "callsSignature": "2a2795d4e49b7831be5843d25d6ee2c020b51fe50f0813c2b1daab91aa3986bf",
+    "callCount": 536,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2603,8 +2603,8 @@
   },
   "examples/flightdeck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "aec0d058eec728d543824b51ae54e9c1b6b2deec07631015662a860259af4e4c",
-    "callsSignature": "f3111b00b67432dcb33716b34a4edc8348bfc8e83225be25632f9d1b6ef8ae8d",
+    "executableSignature": "57090e2d45bc23b269ee7c5bb73ae723af122caf40e5b1e6dee049746b555a91",
+    "callsSignature": "7b008d85458d666981d53a764815ac76b3ed5abcd1b51951caa9b44259a08cc3",
     "callCount": 2,
     "sendSites": [],
     "imports": []

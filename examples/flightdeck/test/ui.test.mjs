@@ -139,13 +139,13 @@ test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing
   const tones = [];
   for (const [n,mood] of ['thinking','working','listening','celebrating'].entries()) {
     h.event('presence.update',{body:'h_a',mood,milestoneText:mood},n+1);
-    tones.push(h.$('chat-list').firstChild.dataset.tone);
+    tones.push(h.$('chat-list').children.at(-1).dataset.tone);
   }
   assert.deepEqual(tones,['thinking','working','listening','success']);
   h.event('hud.update',{body:'h_a',text:''},5); h.event('hud.update',{body:'h_a',text:'clear'},6);
   const chips = h.$('chat-list').children;
-  assert.equal(chips.length,1);
-  assert.equal(chips[0].className,'empty');
+  assert.equal(chips.length,4);
+  assert.ok(chips.every(chip => chip.className === 'hud-chip'));
 
   assert.doesNotMatch(h.$('chat-list').textContent,/HUD ·|clear/);
 });
@@ -523,7 +523,7 @@ test('live HUD and presence history follows the selected helper and dedupes per 
   const milestone = sidecar.snapshot().recent_events.findLast(entry=>entry.type==='presence.update');
   assert.equal(milestone.data.body,'h_a');
   const chat = h.$('chat-list');
-  assert.doesNotMatch(chat.textContent,/Working/);
+  assert.equal(chat.textContent.match(/Working/g)?.length,1);
   assert.ok(chat.textContent.includes(milestone.data.milestoneText));
   sidecar.emit('state.update',{status:{body:'h_b'}});
   assert.doesNotMatch(chat.textContent,/Working/);
@@ -531,7 +531,7 @@ test('live HUD and presence history follows the selected helper and dedupes per 
   sidecar.emit('hud.update',{text:'Working',source:'task'});
   assert.equal(chat.textContent.match(/Working/g)?.length,1);
   await h.$('filter-scope').fire('click');
-  assert.equal(chat.textContent.match(/Working/g)?.length,1);
+  assert.equal(chat.textContent.match(/Working/g)?.length,2);
   assert.ok(chat.textContent.includes(milestone.data.milestoneText));
 });
 
