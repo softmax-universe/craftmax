@@ -61,7 +61,8 @@ test('live models require a configured Slow identifier while injected ports can 
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const env = { OPENAI_API_KEY: 'fixture-key' }, calls = [];
   const createPort = async ({ env }) => { calls.push(env.LLM_MODEL); return {}; };
-  await assert.rejects(nativeModels({ env: {}, directory, createPort }), /Configure a Slow model/);
+  assert.equal((await nativeModels({ env, directory, createPort })).snapshot().selected.slow, 'gpt-5.4');
+  calls.length = 0;
   await assert.rejects(nativeModels({ env: { ...env, LLM_MODEL: 'host configured' }, directory, createPort }), /real model identifier/);
   assert.deepEqual(calls, []);
   const live = await nativeModels({ env: { ...env, CRAFTMAX_SLOW_MODEL: 'real-slow' }, directory, createPort });
@@ -69,6 +70,14 @@ test('live models require a configured Slow identifier while injected ports can 
   assert.deepEqual(calls, ['real-slow']);
   const injected = await nativeModels({ env: {}, directory, modelPort: { dispatch() {} } });
   assert.equal(injected.snapshot().selected.slow, 'host configured');
+});
+
+test('retired built-in GPT-4 selections migrate without preventing startup', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'models.json'), JSON.stringify({fast:'gpt-4.1-mini',face:'gpt-4.1-mini',slow:'gpt-4.1',factory:'gpt-4.1'}));
+  const models = await nativeModels({env:{OPENAI_API_KEY:'fixture-key'}, directory, createPort:async()=>({})});
+  assert.deepEqual(models.snapshot().selected, {fast:'gpt-5.4-nano',face:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
 });
 
 test('default catalog exposes OpenAI and OpenRouter models by provider key, routing each to its own provider', async t => {
@@ -90,7 +99,7 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   // Only OpenAI key: no OpenRouter choices. Explicit CRAFTMAX_MODELS still wins.
   const dir2 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir2, { recursive: true, force: true }));
   const only = await nativeModels({ env: { LLM_MODEL: 'gpt-5.4', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
-  assert.deepEqual(only.snapshot().choices, ['gpt-5.4-nano', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-6.3-astra']);
+  assert.deepEqual(only.snapshot().choices, ['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
   // OpenRouter-only: Slow defaults to the frontier model, and LLM_MODEL still overrides it.
   const dir4 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir4, { recursive: true, force: true }));
   const router = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture' }, directory: dir4, createPort });

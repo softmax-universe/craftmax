@@ -72,6 +72,7 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
     if (closed || !body || retargeting || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
     const label=desired, mood=desiredMood, source=!label?'clear':'voice';
     const target=body, generation=targetGeneration, pinned=fence;
+    let failed=false;
     const admit=()=>!closed && generation===targetGeneration && pinned();
     flight=Promise.resolve().then(async()=>{
       const plain=`helper hud ${target} ${label || 'clear'}`;
@@ -79,17 +80,21 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
       try {await send(`helper hud ${target} --mood ${mood} ${label}`,admit);}
       catch(error) {if (!admit() || !/(?:unknown|unsupported|invalid|unrecognized).*(?:--mood|HUD mood)|hud <bodyId>/i.test(error.message)) throw error; supportsMood=false;await send(plain,admit);}
     })
-      .then(()=>{if(!admit())return;sent=label;sentMood=mood;publish(label,source,mood);}).catch(onError).finally(()=>{
+      .then(()=>{if(!admit())return;sent=label;sentMood=mood;publish(label,source,mood);}).catch(error=>{failed=true;onError(error);}).finally(()=>{
         flight=undefined;
         if (!closed && desired !== undefined && (fence !== pinned || desired !== label || desiredMood !== mood)) {
           // Active subtitles bypass the general debounce even behind an RCON flight.
           if(voiceLabel && !finalized)flush();else arm();
+        } else if(failed && admit()) {
+          // Retry the current projection even without another partial or sidecar event.
+          // Debounce failures; never spin or replay after custody loss/close.
+          arm();
         }
       });
   };
   const arm = () => {
     if (timer || closed) return;
-    timer=schedule(flush,delayMs);
+    timer=schedule(flush,delayMs);timer?.unref?.();
   };
   return {
     // Separate transport: this command never writes the player's ActionBar.
