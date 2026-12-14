@@ -854,6 +854,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.active = Some(job);
         }
         "body.receipt" => {
+            receipts::observe_receipt(e, &mut s.observation)?;
             let Some(mut job) = s.active.take() else {
                 return Ok(());
             };

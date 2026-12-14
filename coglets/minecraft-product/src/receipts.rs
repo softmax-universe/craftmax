@@ -2,6 +2,18 @@
 use serde_json::Value;
 use crate::FULL_RECEIPTS;
 
+// The trusted body host may attach its latest Paper sample to the receipt.
+// Apply the identical world.observation validation before advancing the flight;
+// one guest commit then journals both sample and receipt atomically.
+pub(crate) fn observe_receipt(e: &coglet_guest_rust::Event, observation: &mut Option<String>) -> Result<(), coglet_guest_rust::HostError> {
+    if let Some(value) = e.payload.get("observation_wire_json") {
+        let wire = value.as_text().ok_or_else(crate::bad)?;
+        if wire.len() > 16384 { return Err(coglet_guest_rust::HostError::ResourceExhausted); }
+        if crate::is_world_state(wire) { *observation = Some(wire.into()); }
+    }
+    Ok(())
+}
+
 /// Retain world evidence across goal replacement without carrying old goal authority.
 pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {

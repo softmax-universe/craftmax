@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Receipt hot path: `receiptPayload` attaches a bounded Paper sample to `body.receipt`; the Minecraft guest persists both in one WAL step before emitting the next action. Pending surprise/steering or oversized JSONL retains the separate flush path. Invalidate observation dedupe after a combined commit; never relax WAL sync/recovery or the 300ms native ten-receipt gate.
+
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.

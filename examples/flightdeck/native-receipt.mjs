@@ -1,3 +1,17 @@
+import { fitsCogletRequest } from './coglet-host.mjs';
+
+// Atomically persist the sample with the receipt only when no ordered flush
+// barrier is pending and the combined JSONL fits. Large samples retain the
+// original two-step path, never truncate or discard receipt evidence.
+export function receiptPayload(product, action_id, outcome_json, correlation_id) {
+  const payload = { action_id, outcome_json };
+  if (product.pendingSurprises.length || product.steeringFlush || product.steering?.length || product.observation === undefined) return payload;
+  const combined = { ...payload, observation_wire_json: product.observation };
+  const seq = Number.MAX_SAFE_INTEGER;
+  const event = { source: 'surface:' + 'f'.repeat(64), kind: 'body.receipt', payload: combined, correlation_id, seq, logical_time: seq };
+  return fitsCogletRequest({ op: 'event', guest: 'product', event }, product.maxRequestBytes) ? combined : payload;
+}
+
 const receiptBytes = 8192; // Matches the guest's outcome_json limit.
 const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 const fits = value => Buffer.byteLength(JSON.stringify(value)) <= receiptBytes;

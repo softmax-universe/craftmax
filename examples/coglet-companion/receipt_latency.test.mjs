@@ -60,7 +60,7 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
     assert.ok(!actionIds.has(action.id), `queued action ${i} reused a settled flight`);
     actionIds.add(action.id);
     assert.equal(action.args.op, i % 2 ? 'mc.place' : 'mc.fill_area');
-    // Exercise both observation and receipt commits, not just the dedupe fast path.
+    // Change every sample: exercise atomic sample+receipt, not observation dedupe.
     product.observation = wire(i);
     const before = performance.now();
     await product.commitReceipt(0, action.id, corr, JSON.stringify({ id: `adapter-${i}`,
@@ -69,11 +69,12 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
   }
   const elapsed = performance.now() - started;
   t.diagnostic(`per receipt pair ms: ${timings.map(ms => ms.toFixed(1)).join(', ')}`);
-  t.diagnostic(`10 observation + receipt pairs: ${elapsed.toFixed(1)}ms; resident pid ${pid}`);
+  t.diagnostic(`10 atomic observation + receipt commits: ${elapsed.toFixed(1)}ms; resident pid ${pid}`);
   assert.equal(product.host.process.child.pid, pid);
   const trace = product.host.trace();
   assert.equal(trace.filter(e => e.kind === 'body.receipt').length, 10);
-  assert.equal(trace.filter(e => e.kind === 'world.observation').length, 11);
+  assert.equal(trace.filter(e => e.kind === 'world.observation').length, 1,
+    'receipt samples must coalesce into the same durable step, not ten extra commits');
   assert.equal(new Set(trace.map(e => e.record_hash)).size, trace.length);
   assert.ok(elapsed < 300, `receipt commits took ${elapsed.toFixed(1)}ms (budget 300ms)`);
   // Drop the resident owner, reopen its actual WAL, and never replay old effects.
