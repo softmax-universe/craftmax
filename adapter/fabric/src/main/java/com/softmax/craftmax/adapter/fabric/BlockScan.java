@@ -7,6 +7,7 @@ import com.softmax.craftmax.adapter.core.Vec3;
 /** Bounded nearest-first observation; visibility is evaluated at most once per candidate. */
 final class BlockScan {
     static final int RADIUS = 8, MAX_BLOCKS = 128, MAX_RAYCASTS = 256;
+    static final int QUERY_RADIUS = 16, QUERY_MAX_BLOCKS = 256;
     record Cell(int x, int y, int z) {
         double distanceSquared(Vec3 at) {
             double dx=x+.5-at.x(), dy=y+.5-at.y(), dz=z+.5-at.z();
@@ -15,7 +16,7 @@ final class BlockScan {
     }
     static <T> List<T> scan(Vec3 at, int radius, int max,
                            Function<Cell,T> candidate, java.util.function.Predicate<Cell> visible) {
-        int r=Math.max(0,Math.min(RADIUS,radius)), limit=Math.max(0,Math.min(MAX_BLOCKS,max));
+        int r=Math.max(0,Math.min(QUERY_RADIUS,radius)), limit=Math.max(0,Math.min(QUERY_MAX_BLOCKS,max));
         if(limit==0) return List.of();
         List<Cell> cells=new ArrayList<>();
         int ox=(int)Math.floor(at.x()), oy=(int)Math.floor(at.y()), oz=(int)Math.floor(at.z());

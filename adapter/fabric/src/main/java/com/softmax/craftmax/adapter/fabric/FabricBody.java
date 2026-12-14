@@ -405,7 +405,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             return s.isAir()?null:Map.of("pos",pos(p),"block",blockId(s));
         },c -> {
             BlockPos p=new BlockPos(c.x(),c.y(),c.z());
-            return visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,BlockScan.RADIUS);
+            return visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,Math.min(radius,BlockScan.QUERY_RADIUS));
         });
     }
     List<Map<String,Object>> entities() {
