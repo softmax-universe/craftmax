@@ -55,8 +55,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
 
-- Fork probe: `evals/replay/fork-probe.mjs` supports only sealed offline slot transfers, not real Minecraft/mind tapes. Publish `report` only; `privateDiff`/`privateState` must stay private. Verify entire source/class-bound tape plus final inventory before cloning a prefix; never repair receipts/checkpoints. `node --test evals/test/fork-probe.test.mjs` is authored offline proof only.
-
 ## Physical, replay, operations and Deck acceptance
 
 - Mandatory reading before physical/replay acceptance, exams, operations/commands, Deck/PTT/voice, CB-3/CB-5, BQ or World-Memory integration work: [active worker instructions](../../docs/runbooks/merge-note-physical-continuity.md#worker-instructions). All relocated safety invariants, exact commands and evidence restrictions remain active; relocation does not qualify recordings, fixtures or partial captures as physical success.

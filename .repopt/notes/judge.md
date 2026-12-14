@@ -75,6 +75,8 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
+- Fork probe: `evals/replay/README.md` defines the offline-only slot binding. Publish only `report`, never private state/diffs. Fixtures do not qualify real mind/world replay; unsupported bindings must reject.
+
 ## Packaging and replay
 
 - Kit packaging must work from clean tracked source, using canonical spec/license rather than ignored SDK prepare outputs. Sharding must retain both complete variants, inventory/manifest equality, exact exits/failure and reject missing/incomplete reports; partial artifacts are not a verdict. Saved-job elevated spawn arrangement must pin owner physics through XYZ teleport convergence and actual initial helper state, then restore the caller policy before effects and on errors; regress with a multi-tick setup delay, not a larger timeout.
