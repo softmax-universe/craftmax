@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Tick health: `ops/metrics/README.md#server-lagging`.
+- Tick health: `ops/metrics/README.md#server-lagging`. Connector opts in per server. Paper checks elapsed time on each tick and exports epoch timestamps. Transport close clears health gauges.
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.

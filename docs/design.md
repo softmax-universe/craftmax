@@ -895,8 +895,9 @@ roof-budget acceptance box can be checked. No provider or model is selected.
 
 ## Optional server tick health (#143)
 
-The reference Paper adapter advertises `server.health` and samples one-minute
-TPS plus average MSPT every100 ticks (nominal5s). This bodyless connection event
+The reference Paper adapter negotiates `server.health` at hello and samples one-minute
+TPS plus average MSPT on the first tick after each five-second elapsed-time interval.
+This bodyless connection event
 shares sequence ordering; it never installs a helper route. Connector private
 trace contexts carry the latest generation-local observation. Host gauges and
 fresh-data server-local latency suppression are documented in

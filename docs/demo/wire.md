@@ -101,11 +101,14 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## Events
 
-Optional server telemetry is advertised by `hello.result.capabilities: ["server.health"]`.
+Request optional server telemetry with `hello.params.capabilities: ["server.health"]`.
+A supporting adapter echoes it in `hello.result.capabilities` and sends events
+only for that session. Omit the request for legacy peers.
 `server.health` shares the connection's contiguous `seq` and epoch-ms `at`, but has
 no `body` or `data`: params are `{seq, at, tps, mspt}`. TPS is the one-minute
 average (0..20); MSPT is average tick execution time in milliseconds (>=0).
-Paper samples every 100 ticks (nominally 5 seconds, delayed by server lag).
+Paper samples on the first server tick at or after each five-second elapsed-time
+deadline. The event timestamp is epoch time.
 Absence is unknown, never a zero/healthy measurement. Other adapters may omit it.
 
 

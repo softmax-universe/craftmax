@@ -114,16 +114,45 @@ class EndpointTest {
 		return c;
 	}
 
-    @Test void optionalServerHealthAdvertisedAndSequencedWithoutHelper() throws Exception {
+    private String healthHello(String id) throws Exception {
+        var request = JSON.readTree(hello(id, "0.1", TOKEN));
+        ((ObjectNode) request.get("params")).putArray("capabilities").add("server.health");
+        return request.toString();
+    }
+
+    private BlockingQueue<Runnable> startHealthEndpoint() throws Exception {
         EndpointConfig cfg = EndpointConfig.of("127.0.0.1", port, TOKEN, "health");
-        endpoint = new Endpoint(cfg, SpecExamplesTest.SCHEMAS, Runnable::run, ActionHandler.NO_BODIES, Logger.getLogger("health"));
-        endpoint.enableServerHealth(); endpoint.start(); awaitListening();
+        BlockingQueue<Runnable> serverThread = new LinkedBlockingQueue<>();
+        endpoint = new Endpoint(cfg, SpecExamplesTest.SCHEMAS, serverThread::add,
+            ActionHandler.NO_BODIES, Logger.getLogger("health"));
+        endpoint.enableServerHealth();
+        endpoint.start();
+        awaitListening();
+        return serverThread;
+    }
+
+    @Test void legacyHelloOmitsHealthAndCannotEnableItOnRepeatedHello() throws Exception {
+        var serverThread = startHealthEndpoint();
         Client c = connect();
-        var hello = c.call(hello("h", "0.1", TOKEN));
+        assertFalse(c.call(hello("h", "0.1", TOKEN)).get("result").has("capabilities"));
+        Runnable activate = serverThread.poll(5, TimeUnit.SECONDS);
+        assertNotNull(activate);
+        activate.run();
+        assertFalse(c.call(healthHello("repeat")).get("result").has("capabilities"));
+        endpoint.serverHealth(12.5, 70, 1234);
+        assertNull(c.in.poll(200, TimeUnit.MILLISECONDS));
+        c.closeBlocking();
+    }
+
+    @Test void optionalServerHealthAdvertisedAndSequencedWithoutHelper() throws Exception {
+        var serverThread = startHealthEndpoint();
+        Client c = connect();
+        var hello = c.call(healthHello("h"));
         assertEquals("server.health", hello.at("/result/capabilities/0").asText());
         assertEquals(List.of(), SpecExamplesTest.toRuntime(hello, "hello"));
-        // Server-thread publication becomes ready immediately after the hello frame.
-        Thread.sleep(30);
+        Runnable activate = serverThread.poll(5, TimeUnit.SECONDS);
+        assertNotNull(activate);
+        activate.run();
         endpoint.serverHealth(12.5, 70, 1234);
         var event = c.next();
         assertEquals(List.of(), SpecExamplesTest.toRuntime(event, null));

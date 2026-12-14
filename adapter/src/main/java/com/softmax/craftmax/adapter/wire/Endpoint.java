@@ -46,6 +46,7 @@ public final class Endpoint extends WebSocketServer {
 		// Set on the receiving thread before publishing this connection through active.
 		boolean greeted;
 		boolean ownerSnapshot;
+        boolean serverHealth;
 		volatile boolean ready;
 		volatile long lastSeen = System.currentTimeMillis();
 
@@ -265,6 +266,7 @@ public final class Endpoint extends WebSocketServer {
 		}
 		c.greeted = true;
 		c.ownerSnapshot = h.ownerSnapshot();
+        c.serverHealth = serverHealth && h.serverHealth();
 		c.ready = true;
 		Conn old = active.getAndSet(c);
 		if (old != null && old != c) {
@@ -288,7 +290,7 @@ public final class Endpoint extends WebSocketServer {
 		var hello = codec.helloResult(id, cfg);
 		var result = (com.fasterxml.jackson.databind.node.ObjectNode) hello.get("result");
 		result.put("session", c.session.nonce());
-        if (serverHealth) result.putArray("capabilities").add("server.health");
+        if (c.serverHealth) result.putArray("capabilities").add("server.health");
 		if (c.ownerSnapshot) result.putArray("extensions").add(Codec.OWNER_SNAPSHOT_V1);
 		send(c, hello);
 	}
@@ -323,7 +325,7 @@ public final class Endpoint extends WebSocketServer {
     /** Server-thread telemetry shares the session event sequence, but no helper route. */
     public void serverHealth(double tps, double mspt, long at) {
         Conn c = publishing;
-        if (!serverHealth || c == null || active.get() != c || !c.ready || !c.ws.isOpen()) return;
+        if (c == null || active.get() != c || !c.ready || !c.serverHealth || !c.ws.isOpen()) return;
         if (!Double.isFinite(tps) || !Double.isFinite(mspt) || tps < 0 || mspt < 0 || at < 0) return;
         var frame = codec.event("server.health", c.session.nextSeq(), at, null, java.util.Map.of());
         var params = (com.fasterxml.jackson.databind.node.ObjectNode) frame.get("params");

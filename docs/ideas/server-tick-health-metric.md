@@ -21,7 +21,8 @@ MSPT heartbeat every 5 s, and its gateway serves it on `/metrics`.
 ## Proposed Design
 
 1. The reference adapter reads Paper's TPS (1 m) and average MSPT and sends them
-   every 5 s as an optional `server.health` event, advertised in `capabilities`.
+   on the first server tick after each five-second elapsed-time interval. The
+   adapter sends `server.health` only after negotiating the capability at hello.
 2. The connector exports `craftmax_server_tps` and `craftmax_server_mspt` per
    server, and records the last value in each wire-log line's trace context.
 3. Alert rule: `mspt > 50 for 2m` raises *server lagging* and holds the

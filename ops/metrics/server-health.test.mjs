@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {Metrics,observeConnector} from './metrics.mjs';
 import {Connector} from '../../connector/index.mjs';
@@ -12,12 +14,13 @@ import {rules} from './rules.mjs';
 
 test('bodyless health crosses real Connector socket, exports gauges and joins subsequent trace rows',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'tick-health-'));t.after(()=>rm(dir,{recursive:true,force:true}));
-  const e=await endpoint(t,{bodies:[]});
+  const e=await endpoint(t,{bodies:[],serverHealth:true});
   const log=new WireLog(join(dir,'wire.ndjson'));
-  const c=new Connector({servers:[e.config],wireLog:log});
+  const c=new Connector({servers:[{...e.config,serverHealth:true}],wireLog:log});
   const metrics=new Metrics({servers:['a']});
   const o=observeConnector(c,(_s,k)=>metrics.scope('a',k),{localScope:metrics.scope('a','unknown')});
   t.after(()=>{o.close();c.stop();log.close();});c.start();await until(()=>c.health()[0].ready);
+  assert.deepEqual(e.messages[0].params.capabilities,['server.health']);
   const sample={seq:++e.latest.seq,at:Date.now(),tps:12,mspt:70};
   let trace;c.on('notification',n=>{trace=n.trace;});
   e.latest.send(JSON.stringify({jsonrpc:'2.0',method:'server.health',params:sample}));
@@ -27,12 +30,52 @@ test('bodyless health crosses real Connector socket, exports gauges and joins su
   assert.equal(c.routes.size,0);
   assert.deepEqual(trace.server_health,{tps:12,mspt:70,at:sample.at});
   // Unrelated response retains latest server sample without becoming a helper event.
+  const unmatched=once(c,'status');
   e.latest.send(JSON.stringify({jsonrpc:'2.0',id:'unknown',result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
-  await until(()=>c.health()[0].ready && trace);
-  await new Promise(r=>setTimeout(r,30));
+  assert.equal((await unmatched)[0].state,'unmatched-response');
   const rows=(await readFile(join(dir,'wire.ndjson'),'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(rows.at(-1).server_health,trace.server_health);
   assert.equal(rows[0].server_health,null);
+});
+
+test('legacy hello stays compatible and unnegotiated telemetry is refused',async t=>{
+  const e=await endpoint(t,{bodies:[]});
+  const c=new Connector({servers:[e.config]});
+  t.after(()=>c.stop());
+  c.start();
+  await until(()=>c.health()[0].ready);
+  assert.equal(e.messages.length,1);
+  assert.equal(e.messages[0].params.capabilities,undefined);
+
+  c.reconcileServers([{...e.config,serverHealth:true}]);
+  await until(()=>e.connections===2 && c.health()[0].ready);
+  assert.deepEqual(e.messages.slice(1).map(m=>m.params.capabilities),[['server.health'],undefined]);
+  let notifications=0;
+  c.on('notification',()=>notifications++);
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',method:'server.health',
+    params:{seq:++e.latest.seq,at:Date.now(),tps:12,mspt:70}}));
+  await until(()=>!c.health()[0].ready);
+  assert.equal(notifications,0);
+});
+
+test('replacement clears lag gauges without an intervening refresh',async t=>{
+  const a=await endpoint(t,{bodies:[],serverHealth:true});
+  const b=await endpoint(t,{bodies:[],serverHealth:true});
+  const c=new Connector({servers:[{...a.config,serverHealth:true}]});
+  const metrics=new Metrics({servers:['a']});
+  const scope=metrics.scope('a','unknown');
+  const observed=observeConnector(c,()=>scope,{localScope:scope});
+  t.after(()=>{observed.close();c.stop();});
+  c.start();
+  await until(()=>c.health()[0].ready);
+  observed.refresh();
+  a.latest.send(JSON.stringify({jsonrpc:'2.0',method:'server.health',
+    params:{seq:++a.latest.seq,at:Date.now(),tps:12,mspt:70}}));
+  await until(()=>metrics.text().includes('craftmax_server_mspt{'));
+  c.reconcileServers([{...b.config,serverHealth:true}]);
+  await until(()=>b.latest && c.health()[0].ready);
+  observed.refresh();
+  assert.doesNotMatch(metrics.text(),/craftmax_server_(?:tps|mspt|health_at_seconds)\{/);
 });
 
 test('Prometheus: >50 MSPT for 2m fires server lagging; helper slow held only on that server',async t=>{
@@ -57,5 +100,5 @@ test('Prometheus: >50 MSPT for 2m fires server lagging; helper slow held only on
     {eval_time:'4m',alertname:'CraftmaxServerLagging',exp_alerts:[]},
     {eval_time:'4m',alertname:'CraftmaxReplyLatency',exp_alerts:['absent','lag','slow'].map(slow)},
   ]}]}));
-  assert.match(execFileSync(resolve('ops/metrics/promtool.sh'),['test','rules',file],{encoding:'utf8'}),/SUCCESS/);
+  assert.match(execFileSync(fileURLToPath(new URL('./promtool.sh',import.meta.url)),['test','rules',file],{encoding:'utf8'}),/SUCCESS/);
 });

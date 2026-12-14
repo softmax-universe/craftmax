@@ -202,7 +202,12 @@ of repeatedly dispatching a banned action. Compare waiting/stuck helper gauges.
 
 ## Server lagging
 
-`craftmax_server_tps` (Paper one-minute TPS, capped at20) and
+[On-call checks, containment and escalation](../oncall/README.md#server-lagging).
+
+Set `serverHealth: true` on a Connector server config to request this telemetry.
+The default omits the request for legacy adapters.
+
+`craftmax_server_tps` (Paper one-minute TPS, capped at 20) and
 `craftmax_server_mspt` (average tick execution milliseconds) come only from optional
 `server.health` notifications. The server-wide scope uses `kind="unknown"`;
 `craftmax_server_health_at_seconds` is the sample's epoch time. Missing is unknown,

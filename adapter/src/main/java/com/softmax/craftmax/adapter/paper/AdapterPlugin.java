@@ -72,8 +72,8 @@ public final class AdapterPlugin extends JavaPlugin {
         }
         endpoint.enableServerHealth();
         var health = new ServerHealth(() -> getServer().getTPS()[0],
-            () -> getServer().getAverageTickTime(), System::currentTimeMillis, endpoint::serverHealth);
-        getServer().getScheduler().runTaskTimer(this, health::sample, 100L, 100L);
+            () -> getServer().getAverageTickTime(), System::nanoTime, System::currentTimeMillis, endpoint::serverHealth);
+        getServer().getScheduler().runTaskTimer(this, health::tick, 1L, 1L);
         helpers.start(endpoint);
         HelperCommand helperCommand = new HelperCommand(helpers, () -> getConfig().getStringList("names"),
             () -> getServer().getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName).sorted().toList());
