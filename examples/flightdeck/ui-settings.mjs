@@ -64,29 +64,72 @@ export const spendHTML = `<button id="spend" type="button" aria-controls="spend-
 <section id="spend-popover" class="popover" role="dialog" aria-label="Session spend" hidden>
 <strong>Session spend · estimated USD</strong><p id="spend-summary"></p><div id="spend-breakdown"></div></section>`;
 export const spendScript = String.raw`
+  const compactSpendCount = value => {
+    const count = Number(value ?? 0);
+    return new Intl.NumberFormat('en-US', {notation:'compact',maximumFractionDigits:1}).format(count).toLowerCase();
+  };
+  function spendCoverage(value) {
+    const flags = document.createElement('span');
+    flags.className = 'spend-coverage';
+    for (const [key, label, short] of [['unknown_cost_calls','unpriced calls','$?'],['unknown_usage_calls','calls missing token usage','tok?']]) {
+      if (Number(value[key]) > 0) {
+        const flag = document.createElement('span');
+        flag.className = 'spend-flag';
+        flag.textContent = short + ' ' + value[key];
+        flag.title = value[key] + ' ' + label;
+        flag.setAttribute('aria-label', flag.title);
+        flags.append(flag);
+      }
+    }
+    return flags;
+  }
   function renderSpend() {
     const spend = object(overview.spend), usd = Number(spend.usd ?? 0);
     const tokens = Number(spend.prompt_tokens ?? 0) + Number(spend.completion_tokens ?? 0);
     const compact = tokens >= 1000 ? (tokens / 1000).toFixed(tokens < 10000 ? 1 : 0) + 'k' : String(tokens);
     const label = '$' + usd.toFixed(2) + ' · ' + compact + ' tok';
     $('spend').textContent = label + (spend.unknown_cost_calls || spend.unknown_usage_calls ? ' + ?' : '');
-    $('spend-summary').textContent = label + ' · ' + (spend.calls ?? 0) + ' calls' +
-      (spend.unknown_cost_calls ? ' · ' + spend.unknown_cost_calls + ' unpriced calls' : '') + (spend.unknown_usage_calls ? ' · missing token usage: ' + spend.unknown_usage_calls : '');
+    const summary = document.createElement('span');
+    summary.textContent = label + ' · ' + Number(spend.calls ?? 0).toLocaleString('en-US') + ' calls';
+    $('spend-summary').replaceChildren(summary,spendCoverage(spend));
     const groups = [];
     for (const [title, entries] of [['By role',spend.by_role],['By coglet',spend.by_coglet],['By model',spend.by_model]]) {
       const section = document.createElement('section'), heading = document.createElement('h4');
       heading.textContent = title; section.append(heading);
       const rows = Object.entries(object(entries));
-      const dl = document.createElement('dl');
-      for (const [name, value] of rows) {
-        const dt = document.createElement('dt'), dd = document.createElement('dd');
-        dt.textContent = name;
-        dd.textContent = '$' + Number(value.usd ?? 0).toFixed(4) + ' · ' + (value.calls ?? 0) + ' calls · ' +
-          (value.prompt_tokens ?? 0) + ' input / ' + (value.cached_tokens ?? 0) + ' cached / ' + (value.completion_tokens ?? 0) + ' output' +
-          (value.unknown_cost_calls ? ' · unpriced: ' + value.unknown_cost_calls : '') + (value.unknown_usage_calls ? ' · missing token usage: ' + value.unknown_usage_calls : '');
-        dl.append(dt,dd);
+      const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody');
+      table.className = 'spend-table'; table.setAttribute('aria-label',title);
+      const hasFlags = rows.some(([,value]) => Number(value.unknown_cost_calls) > 0 || Number(value.unknown_usage_calls) > 0);
+      const header = document.createElement('tr');
+      for (const label of ['Name','Cost','Calls','Input','Cached','Output',...(hasFlags ? ['Coverage'] : [])]) {
+        const cell = document.createElement('th');
+        cell.textContent = label; cell.setAttribute('scope','col'); header.append(cell);
       }
-      section.append(dl); groups.push(section);
+      head.append(header);
+      for (const [name, value] of rows) {
+        const row = document.createElement('tr'), nameCell = document.createElement('th');
+        nameCell.textContent = name; nameCell.title = name; nameCell.setAttribute('scope','row');
+        row.append(nameCell);
+        for (const [formatted,exact] of [
+          ['$' + Number(value.usd ?? 0).toFixed(2),'$' + Number(value.usd ?? 0)],
+          [Number(value.calls ?? 0).toLocaleString('en-US'),value.calls ?? 0],
+          [compactSpendCount(value.prompt_tokens),value.prompt_tokens ?? 0],
+          [compactSpendCount(value.cached_tokens),value.cached_tokens ?? 0],
+          [compactSpendCount(value.completion_tokens),value.completion_tokens ?? 0]
+        ]) {
+          const cell = document.createElement('td');
+          cell.textContent = formatted; cell.title = String(exact); row.append(cell);
+        }
+        if (hasFlags) {
+          const cell = document.createElement('td');
+          cell.append(spendCoverage(value)); row.append(cell);
+        }
+        body.append(row);
+      }
+      table.append(head,body);
+      const scroll = document.createElement('div');
+      scroll.className = 'spend-table-scroll'; scroll.append(table);
+      section.append(scroll); groups.push(section);
     }
     $('spend-breakdown').replaceChildren(...groups);
     $('spend').title = $('spend-summary').textContent + '\n' + $('spend-breakdown').textContent;
