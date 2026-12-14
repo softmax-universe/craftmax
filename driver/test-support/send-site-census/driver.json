@@ -4624,6 +4624,14 @@
     "sendSites": [],
     "imports": []
   },
+  "driver/src/link-notices.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f87212ad3552d4dbd854be9448566b88d02058556e4ab2228e3422e0b3a39b8d",
+    "callsSignature": "6973d016e45a1d1b41b2a4bb8a82c9d78a7cca4b00d574e6c75f971d8097dba9",
+    "callCount": 23,
+    "sendSites": [],
+    "imports": []
+  },
   "driver/src/mcp.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "06e3ec3341807bc59f6b28699c4df0d680bda1c708edf0f2c47a0e380147be9b",
