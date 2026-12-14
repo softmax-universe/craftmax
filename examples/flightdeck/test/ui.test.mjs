@@ -158,7 +158,7 @@ test('model settings render role, model and type/status table for both runtime v
   const boot = fixture(); boot.status.models = {choices:['model/a'],selected:{fast:'model/a',slow:'model/a',face:'model/a',factory:'model/a'}};
   const h = harness({page:nativeSidecarHTML,boot});
   assert.equal(h.$('model-pickers').tagName,'TBODY');
-  assert.equal(h.$('model-pickers').children.length,4);
+  assert.equal(h.$('model-pickers').children.length,3);
   assert.equal(h.$('model-pickers').children.every(row => row.tagName === 'TR' && row.children.length === 3),true);
 });
 
@@ -847,7 +847,7 @@ test('launcher-shaped adapter URL never invents Fabric identity', () => {
 
 for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
   const config = model => ({choices:['one','two','three'],
-    selected:{fast:model,slow:model,face:model,factory:model}});
+    selected:{fast:model,slow:model,factory:model}});
   const boot=fixture(), frames=[];
   boot.status.models=config('one');
   let finish;
@@ -879,7 +879,8 @@ for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('na
   await first;
   assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
   assert.equal(h.$('model-slow').value,'two');
-  assert.equal(h.$('model-face').value,'one');
+  assert.equal(h.$('model-factory').value,'one');
+  assert.equal(h.$('model-face'),undefined);
   assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
   const second=form.fire('submit');
   const saves=h.calls.filter(call=>call.method==='POST');

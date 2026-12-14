@@ -532,8 +532,8 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2780a55a1a294a32dff6d47ddecade3506ed29a9f322da8bdd442bb2a00b94ee",
-    "callsSignature": "d67ca7096ec313fcc40991e97134b4e2ee2d8c602f4fb723a3075abd5c345367",
+    "executableSignature": "addd826a89e23079ba1575baf221b9fcec57355d76a42bca25fe18254d825f01",
+    "callsSignature": "4220348a021c291157965c1dde729a0377bb8e94334fa4e3f3d9c6bdaa633d02",
     "callCount": 74,
     "sendSites": [
       {
