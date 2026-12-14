@@ -8,6 +8,8 @@
 - Model retries/diagnostics: `docs/runbooks/native-model-resilience.md`.
 - Demo world/copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI stays flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model routing/spend: `examples/flightdeck/session-spend.md`; token/cost unknowns remain explicit, cached input is part of prompt totals.
+- Worlds/copy/spawn: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI flat; interactive Fabric populated; never overwrite worlds.
+- Routing/spend: `examples/flightdeck/session-spend.md`; unknowns explicit; prompt totals include cached input.
 - Fabric: mock both snapTo overloads.
 - Model retries: [invariants](../../docs/runbooks/native-model-resilience.md).
 
