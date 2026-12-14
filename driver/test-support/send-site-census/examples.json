@@ -1290,11 +1290,18 @@
   },
   "examples/flightdeck/native-approach.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "857c0ab056e53f52780ba1655214ed6214616c189d3cee9f7b96463cce680426",
-    "callsSignature": "35fda75bff4ab98c9e17190e01127f42448ba046bd3b32b86e069ab212c6d954",
-    "callCount": 21,
+    "executableSignature": "796f23b8d83cceac55adcacb8f0aa6b7ec5f83b83ac6ecbb1ac3311530318375",
+    "callsSignature": "5cf32f1158d5f3706eecf1f48f0565dd4677673351112c2c8fdb23cce5a02832",
+    "callCount": 31,
     "sendSites": [],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-clear.mjs",
+        "target": "examples/flightdeck/native-clear.mjs",
+        "signature": "c4b34ce830ca1dd061ea1a891e6a3c1478b2ef9fb94f9ec58a786eeebb0ea434"
+      }
+    ]
   },
   "examples/flightdeck/native-body-connector.mjs": {
     "classification": "reviewed-runtime",
@@ -1331,6 +1338,14 @@
     "executableSignature": "3ea36ec18c71738917f12aa6b7b19dd3a00caa38deee47809e461412dab7d316",
     "callsSignature": "2848d231cc2286e361a451f8474edb82db85049800fe3fda643c78d0ac8dc2e1",
     "callCount": 4,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/flightdeck/native-clear.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "5cb32dac2a40b38388a8d632509a3299e74fa022a3c7598b9f0e82eeb635038b",
+    "callsSignature": "6c352cb0d7477485a5f2d929a3646d5db31a1c08fe185afa03af2221d6637097",
+    "callCount": 19,
     "sendSites": [],
     "imports": []
   },
@@ -1925,9 +1940,9 @@
   },
   "examples/flightdeck/native-parcels.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9fed733e3b329ab633238fdcc3f502c596f8b291b040582fd4230d48536dab09",
-    "callsSignature": "184fad43b87c7308d67332ef667a107160319162b855423e8a785d998533f6f2",
-    "callCount": 160,
+    "executableSignature": "0fb864ac8ae54b36cec6c3883a549c62e6285b9b21a00c18309305838b82b077",
+    "callsSignature": "43d681634c54e2de84b191f579b074a14b797f581e1d6c34b009153795960aba",
+    "callCount": 165,
     "sendSites": [
       {
         "context": "<module>/NativeParcels/assign/run/act",
@@ -1968,9 +1983,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ccd29de47bc4b1ec93bbc496980abdc1a6c332cfaa78cacd0115bec63c579fdb",
-    "callsSignature": "2b0c19467f80c37e8c869a4a443a1845e43b2f6cf9e87a9dc14b0581af9b6291",
-    "callCount": 544,
+    "executableSignature": "8ddbf7bcc7c11008686d4c53948d5f49010eba22de865fbf5f6fdb9c4d18d664",
+    "callsSignature": "d00a3e758b3b101a004f11bde29560fef5b03348a8f0d19ca0cfb621da0ff8e2",
+    "callCount": 548,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -1997,7 +2012,7 @@
         "signature": "e6b51a1e1257a89f976c19f0621f4f2143632c40f5c68f363a619532ebd2e12f"
       },
       {
-        "context": "<module>/NativeProduct/run/act",
+        "context": "<module>/NativeProduct/run/act/receipt",
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
         "signature": "4362a78913efa8e991eb708325ddb7226e8f1f18b9a1061f6aaae1adc7ce0c2e"

@@ -653,7 +653,7 @@ export class NativeProduct {
             // Retire pending receipts before a successor reconciles with Paper Stop.
             const act = async (o, a, d) => {
               const receipt = await this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
-              if ((receipt.source !== 'adapter' && !this.connector.definitelyNotSent?.(receipt)) || receipt.result?.status === 'timed_out') this.needsRecovery = true;
+              if ((receipt.source !== 'adapter' && !this.connector.definitelyNotSent?.(receipt)) || (o !== 'mc.goto' && receipt.result?.status === 'timed_out')) this.needsRecovery = true;
               return receipt;
             };
             outcome = await Promise.race([retired,
