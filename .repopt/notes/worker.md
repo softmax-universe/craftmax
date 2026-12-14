@@ -6,6 +6,7 @@
 - Fabric: `BlockScan` radius8/results128/rays256, nearest-first; state near reuses scan. Exhausted flight→`no_path` (owner retains one recovery). Area default96/config1..2000; walkers use host navigation. `AreaApproachTest`: alternate selected on tick2, unseal before tick3.
 - Fabric `BlockScan`: radius8/results128/rays256, nearest-first, shared state scan. Flight exhaustion→`no_path`; owner retains recovery. Area config1..2000/default96; walkers require supported poses. Area receipts: Connector/TLS outbound1MiB, nodes32768; inbound/state unchanged. `AreaApproachTest`: unseal alternate before tick3.
 - Fabric `BlockScan`: radius8/results128/rays256, nearest-first/shared state. Flight exhaustion→`no_path`. Area config1..2000/default96, supported walking poses; Connector/TLS receipts1MiB/nodes32768. Inbound/state caps unchanged.
+- Fabric scan: radius8/results128/rays256, nearest-first/shared state. Exhaustion→`no_path`. Area1..2000/default96; supported walkers. Receipts1MiB/nodes32768; inbound/state unchanged.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
