@@ -1,6 +1,6 @@
 export const nativeModelsHTML = `<section id="panel-settings"><h2>Native models</h2><form id="native-model-settings"><table class="model-table"><thead><tr><th scope="col">Role</th><th scope="col">Model</th><th scope="col">Type / Status</th></tr></thead><tbody id="model-pickers"></tbody></table><p id="model-note"></p><button id="save-native-models" type="submit">Save models</button><p id="model-notice" role="status"></p></form></section>`;
 export const nativeModelsScript = String.raw`
-  const nativeModelRoles = ['fast','slow','face','factory'];
+  const nativeModelRoles = ['fast','slow','factory'];
   const nativeModelDraft = new Map();
   let modelStamp, nativeModelRevision = 0, nativeModelEdit = 0, nativeModelSaving = false;
   function observeNativeModels(status, snapshot = false) {
