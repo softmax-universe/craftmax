@@ -44,6 +44,15 @@ test('scorecard gates slow later turns, spin, and zombie resurrections with mirr
  episode.events.splice(episode.events.length-3,0,{id:'initial-old-dispatch',type:'trace.action',data:op('old','mc.follow')});
  assert.equal(evaluateEpisode(episode).efficiency.zombieGoalResurrections,1);
 });
+test('a fast turn cannot conceal missing latency on another submitted turn',async()=>{
+ const e=JSON.parse(await readFile(new URL('fixtures/passing.json',import.meta.url)));
+ e.latencyBudget=DEFAULT_BUDGET;
+ e.events.push({type:'turn.latency',data:{id:'fast',submit_to_first_reply_ms:100,submit_to_first_action_ms:200}},
+  {type:'turn.latency',data:{id:'missing',submit_to_first_reply_ms:null,submit_to_first_action_ms:null}});
+ const card=evaluateEpisode(e);
+ assert.equal(card.status,'incomplete');
+ for(const key of ['submit_to_first_reply_ms','submit_to_first_action_ms']) assert.ok(card.coverage.missing.includes(`latency:${key}`));
+});
 test('explicit scorecard missing latency budgets are incomplete, never zero/pass',async()=>{
  const e=JSON.parse(await readFile(new URL('fixtures/passing.json',import.meta.url)));
  e.events=e.events.filter(e=>e.type!=='turn.latency'); delete e.initial;

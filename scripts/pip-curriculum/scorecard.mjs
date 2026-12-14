@@ -140,8 +140,9 @@ export function evaluateEpisode(episode) {
   const slow = [];
   const perEpisodeLatency = Object.fromEntries(['submit_to_first_reply_ms','submit_to_first_action_ms'].map(key => {
     const value = firstTurn(key);
-    if (value === null) { if (episode.latencyBudget?.[key] !== undefined) missing.push(`latency:${key}`); }
-    else if (value > budget[key]) slow.push({ key, value, budget: budget[key] });
+    if (episode.latencyBudget?.[key] !== undefined &&
+        (!orderedTurns.length || orderedTurns.some(t => !finite(t[key]) || t[key] < 0))) missing.push(`latency:${key}`);
+    if (value !== null && value > budget[key]) slow.push({ key, value, budget: budget[key] });
     return [key, value];
   }));
   for (const s of slow) defect('latency-budget', 1, s);
