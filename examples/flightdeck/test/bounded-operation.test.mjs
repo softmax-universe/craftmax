@@ -18,6 +18,18 @@ test('late adapter rejection is consumed after timeout, and late dispatch is fen
   await new Promise(setImmediate);
 });
 
+test('concurrent recovery cancellation of advisory Face is not a Deck error', async () => {
+  const warnings = [];
+  await conciergeFace({ ensureProduct: async () => {}, live: () => true,
+    speak: () => { throw new DOMException('This operation was aborted', 'AbortError'); },
+    warn: warning => warnings.push(warning), timeoutMs: 100 });
+  assert.deepEqual(warnings, []);
+  await conciergeFace({ ensureProduct: async () => {}, live: () => true,
+    speak: () => { throw Error('delivery failed'); },
+    warn: warning => warnings.push(warning), timeoutMs: 100 });
+  assert.match(warnings[0].message, /delivery failed/);
+});
+
 test('stalled product startup cannot wedge concierge Face or emit a late reply', async () => {
   let ready, spoken = false;
   const startup = new Promise(resolve => { ready = resolve; }), warnings = [];

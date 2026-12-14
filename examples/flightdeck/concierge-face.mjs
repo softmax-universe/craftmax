@@ -18,6 +18,8 @@ export async function conciergeFace({ ensureProduct, live, speak, warn, timeoutM
       return speak(signal);
     }, { timeoutMs, message: 'Concierge Face reply timed out; not replayed' });
   } catch (error) {
-    warn({ message: `Concierge Face warning: ${error.message}` });
+    // A concurrent recovery/Stop may revoke the advisory reply. Cancellation is
+    // expected, not a Deck failure; timeouts and delivery failures stay visible.
+    if (error.name !== 'AbortError') warn({ message: `Concierge Face warning: ${error.message}` });
   }
 }

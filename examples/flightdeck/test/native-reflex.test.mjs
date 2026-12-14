@@ -68,7 +68,7 @@ test('real guest: refused reflex receipt falls back to Slow instead of claiming 
 });
 
 test('real guest: a qualified command still falls back to Slow', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
-  const { runtime, slow, physical } = await run(t, 'Follow me then build a house', { slowReply: { reply: null, action: { skill: 'follow', args_json: '{}' } } });
+  const { runtime, slow, physical } = await run(t, 'Follow me then build a house', { slowReply: { reply: null, action: { skill: 'follow', args_json: '{"dist":3,"seconds":60}' } } });
   await until(() => slow.length >= 1 && physical().some(frame => frame.method === 'mc.follow'));
   assert.ok(slow.includes('native-minecraft-plan'));
 });
