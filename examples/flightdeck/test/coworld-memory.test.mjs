@@ -213,6 +213,17 @@ test('core build primitives survive repeated reach/occupied zero-change outcomes
   assert.equal(g.log.filter(e=>e.payload.write?.kind==='set_aside').length, 0);
 });
 
+test('restored watchdog bans cannot keep core adapter primitives locked out', async () => {
+  const m = mk(fakeGuest());
+  const ids = ['place','dig','fill_area','clear_area','blueprint','gather-wood'];
+  m.restoreSafety({ coworld: m.coworld, revision: 7, world: {}, set_aside:
+    ids.map(skill_id => ({skill_id,version:3,reason:'watchdog: 3 uses without goal progress',set_aside_at:1})) });
+  assert.deepEqual(m.setAside.map(a => a.skill_id), ['gather-wood']);
+  // Repeated restores retain learned-skill retirement but never revive core bans.
+  m.restoreSafety({coworld:m.coworld,revision:8,world:{},set_aside:[{skill_id:'place',version:9}]});
+  assert.deepEqual(m.setAside.map(a => a.skill_id), ['gather-wood']);
+});
+
 test('goal-serving watchdog sets a skill aside after consecutive no-progress uses', async () => {
   const g = fakeGuest(), m = mk(g, { watchdogLimit: 3 });
   assert.equal(await m.noteProgress('gather-wood', false), null);

@@ -131,6 +131,9 @@ export class CoworldMemoryBridge {
     this.#ground = snapshot.world?.ground ?? null;
     this.#structures = new Map((snapshot.world?.structures ?? []).map(s => [s.name, s]));
     for (const a of snapshot.set_aside ?? []) {
+      // Older watchdog snapshots may have retired adapter primitives. Ignore
+      // those advisory bans so reconnect cannot preserve the building lockout.
+      if (CORE_BUILD_SKILLS.has(a.skill_id)) { this.#aside.delete(a.skill_id); continue; }
       if (!this.#aside.has(a.skill_id) || a.version > this.#aside.get(a.skill_id).version) this.#aside.set(a.skill_id, { ...a });
     }
   }

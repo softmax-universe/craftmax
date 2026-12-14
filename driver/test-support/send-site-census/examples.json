@@ -801,9 +801,9 @@
   },
   "examples/flightdeck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3b787d882cdb957f4b65f6eab514c445ccc170780c2aa5716e551ae52cf24a0e",
-    "callsSignature": "a7b8be220376a59887653ec46cf3f2502d29736c77e0400b59ec5ef9e9bce5c1",
-    "callCount": 274,
+    "executableSignature": "99328e286178bb49f4747f7c0a99ef6925fa0b639a8d8d52514df71363d0bad5",
+    "callsSignature": "33b1d21e66bd374c28a33ef1de082c168e2a45c2c4642012d8c22499bf06bb6e",
+    "callCount": 276,
     "sendSites": [
       {
         "context": "<module>/CoworldMemoryBridge/#write/reply",
