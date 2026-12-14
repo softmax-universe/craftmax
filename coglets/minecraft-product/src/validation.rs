@@ -56,7 +56,7 @@ fn calls(
     }
     let build_op = |op: &str| matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.dig");
     let mut building = job.build_plan.is_some() || job.receipts.iter().any(|raw|
-        serde_json::from_str::<Value>(raw).is_ok_and(|r| r["op"].as_str().is_some_and(build_op)));
+        serde_json::from_str::<Value>(raw).is_ok_and(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op)));
     let mut fresh_queries = Vec::new();
     // Reads may be separated by other reads/local lookups, but any world action
     // (including uncertain work) invalidates the cache and permits verification.

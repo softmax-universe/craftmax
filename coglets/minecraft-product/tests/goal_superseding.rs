@@ -47,6 +47,26 @@ fn superseded_mutation_retains_uncertain_world_evidence() {
     assert!(p["adapter_receipts_json"].to_string().contains("uncertain"));
 }
 #[test]
+fn already_received_uncertain_mutation_survives_replacement() {
+    let mut h = MemoryHost::default(); h.request();
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
+    receipt(&mut h,"uncertain");
+    h.event(USER,"user.steer",json!({"text":"Build a different house", "supersede":true}),CORR).unwrap();
+    let p = prompt(&h);
+    assert_eq!(p["active_request"],"Build a different house");
+    assert!(p["adapter_receipts_json"].to_string().contains("uncertain"));
+}
+#[test]
+fn late_superseded_build_receipt_does_not_block_explicit_follow() {
+    let mut h = MemoryHost::default(); h.request();
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
+    h.event(USER,"user.steer",json!({"text":"Follow me now instead", "supersede":true}),CORR).unwrap();
+    receipt(&mut h,"done");
+    assert!(prompt(&h)["adapter_receipts_json"].to_string().contains("mc.place"));
+    plan(&mut h,json!({"action":{"skill":"follow","args_json":"{\"dist\":3,\"seconds\":60}"}}));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(),2);
+}
+#[test]
 fn fresh_query_spin_is_rejected_but_world_work_allows_verification() {
     let mut h = MemoryHost::default(); h.request();
     plan(&mut h,json!({"action":query("nearest_blocks")})); receipt(&mut h,"done");

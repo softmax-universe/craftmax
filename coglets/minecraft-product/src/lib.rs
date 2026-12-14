@@ -681,7 +681,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) {
                 job.intent = adjustment.into();
                 job.active_request = adjustment.into();
-                job.receipts.clear();
+                receipts::supersede(&mut job.receipts);
                 if let Some(flight) = job.flight.as_mut() { flight.superseded = true; }
                 job.rounds = 0;
                 job.validation_errors.clear();
@@ -695,7 +695,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             s.goal = Some(job.active_request.clone());
             s.goal_snapshot = snapshot.clone();
-            s.goal_receipts.clear();
+            s.goal_receipts = job.receipts.clone();
             job.command_owner_snapshot = snapshot;
             job.concierge_reply = concierge_reply(e)?;
             job.queue.clear();
@@ -876,7 +876,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
+            job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"superseded":flight.superseded,"outcome":receipt}).to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
