@@ -34,3 +34,15 @@ jobs:
         run: bash ops/image/check.sh
       - name: Operator document boundary
         run: python3 ops/image/boundary.py
+      - name: Install offline fixture dependencies
+        run: npm --prefix driver ci && npm --prefix connector ci
+      - name: Mesh proof subprocess and failure regressions
+        run: python3 -m unittest discover -s ops/image -p test_mesh_secrets.py -v
+      - name: Disposable runtime image and authenticated log canary proof
+        run: python3 ops/image/mesh-secrets.py > mesh-image-proof.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: mesh-image-proof
+          path: mesh-image-proof.json
+          if-no-files-found: error

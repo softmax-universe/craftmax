@@ -53,7 +53,9 @@ receipt. [Raw capture, hashes and verifier](../evidence/mesh/README.md).
 These first two boxes qualify this endpoint-facing host component, not production
 runtime enrollment, the host server's implementation, fleet scale or certificate issuance.
 
-The image-and-logs box stays OPEN: logs were scanned with both generated canaries,
-but no runtime image was built/scanned. The immutable authenticated runtime host
+The image-and-logs box stays OPEN locally: the executable [image/log harness](../evidence/mesh/image-scan.md)
+now reuses the actual runtime build path and existing layer scanner, with fresh
+authenticated disposable-canary logs and seeded negative controls. Docker daemon
+access is unavailable on the collecting worker; offline proof is not an image scan. The immutable authenticated runtime host
 has not yet adopted this discovery component; enrollment/grant reconciliation must
 remain fenced. Keep #45 open rather than treating a source archive as an image.

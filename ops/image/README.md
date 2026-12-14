@@ -76,6 +76,14 @@ to retain the real docker-save archive and manifest for the separate #45 scanner
 No registry publication, signing trust identity or hosted cutover is needed for
 the three #46 acceptance boxes; those are separate release-time operations.
 
+## Mesh image/log canaries (Part of #45)
+
+`python3 ops/image/mesh-secrets.py` builds an isolated runtime image and reuses
+the existing scanner for all layers/config, final files and fresh authenticated
+synthetic rotation logs. See [proof contract and unavailable local evidence](../../docs/evidence/mesh/image-scan.md).
+No registry publication or runtime/fleet adoption is implied. `--offline` exits 2
+and does not qualify an image.
+
 ## Configuration v1 (trusted supervisor only)
 
 One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:
