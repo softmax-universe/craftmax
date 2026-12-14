@@ -17,3 +17,5 @@ export const replySchema = Object.freeze({
   properties: {line: {type: 'string', enum: Object.keys(dialogue)}},
 });
 export const isVillageLine = text => Object.values(dialogue).includes(text);
+// Menu keys are Policy (host-reviewed). Player chat/sign/book/item-name text is
+// Evidence (./evidence.js) and may select nothing here except via closed labels.
