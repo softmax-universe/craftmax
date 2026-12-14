@@ -17,8 +17,8 @@ async function run(t, text, { slowReply, holdFace = false, refuseMovement = fals
     const result = frame.method === 'mc.reply'
       ? { status: 'done', code: 'shown', note: '', evidence: { shown: frame.params.args.text, moderation: 'passed' } }
       : frame.method === 'mc.stop' ? { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } }
-      : refuseMovement ? { status: 'refused', code: 'not_in_claim', note: '', evidence: {} }
-      : { status: 'done', code: 'started', note: '', evidence: {} };
+      : refuseMovement ? { status: 'rejected', code: 'not_in_claim', note: '', evidence: {} }
+      : { status: 'done', code: frame.method === 'mc.follow' ? 'deadline_reached' : 'arrived', note: '', evidence: { pos: { x: 0, y: 64, z: 0 } } };
     ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result }));
   };
   const root = mkdtempSync(join(tmpdir(), 'deck-reflex-')), token = join(root, 'token');

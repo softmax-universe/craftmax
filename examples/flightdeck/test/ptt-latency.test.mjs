@@ -47,6 +47,16 @@ test(`${text} uses one grounded skill without a Slow completion`, async () => {
   const done=await dispatch({payload:{purpose:'native-minecraft-plan',prompt:JSON.stringify({adapter_receipts_json:[JSON.stringify({source:'adapter',result:{status:'done'}})]})}});
   assert.equal(done.payload.reply.disposition,'done');assert.equal(slow,0);
 });
+test('reflex permanently delegates after a rejected receipt, even if a later query succeeds', async () => {
+  let slow=0;
+  const dispatch=reflexPlanner('come',async()=>{slow++;return 'slow';});
+  const message=receipt=>({payload:{purpose:'native-minecraft-plan',prompt:JSON.stringify({adapter_receipts_json:[JSON.stringify({outcome:receipt})]})}});
+  await dispatch({payload:{purpose:'native-minecraft-plan'}});
+  assert.equal(await dispatch(message({source:'adapter',result:{status:'rejected'}})),'slow');
+  assert.equal(await dispatch(message({source:'adapter',result:{status:'done',code:'ok'}})),'slow');
+  assert.equal(slow,2);
+});
+
 test('qualified commands and context lookups never use reflex',()=>{
   for(const text of ['follow me then build','come here quietly','stop after building'])
     assert.equal(conciergeReflex(text,{route_slow:{mode:'start'}}),undefined);

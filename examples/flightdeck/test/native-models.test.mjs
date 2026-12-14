@@ -72,6 +72,14 @@ test('live models require a configured Slow identifier while injected ports can 
   assert.equal(injected.snapshot().selected.slow, 'host configured');
 });
 
+test('retired built-in GPT-4 selections migrate without preventing startup', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'models.json'), JSON.stringify({fast:'gpt-4.1-mini',face:'gpt-4.1-mini',slow:'gpt-4.1',factory:'gpt-4.1'}));
+  const models = await nativeModels({env:{OPENAI_API_KEY:'fixture-key'}, directory, createPort:async()=>({})});
+  assert.deepEqual(models.snapshot().selected, {fast:'gpt-5.4-nano',face:'gpt-5.4-nano',slow:'gpt-5.4',factory:'gpt-5.4'});
+});
+
 test('default catalog exposes OpenAI and OpenRouter models by provider key, routing each to its own provider', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

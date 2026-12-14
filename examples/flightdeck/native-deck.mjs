@@ -272,13 +272,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       hud?.syncHud({});
     }
   }
-  const output = target => async (value, signal) => {
-    if (!isLive(target)) throw Error('Face helper custody lost');
+  const output = (target, turnLive = () => true) => async (value, signal) => {
+    if (!turnLive() || !isLive(target)) throw Error('Face helper custody lost');
     if (value.type === 'speech.speak_chunk') {
       const text = value.action.args.text;
       if (typeof text !== 'string') throw Error('Invalid native Face text');
       const product = products.get(target), epoch = product.epoch, route = connector.routes.get(target);
-      const live = () => !signal?.aborted && isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
+      const live = () => turnLive() && !signal?.aborted && isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
       // Use the existing owner text gate, with no host-grounding bypass and no
       // retry. Only the adapter's exact shown evidence gets a shown badge.
       const limit = connector.replyLimit?.(target, bodies.get(target)?.owner?.data_class);
@@ -716,14 +716,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
     telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
     const decision = result.decision;
-    if (!wasBusy) forwarded.reflex = conciergeReflex(text, decision);
+    if (!wasBusy && result.turns === 1) forwarded.reflex = conciergeReflex(text, decision);
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
     forwarded.echoed = true;
     if (decision.face_reply) {
       telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
       startConciergeFace({ decision, forwarded,
         ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
-        speak: signal => output(target)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
+        speak: signal => output(target, live)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
         warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
     }
     if (decision.route_slow) {

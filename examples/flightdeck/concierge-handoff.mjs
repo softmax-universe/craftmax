@@ -21,9 +21,9 @@ export function conciergeReflex(text, decision) {
 // The native guest still owns the turn, skill validation, lease and receipts.
 // Only replace the two trivial planner completions, not the action/goal machinery.
 export function reflexPlanner(reflex, dispatch) {
-  let first = true;
+  let first = true, delegated = false;
   return async (message, options) => {
-    if (message.payload?.purpose !== 'native-minecraft-plan') return dispatch(message, options);
+    if (delegated || message.payload?.purpose !== 'native-minecraft-plan') return dispatch(message, options);
     if (first) {
       first = false;
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
@@ -42,6 +42,7 @@ export function reflexPlanner(reflex, dispatch) {
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
         reply: null, action: null, disposition: 'done',
       } } };
+    delegated = true; // Once Slow takes over, it owns every later completion.
     return dispatch(message, options); // Refusals, uncertainty and unknown grounding are not success.
   };
 }
