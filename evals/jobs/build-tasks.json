@@ -1015,6 +1015,24 @@
               "y": 81,
               "z": 2,
               "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
             }
           ]
         }
@@ -1039,7 +1057,7 @@
           {
             "slot": 3,
             "item": "minecraft:dark_oak_planks",
-            "count": 38
+            "count": 35
           },
           {
             "slot": 4,
@@ -1249,11 +1267,29 @@
             "y": 81,
             "z": 2,
             "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
           }
         ],
         "hand": [],
         "status": "done",
-        "placed": 32,
+        "placed": 35,
         "skipped": 0,
         "modelRequests": 0
       },

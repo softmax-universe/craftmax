@@ -19,6 +19,9 @@ test('seven saved build scenes cover named shapes, mixed materials and correct-c
 test('Tudor task leaves mixed-palette distractors untouched and rejects substitutions',()=>{
   const t=corpus.tasks.find(t=>t.id==='build-tudor-distractors');
   assert.deepEqual(t.world.source,BUILDER_STOCK);
+  // Every ridge cell has a cap beneath it; a floating ridge cannot be built in survival.
+  for(let z=0;z<3;z++)assert.ok(t.expected.blocks.some(p=>p.x===1&&p.y===81&&p.z===z));
+  assert.equal(t.expected.placed,35);
   const used=new Set(t.expected.blocks.map(p=>p.block));
   assert.ok(t.world.source.some(s=>!used.has(s.item)));
   for(const s of t.world.source.filter(s=>!used.has(s.item)))assert.deepEqual(t.expected.source.find(e=>e.slot===s.slot),s);
