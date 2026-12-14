@@ -145,7 +145,7 @@ for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) t
   assert.equal(old.current(old.epoch), false);
   assert.notEqual(deck.products.get('h_pip').fencedConnector, fence);
   assert.deepEqual(calls, ['mc.goto', ...(mode === 'metadata' ? ['mc.follow'] : []), 'mc.stop', 'mc.goto']);
-  assert.deepEqual(errors, []);
+  assert.deepEqual(errors, Array(mode === 'metadata' ? 3 : 2).fill('Turn ended: no_progress'));
 });
 
 test('reannouncement during configured helper boot returns the successor Deck without leaking listeners', async t => {
@@ -184,7 +184,7 @@ test('reannouncement during configured helper boot returns the successor Deck wi
   assert.equal(connector.listenerCount('transport-closed'), 0);
 });
 
-for (const loss of ['offline', 'gone']) test(`failed configured boot closes its already-booted successor (${loss})`, async t => {
+for (const loss of ['offline', 'gone']) test(`lost configured boot keeps diagnostics available and closes successors (${loss})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-boot-loss-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), entered = deferred(), boot = deferred(), hosts = [];
@@ -200,7 +200,7 @@ for (const loss of ['offline', 'gone']) test(`failed configured boot closes its 
       hosts.push(host); return host;
     },
   });
-  const rejected = assert.rejects(pending, /custody changed during startup/);
+  // Bootstrap failure now returns a degraded Deck instead of rejecting startup.
   await entered.promise;
   const announce = (data_class, online = true) => connector.emit('notification', { server: 'paper', message: {
     method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online, data_class } } } } });
@@ -213,7 +213,10 @@ for (const loss of ['offline', 'gone']) test(`failed configured boot closes its 
     connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
   }
   boot.resolve();
-  await rejected;
+  const deck = await pending;
+  t.after(() => deck.close());
+  assert.equal((await deck.controls.getHealth()).status, 'degraded');
+  await deck.close();
   assert.ok(hosts.every(host => host.closed));
   assert.equal(connector.listenerCount('notification'), 0);
   assert.equal(connector.listenerCount('transport-closed'), 0);
@@ -254,8 +257,8 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
     await new Promise(setImmediate);
   }
   assert.equal(hosts.length, 2);
-  assert.deepEqual(errors, ['boot failed']);
-  await assert.rejects(deck.controls.chat('Come here.'), /boot failed/);
+  assert.deepEqual(errors, ['Companion bootstrap failed']);
+  await assert.rejects(deck.controls.chat('Come here.'), error => error.code === 'BOOTSTRAP_TIMEOUT');
   assert.equal(hosts.length, 3);
   notify('mc.state', { owner });
   await new Promise(setImmediate);
