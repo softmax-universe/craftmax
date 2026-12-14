@@ -873,9 +873,9 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
     act({ op, args, options }) {
       const [skill, expected, code, evidence] = steps[sendIndex++];
       assert.equal(op, 'mc.' + skill);
-      assert.deepEqual(args, op === 'mc.follow' ? { ...expected, seconds: 5 } : expected);
+      assert.deepEqual(args, expected);
       assert.equal(options.admit()(), true);
-      assert.equal(options.deadline_s, 10);
+      assert.equal(options.deadline_s, op === 'mc.follow' ? expected.seconds : 10);
       return { source: 'adapter', result: { status: 'done', code, evidence } };
     },
     dispatch(message, _options, count) {

@@ -302,7 +302,7 @@ impl Host {
             ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
-            ("product", "body.receipt") => {
+            ("product", "body.receipt" | "body.not_dispatched") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
             }
             ("fast", "user.request") => USER,
@@ -406,6 +406,30 @@ mod tests {
 
     fn product_request() -> Value {
         json!({"source":USER,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"Check my inventory"},"correlation_id":"11111111111111111111111111111111"})
+    }
+
+    #[test]
+    fn undispatched_body_event_uses_the_pinned_surface_binding() {
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        let event = json!({"source":USER,"kind":"body.not_dispatched","seq":1,"logical_time":1,"payload":{},"correlation_id":"11111111111111111111111111111111"});
+        assert_eq!(
+            host.event(root.path(), "product", event.clone())
+                .unwrap_err(),
+            "event source differs from pinned upstream binding"
+        );
+        let mut bound = event;
+        bound["source"] =
+            json!("surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+        std::fs::create_dir(root.path().join("guests")).unwrap();
+        host.step(
+            &root.path().join("guests"),
+            "product",
+            product_bootstrap(),
+            true,
+        )
+        .unwrap();
+        host.event(root.path(), "product", bound).unwrap();
     }
 
     #[test]

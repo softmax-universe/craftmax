@@ -53,11 +53,11 @@ export function withHttp(stack) {
     return { status: r.status, data: await r.json().catch(() => null) }; };
   stack.overview = () => stack.get('/api/overview');
   // Send an owner turn and wait for the helper to go idle again (busy === false) with a reply.
-  stack.say = async (text, { timeout = 60000 } = {}) => {
+  stack.say = async (text, { timeout = 60000, waitIdle = true } = {}) => {
     const before = (await stack.overview()).chat.length;
     const res = await stack.post('/api/chat', { text });
     if (res.status !== 200) throw Error(`chat ${res.status} ${JSON.stringify(res.data)}`);
-    await until(async () => { const o = await stack.overview(); return !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent'); }, `reply to "${text}"`, timeout);
+    await until(async () => { const o = await stack.overview(); return (!waitIdle || !o.status.busy) && o.chat.slice(before).some(m => m.role === 'cogent'); }, `reply to "${text}"`, timeout);
     const o = await stack.overview();
     return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent'), actions: o };
   };

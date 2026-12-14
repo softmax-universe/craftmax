@@ -44,9 +44,7 @@ struct State {
     #[serde(default)]
     factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
-    /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
-    /// what I meant" resolves to this so the original goal and quantities
-    /// (e.g. "five stories") stay pinned across every planner round.
+    /// Last substantive goal/quantities, retained across bare confirmations.
     #[serde(default)]
     goal: Option<String>,
     #[serde(default)]
@@ -86,8 +84,7 @@ struct Job {
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
-    /// Last movement action the adapter confirmed `done`, and the last spoken reply.
-    /// Used to stop a model that keeps repeating a satisfied request.
+    /// Last confirmed movement/reply, to suppress already-satisfied repetition.
     #[serde(default)]
     last_done: Option<(String, String)>,
     #[serde(default)]
@@ -249,7 +246,9 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
         "follow" => {
             integer(m, "dist", 2, 8)?;
-            integer(m, "seconds", 1, 60)?;
+            // Omitting `seconds` requests persistent follow: the host auto-renews bounded
+            // adapter slices until Stop or any replacement command. Explicit seconds stay bounded.
+            if m.contains_key("seconds") { integer(m, "seconds", 1, 60)?; }
         }
         _ => {}
     }
@@ -457,7 +456,7 @@ fn request<H: Host>(
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
             "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
-            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. Use short follow slices (at most 5 seconds) so new commands remain responsive. ",
+            "Recent requests are history: never resume follow after a replacement goal. Owner follow is persistent by default: 'follow me' or 'until I tell you to stop' uses follow {dist:3}, NO seconds. Host renews until Stop, a new command or owner loss. NEVER call request_capability for persistent owner follow. Only include seconds (1..60) for an explicit duration, e.g. 'follow me for 10 seconds'. ",
             "After a successful query, use its fresh evidence for concrete actions; never repeat an identical query without intervening world work. If evidence is insufficient, ask a specific question rather than spinning. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",

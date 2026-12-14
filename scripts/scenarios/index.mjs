@@ -31,9 +31,10 @@ export const scenarios = {
     assert.equal(come.overview.status.busy, false, 'busy === false after come');
     naturalReplies(come.replies, { max: 2 });
     assert.ok(stack.world.distance() <= 4, `Pip within reach (${stack.world.distance().toFixed(1)})`);
-    const follow = await stack.say('follow me');
+    const follow = await stack.say('follow me', { waitIdle: false });
+    assert.equal(follow.overview.status.busy, true, 'persistent follow remains active');
     naturalReplies(follow.replies, { max: 2 });
-    assert.equal(stack.world.following, true, 'follow active');
+    await until(() => stack.world.following, 'follow active');
     const start = { ...stack.world.owner };
     for (const [dx, dz] of [[8, 0], [8, 8], [0, 9]]) {
       stack.world.movePlayer({ x: stack.world.owner.x + dx, y: 64, z: stack.world.owner.z + dz });
@@ -45,6 +46,11 @@ export const scenarios = {
     const o = await stack.overview();
     assert.ok(o.recent_events.length > 0, 'bus hops flow');
     noErrorSignals(o);
+    // A new movement directive ends persistent follow before the shared UI audit.
+    const redirected = await stack.say('come here');
+    assert.equal(redirected.overview.status.busy, false, 'replacement completed');
+    assert.equal(stack.world.following, false, 'replacement cancelled follow');
+    noErrorSignals(redirected.overview);
   } },
 
   's2-build-house': { title: 'build a house with no questionnaire', async run(stack, ctx) {

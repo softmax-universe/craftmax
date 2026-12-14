@@ -670,8 +670,8 @@
   },
   "examples/flightdeck/concierge-handoff.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9d7a472a86392b0d2b4d5a05e4b3158ff8f6f6ce5b709e2eda2ccabf2e22ca13",
-    "callsSignature": "11656ee24d2b04b2bce986b1cf902004fc9e14abe7c10138c063d6e2596c3eea",
+    "executableSignature": "a33590e889f3da279a86e368570f5182ba4b0d4a38399e1cdb4517c3a92a2a1d",
+    "callsSignature": "2bdbfde6353d00fbb6ea1248b6de8beef742d27d1b0fd9c9ce809dd12ef91696",
     "callCount": 11,
     "sendSites": [
       {
@@ -1296,9 +1296,9 @@
   },
   "examples/flightdeck/native-approach.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d8678626f861f834a83c0a84d5dee125f2b0b8427473831d5905bdd03c42f3df",
-    "callsSignature": "35fda75bff4ab98c9e17190e01127f42448ba046bd3b32b86e069ab212c6d954",
-    "callCount": 21,
+    "executableSignature": "d591bf09dacf1f4a9771c6f86c1ce5671ff7d4ab22df75d3fb02e72c85d897f8",
+    "callsSignature": "62eca9f872a216e4d8dec2ada58a42a9e10ce675d433993262636149259e3f70",
+    "callCount": 27,
     "sendSites": [],
     "imports": []
   },
@@ -1974,9 +1974,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ccd29de47bc4b1ec93bbc496980abdc1a6c332cfaa78cacd0115bec63c579fdb",
-    "callsSignature": "2b0c19467f80c37e8c869a4a443a1845e43b2f6cf9e87a9dc14b0581af9b6291",
-    "callCount": 544,
+    "executableSignature": "3d64f02b6374b1bc9ead75b4ea91f30ac9a2479dacf97daddcf9cfad0e2a2d26",
+    "callsSignature": "614b6e4c07ae3ceeeadde7b1a81541ea21e5738286011f687f024b9b56f9281a",
+    "callCount": 545,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/revoke",
@@ -2099,6 +2099,12 @@
         "specifier": "./native-approach.mjs",
         "target": "examples/flightdeck/native-approach.mjs",
         "signature": "ed3a930c7775407e699c438230496383e3a551ba4f68f7b54343cf0bad92cdd2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-approach.mjs",
+        "target": "examples/flightdeck/native-approach.mjs",
+        "signature": "8754c2f5dae69e7b19647de147df068de6cf1357ae48b6b114873e2a4d499e6b"
       },
       {
         "kind": "ImportDeclaration",

@@ -446,8 +446,7 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
         let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
         assert_eq!(action.args["op"].as_text(), Some(op));
-        let mut expected = args.clone();
-        if op == "mc.follow" { expected["seconds"] = json!(5); }
+        let expected = args.clone();
         assert_eq!(serde_json::from_str::<Value>(action.args["args_json"].as_text().unwrap()).unwrap(), expected);
     }
 }
@@ -471,6 +470,8 @@ fn native_composites_reject_invalid_arguments_and_geometry() {
         step("follow", json!({"dist":3,"seconds":61})),
         step("follow", json!({"dist":3,"seconds":1.5})),
         step("follow", json!({"seconds":1})),
+        step("follow", json!({"dist":3,"seconds":0})),
+        step("follow", json!({"dist":3,"seconds":null})),
     ] {
         assert!(skill(&s).is_err(), "{s:?}");
     }
@@ -881,4 +882,24 @@ fn validation_retries_are_bounded_per_turn_even_after_a_valid_round() {
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(saved["active"].is_null());
+}
+
+#[test]
+fn persistent_follow_omits_seconds_and_explicit_duration_is_preserved() {
+    // (a) "Follow me" / "until I say stop": no seconds survives validation untouched.
+    assert_eq!(skill(&step("follow", json!({"dist":3}))).unwrap(), ("mc.follow", json!({"dist":3})));
+    // (c) "follow me for 10 seconds": the exact duration passes through, never clamped to 5.
+    assert_eq!(skill(&step("follow", json!({"dist":3,"seconds":10}))).unwrap(), ("mc.follow", json!({"dist":3,"seconds":10})));
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Follow me until I tell you to stop","advertised_ops":["mc.follow","mc.stop"]}), &"1".repeat(32)).unwrap();
+    let req = h.models[0].id.clone();
+    h.plan(&req, json!({"skill":"follow","args_json":json!({"dist":3}).to_string()}));
+    let acts: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act").collect();
+    assert_eq!(acts.len(), 1);
+    assert_eq!(serde_json::from_str::<Value>(acts[0].args["args_json"].as_text().unwrap()).unwrap(), json!({"dist":3}));
+    assert!(!h.actions.iter().any(|a| a.capability == "factory.request"), "persistent follow never files a Factory ticket");
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let text = prompt["instruction"].as_str().unwrap();
+    assert!(text.contains("persistent by default") && text.contains("NEVER call request_capability"));
+    assert!(!text.contains("at most 5 seconds"));
 }

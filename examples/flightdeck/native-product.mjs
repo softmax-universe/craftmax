@@ -11,6 +11,7 @@ import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
+import { actFollow } from './native-approach.mjs';
 import { orderBuildBatch } from './native-build-order.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { ownerEmergencyPause } from './native-owner-pause.mjs';
@@ -600,11 +601,11 @@ export class NativeProduct {
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
+          // `seconds` omitted = persistent follow (host-renewed slices); present = exact bounded duration.
           if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
-            !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
+            (Object.hasOwn(args, 'seconds') && (!Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)))) {
             throw Error('invalid native follow arguments');
           }
-          if (op === 'mc.follow') args.seconds = Math.min(args.seconds, 5); // Bounded even for legacy guest output.
           if (kbOps.has(op)) {
             // Host-local, read-only memory/minecraft lookup. It never acquires the body lease or reaches Paper.
             const outcome = kbSkill(kbOps.get(op), args);
@@ -638,7 +639,7 @@ export class NativeProduct {
             message_id: output.action.correlation_id, status: 'running', direction: '-> Minecraft' });
           this.tel('actionStart', this.body, { id: output.action.id, op, args });
           this.check(epoch);
-          const deadline_s = op === 'mc.follow' ? Math.max(10, args.seconds) : 10;
+          const deadline_s = 10;
           const actStarted = performance.now();
           this.activeOp = op;
           const goal = this.activeGoal;
@@ -653,6 +654,8 @@ export class NativeProduct {
             // Retire pending receipts before a successor reconciles with Paper Stop.
             const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
             outcome = await Promise.race([retired,
+              op === 'mc.follow' ? actFollow({ act: (o, a, d) => act(o, a, d), args,
+                shouldContinue: () => goal === this.activeGoal && this.epoch === epoch && !this.pausing && !this.closed && !this.needsRecovery }) :
               (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
                 onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
           } catch (error) {

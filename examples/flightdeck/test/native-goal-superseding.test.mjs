@@ -42,7 +42,7 @@ test('new Build start supersedes active Follow and stops it before planning the 
   assert.match(steer.payload.text,/Build a house/);
   assert.doesNotMatch(steer.payload.text,/Follow me/);
   await until(()=>f.calls.some(c=>c.op==='mc.stop'));
-  assert.equal(f.calls.find(c=>c.op==='mc.follow').args.seconds,5);
+  assert.equal(f.calls.find(c=>c.op==='mc.follow').args.seconds,60);
   assert.equal(f.calls.filter(c=>c.op==='mc.follow').length,1);
   assert.deepEqual(f.errors,[]);
 });
