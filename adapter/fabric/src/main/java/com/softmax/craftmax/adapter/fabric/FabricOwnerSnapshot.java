@@ -51,7 +51,7 @@ final class FabricOwnerSnapshot {
                 fluidHit.put("face",surfaceRay.hit().getDirection().getName());
                 fluidHit.put("distance",Math.min(MAX_RAY,surfaceRay.distance()));
                 var blocks=new LoadedBlocks((ServerLevel)player.level());
-                if((fluid.getType()==net.minecraft.world.level.material.Fluids.WATER)
+                if((fluid.getType()==net.minecraft.world.level.material.Fluids.WATER || fluid.getType()==net.minecraft.world.level.material.Fluids.FLOWING_WATER)
                     && blocks.loaded(p.above()) && blocks.getFluidState(p.above()).isEmpty()) {
                     var hit=surfaceRay.hit().getLocation();
                     waterSurface=xyz(new Vec3(hit.x,p.getY()+1.0,hit.z));
@@ -93,7 +93,8 @@ final class FabricOwnerSnapshot {
             try {
                 var state=blocks.getBlockState(p);
                 var hit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
-                var fluidHit=c.getFluidShape(blocks.getFluidState(p),blocks,p).clip(eye,knownEnd,p);
+                var fluidHit=fluidMode==ClipContext.Fluid.NONE?null:
+                    c.getFluidShape(blocks.getFluidState(p),blocks,p).clip(eye,knownEnd,p);
                 if(fluidHit!=null && (hit==null || eye.distanceToSqr(fluidHit.getLocation())<eye.distanceToSqr(hit.getLocation()))) hit=fluidHit;
                 return hit==null?null:new Ray(hit,eye.distanceTo(hit.getLocation()));
             } catch(UnknownCell unknown) {

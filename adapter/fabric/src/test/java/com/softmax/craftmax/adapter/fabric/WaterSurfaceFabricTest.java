@@ -68,6 +68,12 @@ class WaterSurfaceFabricTest {
         verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
         verify(f.level,never()).setBlock(any(),any(),anyInt());
     }
+    @Test void flowingWaterAlsoReportsSurface() {
+        var flowing=Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,1);
+        when(f.level.getBlockState(new BlockPos(0,62,0))).thenReturn(flowing);
+        assertNotNull(f.body.ownerSnapshot().get("water_surface"));
+        assertEquals(63.0,f.body.query("ground").get("water_surface_y"));
+    }
     @Test void waterlineIsObservedNotAssumedFromSeaLevel() {
         when(f.level.getSeaLevel()).thenReturn(80);
         assertEquals(63.0,f.body.query("ground").get("water_surface_y"));
