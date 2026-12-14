@@ -8,6 +8,8 @@ public interface BodyPort {
     default boolean walks() { return false; }
     default void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active) {}
     default void stopNavigation() {}
+    /** Cosmetic owner-arrival pose, still fenced by the current movement task. */
+    default void faceTravelTarget(Vec3 target, java.util.function.BooleanSupplier active) {}
     boolean blocked(Vec3 at);
     String ownerId();
     /** Null when the owner is offline or in another world. */

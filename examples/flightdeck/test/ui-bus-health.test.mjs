@@ -67,8 +67,8 @@ test('unavailable projections retain their availability in Inspector JSON', asyn
   const inspector = cogletInspector(h);
   assert.equal(inspector.firstChild.dataset.health,'error');
   assert.match(inspector.textContent,/ProjectionUnavailable/);
-  await inspector.querySelector('.fd-copy').fire('click');
-  assert.equal(copies[0].available,false);
+  assert.equal(inspector.querySelector('.fd-copy'),null);
+  assert.match(inspector.textContent,/Projection.*Unavailable/s);
 });
 
 test('redecorating a retained Bus row leaves exactly one correlation toggle', async () => {
