@@ -591,9 +591,9 @@
   },
   "examples/flightdeck/concierge-chat.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6d7a7a5e7f14ad201e600b16c21af05b47ae26c67b26834b35b0f44c99d343b5",
-    "callsSignature": "158df6ea37feb01906b5b59e8fa587e2c073275123762bdfe8abcf2b606881ca",
-    "callCount": 80,
+    "executableSignature": "9ad697a046270cb49f155c657720489c7de079b2e6a20d10f66147af86f93cb8",
+    "callsSignature": "3549bf853da7fa8a2bc5c7cd384f7c7dd7f8a1edce1ed9c09478912c9a3fc498",
+    "callCount": 84,
     "sendSites": [],
     "imports": [
       {
@@ -1149,9 +1149,9 @@
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d6d418db580154b0be71ce56ab905b006e0b5645e5e6af99e86f2153f75ee542",
-    "callsSignature": "e912e5f825a84845457256231c48426a3c70c43b31c1eca48f358fa38f66a958",
-    "callCount": 116,
+    "executableSignature": "d956596de5f2647b9a0cd3777fe9ba55b4947f0facbfa59884bd8ea32ec753e3",
+    "callsSignature": "02296b814b6a7dcf0196bc354030537abfe8f1a514f047c7683ce8d4bdf4db64",
+    "callCount": 121,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -1181,7 +1181,19 @@
         "context": "<module>/createHudSync/switching",
         "callee": "send",
         "type": "CallExpression",
+        "signature": "44f5421f1307465ef126c38f9387bab2294a77d8204232f1dfa4af1ab4eb18e0"
+      },
+      {
+        "context": "<module>/createHudSync/switching",
+        "callee": "send",
+        "type": "CallExpression",
         "signature": "de028480815ad788358b3d5b37abbc3e505a9905910cc14e3424a4e30cb0147f"
+      },
+      {
+        "context": "<module>/createHudSync",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "19c1d0ae9ba4bbf44c5014a00cf0d2036f8ea403652c1bb809ca5aaea4ce1aba"
       },
       {
         "context": "<module>/createHudSync",
@@ -1366,9 +1378,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3ed723493b92e823ead65f7e8e4f3ffacdf306797d089616d75a8f767ed3d9fd",
-    "callsSignature": "a003647c46d8f6d35f289d627e93cd84aecfa76553cd40ff61c77724d1d0fe1a",
-    "callCount": 849,
+    "executableSignature": "a04551f547a4f5b1d3bfbec2df65d2460557cc8ffd5895c091a3adb428321eb7",
+    "callsSignature": "a3abea2dea3859d498c8037e893c44bbeb4c121dfa6c1329fa9a05da4f1a259f",
+    "callCount": 862,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -1629,6 +1641,12 @@
         "specifier": "./concierge-face.mjs",
         "target": "examples/flightdeck/concierge-face.mjs",
         "signature": "186bb8c95ea142f565881ece600830d404b6f2fe805ef30ced278af154cadcb0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-thinking.mjs",
+        "target": "examples/flightdeck/native-thinking.mjs",
+        "signature": "05862e39143a6344e5906ddac71083c8aa3ca98cbe9c2864ae7ccd9e29de4471"
       },
       {
         "kind": "ImportDeclaration",
@@ -2188,6 +2206,14 @@
       }
     ]
   },
+  "examples/flightdeck/native-thinking.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d0b9b6642d35f08607ae68f00e7c15b57cd92b32c569b4f15fbd4c53996223d0",
+    "callsSignature": "3e5e15dc82cd527f4820cb452378ed1250f81558403cbb9b129b11041a526dbf",
+    "callCount": 31,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/flightdeck/native-watchdog.mjs": {
     "classification": "fixture-only",
     "executableSignature": "620e94d6b6fb2b6ee5e8e7c25da0774cb85cf9beb26a200e1e61affe690fa6df",
@@ -2380,9 +2406,9 @@
   },
   "examples/flightdeck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "859c79abf1db0a6cdd2e24df9304b3e10b419178e55d6e71701e1ae47e7a51e2",
-    "callsSignature": "9e2b80693b130ffa97cb2db519c792516f0cadaa2045525677cefc7c21352468",
-    "callCount": 644,
+    "executableSignature": "edbcfa025302ae9105ce04e91bff56882e9ef795f0faa93075a667ffcce242ba",
+    "callsSignature": "6c4e316565f0eafc7b601cf609dd3e73672541f8b208a0d7bf2be7766cb5f58b",
+    "callCount": 645,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
