@@ -94,3 +94,14 @@ test('without a cleaner or context the route is unchanged; context throw does no
   const w=await turn(t,{noStream:true,text:'wav text',voiceContext:()=>flightdeckVoiceContext({helpers:['Dot']}),realtimeSession:async()=>({asr_prompt:'Dot.'})});
   assert.equal(w.admitted[0].value,'wav text');assert.match(w.seen.walPrompt,/Dot/);assert.equal(w.seen.walPrompt,'Dot.');
 });
+test('short clean "Follow me." skips the cleaner (cleaner_ms 0) while disfluent speech still calls it',async t=>{
+  let calls=0;
+  const cleanTranscript=async args=>{calls++;return {raw:args.raw,cleaned:'Build another house',cleaner_ms:42};};
+  const clean=await turn(t,{text:'Follow me.',cleanTranscript});
+  assert.equal(calls,0);assert.equal(clean.admitted[0].value,'Follow me.');
+  const row=clean.latency.snapshot()[0];assert.equal(row.cleaner_ms,0);
+  assert.deepEqual(row.transcript,{raw:'Follow me.',cleaned:'Follow me.'});
+  const messy=await turn(t,{text:'Um, build another. another house',cleanTranscript});
+  assert.equal(calls,1);assert.equal(messy.admitted[0].value,'Build another house');
+  assert.equal(messy.latency.snapshot()[0].cleaner_ms,42);
+});
