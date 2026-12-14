@@ -44,9 +44,7 @@ struct State {
     #[serde(default)]
     factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
-    /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
-    /// what I meant" resolves to this so the original goal and quantities
-    /// (e.g. "five stories") stay pinned across every planner round.
+    /// Last substantive goal/quantities, retained across bare confirmations.
     #[serde(default)]
     goal: Option<String>,
     #[serde(default)]
@@ -86,8 +84,7 @@ struct Job {
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
-    /// Last movement action the adapter confirmed `done`, and the last spoken reply.
-    /// Used to stop a model that keeps repeating a satisfied request.
+    /// Last confirmed movement/reply, to suppress already-satisfied repetition.
     #[serde(default)]
     last_done: Option<(String, String)>,
     #[serde(default)]
