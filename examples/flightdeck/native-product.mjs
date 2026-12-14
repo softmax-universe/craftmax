@@ -7,7 +7,8 @@ import { ownerCanWork } from './owner-work.mjs';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost, fitsCogletRequest } from './coglet-host.mjs';
-import { validNativeChat } from './native-chat-text.mjs';
+import { validNativeChat, NATIVE_PRODUCT_SOURCES } from './native-chat-text.mjs';
+export { NATIVE_PRODUCT_SOURCES } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { validFsfSurprise } from './fsf-events.mjs';
 import { actWithApproach } from './native-approach.mjs';
@@ -21,10 +22,6 @@ import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
 import { terminal, failureTerminal } from './native-chat-text.mjs';
-export const NATIVE_PRODUCT_SOURCES = Object.freeze({
-  user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
-  planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
-});
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);

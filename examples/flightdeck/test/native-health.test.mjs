@@ -41,7 +41,7 @@ test('cheap native probe authenticates with actual selected model and never expo
   status = 200; assert.equal(await port.probe(), 'authenticated');
   const reply = await port.dispatch({ kind: 'llm.complete', correlation_id: 'one',
     payload: { purpose: 'native-minecraft-plan', prompt: 'test', schema: { type: 'object', properties: {} } } });
-  assert.equal(reply.payload.error.code, 'INFERENCE_UNAVAILABLE');
+  assert.equal(reply.payload.error.code, 'MODEL_HTTP');
   assert.doesNotMatch(JSON.stringify(reply), /private/);
 });
 

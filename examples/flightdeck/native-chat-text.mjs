@@ -21,4 +21,8 @@ export function failureTerminal(error) {
   if (/step bound|queue full/.test(error?.message ?? '')) return terminal('budget_exhausted');
   return terminal('no_progress');
 }
+export const NATIVE_PRODUCT_SOURCES = Object.freeze({
+  user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
+  planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
+});
 

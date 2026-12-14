@@ -59,8 +59,9 @@ for (const mode of ['face', 'missing face', 'cancel', 'rejected cancel']) test(`
     latestInputs: new Map(), nextInput: () => 1, isLive: () => true,
     pinHelper: () => () => true, getAdmission: () => 1, isOpen: () => true,
     primitiveTarget: () => 'pip:1', products: new Map([['pip', {}]]), states: new Map(),
-    telemetry: { ctx: () => ({}), hop() {}, publish() {} },
-    sidecar: { thread: 'test', view: {}, emit() {}, error() {} },
+    telemetry: { ctx: () => ({}), factory: new Map(), hop() {}, publish() {} },
+    sidecar: { thread: 'test', view: {}, latency: { stage() {} }, emit() {}, error() {} },
+    slowChatTo() { throw Error('unexpected fallback'); },
     port: { dispatch: async () => ({kind:'llm.reply',payload:{reply:{}}}) },
     primitives: { request: async r => r.op === 'concierge' ? {requests:[{id:'r',input:{system:'policy',user:'request'}}]}
       : r.op === 'concierge_reply' ? {actions: cancel ? [{capability:'slow.route',args:{mode:'cancel'}}] : [{capability:'face.say',args:{text:'Hello'}}]} : {} },
