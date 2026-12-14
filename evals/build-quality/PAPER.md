@@ -70,6 +70,20 @@ Required invariants
   tape in a live run. Only image/request/rubric projections enter the judge port;
   raw local receipts, owner identities and world handles are not judge input.
 
+Tick control (owned eval fixtures only)
+
+The live CLI accepts `--tick-mode sprint|frozen-step` and `--freeze-during-llm`.
+Default `realtime` preserves existing behavior. A tick-enabled physical port must
+explicitly advertise `ownsDisposableServer:true`, implement `tickCommand` using
+its private Paper console/RCON, and implement `configureTicks({fixture,tickGate})`.
+Wrap model awaits with `tickGate.inference(call)` and receipt-complete actions with
+`tickGate.action(call)`; passing flags without these hooks fails closed. The
+recorded protocol port does not advertise model hooks and rejects tick overrides.
+The generic YAML runner accepts the same options programmatically and passes the
+gate to owner methods; only owners with an inference/action boundary can use it.
+The runner restores normal ticks before quiescence/cleanup, including failures.
+These are eval-only controls, never an authorization to freeze a shared server.
+
 Offline lifecycle tests
 
     node --test evals/build-quality/test/paper-runner.test.mjs
