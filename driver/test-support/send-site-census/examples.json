@@ -1760,9 +1760,9 @@
   },
   "examples/flightdeck/native-factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ec52f10aa157d069ac8b790aa18cd056621884438de2f68f72cca13ec4886783",
-    "callsSignature": "433c4e88152b497c37884386b78775dcee7725ae623cce2095e7bf08d8a728f6",
-    "callCount": 103,
+    "executableSignature": "3e6a48500030eae53ada3d693dc629a19d4044a3eb9b00dcdd76d9e423225345",
+    "callsSignature": "1c36d36d546af03593d411ddec45be25a7e3590141ad79b65c26c59084866ec6",
+    "callCount": 104,
     "sendSites": [
       {
         "context": "<module>/executeMinecraftScript/act",
