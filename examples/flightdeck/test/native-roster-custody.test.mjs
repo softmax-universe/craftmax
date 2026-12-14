@@ -7,6 +7,7 @@ import { basename, join } from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
 import { test } from 'node:test';
 import { nativeDeck } from '../native-deck.mjs';
+import { until } from '../../../connector/test/endpoint.mjs';
 
 const pip = 'h_pip', dot = 'h_dot', owner = 'p_owner';
 const presence = { player: owner, online: true, stop_epoch: 'before' };
@@ -99,7 +100,8 @@ test('delayed voice cannot start a still-cold sibling after its same-route Stop'
 
 test('authenticated sibling whispers preserve selection and seed the first planner prompt', async t => {
   const boot = Promise.withResolvers();
-  const { deck, send, requests, errors, selected, prompts } = await setup(t, { plan: true, bootDot: boot.promise });
+  t.after(() => boot.resolve());
+  const { deck, send, requests, errors, selected, prompts, boots } = await setup(t, { plan: true, bootDot: boot.promise });
   send(dot, 'mc.heard', { player: 'p_other', text: 'Foreign input' });
   assert.equal(deck.products.has(dot), false);
   const state = x => ({ owner: { ...presence, pos: { x, y: 64, z: 0 } } });
@@ -107,13 +109,13 @@ test('authenticated sibling whispers preserve selection and seed the first plann
   send(dot, 'mc.heard', { player: owner, text: 'Look here' });
   send(dot, 'mc.state', state(2));
   send(pip, 'mc.heard', { player: owner, text: 'Competing input' });
-  await tick(); // Concierge inference precedes Slow startup admission.
+  await until(() => boots.includes(dot)); // Core IPC precedes Slow startup admission.
   await assert.rejects(deck.controls.selectHelper(dot), /switch already in progress/);
   boot.resolve();
-  await tick();
+  await until(() => prompts.length === 1);
   assert.deepEqual(prompts, [{ text: 'Look here', state: state(2) }]);
   send(dot, 'mc.heard', { player: owner, text: 'Look again' });
-  await tick();
+  await until(() => requests().length === 2);
   assert.deepEqual(requests(), [[dot, 'Look here'], [dot, 'Look again']]);
   assert.deepEqual(errors, ['Native product unavailable or busy']);
   assert.equal(selected(), pip);
@@ -245,7 +247,7 @@ test('authoritative removal retires listeners and waits for journal owner before
   assert.equal(boots, 1);
   assert.equal(readFileSync(journal, 'utf8'), 'retained journal');
   closing.resolve();
-  await tick();
+  await until(() => calls.length === 1);
   assert.equal(boots, 2);
   assert.deepEqual(calls, [['mc.stop', pip]]);
   assert.deepEqual(guestEvents, []);
@@ -310,7 +312,7 @@ test('offline route replacement retires the old turn and gates fresh chat on Sto
 
   announce(true);
   const fresh = deck.controls.chat('Fresh turn');
-  await tick();
+  await until(() => calls.length === 1);
   assert.equal(boots, 2);
   assert.deepEqual(calls, [['mc.stop', pip, secondRoute]]);
   assert.deepEqual(events, [[1, 'user.request', 'Old turn']]);

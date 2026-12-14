@@ -20,7 +20,7 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
     return provider.stream({ ...request,
       reasoningEffort: request.purpose === 'native-minecraft-plan'
         ? (env.CRAFTMAX_NATIVE_REASONING_EFFORT ?? request.reasoningEffort ?? 'low') : request.reasoningEffort, schema: {
-      ...request.schema, required: Object.keys(request.schema.properties),
+      ...request.schema, ...(request.purpose === 'native-fast-concierge' ? {} : {required: Object.keys(request.schema.properties)}),
     } }, options);
   } };
   return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });

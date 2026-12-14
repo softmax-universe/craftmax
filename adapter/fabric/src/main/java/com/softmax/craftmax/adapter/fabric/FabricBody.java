@@ -339,12 +339,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
+        BlockState after = dig ? Blocks.AIR.defaultBlockState()
+            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
-        if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
+        if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
         if(!runtime.creativeHelper) cargo.write(oldCargo);
         Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);

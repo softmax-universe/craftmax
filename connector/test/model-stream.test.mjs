@@ -82,6 +82,16 @@ for (const [model, reasoningModel] of [
   }
 }
 
+test('core concierge uses JSON-object wire mode, other purposes retain strict schemas',async()=>{
+ for(const purpose of ['native-fast-concierge','native-minecraft-plan']) {
+  const f=fixture(), pending=f.backend.complete({...request,purpose});
+  await f.clock.flush();f.delta({content:'{"ok":true}'});f.done();await pending;
+  const format=JSON.parse(f.init.body).response_format;
+  assert.equal(format.type,purpose==='native-fast-concierge'?'json_object':'json_schema');
+  if(purpose!=='native-fast-concierge')assert.equal(format.json_schema.strict,true);
+ }
+});
+
 for (const status of [401, 402, 429, 500]) {
   test(`HTTP ${status} is surfaced and the refused response body is cancelled`, async () => {
     let cancelled = false;
