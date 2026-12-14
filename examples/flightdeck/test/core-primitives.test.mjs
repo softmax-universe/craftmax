@@ -30,10 +30,11 @@ test('real core: one read-only summary hop, bounded prompts and no invented phys
  })});
  assert.equal(calls,2);assert.equal(result.decision.route_slow,null);
 });
-test('real core: malformed decision is face-only and status needs no inference',async t=>{
+test('real core: malformed decision preserves owner work and status needs no inference',async t=>{
  const primitives=fixture(t);
  const a=await runConcierge({primitives,context:{addressed_body:'pip'},text:'Do something',correlation_id:turn(4),dispatch:dispatch(()=>({physical_action:'dig'}))});
- assert.equal(a.decision.route_slow,null);assert.ok(a.decision.face_reply);
+ assert.deepEqual(a.decision.route_slow,{mode:'start',intent:'Do something',context_hint:''});
+ assert.equal(a.decision.face_reply,'On it now.');
  const b=await runConcierge({primitives,context:{addressed_body:'pip'},text:'What are you working on?',correlation_id:turn(5),dispatch:()=>{throw Error('must not infer')}});
  assert.equal(b.turns,0);assert.equal(b.decision.route_slow,null);
 });
