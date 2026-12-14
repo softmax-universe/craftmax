@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: low
 issue: 143
 source: cocraft-coworld-factory plugin/coworld-paper/src/main/java/com/softmax/cocraft/CoworldPaperPlugin.java (TPS/MSPT heartbeat), workspaces/mc-gateway/src/main.rs (/metrics)
@@ -33,8 +33,18 @@ MSPT heartbeat every 5 s, and its gateway serves it on `/metrics`.
   the numbers its own way.
 - No per-chunk or per-entity profiling.
 
+## Evidence & Outcome
+
+Offline reference slice: Java `ServerHealthTest` injects a synthetic Paper API
+average of70ms and checks the sampler reports it; `EndpointTest` validates the
+advertised capability and sequenced socket event. This is not a real Paper tick
+stall/physical performance qualification. `ops/metrics/server-health.test.mjs`
+uses actual Connector sockets, private logs and pinned Prometheus rule evaluation
+for2m lag, server-local latency suppression and recovery. Real Paper stall
+injection is deferred; no live models or production deployment are claimed.
+
 ## Acceptance Criteria
 
-- [ ] `spec/v0.1` defines an optional `server.health {tps, mspt, at}` event and a capability flag, and the schema tests pass.
-- [ ] Reference adapter test: with a synthetic tick delay injected, the reported MSPT is above 50.
-- [ ] `ops/metrics` test: a lagging server fires *server lagging* and suppresses *helper slow* for that server only.
+- [x] `spec/v0.1` defines an optional `server.health {tps, mspt, at}` event and a capability flag, and the schema tests pass.
+- [x] Reference adapter test: with a synthetic tick delay injected, the reported MSPT is above 50.
+- [x] `ops/metrics` test: a lagging server fires *server lagging* and suppresses *helper slow* for that server only.

@@ -114,6 +114,27 @@ class EndpointTest {
 		return c;
 	}
 
+    @Test void optionalServerHealthAdvertisedAndSequencedWithoutHelper() throws Exception {
+        EndpointConfig cfg = EndpointConfig.of("127.0.0.1", port, TOKEN, "health");
+        endpoint = new Endpoint(cfg, SpecExamplesTest.SCHEMAS, Runnable::run, ActionHandler.NO_BODIES, Logger.getLogger("health"));
+        endpoint.enableServerHealth(); endpoint.start(); awaitListening();
+        Client c = connect();
+        var hello = c.call(hello("h", "0.1", TOKEN));
+        assertEquals("server.health", hello.at("/result/capabilities/0").asText());
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(hello, "hello"));
+        // Server-thread publication becomes ready immediately after the hello frame.
+        Thread.sleep(30);
+        endpoint.serverHealth(12.5, 70, 1234);
+        var event = c.next();
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(event, null));
+        assertEquals(1, event.at("/params/seq").asInt());
+        assertEquals(70, event.at("/params/mspt").asDouble());
+        assertFalse(event.get("params").has("body"));
+        endpoint.serverHealth(19, 20, 1235);
+        assertEquals(2, c.next().at("/params/seq").asInt());
+        c.closeBlocking();
+    }
+
     @Test void configuredLimitsAreEnforcedAcrossBodiesAndRepeatedHelloCannotResetThem() throws Exception {
         EndpointConfig cfg=EndpointConfig.of("127.0.0.1",port,TOKEN,"limited").withLimits(2,1,4096,3);
         endpoint=new Endpoint(cfg,SpecExamplesTest.SCHEMAS,Runnable::run,ActionHandler.NO_BODIES,Logger.getLogger("limits"));

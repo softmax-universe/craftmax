@@ -437,7 +437,7 @@ export class Connector extends EventEmitter {
             notify({ id: taskId, source: 'observation', status: 'started',
               body, state: structuredClone(msg.params) });
           }
-          if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
+          if (ownsRoute || msg.method === 'server.health') this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
           const receiptSequence = s.seq; // Capture before reentrant log hooks.
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);

@@ -200,6 +200,24 @@ metrics. Check policy/claim/limits changes. Never bypass a refusal to silence th
 Inspect job histories/bans and saved-world reproduction. Stop/ask for help instead
 of repeatedly dispatching a banned action. Compare waiting/stuck helper gauges.
 
+## Server lagging
+
+`craftmax_server_tps` (Paper one-minute TPS, capped at20) and
+`craftmax_server_mspt` (average tick execution milliseconds) come only from optional
+`server.health` notifications. The server-wide scope uses `kind="unknown"`;
+`craftmax_server_health_at_seconds` is the sample's epoch time. Missing is unknown,
+not zero; connection loss/replacement removes these gauges until a new sample.
+The last sample `{tps,mspt,at}` is also saved in each private wire-log row and trace
+context as `server_health` (null before the first sample; generation-scoped).
+It is an observation, not authority or a fresh value forever: inspect `at`.
+
+`CraftmaxServerLagging` fires after MSPT >50 continuously for2m, with samples
+less than30s old. While fresh lag is observed, `CraftmaxReplyLatency` (helper
+slow) is held for that server only, across helper kinds/surfaces. Exactly50,
+recovery, missing telemetry and stale samples do not suppress helper slowness.
+Check Paper tick work/plugins before blaming helper/model time. This does not
+suppress model errors, stuck jobs, disconnections or safety alerts.
+
 ## Reply latency
 
 [On-call checks, containment and escalation](../oncall/README.md#reply-latency).
