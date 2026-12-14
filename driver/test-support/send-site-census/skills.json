@@ -332,9 +332,9 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1cbf6b5d5c6c042a0e4d31dcb350362c054ada6ac3ffd41de1ce2b162ac75b8e",
-    "callsSignature": "4dc8a612244529cd796994d6c8201170de5cf665a41c447834d1fb71159e8164",
-    "callCount": 100,
+    "executableSignature": "dd0e8743813370c278ec2ebfdf9bb1622a6291d755a8c53a9f264c4cb4da1f75",
+    "callsSignature": "47f979bd022cb03d41220bd49cb6515861797fa4fe6ca3db10ca748e97e3718c",
+    "callCount": 103,
     "sendSites": [],
     "imports": [
       {
@@ -432,6 +432,12 @@
         "specifier": "./craft-tools.js",
         "target": "skills/cogent/craft-tools.js",
         "signature": "8af047a971cbe014df9b7778a0e154faff6a6f811543e94e9f421ac8943ee543"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./make-torches.js",
+        "target": "skills/cogent/make-torches.js",
+        "signature": "3e6e18e1619a4556346b0c724257b38f8271357436f95cd6cae3d0f6e3e0ab45"
       },
       {
         "kind": "ImportDeclaration",
@@ -564,6 +570,14 @@
         "signature": "ab37159022ab4dd2863974ddf92f7943869c8702580a824f075e6f7b0f73e168"
       }
     ]
+  },
+  "skills/cogent/make-torches.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2033609979e3b8e05712f59e1767f02a3f59f7f8d9c947d711a451ebef4d5b4b",
+    "callsSignature": "dd4f06c23d2da42bc27a461b09b3dd4484adee673f578c83d5f98b2915a43249",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": []
   },
   "skills/cogent/mark-worksite.js": {
     "classification": "reviewed-runtime",
@@ -793,9 +807,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d609caf3fa7d96c9a7c72a4b7dd6274f8679498bb6290d09af0acf2e5a4c6f2d",
-    "callsSignature": "f5c44226910581a449fac66a95cce3911ea3d109698db6b069eebc1f9422be3b",
-    "callCount": 89,
+    "executableSignature": "65127467cb95d05fee769b5ce8c8990e08ca22abb63392d84142f908ddfaf4a3",
+    "callsSignature": "9b9e6b6099a13de335ba486f6741e1bb6629ba2ab6c67d9da61c5c4ff862c580",
+    "callCount": 106,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
@@ -930,8 +944,8 @@
   },
   "skills/cogent/skill-index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bc5e4d24cfb11b608ae0b836fb85bd18072f1a79d2537c0df8f48e70543b9a50",
-    "callsSignature": "8682f62a26f644d05c8a218043c64f2de060686c2aae49c653765788dadf4c85",
+    "executableSignature": "098893bf2c60cc1656479cd27fb68009db79a1da7ffc39803bdfeff649e83e3f",
+    "callsSignature": "378c25a9dad064360027b4576c610ae692ba85f0cf611b2c5fd63226047c64f9",
     "callCount": 54,
     "sendSites": [],
     "imports": [

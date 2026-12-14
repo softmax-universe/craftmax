@@ -66,7 +66,14 @@ export class MinecraftRunner {
     if (this.task.skill === 'make-torches') {
       const current = await this.io.pull(this.config.state, stateArgs, this.config.app);
       validateContract(current, 'events/mc.state.json');
-      if (current.body !== this.config.body || JSON.stringify(current.data.owner) !== JSON.stringify(state.data.owner) || current.data.task !== null) throw new Error('custody_changed: state changed during inventory read');
+      const fresh = normalize(current, {}, { ...this.config, task: this.task, last: this.state.last, sequence: this.state.sequence });
+      const custody = owner => JSON.stringify([owner?.player, owner?.online, owner?.stop_epoch, owner?.presence_epoch]);
+      if (current.body !== this.config.body || fresh.truncated || custody(fresh.owner) !== custody(obs.owner) || fresh.bodyTask !== null) throw new Error('custody_changed: state changed during inventory read');
+      for (const item of ['minecraft:torch', 'minecraft:stick', 'minecraft:coal', 'minecraft:charcoal']) {
+        if ((fresh.items[item] ?? 0) !== (obs.items[item] ?? 0)) throw new Error('stock_changed: newer state contradicts inventory observation');
+      }
+      const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
+      if (!availability.supported) throw new Error(availability.reason);
     }
     return obs;
   }

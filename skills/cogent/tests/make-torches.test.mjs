@@ -65,7 +65,7 @@ test('fresh inventory query overrides a lying state inventory', async () => {
   s.io.state = () => { const r = state(); if (crafted) r.data.inventory = [{ item: TORCH, count: 4 }]; return r; };
   s.io.beforeAct = () => { crafted = true; };
   s.io.failures.push({ status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: 4 } });
-  assert.match((await s.finish()).failed, /verification_failed/);
+  assert.match((await s.finish()).failed, /verification_failed|stock_changed/);
 });
 for (const [label, revoke] of [
   ['Stop', s => { s.io.owner.stop_epoch = 's2'; }],
@@ -117,4 +117,27 @@ test('ingredient loss after checkpoint prevents dispatch', async () => {
 test('fresh state inventory suffices when query sensor is not configured', async () => {
   const s = setup({ total: 1 }); delete s.cfg.query;
   const r = new MinecraftRunner(s.options); assert.equal((await s.finish(r)).done, true);
+});
+test('volatile snapshot metadata is not cancellation custody', async () => {
+  const s = setup({ total: 1 });
+  const state = s.io.state.bind(s.io); let at = 0;
+  s.io.state = () => { const r = state(); r.data.owner.pos = { x: at++, y: 64, z: 0 }; return r; };
+  assert.equal((await s.finish()).done, true); assert.equal(acts(s.io).length, 1);
+});
+for (const kind of ['inventory loss', 'truncated', 'capability loss']) test(`${kind} during inventory read cannot complete`, async () => {
+  const s = setup({ total: 1 }, { [TORCH]: 4 });
+  const pull = s.io.pull.bind(s.io);
+  s.io.pull = async (name, payload, app) => {
+    const r = await pull(name, payload, app);
+    if (payload.args?.what === 'inventory') {
+      if (kind === 'inventory loss') s.io.items[TORCH] = 0;
+      if (kind === 'truncated') {
+        const state = s.io.state.bind(s.io);
+        s.io.state = () => { const next = state(); next.data.truncated = true; return next; };
+      }
+      if (kind === 'capability loss') s.io.reg.apps[0].actuators = [];
+    }
+    return r;
+  };
+  assert.equal((await s.finish()).done, false); assert.equal(acts(s.io).length, 0);
 });
