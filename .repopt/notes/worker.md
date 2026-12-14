@@ -2,10 +2,11 @@
 
 - Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
 - Pip advanced curriculum config and gates: docs/skills/pip-curriculum/SKILL.md. Require independent semantic verifySteer/verifyPivot hooks, adapter-confirmed redirected/continuing block changes, role-tagged wall/window/roof repair cells, timed idle plus terminal operations on Stop, and explicit follow cancellation. Reply-only recall exempts missing action latency; dispatch attempts retain order across cancelled-ID reuse.
+- Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model routing/spend: `examples/flightdeck/session-spend.md`; unknown costs stay unknown; cached input is in prompt totals.
 - Fabric flight mocks must cover both snapTo overloads.
-- Fast prompt guard: build the pinned companion, then `node --test --test-name-pattern='offline:' examples/flightdeck/test/fast-concierge.test.mjs`. The `live:` canary uses real role-selected providers when OpenAI/OpenRouter keys exist; no key means an explicit skip. Live demo smoke requires a fresh post-RCON voice HUD trace and zero `HUD sync failed` errors; HTTP acceptance alone is not delivery.
+- Fast canaries: `examples/flightdeck/test/fast-concierge.test.mjs` (`offline:`/keyed `live:`). HUD smoke requires fresh RCON trace, not HTTP ACK.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
