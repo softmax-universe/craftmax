@@ -8,7 +8,9 @@ import { validateCorpus } from './score.mjs';
 import { runSuite } from './suite.mjs';
 const args=process.argv.slice(2);
 const suites={give:'./give-paper.test.mjs','owner-team':'./owner-team-paper.test.mjs',golem:'./golem-paper.test.mjs','basement-owner':'./basement-owner-paper.test.mjs',basement:'./basement-paper.test.mjs','walk-haul':'./walk-haul-paper.test.mjs','walk-mine':'./walk-mine-paper.test.mjs',team:'./team-paper.test.mjs',guard:'./guard-paper.test.mjs',equivalence:'../../driver/conformance/optional.test.mjs',mine:'../../driver/conformance/mine.test.mjs','build-shape':'../../driver/conformance/build.test.mjs','build-roof':'../../driver/conformance/build.test.mjs','build-restock':'../../driver/conformance/build.test.mjs',memory:'../../minds/test/memory.test.js',haul:'../../driver/conformance/haul.test.mjs',conservation:'../../driver/conformance/haul.test.mjs',follow:'./small-jobs.paper.mjs',collect:'./small-jobs.paper.mjs','small-jobs':'./small-jobs.paper.mjs'};
-if(args[0]==='--only'&&args.length===2&&Object.hasOwn(suites,args[1])) {
+if(args.length===1&&args[0]==='--no-reset') {
+  await (await import('./no-reset-cli.mjs')).runNoResetCLI();
+} else if(args[0]==='--only'&&args.length===2&&Object.hasOwn(suites,args[1])) {
   const only=args[1],env={...process.env};
   delete env.CRAFTMAX_GIVE_PAPER;
   if(only==='give')env.CRAFTMAX_GIVE_PAPER='1';
@@ -61,4 +63,4 @@ if(args[0]==='--only'&&args.length===2&&Object.hasOwn(suites,args[1])) {
     await persist({...report,version:1,passed:false,error:`cleanup: ${error.message}`});
     console.error(error.message);process.exitCode=1;
   }}
-} else {console.error('Usage: node evals/jobs/run.mjs [--repeat 1..10 | --only give|owner-team|memory|haul|conservation|build-shape|build-roof|build-restock|mine|follow|collect|small-jobs|equivalence|guard|team|walk-mine|walk-haul|basement|basement-owner|golem]');process.exitCode=2;}
+} else {console.error('Usage: node evals/jobs/run.mjs [--no-reset | --repeat 1..10 | --only give|owner-team|memory|haul|conservation|build-shape|build-roof|build-restock|mine|follow|collect|small-jobs|equivalence|guard|team|walk-mine|walk-haul|basement|basement-owner|golem]');process.exitCode=2;}

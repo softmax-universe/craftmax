@@ -73,6 +73,37 @@ to a server; it does not provision one. Do not run any other conformance fixture
 MCP, demo runtime or suite against this endpoint concurrently: a second adapter
 connector replaces the first.
 
+## Opt-in reset-free five-task sequence
+
+`node evals/jobs/run.mjs --no-reset` uses the same owned disposable server
+setup above and writes `evals/out/no-reset.json`. It does not change the default
+29 scenes or replace micro/unit fixtures. It runs the closest already-supported
+isolated family: five cumulative haul legs (gather, deliver, redistribute,
+expand-stock, restock), not a gather/build/repair architecture or resume test.
+
+Required invariant: one fixture acquisition, one helper, one reducer memory and
+unchanged world/inventory between tasks. Initial setup seeds 32 dirt in chest A;
+independent expected A/B counts after the legs are 24/8, 16/16, 20/12, 8/24,
+16/16. Only reducer-emitted actions move items. RCON edits only the comparison
+copy after setup; the whole live plot and all chest/hand slots are graded after
+each task. Correlation IDs and reducer replay span the entire sequence.
+
+Each row reports task correctness, pass/fail and baseline-relative carry-over
+hygiene. The owner packet census covers Allays and item drops in the fixture
+footprint: added IDs and missing baseline IDs both fail hygiene (including loss
+of the original helper). This is not an all-entity/server-global leak census.
+Reservations and prompt/memory token counts are `null` (unmeasured) in this
+legacy deterministic haul host: it has no reservation ledger, prompt or token
+telemetry. Hosts exposing those signals can report baseline-relative growth;
+token growth is diagnostic, not inferred model usage or a new memory budget.
+
+A failed runtime/persistence prefix stops admission, preserves actual results,
+uses all five requested tasks as the pass-rate denominator and closes the host
+once. Cleanup failures fail the overall report. No live model/provider is used.
+Offline checks: `node --test evals/test/jobs.test.mjs evals/test/no-reset.test.mjs`.
+Offline orchestration is not Paper or production proof; an actual `--no-reset`
+run is required to claim the disposable physical path.
+
 ## Saved collect/follow/mixed and faults
 
 `small-saved-tasks.json` adds one claim log plus an unchanged foreign log,
