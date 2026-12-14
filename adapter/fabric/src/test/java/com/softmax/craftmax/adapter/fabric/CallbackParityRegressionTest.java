@@ -75,6 +75,7 @@ class CallbackParityRegressionTest {
         assertEquals(3,f.f.hand.get().getCount());assertEquals(12,f.f.barrel.getItem(0).getCount());
         verify(f.f.level,never()).setBlock(any(),any(),anyInt());
         verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     @Test void menuStopAlsoInvalidatesClaimAdmission() {
         var menu=f.menu();claim.set(()->menu.clicked(26,0,ContainerInput.PICKUP,p));

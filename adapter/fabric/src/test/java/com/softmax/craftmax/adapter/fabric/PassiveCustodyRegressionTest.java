@@ -59,6 +59,7 @@ class PassiveCustodyRegressionTest {
     void passiveFallCannotCommitAfterClaimCallbackRevokesCustody(String mode) throws Exception {
         fallingGolem();fixture.claim.set(()->revoke(mode));b.tickBody();assertNull(fixture.claim.get());
         verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     @Test void ordinaryPassiveFallStillMovesDownByOneQuarterBlock() throws Exception {
         fallingGolem();b.tickBody();verify(f.f.entity).snapTo(.5,63.75,.5);
@@ -66,6 +67,7 @@ class PassiveCustodyRegressionTest {
     @Test void blockedPassiveFallNeverMoves() throws Exception {
         fallingGolem();when(f.f.level.noCollision(any(),any(AABB.class))).thenReturn(false);
         b.tickBody();verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     @ParameterizedTest @ValueSource(strings={"kill","kill-release","stop","replacement","same-session-replacement","disconnect","body-replace","opening-restore","owner-replace"})
     void privateReplyCannotSurviveModerationRevocation(String mode) {
@@ -87,11 +89,13 @@ class PassiveCustodyRegressionTest {
     void allayRetainsWholeTickCustodyAcrossTargetClaimValidation(String mode) {
         startFlight();fixture.claim.set(()->revoke(mode));b.tickTasks();assertNull(fixture.claim.get());
         verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     @ParameterizedTest @ValueSource(strings={"kill","kill-release","stop","replacement","same-session-replacement","disconnect","body-replace","opening-restore"})
     void allayRevalidatesImmediatelyAfterFinalMovementClaim(String mode) {
         startFlight();doAnswer(i->{fixture.claim.set(()->revoke(mode));return i.callRealMethod();}).when(b).move(any(Vec3.class));
         b.tickTasks();assertNull(fixture.claim.get());verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     void startFlight() {
         when(f.f.level.noCollision(any(),any(AABB.class))).thenReturn(true);
@@ -99,7 +103,7 @@ class PassiveCustodyRegressionTest {
         clearInvocations(f.f.entity);
     }
     @Test void ordinaryAllayTickStillMoves() {
-        startFlight();b.tickTasks();verify(f.f.entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+        startFlight();b.tickTasks();verify(f.f.entity).snapTo(anyDouble(),anyDouble(),anyDouble(),anyFloat(),anyFloat());
     }
     void revokeNpc(String mode) {
         switch(mode) {
