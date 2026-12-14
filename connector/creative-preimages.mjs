@@ -73,14 +73,18 @@ export class CreativePreimageLedger {
     const t = { owner, world, body };
     if (!text(owner) || !text(world) || !text(body) || !text(stopEpoch)) return fail('bad_scope');
     const k = triple(t), cur = this.#epochs.get(k);
+    if (cur?.closed) return fail('epoch_history_full');
     if (cur?.current === stopEpoch) return { ok: true, changed: false };
     if (cur?.retired.has(stopEpoch)) return fail('stale_epoch');
     if (!cur && this.#epochs.size >= MAX_BODIES) return fail('too_many_bodies');
     const retired = cur?.retired ?? new Set();
-    if (cur) {
-      retired.add(cur.current);
-      if (retired.size > MAX_RETIRED_EPOCHS) retired.delete(retired.values().next().value);
+    // Never forget a revocation. At the bound, close this body's ledger rather
+    // than leave the previous epoch advertised as current after a Stop.
+    if (cur && retired.size >= MAX_RETIRED_EPOCHS) {
+      this.#epochs.set(k, { current: null, retired, closed: true });
+      return { ok: true, changed: true, closed: true };
     }
+    if (cur) retired.add(cur.current);
     this.#epochs.set(k, { current: stopEpoch, retired });
     return { ok: true, changed: !!cur };
   }
@@ -150,6 +154,11 @@ export class CreativePreimageLedger {
     if (changed.length > 0 && this.#receipts >= MAX_RECEIPTS) return fail('receipt_overflow');
     for (const { c, cell } of plan) {
       const target = cell ?? this.#add(scope, sk, c.pos, UNKNOWN);
+      // Invalidation belongs to the surviving cell, not to the overwriter's
+      // lifetime. Discard is bookkeeping, never evidence of a world restore.
+      for (const other of this.#coords.get(coordKey(scope, c.pos)) ?? []) {
+        if (other.sk !== sk && other.bound) other.invalidated = true;
+      }
       target.bound = true;
       target.lastTo = c.to;
       target.order = ++this.#bound;
@@ -239,6 +248,7 @@ export class CreativePreimageLedger {
   }
 
   #contested(cell) {
+    if (cell.invalidated) return true;
     for (const other of this.#coords.get(this.#coordOf(cell)) ?? []) {
       if (other.sk !== cell.sk && other.bound && other.order > cell.order) return true;
     }

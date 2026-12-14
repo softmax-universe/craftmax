@@ -236,6 +236,36 @@ test('epoch change: stale-epoch writes are rejected, old scope previews stale, n
   assert.equal(l.recordPriors(S({ body: 'h_2' }), [{ pos: P(0) }], { creative: C }).ok, true);
 });
 
+test('epoch history bound closes the body without ever resurrecting retired data', () => {
+  const l = ledger();
+  l.recordPriors(S(), [{ pos: P(0), prior_block: 'minecraft:dirt' }], { creative: C });
+  l.bindReceipt(S(), receipt(1, [ch(0, 'minecraft:dirt', 'minecraft:stone')]), { creative: C });
+  for (let i = 2; i <= 65; i++) assert.equal(l.observeEpoch(S({ stopEpoch: `e${i}` })).ok, true);
+  assert.deepEqual(l.observeEpoch(S({ stopEpoch: 'e66' })), { ok: true, changed: true, closed: true });
+  for (const stopEpoch of ['e1', 'e65', 'e66', 'e67']) {
+    const s = S({ stopEpoch });
+    assert.equal(l.observeEpoch(s).code, 'epoch_history_full');
+    assert.equal(l.recordPriors(s, [{ pos: P(1) }], { creative: C }).code, 'stale_epoch');
+    assert.equal(l.bindReceipt(s, receipt(2, [ch(1, 'minecraft:air', 'minecraft:stone')]), { creative: C }).code, 'stale_epoch');
+  }
+  assert.equal(l.preview(S(), { creative: C }).stale, true);
+  assert.deepEqual(l.preview(S(), { creative: C }).cells, []);
+  assert.equal(l.observeEpoch(S({ body: 'other' })).ok, true);
+});
+
+test('discarding an overwriter never resurrects a surviving obsolete pre-image', () => {
+  const l = ledger(), b = S({ part: 'walls' });
+  l.recordPriors(S(), [{ pos: P(0), prior_block: 'minecraft:stone' }], { creative: C });
+  l.bindReceipt(S(), receipt(1, [ch(0, 'minecraft:stone', 'minecraft:dirt')]), { creative: C });
+  l.recordPriors(b, [{ pos: P(0), prior_block: 'minecraft:dirt' }], { creative: C });
+  l.bindReceipt(b, receipt(2, [ch(0, 'minecraft:dirt', 'minecraft:gold_block')]), { creative: C });
+  assert.equal(l.preview(S(), { creative: C }).contested, 1);
+  l.discard(b);
+  assert.equal(l.size, 1);
+  assert.equal(l.preview(S(), { creative: C }).contested, 1);
+  assert.deepEqual(l.preview(S(), { creative: C }).cells, []);
+});
+
 test('preview is inert: frozen, no functions, no authority, no mutation of ledger', () => {
   const l = ledger();
   l.recordPriors(S(), [{ pos: P(0), prior_block: 'minecraft:dirt' }], { creative: C });
