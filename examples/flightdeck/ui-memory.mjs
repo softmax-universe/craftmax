@@ -7,7 +7,7 @@ export function memoryNarration(value, section, fallback) {
   let narrative;
   if (section === 'updates') {
     // Timeline updates carry the actual observation in diff, not in the count summary.
-    narrative = category === 'timeline' ? clean(row.diff) || clean(row.summary) : [clean(row.summary),clean(row.diff).replace(/([\w ]+): ([^·]+?) → ([^·]+)/g,'$1 changed from $2 to $3')].filter(Boolean).join(' · ');
+    narrative = category === 'timeline' ? clean(row.diff) || clean(row.summary) : clean(row.summary);
   } else {
     narrative = clean(row.text) || (section === 'skills' && row.description ? clean(row.description).split(/args_json|Args:|Parameters:/)[0].trim() : '') || clean(row.title) || clean(row.name) || clean(fallback);
     if (section === 'skills' && row.verification) narrative += ' · ' + row.verification;

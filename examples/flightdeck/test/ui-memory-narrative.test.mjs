@@ -11,7 +11,7 @@ const entries = pane => pane.children.filter(n => n.dataset.memoryEntry === 'tru
 const boot = () => ({...fixture(),memory:{
   'memory/timeline':{owner:{entries:[{id:17,at:1797210574318,category:'gaze',icon:'👁️',text:'You looked at oak planks around (-1, 77, 3)'}]}},
   'memory/updates':[
-    {id:171,at:1797210514318,coglet:'memory/world',kind:'changed',summary:'Updated 5-room house build',diff:'materials: stone → oak'},
+    {id:171,at:1797210514318,coglet:'memory/world',kind:'changed',summary:'Updated 5-room house build',diff:'id: raw-record · at: 1797210514318 · coglet: memory/world · materials: stone → oak'},
     {id:172,at:1797210574318,coglet:'memory/timeline',kind:'added',summary:'1 new observation',diff:'👁️ You looked at oak planks around (-1, 77, 3)'}
   ],
   world:{available:true,landmarks:[{name:'Garden',fact:'Flowers by the river',at:{x:1,y:77,z:3}}],builds:[{id:'house',name:'5-room house',complete:true}]},
@@ -28,6 +28,7 @@ for (const page of [sidecarHTML,nativeSidecarHTML]) test('Memory narrates dense 
   assert.match(visibleText(newest),/You looked at oak planks around \(-1, 77, 3\)/);
   assert.doesNotMatch(visibleText(pane),/172|1797210574318|memory\/timeline|1 new observation|coglet|kind|summary|diff|title/);
   assert.match(visibleText(older),/Updated 5-room house build/);
+  assert.doesNotMatch(visibleText(older),/raw-record|1797210514318|materials:|coglet:|memory\/world/);
   assert.match(walk(newest.firstChild).find(n => n.tagName === 'TIME').textContent,/\d+:\d{2}/);
   newest.open = true;
   assert.match(visibleText(newest),/id172at1797210574318cogletmemory\/timelinekindadded/);
