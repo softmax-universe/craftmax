@@ -5,7 +5,7 @@ export async function joinScriptedOwner(options, client = process.env.OWNER_CLIE
     return joinAzaleaOwner(options);
   }
   if (client !== 'mineflayer') throw new Error(`unsupported OWNER_CLIENT: ${client}`);
-  const { joinOwner } = await import('./owner.mjs');
+  const { joinOwner } = await import('../src/owner.mjs');
   const owner = await joinOwner(options);
   return {
     chat: async text => owner.bot.chat(text),

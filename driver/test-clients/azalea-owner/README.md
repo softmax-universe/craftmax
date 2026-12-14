@@ -1,7 +1,7 @@
 # Standalone Azalea scripted owner (experimental)
 
 This is a real Rust client, not a protocol mock or a replacement for
-`driver/src/owner.mjs::joinOwner`. The separate `driver/src/scripted-owner.mjs`
+`driver/src/owner.mjs::joinOwner`. The separate `driver/test-support/scripted-owner.mjs`
 factory exposes only join/chat/walk/look/point/quit, selected explicitly with
 `OWNER_CLIENT=azalea`. Full Mineflayer fixtures, MCP, helper entity/inventory
 assertions and client-adapter are unchanged; this is not the full #125 idea.

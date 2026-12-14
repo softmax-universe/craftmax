@@ -1,7 +1,7 @@
 // Independent scripted-input subset, never full helper/client-adapter parity.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { joinScriptedOwner } from '../src/scripted-owner.mjs';
+import { joinScriptedOwner } from '../test-support/scripted-owner.mjs';
 import { rcon, sleep, until } from './fixture.mjs';
 
 function numbers(text) {

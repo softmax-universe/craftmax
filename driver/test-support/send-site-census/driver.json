@@ -1012,9 +1012,9 @@
   },
   "driver/conformance/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e68dcf8ff59cee9de78faed698e7070b4bd0a6da2aec2c31b058db514345ecd4",
-    "callsSignature": "2bd8d1a81fcc434b3b5fdc47bf148fd4fe20573191c40fa5891e66164d74d347",
-    "callCount": 62,
+    "executableSignature": "a911831fe621f9c8db502da58cbb5b8d2f2d3ec1bc8a27cb22373415ebb54b78",
+    "callsSignature": "be402637524a15a8d4b5cece5a272e8f4b02cd9874c024550fe56a0883ffd314",
+    "callCount": 81,
     "sendSites": [],
     "imports": [
       {
@@ -5564,6 +5564,70 @@
       }
     ]
   },
+  "driver/test-support/azalea-scripted-owner.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "85a2a66fe7c327c3c1a7eb4382fbb03635b367aa99604ddf848064b8813688fd",
+    "callsSignature": "18c14a7fa8c4a838732e3174954326ab5d844ba87f7597b8de5d436d2cbf7805",
+    "callCount": 79,
+    "sendSites": [
+      {
+        "context": "<module>/AzaleaScriptedOwner/request",
+        "callee": "this.child.stdin.write",
+        "type": "CallExpression",
+        "signature": "93bd1cc4ab03720b04dec1c827689046a50af8ee264c50332ab0935817d80cd7"
+      },
+      {
+        "context": "<module>/AzaleaScriptedOwner/chat",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "b0e66b6fcce2b0ecff327efd4434e9de0ebbbee064da9bbd506a85381c8b5736"
+      },
+      {
+        "context": "<module>/AzaleaScriptedOwner/walk",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "f866f23189e965e5ebaee90c16a3e4202e66d66053f458992c721d799bad7e35"
+      },
+      {
+        "context": "<module>/AzaleaScriptedOwner/look",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "fc2484860abfa2114e3ffa8cfbce519a244e999dba099aa642117e896a843de5"
+      },
+      {
+        "context": "<module>/AzaleaScriptedOwner/point",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "5c2400bb56a64b3cd6a4fb7525f05df43520902d94549d539b7ccc7f40b97ac3"
+      },
+      {
+        "context": "<module>/AzaleaScriptedOwner/quit",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "4fd21546e29417de513dd256fbfab7090275047b381523eb1fbea50939d60751"
+      },
+      {
+        "context": "<module>/joinAzaleaOwner",
+        "callee": "owner.request",
+        "type": "CallExpression",
+        "signature": "a05a5e1c13ab1f5d9c43faefd50e136c8553b28bf04d767cfaea00a6f77f2353"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
+  },
   "driver/test-support/creative-build-fixture.mjs": {
     "classification": "fixture-only",
     "executableSignature": "16696c959f963227019bce3d710cbafa956d89758ee7ab8bbc63269a203a0bee",
@@ -5673,6 +5737,34 @@
         "specifier": "./send-site-census.mjs",
         "target": "driver/test-support/send-site-census.mjs",
         "signature": "75d494726d8d26a45443abb206f5348ec0bbbe7eab7d9fb330c023a47ba95538"
+      }
+    ]
+  },
+  "driver/test-support/scripted-owner.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "0a5939c8bee9fe351c4eade3fba95d42a355af19f9850afb9ee3a949f08c8de4",
+    "callsSignature": "448436ac2afc813391178ec8c32cde8923ebb78456353b96148a8f1929d161ea",
+    "callCount": 15,
+    "sendSites": [
+      {
+        "context": "<module>/joinScriptedOwner",
+        "callee": "owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "9bc83750ba075178da4883a5e3ffb4e264dd8f3eb33e8d4b21dfebdac27db19a"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportExpression",
+        "specifier": "./azalea-scripted-owner.mjs",
+        "target": "driver/test-support/azalea-scripted-owner.mjs",
+        "signature": "59417c7737184749381766fd661f27529333ac16fd3e730d1c3975084a021d8d"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../src/owner.mjs",
+        "target": "driver/src/owner.mjs",
+        "signature": "4fd014c1c61e1095253e829c0d43b88084ac81a2d7bb4dc5498d97cec38afd95"
       }
     ]
   },

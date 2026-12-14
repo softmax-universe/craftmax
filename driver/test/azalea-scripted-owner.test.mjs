@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { AzaleaScriptedOwner, joinAzaleaOwner } from '../src/azalea-scripted-owner.mjs';
-import { joinScriptedOwner } from '../src/scripted-owner.mjs';
+import { AzaleaScriptedOwner, joinAzaleaOwner } from '../test-support/azalea-scripted-owner.mjs';
+import { joinScriptedOwner } from '../test-support/scripted-owner.mjs';
 
 test('scripted owner: explicit selection and no silent fallback', async () => {
   await assert.rejects(joinScriptedOwner({}, 'typo'), /unsupported OWNER_CLIENT/);
