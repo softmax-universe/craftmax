@@ -2300,6 +2300,14 @@
       }
     ]
   },
+  "evals/graders/index.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a7767719067672f43861429ad869879e90cd30e0e5430778addbb4fcb2345ac8",
+    "callsSignature": "3814f1d2e4ef863f0a04f73e25b8aabafccfbd76396768911919d982a3079fe4",
+    "callCount": 45,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/instructions/author-corpus-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "155b9229d32b145036dcd6ed624a0e5ca78b4e42a13418e5d7189186713a3ce4",
