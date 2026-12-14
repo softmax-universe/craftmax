@@ -2,9 +2,10 @@
 // Only operations with an explicit physical/inventory mutation expectation.
 const deltas = new Map([
   ...['mc.dig', 'mc.place', 'mc.collect', 'mc.clear_area', 'mc.fill_area',
-    'mc.blueprint', 'mc.harvest', 'mc.interact'].map(op => [op, 'changed']),
+    'mc.blueprint', 'mc.harvest', 'mc.interact', 'mc.seal_liquid'].map(op => [op, 'changed']),
   ...['mc.take', 'mc.store', 'mc.pickup', 'mc.craft', 'mc.smelt', 'mc.eat'].map(op => [op, 'count']),
   ...['mc.till_sow', 'mc.ignite', 'mc.attack', 'mc.sleep'].map(op => [op, null]),
+  ['mc.dig_down', 'broken'], ['mc.to_surface', null], ['mc.escape_liquid', null], ['mc.flee', null],
   ['mc.torch', 'placed'], ['mc.trade', 'delta'], ['mc.give', 'given'],
 ]);
 const canonical = value => Array.isArray(value) ? value.map(canonical) :

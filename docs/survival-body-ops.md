@@ -158,7 +158,7 @@ implicitly advertised. Defaults remain reached-only. Existing effect, inventory,
 hoe/seed, custody and native confirmation requirements remain in force.
 
 Select at most one visible ordinary `near`/`view` candidate within16 blocks of
-admission (bounded8192 observation entries, at most64 distance/coordinate-sorted
+admission (bounded8192 observation entries, at most 64 distance/coordinate-sorted
 candidates). Tilling must match its exact supplied soil coordinate; harvest
 selects a ripe matching crop on farmland. Harvest's stationary observer is
 restricted to that same selected crop, so `count` remains an upper bound and a
@@ -212,4 +212,60 @@ A settled native place promise is not proof of a rejected placement. After a sen
 
 Implementation scope
 
-The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. The explicit table/tool and smelt-input widenings do not imply arbitrary recipes/fuels or travel. Farming navigation requires the separate reach profiles above; player replant and mobile combat are not granted by reach profiles.
+The original survival/farming schemas define nine operations. Paper helper implementations remain limited to the mechanisms documented above; PR A adds five separately gated hazard operations below. Player profiles independently opt in to all nine methods, with the per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. The explicit table/tool and smelt-input widenings do not imply arbitrary recipes/fuels or travel. Farming navigation requires the separate reach profiles above; player replant and mobile combat are not granted by reach profiles.
+
+PR A: optional hazard and escape operations
+
+`optional-acts.seal_liquid`, `.escape_liquid`, `.dig_down`, `.to_surface`, and
+`.flee` are independent, false by default for Paper helpers. The disposable launcher
+accepts matching `CRAFTMAX_SEAL_LIQUID`, `CRAFTMAX_ESCAPE_LIQUID`,
+`CRAFTMAX_DIG_DOWN`, `CRAFTMAX_TO_SURFACE`, and `CRAFTMAX_FLEE` switches.
+They share the ordinary task slot, Stop, monotonic deadline, disconnect,
+owner-presence, delegation and kill fences. Disabled dispatch rejects
+`unsupported` before body position, block observation, policy callbacks or executor
+acquisition. No player-native implementation is advertised by this batch.
+
+- `mc.seal_liquid {liquid,radius,block}` accepts water/lava and radius 1–4.
+  It replaces visible sources before flow from dry, supported feet, never digs,
+  and consumes actual carried plain dirt, stone or cobblestone even for a creative
+  helper. Every replacement requires dry solid support, reach, visibility, an
+  unoccupied cell and an owner-attributed placement event; callback changes to
+  support, pose, claims or inventory deny the commit. At most 64 cells change.
+  Completion means no matching liquid remains visible within the original radius;
+  hidden liquid and later fluid updates are not covered. `changed` is the actual
+  committed count, including on interruption.
+- `mc.escape_liquid {}` searches observed cells within 8 blocks for the nearest
+  dry supported exit. The conservative host supports shallow immersion and
+  adjacent supported routes; it refuses deep swimming, new lava and unsafe
+  swept footprints. It never digs or places a scaffold.
+- `mc.dig_down {dist}` accepts 1–16 and uses the ordinary timed digging,
+  protection, loot, tool and inventory rules. It descends one supported cell at a
+  time. A safety-only neighbour check refuses liquids (including waterlogging),
+  damaging blocks, gravity blocks, block entities, unavailable cells and any
+  unsupported drop. This deliberately stops earlier than the contract's maximum
+  three-block drop; it never searches or reports hidden block identities.
+- `mc.to_surface {strategy?}` defaults to `walk`. `soft` may expose ascending
+  steps through dirt/grass/netherrack; `stair` additionally breaks at most 6
+  stone/cobblestone/deepslate blocks. It searches a bounded 16-block observed
+  region, requires dry support and a clear upward sight ray for completion, and
+  never pillars or excavates a blind shaft. `broken` counts confirmed native
+  breaks; no-exit refusal retains that progress.
+- `mc.flee {dist,from?}` accepts 1–32. Without `from`, only a currently visible
+  nearby hostile supplies the threat point. A bounded, no-dig cardinal route must
+  both travel the requested distance and increase distance from that point by the
+  requested amount. Swept loaded/claim/collision/support checks apply at every
+  edge, including the synchronous teleport-event boundary. `pos` is actual final
+  body position; no route or an absent threat is a refusal.
+
+Offline verification: `node --test driver/test/hazard-*.test.mjs`,
+`npm --prefix driver test`, and `(cd adapter && ./gradlew --no-daemon test)`.
+`driver/conformance/optional.test.mjs` includes all five absent Paper capability
+checks when its physical fixture is available; the standalone driver tests prove
+player-disabled no-observation/no-executor admission. Paper unit ports cover disabled zero-read
+admission, source ordering, hazardous stops, timed digging, shared-slot exclusion,
+callback Stop/deadline, retained partial progress, and the six-stone ceiling.
+These mocks are not physical qualification: this checkout has no new lava-pool,
+escape or seeded-pit fixture. Independent Paper/owner/RCON liquid, movement,
+material-conservation and 20 seeded-pit checks remain unmeasured; no `hazards`
+physical suite or reliability claim is made. The existing optional physical suite
+requires a built adapter jar and a provisioned disposable server.

@@ -10,14 +10,16 @@ import {setBlock,setHand,blockViews,result,inventory} from './blocks-fixture.mjs
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??resolve(root,'driver/conformance/config.demo.json'),'utf8'));
 const supported=['mc.torch','mc.harvest','mc.till_sow','mc.explore'];
-const other=['mc.craft','mc.smelt','mc.attack','mc.eat','mc.sleep'];
+const hazards=['mc.seal_liquid','mc.escape_liquid','mc.dig_down','mc.to_surface','mc.flee'];
+const other=['mc.craft','mc.smelt','mc.attack','mc.eat','mc.sleep',...hazards];
 const args={
+ 'mc.seal_liquid':{liquid:'lava',radius:2,block:'minecraft:dirt'},'mc.escape_liquid':{},'mc.dig_down':{dist:2},'mc.to_surface':{},'mc.flee':{dist:4},
  'mc.torch':{},'mc.harvest':{crop:'wheat',count:1},'mc.till_sow':{x:4,y:77,z:0,seed:'minecraft:wheat_seeds'},
  'mc.explore':{dir:'west',seconds:1,distance:16},'mc.craft':{item:'minecraft:stick',count:1},
  'mc.smelt':{item:'minecraft:raw_iron',count:1},'mc.attack':{mob:'minecraft:zombie'},'mc.eat':{},'mc.sleep':{},
 };
 function boot(enabled) {
- const env={...process.env};for(const op of supported)env[`CRAFTMAX_${op.slice(3).toUpperCase()}`]=String(enabled);
+ const env={...process.env};for(const op of hazards)env[`CRAFTMAX_${op.slice(3).toUpperCase()}`]='false';for(const op of supported)env[`CRAFTMAX_${op.slice(3).toUpperCase()}`]=String(enabled);
  assert.ok(config.restart?.stop && config.restart?.start,'explicit owned restart commands required');
  for(const cmd of [config.restart.stop,config.restart.start]) {
   const r=spawnSync(cmd[0],cmd.slice(1),{cwd:root,env,encoding:'utf8',timeout:180000});

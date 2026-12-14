@@ -35,7 +35,12 @@
       "traded",
       "interacted",
       "ignited",
-      "previewed"
+      "previewed",
+      "sealed",
+      "escaped",
+      "descended",
+      "surfaced",
+      "fled"
     ],
     "rejected": [
       "bad_args",
@@ -70,13 +75,23 @@
       "not_night",
       "hostile_near",
       "already_satisfied",
-      "authority_revoked"
+      "authority_revoked",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "unreachable",
+      "hazard"
     ],
     "failed": [
       "no_path",
       "interrupted",
       "stuck",
-      "none_found"
+      "none_found",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "unreachable",
+      "hazard"
     ],
     "cancelled": [
       "stopped",
@@ -129,7 +144,12 @@
     "mc.trade": "traded",
     "mc.interact": "interacted",
     "mc.ignite": "ignited",
-    "mc.preview": "previewed"
+    "mc.preview": "previewed",
+    "mc.seal_liquid": "sealed",
+    "mc.escape_liquid": "escaped",
+    "mc.dig_down": "descended",
+    "mc.to_surface": "surfaced",
+    "mc.flee": "fled"
   },
   "jsonrpc_errors": [
     {

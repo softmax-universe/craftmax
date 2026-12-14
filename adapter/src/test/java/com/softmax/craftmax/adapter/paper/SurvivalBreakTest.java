@@ -142,6 +142,7 @@ class SurvivalBreakTest {
     @Test void switchIsOffByDefaultAndNeverWidensCreativeOrPlacement() {
         World world = mock(World.class); Mob mob = mock(Mob.class);
         when(world.getMinHeight()).thenReturn(-64); when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(world.getBlockAt(0, 64, 0)).thenReturn(block);
         when(block.getLocation()).thenAnswer(call -> new Location(world, 0, 64, 0));
         when(mob.getWorld()).thenReturn(world);

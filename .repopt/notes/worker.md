@@ -118,3 +118,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
 - Factory gate: `examples/coglet-companion/README.md`.
+
+- Hazard PR A: `docs/survival-body-ops.md` records five false-default Paper-only acts and conservative bounds. `HazardWorkTest`/`HazardWorldTest` plus `driver/test/hazard-*.test.mjs` are unit evidence; liquid/pit physical qualification remains unmeasured. Disabled dispatch must precede world/position reads; player native effects remain unadvertised.

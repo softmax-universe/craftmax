@@ -9,8 +9,10 @@ public final class SurvivalWork {
     public static final Set<String> OPS = Set.of("mc.interact", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
     /** Further host-ticked body acts: the port's commit is called every tick until it returns a result. */
     public static final Set<String> ACTS = Set.of("mc.attack", "mc.interact", "mc.ignite");
-    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op); }
+    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op) || HazardWork.OPS.contains(op); }
     public interface Port {
+        default boolean enabled(String op) { return !HazardWork.OPS.contains(op); }
+        default HazardWork.Port hazards() { return null; }
         /** Must check active before reads/effects and again after every protection callback.
          * Null means not finished: the same action is committed again on the next tick. */
         Result commit(Action action, BooleanSupplier active);
@@ -23,9 +25,11 @@ public final class SurvivalWork {
     private final Vec3 origin, target;
     private final long until;
     private FlightStepper flight;
+    private HazardWork hazards;
     public SurvivalWork(BodyPort body, Action action, long now) {
         this.body = body; this.action = action;
         origin = body.position();
+        if(HazardWork.OPS.contains(action.op())) hazards=new HazardWork(body,body.survival().hazards(),action);
         int distance = ((Number)action.args().getOrDefault("distance", 16)).intValue();
         String dir = (String)action.args().getOrDefault("dir", "north");
         target = switch(dir) {
@@ -38,6 +42,10 @@ public final class SurvivalWork {
     }
     public Result tick(long now, BooleanSupplier active) {
         if(!active.getAsBoolean()) return null;
+        if(hazards!=null) {
+            if(!body.survival().enabled(action.op())) return Result.rejected("unsupported","hazard operation disabled");
+            return hazards.tick(now,active);
+        }
         if(!action.op().equals("mc.explore")) return body.survival().commit(action, active);
         boolean search = action.args().containsKey("block") || action.args().containsKey("entity");
         boolean found = search && body.survival().found(action, active);
@@ -63,6 +71,6 @@ public final class SurvivalWork {
         body.stopNavigation();
         return new Result("done","explored","",Map.of("pos",TaskRunner.pos(body.position()),"found",found));
     }
-    public Map<String,Object> evidence() { return body.survival().evidence(action); }
-    public void cancel() { body.stopNavigation(); }
+    public Map<String,Object> evidence() { return hazards!=null?hazards.evidence():body.survival().evidence(action); }
+    public void cancel() { if(hazards!=null) hazards.cancel();body.stopNavigation(); }
 }

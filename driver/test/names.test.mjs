@@ -9,6 +9,9 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const CK_ONLY_NON_ACTS = Object.freeze(['reply']);
 // Every omitted action has a concrete owner, not a namespace-wide exemption.
 const LATER_IDEAS = Object.freeze({});
+// Narrow optional profiles owned by an idea can ship without widening the public minimum.
+const OPTIONAL_PROFILES = Object.freeze(Object.fromEntries(
+  ['seal_liquid','escape_liquid','dig_down','to_surface','flee'].map(name=>[`mc.${name}`,'coworld-act-parity'])));
 const sorted = (values) => [...new Set(values)].sort();
 const names = (cell) => [...cell.matchAll(/`([a-z_]+\.[a-z_]+)`/g)].map((m) => m[1]);
 
@@ -82,7 +85,11 @@ function checkSpecNames(actual, documented, later = LATER_IDEAS) {
     assert.ok(existsSync(new URL(`docs/ideas/${owner}.md`, root)), `${name}: missing owning idea ${owner}`);
     assert.ok(!actual.includes(name), `${name} is implemented; remove its later-idea exception`);
   }
-  assert.deepEqual(sorted(actual), sorted([...documented].filter((name) => !Object.hasOwn(later, name))),
+  for(const [name,owner] of Object.entries(OPTIONAL_PROFILES)) {
+    assert.ok(!documented.has(name),`${name}: public documentation now owns this operation; remove profile exception`);
+    assert.ok(existsSync(new URL(`docs/ideas/${owner}.md`,root)),`${name}: missing profile owner`);
+  }
+  assert.deepEqual(sorted(actual), sorted([...documented,...Object.keys(OPTIONAL_PROFILES)].filter((name) => !Object.hasOwn(later, name))),
     'spec operations must equal interface Operations actions minus explicitly owned later ideas');
 }
 
@@ -138,8 +145,10 @@ test('names checker distinguishes events and actions across all Operations group
 });
 
 test('names checker catches missing, added, deferred and unowned operation drift', () => {
-  const expected = [...documented.actions].filter((name) => !Object.hasOwn(LATER_IDEAS, name));
+  const expected = [...documented.actions,...Object.keys(OPTIONAL_PROFILES)].filter((name) => !Object.hasOwn(LATER_IDEAS, name));
   checkSpecNames(expected, documented.actions);
+  assert.throws(() => checkSpecNames(expected.filter(name=>name!=="mc.flee"),documented.actions));
+  for(const name of Object.keys(OPTIONAL_PROFILES)) assert.ok(!documented.required.has(name));
   assert.throws(() => checkSpecNames(expected.filter((name) => name !== 'mc.goto'), documented.actions));
   assert.throws(() => checkSpecNames([...expected, 'mc.teleport'], documented.actions));
   assert.throws(() => checkSpecNames(expected, documented.actions, {'mc.give':'owner-transfer-primitive'}), /remove its later-idea exception/);

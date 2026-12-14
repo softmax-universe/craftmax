@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.flee",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "flee",
+    "result": {
+      "status": "done",
+      "code": "fled",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 78,
+          "z": 1
+        }
+      }
+    }
+  }
+}

@@ -49,6 +49,14 @@ class HelperOpsTest {
         assertEquals(List.of("mc.interact", "mc.ignite"), optional(9));
     }
 
+    @Test void eachHazardSwitchIsIndependentAndFalseByDefaultForBothBodies() {
+        for(String op:com.softmax.craftmax.adapter.core.HazardWork.OPS) {
+            config.set("optional-acts."+op.substring(3),true);
+            assertEquals(List.of(op),optional(1));assertEquals(List.of(op),optional(9));
+            config.set("optional-acts."+op.substring(3),false);
+            assertTrue(optional(9).isEmpty());
+        }
+    }
     private List<String> optional(int stacks) {
         List<String> ops = HelperOps.advertised(config, stacks);
         return ops.subList(HelperOps.BASELINE.size(), ops.size());

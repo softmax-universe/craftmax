@@ -42,6 +42,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         interactions=new HelperInteractions(entity,inventory,owner,claimed,
             b->entity.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))<=reach()*reach() && survivalVisible(b,reach()));
     }
+    public boolean enabled(String op) { return !HazardWork.OPS.contains(op) || plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+    public HazardWork.Port hazards() { return new HazardWorld(plugin,entity,inventory,owner,claimed,this); }
     private final HelperCombat combat;
     private final HelperInteractions interactions;
     private Block at(Action a) {
@@ -165,6 +167,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Location target=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
         if(!claimed.test(target)) return "not_in_claim";
+        if(!entity.getWorld().isChunkLoaded(target.getBlockX()>>4,target.getBlockZ()>>4)) return "out_of_reach";
         Location center=target.clone().add(.5,.5,.5);
         if(pose.distanceSquared(center)>reach()*reach()) return "out_of_reach";
         Block b=at(a);
@@ -188,6 +191,10 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     public String check(Action a,String original) {
         if(!validHeight(a)) return "not_in_claim";
+        Location location=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
+            ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
+        if(!claimed.test(location)) return "not_in_claim";
+        if(!entity.getWorld().isChunkLoaded(location.getBlockX()>>4,location.getBlockZ()>>4)) return "out_of_reach";
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
@@ -246,6 +253,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     public void progress(Action a,float fraction) {
         if(!validHeight(a)) return;
+        int x=((Number)a.args().get("x")).intValue(),z=((Number)a.args().get("z")).intValue();
+        if(!entity.getWorld().isChunkLoaded(x>>4,z>>4) || !claimed.test(new Location(entity.getWorld(),x,((Number)a.args().get("y")).intValue(),z))) return;
         for(Player p:entity.getWorld().getPlayers())
             if(p.getLocation().distanceSquared(entity.getLocation())<64*64)
                 p.sendBlockDamage(at(a).getLocation(),fraction,entity.getEntityId());
@@ -476,7 +485,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
            !claimed.test(new Location(w,x,y,z)) || !active.getAsBoolean() || !w.isChunkLoaded(x>>4,z>>4)) return null;
         return w.getBlockAt(x,y,z);
     }
-    private boolean survivalVisible(Block b,double radius) {
+    boolean survivalVisible(Block b,double radius) {
         return b!=null && visible(b.getLocation().add(.5,.5,.5),b,radius);
     }
     private List<Block> survivalNearby(BooleanSupplier active) {
@@ -502,7 +511,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             case POTATOES -> Material.POTATO; case BEETROOTS -> Material.BEETROOT_SEEDS; default -> null; };
     }
     /** Standard protection events see the proposed block, then exact snapshots are rechecked. */
-    private String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
+    String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
                                   ItemStack[] before, ItemStack[] after, boolean dig, BooleanSupplier active) {
         if(!active.getAsBoolean()) return "interrupted";
         Block current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);
