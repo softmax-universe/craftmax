@@ -151,6 +151,7 @@ public final class TaskRunner {
         String refusal = body.workRefusal();
         if (refusal != null) { cancel(refusal); return false; }
         if (task != null && !java.util.Objects.equals(task.authority, body.authorityToken())) { cancel("authority_revoked"); return false; }
+        Object authority = task == null ? body.authorityToken() : task.authority;
         String hit = body.reflex();
         if (hit == null && now < unstuckUntil) hit = "unstuck";
         if (hit != null) {
@@ -160,7 +161,8 @@ public final class TaskRunner {
                 finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
-            body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null && owner == token);
+            body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null
+                && java.util.Objects.equals(authority, body.authorityToken()) && owner == token);
             return true;
         }
         if (reflex != null) {
@@ -346,7 +348,7 @@ public final class TaskRunner {
     private java.util.function.BooleanSupplier movementAdmission(Task t, long token, Vec3 goal) {
         return () -> owner == token && permitted(t)
             && goal.equals(target(t.action)) && body.canRoam(goal)
-            && permitted(t) && goal.equals(target(t.action)) && owner == token && clock.getAsLong() < t.deadline;
+            && goal.equals(target(t.action)) && permitted(t) && owner == token && clock.getAsLong() < t.deadline;
     }
     private boolean permitted(Task t) {
         if (task != t) return false;

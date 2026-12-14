@@ -86,6 +86,40 @@ class TaskRunnerTest {
         assertEquals(0,writes[0]); assertEquals(1,results.size());
         assertEquals("authority_revoked",results.getFirst().code()); assertNull(r.activeId());
     }
+    @Test void targetResolutionRevocationCannotAuthorizeItsOwnStaleMovement() {
+        Object[] stamp={"before"}; boolean[] revoke={false};
+        World host=new World() {
+            public Object authorityToken() { return stamp[0]; }
+            public Vec3 targetPosition(String id) { if(revoke[0]) stamp[0]="after"; return new Vec3(10,80,0); }
+            public void move(Vec3 p,java.util.function.BooleanSupplier active) {
+                revoke[0]=true;
+                if(active.getAsBoolean()) super.move(p);
+            }
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("cow","mc.goto","h_1",5,Map.of("entity","e_cow")),results::add);
+        r.tick(); r.tick();
+        assertEquals(0,host.moves); assertEquals(1,results.size());
+        assertEquals("authority_revoked",results.getFirst().code());
+    }
+    @Test void reflexCallbackCannotAuthorizeRevokedTaskOrIdleStamp() {
+        for(boolean working:List.of(false,true)) {
+            Object[] stamp={"before"}; int[] effects={0};
+            World host=new World() {
+                public Object authorityToken() { return stamp[0]; }
+                public String reflex() { stamp[0]="after"; return "lava"; }
+                public void reflexStep(String reason,long at,java.util.function.BooleanSupplier active) {
+                    if(active.getAsBoolean()) effects[0]++;
+                }
+            };
+            var r=new TaskRunner(host,()->now,(id,pos)->{});
+            if(working) r.submit(go("go",5),results::add);
+            r.tick(); assertEquals(0,effects[0]);
+            r.tick();
+            if(working) { assertEquals("authority_revoked",results.getLast().code()); r.tick(); }
+            assertEquals(1,effects[0]); // fresh idle self-preservation remains available
+        }
+    }
     @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
         int[] stops = {0}; String[] hazard = {null};
         World body = new World() {
