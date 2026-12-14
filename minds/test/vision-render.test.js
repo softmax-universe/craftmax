@@ -57,6 +57,15 @@ test('axis rays, negative coordinates, inside voxel, distance and step limits',(
   assert.equal(traceSnapshot(snapshot,origin,forward,{maxDistance:2.5,maxSteps:4}).z,3);
   assert.equal(traceSnapshot({blocks:[block(-1,0,0)]},{x:0,y:.5,z:.5},{x:-1,y:0,z:0}).distance,0);
 });
+test('negative boundary origins never hit the face-only voxel behind them',()=>{
+  for (const axis of ['x','y','z']) for (const boundary of [-2,0,3]) {
+    const eye={x:.5,y:.5,z:.5,[axis]:boundary},d={x:0,y:0,z:0,[axis]:-1};
+    const behind={x:0,y:0,z:0,[axis]:boundary,block:'minecraft:gold_block'};
+    const ahead={...behind,[axis]:boundary-1,block:'minecraft:blue_wool'};
+    assert.equal(traceSnapshot({blocks:[behind]},eye,d),null);
+    assert.deepEqual(traceSnapshot({blocks:[behind,ahead]},eye,d),{...ahead,distance:0});
+  }
+});
 test('corner ties advance all axes and do not select edge-only cells',()=>{
   const snapshot={blocks:[block(1,0,0),block(0,0,1),block(2,0,2,'minecraft:blue_wool')]};
   assert.equal(traceSnapshot(snapshot,origin,{x:1,y:0,z:1}).block,'minecraft:blue_wool');

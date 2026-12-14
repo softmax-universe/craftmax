@@ -36,7 +36,10 @@ function directionVector(direction) {
   return d;
 }
 function trace(cells,origin,d,limits) {
-  const cell=Object.fromEntries(axes.map(a=>[a,Math.floor(origin[a])]));
+  // At an integer boundary, a negative ray immediately enters the lower
+  // voxel. Do not report the voxel behind the ray as a zero-distance hit.
+  const cell=Object.fromEntries(axes.map(a=>[a,
+    Math.floor(origin[a])-(d[a]<0&&Number.isInteger(origin[a])?1:0)]));
   const step={},delta={},next={};
   for (const a of axes) {
     step[a]=Math.sign(d[a]);delta[a]=d[a]===0?Infinity:1/Math.abs(d[a]);

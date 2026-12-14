@@ -3067,9 +3067,9 @@
   },
   "minds/vision/render.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9c49759bc31eb2e8310b3d8ef48dff633e6c4db0c8ca5416a23e425c6c584b83",
-    "callsSignature": "67084e2ea6b5694dedcf3eb35044ba6daf8ddb1d51329e9205479c404730a369",
-    "callCount": 50,
+    "executableSignature": "d158cbc9e6ab0628279e6f1921cf58df42e1caadd09898a70c01e708d03f6922",
+    "callsSignature": "4df54b0a6d288d311ac0e360793d33b7dc1a9f828d14cb49554e1828cf2aa35e",
+    "callCount": 51,
     "sendSites": [],
     "imports": [
       {
