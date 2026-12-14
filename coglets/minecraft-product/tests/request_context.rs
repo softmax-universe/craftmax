@@ -167,3 +167,15 @@ fn cancellation_retires_goal_context_and_old_state_without_goal_fields_still_loa
     assert_eq!(p["active_request"], "Yes");
     assert_eq!(p["recent_user_requests"], json!([]));
 }
+#[test]
+fn l1_requires_clearing_obsolete_walls_before_expanding_a_footprint() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Enlarge these rooms"}), &"1".repeat(32)).unwrap();
+    let p = prompt_json(&h, 0);
+    let policy = p["instruction"].as_str().unwrap();
+    assert!(policy.contains("enlarge rooms, move walls, or change the footprint"));
+    assert!(policy.contains("first emit mc.clear_area"));
+    assert!(policy.contains("obsolete old walls and interior partitions before placing the expanded outer shell"));
+    assert!(policy.contains("Never wrap a new shell around old walls"));
+    assert!(policy.contains("preserve unrelated structures and retained floors"));
+}

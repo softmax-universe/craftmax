@@ -1,6 +1,6 @@
 import { NativeOwner, initializeNativeRoot } from './native-owner.mjs';
 import { NativeParcels } from './native-parcels.mjs';
-import {TurnLatency, acknowledgeTurn, latencyDispatch} from './turn-latency.mjs';
+import {TurnLatency, acknowledgeTurn} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -10,8 +10,6 @@ import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { StaleVoiceCapture } from './voice-session.mjs';
 import { kbSkill } from './minecraft-kb.mjs';
-import { runConcierge } from './fast-concierge.mjs';
-import { routingContext, ownerSnapshot } from './native-concierge-context.mjs';
 import { FlightPrimitives } from './flight-primitives.mjs';
 import { flightdeckVoiceContext, captureVoiceAdmission } from './voice-context.mjs';
 import { nativeModels } from './native-models.mjs';
@@ -35,7 +33,9 @@ import { COGLET_REVISION } from './coglet-host.mjs';
 import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 import { boundedFaceReply } from './concierge-face.mjs';
-import { startConciergeFace, conciergeReflex } from './concierge-handoff.mjs';
+import { conciergeChatTo } from './concierge-chat.mjs';
+
+import { conciergeReflex } from './concierge-handoff.mjs';
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
   if(!custody || typeof custody !== 'object')return 'initial';
@@ -494,18 +494,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   // Mid-turn input updates the active goal, never a second deferred turn.
-  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, supersede = false } = {}) {
+  function queueWhileBusy(target, text, ownerSnapshotJson, { echoed = false, correlation: supplied, concierge_reply, concierge_route, shownReply, supersede = false } = {}) {
     const product = products.get(target);
     if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch)) return undefined;
-    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, supersede });
+    const pending = product.steer(text, { ownerSnapshotJson, concierge_reply, concierge_route, shownReply, supersede });
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, concierge_route, hudText = text, scoped = true } = {}) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, concierge_route, shownReply, hudText = text, scoped = true } = {}) {
     const product = products.get(target);
     const check = () => {
       if (!stillCurrent()) throw Error('Steering target changed; select it again');
@@ -544,7 +544,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const watch = watchNativeTurn(target, product, correlation, { sidecar, ownedRoute, bodies, watchdogTurns,
       products, isLive, directWork, refresh, isClosing: () => closing, isActive: target => target === activeBody, clearFace: () => { faceLabel = undefined; } });
     const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } }, ...sidecar.memoryContext });
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, reflex, concierge_route, teamWork: !scoped,
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson, concierge_reply, reflex, concierge_route, shownReply, teamWork: !scoped,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     if (turn) hud?.admitTurn(turn, hudText); refresh();
@@ -684,62 +684,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
     catch (error) { void hudFor(target)?.thinking?.(false); throw error; } // Refused turns never leave a stale 💭.
   }
-  const latestInputs = new Map(); let inputSequence = 0; // Only replacement work supersedes pending goals.
-  // Pin route/custody/Stop generation across inference and the deferred handoff.
-  async function chatTo(target, text, turn, ownerSnapshotJson, { stillCurrent = () => true, receipt, scoped = true, preempt = scoped } = {}) {
-    if (!validNativeChat(text)) throw Error('Invalid native owner chat');
-    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    const input = ++inputSequence;
-    const pin = pinHelper(target, isLive, false), admission = chatAdmission, currentInput = () => (latestInputs.get(target) ?? 0) <= input;
-    const live = () => !closed && !closing && currentInput() && pin() && admission === chatAdmission && stillCurrent();
-    const correlation = receipt?.id ?? randomBytes(16).toString('hex');
-    const wasBusy = products.get(target)?.turnBusy === true;
-    const forwarded = { echoed: false, correlation, stillCurrent: () => currentInput() && stillCurrent(), scoped, preempt };
-    const ctx = telemetry.ctx(target);
-    const effectiveOwnerSnapshotJson = ownerSnapshotJson ?? (states.get(target)?.data?.owner?.snapshot ? JSON.stringify(states.get(target).data.owner.snapshot) : undefined);
-    telemetry.hop('deck', 'fast', wasBusy ? 'user.steer' : 'user.request', 'owner concierge request', { correlation_id: correlation });
-    let result;
-    try {
-      result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context:routingContext({target,input,generation:primitiveGeneration(custody.get(target)),busy:wasBusy,telemetry,product:products.get(target),snapshot:ownerSnapshot(effectiveOwnerSnapshotJson),sidecar}) });
-    } catch (error) {
-      if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
-      // Provider outage is visible, never a fabricated model answer. Preserve the original request.
-      telemetry.hop('fast', 'slow', 'concierge.fallback', 'concierge unavailable', { ok: false, error: error.message, correlation_id: correlation });
-      if (!live()) throw Error('Helper custody changed during concierge');
-      return slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, forwarded);
-    }
-    if (!currentInput()) return { accepted: true, superseded: true, id: correlation };
-    if (!live()) throw Error('Helper custody changed during concierge');
-    ctx.concierge = { prompt_bytes: result.prompt_bytes, size_est: result.size_est, ms: result.ms, turns: result.turns };
-    telemetry.hop('fast', 'fast', 'concierge.decision', 'bounded routing decision', { ms: result.ms, correlation_id: correlation });
-    const decision = result.decision;
-    if (!wasBusy && result.turns === 1) forwarded.reflex = conciergeReflex(text, decision);
-    if (decision.route_slow?.mode === 'start') latestInputs.set(target, input);
-    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now(), ...(wasBusy && { steering: true }) });
-    forwarded.echoed = true;
-    if (decision.face_reply) {
-      telemetry.hop('fast', 'face', 'face_reply', 'immediate owner reply', { correlation_id: correlation });
-      startConciergeFace({ decision, forwarded,
-        ensureProduct: () => products.has(target) ? undefined : productFor(target), live,
-        speak: signal => output(target, live)({ concierge: true, type: 'speech.speak_chunk', action: { id: correlation + '-face', correlation_id: correlation, args: { text: decision.face_reply } } }, signal),
-        warn: warning => sidecar.error(warning), timeoutMs: faceReplyTimeoutMs });
-    }
-    if (decision.route_slow) {
-      setImmediate(() => {
-        if (!live()) return;
-        telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
-        const route = decision.route_slow;
-        forwarded.supersede = route.mode === 'start';
-        const pending = route.mode === 'cancel' ? stop(target, { scoped })
-          : slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route });
-        Promise.resolve(pending).catch(fail);
-      });
-    }
-    if (turn) hud?.admitTurn(turn, text);
-    telemetry.publish();
-    return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };
-  }
+  const latestInputs = new Map(); let inputSequence = 0;
+  const chatTo = (...args) => conciergeChatTo({ latestInputs, nextInput: () => ++inputSequence, isLive, pinHelper, getAdmission: () => chatAdmission,
+    products, telemetry, states, primitives, sidecar, port, productFor, output, faceReplyTimeoutMs,
+    primitiveTarget: () => `${args[0]}:${primitiveGeneration(custody.get(args[0]))}`, isOpen: () => !closed && !closing,
+    slowChatTo, stop, fail, hud, conciergeReflex, queueWhileBusy, parcelAssigned: target => parcels.assigned(target) }, ...args);
   async function slowChatTo(target, text, turn, ownerSnapshotJson, { drain = false, stillCurrent = () => true, scoped = true, preempt = false, ...forwarded } = {}) {
     if (!stillCurrent()) throw Error('Helper custody changed during concierge');
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
