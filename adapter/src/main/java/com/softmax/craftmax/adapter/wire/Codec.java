@@ -224,6 +224,16 @@ public final class Codec {
             entries.removeAll(); for (int i=0;i<low;i++) entries.add(original.get(i));
             if (bytes(n) <= cap) return n;
         }
+        // Trim oldest remembered containers before dropping bounded fresh perception.
+        if (d.get("container_memory") instanceof com.fasterxml.jackson.databind.node.ArrayNode memory) {
+            while (!memory.isEmpty() && bytes(n) > cap) memory.remove(0);
+            if (bytes(n) <= cap) return n;
+            d.remove("container_memory");
+        }
+        if (d.has("perception")) {
+            d.remove("perception");
+            if (bytes(n) <= cap) return n;
+        }
         if (d.get("owner") instanceof ObjectNode owner && owner.has("snapshot")) {
             owner.remove("snapshot");
             // Retry the original observations with the space released by the pose.
