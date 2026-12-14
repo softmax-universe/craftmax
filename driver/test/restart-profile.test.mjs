@@ -17,7 +17,7 @@ test('restart profile requires explicit disposable opt-in before starting anythi
   }
 });
 test('restart profile refuses non-loopback and invalid/overflow ports',t=>{
-  for (const extra of [{BIND:'0.0.0.0'},{RESTART_BASE_PORT:'65500'},{RESTART_BASE_PORT:'wat'},{RESTART_BASE_PORT:'0'}]) {
+  for (const extra of [{BIND:'0.0.0.0'},{RESTART_BASE_PORT:'65500'},{RESTART_BASE_PORT:'wat'},{RESTART_BASE_PORT:'0'},{RESTART_BASE_PORT:'18446744073709551617'}]) {
     const r=invoke(t,['up'],{CRAFTMAX_RESTART_DISPOSABLE:'yes',...extra});assert.notEqual(r.status,0);
     assert.match(r.stderr,/loopback|BIND|RESTART_BASE_PORT/);
   }

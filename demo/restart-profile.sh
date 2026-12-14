@@ -12,7 +12,7 @@ CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/craftmax"
 DIR="$(mkdir -p "${CRAFTMAX_RESTART_STATE:-${CRAFTMAX_STATE:-$CACHE_ROOT/restart}}" && cd "${CRAFTMAX_RESTART_STATE:-${CRAFTMAX_STATE:-$CACHE_ROOT/restart}}" && pwd)"
 BASE="${RESTART_BASE_PORT:-28665}"
 die() { echo "restart-profile.sh: $*" >&2; exit 1; }
-[[ "$BASE" =~ ^[0-9]+$ ]] || die 'RESTART_BASE_PORT must be an integer'
+[[ "$BASE" =~ ^[0-9]{1,5}$ ]] || die 'RESTART_BASE_PORT must be an integer of at most five digits'
 BASE=$((10#$BASE))
 (( BASE > 0 && BASE + 200 <= 65535 )) || die 'RESTART_BASE_PORT must be between 1 and 65335'
 [ "${BIND:-127.0.0.1}" = 127.0.0.1 ] || die 'restart fixture requires BIND=127.0.0.1'
