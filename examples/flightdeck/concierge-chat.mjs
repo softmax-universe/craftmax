@@ -30,7 +30,7 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     let result;
     try {
       result = await runConcierge({ primitives, dispatch: latencyDispatch(sidecar.latency, correlation, port.dispatch), text, correlation_id: correlation,
-        context: { ...routingContext({ target, input, busy: wasBusy, telemetry, product: products.get(target), snapshot: ownerSnapshot(effectiveOwnerSnapshotJson), sidecar }), primitive_target: primitiveTarget() } });
+        context: { ...routingContext({ target, busy: wasBusy, telemetry, product: products.get(target), snapshot: ownerSnapshot(effectiveOwnerSnapshotJson), sidecar }), primitive_target: primitiveTarget() } });
     } catch (error) {
       if (!currentInput()) { releaseHold(); return { accepted: true, superseded: true, id: correlation }; }
       if(error.message === 'concierge already pending')throw error;
@@ -74,13 +74,14 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
       }
     }
     if (decision.route_slow && !steered) {
+      const endHandoff = deps.thinking?.begin?.(target) ?? (() => {});
       setImmediate(() => {
-        if (!live()) { releaseHold(); return; }
+        if (!live()) { releaseHold(); endHandoff(); return; }
         telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
         const route = decision.route_slow;
         const pending = route.mode === 'cancel' ? stop(target, { scoped })
           : slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route, supersede: route.mode === 'start' });
-        Promise.resolve(pending).catch(fail).finally(releaseHold);
+        Promise.resolve(pending).catch(fail).finally(() => { releaseHold(); endHandoff(); });
       });
     } else releaseHold();
     if (turn) hud?.admitTurn(turn, text);

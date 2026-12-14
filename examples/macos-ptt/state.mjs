@@ -72,10 +72,11 @@ export class Session {
     this.pending=send(controller.signal).then(res=>{
       if(epoch===this.epoch){
         const text=typeof res?.text==='string'?displayText(res.text):'';
+        this.hud.update(text?'final':'clear',text);
         this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
       }
-    }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
-      .finally(()=>{if(this.upload===controller){this.upload=null;this.hud.update('clear');}});
+    }).catch(()=>{if(epoch===this.epoch){this.hud.update('clear');this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');}})
+      .finally(()=>{if(this.upload===controller)this.upload=null;});
   }
   async cycleHelper() {
     if(this.switching)return;

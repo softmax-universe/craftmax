@@ -195,7 +195,9 @@ for(const [original,artifact,artifactRef] of [
  // Main refreshes the current capture; retain the reviewed historical bytes.
  ['04d07d79313faf227ffb81354170294966196641','d1b-product-stories.jsonl','0ff1b5801cfe42c212d0d014b709a658d85adff8'],
  // Preserve the real pre-watchdog executions before current-source requalification.
- ['209e5e10','d1b-product-stories.jsonl','209e5e10']
+ ['209e5e10','d1b-product-stories.jsonl','209e5e10'],
+ // Preserve the real post-watchdog executions before the Fabric flight source change (#488).
+ ['72b78a9cfd3721f86ecb02c91e1ac83fb0d44b2b','d1b-product-stories.jsonl','cf2bf4ee7d42289efd658f0d531d1f93b5cf156b']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
