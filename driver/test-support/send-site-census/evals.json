@@ -2267,6 +2267,14 @@
       }
     ]
   },
+  "evals/graders/event-binding.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8f1c79c36efbb2a0ee36f730f3cfe76607f4c11d62905f689dccde56393075e9",
+    "callsSignature": "471c7e1e3ef849eafb18563238ac1d7473597f4a13ccdcb4ddc215b8089806d4",
+    "callCount": 76,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/instructions/author-corpus-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "155b9229d32b145036dcd6ed624a0e5ca78b4e42a13418e5d7189186713a3ce4",
