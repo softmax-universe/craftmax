@@ -192,7 +192,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
           dispatched.push(receipt);
           let response;
           try {
-            response = await session.request(op, body, args, lim.call_deadline_s);
+            response = await session.request(op, body, args, lim.call_deadline_s, { admit: () => !state.settled && alive() });
             receipt.id = response.id; receipt.status = 'received';
           } catch (error) { receipt.status = 'failed'; throw error; }
           // Retain late receipts even after done resolves; never resume the child.
@@ -269,7 +269,7 @@ export function createProgramSandbox({ enabled = false, ops = DEFAULT_PROGRAM_OP
       }
       // Killed or crashed: one mc.stop, only if a wire frame left (threat failures with no effect send nothing).
       if (state.frames > 0 && alive()) {
-        try { await session.act('mc.stop', body, {}, 5); base.stop_sent = true; } catch { /* Stop is best effort; the adapter latches independently */ }
+        try { await session.act('mc.stop', body, {}, 5, { admit: alive }); base.stop_sent = true; } catch { /* Stop is best effort; the adapter latches independently */ }
       }
       finish({ ok: false, returned: null, log: [], ...base, error: { ...state.reason, line: null } });
     });

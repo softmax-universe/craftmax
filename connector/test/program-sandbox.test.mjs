@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { AgentSession } from '../../driver/src/agent-session.mjs';
+import { Connector } from '../../driver/src/client.mjs';
 import { createProgramSandbox, DEFAULT_PROGRAM_OPS, PROGRAM_LIMITS } from '../program-sandbox.mjs';
 
 // Fake AgentSession: counts wire frames. Real wire ops go through request(), the only effect path.
@@ -253,6 +255,44 @@ test('replacement generation, including owner ABA, never receives cleanup Stop',
     assert.equal(r.stop_sent, false);
     assert.equal(session.stops, 0);
     assert.equal(session.frames.length, 1);
+    await assert.rejects(async () => process.kill(h.pid, 0));
+  }
+});
+
+test('real AgentSession final admission fences queued facade and cleanup across replacement/ABA', async () => {
+  for (const cleanup of [false, true]) {
+    const connector = new Connector({ url: 'ws://unused.invalid', pace: true });
+    const frames = [];
+    let generation = {}, resolveDig, signalDig, signalQueued, release;
+    const digStarted = new Promise(resolve => { signalDig = resolve; });
+    const queued = new Promise(resolve => { signalQueued = resolve; });
+    let admissions = 0;
+    connector.pacer = { enqueue(body, send) {
+      if (cleanup && ++admissions === 1) return send();
+      return new Promise((resolve, reject) => {
+        release = () => { try { resolve(send()); } catch (e) { reject(e); } }; signalQueued();
+      });
+    } };
+    connector.ws = { send(raw) { frames.push(JSON.parse(raw).method); } };
+    connector.next = async () => {
+      const [id, op] = [...connector.ops.entries()].at(-1);
+      if (op === 'mc.dig') {
+        signalDig(); return new Promise(resolve => { resolveDig = () => resolve({ id, result: {} }); });
+      }
+      return { id, result: { status: 'done', code: 'stopped' } };
+    };
+    const session = new AgentSession(connector);
+    session.helpers.set('h_1', { state: null });
+    const h = sandbox().start({ session, body: 'h_1', custody: () => generation, source: 'mc.dig({x:1,y:2,z:3})' });
+    if (cleanup) { await digStarted; h.cancel(); }
+    await queued;
+    generation = {}; generation = {}; // even same-owner reacquisition has a new token
+    session.helpers.set('h_1', { state: null });
+    release();
+    const r = await h.done;
+    assert.equal(r.stop_sent, false);
+    assert.deepEqual(frames, cleanup ? ['mc.dig'] : []);
+    if (cleanup) { resolveDig(); await sleep(10); assert.equal(r.dispatched[0].status, 'received'); }
     await assert.rejects(async () => process.kill(h.pid, 0));
   }
 });

@@ -3913,15 +3913,15 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ef9414dd472cafc88a016fe6855e9e9e221993ffe8b82bd6e8211b2b52f2369e",
-    "callsSignature": "f7eb70245e524bfbe9aa235f3fb264bd07de68a231dc9f87847740890cac60bf",
-    "callCount": 337,
+    "executableSignature": "186cc28b20ee613e02ee777f1e29fc276152486180b429767dd80ffe7fdb7688",
+    "callsSignature": "21d24258d9efc603ae2b690203426a3376f7799c4165ff149b8a1e01f77e9b83",
+    "callCount": 339,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
         "callee": "super.request",
         "type": "CallExpression",
-        "signature": "43cdd1961ac51c6470ed0154620bc7b481ed6b682cf3fb91fdcbbaa932ee31af"
+        "signature": "0a4732b2326ef4b9c10b2b1a4573f7f121b29ebf017ead35dfab53fae5f3e9ec"
       },
       {
         "context": "<module>/AgentSession/#fixedReply/r",

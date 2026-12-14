@@ -61,21 +61,21 @@
   },
   "sdk/js/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5a49f658d92ae07d4167b18c2b4e4453e7087a66d61d8f7e3da4e06d3ef09e6b",
-    "callsSignature": "b72d3eae0390f4a5cd287e5066a024105abb0472273ce21a95106bc1e7d132fd",
+    "executableSignature": "0b5e348f58e91d6230e12c2141a73906c52ce5653f979c7575e5ed5abdc22f93",
+    "callsSignature": "4c2847bb860224f2980cf343183ea9f439c843e48b54ead37319d50e1c8cdacb",
     "callCount": 50,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "d9589eb0f48ec4c3b11af19688241a5e30a97508336dc2ed6f94a3c43ff2aca2"
+        "signature": "50bca42a90a80e0656387b171b677ce79015b8b55c042cda81f624e5cfae2e9f"
       },
       {
         "context": "<module>/AgentSession/act",
         "callee": "this.request",
         "type": "CallExpression",
-        "signature": "be4fe11cda9cd0035a9d224551248e99faaf47770abcfabfb1e7999246ef5c66"
+        "signature": "d3c3e5fcad41e5c173c06bb18dec30457c313514eec525b32688d484dd596072"
       }
     ],
     "imports": [

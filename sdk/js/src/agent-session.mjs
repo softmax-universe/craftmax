@@ -65,11 +65,12 @@ export class AgentSession {
    * @param {K} op
    * @param {string | undefined} body
    * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+   * @param {{admit?: () => boolean}} [admission] Host-only final-write guard, never wire data.
    * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
    */
-  async request(op, body, args, deadline_s = 10) {
+  async request(op, body, args, deadline_s = 10, admission = {}) {
     const response = await this.connector.act(op, this.body(body), args,
-      {deadline_s, id:`session-act-${randomUUID()}`});
+      {deadline_s, id:`session-act-${randomUUID()}`, admit: admission.admit});
     this.connector.ops.delete(response.id);
     if (response.error) throw new Error(`adapter protocol error: ${response.error.message}`);
     return response;
@@ -80,10 +81,11 @@ export class AgentSession {
    * @param {K} op
    * @param {string | undefined} body
    * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+   * @param {{admit?: () => boolean}} [admission]
    * @returns {Promise<import('./protocol.d.ts').OpResult<K>>}
    */
-  async act(op, body, args, deadline_s = 10) {
-    return (await this.request(op,body,args,deadline_s)).result;
+  async act(op, body, args, deadline_s = 10, admission = {}) {
+    return (await this.request(op,body,args,deadline_s,admission)).result;
   }
   /**
    * @template {keyof import('./protocol.d.ts').EventDataMap} [K=keyof import('./protocol.d.ts').EventDataMap]

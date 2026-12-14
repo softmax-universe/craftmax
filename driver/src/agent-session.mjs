@@ -67,9 +67,11 @@ export class AgentSession extends WireSession {
    * @param {K} op
    * @param {string | undefined} body
    * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+   * @param {{admit?: () => boolean}} [admission] Host-only final-write guard, never wire data.
    * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
    */
-  async request(op, body, args, deadline_s = 10) {
+  async request(op, body, args, deadline_s = 10, admission = {}) {
+    if (admission.admit && !admission.admit()) throw Error('host_action_superseded');
     const id=this.body(body), player=/** @type {Partial<import('./protocol.d.ts').OpArgsMap['mc.follow']>} */ (args)?.player, custody=this.#authority?.context(id)?.custody;
     if(this.#bodyHosts.has(id)&&!['mc.stop','mc.query','mc.view_container','mc.reply','menu.open','villager.say'].includes(op))
       throw Error('body has an exclusive product controller');
@@ -83,7 +85,7 @@ export class AgentSession extends WireSession {
       // Host-issued unpredictable IDs prevent an already queued/premature
       // non-text result from becoming semantic completion evidence. Logical
       // producer IDs remain separate; callers cannot select this wire ID.
-      const response = await super.request(op, id, args, deadline_s);
+      const response = await super.request(op, id, args, deadline_s, admission);
       const c=this.#authority?.context(id);
       if(op==='mc.follow' && c?.owner===player && c.custody===custody && response.result?.status==='done' && response.result.code==='deadline_reached')
         this.#followDone.set(id,{owner:c.owner,data_class:c.policy.data_class,custody});
