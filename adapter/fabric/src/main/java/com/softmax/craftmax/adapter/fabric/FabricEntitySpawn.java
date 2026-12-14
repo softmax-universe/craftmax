@@ -52,9 +52,11 @@ final class FabricEntitySpawn {
     static boolean grounded(FabricBody body, BlockPos pos, boolean aquatic) {
         var level = body.level();
         BlockState feet = level.getBlockState(pos), head = level.getBlockState(pos.above()), floor = level.getBlockState(pos.below());
-        boolean freeFeet = feet.getCollisionShape(level, pos).isEmpty() && (aquatic || feet.getFluidState().isEmpty());
-        boolean freeHead = head.getCollisionShape(level, pos.above()).isEmpty() && (aquatic || head.getFluidState().isEmpty());
-        boolean supported = floor.isFaceSturdy(level, pos.below(), Direction.UP) || aquatic && !feet.getFluidState().isEmpty();
+        boolean waterFeet = feet.getFluidState().getType() == net.minecraft.world.level.material.Fluids.WATER;
+        boolean waterHead = head.getFluidState().getType() == net.minecraft.world.level.material.Fluids.WATER;
+        boolean freeFeet = feet.getCollisionShape(level, pos).isEmpty() && (feet.getFluidState().isEmpty() || aquatic && waterFeet);
+        boolean freeHead = head.getCollisionShape(level, pos.above()).isEmpty() && (head.getFluidState().isEmpty() || aquatic && waterHead);
+        boolean supported = floor.isFaceSturdy(level, pos.below(), Direction.UP) || aquatic && waterFeet;
         return freeFeet && freeHead && supported;
     }
 

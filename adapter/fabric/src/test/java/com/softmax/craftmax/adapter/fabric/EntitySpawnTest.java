@@ -91,6 +91,16 @@ class EntitySpawnTest {
             verify(added.get(i)).snapTo(2.5,64,2.5);
         }
     }
+    @ParameterizedTest @ValueSource(strings={"dolphin","axolotl","turtle"})
+    void aquaticAnimalsRequireWaterNotLava(String id) {
+        var pos = new BlockPos(2,64,2);
+        when(f.level.getBlockState(pos)).thenReturn(Blocks.WATER.defaultBlockState());
+        when(f.level.getBlockState(pos.above())).thenReturn(Blocks.WATER.defaultBlockState());
+        assertEquals("spawned",spawn(args(id,1,2,64,2)).code());
+        added.clear();
+        when(f.level.getBlockState(pos)).thenReturn(Blocks.LAVA.defaultBlockState());
+        assertEquals("blocked",spawn(args(id,1,2,64,2)).code()); assertTrue(added.isEmpty());
+    }
     @Test void nativeFactoryCreatesPassiveAnimal() {
         when(f.level.enabledFeatures()).thenReturn(net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS);
         when(f.level.getServer()).thenReturn(runtime.server);
