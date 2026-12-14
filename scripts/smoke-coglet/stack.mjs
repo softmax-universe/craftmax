@@ -61,12 +61,12 @@ export function withHttp(stack) {
     // snapshot plus that acknowledgement is not completion of this request.
     const mission = res.data?.id;
     await until(async () => {
-      const o = await stack.overview(), goal = o.native?.slow_loop?.active_goal;
-      return typeof mission === 'string' && goal?.id === `goal-${mission}` && goal.status !== 'active'
-        && !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent');
+      const o = await stack.overview(), goal = o.goals?.find(g => g.id === `goal-${mission}`);
+      return typeof mission === 'string' && goal && goal.status !== 'active'
+        && !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent' && m.message_id === mission);
     }, `reply to "${text}"`, timeout);
     const o = await stack.overview();
-    return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent'), actions: o };
+    return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent' && m.message_id === mission), actions: o };
   };
   return stack;
 }
