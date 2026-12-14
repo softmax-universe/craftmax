@@ -11,34 +11,34 @@ const source = createHash('sha256').update(readFileSync(new URL(import.meta.url)
 const hash = v => createHash('sha256').update(canonical(v)).digest('hex');
 const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
 const fail = () => { throw Error('invalid or unsupported fork probe'); };
-function require(ok) { if (!ok) fail(); }
+function need(ok) { if (!ok) fail(); }
 function keys(v, names) {
-  require(v && typeof v === 'object' && !Array.isArray(v) && equal(Object.keys(v).sort(), names.split(' ').sort()));
+  need(v && typeof v === 'object' && !Array.isArray(v) && equal(Object.keys(v).sort(), names.split(' ').sort()));
 }
 function slots(rows) {
-  require(Array.isArray(rows) && rows.length <= 27);
+  need(Array.isArray(rows) && rows.length <= 27);
   const seen = new Set();
   for (const r of rows) {
     keys(r, 'slot item count components');
-    require(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < 27 && !seen.has(r.slot)); seen.add(r.slot);
-    require(typeof r.item === 'string' && /^[a-z0-9_]+:[a-z0-9_]+$/.test(r.item));
-    require(Number.isInteger(r.count) && r.count > 0 && r.count <= 64);
-    require(r.components && typeof r.components === 'object' && !Array.isArray(r.components));
+    need(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < 27 && !seen.has(r.slot)); seen.add(r.slot);
+    need(typeof r.item === 'string' && /^[a-z0-9_]+:[a-z0-9_]+$/.test(r.item));
+    need(Number.isInteger(r.count) && r.count > 0 && r.count <= 64);
+    need(r.components && typeof r.components === 'object' && !Array.isArray(r.components));
   }
-  require(rows.every((r, i) => i === 0 || r.slot > rows[i - 1].slot));
+  need(rows.every((r, i) => i === 0 || r.slot > rows[i - 1].slot));
 }
 function state(s) {
   canonical(s);
   keys(s, 'tick inventories'); keys(s.inventories, 'source destination hand');
-  require(Number.isSafeInteger(s.tick) && s.tick >= 0 && s.tick <= 1024);
+  need(Number.isSafeInteger(s.tick) && s.tick >= 0 && s.tick <= 1152);
   Object.values(s.inventories).forEach(slots);
 }
 function act(a) {
   keys(a, 'kind from to slot target count');
-  require(a.kind === 'inventory.transfer' && ['source', 'destination', 'hand'].includes(a.from)
+  need(a.kind === 'inventory.transfer' && ['source', 'destination', 'hand'].includes(a.from)
     && ['source', 'destination', 'hand'].includes(a.to) && a.from !== a.to);
-  require([a.slot, a.target].every(n => Number.isInteger(n) && n >= 0 && n < 27));
-  require(Number.isInteger(a.count) && a.count > 0 && a.count <= 64);
+  need([a.slot, a.target].every(n => Number.isInteger(n) && n >= 0 && n < 27));
+  need(Number.isInteger(a.count) && a.count > 0 && a.count <= 64);
 }
 // Complete semantics of this binding: one atomic slot transfer, no pending work,
 // clocks, entities, reducers, partial stacks, external effects or implicit resets.
@@ -46,8 +46,8 @@ function advance(s, a) {
   act(a);
   const next = structuredClone(s), from = next.inventories[a.from], to = next.inventories[a.to];
   const stack = from.find(r => r.slot === a.slot), target = to.find(r => r.slot === a.target);
-  require(stack && stack.count >= a.count);
-  require(!target || target.item === stack.item && equal(target.components, stack.components) && target.count + a.count <= 64);
+  need(stack && stack.count >= a.count);
+  need(!target || target.item === stack.item && equal(target.components, stack.components) && target.count + a.count <= 64);
   if (target) target.count += a.count;
   else to.push({ ...structuredClone(stack), slot: a.target, count: a.count });
   stack.count -= a.count;
@@ -59,30 +59,30 @@ function advance(s, a) {
 }
 function header(h) {
   canonical(h); keys(h, 'format version binding source_sha256 data_class initial_state');
-  require(h.format === 'craftmax-offline-fork' && h.version === 1 && h.binding === BINDING);
-  require(h.source_sha256 === source && ['minor', 'adult'].includes(h.data_class));
-  state(h.initial_state); require(h.initial_state.tick === 0);
+  need(h.format === 'craftmax-offline-fork' && h.version === 1 && h.binding === BINDING);
+  need(h.source_sha256 === source && ['minor', 'adult'].includes(h.data_class));
+  state(h.initial_state); need(h.initial_state.tick === 0);
 }
 // For fixture authors only. This does not capture, seal, repair or publish a tape.
 export function forkBinding() { return Object.freeze({ binding: BINDING, source_sha256: source }); }
 
 export function readForkTape(path, { sourceSha256, dataClass } = {}) {
   try {
-    require(sourceSha256 === source && ['minor', 'adult'].includes(dataClass));
+    need(sourceSha256 === source && ['minor', 'adult'].includes(dataClass));
     const rows = readSealedRows(path, { validateHeader: header });
-    const h = rows[0]; require(h.data_class === dataClass && h.source_sha256 === sourceSha256);
+    const h = rows[0]; need(h.data_class === dataClass && h.source_sha256 === sourceSha256);
     const steps = rows.slice(1, -1);
-    require(steps.length >= 1 && steps.length <= 1025);
+    need(steps.length >= 1 && steps.length <= 1025);
     const final = steps.pop(); keys(final, 'type seq state');
-    require(final.type === 'final' && final.seq === steps.length + 1); state(final.state);
+    need(final.type === 'final' && final.seq === steps.length + 1); state(final.state);
     for (const [i, r] of steps.entries()) {
       canonical(r); keys(r, 'type seq action receipt state_sha256');
-      require(r.type === 'step' && r.seq === i + 1); act(r.action);
+      need(r.type === 'step' && r.seq === i + 1); act(r.action);
       keys(r.receipt, 'tick status');
       // Receipts are ordered and terminal, never inferred, joined positionally
       // without their tick, synthesized, or used to repair a missing checkpoint.
-      require(r.receipt.tick === r.seq && r.receipt.status === 'done');
-      require(typeof r.state_sha256 === 'string' && /^[a-f0-9]{64}$/.test(r.state_sha256));
+      need(r.receipt.tick === r.seq && r.receipt.status === 'done');
+      need(typeof r.state_sha256 === 'string' && /^[a-f0-9]{64}$/.test(r.state_sha256));
     }
     const tape = freeze({ header: h, steps, final: final.state }); loaded.add(tape); return tape;
   } catch { fail(); }
@@ -110,15 +110,15 @@ function resultPresent(s, goal) {
 }
 function goalSpec(g) {
   keys(g, 'inventory slot item count components');
-  require(['source', 'destination', 'hand'].includes(g.inventory));
+  need(['source', 'destination', 'hand'].includes(g.inventory));
   slots([{ slot: g.slot, item: g.item, count: g.count, components: g.components }]);
 }
 
 export function probeFork(tape, { tick, acts, goal, signal } = {}) {
   try {
-    require(loaded.has(tape));
-    require(Number.isSafeInteger(tick) && tick >= 0 && tick <= tape.steps.length);
-    canonical(acts); require(Array.isArray(acts) && acts.length > 0 && acts.length <= 128); acts.forEach(act);
+    need(loaded.has(tape));
+    need(Number.isSafeInteger(tick) && tick >= 0 && tick <= tape.steps.length);
+    canonical(acts); need(Array.isArray(acts) && acts.length > 0 && acts.length <= 128); acts.forEach(act);
     canonical(goal); goalSpec(goal);
     const cancelled = () => { if (signal?.aborted) throw Error('cancelled'); };
     cancelled();
@@ -127,20 +127,20 @@ export function probeFork(tape, { tick, acts, goal, signal } = {}) {
     let current = structuredClone(tape.header.initial_state), checkpoint = tick === 0 ? structuredClone(current) : null;
     for (const row of tape.steps) {
       cancelled(); current = advance(current, row.action);
-      require(hash(current) === row.state_sha256);
+      need(hash(current) === row.state_sha256);
       if (row.seq === tick) checkpoint = structuredClone(current);
     }
     if (!equal(current, tape.final)) return {
       report: { status: 'diverged', step: tape.steps.length, field: 'final_state' },
       privateDiff: diff(tape.final, current),
     };
-    require(checkpoint);
+    need(checkpoint);
     const control = structuredClone(checkpoint), before = structuredClone(control);
     let branch = structuredClone(checkpoint);
     if (resultPresent(control, goal)) return { report: { status: 'failed', reason: 'control-has-result' } };
     for (const a of acts) { cancelled(); branch = advance(branch, a); }
     cancelled();
-    require(equal(control, before));
+    need(equal(control, before));
     if (resultPresent(control, goal)) return { report: { status: 'failed', reason: 'control-has-result' } };
     if (!resultPresent(branch, goal)) return { report: { status: 'failed', reason: 'branch-missing-result' } };
     return { report: { status: 'passed', tick, branchSteps: acts.length, scope: 'offline-only' },

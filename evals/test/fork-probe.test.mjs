@@ -129,3 +129,17 @@ test('large nested components are preserved but diff values are truncated', t =>
   assert.equal(out.report.status, 'diverged'); assert.equal(out.privateDiff.truncated, true);
   assert.ok(out.privateDiff.fields.every(r => r.expected.length <= 384 && r.actual.length <= 384));
 });
+
+test('maximum sealed source tape still allows a valid one-act branch at its final tick', t => {
+  const rows = fixture(), steps = [];
+  let s = initial();
+  for (let i = 1; i <= 1024; i++) {
+    const a = i % 2 ? transfer('source', 'hand') : transfer('hand', 'source');
+    const n = structuredClone(s); n.tick = i;
+    if (i % 2) { n.inventories.source[0].count--; n.inventories.hand = [stack(1)]; } else { n.inventories.source[0].count++; n.inventories.hand = []; }
+    steps.push({ type: 'step', seq: i, action: a, receipt: { tick: i, status: 'done' }, state_sha256: hash(n) }); s = n;
+  }
+  const tape = setup(t, r => { r.splice(1, 2, ...steps, { type: 'final', seq: 1025, state: s }); }).read();
+  const out = probeFork(tape, { tick: 1024, acts: [transfer('source', 'destination')], goal });
+  assert.equal(out.report.status, 'passed');
+});
