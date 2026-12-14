@@ -86,7 +86,7 @@ try {
   await page.selectOption('#memory-search-scope','active');
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
-  assert.ok((await page.$$eval('#memory-body .fd-copy', n => n.length)) >= 1);
+  assert.equal(await page.$$eval('#memory-body .fd-copy', n => n.length), 0, 'Memory has no Copy JSON controls');
   // Inserting a row before the focused skill must not redirect keyboard action.
   await page.click('#memory-tab-skills');
   await page.focus('[data-key="memory:Skills:known:fill_area"] summary');
