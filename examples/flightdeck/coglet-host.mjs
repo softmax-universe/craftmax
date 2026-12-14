@@ -171,6 +171,12 @@ export class CogletHost {
       this.active = false;
     }
   }
+  async gate(command) {
+    if (!this.ready || this.active) throw Error('native gate unavailable');
+    this.active = true;
+    try { return await this.process.request(command, 60000); }
+    finally { this.active = false; }
+  }
   // Factory owns its DB/WAL coordinator, not the body. This API exposes only
   // its retained ticket record; queued/building never imply completed work.
   async command(ticket, command) {
