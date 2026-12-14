@@ -2,7 +2,7 @@
 // out_of_reach is retried exactly once after moving the helper within reach,
 // instead of burning a Slow planner round. Never loops and never widens scope.
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
-const APPROACH_RADIUS = 2; // adapter reach is 4 blocks; stop comfortably inside it.
+const APPROACH_RADIUS = 1; // adapter reach is 4.0 3D; r=2 can miss when Y differs.
 
 function isZeroChangeReachRefusal(outcome) {
   if (outcome?.source !== 'adapter' || outcome.truncated) return false;

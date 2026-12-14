@@ -17,8 +17,15 @@ test('out_of_reach in creative-sandbox moves within reach and retries exactly on
   const out=await actWithApproach({act,op:'mc.fill_area',args:{x:0,y:70,z:0,x2:10,y2:72,z2:4,block:'minecraft:stone'},playProfile:'creative-sandbox',onStep:s=>steps.push(s)});
   assert.equal(out.result.code,'placed');
   assert.deepEqual(calls.map(c=>c[0]),['mc.fill_area','mc.goto','mc.fill_area']);
-  assert.deepEqual(calls[1][1],{x:5,y:71,z:2,r:2});
+  assert.deepEqual(calls[1][1],{x:5,y:71,z:2,r:1});
   assert.equal(steps[0].ok,true);
+});
+test('approach radius 1 lands inside 4-block 3D reach when Y differs',()=>{
+  const t=approachTarget('mc.place',{x:10,y:74,z:10});
+  assert.equal(t.r,1);
+  const yDelta=3.5; // live demo: XZ stop plus vertical eye/block offset
+  assert.ok(Math.hypot(t.r,yDelta)<4);
+  assert.ok(Math.hypot(2,yDelta)>=4,'r=2 is the out_of_reach miss after goto');
 });
 test('auto-approach never loops, ignores other profiles/ops and surfaces the original refusal on failure',async()=>{
   let n=0;const always=async()=>{n++;return reach;};

@@ -17,6 +17,33 @@ fn plan(h: &mut MemoryHost, decision: Value) {
 }
 fn query(what: &str) -> Value { json!({"skill":"query","args_json":json!({"what":what}).to_string()}) }
 #[test]
+fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
+    for addition in ["Add some trees and animals as well.", "Also add trees", "and add animals", "Add trees too"] {
+        let mut h = MemoryHost::default();
+        let original = "Now add a beach. Instead of having the island be square, make it more organic looking.";
+        h.event(USER,"user.request",json!({"intent":original}),CORR).unwrap();
+        plan(&mut h,json!({"action":{"skill":"dig","args_json":"{\"x\":0,\"y\":70,\"z\":0}"}}));
+        h.event(USER,"user.steer",json!({"text":addition}),CORR).unwrap();
+        receipt(&mut h,"done");
+        let p = prompt(&h);
+        let goal = p["active_request"].as_str().unwrap();
+        assert!(goal.starts_with(original));
+        assert!(goal.contains("keep all earlier unfinished work"));
+        assert!(goal.ends_with(addition));
+        assert!(!goal.contains("supersedes conflicting"));
+        assert_eq!(p["owner_request"],p["active_request"]);
+        assert!(p["adapter_receipts_json"].to_string().contains("mc.dig"));
+    }
+}
+#[test]
+fn replacement_cues_keep_existing_override_semantics() {
+    for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well"] {
+        let mut h = MemoryHost::default(); h.request();
+        h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
+        assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
+    }
+}
+#[test]
 fn build_supersedes_active_and_queued_follow_and_confirmation_keeps_build() {
     let mut h = MemoryHost::default();
     h.event(USER,"user.request",json!({"intent":"Follow me"}),CORR).unwrap();
