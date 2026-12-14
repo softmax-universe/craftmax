@@ -515,6 +515,7 @@ for (const revoke of [false, true]) test('native HUD fences delayed RCON and pub
     fixture.releaseAuth();
   }
   await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
+  if(!revoke)assert.ok(runtime.sidecar.view.errors.some(e=>e.data?.message?.includes('HUD command rejected: helper: HUD body unavailable')));
   assert.equal(fixture.commands.some(command => command.endsWith('🎙️ [->Pip] ▌')), !revoke);
   assert.ok(hud().every(event => event.data.source !== 'voice'));
 });

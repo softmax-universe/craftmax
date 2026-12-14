@@ -57,6 +57,29 @@ test('retired turns never resurrect on late admission, but final admission may c
   assert.match(commands.at(-1),/corrected words$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);await hud.close();
 });
 
+test('failed subtitle retries unchanged text without another event and preserves the RCON error',async()=>{
+  const c=clock(),commands=[],errors=[],updates=[];let fail=true;
+  const hud=createHudSync({body:'h_pip',...c,onError:e=>errors.push(e.message),onUpdate:x=>updates.push(x),
+    send:async command=>{commands.push(command);if(fail){fail=false;throw Error('RCON connection reset');}}});
+  hud.voiceHud({state:'partial',turn:'one',text:'Destroy this tree'});await tick();
+  assert.deepEqual(errors,['RCON connection reset']);assert.equal(updates.length,0);
+  await c.advance(149);assert.equal(commands.length,1);
+  await c.advance(1);assert.equal(commands.length,2);assert.equal(commands[0],commands[1]);
+  assert.equal(updates.length,1);await hud.close();assert.equal(c.timers.size,0);
+});
+
+test('subtitle retry cannot replay after custody loss or close',async()=>{
+  for(const stop of ['custody','close']){
+    const c=clock(),commands=[];let live=true;
+    const hud=createHudSync({body:'h_pip',...c,capture:()=>()=>live,
+      send:async (command,admit)=>{if(!admit())throw Error('revoked');commands.push(command);throw Error('offline');}});
+    hud.voiceHud({state:'partial',turn:'one',text:'hello'});await tick();
+    if(stop==='custody')live=false;else await hud.close();
+    const count=commands.length;await c.advance(150);assert.equal(commands.length,count);
+    await hud.close();
+  }
+});
+
 test('subtitle formatting is bounded, Unicode-safe and strips controls',()=>{
   assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎙️ build a tower ▌');
   for(const text of ['word '.repeat(80),'X'.repeat(100),'🌲'.repeat(80)])for(const state of ['partial','final']){
