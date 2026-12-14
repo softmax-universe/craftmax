@@ -20,7 +20,7 @@ A headless loopback `/invite` accepts `{message, stay:true}` and returns
 `{workspace_id}`. The same recorded cogent stays for all four instructions and
 is stopped at teardown. This is the offline invite stand-in, not a production
 Softmax/AIDE 2 authentication/linking implementation. The idea's upstream
-`connector/gateway`/AIDE2 dependency is not present in this checkout; no live
+`connector/gateway`/AIDE 2 dependency is not present in this checkout; no live
 mode is offered or silently substituted. The tape explicitly identifies itself
 as authored deterministic decisions, not a captured model conversation.
 
