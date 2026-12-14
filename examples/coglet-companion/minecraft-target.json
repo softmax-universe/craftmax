@@ -1,0 +1,288 @@
+{
+  "runtime_target": "js-sandbox-v1",
+  "target_docs": "Minecraft helper target. Define async function run(ctx, params). Use await ctx.act(op,args) for real receipt-bound actions, ctx.state() for the read-only snapshot refreshed after each receipt, and ctx.signal for cancellation. Check receipts before dependent work. Loops, branching, parameters and persistent work are executable skills, not missing primitives. No direct network, filesystem, timers or world authority. Only use advertised primitives; owner/claim/reach/material/kill/presence policy remains enforced at every real dispatch. Geometry uses integer cells and live fractional pos. Never lower floor_y to clear terrain. Confirm the surface with mc.query ground, then clear from floor_y+1. Claims/read visibility cannot be expanded by code or remembered coordinates. Follow slices are at most five seconds; a new user request permanently retires the previous loop.",
+  "state_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pos": {
+        "description": "Live helper position, {x,y,z}; may be fractional or unavailable."
+      },
+      "owner": {
+        "description": "Authenticated live owner snapshot: player, online, pos, stop_epoch and presence policy; absent means no authority."
+      },
+      "hp": {
+        "description": "Current helper health, if advertised."
+      },
+      "inventory": {
+        "description": "Observed helper inventory only, not a stock reservation."
+      },
+      "gaze": {
+        "description": "Live owner pointing observation, if available; never x-ray authority."
+      },
+      "playProfile": {
+        "type": "string",
+        "description": "Current body play profile; creative-sandbox is not survival stock authority."
+      }
+    },
+    "required": []
+  },
+  "primitives": {
+    "mc.follow": {
+      "description": "Follow the owner (default) or visible entity for a bounded slice. Repeat slices with live state until signal aborts for persistent following. Never resume follow after a preempting request.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dist": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "entity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dist",
+          "seconds"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.goto": {
+      "description": "Fly/walk to grounded coordinates or a visible entity. A flying Allay can compose dances, jumps, orbits and patrols with waypoints relative to live pos. Do not invent an absolute origin.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "r": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "entity": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.place": {
+      "description": "Place a permitted block at an integer cell; reach, support, stock and claim are checked by the adapter.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "block": {
+            "type": "string"
+          },
+          "face": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "block"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.fill_area": {
+      "description": "Fill inclusive integer bounds with a block. hollow is optional. Respect body advertised caps and material stock.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "x2": {
+            "type": "integer"
+          },
+          "y2": {
+            "type": "integer"
+          },
+          "z2": {
+            "type": "integer"
+          },
+          "block": {
+            "type": "string"
+          },
+          "hollow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "x2",
+          "y2",
+          "z2",
+          "block"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.clear_area": {
+      "description": "Clear only authorized cells above the confirmed floor_y. Query ground and preserve supporting terrain. blocks optionally limits materials removed.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "x2": {
+            "type": "integer"
+          },
+          "y2": {
+            "type": "integer"
+          },
+          "z2": {
+            "type": "integer"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "floor_y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "x2",
+          "y2",
+          "z2",
+          "floor_y"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.dig": {
+      "description": "Dig a visible authorized cell; expectedBlock can guard stale observations. Never dig supporting terrain or an unobserved/foreign cell.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "expectedBlock": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.query": {
+      "description": "Read nearby authorized observations. Use receipt result/evidence; refusal is not success. Structure/ground observations grant no modification authority.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "inventory",
+              "nearest_blocks",
+              "entities",
+              "clear_path",
+              "ground",
+              "owner"
+            ]
+          }
+        },
+        "required": [
+          "what"
+        ]
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    },
+    "mc.stop": {
+      "description": "Stop the helper. This terminates the current script; do not dispatch further work.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "constraints": [
+        "Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations."
+      ]
+    }
+  },
+  "limits": {
+    "max_code_bytes": 16384,
+    "max_trial_steps": 64
+  }
+}
