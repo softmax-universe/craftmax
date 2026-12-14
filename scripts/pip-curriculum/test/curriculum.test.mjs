@@ -20,6 +20,8 @@ test('eight progressive levels reference the expanded catalog without fabricated
   assert.match(selectEpisodes({ episode: 'stories' })[0].text, /2 more stories.*stairs/);
   assert.deepEqual(selectEpisodes({ level: 'L3' }).map(e => e.perturb ?? null), ['steering','sabotage',null]);
   assert.throws(() => selectEpisodes({ level: 'L8' }));
+  assert.equal(selectEpisodes({suite:'full-10x',level:'L5'}).length,5);
+  assert.throws(() => selectEpisodes({suite:'typo'}));
   assert.throws(() => selectEpisodes({ level: 'L1', episode: 'dance' }));
 });
 
@@ -196,7 +198,7 @@ test('server-session replacement and trace rollback fail before another prompt',
 });
 
 test('Factory accepts corroborated native tickets and fresh adapter execution only', async () => {
-  const op='mc.new_skill', e=selectEpisodes({episode:'factory'})[0];
+  const op='mc.new_skill', e={id:'factory',perturb:'factory'};
   const old={id:'old',title:'old',target:'pip'}, ticket={id:'native-1',title:'new skill',target:'pip'};
   let installed=0, said=0, verified=0, executed=true;
   const c=ctx({config:{factory:{request:'please add a skill',op,execution:'use it',
@@ -323,7 +325,7 @@ test('CLI executes through both file and directory symlinks', t => {
 test('suites preserve standard L0-L5 and expose the full catalog across L0-L7', () => {
   const standard = selectEpisodes(), full = selectEpisodes({suite:'full-10x'});
   assert.deepEqual(standard, selectEpisodes({suite:'standard'}));
-  assert.equal(standard.length, 19);
+  assert.equal(standard.length, 23);
   assert.ok(standard.every(e => Number(e.level.slice(1)) <= 5));
   assert.deepEqual(new Set(full.map(e => e.level)), new Set(LEVELS.map(l => l.id)));
   assert.equal(new Set(full.filter(e => e.catalogId).map(e => e.catalogId)).size, 51);

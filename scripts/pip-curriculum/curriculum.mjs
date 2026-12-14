@@ -1,3 +1,4 @@
+import { FACTORY_SCENARIOS } from './factory.mjs';
 import { CATALOG, getEntry } from '../../evals/build-quality/catalog/index.mjs';
 
 const say = (id, text, extra = {}) => ({ id, text, ...extra });
@@ -21,8 +22,7 @@ const legacyLevels = Object.freeze([
     say('recent-recall', 'what happened recently?')] },
   { id: 'L4', title: 'Multi-Object Compositions', episodes:
     ['town-square', 'large-park', 'mountain-retreat-center'].map(build) },
-  { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: [
-    say('factory', 'Use the missing capability requested by the curriculum operator.', { perturb: 'factory' })] },
+  { id: 'L5', title: 'Capability Gap & Factory Loop', episodes: FACTORY_SCENARIOS },
 ].map(level => Object.freeze({ ...level, episodes: Object.freeze(level.episodes.map(Object.freeze)) })));
 
 export const SUITES = Object.freeze(['quick', 'standard', 'full-10x']);
