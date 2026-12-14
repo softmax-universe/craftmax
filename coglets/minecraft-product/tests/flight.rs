@@ -5,6 +5,20 @@ mod common;
 use common::MemoryHost;
 
 #[test]
+fn dance_guidance_requires_visible_horizontal_reversals_not_tolerance_sized_waypoints() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &"1".repeat(32)).unwrap();
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    for rule in ["six alternating left/right waypoints", "two blocks either side", "helper's observed starting position", "return to that starting position", "arrival tolerance", "not proof of visible motion"] {
+        assert!(instruction.contains(rule), "missing dance grounding: {rule}");
+    }
+    let catalog: Value = serde_json::from_str(include_str!("../catalog.json")).unwrap();
+    let goto = catalog["skills"].as_array().unwrap().iter().find(|s| s["id"] == "goto").unwrap();
+    assert!(goto["description"].as_str().unwrap().contains("arrival regions"));
+}
+
+#[test]
 fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
