@@ -2,7 +2,6 @@
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
-- Planner: 32 sequential actions + advisory `build_brief`; invalid-round count resets on valid plans. Test `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node suites. Site/reach stalls never retire core build primitives; learned retirement stays intact.
 
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
@@ -120,4 +119,4 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Factory: `examples/coglet-companion/README.md`; snapshots stay in WAL. Build pinned companion; census-only CI fetches `COGLET_REVISION`. Test `factory-capability-native`, `minecraft-script`, `native-script-pump`; sandbox/loopback≠Paper/live-model proof.
+- Factory: companion README. Pinned `COGLET_REVISION`; tests `factory-capability-native`, `minecraft-script`, `native-script-pump`; sandbox≠Paper.
