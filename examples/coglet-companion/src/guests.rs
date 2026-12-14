@@ -372,6 +372,7 @@ mod tests {
     #[test]
     fn routed_factory_trial_commits_with_user_authority() {
         let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("guests")).unwrap();
         let mut host = Host::default();
         host.step(
             &root.path().join("guests"),
