@@ -235,3 +235,12 @@ test('Flightdeck: Slow Prompt L4 x-ray shows remembered builds and memory panel 
   assert.match(view.memory.world.source, /Native build registry/);
   assert.equal(projectMemory({}).world.available, false);
 });
+
+test('rolled-up observed landmarks remain in durable planner recall without a build', () => {
+  const registry = fresh();
+  registry.rememberObservations([{ data: { at: { x: 123, y: 64, z: 456 } }, text: 'Looked at the chest', at: 1 }]);
+  const recalled = registry.recall();
+  assert.deepEqual(recalled.builds, []);
+  assert.deepEqual(recalled.landmarks[0].center, { x: 123, y: 64, z: 456 });
+  assert.equal(recalled.landmarks[0].fact, 'Looked at the chest');
+});

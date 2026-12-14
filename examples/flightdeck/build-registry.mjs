@@ -210,7 +210,8 @@ export class BuildRegistry {
   /** Slow Loop recall payload (prompt L4). Empty when nothing is remembered. */
   recall(limit = RECALL_LIMIT) {
     const builds = this.summary(limit);
-    return builds.length ? { memory: WORLD_COGLET, instruction: WORLD_INSTRUCTION, builds } : null;
+    const landmarks = this.landmarks.slice(-limit).map(row => structuredClone(row));
+    return builds.length || landmarks.length ? { memory: WORLD_COGLET, instruction: WORLD_INSTRUCTION, builds, landmarks } : null;
   }
   /** Flightdeck projection shaped like the legacy World-Memory entries. */
   projection() {

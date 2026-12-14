@@ -26,5 +26,5 @@ export function recallPrompt(prompt) {
   return prompt + (recall ? `\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
     (compressed || recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n')) : '') +
     (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
-      `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
+      `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') + (world.landmarks ?? []).map(l => `\n- ${l.name}: ${coordText(l.center)}; ${l.fact}`).join('') : '');
 }
