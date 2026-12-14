@@ -4,7 +4,14 @@ import { validateContract, validateReceipt } from './schema.mjs';
 
 const text = v => typeof v === 'string' && v.length > 0 && v.length <= 200;
 const integer = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const same = (a, b) => {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b)
+    && a.length === b.length && a.every((v, i) => same(v, b[i]));
+  return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length
+    && Object.keys(a).every(k => Object.hasOwn(b, k) && same(a[k], b[k]));
+};
 const pos = p => p && ['x', 'y', 'z'].every(k => Number.isFinite(p[k]));
 const within = (claim, p) => pos(claim?.min) && pos(claim?.max) && pos(p)
   && ['x', 'y', 'z'].every(k => claim.min[k] <= p[k] && p[k] <= claim.max[k]);
@@ -15,7 +22,7 @@ const scope = s => Object.fromEntries(scopeKeys.map(k => [k, s[k]]));
 function inventory(v) {
   if (!Array.isArray(v) || v.length > 64) return false;
   const slots = new Set();
-  return v.every(s => integer(s.slot, 0, 63) && !slots.has(s.slot) && slots.add(s.slot)
+  return v.every(s => object(s) && integer(s.slot, 0, 63) && !slots.has(s.slot) && slots.add(s.slot)
     && text(s.item) && text(s.components) && integer(s.count, 1, 64));
 }
 function normalized(v) { return [...v].sort((a, b) => a.slot - b.slot); }
@@ -88,7 +95,7 @@ export function createPolicy({ observe } = {}) {
     // set to contain only the requested drop; visible entities are insufficient.
     if (s.completeCandidates !== true || !Array.isArray(s.drops) || s.drops.length !== 1) return fail('unavailable: pickup candidate set is ambiguous');
     const d = s.drops[0];
-    if (d.id !== m.goal.drop || d.owner !== s.owner || d.ownerEpoch !== s.ownerEpoch
+    if (!object(d) || d.id !== m.goal.drop || d.owner !== s.owner || d.ownerEpoch !== s.ownerEpoch
       || d.world !== s.world || d.worldEpoch !== s.worldEpoch || !text(d.revision)
       || !text(d.components) || !fresh(d.at, s.now)) return fail('foreign_drop: trusted attribution missing or stale');
     try { validateContract(d.item, 'defs.json', 'resource_id'); } catch { return fail('unavailable: invalid item'); }

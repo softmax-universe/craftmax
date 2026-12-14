@@ -106,6 +106,31 @@ test('pending without receipt expires and does not accept a late success', () =>
   const r = f.tick(); assert.equal(r.unknown, true); assert.match(r.failed, /budget_exhausted/);
   f.finish(); assert.deepEqual(f.tick(), r);
 });
+test('equivalent scope and slot key order preserves exact transaction identity', () => {
+  const f = fixture(); f.tick(); f.finish();
+  const reverse = value => Object.fromEntries(Object.entries(value).reverse());
+  f.s.receipt.scope = reverse(f.s.receipt.scope);
+  f.s.receipt.after = f.s.receipt.after.map(reverse);
+  f.s.inventory = f.s.inventory.map(reverse);
+  assert.equal(f.tick().done, true);
+});
+for (const [label, change] of [
+  ['null inventory slot', f => { f.s.inventory = [null]; }],
+  ['null drop', f => { f.s.drops = [null]; }],
+]) test(`malformed ${label} latches before dispatch`, () => {
+  const f = fixture(); change(f);
+  const r = f.tick(); assert.ok(r.failed); assert.equal(r.act, undefined);
+  assert.deepEqual(f.tick(), r);
+});
+for (const [label, change] of [
+  ['null inventory slot', f => { f.s.inventory = [null]; }],
+  ['null receipt slot', f => { f.s.receipt.after = [null]; }],
+  ['null baseline slot', f => { f.s.receipt.before = [null]; }],
+]) test(`malformed pending ${label} cannot revive on repair`, () => {
+  const f = fixture(); f.tick(); f.finish(); const saved = structuredClone(f.s);
+  change(f); const r = f.tick(); assert.equal(r.unknown, true);
+  Object.assign(f.s, saved); assert.deepEqual(f.tick(), r);
+});
 test('host seam faults are unavailable, not canonical-state fallbacks', () => {
   const run = createPolicy({ observe: () => { throw Error('disconnected'); } });
   assert.match(run({}, {}).failed, /unavailable/);
