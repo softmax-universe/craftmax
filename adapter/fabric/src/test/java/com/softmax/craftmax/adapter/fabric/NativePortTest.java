@@ -98,6 +98,7 @@ class NativePortTest {
         var sign=new net.minecraft.world.level.block.entity.SignBlockEntity(signPos,Blocks.OAK_SIGN.defaultBlockState());
         var lines=List.<net.minecraft.network.chat.Component>of(net.minecraft.network.chat.Component.literal("Dirt stock"),
             net.minecraft.network.chat.Component.empty(),net.minecraft.network.chat.Component.empty(),net.minecraft.network.chat.Component.empty());
+        sign.setLevel(level);
         sign.setText(new net.minecraft.world.level.block.entity.SignText(lines,lines,net.minecraft.world.item.DyeColor.BLACK,false),
             net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
         when(level.getBlockEntity(signPos)).thenReturn(sign);

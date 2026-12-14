@@ -20,6 +20,25 @@ processes/ports without credentials. `wipe` stops both owned processes before
 deleting only marked fixture server/proxy directories. Downloads and secrets are
 retained; use `wipe` before `up` when a fresh world is required.
 
+## Advisory perception and container memory
+
+Fabric `mc.state` may include `perception`: visible terrain hazards and POIs
+within ten blocks (cached for 30 ticks, invalidated after a two-block move or
+dimension change), up to three nearby cliff columns with at least three blocks
+of drop, and fresh visible hostile mobs, light, sky access and oxygen. Unloaded
+or failed terrain reads set `failed`; an empty list is not a safety guarantee.
+These optional fields may be omitted to preserve the negotiated frame cap.
+
+`container_memory` is last-observed, owner/dimension-scoped inventory information,
+not live stock or permission to access a container. It updates only after a
+validated view or committed transfer, deduplicates the two halves of a chest,
+and attaches up to 40 characters of adjacent visible standing/wall sign text as
+`signLabel`. It persists atomically in the adapter state directory's
+`containers.json`, capped at 128 records per owner and 1,024 overall. It does not
+read unopened inventories or bypass current protection, reach or visibility.
+Unit/native-port mock tests cover these observations; they are not physical-world
+acceptance evidence.
+
 ## Local demo
 
 The AIDE Harness V4 Deck loop was removed. Run the native Coglet demo with `scripts/demo-coglet.sh` (see the root README).
