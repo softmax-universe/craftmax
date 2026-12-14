@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 
 // Keep shipped suites explicit. Every client-policy entry must be reclassified
 // when a new suite lands; a stale manifest must not silently lose coverage.
-export const SUITES = Object.freeze(['connection', 'bodies', 'results', 'movement', 'blocks', 'sight', 'talk', 'kill', 'reconnect', 'containers', 'pointing', 'menu', 'villager', 'optional', 'haul', 'build', 'mine', 'limits', 'opening', 'away', 'border', 'golem', 'faults', 'mcp', 'examples', 'wire-log']);
+export const SUITES = Object.freeze(['connection', 'bodies', 'results', 'movement', 'blocks', 'sight', 'talk', 'kill', 'reconnect', 'containers', 'pointing', 'menu', 'villager', 'optional', 'haul', 'build', 'mine', 'limits', 'opening', 'away', 'border', 'golem', 'faults', 'mcp', 'examples', 'wire-log', 'restart']);
 export const CLIENT_REQUIRED = Object.freeze(['connection', 'results', 'movement', 'blocks', 'containers', 'reconnect']);
 
 function object(value, keys, label) {

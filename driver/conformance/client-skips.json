@@ -22,6 +22,7 @@
     {"suite": "faults", "reason": "Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented."},
     {"suite": "mcp", "reason": "Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented."},
     {"suite": "examples", "reason": "Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check."},
+    {"suite": "restart", "reason": "Opt-in owned Paper/Velocity/PicoLimbo reference restart fixture, not a client-adapter recovery policy."},
     {"suite": "wire-log", "reason": "Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance."}
   ]
 }
