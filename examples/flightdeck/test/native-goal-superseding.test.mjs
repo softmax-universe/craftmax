@@ -49,7 +49,11 @@ test('new Build start supersedes active Follow and stops it before planning the 
 test('late old Follow concierge completion never drains after a newer Build handoff',async t=>{
   const held=deferred(),entered=deferred();
   const f=await fixture(t,async m=>{
-    const text=JSON.parse(m.payload.prompt).request.intent;
+    const prompt=JSON.parse(m.payload.prompt), text=prompt.request.intent;
+    if (text === 'Make the ceilings taller') {
+      assert.equal(prompt.goal, 'Build a house');
+      assert.ok(!JSON.stringify(prompt.exchanges).includes('Follow me'));
+    }
     if(text==='Follow me') {entered.resolve();return held.promise;}
     return reply(text);
   });
@@ -61,6 +65,7 @@ test('late old Follow concierge completion never drains after a newer Build hand
   await new Promise(setImmediate);
   const inputs=f.events.filter(e=>['user.request','user.steer'].includes(e.kind));
   assert.equal(inputs.length,1); assert.match(inputs[0].payload.intent,/Build a house/);
+  await f.deck.controls.chat('Make the ceilings taller');
   assert.deepEqual(f.errors,[]);
 });
 test('ordinary chat does not discard a pending Build handoff', async t => {

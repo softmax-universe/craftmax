@@ -15,13 +15,18 @@ export const summarizeRequests = items => items.slice(-3).map(item => {
     status: clean(item.status ?? item.state ?? 'unknown', 60),
     outcome_summary: clean(item.outcome_summary ?? item.failure ?? item.resolution ?? item.description, 240) };
 });
-const active = new WeakMap();
+const active = new WeakMap(), conversations = new WeakMap();
 export async function runConcierge({ primitives, dispatch, context, text, correlation_id, timeoutMs = 4000 }) {
   let targets=active.get(primitives);if(!targets){targets=new Set();active.set(primitives,targets);}
   // Keep sequential core exchanges (including clarification) on the custody session.
   // A concurrent turn gets an isolated session so it cannot overwrite a pending reply.
   const base = context.primitive_target ?? context.addressed_body;
-  const target = targets.has(base) ? `parallel-${correlation_id}` : base;
+  let sessions = conversations.get(primitives);
+  if (!sessions) { sessions = new Map(); conversations.set(primitives, sessions); }
+  const session = sessions.get(base) ?? { target:base, sequence:0, winner:0 };
+  sessions.set(base, session);
+  const sequence = ++session.sequence;
+  const target = targets.has(session.target) ? `parallel-${correlation_id}` : session.target;
   targets.add(target);
   const started = performance.now(), signal = AbortSignal.timeout(timeoutMs);
   // Keep the Minecraft projection valid JSON within core's 128-byte field.
@@ -51,6 +56,9 @@ export async function runConcierge({ primitives, dispatch, context, text, correl
     }
     const face = result.actions?.find(a=>a.capability==='face.say');
     const slow = result.actions?.find(a=>a.capability==='slow.route');
+    if (slow?.args?.mode === 'start' && sequence > session.winner) {
+      session.target = target; session.winner = sequence;
+    }
     return {decision:{face_reply:face?.args?.text ?? null,route_slow:slow ? {
       mode:slow.args.mode,intent:slow.args.intent,context_hint:slow.args.context_hint} : null},
       turns,prompt_bytes:promptBytes,size_est:Math.ceil(promptBytes/4),ms:performance.now()-started};

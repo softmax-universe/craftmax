@@ -907,9 +907,9 @@
   },
   "examples/flightdeck/fast-concierge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "84edfbfbafd00140b432ee7db35b57bd9e0134c853c1ba739688e88ae3bf33bb",
-    "callsSignature": "e18cc9bcb3d14117222e7f3c10ac6bf8e318bc78517e37e44b30be78f143b00a",
-    "callCount": 39,
+    "executableSignature": "6c7d6819581d538e7b8f4360b77d58cc110ddaca4d33e26ec1c5221640ce18cb",
+    "callsSignature": "5f8759032f9e043b271e03906ed9da0c73291c6c1e9afeed396bfd943fc622a0",
+    "callCount": 45,
     "sendSites": [
       {
         "context": "<module>/runConcierge",

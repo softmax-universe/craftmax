@@ -806,8 +806,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if flight.superseded {
-                job.flight = None; // Retired goal receipts cannot contaminate the new goal.
+            if flight.superseded && flight.op == "mc.follow" {
+                job.flight = None; // Retire Follow, but retain mutation evidence for verification.
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
                 return Ok(());

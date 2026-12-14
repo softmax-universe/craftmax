@@ -37,6 +37,16 @@ fn build_supersedes_active_and_queued_follow_and_confirmation_keeps_build() {
     assert_eq!(prompt(&h)["active_request"],p["active_request"]);
 }
 #[test]
+fn superseded_mutation_retains_uncertain_world_evidence() {
+    let mut h = MemoryHost::default(); h.request();
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
+    h.event(USER,"user.steer",json!({"text":"Build a different house", "supersede":true}),CORR).unwrap();
+    receipt(&mut h,"uncertain");
+    let p = prompt(&h);
+    assert_eq!(p["active_request"],"Build a different house");
+    assert!(p["adapter_receipts_json"].to_string().contains("uncertain"));
+}
+#[test]
 fn fresh_query_spin_is_rejected_but_world_work_allows_verification() {
     let mut h = MemoryHost::default(); h.request();
     plan(&mut h,json!({"action":query("nearest_blocks")})); receipt(&mut h,"done");
