@@ -101,10 +101,5 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Deck settings: `examples/flightdeck/model-settings.md`. Shared Inspector and Pip parity: `.github/workflows/pip-observer.yml`. Assert unavailable projected Memory stays unhealthy and scope changes clear retained inspection data.
 
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
-- `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
-- `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; `.repopt/repo-loop.yaml` subsystem checks. Require exact-head green CI and merge, not post-merge shards. Keep details in subsystem docs.
-- NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
