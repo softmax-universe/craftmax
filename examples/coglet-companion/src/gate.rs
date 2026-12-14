@@ -92,4 +92,27 @@ mod tests {
         let result = admit(r.clone(), Some(prediction(&r))).unwrap();
         assert_eq!(result["approved"], false, "{result}");
     }
+    #[test]
+    fn real_product_rollback_restores_replaced_recipe() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("guests"); std::fs::create_dir(&dir).unwrap();
+        let (setup, _) = guests::setup("product").unwrap();
+        drop(RuntimeService::open(&dir.join("product.wal"), &setup, 4).unwrap());
+        let mut host = guests::Host::default();
+        let mut seq = 0;
+        let mut send = |kind: &str, payload: Value| {
+            seq += 1;
+            host.event(root.path(), "product", json!({"kind":kind,"payload":payload,"source":guests::USER,
+                "seq":seq,"logical_time":seq,"correlation_id":"11111111111111111111111111111111"})).unwrap()
+        };
+        let old = serde_json::to_string(&recipe()).unwrap();
+        send("factory.patch", json!({"recipe_json":old}));
+        let mut changed = recipe(); changed["description"] = json!("Replacement");
+        send("factory.patch", json!({"recipe_json":changed.to_string()}));
+        let restored = send("factory.rollback",json!({"recipe_id":"learned_dance","previous_json":old}));
+        assert_eq!(restored["committed"]["journal"]["output_files"]["/data/factory-install.json"],hex::encode(old));
+        let removed = send("factory.rollback",json!({"recipe_id":"learned_dance","previous_json":""}));
+        assert_eq!(removed["committed"]["journal"]["output_files"]["/data/factory-install.json"],"");
+    }
+
 }

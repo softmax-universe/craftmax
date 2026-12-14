@@ -3,56 +3,25 @@ use super::*;
 
 fn skill_contract(id: &str) -> String {
     let catalog: Value = serde_json::from_str(CATALOG).unwrap_or(Value::Null);
-    catalog["skills"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|s| s["id"] == id)
-        .and_then(|s| s["description"].as_str())
-        .map(|s| clip_chars(s, 600))
+    catalog["skills"].as_array().into_iter().flatten().find(|s| s["id"] == id)
+        .and_then(|s| s["description"].as_str()).map(|s| clip_chars(s, 600))
         .unwrap_or_else(|| "an installed skill ID from the catalog".into())
 }
 
-pub(super) fn decision(
-    job: &Job,
-    raw: &str,
-    learned: &[learned::Recipe],
-) -> Result<(Decision, Vec<(&'static str, Value)>), String> {
-    let decision: Decision = serde_json::from_str(raw)
-        .map_err(|e| format!("Decision: {}", clip_chars(&e.to_string(), 300)))?;
-    if decision
-        .reply
-        .as_deref()
-        .is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n'))
-    {
-        return Err(
-            "Decision.reply: maximum 1024 bytes, no control characters except newline".into(),
-        );
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
+    -> Result<(Decision, Vec<(&'static str, Value)>), String> {
+    let decision: Decision = serde_json::from_str(raw).map_err(|e| format!("Decision: {}", clip_chars(&e.to_string(), 300)))?;
+    if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
+        return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }
-    if decision.thought.as_deref().is_some_and(|s| {
-        s.trim().is_empty() || s.chars().count() > 160 || s.chars().any(char::is_control)
-    }) {
-        return Err(
-            "Decision.thought: nonempty, maximum 160 characters, no control characters".into(),
-        );
+    if decision.thought.as_deref().is_some_and(|s| s.trim().is_empty() || s.chars().count() > 160 || s.chars().any(char::is_control)) {
+        return Err("Decision.thought: nonempty, maximum 160 characters, no control characters".into());
     }
-    if decision
-        .goal_title
-        .as_deref()
-        .is_some_and(|s| !bounded(s, 240) || s.chars().any(char::is_control))
-    {
-        return Err(
-            "Decision.goal_title: nonempty, maximum 240 bytes, no control characters".into(),
-        );
+    if decision.goal_title.as_deref().is_some_and(|s| !bounded(s, 240) || s.chars().any(char::is_control)) {
+        return Err("Decision.goal_title: nonempty, maximum 240 bytes, no control characters".into());
     }
-    if decision
-        .build_brief
-        .as_deref()
-        .is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control))
-    {
-        return Err(
-            "Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into(),
-        );
+    if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
+        return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
     Ok((decision, call))
@@ -65,9 +34,7 @@ fn calls(
     learned: &[learned::Recipe],
 ) -> Result<Vec<(&'static str, Value)>, String> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
-        (Some(_), Some(batch)) if !batch.is_empty() => {
-            return Err("Decision: use action or actions, not both".into());
-        }
+        (Some(_), Some(batch)) if !batch.is_empty() => return Err("Decision: use action or actions, not both".into()),
         (Some(step), _) => vec![step],
         (None, Some(batch)) if batch.len() <= MAX_BATCH => batch.iter().collect(),
         (None, Some(_)) => return Err(format!("Decision.actions: at most {MAX_BATCH} steps")),
@@ -77,10 +44,7 @@ fn calls(
     for step in steps {
         if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
             if step.args_json != "{}" {
-                return Err(format!(
-                    "skill {}: learned recipe args_json must be {{}}",
-                    step.skill
-                ));
+                return Err(format!("skill {}: learned recipe args_json must be {{}}", step.skill));
             }
             expanded.extend(recipe.steps.iter());
         } else {
@@ -88,39 +52,22 @@ fn calls(
         }
     }
     if expanded.len() > MAX_BATCH {
-        return Err(format!(
-            "Decision.actions: expanded recipes exceed {MAX_BATCH} steps"
-        ));
+        return Err(format!("Decision.actions: expanded recipes exceed {MAX_BATCH} steps"));
     }
-    let build_op = |op: &str| {
-        matches!(
-            op,
-            "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.dig"
-        )
-    };
-    let mut building = job.build_plan.is_some()
-        || job.receipts.iter().any(|raw| {
-            serde_json::from_str::<Value>(raw)
-                .is_ok_and(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op))
-        });
+    let build_op = |op: &str| matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.dig");
+    let mut building = job.build_plan.is_some() || job.receipts.iter().any(|raw|
+        serde_json::from_str::<Value>(raw).is_ok_and(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op)));
     let mut fresh_queries = Vec::new();
     // Reads may be separated by other reads/local lookups, but any world action
     // (including uncertain work) invalidates the cache and permits verification.
     for raw in job.receipts.iter().rev() {
-        let Ok(receipt) = serde_json::from_str::<Value>(raw) else {
-            break;
-        };
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { break; };
         let op = receipt["op"].as_str().unwrap_or("");
         if op == "mc.query" && receipt["outcome"]["result"]["status"] == "done" {
-            if let Some(args) = receipt["args_json"]
-                .as_str()
-                .and_then(|s| serde_json::from_str::<Value>(s).ok())
-            {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
                 fresh_queries.push(args);
             }
-        } else if op != "mc.query" && !op.starts_with("kb.") {
-            break;
-        }
+        } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
     expanded
         .into_iter()

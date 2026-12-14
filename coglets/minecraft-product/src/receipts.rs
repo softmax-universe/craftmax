@@ -1,17 +1,13 @@
 //! Bounded prompt projections of historical adapter receipts.
-use crate::FULL_RECEIPTS;
 use serde_json::Value;
+use crate::FULL_RECEIPTS;
 
 /// Retain world evidence across goal replacement without carrying old goal authority.
 pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {
-        let Ok(mut value) = serde_json::from_str::<Value>(raw) else {
-            return true;
-        };
+        let Ok(mut value) = serde_json::from_str::<Value>(raw) else { return true; };
         let op = value["op"].as_str().unwrap_or("");
-        if op == "mc.follow" || op == "mc.query" || op.starts_with("kb.") {
-            return false;
-        }
+        if op == "mc.follow" || op == "mc.query" || op.starts_with("kb.") { return false; }
         value["superseded"] = Value::Bool(true);
         *raw = value.to_string();
         true
@@ -20,10 +16,7 @@ pub(crate) fn supersede(receipts: &mut Vec<String>) {
 
 /// Explicit live body grounding for L4; missing metadata is never inferred.
 pub(crate) fn body_observation(observation: &Option<String>) -> Value {
-    let wire: Value = observation
-        .as_deref()
-        .and_then(|s| serde_json::from_str(s).ok())
-        .unwrap_or(Value::Null);
+    let wire: Value = observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
     wire["params"]["data"].clone()
 }
 
@@ -35,9 +28,7 @@ fn summarize_args(raw: &str) -> String {
     };
     let mut fields = Vec::new();
     for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
-        if let Some(value) = map.remove(key) {
-            fields.push(format!("{key}={value}"));
-        }
+        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
     }
     for (key, value) in map {
         match value {
@@ -52,9 +43,7 @@ fn summarize_receipt(raw: &str) -> String {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return raw.chars().take(240).collect();
     };
-    if let Some(summary) = v["prompt_summary"].as_str() {
-        return summary.into();
-    }
+    if let Some(summary) = v["prompt_summary"].as_str() { return summary.into(); }
     let result = &v["outcome"]["result"];
     let mut line = format!(
         "[summary] {} {} -> {}",
@@ -75,9 +64,7 @@ fn summarize_receipt(raw: &str) -> String {
     }
     for key in ["changed", "skipped", "placed", "cleared"] {
         if let Some(n) = evidence.get(key) {
-            let n = n
-                .as_array()
-                .map_or_else(|| n.to_string(), |a| a.len().to_string());
+            let n = n.as_array().map_or_else(|| n.to_string(), |a| a.len().to_string());
             let label = if truncated && evidence[key].is_array() {
                 format!("{key}_samples")
             } else {
@@ -93,9 +80,7 @@ fn summarize_receipt(raw: &str) -> String {
 pub(crate) fn compact_evidence(receipts: &mut [String]) {
     let older = receipts.len().saturating_sub(FULL_RECEIPTS);
     for raw in &mut receipts[..older] {
-        let Ok(v) = serde_json::from_str::<Value>(raw) else {
-            continue;
-        };
+        let Ok(v) = serde_json::from_str::<Value>(raw) else { continue; };
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
