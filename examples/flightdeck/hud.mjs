@@ -94,7 +94,7 @@ export function createHudSync({body,helper,send,capture=()=>()=>true,supportsMoo
   };
   const arm = () => {
     if (timer || closed) return;
-    timer=schedule(flush,delayMs);
+    timer=schedule(flush,delayMs);timer?.unref?.();
   };
   return {
     // Separate transport: this command never writes the player's ActionBar.

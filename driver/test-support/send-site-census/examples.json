@@ -1070,9 +1070,9 @@
   },
   "examples/flightdeck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5868b020127f12bc7f221a3969b916150aedb586c6bef814c775ca39eab5b0d4",
-    "callsSignature": "5098bbf2b7685689396f8aaf981f3595dccf8054bb9ead39b9d22cfa51cbecc8",
-    "callCount": 115,
+    "executableSignature": "d6d418db580154b0be71ce56ab905b006e0b5645e5e6af99e86f2153f75ee542",
+    "callsSignature": "e912e5f825a84845457256231c48426a3c70c43b31c1eca48f358fa38f66a958",
+    "callCount": 116,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
