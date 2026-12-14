@@ -18,7 +18,7 @@ for (const [provider,model] of [['openai','gpt-5.4-nano'],['openrouter','anthrop
   });
 }
 test('priority tier rejection retries once; quota/auth/schema refusals never retry',async()=>{
-  for(const [status,error,retries] of [[400,'service_tier unsupported',1],[422,'priority unavailable',1],[401,'priority unauthorized',0],[429,'priority limited',0],[400,'schema invalid',0]]) {
+  for(const [status,error,retries] of [[400,'service_tier unsupported',1],[422,'priority unavailable',1],[401,'priority unauthorized',0],[429,'priority limited',0],[400,'schema invalid',0],[400,JSON.stringify({error:{param:'messages',message:'priority unavailable'}}),0],[400,JSON.stringify({error:{param:'service_tier',message:'unsupported value'}}),1]]) {
     const calls=[];
     const backend=streamingModelBackend({url:'https://api.openai.com/v1/chat/completions',model:'gpt-5.4',ultraFast:true,
       usageLogger:{record(){}},fetchImpl:async(_url,init)=>{
@@ -30,6 +30,13 @@ test('priority tier rejection retries once; quota/auth/schema refusals never ret
     assert.equal(calls.length,1+retries);assert.equal(calls[0].service_tier,'priority');
     if(retries)assert.equal(calls[1].service_tier,undefined);
   }
+});
+test('Astra Fast uses its minimum supported effort and prices response snapshots by configured alias',async()=>{
+  const rows=[];const f=fixture({provider:'openai',model:'gpt-6.3-astra',ultraFast:true,usageLogger:{record:r=>rows.push(r)}});
+  const pending=f.backend.complete({...request,purpose:'native-face'});await f.clock.flush();
+  assert.equal(JSON.parse(f.init.body).reasoning_effort,'low');
+  f.bytes('data: '+JSON.stringify({model:'gpt-6.3-astra-2026-12-01',usage:{prompt_tokens:10,completion_tokens:2},choices:[]})+'\n\n');
+  f.delta({content:'{}'});f.done();await pending;assert.equal(rows[0].model,'gpt-6.3-astra');
 });
 const request = { purpose: 'test', prompt: 'JSON', schema: { type: 'object' }, reasoningEffort: 'high' };
 function fixture(options = {}) {
