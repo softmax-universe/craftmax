@@ -5,7 +5,8 @@ work policy, collision, claim and native protection remain final effect fences.
 A reflex retains the active action ID, pauses both deadline and follow duration,
 revokes its movement-owner token, and resumes from current pose/target/block
 observations. Cancellation never resumes an old act. Repeated unsafe conditions
-fail the act after 12 seconds rather than keeping an action alive indefinitely;
+fail the act with `failed/interrupted` after 12 seconds of its own suspension
+rather than keeping an action alive indefinitely;
 idle safety still runs while host work policy permits it.
 
 Fabric checks lava, fire, low-air underwater and water (treadWater) before task
@@ -14,7 +15,9 @@ own movement while the act is suspended. Walking fall and cosmetic poses cannot
 compete with the reflex. Helpers remain subject to existing host invulnerability
 and no-gravity configuration; these reflexes do not add survival-player physics.
 
-Walking trips farther than 48 horizontal blocks use stable 32-block legs. After
+Walking trips farther than 48 horizontal blocks use stable 32-block leg hints.
+Blocked leg endpoints or an unsuccessful first repath fall back to the actual
+goal before destructive recovery, so an inaccessible waypoint is not mandatory. After
 three seconds without movement, recovery tries repath, unstick, dig, stair/tower
 out, and alternate approach, each with a new progress window. Unstick suspends
 work for an 800 ms bounded side-step attempt. Exhausting the ladder returns
@@ -23,7 +26,8 @@ bound navigation recovery other than the explicit reflex suspension.
 
 Fabric destructive recovery uses BlockWork, simple non-block-entity material,
 loaded/claimed/visible/reachable native block checks and owner-attributed break
-and use callbacks. It never digs underfoot or into neighboring liquids. Stair
+and use callbacks. It never digs underfoot or into neighboring liquids; terrain
+safety is rechecked through mining and after callbacks at the final commit. Stair
 scaffolds use carried dirt/cobblestone/netherrack and the existing placement and
 inventory commit path (creative hosts retain their existing creative semantics).
 No suitable material or protected terrain means skip that maneuver, not bypass

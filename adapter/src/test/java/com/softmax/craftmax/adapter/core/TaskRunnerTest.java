@@ -115,6 +115,38 @@ class TaskRunnerTest {
         assertEquals(List.of("repath","unstick","dig","tower","altApproach"),rungs);
         now=18000;r.tick();now=21000;r.tick();assertEquals("stuck",results.getFirst().code());
     }
+    @Test void freshTaskDoesNotInheritIdleHazardAgeAndExhaustionUsesWireCode() {
+        World host=new World(){public String reflex(){return "lava";}};
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.tick(); now=13000;
+        r.submit(go("fresh",60),results::add); r.tick();
+        assertTrue(results.isEmpty());
+        now=24999; r.tick(); assertTrue(results.isEmpty());
+        now=25000; r.tick();
+        assertEquals(1,results.size()); assertEquals("failed",results.getFirst().status());
+        assertEquals("interrupted",results.getFirst().code());
+    }
+    @Test void obstructedOrUnreachableIntermediateLegFallsBackToActualGoal() {
+        var goals=new ArrayList<Vec3>();
+        World host=new World(){
+            public boolean walks(){return true;}
+            public boolean blocked(Vec3 p){return p.x()==32;}
+            public void navigate(Vec3 p,double radius,long at,java.util.function.BooleanSupplier active){goals.add(p);}
+        };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",60,Map.of("x",100,"y",80,"z",0)),results::add);
+        r.tick(); assertEquals(new Vec3(100,80,0),goals.getLast());
+        // An apparently open but unreachable waypoint also yields on the first repath.
+        goals.clear(); host=new World(){
+            public boolean walks(){return true;}
+            public void navigate(Vec3 p,double radius,long at,java.util.function.BooleanSupplier active){goals.add(p);}
+        };
+        r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",60,Map.of("x",100,"y",80,"z",0)),results::add);
+        r.tick(); assertEquals(new Vec3(32,80,0),goals.getLast());
+        now=3000; r.tick(); now=3050; r.tick();
+        assertEquals(new Vec3(100,80,0),goals.getLast()); assertTrue(results.isEmpty());
+    }
     @Test void arrivesOnceAndHolds() {
         runner.submit(go("a",5),results::add); tick(100);
         assertEquals(1,results.size()); assertEquals("arrived",results.getFirst().code());

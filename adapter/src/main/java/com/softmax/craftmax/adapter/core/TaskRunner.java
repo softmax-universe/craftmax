@@ -153,8 +153,8 @@ public final class TaskRunner {
         if (hit != null) {
             if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
             reflex = hit;
-            if (task != null && now - suspendedAt >= 12000) {
-                finish("failed", "hazard"); // bounded act suspension; idle self-preservation continues
+            if (task != null && now - Math.max(suspendedAt, task.created) >= 12000) {
+                finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
             body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null && owner == token);
@@ -251,6 +251,7 @@ public final class TaskRunner {
                 t.legGoal = target;
                 Vec3 here = body.position(); double flat = Math.hypot(target.x()-here.x(), target.z()-here.z());
                 t.leg = flat > 48 ? here.add((target.x()-here.x())*32/flat, 0, (target.z()-here.z())*32/flat) : target;
+                if (body.blocked(t.leg)) t.leg = target;
             }
             body.navigate(t.leg, t.leg.equals(target) ? radius : 1, now, active);
         }
@@ -282,6 +283,9 @@ public final class TaskRunner {
         if (body.walks() && now - t.lastProgress >= 3000) {
             if (t.rung == RUNGS.length) { finish("failed", "stuck"); return; }
             String rung = RUNGS[t.rung++]; t.lastProgress = now;
+            // An intermediate geometric leg is only a hint. Repath to the actual
+            // goal before escalating: a solid/unreachable waypoint is not a blocked trip.
+            if (rung.equals("repath")) { t.leg = target; t.legGoal = target; }
             body.recoverNavigation(rung, target, now, active);
             if (rung.equals("unstick") && active.getAsBoolean()) {
                 unstuckUntil = now + 800;

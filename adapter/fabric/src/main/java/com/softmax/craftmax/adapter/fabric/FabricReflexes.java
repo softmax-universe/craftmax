@@ -13,6 +13,7 @@ final class FabricReflexes {
     private long next, generation;
     private String recovery;
     private BlockWork work;
+    private BlockPos digging;
     private Vec3 goal;
     private int step;
     private static final int[][] DIRS={{1,0},{-1,0},{0,1},{0,-1}};
@@ -84,7 +85,17 @@ final class FabricReflexes {
         if(!active.getAsBoolean())return;
         clear(); body.navigation.stop(); recovery=rung.equals("tower") && target.y()>body.position().y()+3 && !atOpenSky()?"to_surface":rung; goal=target; generation=body.runner.movementOwner(); step=0; next=now;
     }
-    void clear() { BlockWork old=work; work=null; recovery=null; if(old!=null)old.cancel(); }
+    void clear() { BlockWork old=work; work=null; digging=null; recovery=null; if(old!=null)old.cancel(); }
+    private boolean safeDig(BlockPos target) {
+        if (!loaded(target) || dangerous(target) || target.getY() < at(body.position()).getY()) return false;
+        var state=body.level().getBlockState(target);
+        if (!FabricBody.simple(state) || state.hasBlockEntity()) return false;
+        for (var dir:net.minecraft.core.Direction.values()) {
+            BlockPos near=target.relative(dir);
+            if (!loaded(near) || !body.level().getFluidState(near).isEmpty() || dangerous(near)) return false;
+        }
+        return true;
+    }
     /** true while a recovery maneuver owns this tick. */
     boolean tick(long now,BooleanSupplier active) {
         if(recovery==null)return false;
@@ -92,8 +103,11 @@ final class FabricReflexes {
         if(!own.getAsBoolean()) {clear();return true;}
         if(now<next)return true;
         if(work!=null) {
-            Result result=work.tick(now,own);
-            if(result!=null) {work=null; if(!result.status().equals("done"))clear();}
+            // FabricBody rechecks this supplier after every callback and immediately
+            // before setBlock; recovery terrain safety must survive the mining delay.
+            BlockPos target=digging;
+            Result result=work.tick(now,()->own.getAsBoolean() && (target==null || safeDig(target)));
+            if(result!=null) {work=null; digging=null; if(!result.status().equals("done"))clear();}
             return true;
         }
         String rung=recovery;
@@ -130,7 +144,7 @@ final class FabricReflexes {
                 }
                 var a=new Action("reflex_recovery","mc.dig",body.helper.id(),60,Map.of("x",c.getX(),"y",c.getY(),"z",c.getZ()));
                 if(body.check(a,null)!=null || !own.getAsBoolean()) {clear();return true;}
-                work=new BlockWork(body,a,now); return true;
+                digging=c; work=new BlockWork(body,a,now); return true;
             }
         }
         Vec3 dest=new Vec3(front.getX()+.5,front.getY(),front.getZ()+.5);
