@@ -25,14 +25,19 @@ export const compactSkills = skills => skills.map(({ id, description, requires }
 export function plannerMessages(prompt, schema, recalledSkills = []) {
   const wireSchema = schema?.properties ? { ...schema, required: Object.keys(schema.properties) } : schema;
   const schemaBytes = bytes(JSON.stringify(wireSchema));
+  const routingMarker = '\n\nFast concierge routing notes (advisory): ';
+  const customPrompt = () => {
+    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES && prompt.includes(routingMarker))
+      prompt = prompt.slice(0, prompt.indexOf(routingMarker));
+    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
+    return { prompt, userPrompt: prompt };
+  };
   let document;
   try { document = JSON.parse(prompt); } catch {
-    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
-    return { prompt, userPrompt: prompt };
+    return customPrompt();
   }
   if (!document || Array.isArray(document) || typeof document !== 'object' || typeof document.instruction !== 'string' || !document.catalog) {
-    if (bytes(prompt) + schemaBytes >= PLANNER_PROMPT_BYTES) throw Error('planner prompt budget exceeded');
-    return { prompt, userPrompt: prompt };
+    return customPrompt();
   }
   const available = document.catalog;
   document.catalog = standingCatalog;
@@ -54,9 +59,11 @@ export function plannerMessages(prompt, schema, recalledSkills = []) {
   else if (Array.isArray(document.skill_memory)) document.skill_memory = compactSkills(document.skill_memory);
   const systemPrompt = JSON.stringify(system);
   const fits = () => bytes(systemPrompt) + bytes(JSON.stringify(document)) + schemaBytes < PLANNER_PROMPT_BYTES;
+  // Discard all advisory routing before touching observed receipts or memory.
+  while (!fits() && Array.isArray(document.fast_concierge) && document.fast_concierge.length > 1) document.fast_concierge.shift();
+  if (!fits()) delete document.fast_concierge;
   // Receipts, timeline and registry recall are chronological (oldest first).
   const oldest = [
-    [document.fast_concierge, 'shift'],
     [document.adapter_receipts_json, 'shift'],
     [document.recent_timeline?.entries, 'shift'],
     [document.recent_requests, 'shift'],
