@@ -6,7 +6,7 @@ use common::MemoryHost;
 
 fn patch() -> serde_json::Value {
     json!({"kind":"script","id":"learned_patrol","description":"Patrol using a count parameter",
-        "target":"js-sandbox-v1","digest":"a".repeat(64),
+        "target":"js-sandbox-v1","digest":format!("sha256:{}", "a".repeat(64)),
         "params_schema":{"type":"object","properties":{"count":{"type":"integer"}},"required":["count"]}})
 }
 #[test]
@@ -23,7 +23,7 @@ fn script_is_registered_advertised_and_dispatched_with_params() {
     let args: serde_json::Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
     assert_eq!(args["id"], "learned_patrol");
     assert_eq!(args["params"]["count"], 100);
-    assert_eq!(args["digest"], "a".repeat(64));
+    assert_eq!(args["digest"], format!("sha256:{}", "a".repeat(64)));
 }
 #[test]
 fn invalid_patch_or_non_object_params_never_dispatch() {

@@ -16,7 +16,7 @@ const docs = {
 export function minecraftTarget(advertised = Object.keys(docs)) {
   return {
     runtime_target: 'js-sandbox-v1',
-    target_docs: `Minecraft helper target. Use await ctx.act(op,args) for real receipt-bound actions, await ctx.state() for a fresh read-only snapshot, and ctx.signal for cancellation. Check receipts before dependent work. Loops, branching, parameters and persistent work are executable skills, not missing primitives. No direct network, filesystem, timers or world authority. Only use advertised primitives; owner/claim/reach/material/kill/presence policy remains enforced at every real dispatch. Geometry uses integer cells and live fractional pos. Never lower floor_y to clear terrain. Confirm the surface with mc.query ground, then clear from floor_y+1. Claims/read visibility cannot be expanded by code or remembered coordinates. Follow slices are at most five seconds; a new user request permanently retires the previous loop.`,
+    target_docs: `Minecraft helper target. Define async function run(ctx, params). Use await ctx.act(op,args) for real receipt-bound actions, ctx.state() for the read-only snapshot refreshed after each receipt, and ctx.signal for cancellation. Check receipts before dependent work. Loops, branching, parameters and persistent work are executable skills, not missing primitives. No direct network, filesystem, timers or world authority. Only use advertised primitives; owner/claim/reach/material/kill/presence policy remains enforced at every real dispatch. Geometry uses integer cells and live fractional pos. Never lower floor_y to clear terrain. Confirm the surface with mc.query ground, then clear from floor_y+1. Claims/read visibility cannot be expanded by code or remembered coordinates. Follow slices are at most five seconds; a new user request permanently retires the previous loop.`,
     state_schema: schema({
       pos: { description: 'Live helper position, {x,y,z}; may be fractional or unavailable.' },
       owner: { description: 'Authenticated live owner snapshot: player, online, pos, stop_epoch and presence policy; absent means no authority.' },
@@ -25,8 +25,8 @@ export function minecraftTarget(advertised = Object.keys(docs)) {
       gaze: { description: 'Live owner pointing observation, if available; never x-ray authority.' },
       playProfile: { type: 'string', description: 'Current body play profile; creative-sandbox is not survival stock authority.' },
     }),
-    primitives: Object.entries(docs).filter(([name]) => advertised.includes(name)).map(([name, [description, args_schema]]) => ({ name, description, args_schema,
-      constraints: 'Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations.' })),
+    primitives: Object.fromEntries(Object.entries(docs).filter(([name]) => advertised.includes(name)).map(([name, [description, args_schema]]) => [name, { description, args_schema,
+      constraints: ['Adapter enforces current capability, custody, claim, reach, visibility and stock. Never retry uncertain mutations.'] }])),
     limits: { max_code_bytes: 16384, max_trial_steps: 64 },
   };
 }

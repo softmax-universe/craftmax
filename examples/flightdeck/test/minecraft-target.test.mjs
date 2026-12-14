@@ -5,11 +5,11 @@ import { minecraftTarget, minecraftState } from '../minecraft-target.mjs';
 test('Minecraft target advertises only installed primitives and live state fields', () => {
   const target = minecraftTarget();
   assert.equal(target.runtime_target, 'js-sandbox-v1');
-  assert.deepEqual(target.primitives.map(p => p.name).sort(), ['mc.follow','mc.goto','mc.place','mc.fill_area','mc.clear_area','mc.dig','mc.query','mc.stop'].sort());
+  assert.deepEqual(Object.keys(target.primitives).sort(), ['mc.follow','mc.goto','mc.place','mc.fill_area','mc.clear_area','mc.dig','mc.query','mc.stop'].sort());
   assert.deepEqual(Object.keys(target.state_schema.properties), ['pos','owner','hp','inventory','gaze','playProfile']);
   assert.match(target.target_docs, /floor_y\+1/);
   assert.match(target.target_docs, /claim.*reach/);
-  assert.equal(minecraftTarget(['mc.goto']).primitives.length, 1);
+  assert.equal(Object.keys(minecraftTarget(['mc.goto']).primitives).length, 1);
 });
 test('state projection is fresh, detached and includes owner gaze', () => {
   const wire = {params:{data:{pos:{x:1.5,y:80,z:2},owner:{player:'p_owner',gaze:{x:4,y:80,z:3}},hp:20,inventory:[]}}};

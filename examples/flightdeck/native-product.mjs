@@ -20,6 +20,7 @@ import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
 import { processFactory } from './native-factory-skills.mjs';
+import { executeMinecraftScript, scriptMetadata } from './minecraft-script.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
@@ -217,6 +218,7 @@ export class NativeProduct {
     this.needsCancel = true;
     // Keep same-route custody so recovery can confirm Stop before reacquiring.
     // Replacement-route appearance explicitly retires this lease instead.
+    this.scriptAbort?.abort();
     this.abort?.abort();
   }
   current(epoch, stopFence) {
@@ -585,7 +587,7 @@ export class NativeProduct {
           await this.commitReceipt(epoch, ticket, correlation, JSON.stringify({source:'factory',result:{status:'done',
             evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}), this.turnCorrelation);
         } else if (output.type === 'minecraft.act') {
-          if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
+          if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op) || output.action.args?.op === 'learned.script') ||
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
@@ -620,6 +622,18 @@ export class NativeProduct {
             await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
               action_id: output.action.id, outcome_json: guestReceipt({ source: 'local', result: { status: 'cancelled', code: 'awaiting_recovery' } }),
             }, output.action.correlation_id);
+            continue;
+          }
+          if (op === 'learned.script') {
+            try {
+              await executeMinecraftScript.call(this,args,epoch);
+              await this.commitReceipt(epoch,output.action.id,output.action.correlation_id,guestReceipt({source:'local',result:{status:'uncertain',code:'script_finished_requires_verification'}}));
+            } catch (error) {
+              this.check(epoch);
+              await this.steerStop; this.steerStop = undefined;
+              await this.flushSteering(epoch);
+              await this.commitReceipt(epoch,output.action.id,output.action.correlation_id,guestReceipt({source:'local',result:{status:'cancelled',code:'script_retired',note:error.message}}));
+            }
             continue;
           }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
@@ -796,7 +810,7 @@ export class NativeProduct {
         }
         if (this.brain) for (const { ticket_id, status, ...recipe } of this.requestMemory.snapshot().skills) {
           if (status !== 'ready') continue;
-          const recipe_json = JSON.stringify(recipe);
+          const recipe_json = JSON.stringify(recipe.kind === 'script' ? scriptMetadata(recipe) : recipe);
           if (this.installedRecipes.get(recipe.id) === recipe_json) continue;
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'factory.patch', { recipe_json }, id());
@@ -865,6 +879,7 @@ export class NativeProduct {
     const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
     this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
     if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
+    this.scriptAbort?.abort();
     this.abort?.abort();
     this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
@@ -941,6 +956,7 @@ export class NativeProduct {
     this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
+    this.scriptAbort?.abort();
     this.abort?.abort();
     const epoch = this.epoch;
     const stopFence = this.stopFence = () => epoch === this.epoch && pinned();

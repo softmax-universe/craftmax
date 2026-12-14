@@ -27,7 +27,7 @@ impl Recipe {
         if self.is_script() {
             if !self.steps.is_empty()
                 || self.target.as_deref() != Some("js-sandbox-v1")
-                || !self.digest.as_deref().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))
+                || !self.digest.as_deref().is_some_and(|s| s.strip_prefix("sha256:").is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())))
                 || !self.params_schema.as_ref().is_some_and(|s| s.is_object() && s["type"] == "object" && s.to_string().len() <= MAX_ARGS_BYTES)
             { return Err(bad()); }
             return Ok(());
@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn script_metadata_and_json_params() {
         let mut v = json!({"kind":"script","id":"learned_patrol","description":"Patrol until stopped",
-            "params_schema":{"type":"object"},"target":"js-sandbox-v1","digest":"a".repeat(64)});
+            "params_schema":{"type":"object"},"target":"js-sandbox-v1","digest":format!("sha256:{}", "a".repeat(64))});
         let r: Recipe = serde_json::from_value(v.clone()).unwrap();
         assert!(r.validate().is_ok());
         assert_eq!(r.call("{\"rounds\":100}").unwrap()["params"]["rounds"], 100);
