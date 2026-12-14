@@ -1,116 +1,261 @@
 name: Native Factory companion
-on:
-  pull_request:
-    paths:
-      - 'examples/flightdeck/**'
-      - 'examples/coglet-companion/**'
-      - 'examples/voice-companion/**'
-      - 'coglets/**'
-      - 'connector/**'
-      - 'driver/**'
-      - 'adapter/**'
-      - 'spec/**'
-      - 'minds/**'
-      - 'skills/**'
-      - 'demo/jdk.sh'
-      - 'demo/server.sh'
-      - 'demo/validate-bind.py'
-      - '.github/workflows/factory-companion.yml'
+'on':
+  pull_request: null
+  merge_group: null
   push:
-    branches: [main]
-    paths:
-      - 'examples/flightdeck/**'
-      - 'examples/coglet-companion/**'
-      - 'examples/voice-companion/**'
-      - 'coglets/**'
-      - 'connector/**'
-      - 'driver/**'
-      - 'adapter/**'
-      - 'spec/**'
-      - 'minds/**'
-      - 'skills/**'
-      - 'demo/jdk.sh'
-      - 'demo/server.sh'
-      - 'demo/validate-bind.py'
-      - '.github/workflows/factory-companion.yml'
-  workflow_dispatch:
+    branches:
+    - main
+  schedule:
+  - cron: 0 */6 * * *
+  workflow_dispatch: null
 permissions:
   contents: read
 jobs:
-  factory-companion:
+  changes:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    outputs:
+      selected: ${{ steps.filter.outputs.selected }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Install workflow test parser
+      run: npm --prefix evals ci --ignore-scripts --no-audit --no-fund
+    - name: Workflow contract and negative tests
+      run: node --test scripts/test-factory-ci.mjs
+    - id: filter
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+      run: node scripts/factory-ci.mjs select >> "$GITHUB_OUTPUT"
+  offline:
+    needs: changes
+    if: needs.changes.outputs.selected == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Bounded offline host and router
+      run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
+  build:
+    needs: changes
+    if: needs.changes.outputs.selected == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: dtolnay/rust-toolchain@1.100.0
-        with:
-          targets: wasm32-wasip1
-          components: rustfmt
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Bounded offline host and router
-        run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
-      - name: Pinned library and production guest build
-        run: bash examples/coglet-companion/build.sh --release
-      - name: Product policy and bounded model bridge
-        run: |
-          npm --prefix minds ci --ignore-scripts
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-          node --test examples/flightdeck/test/factory-skills.test.mjs examples/flightdeck/test/native-product*.test.mjs examples/flightdeck/test/native-capability.test.mjs examples/flightdeck/test/native-stop-races.test.mjs
-          node --test examples/flightdeck/test/coworld-memory.test.mjs examples/flightdeck/test/native-coworld.test.mjs examples/flightdeck/test/native-coworld-stop.test.mjs
-      - name: Real coglet-llm voice RPCs against loopback provider
-        run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
-      - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
-      - name: Install Deck integration dependencies
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
-      - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
-      - name: Build the Paper adapter
-        run: |
-          export JAVA_HOME="$(demo/jdk.sh home)"
-          cd adapter && ./gradlew --no-daemon jar -x test
-      - name: Start owned disposable Paper
-        run: |
-          export CRAFTMAX_STATE="$(mktemp -d "$RUNNER_TEMP/factory-companion-paper.XXXXXX")"
-          echo "CRAFTMAX_STATE=$CRAFTMAX_STATE" >> "$GITHUB_ENV"
-          demo/server.sh up
-      - name: Real native Deck against Paper
-        env:
-          CRAFTMAX_NATIVE_DECK_PAPER: '1'
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          paper_env="$(demo/server.sh env)"
-          eval "$paper_env"
-          node --test connector/paper/native-command-deck.test.mjs
-      - name: Stop owned Paper
-        if: ${{ always() && env.CRAFTMAX_STATE != '' }}
-        run: demo/server.sh down
-      - name: Minecraft policy and real product Wasm composition
-        run: |
-          cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
-          timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
-      - name: Format and locked native check
-        working-directory: examples/coglet-companion
-        run: |
-          cargo fmt --package craftmax-coglet-companion -- --check
-          cargo check --locked
-      - name: Real Factory DatabaseStep, process death and fail-closed recovery
-        working-directory: examples/coglet-companion
-        run: timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion
-      - name: Real five-guest routing and replay fences (no body dispatch)
-        working-directory: examples/coglet-companion
-        run: |
-          timeout 120 python3 guest_smoke.py
-          timeout 120 node --test host_smoke.mjs
-      - name: Native authority, pending-inbox and module-lease fences
-        working-directory: examples/coglet-companion
-        run: timeout 300 cargo test --release --locked -- --test-threads=1
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: dtolnay/rust-toolchain@1.100.0
+      with:
+        targets: wasm32-wasip1
+        components: rustfmt
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Cache pinned Cargo dependency work
+      uses: actions/cache@v4
+      with:
+        path: |-
+          ~/.cargo/registry
+          ~/.cargo/git
+          examples/coglet-companion/target
+          coglets/minecraft-product/target
+        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
+        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-
+    - name: Pinned library and production guest build
+      run: bash examples/coglet-companion/build.sh --release
+    - name: Package exact-head native fixture
+      run: |
+        # Carry verified pinned source bytes, not the upstream Git history/cache.
+        tar --exclude='.source/coglet/.git' -czf "$RUNNER_TEMP/factory-native.tgz" -C examples/coglet-companion .source .build target/release/craftmax-coglet-companion
+        test "$(stat -c %s "$RUNNER_TEMP/factory-native.tgz")" -lt 104857600
+    - uses: actions/upload-artifact@v4
+      with:
+        name: factory-native-${{ github.sha }}
+        path: ${{ runner.temp }}/factory-native.tgz
+        retention-days: 1
+        if-no-files-found: error
+  flightdeck:
+    needs:
+    - changes
+    - build
+    if: needs.changes.outputs.selected == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: actions/download-artifact@v4
+      with:
+        name: factory-native-${{ github.sha }}
+        path: examples/coglet-companion
+    - name: Unpack exact-head fixture
+      run: tar -xzf examples/coglet-companion/factory-native.tgz -C examples/coglet-companion
+    - name: Restore executable permissions
+      run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
+    - name: Install integration dependencies once per shard
+      run: |-
+        npm --prefix minds ci --ignore-scripts
+        npm --prefix driver ci --no-audit --no-fund
+        npm --prefix connector ci --no-audit --no-fund
+    - name: Product policy and bounded model bridge
+      run: |-
+        node --test examples/flightdeck/test/factory-skills.test.mjs examples/flightdeck/test/native-product*.test.mjs examples/flightdeck/test/native-capability.test.mjs examples/flightdeck/test/native-stop-races.test.mjs
+        node --test examples/flightdeck/test/coworld-memory.test.mjs examples/flightdeck/test/native-coworld.test.mjs examples/flightdeck/test/native-coworld-stop.test.mjs
+    - name: Full Flightdeck regressions against pinned core primitives
+      run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
+  native:
+    needs:
+    - changes
+    - build
+    if: needs.changes.outputs.selected == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Cache pinned Cargo dependency work
+      uses: actions/cache@v4
+      with:
+        path: |-
+          ~/.cargo/registry
+          ~/.cargo/git
+          examples/coglet-companion/target
+          coglets/minecraft-product/target
+        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
+        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-
+    - uses: actions/download-artifact@v4
+      with:
+        name: factory-native-${{ github.sha }}
+        path: examples/coglet-companion
+    - name: Unpack exact-head fixture
+      run: tar -xzf examples/coglet-companion/factory-native.tgz -C examples/coglet-companion
+    - name: Restore executable permissions
+      run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
+    - uses: dtolnay/rust-toolchain@1.100.0
+      with:
+        targets: wasm32-wasip1
+        components: rustfmt
+    - name: Install integration dependencies once per shard
+      run: |-
+        npm --prefix minds ci --ignore-scripts
+        npm --prefix driver ci --no-audit --no-fund
+        npm --prefix connector ci --no-audit --no-fund
+    - name: Real coglet-llm voice RPCs against loopback provider
+      run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
+    - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
+      run: |
+        export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
+        test -x "$COGLET_BIN"
+        node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
+    - name: Minecraft policy and real product Wasm composition
+      run: |
+        cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
+        timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
+    - name: Format and locked native check
+      working-directory: examples/coglet-companion
+      run: |
+        cargo fmt --package craftmax-coglet-companion -- --check
+        cargo check --locked
+    - name: Real Factory DatabaseStep, process death and fail-closed recovery
+      working-directory: examples/coglet-companion
+      run: timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion
+    - name: Real five-guest routing and replay fences (no body dispatch)
+      working-directory: examples/coglet-companion
+      run: |
+        timeout 120 python3 guest_smoke.py
+        timeout 120 node --test host_smoke.mjs
+    - name: Native authority, pending-inbox and module-lease fences
+      working-directory: examples/coglet-companion
+      run: timeout 300 cargo test --release --locked -- --test-threads=1
+  paper:
+    needs:
+    - changes
+    - build
+    if: needs.changes.outputs.selected == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: actions/download-artifact@v4
+      with:
+        name: factory-native-${{ github.sha }}
+        path: examples/coglet-companion
+    - name: Unpack exact-head fixture
+      run: tar -xzf examples/coglet-companion/factory-native.tgz -C examples/coglet-companion
+    - name: Restore executable permissions
+      run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
+    - name: Install integration dependencies once per shard
+      run: |-
+        npm --prefix minds ci --ignore-scripts
+        npm --prefix driver ci --no-audit --no-fund
+        npm --prefix connector ci --no-audit --no-fund
+    - name: Build the Paper adapter
+      run: |
+        export JAVA_HOME="$(demo/jdk.sh home)"
+        cd adapter && ./gradlew --no-daemon jar -x test
+    - name: Start owned disposable Paper
+      run: |
+        export CRAFTMAX_STATE="$(mktemp -d "$RUNNER_TEMP/factory-companion-paper.XXXXXX")"
+        echo "CRAFTMAX_STATE=$CRAFTMAX_STATE" >> "$GITHUB_ENV"
+        demo/server.sh up
+    - name: Real native Deck against Paper
+      env:
+        CRAFTMAX_NATIVE_DECK_PAPER: '1'
+      run: |
+        export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
+        test -x "$COGLET_BIN"
+        paper_env="$(demo/server.sh env)"
+        eval "$paper_env"
+        node --test connector/paper/native-command-deck.test.mjs
+    - name: Stop owned Paper
+      if: ${{ always() && env.CRAFTMAX_STATE != '' }}
+      run: demo/server.sh down
+  factory-companion:
+    needs:
+    - changes
+    - offline
+    - build
+    - flightdeck
+    - native
+    - paper
+    if: always()
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Fail closed on missing, failed, skipped or cancelled qualification
+      env:
+        NEEDS_JSON: ${{ toJSON(needs) }}
+      run: node scripts/factory-ci.mjs aggregate

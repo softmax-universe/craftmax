@@ -1,0 +1,400 @@
+[
+  {
+    "conclusion": "success",
+    "created_at": "2026-12-14T08:24:48Z",
+    "event": "push",
+    "head_sha": "58d139e3ca145b69968ac0712ee25ddf02d37de6",
+    "html_url": "https://github.com/softmax-universe/craftmax/actions/runs/49243871341",
+    "id": 49243871341,
+    "run_started_at": "2026-12-14T08:24:48Z",
+    "updated_at": "2026-12-14T08:39:43Z",
+    "jobs": [
+      {
+        "completed_at": "2026-12-14T08:39:43Z",
+        "conclusion": "success",
+        "id": 151496770900,
+        "name": "factory-companion",
+        "started_at": "2026-12-14T08:24:53Z",
+        "steps": [
+          {
+            "completed_at": "2026-12-14T08:24:54Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "started_at": "2026-12-14T08:24:54Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:24:54Z",
+            "conclusion": "success",
+            "name": "Set up runner",
+            "started_at": "2026-12-14T08:24:54Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:24:55Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+            "started_at": "2026-12-14T08:24:54Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:25:02Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@1.100.0",
+            "started_at": "2026-12-14T08:24:55Z",
+            "seconds": 7.0
+          },
+          {
+            "completed_at": "2026-12-14T08:25:02Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "started_at": "2026-12-14T08:25:02Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:25:03Z",
+            "conclusion": "success",
+            "name": "Bounded offline host and router",
+            "started_at": "2026-12-14T08:25:02Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:31:44Z",
+            "conclusion": "success",
+            "name": "Pinned library and production guest build",
+            "started_at": "2026-12-14T08:25:03Z",
+            "seconds": 401.0
+          },
+          {
+            "completed_at": "2026-12-14T08:31:48Z",
+            "conclusion": "success",
+            "name": "Product policy and bounded model bridge",
+            "started_at": "2026-12-14T08:31:44Z",
+            "seconds": 4.0
+          },
+          {
+            "completed_at": "2026-12-14T08:31:49Z",
+            "conclusion": "success",
+            "name": "Real coglet-llm voice RPCs against loopback provider",
+            "started_at": "2026-12-14T08:31:48Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:34:07Z",
+            "conclusion": "success",
+            "name": "Full Flightdeck regressions against pinned core primitives",
+            "started_at": "2026-12-14T08:31:49Z",
+            "seconds": 138.0
+          },
+          {
+            "completed_at": "2026-12-14T08:34:10Z",
+            "conclusion": "success",
+            "name": "Install Deck integration dependencies",
+            "started_at": "2026-12-14T08:34:07Z",
+            "seconds": 3.0
+          },
+          {
+            "completed_at": "2026-12-14T08:35:48Z",
+            "conclusion": "success",
+            "name": "Real native Deck restart, Factory patches and multi-body work against a loopback adapter",
+            "started_at": "2026-12-14T08:34:10Z",
+            "seconds": 98.0
+          },
+          {
+            "completed_at": "2026-12-14T08:36:03Z",
+            "conclusion": "success",
+            "name": "Build the Paper adapter",
+            "started_at": "2026-12-14T08:35:48Z",
+            "seconds": 15.0
+          },
+          {
+            "completed_at": "2026-12-14T08:36:12Z",
+            "conclusion": "success",
+            "name": "Start owned disposable Paper",
+            "started_at": "2026-12-14T08:36:03Z",
+            "seconds": 9.0
+          },
+          {
+            "completed_at": "2026-12-14T08:36:38Z",
+            "conclusion": "success",
+            "name": "Real native Deck against Paper",
+            "started_at": "2026-12-14T08:36:12Z",
+            "seconds": 26.0
+          },
+          {
+            "completed_at": "2026-12-14T08:36:40Z",
+            "conclusion": "success",
+            "name": "Stop owned Paper",
+            "started_at": "2026-12-14T08:36:38Z",
+            "seconds": 2.0
+          },
+          {
+            "completed_at": "2026-12-14T08:38:14Z",
+            "conclusion": "success",
+            "name": "Minecraft policy and real product Wasm composition",
+            "started_at": "2026-12-14T08:36:40Z",
+            "seconds": 94.0
+          },
+          {
+            "completed_at": "2026-12-14T08:38:40Z",
+            "conclusion": "success",
+            "name": "Format and locked native check",
+            "started_at": "2026-12-14T08:38:14Z",
+            "seconds": 26.0
+          },
+          {
+            "completed_at": "2026-12-14T08:38:48Z",
+            "conclusion": "success",
+            "name": "Real Factory DatabaseStep, process death and fail-closed recovery",
+            "started_at": "2026-12-14T08:38:40Z",
+            "seconds": 8.0
+          },
+          {
+            "completed_at": "2026-12-14T08:38:59Z",
+            "conclusion": "success",
+            "name": "Real five-guest routing and replay fences (no body dispatch)",
+            "started_at": "2026-12-14T08:38:48Z",
+            "seconds": 11.0
+          },
+          {
+            "completed_at": "2026-12-14T08:39:41Z",
+            "conclusion": "success",
+            "name": "Native authority, pending-inbox and module-lease fences",
+            "started_at": "2026-12-14T08:38:59Z",
+            "seconds": 42.0
+          },
+          {
+            "completed_at": "2026-12-14T08:39:41Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "started_at": "2026-12-14T08:39:41Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:39:41Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+            "started_at": "2026-12-14T08:39:41Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:39:41Z",
+            "conclusion": "success",
+            "name": "Complete runner",
+            "started_at": "2026-12-14T08:39:41Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:39:42Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "started_at": "2026-12-14T08:39:41Z",
+            "seconds": 1.0
+          }
+        ],
+        "seconds": 890.0,
+        "queue_seconds": 5.0
+      }
+    ],
+    "wall_seconds": 895.0
+  },
+  {
+    "conclusion": "success",
+    "created_at": "2026-12-14T07:58:58Z",
+    "event": "pull_request",
+    "head_sha": "69731f09d7e074e4246d0ecd606cf4bce49eb1c2",
+    "html_url": "https://github.com/softmax-universe/craftmax/actions/runs/49239885936",
+    "id": 49239885936,
+    "run_started_at": "2026-12-14T07:58:58Z",
+    "updated_at": "2026-12-14T08:14:04Z",
+    "jobs": [
+      {
+        "completed_at": "2026-12-14T08:14:03Z",
+        "conclusion": "success",
+        "id": 151483583847,
+        "name": "factory-companion",
+        "started_at": "2026-12-14T07:59:04Z",
+        "steps": [
+          {
+            "completed_at": "2026-12-14T07:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "started_at": "2026-12-14T07:59:04Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T07:59:05Z",
+            "conclusion": "success",
+            "name": "Set up runner",
+            "started_at": "2026-12-14T07:59:05Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T07:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+            "started_at": "2026-12-14T07:59:05Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T07:59:13Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@1.100.0",
+            "started_at": "2026-12-14T07:59:06Z",
+            "seconds": 7.0
+          },
+          {
+            "completed_at": "2026-12-14T07:59:13Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "started_at": "2026-12-14T07:59:13Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T07:59:14Z",
+            "conclusion": "success",
+            "name": "Bounded offline host and router",
+            "started_at": "2026-12-14T07:59:13Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:05:45Z",
+            "conclusion": "success",
+            "name": "Pinned library and production guest build",
+            "started_at": "2026-12-14T07:59:14Z",
+            "seconds": 391.0
+          },
+          {
+            "completed_at": "2026-12-14T08:05:49Z",
+            "conclusion": "success",
+            "name": "Product policy and bounded model bridge",
+            "started_at": "2026-12-14T08:05:45Z",
+            "seconds": 4.0
+          },
+          {
+            "completed_at": "2026-12-14T08:05:50Z",
+            "conclusion": "success",
+            "name": "Real coglet-llm voice RPCs against loopback provider",
+            "started_at": "2026-12-14T08:05:49Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:08:15Z",
+            "conclusion": "success",
+            "name": "Full Flightdeck regressions against pinned core primitives",
+            "started_at": "2026-12-14T08:05:50Z",
+            "seconds": 145.0
+          },
+          {
+            "completed_at": "2026-12-14T08:08:18Z",
+            "conclusion": "success",
+            "name": "Install Deck integration dependencies",
+            "started_at": "2026-12-14T08:08:15Z",
+            "seconds": 3.0
+          },
+          {
+            "completed_at": "2026-12-14T08:10:09Z",
+            "conclusion": "success",
+            "name": "Real native Deck restart, Factory patches and multi-body work against a loopback adapter",
+            "started_at": "2026-12-14T08:08:18Z",
+            "seconds": 111.0
+          },
+          {
+            "completed_at": "2026-12-14T08:10:24Z",
+            "conclusion": "success",
+            "name": "Build the Paper adapter",
+            "started_at": "2026-12-14T08:10:09Z",
+            "seconds": 15.0
+          },
+          {
+            "completed_at": "2026-12-14T08:10:33Z",
+            "conclusion": "success",
+            "name": "Start owned disposable Paper",
+            "started_at": "2026-12-14T08:10:24Z",
+            "seconds": 9.0
+          },
+          {
+            "completed_at": "2026-12-14T08:11:00Z",
+            "conclusion": "success",
+            "name": "Real native Deck against Paper",
+            "started_at": "2026-12-14T08:10:33Z",
+            "seconds": 27.0
+          },
+          {
+            "completed_at": "2026-12-14T08:11:02Z",
+            "conclusion": "success",
+            "name": "Stop owned Paper",
+            "started_at": "2026-12-14T08:11:00Z",
+            "seconds": 2.0
+          },
+          {
+            "completed_at": "2026-12-14T08:12:37Z",
+            "conclusion": "success",
+            "name": "Minecraft policy and real product Wasm composition",
+            "started_at": "2026-12-14T08:11:02Z",
+            "seconds": 95.0
+          },
+          {
+            "completed_at": "2026-12-14T08:13:02Z",
+            "conclusion": "success",
+            "name": "Format and locked native check",
+            "started_at": "2026-12-14T08:12:37Z",
+            "seconds": 25.0
+          },
+          {
+            "completed_at": "2026-12-14T08:13:10Z",
+            "conclusion": "success",
+            "name": "Real Factory DatabaseStep, process death and fail-closed recovery",
+            "started_at": "2026-12-14T08:13:02Z",
+            "seconds": 8.0
+          },
+          {
+            "completed_at": "2026-12-14T08:13:20Z",
+            "conclusion": "success",
+            "name": "Real five-guest routing and replay fences (no body dispatch)",
+            "started_at": "2026-12-14T08:13:10Z",
+            "seconds": 10.0
+          },
+          {
+            "completed_at": "2026-12-14T08:14:01Z",
+            "conclusion": "success",
+            "name": "Native authority, pending-inbox and module-lease fences",
+            "started_at": "2026-12-14T08:13:20Z",
+            "seconds": 41.0
+          },
+          {
+            "completed_at": "2026-12-14T08:14:02Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "started_at": "2026-12-14T08:14:01Z",
+            "seconds": 1.0
+          },
+          {
+            "completed_at": "2026-12-14T08:14:02Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+            "started_at": "2026-12-14T08:14:02Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:14:02Z",
+            "conclusion": "success",
+            "name": "Complete runner",
+            "started_at": "2026-12-14T08:14:02Z",
+            "seconds": 0.0
+          },
+          {
+            "completed_at": "2026-12-14T08:14:02Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "started_at": "2026-12-14T08:14:02Z",
+            "seconds": 0.0
+          }
+        ],
+        "seconds": 899.0,
+        "queue_seconds": 6.0
+      }
+    ],
+    "wall_seconds": 905.0
+  }
+]
