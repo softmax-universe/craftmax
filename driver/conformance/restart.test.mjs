@@ -91,7 +91,12 @@ test('scripted stock job survives owned Paper restart with stable custody and no
       const text=await r.run('list');r.close();return /Owner/.test(text);}catch{return false;}},30000);
     await attach(f);
     const back=await f.c.next(m=>m.method==='body.appeared'&&m.params.body===f.body);
-    assert.equal(back.params.data.name,identity.name);assert.deepEqual(back.params.data.owner,identity.owner);
+    assert.equal(back.params.data.name,identity.name);
+    // Authority epochs are fresh for the new Paper incarnation; stable logical
+    // custody is the body ID, owner player, class, settings and delegate roster.
+    for (const key of ['player','data_class','away_work','delegates'])
+      assert.deepEqual(back.params.data.owner[key],identity.owner[key],key);
+    assert.equal(back.params.data.owner.online,true);
     const current=await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body);
     assert.equal(current.params.data.task,null,'restart cancels old movement, never replays');
     assert.equal(await held(f)+await chestCount(f,-2)+await chestCount(f,2),16);
