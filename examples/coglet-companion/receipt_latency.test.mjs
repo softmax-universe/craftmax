@@ -48,10 +48,13 @@ test('ten queued fill/place receipts commit in under 300ms through the resident 
   await native(sources.planner, 'model.result', { request_id: request.id,
     decision_json: JSON.stringify({ reply: '', actions }) });
   const pid = product.host.process.child.pid;
+  const actionIds = new Set();
   const started = performance.now();
   for (let i = 0; i < 10; i++) {
     const action = product.outputs.filter(o => o.type === 'minecraft.act').at(-1)?.action;
     assert.ok(action, `queued action ${i} absent`);
+    assert.ok(!actionIds.has(action.id), `queued action ${i} reused a settled flight`);
+    actionIds.add(action.id);
     assert.equal(action.args.op, i % 2 ? 'mc.place' : 'mc.fill_area');
     // Exercise both observation and receipt commits, not just the dedupe fast path.
     product.observation = wire(i);
