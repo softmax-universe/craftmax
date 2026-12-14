@@ -112,8 +112,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
-Physical scope: `evals/gate/README.md`; never weaken consent/claim/watchdog gates.
 - Required: `docs/runbooks/session-projections.md`.
 
-- Run the capsule regression with `node --test minds/test/program-capsule.test.js`. Supply ordered state after the matched receipt, and bind every recovery branch before admission.
+- Capsules: `minds/programs/CAPSULES.md`.
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
