@@ -108,7 +108,10 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const changed = { ...settings.selected, slow: 'model-two' };
   assert.equal((await post('/api/models', changed)).status, 200);
   assert.deepEqual((await (await get('/api/models')).json()).selected, changed);
-  assert.equal((await post('/api/models', { ...changed, fast: 'unknown' })).status, 400);
+  // Legacy Face input is ignored, not persisted or exposed as an active role.
+  assert.equal((await post('/api/models', { ...changed, face: 'unknown' })).status, 200);
+  assert.deepEqual((await (await get('/api/models')).json()).selected, changed);
+  assert.equal((await post('/api/models', { ...changed, slow: 'unknown' })).status, 400);
   const stream = await fetch(runtime.origin + '/api/stream', { signal });
   const reader = stream.body.getReader();
   await readEvent(reader, text => text.includes('event: snapshot'));

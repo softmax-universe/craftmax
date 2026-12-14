@@ -597,9 +597,9 @@
   },
   "examples/flightdeck/concierge-chat.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e4f00fdc38850dc7fbcdf9788949fb658594da340efe760b9b566a6cb30d3936",
-    "callsSignature": "c0ff02b37e46faebfaf9ccc4ce2b77b83b5d502ccdfa6e95c78d1a2b179ea69c",
-    "callCount": 84,
+    "executableSignature": "2c9d333cd9c2aee70578dfb3717e46f78df9d00e98101cc9553a0fbd384416fe",
+    "callsSignature": "ce462f5921c68225c7a481a879fcc33ca2057c9dd7da969a35866d28babb4942",
+    "callCount": 90,
     "sendSites": [],
     "imports": [
       {
@@ -1296,7 +1296,7 @@
   },
   "examples/flightdeck/native-approach.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7770080094bdf0147ad2def53d124f6586da06cd8ae3ad0c9904f4e6f280bdec",
+    "executableSignature": "d591bf09dacf1f4a9771c6f86c1ce5671ff7d4ab22df75d3fb02e72c85d897f8",
     "callsSignature": "62eca9f872a216e4d8dec2ada58a42a9e10ce675d433993262636149259e3f70",
     "callCount": 27,
     "sendSites": [],
