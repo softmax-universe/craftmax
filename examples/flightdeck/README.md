@@ -293,7 +293,8 @@ credentials private in the launcher environment. The subtitle path sends
 `helper hud <pinned-body>`. The action bar is blank when idle:
 helper tasks, thoughts, movement, completion and Face replies never fill it.
 On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
-The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+While PCM STT finalizes after key release, empty sending shows `🎙️ …` rather than blank.
+The final transcript shows `🎙️ words` for 3.5 seconds, then clears to blank,
 including after chat admission/client cleanup. New PTT input supersedes that hold.
 Labels are sanitized, Unicode-safe and capped at 48 characters including the
 microphone/cursor. Stalled listening/partials expire after three seconds; clients
