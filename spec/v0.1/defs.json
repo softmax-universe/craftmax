@@ -543,6 +543,28 @@
               "type": "null"
             }
           ]
+        },
+        "fluid_hit": {
+          "description": "First fluid-aware gaze hit, if fluid precedes solids. Optional on adapters without fluid observations.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "water_surface": {
+          "description": "Water gaze X/Z and placement waterline Y (top boundary of the first hit water voxel), not the seabed.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/precise_pos"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose."

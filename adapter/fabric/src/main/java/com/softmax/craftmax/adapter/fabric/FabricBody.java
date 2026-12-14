@@ -404,7 +404,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     Map<String,Object> ground() {
         BlockPos feet = entity.blockPosition();
-        return GroundQuery.observe(feet.getX(), feet.getY(), feet.getZ(), new GroundQuery.Port() {
+        var evidence = GroundQuery.observe(feet.getX(), feet.getY(), feet.getZ(), new GroundQuery.Port() {
             public boolean available(int x, int y, int z) {
                 BlockPos p = new BlockPos(x, y, z);
                 return level().isInWorldBounds(p) && level().hasChunkAt(p) && claimed(p);
@@ -419,6 +419,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                     new BlockPos(x, y, z), 16);
             }
         });
+        FabricWaterColumn.append(this,feet,evidence);
+        return evidence;
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
         if (!what.equals("structure")) return query(what);
