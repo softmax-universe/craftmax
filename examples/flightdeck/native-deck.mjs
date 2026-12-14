@@ -1,5 +1,5 @@
 import { NativeOwner, initializeNativeRoot } from './native-owner.mjs';
-import { timelineSummarizer } from './timeline-model.mjs';
+import { timelineSummarizer } from './native-models.mjs';
 import { NativeParcels } from './native-parcels.mjs';
 import {TurnLatency, acknowledgeTurn} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
