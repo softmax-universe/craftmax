@@ -15,15 +15,16 @@ export function recallPrompt(prompt) {
   let recent = [], world = null;
   try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
   try { world = this.registry?.recall() ?? null; } catch { /* best effort */ }
-  if (!recent.length && !world) return prompt;
-  const recall = recent.length ? { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, entries: recent } : undefined;
+  if (!recent.length && !world && !this.timeline?.context?.()) return prompt;
+  const compressed = this.timeline?.context?.({ exclude: this.currentChat });
+  const recall = recent.length || compressed ? { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, compressed, entries: recent } : undefined;
   try {
     const document = JSON.parse(prompt);
     if (document && typeof document === 'object' && !Array.isArray(document))
-      return JSON.stringify({ ...document, ...(recall ? { recent_timeline: recall } : {}), ...(world ? { world_memory: world } : {}) });
+      return JSON.stringify({ ...(recall ? { recent_timeline: recall } : {}), ...document, ...(world ? { world_memory: world } : {}) });
   } catch { /* Non-JSON test/custom guests get appended sections below. */ }
   return prompt + (recall ? `\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
-    recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n') : '') +
+    (compressed || recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n')) : '') +
     (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
       `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
 }

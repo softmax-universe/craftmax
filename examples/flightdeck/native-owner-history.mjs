@@ -47,9 +47,7 @@ export function mergeOwnerHistory({ directory, root, owner, requestMemory, timel
       const { at, until, category, count, text, data } = entry;
       unique.set(JSON.stringify([at, until, category, count, text, data]), entry);
     }
-    timeline.entries = [...unique.values()].sort((a, b) => a.at - b.at || a.until - b.until)
-      .slice(-timeline.limit).map((entry, index) => ({ ...entry, id: index + 1, loaded: true }));
-    timeline.seq = timeline.entries.length;
+    timeline.importLegacy([...unique.values()].sort((a, b) => a.at - b.at || a.until - b.until));
     timeline.flush();
     timeline.touch();
   }

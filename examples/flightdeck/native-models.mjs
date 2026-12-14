@@ -95,7 +95,7 @@ export async function nativeModels({ env, directory, modelPort, usageLogger, cre
     dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(message.payload?.purpose === 'native-fast-concierge' ? selected.fast : message.payload?.purpose?.startsWith('native-factory-') ? selected.factory : message.payload?.purpose?.startsWith('native-face') ? selected.fast : selected.slow);
+      const target = await port(['native-fast-concierge', 'native-timeline-summary'].includes(message.payload?.purpose) ? selected.fast : message.payload?.purpose?.startsWith('native-factory-') ? selected.factory : message.payload?.purpose?.startsWith('native-face') ? selected.fast : selected.slow);
       return target.dispatch(message, options);
     },
   };
