@@ -20,9 +20,9 @@ fn hovering_island_request_keeps_command_water_surface_ahead_of_seabed() {
     let p = prompt(&h);
     assert_eq!(p["command_owner_snapshot"], snapshot);
     let instruction = p["instruction"].as_str().unwrap();
-    for rule in ["command_owner_snapshot.water_surface", "over looking_at seabed",
-        "never build at owner.y - 1", "unless explicitly floating",
-        "never ask for raw Y", "Preserve command-time target/column"] {
+    for rule in ["command_owner_snapshot.water_surface", "else gaze/ground",
+        "never owner.y - 1", "unless explicitly floating",
+        "no diving/Y questions", "Keep command target"] {
         assert!(instruction.contains(rule), "missing grounding rule: {rule}");
     }
 }
@@ -43,8 +43,8 @@ fn ground_query_waterline_survives_into_next_slow_round() {
         receipt["outcome"]["result"]["evidence"] == evidence
     }));
     let instruction = p["instruction"].as_str().unwrap();
-    for rule in ["query ground for water_surface_y (water voxel top)",
-        "sea_level (metadata only)", "seabed_y (not island top)", "without flying underwater"] {
+    for rule in ["query ground water_surface_y (voxel top)",
+        "sea_level (metadata)", "seabed_y (not top)", "no diving/Y questions"] {
         assert!(instruction.contains(rule), "missing waterline rule: {rule}");
     }
 }
