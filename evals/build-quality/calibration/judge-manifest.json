@@ -1,8 +1,8 @@
 {
-  "version": "4.0.0",
+  "version": "5.0.0",
   "provenance": "authored scripted judge replies; offline contract controls, not live model calibration evidence",
-  "corpusDigest": "sha256:cb562429262647e2cade8b543a896d71fbb589f555406922165b3506284e0e6e",
-  "cohort": "sha256:d1e55ea46cf24bf6a556e7181e8032c68615a6b71af50e1255c958a4da4948a6",
+  "corpusDigest": "sha256:f05501c9e78b47387ee34461e471ff65d056fc029f56e7ee202070537ceaeefa",
+  "cohort": "sha256:ae666da13fba54d0e3a74be22f1940c3dc66a7cee8d293b64727c31be6189587",
   "promptSetDigest": "sha256:fc65f0792f9debc3d915b9a4bdc5329ace82fad8b525c8fdf1dac13a74679673",
   "hardPolicyDigest": "sha256:82a2bc5d6cc55f7089dfd97fa8fe5dea508cf4d2f75f2fe8184593832a26e77e",
   "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
@@ -192,7 +192,7 @@
         "nontrivial": true,
         "structural": false
       },
-      "recognition": true,
+      "recognition": null,
       "rubricPass": false,
       "baselineId": "reference-cow",
       "pairwise": 0

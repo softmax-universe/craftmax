@@ -111,11 +111,12 @@ test('median ties/disagreement and Elo frozen arithmetic',()=>{
   assert.deepEqual(updateElo(1000,1000,0),{candidate:984,baseline:1016});
   assert.deepEqual(updateElo(1000,1000,.5),{candidate:1000,baseline:1000});
 });
-test('calibration fixed controls: incomplete recognition succeeds while hard/visual and comparison fail',async()=>{
+test('calibration fixed controls: incomplete models fail hard/visual and comparison; front-only is still recognized',async()=>{
   const r=await calibrate(config());assert.equal(r.valid,true);assert.equal(r.judgeDrift,false);assert.equal(r.hardDrift,false);
   assert.equal(r.results.length,11);
-  const half=r.results.find(r=>r.id==='judge-half-built');assert.equal(half.result.recognition,true);assert.equal(half.result.passed,false);
+  const half=r.results.find(r=>r.id==='judge-half-built');assert.equal(half.recognitionOK,true);assert.equal(half.result.passed,false);
   assert.equal(half.hardOK,true);assert.equal(half.result.pairwise,0);
+  assert.equal(r.results.find(r=>r.id==='judge-front-only').result.recognition,true);
   assert.ok(r.results.every(r=>r.recognitionOK&&r.visualOK&&r.pairwiseOK));
 });
 test('negative visual expectation allows strong independent dimensions but rejects an overall pass',async()=>{

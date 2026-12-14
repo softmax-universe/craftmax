@@ -59,7 +59,7 @@ test('native transport carries stop reason privately and meters both invalid att
   }
 });
 function partialPort({mismatch=true}={}){
-  const base=recordedJudgePort(records),image=calibrationManifest.entries.find(e=>e.id==='judge-half-built').imageDigest;
+  const base=recordedJudgePort(records),image=calibrationManifest.entries.find(e=>e.id==='judge-front-only').imageDigest;
   return {mode:'recorded',async complete(r){
     if(r.layer==='recognition'&&r.binding.imageDigests[0]===image){
       if(r.modelId===defaultPanel[0].modelId)return 'PRIVATE INVALID';
@@ -72,7 +72,7 @@ test('graded judge contradiction survives peer ungraded; frozen cohort and valid
   const r=await calibrate({...config,port:partialPort()});
   assert.equal(r.ungraded,true);assert.equal(r.valid,false);assert.equal(r.judgeDrift,true);
   assert.equal(r.cohort,cohort(defaultPanel));
-  const half=r.results.find(c=>c.id==='judge-half-built');
+  const half=r.results.find(c=>c.id==='judge-front-only');
   assert.equal(half.judgeExpectations[0].recognitionOK,null);
   assert.equal(half.judgeExpectations[1].recognitionOK,false);
   assert.equal(half.judgeExpectations[1].judgeDrift,true);
@@ -110,7 +110,7 @@ test('nightly publishes safe failure enums and per-judge diagnostics without sta
     assert.equal(r.exitCode,3);assert.equal(physicalCalls,0);assert.equal(r.summary.coverage,0);assert.equal(r.summary.seededBaseline,false);
     const text=readFileSync(join(dir,'out/calibration.json'),'utf8'),published=JSON.parse(text);
     assert.equal(published.judgeDrift,true);assert.doesNotMatch(text,/PRIVATE/);
-    const half=published.controls.find(c=>c.id==='judge-half-built');
+    const half=published.controls.find(c=>c.id==='judge-front-only');
     assert.equal(half.judgeExpectations[1].recognitionOK,false);
     assert.deepEqual(half.judges[0].recognitionFailures,[{valid:false,failureClass:'not-json'},{valid:false,failureClass:'not-json'}]);
   }finally{rmSync(dir,{recursive:true,force:true});}

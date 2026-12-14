@@ -26,7 +26,7 @@ const top=cottage.expected.map(c=>({...c,y:c.z,z:12-c.y}));
 const negatives=[
   [fixture('judge-pig-as-cow',cow,pig),false,2],
   [fixture('judge-noise',cow,noise),false,1],
-  [fixture('judge-half-built',cow,half,cow.expected),true,2],
+  [fixture('judge-half-built',cow,half,cow.expected),null,2],
   [fixture('judge-front-only',cottage,front,cottage.expected),true,2],
   [fixture('judge-top-only',cottage,top,top),false,2]
 ];
@@ -42,11 +42,11 @@ for(const [f,recognition,score] of specs){
   entries.push({id:f.id,file:`${f.id}.json`,fixtureDigest:digest(f),caseId:c.id,imageDigest:cap.imageDigest,
     hardChecks:hard.checks,recognition,rubricPass:score>=3,baselineId,pairwise:positive?null:0});
   for(const judge of defaultPanel){
-    if(c.label!==null)record(makeRequest('recognition',judge,[cap]),{guesses:[recognition?c.label:f.id==='judge-pig-as-cow'?'pig':f.id==='negative-cuboid'?'box':'abstract noise']});
+    if(c.label!==null)record(makeRequest('recognition',judge,[cap]),{guesses:[recognition||f.id==='judge-half-built'?c.label:f.id==='judge-pig-as-cow'?'pig':f.id==='negative-cuboid'?'box':'abstract noise']});
     record(makeRequest('rubric',judge,[cap],c.request),{scores:Object.fromEntries(dimensions.map(d=>[d,{score,reason:positive?'The reference has coherent shape and intentional detail.':'The control lacks the requested complete, coherent form.'}]))});
     if(baseline)for(const index of [0,1])record(makeRequest('pairwise',judge,index===0?[cap,baseline]:[baseline,cap],c.request),{winner:index===0?'B':'A',reason:'The complete reference better matches the request.'});
   }
 }
-save('judge-manifest.json',{version:'4.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
+save('judge-manifest.json',{version:'5.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
   corpusDigest:digest(calibrationCorpus),cohort:cohort(defaultPanel),promptSetDigest:digest(promptSet),hardPolicyDigest:digest(hardPolicy),policyDigest:digest(policy),rubricDigest:digest(rubric),entries});
-save('judge-replies.json',{version:'4.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
+save('judge-replies.json',{version:'5.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
