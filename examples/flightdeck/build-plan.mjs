@@ -47,6 +47,7 @@ function summary(s) {
  * consume accepts sidecar action.start/action.result (also trace.action) envelopes.
  * Bind an owner with {owner:'p_...'} or setParts({body,owner},parts); subsequent
  * explicit foreign owners are rejected. Host must supply authenticated body scope.
+ * newDirectTurn starts a fresh projection on a valid, new direct action start.
  * snapshot(body) is a detached full projection; consume/setParts return the latest
  * delta or null for a no-op. delta is a detached latest `voxel.delta` payload:
  * {body,owner,base_revision,revision,reset,upserts,...summary}. Apply reset first,
@@ -173,14 +174,14 @@ export function createBuildPlanTracker({owner=null}={}) {
     }
     return true;
   }
-  function consume(type,data) {
+  function consume(type,data,{newDirectTurn=false}={}) {
     latest=null;
     if(type==='trace.action')type=data?.phase==='result'?'action.result':'action.start';
     if(!['action.start','action.result'].includes(type)||!data)return null;
     const op=String(data.op ?? '').replace(/^mc_/, 'mc.');
     if(!composites.has(op)&&!primitives.has(op)&&!builds.has(op))return null;
     const s=scope(data);if(!s)return null;
-    const before=JSON.stringify(summary(s)),changes=new Map();let reset=false;
+    const before=JSON.stringify(summary(s)),changes=new Map();
     if(builds.has(op)) {
       const id=String(data.id ?? '');
       if(type==='action.start') {
@@ -195,17 +196,23 @@ export function createBuildPlanTracker({owner=null}={}) {
       if(!request&&!s.recover)return null;
       if(request && (request.epoch!==s.epoch||request.op!==op))return null;
       const r=type==='action.result'?unwrap(data.receipt):null;
-      if(r?.source==='controller')reset=jobSnapshot(s,r,changes);
+      const reset=r?.source==='controller' && jobSnapshot(s,r,changes);
       return finish(s,changes,before,reset);
     }
     if(!text(String(data.id ?? '')))return null;
-    const id=String(data.id);let a=s.actions.get(id);
+    const id=String(data.id);let a=s.actions.get(id),reset=false;
     if(a && a.op!==op)return null;
     if(!a) {
       // Result-only recovery is safe only before any reset or correlation loss:
       // otherwise an unrecognized result may belong to a retired structure.
       if(type==='action.result'&&!s.recover)return null;
       const args=data.args ?? {}, cells=plan(op,args);if(!cells)return null;
+      if(type==='action.start' && newDirectTurn) {
+        if(s.job)s.retired.add(s.job);
+        if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
+        s.epoch++;s.job=null;s.cells.clear();s.parts=[];s.actions.clear();s.direct.clear();
+        s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;reset=true;
+      }
       a={id,op,args:clone(args),cells,block:material(op,args),settled:false,started:type==='action.start'};
       s.actions.set(id,a);
       while(s.actions.size>ACTION_CAP){s.actions.delete(s.actions.keys().next().value);s.recover=false;}

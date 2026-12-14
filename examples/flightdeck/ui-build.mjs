@@ -24,11 +24,15 @@ export const buildScript = String.raw`
       if (member?.body && (plans.get(member.body)?.revision ?? -1) <= member.revision) plans.set(member.body,member);
     }
   }
+  function sameBuild(a,b) {
+    return !!a?.build_group && !!a.owner && a.build_group === b?.build_group && a.owner === b.owner;
+  }
   // Display-only union; retain the original body plan for every steering request.
   function unifiedPlan() {
     const selected = plans.get(selectedId());
-    if (!selected?.build_group) return selected;
-    const members = [...plans.values()].filter(plan => plan.build_group === selected.build_group && plan.owner === selected.owner);
+    const members = [...plans.values()].filter(plan => sameBuild(selected,plan));
+    if (members.length < 2) return selected;
+    const incomplete = members.some(plan => plan.truncated || plan.next_cursor != null || plan.reported_total > list(plan.voxels).length);
     const voxels = new Map(), parts = [], colors = new Map();
     const priority = {planned:0,inflight:1,refused:2,confirmed:3};
     for (const plan of members) {
@@ -49,7 +53,7 @@ export const buildScript = String.raw`
     }
     return {...selected,revision:members.map(plan => plan.body + ':' + plan.revision).sort().join('|'),parts,
       job_status:members.some(plan => plan.job_status === 'running') ? 'running' : selected.job_status,
-      reported_total:null,total:voxels.size,done:counts.confirmed,counts,materials:[...materials.values()],voxels:[...voxels.values()]};
+      incomplete,reported_total:null,total:voxels.size,done:counts.confirmed,counts,materials:[...materials.values()],voxels:[...voxels.values()]};
   }
   // Display-only: the adapter still enforces claim. Out-of-claim gaze is a pre-flight warning.
   function gazeOutsideClaim(gaze) {
@@ -107,6 +111,7 @@ export const buildScript = String.raw`
   async function refreshBuild() {
     const request = ++planRequest, body = selectedId();
     if (body == null) return;
+    const cached = new Map(plans);
     try {
       const response = await fetch('/api/build-plan',{cache:'no-store'});
       if (!response.ok) throw Error('Unavailable');
@@ -114,6 +119,10 @@ export const buildScript = String.raw`
       if (request !== planRequest || body !== selectedId()) return;
       if (plan.body !== body || !Array.isArray(plan.voxels)) throw Error('Unavailable');
       planUnavailable = false;
+      const members = new Set(list(plan.collaborators).map(member => member.body));
+      for (const [other,member] of cached) {
+        if (other !== body && sameBuild(plan,member) && !members.has(other) && plans.get(other) === member) plans.delete(other);
+      }
       storePlan(plan);
       applySpatial({...object(plan.spatial),body});
     } catch (_) { if (request === planRequest && body === selectedId()) planUnavailable = !plans.has(body); }
@@ -124,7 +133,8 @@ export const buildScript = String.raw`
     const previous = plans.get(delta.body);
     if (previous && previous.revision >= delta.revision) return;
     if (!delta.reset && (previous?.revision ?? 0) !== delta.base_revision) {
-      if (delta.body === selectedId() || (delta.build_group && delta.build_group === plans.get(selectedId())?.build_group)) void refreshBuild();
+      const selected = plans.get(selectedId());
+      if (delta.body === selectedId() || sameBuild(selected,previous) || sameBuild(selected,delta)) void refreshBuild();
       return;
     }
     const voxels = new Map((delta.reset ? [] : list(previous?.voxels)).map(cell => [voxelKey(cell),cell]));
@@ -362,7 +372,9 @@ export const buildScript = String.raw`
     const preview = livePreview();
     previewShown = preview;
     const previewPending = spatialFor(selectedId()).preview != null;
-    rackSummary('build',previewPending ? 'Ghost preview ' + (preview ? 'pending' : 'stale') : active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
+    const progress = plan?.incomplete ? done + ' confirmed · ' + total + ' shown (incomplete projection)'
+      : done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)';
+    rackSummary('build',previewPending ? 'Ghost preview ' + (preview ? 'pending' : 'stale') : active && total ? [name,progress,
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
