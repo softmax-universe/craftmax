@@ -5,8 +5,8 @@ import java.util.function.BooleanSupplier;
 
 /** Bounded composite of the same protected BlockWork used by single-step actions. */
 public final class AreaWork {
-    // v0.1 changed/skipped/completed receipts cannot represent larger composites.
-    public static final int MAX_CELLS = 96;
+    // Hard resource ceiling; hosts may select a smaller per-action limit.
+    public static final int MAX_CELLS = 2000;
     public static int cellLimit(int configured) { return Math.max(1, Math.min(MAX_CELLS, configured)); }
     public record Cell(int x, int y, int z) {
         public Map<String,Object> wire() { return Map.of("x",x,"y",y,"z",z); }
@@ -15,7 +15,7 @@ public final class AreaWork {
         return Set.of("mc.clear_area","mc.fill_area","mc.blueprint","mc.collect").contains(op);
     }
     private static int n(Map<String,Object> a,String k) { return ((Number)a.get(k)).intValue(); }
-    public static List<Cell> plan(Action action) { return plan(action, MAX_CELLS); }
+    public static List<Cell> plan(Action action) { return plan(action, 96); }
     public static List<Cell> plan(Action action, int maxCells) {
         int cap = cellLimit(maxCells);
         Map<String,Object> a=action.args();
@@ -68,6 +68,7 @@ public final class AreaWork {
     private int cursor;
     private BlockWork block;
     private FlightStepper approach;
+    private int walkingTicks;
     private int approachedCursor = -1;
     private final Set<Vec3> attemptedSpots = new HashSet<>();
     private Object held;
@@ -103,7 +104,11 @@ public final class AreaWork {
         if(hasHeld) e.put("held",held);
         return e;
     }
-    public void cancel() { if(block!=null) block.cancel(); approach=null; }
+    private void clearApproach() {
+        approach=null;
+        if(body.walks()) body.stopNavigation();
+    }
+    public void cancel() { if(block!=null) block.cancel(); clearApproach(); }
     private Result completion() {
         boolean collect=action.op().equals("mc.collect");
         int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
@@ -201,11 +206,11 @@ public final class AreaWork {
         return new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),cell.wire());
     }
     private boolean startApproach(Cell cell) {
-        if (body.walks()) return false;
         Vec3 spot = findApproachSpot(cell);
         if (spot == null) return false;
         attemptedSpots.add(spot);
         approach = new FlightStepper(spot, 0.8, 0.001, 40);
+        walkingTicks=0;
         return true;
     }
     public Result tick(long now,BooleanSupplier active) {
@@ -229,7 +234,7 @@ public final class AreaWork {
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
             if(!body.claimedBlock(cell)) {
-                approach=null;
+                clearApproach();
                 Result r = skip(cell,"not_in_claim",active);
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -241,7 +246,7 @@ public final class AreaWork {
             // through the loaded/authorized platform guard, including mid-flight
             // when another actor may have removed the target since the last tick.
             if(action.op().equals("mc.clear_area") && body.blocks().clearAir(primitive)) {
-                approach=null;
+                clearApproach();
                 Result r=skip(cell,"already_air",active);
                 if(r!=null) return r;
                 fastSkips++; continue;
@@ -250,9 +255,18 @@ public final class AreaWork {
             // actual pose passes reach/LOS (and placement won't overlap us).
             if (approach != null && body.blocks().observeCheck(primitive)==null
                 && (dig || !selfOverlaps(cell))) {
-                approach=null;selectedCursor=-1;continue;
+                clearApproach();selectedCursor=-1;continue;
             }
             if (approach != null) {
+                if(body.walks()) {
+                    if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
+                    body.navigate(approach.target(),.5,now,active);
+                    if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
+                    if(body.position().distance(approach.target())<=.5 || ++walkingTicks>=80) {
+                        clearApproach(); selectedCursor=-1;
+                    }
+                    return null;
+                }
                 Vec3 at = body.position();
                 Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
                 // Reach/collision probes may cross the deadline or cancel the

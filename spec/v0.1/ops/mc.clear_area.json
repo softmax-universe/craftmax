@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "title": "mc.clear_area params",
-  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
+  "description": "Clear an inclusive normalized box of at most the host-configured areaMaxCells (default 96, hard ceiling 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "type": "object",
   "additionalProperties": false,
   "required": [

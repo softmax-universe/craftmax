@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.collect.json",
   "title": "mc.collect params",
-  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
+  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, host-configured candidate limit (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded protected auto-approach; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
   "type": "object",
   "additionalProperties": false,
   "required": [

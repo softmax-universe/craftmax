@@ -299,11 +299,10 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            // FlightStepper's retry budget is ticks, not elapsed time. Catch-up ticks
-            // may exhaust it before three monotonic seconds; only the clock gate above
-            // may publish stuck. Retry navigation without inventing elapsed time.
-            // A stuck notification is not a result. Retry in case the obstruction is removed.
-            t.flight = null;
+            // The stepper has exhausted its bounded search/progress budget.
+            // Starting a fresh stepper here repeats the same failed search until
+            // the deadline. Stuck telemetry remains gated by the clock above.
+            finish("failed", "no_path");
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }

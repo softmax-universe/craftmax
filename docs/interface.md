@@ -136,7 +136,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | Action | Arguments | Meaning |
 | --- | --- | --- |
 | `mc.collect` | `block`, `count` | Break visible blocks of one kind and pick up the drops |
-| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks), optional `floor_y` | Break eligible blocks top down; never read/dig cells at or below `floor_y` |
+| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (host-configured limit: default 96, maximum 2000 blocks), optional `floor_y` | Break eligible blocks top down; never read/dig cells at or below `floor_y` |
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |

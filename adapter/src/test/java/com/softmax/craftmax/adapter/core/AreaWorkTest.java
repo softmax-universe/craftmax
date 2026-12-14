@@ -313,35 +313,30 @@ class AreaWorkTest {
         args.put("floor_y",78);assertTrue(AreaWork.plan(action("mc.clear_area",args)).isEmpty());
         args.put("y2",-2048);assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",args)));
     }
-    @Test void operatorLimitCannotExpandFrozenWireEnvelope(){
-        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint")) {
-            World w = new World() { @Override public int maxAreaCells() { return 4096; } };
-            Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,4,5,4)); // 125 cells
-            if (op.equals("mc.blueprint")) args = new LinkedHashMap<>(Map.of(
-                "x",0,"y",1,"z",0,"shape","hut","size",Map.of("x",5,"y",5,"z",5)));
-            if (!op.equals("mc.clear_area")) args.put("block", "minecraft:dirt");
-            w.submit(action(op,args));
-            assertEquals(1,w.results.size(),op + " must refuse before ticking or reading blocks");
-            assertEquals("invalid_region",w.results.getFirst().code());
-            assertNull(w.runner.activeId()); assertEquals(0,w.count);
+    @Test void configuredLimitAllowsLargerAreasButRetainsResourceCeiling(){
+        for(int limit:List.of(1,96,125,2000)) {
+            Action a=action("mc.clear_area",box(0,0,0,limit-1,0,0));
+            assertEquals(limit,AreaWork.plan(a,limit).size());
+            assertThrows(IllegalArgumentException.class,()->AreaWork.plan(
+                action("mc.clear_area",box(0,0,0,limit,0,0)),limit));
         }
-        assertThrows(IllegalArgumentException.class, () -> AreaWork.plan(
-            action("mc.clear_area",box(0,0,0,96,0,0)),Integer.MAX_VALUE));
-        assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0)),4096).size());
+        assertEquals(2000,AreaWork.cellLimit(Integer.MAX_VALUE));
+        assertEquals(1,AreaWork.cellLimit(0));
+        World w=new World(){public int maxAreaCells(){return 125;}};
+        w.boundary=0;
+        w.submit(action("mc.clear_area",box(0,0,0,124,0,0))); w.tick(5);
+        assertEquals("area_cleared",w.results.getFirst().code());
+        assertEquals(125,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
     }
-    @Test void collectSnapshotCannotExpandFrozenWireReceipt(){
-        World w = new World() {
-            @Override public int maxAreaCells() { return 4096; }
-            @Override public Map<String,Object> query(String what) {
-                return Map.of("blocks",java.util.stream.IntStream.range(0,245).mapToObj(x ->
-                    Map.<String,Object>of("pos",Map.of("x",x,"y",1,"z",0),"block","minecraft:dirt")).toList());
-            }
+    @Test void collectSnapshotHonorsConfiguredCandidateLimit(){
+        World w=new World(){
+            public int maxAreaCells(){return 125;}
+            public Map<String,Object> query(String what){return Map.of("blocks",
+                java.util.stream.IntStream.range(0,245).mapToObj(x -> Map.<String,Object>of(
+                "pos",Map.of("x",x,"y",1,"z",0),"block","minecraft:dirt")).toList());}
         };
-        w.boundary = 0; // all foreign: no read, but each candidate produces a skip receipt
-        w.submit(action("mc.collect",Map.of("block","minecraft:dirt","count",96)));
-        w.tick(10);
-        assertEquals(1,w.results.size());
-        assertEquals(96,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+        w.boundary=0;w.submit(action("mc.collect",Map.of("block","minecraft:dirt","count",96)));w.tick(5);
+        assertEquals(125,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
         assertEquals(0,w.count);
     }
     @Test void allShapesAndHollowHaveExactCellCounts(){

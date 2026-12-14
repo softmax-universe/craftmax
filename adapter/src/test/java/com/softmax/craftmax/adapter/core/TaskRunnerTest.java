@@ -169,10 +169,17 @@ class TaskRunnerTest {
         assertEquals("timed_out",results.getFirst().status()); assertEquals(0,world.moves);
     }
     @Test void stuckIsANotificationNotAFinalResultAndCanRecover() {
-        world.blocked=true; runner.submit(go("a",10),results::add); tick(70);
-        assertEquals(List.of("a"),stuck); assertTrue(results.isEmpty());
-        world.blocked=false; tick(50);
-        assertEquals("arrived",results.getFirst().code());
+        World walker=new World(){
+            public boolean walks(){return true;}
+            public void navigate(Vec3 target,double radius,long time,java.util.function.BooleanSupplier active){
+                if(!blocked && active.getAsBoolean()) pos=target;
+            }
+        };
+        var r=new TaskRunner(walker,()->now,(id,pos)->stuck.add(id));
+        walker.blocked=true;r.submit(go("a",10),results::add);
+        for(int i=0;i<70;i++){now+=50;r.tick();}
+        assertEquals(List.of("a"),stuck);assertTrue(results.isEmpty());
+        walker.blocked=false;r.tick();assertEquals("arrived",results.getFirst().code());
     }
     @Test void followsAnyLiveTargetAndFailsWhenItDisappears() {
         Vec3[] target={new Vec3(12,80,0)};
@@ -312,12 +319,20 @@ class TaskRunnerTest {
         assertEquals("timed_out",results.getFirst().status());
     }
     @Test void catchUpTicksCannotReportStuckBeforeThreeMonotonicSeconds() {
-        world.blocked=true; runner.submit(go("a",10),results::add);
+        world.refuse=true; runner.submit(go("a",10),results::add);
         // A busy server may run many catch-up ticks in far less than three seconds.
         for(int i=0;i<200;i++) runner.tick();
-        assertTrue(stuck.isEmpty()); assertTrue(results.isEmpty());
-        now=2999;runner.tick();assertTrue(stuck.isEmpty());
-        now=3000;runner.tick();assertEquals(List.of("a"),stuck);assertTrue(results.isEmpty());
+        assertTrue(stuck.isEmpty());
+        assertEquals(1,results.size());assertEquals("no_path",results.getFirst().code());
+        now=3000;runner.tick();assertTrue(stuck.isEmpty());
+    }
+    @Test void sealedFlightReturnsNoPathBeforeDeadlineExactlyOnce() {
+        world.blocked=true; runner.submit(go("sealed",10),results::add);
+        tick(65);
+        assertEquals(1,results.size()); assertEquals("no_path",results.getFirst().code());
+        assertTrue(now<10000); assertNull(runner.activeId());
+        int moves=world.moves; tick(200);
+        assertEquals(1,results.size()); assertEquals(moves,world.moves);
     }
     @Test void negativeBlockCoordinatesUseFloor() {
         assertEquals(Map.of("x",-1,"y",80,"z",-2),TaskRunner.pos(new Vec3(-.2,80,-1.1)));

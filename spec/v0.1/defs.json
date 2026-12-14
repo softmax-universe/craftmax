@@ -125,7 +125,7 @@
       "items": {
         "$ref": "#/$defs/block_change"
       },
-      "maxItems": 96
+      "maxItems": 2000
     },
     "op_name": {
       "type": "string",
@@ -208,7 +208,7 @@
       }
     },
     "region": {
-      "description": "Inclusive normalized box, clipped to claim; reference maximum volume 96 blocks. Ordering/volume enforced by adapter and consumer.",
+      "description": "Inclusive normalized box, clipped to claim; host-configured volume (default 96, maximum 2000 blocks). Ordering/volume enforced by adapter and consumer.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -268,7 +268,7 @@
     },
     "skipped": {
       "type": "array",
-      "maxItems": 96,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -293,7 +293,7 @@
     "completed": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 96
+      "maximum": 2000
     },
     "delegation": {
       "description": "Trusted runtime attribution for delegated work. Bound to the current adapter-issued owner delegation epoch; omission retains owner authority. Never model-selected.",

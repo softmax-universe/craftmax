@@ -51,6 +51,25 @@ class AreaApproachTest {
         }
     }
 
+    @Test void walkerApproachesUsingHostNavigationAndStopsOnCancel() {
+        class Walker extends FlightWorld {
+            int navigations, stops;
+            java.util.function.BooleanSupplier captured;
+            public boolean walks(){return true;}
+            public void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active){
+                captured=active; navigations++;
+                if(active.getAsBoolean()) at=HIGHER;
+            }
+            public void stopNavigation(){stops++;}
+            public void move(Vec3 p){fail("walker must not use flight movement");}
+        }
+        Walker w=new Walker();w.submitClear();w.tick(10);
+        assertEquals("area_cleared",w.results.getFirst().code());
+        assertTrue(w.navigations>0);assertTrue(w.stops>0);assertFalse(w.captured.getAsBoolean());
+        Walker cancelled=new Walker();cancelled.submitClear();cancelled.tick(1);
+        cancelled.runner.cancel("stopped");cancelled.tick(10);
+        assertEquals(0,cancelled.navigations);assertEquals(0,cancelled.reads);
+    }
     @Test void noPathRetriesADifferentEndpointAndCanComplete() {
         FlightWorld w=new FlightWorld();
         w.submitClear();
