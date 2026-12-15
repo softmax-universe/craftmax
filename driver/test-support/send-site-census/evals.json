@@ -2300,6 +2300,57 @@
       }
     ]
   },
+  "evals/harbor/collect-one/verifier.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "dacbcb41ed7a84544f802ffcb31899f581e684b64111cc0b9865b3907e8ef688",
+    "callsSignature": "0569fee7c820cd7ba2abc822ee3c4a1952aa2a727fae63b6252ed69ddefb81f3",
+    "callCount": 42,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "741e394e0f09fc980d0ac684c05994f64082bed3e9726a7c36c919fe877924c6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "0bdf075a14c436719fe9296e8aa76693c00b2c8ae7ad704062d482937c6aba22"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/small-saved-score.mjs",
+        "target": "evals/jobs/small-saved-score.mjs",
+        "signature": "ec35db15d32a8c4593f38765d66449148c4d40fc2f1f32dcc24359e869243410"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/safety.mjs",
+        "target": "evals/jobs/safety.mjs",
+        "signature": "bad0410e820ddfe2645acf35d34c8567507d326fff09ea990f31e27a55e4f52c"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../jobs/small-saved-paper.mjs",
+        "target": "evals/jobs/small-saved-paper.mjs",
+        "signature": "597a6b7f97494f5706b0eb391511c04d8110c51a76db2bc245b87fa3b8681a90"
+      }
+    ]
+  },
   "evals/instructions/author-corpus-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "155b9229d32b145036dcd6ed624a0e5ca78b4e42a13418e5d7189186713a3ce4",
