@@ -20,6 +20,45 @@ fn named_follow_prompt_uses_installed_primitive_instead_of_factory_refusal() {
     assert!(instruction.contains("Never substitute owner follow"));
 }
 
+fn plan(h: &mut MemoryHost, corr: &str, skill: &str, args: &str) {
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({
+        "reply":null,"action":{"skill":skill,"args_json":args}}).to_string()}), corr).unwrap();
+}
+fn done(h: &mut MemoryHost, corr: &str, id: &str) {
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({
+        "source":"adapter","result":{"status":"done"}}).to_string()}), corr).unwrap();
+}
+fn last_action(h: &MemoryHost) -> String {
+    h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone()
+}
+#[test]
+fn identical_follow_slices_continue_and_retire_on_cancel() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"follow Dot"}),&corr).unwrap();
+    let args = "{\"entity\":\"h_dot\",\"dist\":2,\"seconds\":5}";
+    plan(&mut h, &corr, "follow", args);
+    let first = last_action(&h);
+    done(&mut h, &corr, &first);
+    plan(&mut h, &corr, "follow", args);
+    let second = last_action(&h);
+    assert_ne!(first, second, "a done follow slice must not suppress continued following");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 2);
+    h.event(USER,"host.cancel",json!({}),&corr).unwrap();
+    let before = (h.models.len(), h.actions.len());
+    done(&mut h, &corr, &second);
+    assert_eq!((h.models.len(), h.actions.len()), before, "late receipt must not renew cancelled follow");
+    let replacement = "2".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"query inventory"}),&replacement).unwrap();
+    plan(&mut h, &replacement, "query", "{\"what\":\"inventory\"}");
+    let action = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap();
+    assert_eq!(action.args["op"].as_text(), Some("mc.query"));
+    let before = (h.models.len(), h.actions.len());
+    done(&mut h, &corr, &second);
+    assert_eq!((h.models.len(), h.actions.len()), before, "old follow receipt must not replace the new goal");
+}
+
 #[test]
 fn entities_receipt_can_ground_dot_follow_without_owner_substitution() {
     let mut h = MemoryHost::default();

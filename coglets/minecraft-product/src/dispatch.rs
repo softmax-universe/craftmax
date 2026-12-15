@@ -33,7 +33,9 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
     while !job.queue.is_empty() {
         let next = job.queue.remove(0);
-        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
+        // Follow receipts finish one bounded time slice, not the standing goal.
+        // Identical follow slices must dispatch again until the owner cancels.
+        if matches!(next.op.as_str(), "mc.goto" | "mc.stop")
             && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;
