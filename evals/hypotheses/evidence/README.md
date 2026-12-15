@@ -14,6 +14,10 @@ All JSON files are actual local executions on this card's dedicated loopback Pap
   runner. Ten actions, old verified -> retired on one counterexample, replacement
   candidate -> verified from two new episodes/coordinates, wall cleanup succeeded.
 
+- paper-final.json: PASSED on a fresh dedicated server after moving the unchanged
+  test-only admission helper into `test/`. Head b75a0fde6, ten adapter actions,
+  wall removed; dedicated Paper and owner bridge stopped after execution.
+
 The source hashes (not just the base commit) identify the tested implementation,
 which was uncommitted while capturing these results. Reports contain only typed
 fixture results and positively projected advisory rows. A green result does not
