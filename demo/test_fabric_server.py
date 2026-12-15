@@ -266,6 +266,16 @@ class FixtureTests(unittest.TestCase):
         self.assertIn('max-helpers-per-owner=1\n', self._up_properties({}))
         self.assertIn('max-helpers-per-owner=8\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
 
+    def test_creative_claim_radius_is_configurable_but_conformance_is_fixed(self):
+        self.assertIn('claim-radius=64\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+        self.assertIn('claim-radius=128\n', self._up_properties(
+            {'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_CLAIM_RADIUS': '128'}))
+        self.assertIn('claim-radius=8\n', self._up_properties({'CRAFTMAX_CLAIM_RADIUS': '128'}))
+        self.assertIn('profile=creative-sandbox\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+        for invalid in ('0', '7', '4097', 'bad', '-1', '1.5'):
+            with self.subTest(radius=invalid), self.assertRaisesRegex(RuntimeError, 'CRAFTMAX_CLAIM_RADIUS'):
+                self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_CLAIM_RADIUS': invalid})
+
     def test_explicit_helper_cap_wins_and_invalid_cap_fails_closed(self):
         self.assertIn('max-helpers-per-owner=1\n', self._up_properties(
             {'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_MAX_HELPERS_PER_OWNER': '1'}))

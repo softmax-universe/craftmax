@@ -1,17 +1,16 @@
 # CraftMax worker notes
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
-
-- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
+- Fabric: `adapter/fabric/README.md` (creative radius; strict 16x16); `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
-- Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
+- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Fabric flight mocks: both snapTo overloads.
-- Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
-- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke: fresh RCON trace.
+- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
+- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
 
 - Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.

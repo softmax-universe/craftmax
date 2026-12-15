@@ -43,6 +43,8 @@ if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper && ( "$CRAFTMAX_WORLD_PRESET
   echo 'Populated/snapshot worlds require CRAFTMAX_SERVER_ADAPTER=fabric (use CRAFTMAX_WORLD_PRESET=flat for Paper).' >&2; exit 2
 fi
 export BIND=127.0.0.1 CRAFTMAX_FABRIC_PROFILE=creative-sandbox
+# 128x128 selection/claim bounds, configurable for larger creative projects.
+export CRAFTMAX_CLAIM_RADIUS="${CRAFTMAX_CLAIM_RADIUS:-64}"
 # Several helpers per player by default (Pip, Dot, ...); an explicit CRAFTMAX_MAX_HELPERS_PER_OWNER wins (e.g. =1).
 export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-8}"
 export CRAFTMAX_CREATIVE_HELPER=true CRAFTMAX_FILL_AREA=true CRAFTMAX_CLEAR_AREA=true
