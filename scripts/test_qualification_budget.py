@@ -32,12 +32,49 @@ def fixture():
 
 
 def finding():
-    return dict(zip(budget.IDENTITY, ('debian', 'os-pkgs', 'debian', 'CVE-TEST-1', 'libtest', '1.0', 'HIGH')))
+    return dict(zip(budget.IDENTITY, ('debian', 'os-pkgs', 'debian', 'CVE-TEST-1', 'libtest', '1.0', 'HIGH')),
+                status='affected', fixed_version='')
+
+
+def report_fixture():
+    return {'SchemaVersion': 2, 'ArtifactType': 'container_image',
+            'Metadata': {'ImageID': 'sha256:' + 'a' * 64},
+            'Results': [{'Target': 'debian', 'Class': 'os-pkgs', 'Type': 'debian',
+                'Vulnerabilities': [{'VulnerabilityID': 'CVE-TEST-1', 'PkgName': 'libtest',
+                    'InstalledVersion': '1.0', 'Severity': 'HIGH', 'Status': 'fixed',
+                    'FixedVersion': '1.1', 'Description': 'not retained'}]}]}
 
 
 class BudgetTests(unittest.TestCase):
     def check(self, evidence, policy):
         return budget.evaluate(evidence, policy, NOW)
+
+    def test_projection_retains_fix_metadata_only(self):
+        _, rows, secrets = budget.classify(report_fixture())
+        self.assertEqual(secrets, 0)
+        self.assertEqual(rows[0]['status'], 'fixed')
+        self.assertEqual(rows[0]['fixed_version'], '1.1')
+        self.assertEqual(set(rows[0]), budget.FINDING_FIELDS)
+        self.assertNotIn('not retained', repr(rows))
+
+    def test_projection_missing_fix_metadata_is_unknown(self):
+        report = report_fixture()
+        vuln = report['Results'][0]['Vulnerabilities'][0]
+        del vuln['Status']
+        del vuln['FixedVersion']
+        _, rows, _ = budget.classify(report)
+        self.assertEqual((rows[0]['status'], rows[0]['fixed_version']), ('unknown', ''))
+
+    def test_fix_unavailable_requires_scanner_support(self):
+        evidence, policy = self.excepted()
+        policy['exceptions'][0]['disposition'] = 'fix-unavailable'
+        policy['budgets']['not-reachable:HIGH'] = 0
+        policy['budgets']['fix-unavailable:HIGH'] = 1
+        self.assertTrue(self.check(evidence, policy)['qualified'])
+        for status, fixed in [('fixed', ''), ('unknown', ''), ('affected', '1.1')]:
+            evidence['findings'][0].update(status=status, fixed_version=fixed)
+            with self.subTest(status=status, fixed=fixed), self.assertRaisesRegex(ValueError, 'fix-unavailable'):
+                self.check(evidence, policy)
 
     def test_empty_seed(self):
         self.assertTrue(self.check(*fixture())['qualified'])

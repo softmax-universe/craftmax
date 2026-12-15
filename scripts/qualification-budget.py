@@ -15,6 +15,7 @@ import tarfile
 SEVERITIES = {'UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'}
 DISPOSITIONS = {'not-reachable', 'fix-unavailable'}
 IDENTITY = ('target', 'class', 'type', 'id', 'package', 'version', 'severity')
+FINDING_FIELDS = set(IDENTITY) | {'status', 'fixed_version'}
 BASE = 'sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070'
 
 
@@ -50,11 +51,17 @@ def classify(report):
     for result in results:
         secrets += len(result.get('Secrets') or [])
         for vuln in result.get('Vulnerabilities') or []:
-            row = dict(zip(IDENTITY, (result.get('Target'), result.get('Class'),
+            row: dict[str, str] = dict(zip(IDENTITY, (result.get('Target'), result.get('Class'),
                 result.get('Type'), vuln.get('VulnerabilityID'), vuln.get('PkgName'),
                 vuln.get('InstalledVersion'), vuln.get('Severity'))))
+            status = vuln.get('Status') or 'unknown'
+            fixed = vuln.get('FixedVersion') or ''
             require(all(isinstance(v, str) and v for v in row.values()), 'incomplete finding')
+            require(isinstance(status, str) and status and '*' not in status, 'invalid status')
+            require(isinstance(fixed, str) and '*' not in fixed, 'invalid fixed_version')
             require(row['severity'] in SEVERITIES, 'unknown severity')
+            row['status'] = status
+            row['fixed_version'] = fixed
             findings.append(row)
     return image, findings, secrets
 
@@ -98,14 +105,22 @@ def evaluate(evidence, policy, now=None):
         exceptions[key] = entry
     counts, used, blocking = collections.Counter(), set(), 0
     for row in rows:
-        require(set(row) == set(IDENTITY), 'invalid finding fields')
+        require(set(row) == FINDING_FIELDS, 'invalid finding fields')
         key = tuple(row[field] for field in IDENTITY)
         require(all(isinstance(v, str) and v for v in key), 'incomplete finding')
+        require(isinstance(row['status'], str) and row['status'] and '*' not in row['status'],
+                'invalid status')
+        require(isinstance(row['fixed_version'], str) and '*' not in row['fixed_version'],
+                'invalid fixed_version')
         require(row['severity'] in SEVERITIES, 'unknown severity')
         entry = exceptions.get(key)
         if entry is None:
             blocking += 1
         else:
+            if entry['disposition'] == 'fix-unavailable':
+                require(not row['fixed_version'] and row['status'] in {
+                    'affected', 'will_not_fix', 'fix_deferred', 'end_of_life'},
+                    'fix-unavailable contradicted or unsupported by scanner')
             used.add(key)
             counts[entry['disposition'] + ':' + row['severity']] += 1
     require(used == set(exceptions), 'stale exception absent from scan')

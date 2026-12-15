@@ -48,6 +48,13 @@ consumes its disposition/severity occurrence budget. Duplicate/stale exceptions
 fail. All secret findings fail independently. A changed scanner, stale scan/DB,
 missing provenance, or missing executable is unqualified, never a synthetic pass.
 
+The metadata artifact now also retains scanner `status` and `fixed_version`
+(empty when the DB publishes none). Those fields are not exception-identity
+keys and never auto-qualify a finding. A `fix-unavailable` exception is
+rejected unless `fixed_version` is empty and `status` is one of
+`affected`, `will_not_fix`, `fix_deferred`, or `end_of_life`. Descriptions
+and secret match strings are still dropped.
+
 ## Suggested qualification procedure
 
 Run from the exact candidate commit on a Docker-capable Linux worker with a
@@ -103,12 +110,40 @@ removed by the selftest cleanup. Do not reconstruct those missing facts from
 advisory IDs or aggregate counts. The job invoked `demo/kit-selftest.sh` directly,
 not the separate `scripts/check.sh secrets IMAGE.tar` acceptance command.
 
-All 16 seeded budget tests pass locally. The local worker still cannot access
-the Docker socket. No classified baseline or approved exceptions are supplied.
+A later provenance-aware run of `scripts/qualification-budget.py` on an
+authorized Linux Docker host against a `docker save` of this candidate
+(`314511ff2b80b249389322c148c0b1c51e1a8518`) produced private evidence, not a
+baseline. Observed provenance: Trivy `0.77.0`; image config
+`sha256:271fca62da0e789fab3ca3e2440489181bd34fa5a2c6072a9216b3ae9c13dbf1`;
+archive `sha256:b5cae89cc6bf5099a2e345854269d44321137d21c25c8c840e4c65c0aa4a22f9`
+(629208064 bytes); canonical report
+`sha256:c5c91dc8f90c0f1f7c56a588aa6e37d414a5b1435ae92bb3de4fadc9a58f6c3d`;
+VulnerabilityDB v2 updated `2026-12-15T07:15:34Z` downloaded
+`2026-12-15T08:33:28Z`; JavaDB v1 updated `2026-12-15T01:02:55Z` downloaded
+`2026-12-15T08:33:43Z`; scanned `2026-12-15T08:33:45Z`. The zero-budget policy
+failed closed: `qualification budget: UNQUALIFIED` with 755 occurrences
+(415 unique IDs; CRITICAL 4, HIGH 185, MEDIUM 319, LOW 221, UNKNOWN 26;
+os-pkgs 593, lang-pkgs 162) and zero secrets. No exceptions were supplied.
+That scan's evidence omitted `status`/`fixed_version`; it cannot justify
+`fix-unavailable` rows. Do not treat these counts as a reviewed budget.
+
+`scripts/check.sh secrets IMAGE.tar` on that same hub checkout did not complete:
+`connector/test/security.test.mjs` failed `ERR_MODULE_NOT_FOUND` for package
+`ws` because `connector` node_modules were absent. That is a missing-install
+failure, not a secret finding and not a pass.
+
+Seeded budget tests: 19 pass locally. Pool workers still lack Docker; that
+host's Docker 29.1.3 ran the scan above. No classified baseline or approved
+exceptions are supplied.
+
 The checker remains a candidate, not an enforced CI gate: current
-`.github/workflows/demo.yml:905-906` invokes only the existing selftest/scan path,
-and `demo/kit-selftest.sh:39-43` does not call this checker. Wiring the required
-CI invocation needs protected-path authority and an explicitly reviewed policy
+`.github/workflows/demo.yml:905-906` invokes only the existing selftest/scan
+path, and `demo/kit-selftest.sh:39-43` does not call this checker. Repo
+`protected_paths` in `.repopt/repo-loop.yaml` are `AGENTS.md`, `OPTIMIZE.md`,
+`.repopt/repo-loop.yaml`, `docs/integration.md`, and `docs/interface.md`.
+`demo.yml` is not in that list; it is a `driver` subsystem path. Wiring the
+checker still needs an explicit extra-file grant plus a reviewed policy
 location beyond the four declared files; this card changes no workflow.
-Do not close #212 or merge until the real provenance-aware scan, reviewed
-baseline, exact required acceptance commands and CI enforcement exist.
+Do not close #212 or merge until the real provenance-aware scan with
+status/fixed_version, reviewed baseline, exact required acceptance commands
+and CI enforcement exist.
