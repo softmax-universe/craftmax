@@ -5,6 +5,11 @@ Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
+Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
+Demo owns daemon:25801.
+Demo owns daemon lifecycle (fixture port25801).
+
+- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
@@ -16,6 +21,8 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests). Planner prompt examples must deserialize as strict `Decision`: action is an object; only args_json is an encoded JSON string. `cargo test -p craftmax-minecraft-product --test output_contract` checks example-to-dispatch parity; it is not live latency proof.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
+- Fabric mocks: both snapTo overloads.
+- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Creative approach geometry: `product_loop/approach.rs`; its Rust tests preserve unique clamped retry targets. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 
@@ -102,3 +109,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
 - Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.
+- Census: membership≠AST approval. Resolve no-refresh scope first; preserve guards. `session-gotchas.md`.
+- Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.

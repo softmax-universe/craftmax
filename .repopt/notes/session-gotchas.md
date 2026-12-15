@@ -1,5 +1,18 @@
 # Session gotchas: bounded scouts
 
+## Scope and evidence recurrence, 2026-12-15
+
+Required invariants:
+
+- Census membership is not AST approval. A no-hash-refresh restriction conflicts with changes to protected executable identities; obtain an owning-session scope ruling before implementation, not after expensive CI. Preserve WIP and guards; never hide modules in excluded paths. PR722's focused metrics tests did not discharge its introduced census failure.
+- Model request identity includes schema (`minds/model-port/port.js:34-43,69`). A canonical enum correction can break replay even when the reply remains valid. Compare parent/candidate; never alias keys, relabel recordings or weaken tests. A bounded scout may set aside an unshippable candidate rather than force a PR.
+- Cleared holds/timers do not amend explicit restrictions. Missing external train harness/revision and raw failing RCON command/response/trace remain prerequisites, not evidence for a speculative product patch. Check the filed revision: the canonical curriculum supports quick/standard/full-10x, not adaptive.
+- Shared daemon-fixture failure is not provider rejection: `connector/paper/native-command-deck.test.mjs` still launches daemon-only `examples/flightdeck/run.mjs`. Route common baseline failures to repair ownership; archival is not repair. Preserve CI/main-health gates.
+
+Suggested mechanism: reuse membership preflight and the schema-key test in `session-gotchas-probes.json` before expensive work. Measured here: schema-key 1/1 in 0.74s wall; membership 1.01s wall (startup included). These local drift checks are not scope authorization, execution provenance or full census/replay acceptance. No new manifest/CI gate: the scope and missing-producer-evidence traps cannot be decided by a repository-only <2s guard.
+
+Evidence boundary: the 19:27Z 24h digest reported 939 friction labels (755 failed, 169 timed out, 15 vetter), not distinct root causes. Its latest vetting sample and two card histories showed repeated census/no-refresh scope conflicts, evidence-free retries and schema-key replay failures; session search returned manager sessions, `deja` disabled, human-friction unavailable. Public recurrence: [PR722](https://github.com/softmax-universe/craftmax/pull/722), [run49623551880](https://github.com/softmax-universe/craftmax/actions/runs/49623551880). Private references stay in the card handoff, not Git. Quiz recurrences remain separate; no product/census/recording changes.
+
 ## Census membership recurrence, 2026-12-14
 
 Required invariant: new non-test JS in census source trees needs a reviewed package entry, including offline `evals/replay/` modules. Fixture-only is not an inventory exemption. Never bulk-refresh unrelated snapshots or treat registration as capability approval.
@@ -21,6 +34,8 @@ Suggested mechanisms (not new gates):
 - Re-read exact card status, latest owner directive and typed hold/wait before acting. Group failed attempts by card and error family before proposing product changes: aggregate friction counts are not distinct root causes, and released/waiting runs are not failed tests.
 - Keep genuine pending external conditions on explicit typed waits; internal operational reconciliation belongs with its existing owner. Do not manufacture target/deadline fields merely to satisfy a validator.
 
+Evidence boundary (Dec13): six sampled card histories retained invalid Vetter rationale/wait errors, explicit no-redispatch restrictions and merged/green work rejected at settlement. Error labels and aggregate friction counts are not product diagnoses. Private references remain in the Scout handoff. Transcript discovery failed HTTP500; `deja` was unavailable. No runtime/manifest/workflow/hold changes or duplicate infrastructure repair.
+
 - Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
 
 ## Required invariants
@@ -40,6 +55,13 @@ Reuse existing deterministic regressions rather than duplicate features/proposal
 - Optional exact-head preflight: `test -n "$REVIEWED_HEAD" && test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"`. The independent reviewer supplies `REVIEWED_HEAD`; this checks binding only, not authenticity, protection or CI.
 
 Hosted metadata/check reads are network-bound, not sub-2s guards. Read current requirements and every required exact-head context before landing. Explicitly assigned postmerge-main obligations stay with their owner.
+Repository metadata lookup and hosted checks are network-bound: no sub-2s claim. Read current requirements and every required context on the exact head before landing. Postmerge-main obligations explicitly assigned to another card remain with that owner.
+
+## Deduplication and evidence boundary
+
+Kit and spawn guards already exist; retain recurring quiz misses as frequency evidence. Keep each note below 4000 estimated tokens.
+
+Record generalized rules and public source/CI links only; private transcripts, card IDs and tapes stay out of Git. No runtime/workflow/protected-manifest changes.
 
 ## Session-friction pass, 2026-12-08
 
@@ -54,6 +76,8 @@ Suggested mechanisms:
 
 - Read authoritative request/session outcome and reconcile observed side effects, then resume the retained WIP/PR. Route infrastructure evidence to its existing owner; no new CraftMax source fix or speculative cross-lane dependency is warranted by these errors alone.
 - Use the appended quiz scenarios as pre-action guards. They are rubric guards, not an automated runtime reconciliation probe; hosted reads have no sub-2s guarantee. Keep separate recurrence rows to retain frequency.
+
+Dec08 evidence: sampled creation/save/skill failures are infrastructure labels, not proof of lock holders or disk-full. Existing manager owns the red demo cluster; private references remain in the card handoff. No duplicate repair.
 
 ## Connector disconnect diagnosis
 
@@ -74,3 +98,5 @@ Suggested mechanisms:
   `node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs`
   Its runnable probe configuration is `session-gotchas-probes.json` in this directory. Opt-in only; not wired into manifest/CI. It passed 1/1 in 0.377s wall including Node startup. Four in-memory negative controls (stale hash, duplicate pair, wrong command, failed exit) each failed as expected in <0.14s; no source/evidence files were edited. The targeted test checks six distinct ID/class pairs, commands, successful story executions, full manifest/hash equality and roof thresholds (`evals/test/d1b-product-evidence.test.mjs:72-90`). It omits expensive historical git-show checks; the full suite remains required where applicable. This guard detects stale or malformed evidence; matching hashes/valid JSON cannot establish genuine execution provenance, so the six real capture runs remain mandatory. Hosted CI/API reads have no sub-2s guarantee.
 - For full-matrix acceptance inspect the specified run's `headSha`, event, all selected jobs and terminal aggregate, not `gh pr checks --required` alone. A cancelled job is not success. Use a typed exact-run wait while pending; a terminal failure requires diagnosis on the existing owner, not unchanged re-dispatch or a duplicate repair card. Ordinary feature cards do not acquire a postmerge-full-matrix wait from this repair-specific requirement.
+
+Dec09 evidence: sampled two owner histories plus exact public PR/run state. Existing source guard and append-only quiz suffice; no production/workflow/manifest change or CI waiver.
