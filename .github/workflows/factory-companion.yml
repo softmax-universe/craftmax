@@ -74,14 +74,16 @@ jobs:
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
+        # Native suites start several real Wasm runtimes per file. Serialize files
+        # on this four-vCPU runner; retain every test and its original deadline.
+        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
           test -x "$COGLET_BIN"
-          node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
+          node --test --test-concurrency=1 examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/native-launch.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
       - name: Build the Paper adapter
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"

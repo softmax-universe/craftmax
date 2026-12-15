@@ -4,6 +4,23 @@ import { createHash } from 'node:crypto';
 import { generateSkill } from '../factory-skills.mjs';
 import { processFactory } from '../native-factory-skills.mjs';
 const ticket = 'a'.repeat(32);
+import { persistentBehaviors } from '../test-support/persistent-behaviors.mjs';
+for (const behavior of persistentBehaviors) test(`generic Factory trial accepts ${behavior.name}, not a finite built-in recipe`, async()=>{
+  let calls=0;
+  const script={...artifact(behavior.code),id:`learned_${behavior.name}`};
+  const result=await generateSkill({async submitCapability(input){
+    calls++;
+    assert.equal(input.request.skill_name,behavior.name);
+    assert.match(input.request.goal,new RegExp(behavior.intent));
+    assert.equal(input.targetProfile.runtime_target,'js-sandbox-v1');
+    assert.ok(input.targetProfile.primitives[behavior.op]);
+    assert.ok(input.targetProfile.state_schema.properties.owner);
+    return {proposal_id:'recorded-persistent-proposal',patch:script};
+  }},ticket,{requested_capability:behavior.name,user_intent:behavior.intent},{},
+  {observation_wire_json:JSON.stringify({pos:{x:10,y:70,z:10},owner:{pos:{x:10,y:70,z:10}}})});
+  assert.deepEqual(result,script); // only returned after actual cooperative sandbox trial
+  assert.equal(calls,1,'a cooperative persistent script must not need repair');
+});
 const artifact = code => ({kind:'script',id:'learned_jump',description:'Jump using live position',
   target:'js-sandbox-v1',params_schema:{type:'object'},code,max_trial_steps:64,
   digest:'sha256:'+createHash('sha256').update(code).digest('hex')});
