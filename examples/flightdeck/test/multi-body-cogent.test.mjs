@@ -49,7 +49,10 @@ function completeFill(ws, action) {
 }
 
 for (const real of [false, true]) test(`owner brain dispatches scoped body parcels (native guest=${real})`, {
-  skip: real && !existsSync(bin) && 'Release companion unavailable', timeout: 90_000,
+  // Native guest commits span many independently bounded turns in this scenario.
+  // Keep the per-condition waits below; the whole test must not expire midway
+  // through successful reconciliation merely because native commits cost more.
+  skip: real && !existsSync(bin) && 'Release companion unavailable', timeout: real ? 300_000 : 90_000,
 }, async t => {
   const adapter = await endpoint(t, { bodies: [pip, dot] });
   adapter.announce = (ws, body) => {
