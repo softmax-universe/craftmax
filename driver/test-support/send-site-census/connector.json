@@ -315,9 +315,9 @@
   },
   "connector/creative-undo.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2ae90327c0a0878e83822d8e825ad242bd669ac2648a6f627f2962f92099adbe",
-    "callsSignature": "c9f0c48794e9682a55959ea8f9a4f59ba53288b00606269c19d9de18c6c229f0",
-    "callCount": 27,
+    "executableSignature": "266b14cfe822855bfd4b4d7574e66610d476612ab2e06d2bf8adf2dd5a145ddc",
+    "callsSignature": "0b5d52c85b4f6e68e96b6afb3e36b31659922bae5eeef8353fc1722793af2a3e",
+    "callCount": 34,
     "sendSites": [
       {
         "context": "<module>/restoreCreative/act/receipt",
