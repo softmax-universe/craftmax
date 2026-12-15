@@ -39,6 +39,19 @@ test('block, signature and signature-cell permutations produce identical sorted 
   }
 });
 
+test('signed-zero duplicate coordinates are permutation invariant on every axis', () => {
+  const f = fixture();
+  f.signatures = [{ id: 'single', cells: [{ offset: pos(0, 0), name: stone }] }];
+  for (const axis of ['x', 'y', 'z']) {
+    const positive = { x: 0, y: 0, z: 0 }, negative = { ...positive, [axis]: -0 };
+    const blocks = [positive, negative].map(pos => ({ pos, name: stone }));
+    const expected = { observedAt: 9000, candidates: [{ signature: 'single', pos: positive, observedAt: 9000 }] };
+    for (const ordering of permutations(blocks)) {
+      assert.deepEqual(run({ ...f, snapshot: { ...f.snapshot, blocks: ordering } }), expected);
+    }
+  }
+});
+
 test('missing and explicit unknown are not air; no geometry, rotation or material inference', () => {
   const f = fixture();
   for (const blocks of [[block(2)], [block(2), block(3, null)], [block(2), block(3, 'minecraft:cave_air')], [block(2, air), block(3)]]) {

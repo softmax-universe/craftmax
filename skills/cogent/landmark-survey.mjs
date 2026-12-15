@@ -75,7 +75,7 @@ export function surveyLandmarks(snapshot, context, signatures) {
     const first = cells[0];
     for (const b of blocks.values()) {
       if (b.name !== first.name) continue;
-      const pos = Object.fromEntries(axes.map(a => [a, b.pos[a] - first.offset[a]]));
+      const pos = Object.fromEntries(axes.map(a => [a, (b.pos[a] - first.offset[a]) || 0]));
       if (!position(pos)) continue;
       if (!cells.every(c => {
         const p = Object.fromEntries(axes.map(a => [a, pos[a] + c.offset[a]]));
