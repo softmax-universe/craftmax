@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Harbor: `evals/harbor/haul-single/instruction.md` (saved only).
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
 - Native planner: 32 sequential actions, optional advisory `build_brief`; valid plans reset consecutive validation failures. Guard with product Cargo + native-product/model/coworld Node tests. Site/reach stalls do not retire core build primitives; learned-skill retirement remains.
