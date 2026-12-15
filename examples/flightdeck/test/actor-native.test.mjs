@@ -90,3 +90,11 @@ test('adapter refusal escalates needs_help, never program completion', async t =
   assert.equal(JSON.parse(receipt.payload.outcome_json).result.status,'needs_help');
   assert.equal(f.telemetry.find(e=>e.kind==='actor.escalate').data.reason,'needs_help');
 });
+test('Factory learned recipe runs continuously in the upstream executable runtime', async t => {
+  const params = {steps:Array.from({length:20},(_,x)=>({op:'mc.goto',args:{x,y:70,z:0}}))};
+  const f=fixture(t,{program:'learned_dance',params});
+  await f.product.chat('Perform the learned dance',{correlation_id:corr});
+  assert.equal(f.plans(),1); assert.equal(f.calls.length,20);
+  assert.equal(f.events.filter(e=>e.kind==='body.receipt').length,1);
+  assert.equal(f.telemetry.filter(e=>e.kind==='actor.progress').length,4);
+});

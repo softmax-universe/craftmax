@@ -64,5 +64,14 @@ export async function runActor(output, epoch) {
   const actor = await actorFor(this);
   this.check(epoch);
   if (output.goal !== this.activeGoal) return { status: 'cancelled' };
+  // Learned data recipes arrive only after guest validation. Compile their
+  // literal primitive sequence to the same sandboxed executable as build_plan.
+  // No model or arbitrary JS evaluation in the host.
+  if (/^learned_[a-z_]+$/.test(program)) {
+    if (!Array.isArray(params?.steps) || !params.steps.length || params.steps.length > 32 ||
+        params.steps.some(s => !this.advertisedOps?.includes(s?.op) || !s.op.startsWith('mc.')))
+      throw Error('invalid learned Actor recipe');
+    actor.programs[program] = minecraftPrograms.build_plan;
+  }
   return actor.assignProgram({ program, params: programParams(program, params) }).done;
 }

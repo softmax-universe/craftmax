@@ -40,6 +40,7 @@ fn calls(
         (None, Some(_)) => return Err(format!("Decision.actions: at most {MAX_BATCH} steps")),
         (None, None) => vec![],
     };
+    let actor_recipe = if steps.len() == 1 { learned.iter().find(|r| r.id == steps[0].skill) } else { None };
     let mut expanded = Vec::new();
     for step in steps {
         if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
@@ -69,7 +70,7 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
-    expanded
+    let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
             let mut call = skill(step).map_err(|error| {
@@ -98,5 +99,14 @@ fn calls(
                 job.supports(call.0).then_some(call).ok_or_else(|| format!("skill {}: operation not advertised by this body", step.skill))
             }
         })
-        .collect()
+        .collect::<Result<_, _>>()?;
+    // A validated installed recipe is one asynchronous Body program, not a new
+    // planner round per primitive. Keep nonphysical/local recipes on their path.
+    if let Some(recipe) = actor_recipe {
+        if calls.iter().all(|(op, _)| op.starts_with("mc.")) {
+            let steps: Vec<_> = calls.into_iter().map(|(op, args)| json!({"op":op,"args":args})).collect();
+            return Ok(vec![("actor.assign_program", json!({"program":recipe.id,"params":{"steps":steps}}))]);
+        }
+    }
+    Ok(calls)
 }
