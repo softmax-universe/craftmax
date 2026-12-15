@@ -3,13 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, symlinkSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {encodeEvidence, verifyFinalOutcome, MAX_BYTES, MAX_ITEMS} from '../replay/final-outcome.mjs';
 import {MindTape, readTape, replayMind} from '../replay/mind.mjs';
 import {initialMemory} from '../../minds/core/index.js';
 import {body, start} from '../../minds/test-support/core-harness.js';
+const CLI = fileURLToPath(new URL('../replay/final-outcome.mjs', import.meta.url));
 const sha = x => createHash('sha256').update(x).digest('hex');
 const identity = {body: 'private-helper', world: 'private-world', session: 'private-session'};
 const revision = 'a'.repeat(64), tapeSha256 = 'b'.repeat(64);
@@ -178,7 +180,7 @@ test('input symlinks, directories, existing diff and output symlink are rejected
 });
 test('symlink CLI invocation verifies mismatches rather than silently succeeding', t => {
   const f = fixture(t), link = join(f.dir, 'cli.mjs');
-  symlinkSync(resolve('evals/replay/final-outcome.mjs'), link);
+  symlinkSync(CLI, link);
   f.actual.items[0].count--; f.save();
   const result = spawnSync(process.execPath, [link, join(f.dir, 'trust'), f.args.replayPath,
     f.args.expectedPath, f.args.actualPath, f.args.outputPath], {encoding: 'utf8'});
@@ -187,7 +189,7 @@ test('symlink CLI invocation verifies mismatches rather than silently succeeding
 });
 test('CLI returns bounded redacted summaries and fixed invalid diagnostic', t => {
   const f = fixture(t);
-  const run = paths => spawnSync(process.execPath, ['evals/replay/final-outcome.mjs', ...paths], {encoding: 'utf8'});
+  const run = paths => spawnSync(process.execPath, [CLI, ...paths], {encoding: 'utf8'});
   const paths = [join(f.dir, 'trust'), f.args.replayPath, f.args.expectedPath, f.args.actualPath, f.args.outputPath];
   assert.equal(run(paths).status, 0);
   f.actual.items = Array.from({length: MAX_ITEMS}, (_, i) => ({item: `private:item${i}`, count: i})); f.save();
