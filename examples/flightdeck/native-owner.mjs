@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { CogletHost } from './coglet-host.mjs';
@@ -15,16 +15,24 @@ export async function initializeNativeRoot(stateRoot, bin, approved) {
 }
 
 export class NativeOwner {
-  constructor({ owner, directory, env, bin, createHost, emit, refresh }) {
+  constructor({ owner, directory, env, bin, createHost, emit, refresh, registry, summarizer }) {
     const scope = createHash('sha256').update(JSON.stringify({ world: env.CRAFTMAX_WORLD ?? 'default-local', owner })).digest('hex');
     this.root = join(directory, 'coworld', scope);
     Object.assign(this, { bin, env, createHost, directory, owner });
     this.requestMemory = new RequestMemory(join(this.root, 'owner', 'requests.json'), refresh);
     this.skillGuidance = new Map();
-    this.profile = {};
+    this.profileFile = join(this.root, 'owner', 'timeline-profile.json');
+    this.profile = { preferences: [] };
+    try {
+      const rows = JSON.parse(readFileSync(this.profileFile, 'utf8')).preferences;
+      if (Array.isArray(rows)) this.profile.preferences = rows.filter(v => typeof v === 'string');
+    } catch { /* fresh profile */ }
+    this.durablePreferences = this.profile.preferences.slice();
     this.turns = new Set();
     this.seq = Date.now() * 1000;
     this.timeline = new EpisodicTimeline({
+      summarizer, summaryTimeoutMs: 2100,
+      onFacts: rows => registry?.rememberObservations(rows),
       file: join(directory, 'episodic-timeline', scope + '.json'),
       limit: Number(env.CRAFTMAX_TIMELINE_LIMIT ?? TIMELINE_LIMIT),
       onChange: snapshot => {
@@ -35,9 +43,20 @@ export class NativeOwner {
     });
     emit('memory.timeline', { body: 'owner', ...this.timeline.snapshot() });
   }
+  rememberPreferences(rows) {
+    const values = rows.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim().slice(0, 256));
+    this.durablePreferences = [...new Set([...this.durablePreferences, ...values])];
+    this.profile.preferences = [...new Set([...(this.profile.preferences ?? []), ...values])];
+    try {
+      mkdirSync(dirname(this.profileFile), { recursive: true, mode: 0o700 });
+      const temporary = this.profileFile + '.tmp';
+      writeFileSync(temporary, JSON.stringify({ preferences: this.durablePreferences }), { mode: 0o600 });
+      renameSync(temporary, this.profileFile);
+    } catch { /* advisory */ }
+  }
   observeProfile(profile) {
     for (const key of ['preferences', 'rules']) if (Array.isArray(profile?.[key])) {
-      this.profile[key] = structuredClone(profile[key].slice(-32));
+      this.profile[key] = structuredClone(key === 'preferences' ? [...new Set([...profile[key], ...this.durablePreferences])].slice(-32) : profile[key].slice(-32));
     }
   }
   // The retained body companion has already opened and checked its local state.
@@ -85,7 +104,7 @@ export class NativeOwner {
   }
   async close() {
     this.closed = true;
-    this.timeline.close();
+    await this.timeline.close();
     await this.ready?.catch(() => {});
     await this.host?.close();
     await this.tail;
