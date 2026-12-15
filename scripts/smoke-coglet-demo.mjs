@@ -53,25 +53,37 @@ try {
   ui = await launch({ COGLET_DAEMON_URL: daemonURL, COMMAND_DECK_PORT: '0' });
   deck = await openDeck(ui.origin);
   const { page } = deck;
+  async function control(op) {
+    const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/command') && JSON.parse(r.request().postData()).op === op);
+    await page.locator('#' + op).click();
+    assert.equal((await (await response).json()).ok, true, op + ' accepted by daemon');
+  }
   const traffic = [];
   page.on('request', request => traffic.push({ url: request.url(), method: request.method(), body: request.postData() }));
-  await page.waitForFunction(() => document.querySelector('#connection').textContent.includes('snapshot'));
+  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
   await uiHygiene(page);
   // Actual guest writes produce event/spend telemetry. Model requests are not
   // executed by JS and must not be misrepresented as completed speech/work.
   await page.locator('#input').fill('Check my inventory');
   await page.locator('#chat-form button').click();
-  await page.waitForFunction(() => document.querySelector('#admission').textContent.includes('accepted'));
-  await page.waitForFunction(() => document.querySelector('#spend').textContent.includes('cost_usd'));
+  await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor();
+  await page.locator('#spend').filter({ hasText: 'cost_usd' }).waitFor();
   assert.match(await page.locator('#spend').innerText(), /"cost_usd": null/);
   assert.match(await page.locator('#events').innerText(), /event/);
   assert.match(await page.locator('#chat').innerText(), /Unknown/);
   assert.match(await page.locator('#memory').innerText(), /Unknown/);
-  assert.match(await page.locator('#build-plan').innerText(), /Unknown/);
+  const report = JSON.parse(await page.locator('#build-plan').innerText());
+  assert.equal(report.capability, 'product.report');
+  assert.equal(report.args.status, 'planning');
+  assert.equal(report.args.receipts, 0, 'native planning telemetry is not execution evidence');
+  // The guest permits one active request. With model dispatch intentionally
+  // absent, cancel it through the real controls before testing fresh voice.
+  await control('pause');
+  await control('resume');
   // Voice device boundary is authored; everything after final ASR uses the
   // served UI and the actual daemon. This is not an acoustic/browser ASR test.
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('#connection').textContent.includes('snapshot'));
+  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
   await page.evaluate(() => {
     window.SpeechRecognition = class {
       start() { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'Hello from final voice input' }], { isFinal: true })] }); }
@@ -86,18 +98,19 @@ try {
     };
   });
   await page.reload();
+  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
   await page.locator('#duplex').click();
-  await page.waitForFunction(() => document.querySelector('#admission').textContent.includes('accepted'));
+  await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor().catch(async error => {
+    console.error(await page.locator('body').innerText(), traffic);
+    throw error;
+  });
   const commands = () => traffic.filter(r => r.method === 'POST').map(r => JSON.parse(r.body));
   assert.equal(commands().filter(c => c.op === 'chat').length, 1);
   assert.equal(commands().filter(c => c.op === 'voice').length, 1);
-  await page.locator('#pause').click();
-  await page.waitForFunction(() => document.querySelector('#events').textContent.includes('pause'));
-  await page.locator('#resume').click();
-  await page.waitForFunction(() => document.querySelector('#events').textContent.includes('resume'));
-  await page.locator('#stop').click();
-  await page.waitForFunction(() => document.querySelector('#events').textContent.includes('stop'));
-  assert.deepEqual(commands().map(c => c.op), ['chat', 'voice', 'pause', 'resume', 'stop']);
+  await control('pause');
+  await control('resume');
+  await control('stop');
+  assert.deepEqual(commands().map(c => c.op), ['chat', 'pause', 'resume', 'voice', 'pause', 'resume', 'stop']);
   assert.ok(traffic.every(r => new URL(r.url).origin === ui.origin), 'browser communicates only with UI facade');
   assert.ok(traffic.every(r => ['/', '/api/stream', '/api/command'].includes(new URL(r.url).pathname)), 'no legacy API or pollers');
   const health = await (await fetch(ui.origin + '/health')).json();
@@ -111,7 +124,7 @@ try {
   ui = await launch({ COGLET_DAEMON_URL: daemonURL, COMMAND_DECK_PORT: '0' });
   assert.equal((await (await fetch(ui.origin + '/health')).json()).result.pid, pid);
   deck = await openDeck(ui.origin);
-  await deck.page.waitForFunction(() => document.querySelector('#connection').textContent.includes('snapshot'));
+  await deck.page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
   assert.match(await deck.page.locator('#chat').innerText(), /Unknown/);
   assert.deepEqual(deck.pageErrors, []);
   await uiHygiene(deck.page);
