@@ -313,6 +313,21 @@
     ],
     "imports": []
   },
+  "connector/creative-undo.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2ae90327c0a0878e83822d8e825ad242bd669ac2648a6f627f2962f92099adbe",
+    "callsSignature": "c9f0c48794e9682a55959ea8f9a4f59ba53288b00606269c19d9de18c6c229f0",
+    "callCount": 27,
+    "sendSites": [
+      {
+        "context": "<module>/restoreCreative/act/receipt",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "88c8c5f3cdd09dd294c2d51e5638d20ce6efaec75f6fa5ac138bb331066742df"
+      }
+    ],
+    "imports": []
+  },
   "connector/credentials.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "d34f0598f79131b67a03355aad6838e3b772ee6cfc1e43bdd532d97fba5b947f",
