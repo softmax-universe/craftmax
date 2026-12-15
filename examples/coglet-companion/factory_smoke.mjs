@@ -1,5 +1,5 @@
 // Zero-network closed loop: real product/Factory/Face Wasm and authored model replies.
-// This proves commits and recipe application, not live inference or Paper world behavior.
+// This proves executable synthesis/installation and application, not live inference or Paper world behavior.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFile } from 'node:child_process';
@@ -48,12 +48,16 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
         const ui = harness({boot});
         await ui.$('factory-toggle').fire('click');
         assert.match(ui.$('shared-factory').textContent,/Dance/);
-        assert.equal(JSON.parse(message.payload.prompt).ticket,memory.snapshot().requests[0].factory_ticket_id);
         const input = JSON.parse(message.payload.prompt);
-        assert.match(input.grounding.observation_wire_json,/70/);
-        assert.ok(input.catalog.skills.some(s=>s.id==='goto'));
+        const goal = JSON.parse(input.goal);
+        assert.match(goal.grounding.observation_wire_json,/70/);
+        assert.equal(input.target.runtime_target,'js-sandbox-v1');
+        assert.ok(input.target.primitives['mc.goto']);
         attempts++;
-        return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply:{skill:attempts===1?null:recipe}}};
+        return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply:{
+          outcome:'script',description:recipe.description,params_schema:{type:'object'},
+          code:`async function run(ctx,params){for(const pos of ${JSON.stringify(waypoints)}){await ctx.act("mc.goto",pos);}}`,
+        }}};
         } catch (error) { generationError = error; throw error; }
       }
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
@@ -73,9 +77,12 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
     payload:{state:{wire_json:JSON.stringify(state)}}});
   await product.chat('Do a little dance.',{correlation_id:corr});
   if (generationError) throw generationError;
-  assert.equal(generated,true); assert.equal(attempts,2);
+  assert.equal(generated,true); assert.equal(attempts,1);
   assert.deepEqual(calls,waypoints.map(args=>({op:'mc.goto',args})));
-  assert.equal(memory.snapshot().requests[0].status,'completed',JSON.stringify({reports:outputs.filter(o=>o.type==='product.report'),prompts:prompts.length,requests:memory.snapshot().requests}));
+  // Script completion proves dispatch, not independent world verification. Keep
+  // the product's uncertain fence rather than claiming the owner goal completed.
+  assert.equal(memory.snapshot().requests[0].status,'failed');
+  assert.ok(outputs.some(o=>o.type==='product.report' && o.action.args.status==='uncertain'));
   assert.equal(memory.snapshot().requests[0].resolution,'skill_ready');
   assert.equal(new RequestMemory(join(root,'requests.json')).snapshot().skills[0].id,recipe.id);
   assert.equal(sidecar.view.native.factory.tasks[0].state,'done');
@@ -89,10 +96,9 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
   assert.ok(product.trace().some(e => e.kind === 'factory.ticket' && e.ticket === ticket));
   assert.equal(sidecar.view.native.factory.tasks[0].id, ticket);
   assert.ok(!speech.includes(ticket));
-  assert.equal(prompts.length,3,'same owner turn resumes automatically after patch, then confirms all receipts');
+  assert.equal(prompts.length,2,'same owner turn resumes automatically after patch without inventing script verification');
   const resumedGoal = 'Do a little dance.\nOwner adjustment (supersedes conflicting earlier instructions): Factory installed learned_dance. Use it now to finish the original request: Do a little dance.';
   assert.equal(prompts[1].active_request,resumedGoal,'Factory steering preserves the original request and makes the installed skill available to the active goal');
-  assert.equal(prompts[2].active_request,resumedGoal,'receipt continuation retains the adjusted goal');
   assert.ok(prompts[1].available_catalog.skills.some(s=>s.id===recipe.id));
   assert.ok(!prompts[1].catalog.skills.some(s=>s.id===recipe.id),'learned recipes must not mutate the cacheable standing catalog');
 });

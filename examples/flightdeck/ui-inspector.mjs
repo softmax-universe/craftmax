@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { memoryNarration } from './ui-memory.mjs';
+import { memoryNarration, renderTimeline } from './ui-memory.mjs';
 import { memoryRows } from './vendor/coglet/model.mjs';
 
 const assets = new Map(['index.mjs','model.mjs','craftmax.mjs','styles.css'].map(name => [
@@ -48,8 +48,8 @@ export const inspectorScript = String.raw`
   $('shared-inspector').querySelector('.fd-events').id = 'bus-waterfall';
   const searchScope = $('memory-search-scope');
   function selectedTimeline(memory) {
-    const timelines = object(memory['memory/timeline']);
-    return timelines.owner ?? timelines[selectedId()] ?? memory.timeline;
+    const value = object(memory), timelines = object(value['memory/timeline']);
+    return timelines.owner ?? timelines[selectedId()] ?? value.timeline;
   }
   function syncMemorySearch() {
     const all = searchScope.value === 'all';
@@ -200,9 +200,16 @@ export const inspectorScript = String.raw`
     };
   }
   const memoryNarration = ${memoryNarration.toString()};
+  const renderTimeline = ${renderTimeline.toString()};
+  const timelineOpenIds = new Set();
   const memoryRows = ${memoryRows.toString()};
   function decorateMemory(memory) {
-    for (const id of memoryIds) {
+    renderTimeline($('memory-timeline'), selectedTimeline(overview.memory), document, timelineOpenIds, async id => {
+      const response = await fetch('/api/timeline?id=' + encodeURIComponent(id));
+      if (!response.ok) throw Error('Archive unavailable');
+      return JSON.parse(await response.text());
+    });
+    for (const id of memoryIds.filter(id => id !== 'timeline')) {
       const rows = memoryRows(memory,id[0].toUpperCase() + id.slice(1)) ?? [];
       const nodes = [...$('memory-' + id).querySelectorAll('[data-memory-entry]')];
       nodes.forEach((node,index) => {

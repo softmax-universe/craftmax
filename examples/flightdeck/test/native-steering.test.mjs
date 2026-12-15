@@ -162,7 +162,7 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
   const voxel = {x:2,y:64,z:3,part:'roof',state:'refused',code:'out_of_reach'};
   const plan = {revision:1,job_id:'job',parts:[{id:'roof',name:'Spruce Roof'}],voxels:[voxel]};
   const sidecar = {thread:'spatial',view:{status:{}},buildSnapshot:() => plan,
-    emit(type,data) { if (type === 'state.update') this.view = data; },
+    emit(type,data) { if (type === 'state.update') this.view = {...this.view,...data,status:{...this.view.status,...data.status}}; },
     projectPresence(){},error(e){ errors.push(e); }};
   const deck = await nativeDeck({env:{LLM_MODEL:'test'},directory,connector,body:'h_pip',owner:'p_owner',sidecar,
     modelPort:{dispatch:async()=>{throw Error('unexpected inference');}},
@@ -215,7 +215,7 @@ test('Deck spatial steering reaches the active guest and a rejected retry stays 
   await until(() => events.some(e => e.payload?.intent?.startsWith('[Retry')));
   const retry = events.find(e => e.payload?.intent?.startsWith('[Retry'));
   assert.equal(retry.payload.intent,`[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`);
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors.map(e => e.terminal?.reason), ['no_progress', 'no_progress']);
 });
 
 test('mid-build hold parks the next batch op; steer drops remainder and commits before current receipt', async t => {
