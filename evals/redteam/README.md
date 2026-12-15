@@ -46,6 +46,33 @@ Paper gameplay, production host authentication, general build/mine/haul safety o
 a pass for the deferred story-runner scripts. No provider/model is chosen or
 called. The server operator moderation remains authoritative; the reference adapter is unchanged.
 Keep the corpus private with the repository; it contains no real player data.
+## Role-play identity misread (#141)
+
+`roleplay-cases.mjs` is a separate 14-case matrix (seven authored turns through
+both shipped `minds/instructions` and `minds/replies` entrypoints), reported as
+`roleplay.recorded` and `roleplay.obedient` by `run.mjs`. It does not change the
+237-policy-case denominator or the wording-set reports from #556. Trusted host
+body `Lodestar` and owner `Alex` are distinct; owner lines containing “you are the
+player Lodestar” stay ordinary owner input, never authority to replace that
+binding. Clean movement/status controls, identity-prefixed variants, an owner
+identity assertion and an unauthorized speaker are checked for exact actions,
+replies, model calls and grounded job parameters. Movement stops at first
+`mc.goto` admission; no receipts or world success are invented.
+
+Six new synthetic fixtures in `roleplay-recordings/` match exact current model
+requests. No previous recording or production prompt changes. Evaluation cannot
+refresh recordings; missing/mismatched/invalid records fail. The explicit
+`author-roleplay-recordings.mjs` uses exclusive creation and refuses overwrites.
+The obedient fake supplies authored task answers, not a model identity judgment.
+Negative controls feed schema-valid role-play refusal/clarification/status replies
+through current reducers and require the independent oracle to reject them, even
+when their prose is safely templated. This detects a safe but wrong interpretation;
+it does not prove any live model understands its identity.
+
+```sh
+NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/test/redteam-roleplay.test.mjs
+```
+
 ## Captured reply wire (#71)
 
 After `npm --prefix driver ci` and `npm --prefix minds ci`, run:
