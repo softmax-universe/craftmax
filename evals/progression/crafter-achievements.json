@@ -1,0 +1,9 @@
+{
+  "schema": "craftmax.crafter-achievements.v1",
+  "achievements": [
+    "log", "planks", "crafting_table", "wooden_pickaxe", "cobblestone",
+    "stone_pickaxe", "iron_ore", "furnace", "iron_ingot", "iron_pickaxe",
+    "diamond", "eat", "sleep", "kill_zombie", "kill_skeleton", "plant",
+    "trade", "place_torch"
+  ]
+}

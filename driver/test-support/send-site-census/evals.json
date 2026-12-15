@@ -1,4 +1,31 @@
 {
+  "evals/progression/crafter-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "603923953185b21f70bada43bb9e432ee09c903b813dcd955042d2bf26f92c4f",
+    "callsSignature": "673fabee571f5f3df7d9fe0500ab9bb13b6e857a98fb01b81c6148137a235782",
+    "callCount": 96,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "cf544e8cb7ed3e85e9509e25f3c121bcd3033cf64cc64aaf0b9fb3c83a1d63f9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "137f799666ba30b16f583e3bde8ab04624ba2e00baf5bb0a1d0cc965a74aba6e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
