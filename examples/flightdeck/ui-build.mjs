@@ -109,6 +109,22 @@ export const buildScript = String.raw`
       request.revision === plan?.revision && request.job_id === (plan?.job_id ?? null);
   }
   $('steer-part').addEventListener('click',() => { if (partTarget) setSteerTarget(partTarget); });
+  let undoPending=false;
+  async function undoBuild(partOnly) {
+    const plan=plans.get(selectedId()), rows=list(plan?.undo?.cells), last=rows.at(-1);
+    const part=list(plan?.parts).find(p=>p.name===buildPart);
+    if(undoPending || !last || partOnly && !part)return;
+    undoPending=true;
+    try {
+      await post('/api/creative-undo',{body:plan.body,revision:plan.undo.revision,task_id:last.task_id,
+        ...(partOnly?{part_id:part.id}:{})});
+      await refreshBuild();
+      $('chat-input').value='Re-steer '+(partOnly?part.name:'task')+'…';$('chat-input').focus();
+    } catch(error) {$('chat-notice').textContent=error.message;}
+    finally {undoPending=false;renderBuild();}
+  }
+  $('revert-part').addEventListener('click',()=>undoBuild(true));
+  $('undo-task').addEventListener('click',()=>undoBuild(false));
   let retryPending = false;
   $('retry-stance').addEventListener('click',async () => {
     const target = partTarget;
@@ -388,6 +404,12 @@ export const buildScript = String.raw`
     rackSummary('build',previewPending ? 'Ghost preview ' + (preview ? 'pending' : 'stale') : active && total ? [name,progress,
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
+    const undoPlan=plans.get(selectedId()), undo=undoPlan?.undo;
+    const creative=list(overview.bodies).find(b=>b.body===selectedId())?.capabilities?.creative===true;
+    $('creative-undo-controls').hidden=!creative || !undo?.total;
+    $('undo-count').textContent=undo ? undo.restorable+'/'+undo.total+' restorable'+(undo.truncated?' · ledger limited':'') : '';
+    $('revert-part').hidden=buildPart==null;
+    $('revert-part').disabled=$('undo-task').disabled=undoPending || !undo?.restorable;
     if (!panelOpen.build) return;
     const shownPreview = spatialFor(selectedId()).preview;
     $('preview-bar').hidden = !shownPreview;

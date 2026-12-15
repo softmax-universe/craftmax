@@ -1,3 +1,4 @@
+import {restoreCreative} from '../../connector/creative-undo.mjs';
 import { NativeOwner, initializeNativeRoot } from './native-owner.mjs';
 import { timelineSummarizer } from './native-models.mjs';
 import { NativeParcels } from './native-parcels.mjs';
@@ -712,6 +713,29 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson, stillCurrent, { ...forwarded, scoped });
   }
   const controls = {
+    undoCreative: async request => {
+      const target=activeBody, route=ownedRoute(target), meta=bodies.get(target);
+      if(request?.body!==target || meta?.capabilities?.creative!==true || transitioning)throw Error('Creative Undo unavailable');
+      const ledger=sidecar.creativeLedger;
+      const snapshot=ledger.preview({body:target,task_id:request.task_id,job_id:request.job_id,part_id:request.part_id});
+      if(request.revision!==snapshot.revision || !snapshot.restorable || !request.task_id)throw Error('Stale or unknown Creative pre-images');
+      const stopEpoch=liveState(target)?.data?.owner?.stop_epoch;
+      let generation;
+      const reservation={live:()=>isLive(target),stopping:false};
+      const valid=()=>!closing && ownedRoute(target)===route && bodies.get(target)?.capabilities?.creative===true &&
+        isLive(target) && (!generation || custody.get(target)===generation) && !reservation.stopping;
+      transitioning=true;
+      try {
+        const result=await restoreCreative({cells:snapshot.cells,body:target,connector,epoch:()=>liveState(target)?.data?.owner?.stop_epoch,
+          valid:()=>valid() && liveState(target)?.data?.owner?.stop_epoch===stopEpoch,
+          stop:async()=>{const stopping=stop(target,{scoped:true});generation=custody.get(target);const result=await stopping;if(result.paused && valid())directWork.set(target,reservation);return result;},
+          emit:(type,data)=>sidecar.emit(type,{...data,task_id:request.task_id})});
+        ledger.settle(snapshot.cells.filter(c=>c.prior_block!=='unknown'));return result;
+      } finally {
+        if(directWork.get(target)===reservation)directWork.delete(target);
+        transitioning=false;refresh();
+      }
+    },
     proposeFactoryPatch: async draft => {
       const target = activeBody, pin = pinSelected(target), product = products.get(target);
       if (!pin() || transitioning || occupied() || startups.has(target) || !product ||

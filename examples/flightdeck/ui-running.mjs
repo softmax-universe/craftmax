@@ -9,6 +9,7 @@ const panels = [
     </div>
 <div class="row build-tools"><span class="viewport-hint">Drag to rotate · scroll or pinch to zoom</span><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
+    <div id="creative-undo-controls" class="row" hidden><button id="revert-part" type="button">↶ Revert Part</button><button id="undo-task" type="button">↶ Undo Task</button><span id="undo-count"></span></div>
     <div id="part-actions" class="row" hidden><span id="part-target"></span>
       <button id="steer-part" type="button">Steer Part…</button>
       <button id="retry-stance" type="button" hidden>Retry from Stance</button></div>
