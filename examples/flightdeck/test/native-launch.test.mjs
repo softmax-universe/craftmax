@@ -49,7 +49,7 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
       const prompt = JSON.parse(message.payload.prompt);
       let reply;
       if(message.payload.purpose==='native-fast-concierge') {
-        reply={route_slow:{mode:'start',intent:prompt.request.intent,context_hint:''}};
+        reply={face_reply:{kind:'ack',text:'On it!'},route_slow:{mode:'start',intent:prompt.request.intent,context_hint:''}};
       } else if(message.payload.purpose==='native-factory-skill') {
         factoryCalls++;
         assert.equal(prompt.target.runtime_target,'js-sandbox-v1');
