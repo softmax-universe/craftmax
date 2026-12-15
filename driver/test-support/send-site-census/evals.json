@@ -1,4 +1,12 @@
 {
+  "evals/colympics/gauntlet-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e56334973b870d44e2b4031fcc296b64e2d5140c14d287518bf70afb0710bdcc",
+    "callsSignature": "402dfc2adf889e9de80970695daae36e825a3ad3e4a226c4ba1d01a6b61d9722",
+    "callCount": 65,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
