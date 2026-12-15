@@ -74,7 +74,10 @@ jobs:
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
+        # Each file can boot multiple native hosts/Wasm guests. Four Node files
+        # oversubscribe this four-vCPU runner and starve unrelated watchdogs.
+        # Serialize files, not the in-test races; retain every case and deadline.
+        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
