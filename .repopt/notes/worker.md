@@ -8,7 +8,7 @@
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Water: loaded gaze≤64, waterline≤128/4096; wet solids occlude, top≠sea_level. Tests: WaterSurfaceFabric, OwnerSnapshotLoadedOnly, water_grounding.
+- Water: gaze≤64, column≤128/4096; wet solids occlude; top≠sea_level. Tests: WaterSurfaceFabric/OwnerSnapshotLoadedOnly/water_grounding.
 - Fabric flight mocks: both snapTo overloads.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
@@ -32,8 +32,7 @@
 
 ## Task-local references
 
-Required: relevant sections of [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-{recovery-notes,note-continuity}.md`. All instructions remain active.
-Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
+Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-{recovery-notes,note-continuity}.md`; all instructions active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
@@ -44,8 +43,7 @@ Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned c
 
 ## Face/voice recovery
 
-Face waits (startup too) are bounded and fail open to original Slow; never retry uncertain speech. Stop aborts Face/pacing before guest cancellation. Separate PCM deadline releases hung admits. Offline injected-HTTP proof, not Paper/live: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`.
-Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Offline transport test: `node --test examples/flightdeck/test/post-stop-chat.test.mjs` (not Paper/live-model proof).
+Bound Face waits (startup too); timeout preserves Slow. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel; PCM deadline releases hung admits. Offline HTTP test (not Paper/live): `node --test examples/flightdeck/test/post-stop-chat.test.mjs`.
 
 ## Suggested commands
 
