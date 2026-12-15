@@ -48,7 +48,7 @@ test('Fast Loop ticks reach the timeline even while the Slow Loop is idle, and t
   assert.ok(prompt.startsWith('PLANNER PROMPT: What happened recently?'), 'guest prompt is preserved verbatim');
   assert.match(prompt, /## Recent Timeline \(memory\/timeline\)/);
   assert.ok(prompt.includes(TIMELINE_INSTRUCTION));
-  assert.match(prompt, /- \[0s ago\] You walked about 12 blocks east, from \(0, 64, 0\) to \(12, 64, 0\)\./);
+  assert.match(prompt, /- #1 You walked about 12 blocks east, from \(0, 64, 0\) to \(12, 64, 0\)\./);
   assert.doesNotMatch(prompt, /What happened recently\?”/, 'the in-flight question is not recalled as history');
   // Face drafts are not speech history until the adapter confirms shown text.
   assert.ok(!timeline.entries.some(e => e.data.role === 'self'));
@@ -185,10 +185,12 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
-    const rows = h.$('memory-timeline').children;
+    const sections = h.$('memory-timeline').children;
+    assert.equal(sections.length, 3);
+    const rows = sections[0].children.slice(1);
     assert.equal(rows.length, 2);
-    assert.match(rows[0].textContent, /I walked to \(1, 64, 2\)\./, 'newest first');
-    assert.match(rows[1].textContent, /💬.*You told me: “come over to the clearing”/);
+    assert.match(rows[1].textContent, /I walked to \(1, 64, 2\)\./);
+    assert.match(rows[0].textContent, /💬.*You told me: “come over to the clearing”/);
     assert.equal(h.$('memory-timeline').textContent.includes('{'), false, 'no raw JSON on screen');
     assert.equal(h.$('memory-timeline').textContent.includes('"'), false);
     assert.equal(h.$('memory-section-copy'),undefined);
@@ -203,4 +205,25 @@ test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   assert.equal(h.$('memory-body').hidden, false);
   assert.match(h.$('memory-timeline').textContent, /No entries yet/);
   assert.match(h.$('memory-toggle').title, /^Memory · 0 landmarks/);
+});
+
+test('compressed Slow and Fast context remains bounded after 100+ events', async t => {
+  const timeline=new EpisodicTimeline();
+  for(let i=0;i<501;i++)timeline.observeChat('owner','remembered event '+i);
+  const {product,prompts}=fixture(t,timeline,'I remember.',intent=>JSON.stringify({intent}));
+  await product.chat('What happened?',{correlation_id:corr});
+  const prompt=JSON.parse(prompts.at(-1));
+  assert.match(prompt.recent_timeline.compressed,/Chapters|s2-/ );
+  assert.ok(Buffer.byteLength(prompt.recent_timeline.compressed)<18000);
+  assert.ok(prompt.recent_timeline.entries.length<=20);
+  const {runConcierge}=await import('../fast-concierge.mjs');
+  let dispatched;
+  const primitives={request:async command=>command.op==='concierge' ?
+    {requests:[{id:'r',input:{system:'Fast',user:'Current request'}}]} : {actions:[]}};
+  await runConcierge({primitives,context:{timeline:timeline.context()},text:'What happened?',correlation_id:corr,
+    dispatch:async message=>{dispatched=message;return {kind:'llm.reply',payload:{reply:{}}};}});
+  assert.ok(dispatched.payload.userPrompt.startsWith('Observed memory'));
+  assert.match(dispatched.payload.userPrompt,/Chapters|s2-/ );
+  assert.ok(Buffer.byteLength(dispatched.payload.userPrompt)<18000);
+  timeline.close();
 });
