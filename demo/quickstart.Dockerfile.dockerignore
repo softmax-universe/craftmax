@@ -451,6 +451,8 @@ spec/v0.1/transport/*
 !minds/village-director/dialogue.js
 !minds/village-director/director.test.js
 !minds/village-director/index.js
+!minds/village-director/evidence.js
+!minds/village-director/grounding.js
 !minds/village-director/recordings/2abd95a9e21a94aaabd0c8574fc546c7ff56a504d0fea06ba52cb9b592cdeeed.json
 !minds/village-director/recordings/7324b44b1c7c40d1cc60b477b6b19081ecc7c5013368b21608512f4666b3d3aa.json
 !minds/village-director/recordings/9f1e30c8e79f121eca39569b06e122db4e48fac947f5d8bb33d5fc803ab19162.json

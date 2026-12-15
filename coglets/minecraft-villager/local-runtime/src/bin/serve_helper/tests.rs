@@ -149,15 +149,14 @@ async fn real_helper() -> (
             .args(["-cf"])
             .arg(&source)
             .arg("-C")
-            .arg(&root)
+            .arg(root.join("../.."))
             .args([
-                "src",
-                "Cargo.toml",
-                "Cargo.lock",
-                "helper.catalog.v1.json",
-                "helper.catalog.v1.sha256",
-                "manifest.json",
-                "check.sh"
+                "Cargo.toml", "Cargo.lock", "coglets/minecraft-helper/src",
+                "coglets/minecraft-helper/Cargo.toml",
+                "coglets/minecraft-helper/helper.catalog.v1.json",
+                "coglets/minecraft-helper/helper.catalog.v1.sha256",
+                "coglets/minecraft-helper/manifest.json",
+                "coglets/minecraft-helper/check.sh",
             ])
             .status()
             .unwrap()
