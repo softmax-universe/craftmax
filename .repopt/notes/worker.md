@@ -4,8 +4,6 @@ Flightdeck JS orchestration is deleted; historical Deck notes below are not acti
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
-Demo owns daemon lifecycle; port25801 (fixture tests).
-
 - Actors: pinned companion source; the real pinned Rust daemon integration suite. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
