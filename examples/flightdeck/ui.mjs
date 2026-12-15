@@ -257,7 +257,10 @@ function startCraftMaxDeck(modules) {
   function renderLatency() {
     const turns=list(overview.latency), fmt=n=>Number.isFinite(n)?Math.round(n)+'ms':'—';
     const {ack,reply,p50,p95} = latencySummary(turns);
-    $('latency-badge').textContent=turns.length?'Ack '+fmt(ack)+' / Reply '+fmt(reply)+' · p50/p95 '+fmt(p50)+'/'+fmt(p95):'';
+    const terminal = overview.status?.last_terminal?.terminal, readiness = overview.status?.health;
+    $('latency-badge').textContent = [readiness ? 'Readiness: '+readiness.status+' · '+readiness.inference_route+' '+readiness.inference_status : '',
+      terminal ? 'Turn: '+terminal.reason+(terminal.provider_route ? ' · '+terminal.provider_route : '') : '',
+      turns.length ? 'Ack '+fmt(ack)+' / Reply '+fmt(reply)+' · p50/p95 '+fmt(p50)+'/'+fmt(p95) : ''].filter(Boolean).join(' | ');
     for(const {node:article} of chatNodes.values()) for(const node of article.turnAck ? [article.turnAck] : []){
       const t=turns.find(t=>t.id===node.dataset.turnAck);
       if(t)node.textContent=t.submit_to_first_reply_ms===null?'Received · 💭 Thinking… '+fmt(Date.now()-t.acked_at):'Received · Reply '+fmt(t.submit_to_first_reply_ms);

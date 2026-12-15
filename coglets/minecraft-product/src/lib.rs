@@ -1,6 +1,7 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
+mod actor;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -119,7 +120,7 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op == "factory.request"
+        op == "actor.assign_program" || op == "factory.request"
             || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
                 || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
@@ -189,6 +190,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
+    if let Some(program) = actor::skill(step, &args)? { return Ok(("actor.assign_program", program)); }
     if architecture::is_planning(&step.skill) {
         return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }
@@ -422,7 +424,12 @@ fn request<H: Host>(
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
     catalog["skills"].as_array_mut().ok_or_else(bad)?
-        .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
+        .retain(|skill| match skill["id"].as_str() {
+            Some("clear_area") => job.supports("mc.clear_area"),
+            Some("follow_owner") => job.supports("mc.follow"),
+            Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint"].iter().any(|op| job.supports(op)),
+            _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
+        });
     for recipe in learned {
         if let Some(entry) = recipe.catalog(job) {
             catalog["skills"].as_array_mut().ok_or_else(bad)?.push(entry);
@@ -432,6 +439,7 @@ fn request<H: Host>(
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
+            "For continuous clearing assign the whole grounded volume once via clear_area; for a complete multi-part build use build_plan; for sustained owner following use follow_owner. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
@@ -875,30 +883,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            let source_ok = if flight.op == "factory.request" {
-                receipt["source"] == "factory"
-            } else if flight.op.starts_with("kb.") {
-                receipt["source"] == "memory/minecraft"
-            } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
-            };
-            if !source_ok
-                || !receipt["result"].is_object()
-                || !matches!(
-                    receipt["result"]["status"].as_str(),
-                    Some(
-                        "done"
-                            | "uncertain"
-                            | "rejected"
-                            | "cancelled"
-                            | "failed"
-                            | "stuck"
-                            | "timed_out"
-                            | "error"
-                            | "timeout"
-                    )
-                )
+            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
             {
                 say(
                     ctx,
@@ -931,6 +916,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
+            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
@@ -943,6 +929,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
+            if actor_done { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(

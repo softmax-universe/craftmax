@@ -21,7 +21,7 @@ mod inbox;
 mod normalize;
 mod provision;
 mod voice;
-const REVISION: &str = "73a540768e47bc6ea78ad740c23242eb375e2f4b";
+const REVISION: &str = "84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -164,13 +164,13 @@ enum Request {
     GateAdmit {
         id: Value,
         recipe: Value,
-        prediction: Option<coglet_gate::prediction::TryPrediction>,
+        prediction: Option<coglet_hub::gate::prediction::TryPrediction>,
     },
     #[serde(rename = "gate.score")]
     GateScore {
         id: Value,
-        prediction: coglet_gate::prediction::TryPrediction,
-        trace: Vec<coglet_gate::statements::TraceStep>,
+        prediction: coglet_hub::gate::prediction::TryPrediction,
+        trace: Vec<coglet_hub::gate::statements::TraceStep>,
     },
     #[serde(rename = "capability")]
     Capability {
@@ -270,7 +270,7 @@ fn run(root: PathBuf) -> Result<()> {
                     prediction,
                     trace,
                 } => Ok(
-                    json!({"verdict": coglet_gate::prediction::score_live_try(&prediction, &trace)}),
+                    json!({"verdict": coglet_hub::gate::prediction::score_live_try(&prediction, &trace)}),
                 ),
                 Request::Capability {
                     _id: _,

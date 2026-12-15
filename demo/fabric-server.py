@@ -342,6 +342,9 @@ def up():
     (config / 'token').chmod(0o600)
     claims = 'false' if creative else 'true'
     helper = 'true' if creative else 'false'
+    claim_radius = os.environ.get('CRAFTMAX_CLAIM_RADIUS', '64') if creative else '8'
+    if not re.fullmatch(r'[0-9]+', claim_radius) or not 8 <= int(claim_radius) <= 4096:
+        raise RuntimeError('CRAFTMAX_CLAIM_RADIUS must be an integer from 8 to 4096')
     away = os.environ.get('CRAFTMAX_AWAY_WORK', 'on' if creative else 'off')
     if away not in ('on', 'off'):
         raise ValueError('CRAFTMAX_AWAY_WORK must be on or off')
@@ -351,7 +354,7 @@ def up():
     if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
         raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
     flightdeck_spawn = str(os.environ.get('CRAFTMAX_DECK_SPAWN') == '1').lower()
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\n')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nprofile={profile}\nclaim-radius={claim_radius}\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

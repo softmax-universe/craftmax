@@ -40,7 +40,7 @@ export function reflexPlanner(reflex, dispatch) {
     const outcome = receipt?.outcome ?? receipt;
     if (outcome?.source === 'adapter' && outcome.result?.status === 'done')
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: {
-        reply: null, action: null, disposition: 'done',
+        reply: reflex === 'follow' ? "I'm following you." : "I'm here.", action: null, disposition: 'done',
       } } };
     delegated = true; // Once Slow takes over, it owns every later completion.
     return dispatch(message, options); // Refusals, uncertainty and unknown grounding are not success.
