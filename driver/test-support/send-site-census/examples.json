@@ -2836,8 +2836,8 @@
   },
   "examples/flightdeck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "88a38d20222cbc70f5490f4cb7e0525a0d934cb36d5181d361c60c7b0ac879c5",
-    "callsSignature": "94034c5f73d6332d121070204f9ae29e2c7ecb6af6647a90dd56b4e895389391",
+    "executableSignature": "4949e3d127c191c86bfc82ba41a648a9a0e447ed8ec177c8ee9524c922036a3d",
+    "callsSignature": "4d4dfc21b9f00cb13389269ac1c5ed3737eb457c31d81c4fec15e407fed6aeb4",
     "callCount": 60,
     "sendSites": [],
     "imports": []

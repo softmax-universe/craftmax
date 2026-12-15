@@ -54,7 +54,7 @@ export function renderTimeline(container, timeline, document, openIds = new Set(
   for(const [key,title] of [['l0','Now (L0)'],['l1','Earlier (L1 episodes)'],['l2','Sessions (L2 digests)']]) {
     const section=make('section');section.dataset.tier=key;section.append(make('h3',title));
     for(const row of rows(tiers[key]))section.append(render(row));
-    if(!rows(tiers[key]).length)section.append(make('p','No events yet.'));
+    if(!rows(tiers[key]).length)section.append(make('p','No entries yet.'));
     container.append(section);
   }
 }
