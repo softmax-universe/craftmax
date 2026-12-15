@@ -69,6 +69,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
 - Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`; trusted journals/digests/native proof.
+- Docker quickstart: `demo/quickstart.Dockerfile.dockerignore` admits exact files only. Add every new `adapter/src/main` source, spec schema and sidecar-imported module there, or `docker compose up --build` breaks; no gate checks it yet.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel→producer fence→terminal Stop→replacement. Pre-send refusal releases own reservation only; uncertainty retains. Regress Cancel→same target/fresh shown.
 

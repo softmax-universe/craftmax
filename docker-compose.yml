@@ -35,8 +35,10 @@ services:
       # FALSE refuses server startup, without preventing down/logs/restart parsing.
       EULA: ${EULA:-FALSE}
       TYPE: PAPER
-      VERSION: "1.21.8"
-      PAPER_BUILD: "60"
+      VERSION: "26.4"
+      # Paper 26.4 build 53 is an ALPHA, which the image's channel-based lookup may skip.
+      # Pin the exact content-addressed jar that demo/server.sh uses (sha256 in the URL).
+      PAPER_DOWNLOAD_URL: "https://fill-data.papermc.io/v1/objects/1972d2686263cb3419436c0bf3f3a688c7ea870cd415afdee46acc6d52d0af58/paper-26.4-53.jar"
       MEMORY: 1G
       JVM_OPTS: -XX:ActiveProcessorCount=2
       ONLINE_MODE: "FALSE"
@@ -49,9 +51,9 @@ services:
       SPAWN_PROTECTION: "0"
       VIEW_DISTANCE: "6"
       RCON_CMDS_STARTUP: |-
-        gamerule doDaylightCycle false
-        gamerule doWeatherCycle false
-        gamerule doMobSpawning false
+        gamerule advance_time false
+        gamerule advance_weather false
+        gamerule spawn_mobs false
         time set day
         weather clear
     ports:

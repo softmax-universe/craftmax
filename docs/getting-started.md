@@ -18,7 +18,7 @@ This guide walks through building `craftmax-adapter.jar` for an **owned disposab
 
 For a disposable local world with a runnable example sidecar, install Docker
 Engine **28+** (older engines can expose loopback publications to L2 peers),
-Compose v2+, the Buildx plugin (BuildKit), and a vanilla Minecraft Java **1.21.8**
+Compose v2+, the Buildx plugin (BuildKit), and a vanilla Minecraft Java **26.4**
 client. Current Docker Desktop includes both plugins; on Linux install Docker's
 `docker-compose-plugin` and `docker-buildx-plugin` packages. Verify `docker compose
 version` and `docker buildx version` first: the legacy builder does not support

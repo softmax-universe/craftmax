@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk AS adapter-build
+FROM eclipse-temurin:25-jdk AS adapter-build
 WORKDIR /src
 COPY adapter/ adapter/
 COPY spec/v0.1/ spec/v0.1/
@@ -22,6 +22,6 @@ ENV CRAFTMAX_USAGE_LOG=/usage/llm-usage.jsonl
 USER node
 CMD ["node", "examples/quickstart-sidecar.mjs"]
 
-FROM itzg/minecraft-server:java21 AS paper
+FROM itzg/minecraft-server:java25 AS paper
 COPY --from=adapter-build /src/adapter/build/libs/craftmax-adapter.jar /plugins/craftmax-adapter.jar
 COPY demo/quickstart-config.yml /plugins/CraftmaxAdapter/config.yml
