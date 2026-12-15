@@ -84,8 +84,9 @@ test('missing required fields never pass', () => {
   for (const key of Object.keys(fixture())) {
     const value = fixture();
     delete value[key];
-    try { assert.equal(verify(value).reward, 0, key); }
-    catch (error) { if (error.message === key) throw error; }
+    let reward = 0;
+    try { reward = verify(value).reward; } catch { /* Invalid is also a refusal. */ }
+    assert.equal(reward, 0, key);
   }
 });
 
