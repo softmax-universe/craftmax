@@ -207,9 +207,9 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8ecc12ab348f86185b45309bce34ea6468df267e6f2ffbfdb206c3abdb57a9cb",
-    "callsSignature": "4a8f721f9cfbb80ad1ace61610af71cde0caed11f3fa21d6d6e7be7f56f374e0",
-    "callCount": 140,
+    "executableSignature": "a1ffc8d82a090e3d472a312233bea1a737cca6e98e8589700fcee4ab0190bc53",
+    "callsSignature": "13ae8a1a31815f73e895a2bd4c57d7d0fdb35ece5cccf8b9e4a65eef3ba644a5",
+    "callCount": 179,
     "sendSites": [
       {
         "context": "<module>/trial",
@@ -228,6 +228,12 @@
         "callee": "product.chat",
         "type": "CallExpression",
         "signature": "899f907c23abae1f1c5872ace2899152e4b5e58fe980930c0497bbfe20d7fc39"
+      },
+      {
+        "context": "<module>",
+        "callee": "product.chat",
+        "type": "CallExpression",
+        "signature": "00d2b5c8e99e1e96bcca93f490bb5a26949cec551f3f9c1ad08616e4dff6fe45"
       }
     ],
     "imports": [

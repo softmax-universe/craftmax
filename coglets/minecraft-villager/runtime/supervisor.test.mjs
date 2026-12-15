@@ -20,7 +20,10 @@ async function setup(t,model,change={}) {
   let publication;const paused=new Set();
   t.after(async()=>{
     clearInterval(publication);
-    if(cleanup.supervisor?.fault)console.error('supervisor fault:',cleanup.supervisor.fault);
+    if(cleanup.supervisor?.fault) {
+      console.error('supervisor fault:',cleanup.supervisor.fault);
+      console.error('native stderr:',await readFile(join(temp,'native-stderr'),'utf8').catch(()=>''));
+    }
     await cleanup.supervisor?.close();await rm(temp,{recursive:true,force:true});
   });
   const e=await endpoint(t,{bodies:[],limits:{actions_per_s_connection:10000,actions_per_s_body:10000}});
@@ -66,7 +69,13 @@ async function setup(t,model,change={}) {
     },50);},pauseEvidence(...bodies){for(const body of bodies)paused.add(body);}};
 }
 async function launch(t,h) {
-  const s=await VillageSupervisor.start(h.options);h.cleanup.supervisor=s;
+  let s;
+  try { s=await VillageSupervisor.start(h.options); }
+  catch(error) {
+    console.error('native startup stderr:',await readFile(join(h.temp,'native-stderr'),'utf8').catch(()=>''));
+    throw error;
+  }
+  h.cleanup.supervisor=s;
   // Native provisioning takes real time; this is an explicit new authenticated
   // fixture snapshot, not a production source refreshing stale observations.
   for(const snap of h.snapshots.values())snap.validUntil=h.now()+4900;
