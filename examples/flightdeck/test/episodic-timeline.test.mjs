@@ -341,6 +341,31 @@ test('failed and timed-out model summarizers use deterministic fallback and fact
   a.close();d.close();hung.close();
 });
 
+test('32k-event history reloads, drills every archived event, and accepts a staged model append', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'long-timeline-'));
+  let loaded;
+  try {
+    const file = join(dir, 'timeline.json'), { tl, c } = make({ file });
+    for (let i = 0; i < 32000; i++) { tl.observeChat('owner', 'event ' + i); c.tick(1); }
+    const context = tl.context();
+    await tl.close();
+    loaded = new EpisodicTimeline({ file, now: c.now, summarizer: () => { throw Error('offline'); } });
+    assert.equal(loaded.temporal.totalEvents, 32000);
+    assert.equal(loaded.context(), context);
+    const archived = [...loaded.temporal.l2, ...loaded.temporal.l1].flatMap(node => loaded.drillDown(node.id));
+    const all = [...archived, ...loaded.entries];
+    assert.deepEqual(all.map(row => row.data.text), Array.from({ length: 32000 }, (_, i) => 'event ' + i));
+    loaded.observeChat('owner', 'after restart');
+    await loaded.settled();
+    assert.equal(loaded.temporal.totalEvents, 32001);
+    assert.equal(loaded.entries.at(-1).data.text, 'after restart');
+    assert.ok(loaded.temporal.l0.length <= 20);
+  } finally {
+    await loaded?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('all tiers and raw children survive a persistence round trip', () => {
   const dir=mkdtempSync(join(tmpdir(),'compressed-timeline-'));
   try {

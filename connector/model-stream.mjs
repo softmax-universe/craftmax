@@ -35,7 +35,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
             { role: 'user', content: request.userPrompt ?? request.prompt }],
           // Core concierge has optional mutually exclusive fields, not a strict
           // all-properties-required provider schema. Core validates its JSON.
-          response_format: request.purpose === 'native-fast-concierge'
+          response_format: ['native-fast-concierge', 'native-factory-skill'].includes(request.purpose)
             ? { type: 'json_object' }
             : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
           ...(priority && openRouter ? { provider: { sort: 'latency' }, reasoning: { enabled: false } } : {}),

@@ -113,9 +113,9 @@ fn initialize_created(root: &Path) -> Result<Value> {
         "coglet:{}",
         digest(b"craftmax trusted-local Factory ticket source")
     );
-    let grants = vec!["db.read".into(), "db.write".into()];
+    let grants = vec!["db.read".into(), "db.write".into(), "llm.complete".into()];
     let manifest = json!({"version":"1.1","id":owner,"subscriptions":[],
-        "required_capabilities":["db.read","db.write"],"exclusive_outputs":[],
+        "required_capabilities":["db.read","db.write","llm.complete"],"exclusive_outputs":[],
         "budgets":{"compute_mode":coglet_engine_wamr::COMPUTE_MODE,"compute":2_000_000_000u64,
         "memory_pages":256,"host_bytes":4_000_000,"wall_time_us":60_000_000,"max_events":1},
         "database":{"schema_min":1,"schema_max":1,"catalog_hash":catalog_hash}});
@@ -168,6 +168,21 @@ fn initialize_created(root: &Path) -> Result<Value> {
                 "INSERT INTO objects VALUES('factory-ticket-authority','policy','active',?1,1,0,0)",
                 [serde_json::to_string(&vec![&source]).unwrap()],
             )
+        })
+        .map_err(|e| e.to_string())?;
+    let target: Value = serde_json::from_str(include_str!("../minecraft-target.json"))
+        .map_err(|e| e.to_string())?;
+    let policy = json!({"owner":source,"reply_sender":capability::REPLY_SOURCE,"model":"minecraft-factory","target":target});
+    // The generic Database ABI bounds every text cell, including reads.
+    // SQLite itself would accept an unreadable policy and fail only at first use.
+    if policy.to_string().len() > 4096 {
+        return Err("Minecraft Factory policy exceeds Database text-cell limit".into());
+    }
+    rusqlite::Connection::open(db.path())
+        .and_then(|c| {
+            c.execute(
+        "INSERT INTO objects VALUES('factory-capability-policy','policy','active',?1,1,0,0)",
+        [policy.to_string()])
         })
         .map_err(|e| e.to_string())?;
     let mut runtime = RuntimeService::open(&root.join("runtime.wal"), &setup, 4)?;

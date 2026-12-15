@@ -43,6 +43,11 @@ fn calls(
     let mut expanded = Vec::new();
     for step in steps {
         if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
+            if recipe.is_script() {
+                recipe.call(&step.args_json)?;
+                expanded.push(step);
+                continue;
+            }
             if step.args_json != "{}" {
                 return Err(format!("skill {}: learned recipe args_json must be {{}}", step.skill));
             }
@@ -72,6 +77,9 @@ fn calls(
     expanded
         .into_iter()
         .map(|step| {
+            if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
+                return Ok(("learned.script", script.call(&step.args_json)?));
+            }
             let mut call = skill(step).map_err(|error| {
                 let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
