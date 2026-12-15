@@ -2,7 +2,7 @@
 
 The host-owned default catalog uses OpenRouter Sol (`openai/gpt-6.2-sol`)
 for Slow/Factory and Haiku 5.5 for Fast. Direct OpenAI uses `gpt-5.4`
-for Slow/Factory and `gpt-5.4-nano` for Fast. Explicit active-role overrides
+for Slow/Factory and `gpt-5.4-mini` for Fast. Explicit active-role overrides
 remain authoritative. Settings exposes only Fast, Slow and Factory. Legacy `face`
 selections are ignored; legacy native-face requests use Fast. The concierge generates
 speech in its Fast call to avoid a second inference hop. An explicit CRAFTMAX_MODELS

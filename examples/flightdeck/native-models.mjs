@@ -15,7 +15,7 @@ export function validateModelIdentifier(value, label, maxLength = 512, env = pro
 export const MODEL_ROLES = ['fast', 'slow', 'factory'];
 // Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
 // OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
-export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini', 'gpt-6.3-astra']);
+export const OPENAI_MODELS = Object.freeze(['gpt-5.4', 'gpt-5.4-nano', 'gpt-5.4-mini']);
 // Current OpenRouter frontier ids (verified against openrouter.ai/api/v1/models).
 export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6-luna',
   'openai/gpt-5.4', 'openai/gpt-5.4-mini', 'openai/gpt-5.4-nano', 'anthropic/claude-haiku-5.5',
@@ -28,7 +28,7 @@ export function providerEnv(env, model) {
     return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
   return { ...env, LLM_MODEL: model };
 }
-export const DEFAULT_OPENAI_FAST = 'gpt-5.4-nano';
+export const DEFAULT_OPENAI_FAST = 'gpt-5.4-mini';
 export const DEFAULT_OPENROUTER_FAST = 'anthropic/claude-haiku-5.5';
 const openAIModel = model => /^(?:gpt-|chatgpt-|o\d)/.test(model ?? '') && !model.includes('/');
 // Fast handles latency-critical tiny prompts: default it to a fast non-reasoning model of the Slow model's provider.
