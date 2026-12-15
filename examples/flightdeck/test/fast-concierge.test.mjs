@@ -13,7 +13,8 @@ import { FlightPrimitives } from '../flight-primitives.mjs';
 import { nativeModels } from '../native-models.mjs';
 import { createUsageLogger } from '../../../minds/model-port/usage.js';
 
-const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop'];
+const movementCommands = ['Do a little dance', 'Jump', 'Bounce', 'Orbit me', 'Spin'];
+const commands = ['Destroy this tree.', 'Collect a hundred units of wood.', 'Build a cottage here.', 'Follow me.', 'Stop', ...movementCommands];
 const turn = n => n.toString(16).padStart(32, '0');
 test('offline: dispatched Fast prompt grounds Minecraft action-first routing', async t => {
   const primitives = new FlightPrimitives();
@@ -28,7 +29,7 @@ test('offline: dispatched Fast prompt grounds Minecraft action-first routing', a
   assert.equal(dispatched, 1);
 });
 
-test('live: all five Minecraft commands route_slow without clarification', {
+test('live: Minecraft actions and playful movement route_slow without clarification', {
   skip: !process.env.OPENAI_API_KEY && !process.env.OPENROUTER_API_KEY ? 'No live provider key' : false,
   timeout: 5000,
 }, async t => {
@@ -59,7 +60,7 @@ test('live: all five Minecraft commands route_slow without clarification', {
     assert.doesNotMatch(result.decision.face_reply ?? '', /couldn't assess|clarif/i);
   }));
   const elapsed = performance.now() - started, usage = usageLogger.snapshot();
-  t.diagnostic(`Five real Fast routes in ${Math.round(elapsed)}ms; estimated USD=${usage.unknown_cost_calls ? 'unknown' : usage.estimated_usd}`);
+  t.diagnostic(`${commands.length} real Fast routes in ${Math.round(elapsed)}ms; estimated USD=${usage.unknown_cost_calls ? 'unknown' : usage.estimated_usd}`);
   assert.ok(elapsed < 3000, `routing canary exceeded 3s: ${elapsed}ms`);
   if (!usage.unknown_cost_calls) assert.ok(usage.estimated_usd < 0.001, `routing canary exceeded $0.001: ${usage.estimated_usd}`);
 });
@@ -71,6 +72,10 @@ function assertMinecraftGrounding(system) {
   assert.match(system, /Pip's fast concierge in Minecraft/i, 'Fast must know its named Minecraft helper role');
   assert.match(system, /route_slow/, 'clear commands must be handed to Slow');
   assert.match(system, /action.first/i, 'Fast must prefer action over clarification for clear commands');
+  for (const command of movementCommands) assert.ok(system.includes(`"${command}"`), `${command}: explicit action example`);
+  assert.match(system, /MUST route_slow for execution, not receive a refusal or a Factory capability-gap request/);
+  assert.match(system, /mc\.goto waypoints grounded in the helper's live position/);
+  assert.match(system, /Slow checks the addressed body's capabilities and adapter safety constraints/);
 }
 const tick = () => new Promise(setImmediate);
 async function fixture(t, decide) {
@@ -164,6 +169,15 @@ test('captured in-game snapshot takes precedence over the live state snapshot', 
   await until(()=>f.requests.length===1);
   assert.equal(f.requests.length, 1);
   assert.deepEqual(JSON.parse(f.requests[0].payload.owner_snapshot_json), captured);
+});
+for (const text of movementCommands) test(`offline: ${text} reaches Slow with original intent`, async t => {
+  const f = await fixture(t, intent => ({ face_reply: { kind: 'ack', text: 'On it!' },
+    route_slow: { mode: 'start', intent, context_hint: 'Compose grounded mc.goto waypoints.' } }));
+  await f.deck.controls.chat(text);
+  await until(() => f.requests.length === 1);
+  assert.equal(f.requests[0].payload.intent, text);
+  assert.ok(!f.calls.includes('mc.goto'), 'Fast only hands off; Slow owns movement');
+  assert.equal(f.errors.length, 0);
 });
 test('active Slow build survives Fast status, with no new Slow request or Stop', async t => {
   const f = await fixture(t);
