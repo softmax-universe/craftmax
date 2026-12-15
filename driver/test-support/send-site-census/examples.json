@@ -2992,6 +2992,14 @@
       }
     ]
   },
+  "examples/flightdeck/test-support/persistent-behaviors.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "cd05595349e45151fa222cb0484a08b357494178262eb47448cb73c461ec8b21",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/flightdeck/trace.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "882ce8a84395ec500f45aca9dd858f4e6a0c701183b0617b14ed135ffbfc1784",
