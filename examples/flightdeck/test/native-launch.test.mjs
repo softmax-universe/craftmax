@@ -5,7 +5,10 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { persistentBehaviors } from '../test-support/persistent-behaviors.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
@@ -15,6 +18,94 @@ import { createHudSync } from '../hud.mjs';
 import { rules as replyRules } from '../../../minds/reply-filter/index.js';
 import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
 const appearance = appeared.message;
+
+// Real Wasm + generic Factory + SDK worker + HTTP/WS adapter composition.
+// Only provider replies and the Minecraft server are offline fixtures.
+const factoryBin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
+for (const behavior of persistentBehaviors) test(`native executable Factory: ${behavior.name}, Stop, reuse and preemption`, {
+  skip: !existsSync(factoryBin) && 'Build the release companion first', timeout: 120000,
+}, async t => {
+  const adapter = await endpoint(t), body = bodyId(1), owner = 'p_19c2b04d';
+  const announce = adapter.announce;
+  adapter.announce = (ws, target) => {
+    announce(ws, target);
+    ws.send(JSON.stringify({jsonrpc:'2.0',method:'mc.state',params:{body:target,seq:++ws.seq,at:Date.now(),
+      data:{pos:{x:10,y:70,z:10},hp:20,inventory:[],near:[],scan:[],entities:[],task:null,
+        owner:{player:owner,online:true,away_work:'off',pos:{x:10,y:70,z:10}}}}}));
+  };
+  const physical = () => adapter.applications.filter(m => m.method === behavior.op);
+  adapter.respond = (ws, m) => ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',
+    code:m.method==='mc.reply'?'shown':m.method==='mc.stop'?'stopped':'arrived',note:'',
+    evidence:m.method==='mc.reply'?{shown:m.params.args.text,moderation:'passed'}:m.method==='mc.stop'?{cancelled:null}:{pos:m.params.args}}}));
+  const root = mkdtempSync(join(tmpdir(),'native-executable-factory-')), token = join(root,'token');
+  writeFileSync(token,adapter.config.token);
+  let runtime, factoryCalls=0, plannerCalls=0;
+  const id = `learned_${behavior.name}`, details = {title:behavior.name,requested_capability:behavior.name,
+    user_intent:behavior.intent,why_missing:'Persistent script is not in the built-in catalog',target_coglet:'product'};
+  t.after(async()=>{await runtime?.close();rmSync(root,{recursive:true,force:true});});
+  runtime = await launch({COGLET_BIN:factoryBin,CRAFTMAX_INIT:'1',CRAFTMAX_BODY:body,CRAFTMAX_OWNER:owner,
+    ADAPTER_TOKEN_FILE:token,ADAPTER_URL:adapter.config.url,COMMAND_DECK_PORT:'0',CRAFTMAX_STATE_ROOT:root},
+    {modelPort:{async dispatch(message){
+      const prompt = JSON.parse(message.payload.prompt);
+      let reply;
+      if(message.payload.purpose==='native-fast-concierge') {
+        reply={route_slow:{mode:'start',intent:prompt.request.intent,context_hint:''}};
+      } else if(message.payload.purpose==='native-factory-skill') {
+        factoryCalls++;
+        assert.equal(prompt.target.runtime_target,'js-sandbox-v1');
+        assert.ok(prompt.target.primitives[behavior.op]);
+        assert.match(prompt.goal,new RegExp(behavior.intent));
+        reply={outcome:'script',description:behavior.intent,params_schema:{type:'object'},code:behavior.code};
+      } else {
+        plannerCalls++;
+        const installed=prompt.available_catalog?.skills.some(s=>s.id===id);
+        if(plannerCalls===1){
+          assert.equal(installed,false);
+          assert.ok(!prompt.catalog.skills.some(s=>s.id===id));
+          reply={reply:null,action:{skill:'request_capability',args_json:JSON.stringify(details)}};
+        } else if(prompt.active_request?.includes('Stand still instead')) reply={reply:null,action:null,disposition:'done'};
+        else {
+          assert.equal(installed,true,'installation must be advertised before automatic execution/reuse');
+          reply={reply:null,action:{skill:id,args_json:'{}'}};
+        }
+      }
+      return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply}};
+    }}});
+  await until(()=>{const p=runtime.deck.products.get(body);return p?.current(p.epoch)&&!p.busy;},25000);
+  const product=runtime.deck.products.get(body);
+  const post=async(path,value)=>{
+    const r=await fetch(runtime.origin+path,{method:'POST',headers:{origin:runtime.origin,'content-type':'application/json'},body:JSON.stringify(value)});
+    assert.equal(r.status,200,await r.clone().text());return r.json();
+  };
+  await post('/api/chat',{text:behavior.intent});
+  await until(()=>physical().length>=2,25000);
+  const first=physical().length;
+  await sleep(5100);
+  assert.ok(physical().length>first+2,'script must continue past five seconds, not a finite recipe');
+  const skill=product.requestMemory.snapshot().skills.find(s=>s.id===id);
+  assert.equal(skill.kind,'script');assert.equal(skill.code,behavior.code);assert.equal(skill.status,'ready');
+  assert.ok(product.trace().some(e=>e.kind==='factory.patch'&&e.record_hash));
+  assert.equal(factoryCalls,1);
+  const stopped=performance.now();
+  await post('/api/cancel',{});
+  await until(()=>!product.scriptAbort,240);
+  assert.ok(performance.now()-stopped<250,'Stop must retire the sandbox within 250ms');
+  assert.ok(adapter.applications.some(m=>m.method==='mc.stop'));
+  const afterStop=physical().length;
+  await sleep(300);assert.equal(physical().length,afterStop,'no zombie calls after Stop');
+  await until(()=>!product.turnBusy);
+  await post('/api/chat',{text:behavior.intent});
+  await until(()=>physical().length>=afterStop+2,10000);
+  assert.equal(factoryCalls,1,'second invocation must reuse the installed learned skill');
+  const preempted=performance.now(), stops=adapter.applications.filter(m=>m.method==='mc.stop').length;
+  await post('/api/chat',{text:'Stand still instead'});
+  await until(()=>!product.scriptAbort,240);
+  assert.ok(performance.now()-preempted<250,'new command must retire the old sandbox within 250ms');
+  await until(()=>adapter.applications.filter(m=>m.method==='mc.stop').length>stops);
+  const afterPreempt=physical().length;
+  await sleep(300);assert.equal(physical().length,afterPreempt,'preempted script must never leak calls');
+  assert.equal(factoryCalls,1);
+});
 
 function hostFactory(capture) {
   return options => ({
