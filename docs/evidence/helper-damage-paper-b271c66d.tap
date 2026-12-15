@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: Paper guards helper direct/projectile damage but preserves untagged damage
+ok 1 - Paper guards helper direct/projectile damage but preserves untagged damage
+  ---
+  duration_ms: 15794.302445
+  type: 'test'
+  ...
+# {"target":"Owner","origin":"f9d118e9-44e9-4630-bc91-b6c00a2846c2","type":"mob_attack","before":20,"after":20,"response":"Target is invulnerable to the given damage type"}
+# {"target":"Owner","origin":"@e[tag=craftmax_damage_smoke_arrow,limit=1]","type":"arrow","before":20,"after":20,"response":"Target is invulnerable to the given damage type"}
+# {"target":"Owner","origin":"@e[tag=craftmax_damage_smoke_attacker,limit=1]","type":"mob_attack","before":20,"after":19,"response":"Applied 1.0 damage to Owner"}
+# {"target":"Owner","origin":"@e[tag=craftmax_damage_smoke_ordinary_arrow,limit=1]","type":"arrow","before":20,"after":19,"response":"Applied 1.0 damage to Owner"}
+# {"target":"@e[tag=craftmax_damage_smoke_villager,limit=1]","origin":"f9d118e9-44e9-4630-bc91-b6c00a2846c2","type":"mob_attack","before":20,"after":20,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_villager,limit=1]","origin":"@e[tag=craftmax_damage_smoke_arrow,limit=1]","type":"arrow","before":20,"after":20,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_villager,limit=1]","origin":"@e[tag=craftmax_damage_smoke_attacker,limit=1]","type":"mob_attack","before":20,"after":19,"response":"Applied 1.0 damage to Villager"}
+# {"target":"@e[tag=craftmax_damage_smoke_villager,limit=1]","origin":"@e[tag=craftmax_damage_smoke_ordinary_arrow,limit=1]","type":"arrow","before":19,"after":18,"response":"Applied 1.0 damage to Villager"}
+# {"target":"@e[tag=craftmax_damage_smoke_pet,limit=1]","origin":"f9d118e9-44e9-4630-bc91-b6c00a2846c2","type":"mob_attack","before":8,"after":8,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_pet,limit=1]","origin":"@e[tag=craftmax_damage_smoke_arrow,limit=1]","type":"arrow","before":8,"after":8,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_pet,limit=1]","origin":"@e[tag=craftmax_damage_smoke_attacker,limit=1]","type":"mob_attack","before":8,"after":7,"response":"Applied 1.0 damage to Wolf"}
+# {"target":"@e[tag=craftmax_damage_smoke_pet,limit=1]","origin":"@e[tag=craftmax_damage_smoke_ordinary_arrow,limit=1]","type":"arrow","before":7,"after":6,"response":"Applied 1.0 damage to Wolf"}
+# {"target":"@e[tag=craftmax_damage_smoke_named,limit=1]","origin":"f9d118e9-44e9-4630-bc91-b6c00a2846c2","type":"mob_attack","before":10,"after":10,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_named,limit=1]","origin":"@e[tag=craftmax_damage_smoke_arrow,limit=1]","type":"arrow","before":10,"after":10,"response":"Target is invulnerable to the given damage type"}
+# {"target":"@e[tag=craftmax_damage_smoke_named,limit=1]","origin":"@e[tag=craftmax_damage_smoke_attacker,limit=1]","type":"mob_attack","before":10,"after":9,"response":"Applied 1.0 damage to Bessie"}
+# {"target":"@e[tag=craftmax_damage_smoke_named,limit=1]","origin":"@e[tag=craftmax_damage_smoke_ordinary_arrow,limit=1]","type":"arrow","before":9,"after":8,"response":"Applied 1.0 damage to Bessie"}
+# {"target":"ordinary cow","origin":"helper","before":10,"after":6,"response":"Applied 4.0 damage to Cow"}
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17353.381144
