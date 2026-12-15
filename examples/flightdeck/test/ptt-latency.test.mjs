@@ -46,6 +46,8 @@ test(`${text} uses one grounded skill without a Slow completion`, async () => {
   assert.equal(first.payload.reply.action.skill,skill);assert.equal(slow,0);
   const done=await dispatch({payload:{purpose:'native-minecraft-plan',prompt:JSON.stringify({adapter_receipts_json:[JSON.stringify({source:'adapter',result:{status:'done'}})]})}});
   assert.equal(done.payload.reply.disposition,'done');assert.equal(slow,0);
+  assert.equal(done.payload.reply.reply, skill === 'follow' ? "I'm following you." : "I'm here.",
+    'native completion must have a receipt-backed spoken answer, not only a preamble');
 });
 test('reflex permanently delegates after a rejected receipt, even if a later query succeeds', async () => {
   let slow=0;

@@ -1,4 +1,19 @@
 {
+  "connector/world-tape-upload.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2762c3e91e20e35867f99656867ce2a70391572173411080cf4bf3e63c9ee769",
+    "callsSignature": "91ebac11b21a82fda6ae807c10f0e397f705eb65685fd87a603c3137d842d70d",
+    "callCount": 34,
+    "sendSites": [
+      {
+        "context": "<module>/uploadWorldTape/response",
+        "callee": "fetchImpl",
+        "type": "CallExpression",
+        "signature": "bf5e470acb73dff5bfab3ab940e77ec73f7768c5d69ba97519da1a1d73b20bf4"
+      }
+    ],
+    "imports": []
+  },
   "connector/adapter-transport.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "fdabb44f6cd073a4b8f38119529c78f93713610ad763d0f348f578111b54847c",
@@ -532,9 +547,9 @@
   },
   "connector/model-stream.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "098fee9dcd8fd2e0c72854245e6ce0028728caa9171d9ba36426169a1df6f4f6",
-    "callsSignature": "134928742a634f30409bbe5568ad4b10c32132c8f9fdd3c1d4581d5a80954d05",
-    "callCount": 84,
+    "executableSignature": "122f0761c33a5afaf37c51f31d6c4170a809613b4ce9e2488a0abc58415dcc10",
+    "callsSignature": "bbd99af3af1839bf96c047c16de67f6c5f4cafbb982f066f717c195ab6b76134",
+    "callCount": 85,
     "sendSites": [
       {
         "context": "<module>/streamingModelBackend/stream/send",

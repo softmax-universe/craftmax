@@ -3,8 +3,9 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { TemporalTimeline } from './vendor/coglet/temporal-compression.mjs';
 
-export const TIMELINE_LIMIT = 100;
+export const TIMELINE_LIMIT = 20;
 export const TIMELINE_COGLET = 'memory/timeline';
 export const TIMELINE_TITLE = 'Recent Timeline';
 export const TIMELINE_INSTRUCTION = 'Observed recent events (oldest first), distilled by the Fast Loop from ticks, ' +
@@ -119,23 +120,38 @@ export function narrate(entry) {
 }
 
 export class EpisodicTimeline {
-  constructor({ file, limit = TIMELINE_LIMIT, now = () => Date.now(), saveDelayMs = 1000, notifyDelayMs = 250, onChange } = {}) {
+  constructor({ file, limit = TIMELINE_LIMIT, now = () => Date.now(), saveDelayMs = 1000, notifyDelayMs = 250, onChange, summarizer, onFacts, summaryTimeoutMs = 250, compression = {} } = {}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw Error('Invalid timeline limit');
     Object.assign(this, { file, limit, now, saveDelayMs, notifyDelayMs, onChange });
     this.entries = []; this.seq = 0; this.revision = 0;
+    this.temporal = new TemporalTimeline({ ...compression, hot_limit: limit, rollup_chunk: limit < 10 ? 1 : 10 });
+    this.raw = new Map(); this.pending = new Set(); this.summarizer = summarizer; this.onFacts = onFacts;
+    this.summaryTimeoutMs = summaryTimeoutMs; this.tail = null;
     this.prev = new Map(); this.gaze = new Map(); this.active = new Set(); this.settleUntil = 0;
     if (file) this.load();
   }
   load() {
     try {
       const saved = JSON.parse(readFileSync(this.file, 'utf8'));
+      if (saved?.version === 2) {
+        const temporal = TemporalTimeline.deserialize(saved.temporal);
+        const raw = new Map(saved.raw);
+        // Do not accept links without their original CraftMax records.
+        for (const e of temporal.queryEvents()) if (!raw.has(Number(e.text.match(/^#(\d+) /)?.[1]))) throw Error('Missing raw event');
+        this.temporal = temporal; this.raw = raw; this.seq = saved.seq;
+        this.entries = saved.entries.map(e => ({ ...e, loaded: true }));
+        for (const id of saved.pending ?? []) if (raw.has(id) && !temporal.queryEvents().some(e => e.text.startsWith(`#${id} `))) this.admit(raw.get(id));
+        return;
+      }
       if (saved?.version !== 1 || !Array.isArray(saved.entries)) return;
-      for (const e of saved.entries.slice(-this.limit)) {
+      for (const e of saved.entries) {
         if (Number.isSafeInteger(e?.id) && Number.isFinite(e.at) && Math.abs(e.at) <= 8.64e15 && Number.isFinite(e.until) && Math.abs(e.until) <= 8.64e15 && e.category in ICONS &&
           typeof e.text === 'string' && e.text.length <= 400 && e.data && typeof e.data === 'object' && JSON.stringify(e.data).length <= 2048)
           this.entries.push({ id: e.id, at: e.at, until: e.until, category: e.category, count: e.count ?? 1, text: clip(e.text, 400), data: e.data, loaded: true });
       }
       this.seq = this.entries.reduce((m, e) => Math.max(m, e.id), 0);
+      const loaded = this.entries; this.entries = [];
+      for (const entry of loaded) { this.entries.push(entry); this.raw.set(entry.id, entry); this.admit(entry); }
     } catch { /* Missing or corrupt advisory memory starts empty; the next save replaces it. */ }
   }
   // Coalescing: merge into the latest compatible entry when nothing else happened since. Gaze never
@@ -145,7 +161,7 @@ export class EpisodicTimeline {
     if (!window) return null;
     for (let i = this.entries.length - 1; i >= 0; i--) {
       const e = this.entries[i];
-      if (e.category === category) return !e.loaded && time - e.until <= window && (!same || same(e.data)) ? e : null;
+      if (e.category === category) return !this.temporal.event_archive.has(`e${e.id}`) && !e.loaded && time - e.until <= window && (!same || same(e.data)) ? e : null;
       // The owner watching Pip build is passive: their gaze/walk ticks never split a build/clear burst.
       if (category === 'gaze' || (e.category !== 'gaze' && !(category === 'action' && e.category === 'move'))) return null;
     }
@@ -161,16 +177,74 @@ export class EpisodicTimeline {
       if (this.entries.length > this.limit) this.entries.splice(0, this.entries.length - this.limit);
     }
     entry.text = clip(narrate(entry), 400);
+    this.raw.set(entry.id, entry);
+    if (!existing) this.admit(entry);
+    else {
+      const event = this.temporal.l0.find(e => Number(e.text.match(/^#(\d+) /)?.[1]) === entry.id);
+      if (event) event.text = this.eventText(entry);
+    }
     this.touch();
     return entry;
   }
+  eventText(entry) { return `#${entry.id} ${entry.text}`; }
+  admit(entry) {
+    const hooks = { summarizer: this.summarizer, facts: events => {
+      const rows = events.map(e => this.raw.get(Number(e.text.match(/^#(\d+) /)?.[1]))).filter(Boolean);
+      try { this.onFacts?.(structuredClone(rows)); } catch { /* advisory hook */ }
+      return [];
+    } };
+    const append = () => {
+      const time = Math.max(0, Math.trunc(entry.at), this.temporal.last_ms ?? 0);
+      if (!this.summarizer) return this.temporal.append(time, this.eventText(entry), { hooks });
+      // Commit a complete snapshot, never persist a half-consolidated generator.
+      const staged = TemporalTimeline.deserialize(this.temporal.toObject());
+      return staged.appendAsync(time, this.eventText(entry), { hooks, timeoutMs: this.summaryTimeoutMs }).then(report => {
+        for (const event of staged.l0) {
+          const row = this.raw.get(Number(event.text.match(/^#(\d+) /)?.[1]));
+          if (row) event.text = this.eventText(row);
+        }
+        this.temporal = staged;
+        return report;
+      });
+    };
+    if (!this.summarizer) { append(); this.syncHot(); return; }
+    this.pending.add(entry.id);
+    this.tail = (this.tail ?? Promise.resolve()).then(append).then(() => {
+      this.pending.delete(entry.id); this.syncHot(); this.touch();
+    });
+  }
+  importLegacy(entries) {
+    this.entries = []; this.raw = new Map(); this.seq = 0;
+    this.temporal = new TemporalTimeline(this.temporal.config);
+    for (const entry of entries) {
+      const row = { ...entry, id: ++this.seq, loaded: true };
+      this.entries.push(row); this.raw.set(row.id, row);
+      // Migration is offline and deterministic, never queues model work.
+      this.temporal.append(Math.max(0, Math.trunc(row.at), this.temporal.last_ms ?? 0), this.eventText(row));
+      this.syncHot();
+    }
+  }
+  syncHot() {
+    const ids = new Set(this.temporal.l0.map(e => Number(e.text.match(/^#(\d+) /)?.[1])));
+    this.entries = this.entries.filter(e => ids.has(e.id) || this.pending.has(e.id));
+  }
+  async settled() { await this.tail; }
+  /** Immutable summaries first; hot text only changes while a burst remains live. */
+  context({ exclude } = {}) {
+    const { prefix, facts } = this.temporal.render();
+    const hot = this.entries.filter(e => e.id !== exclude).map(e => `- ${this.eventText(e)}\n`).join('');
+    return prefix + facts + (hot ? '## Now (L0)\n' + hot : '');
+  }
+  drillDown(id) {
+    return this.temporal.eventsFor(id).map(e => this.raw.get(Number(e.text.match(/^#(\d+) /)?.[1]))).filter(Boolean).map(e => structuredClone(e));
+  }
   touch() {
     this.revision++;
-    if (this.onChange && !this.notifying) {
+    if (!this.closed && this.onChange && !this.notifying) {
       this.notifying = setTimeout(() => { this.notifying = undefined; this.onChange(this.snapshot()); }, this.notifyDelayMs);
       this.notifying.unref?.();
     }
-    if (!this.file || this.timer) return;
+    if (this.closed || !this.file || this.timer) return;
     this.timer = setTimeout(() => { this.timer = undefined; try { this.flush(); } catch { /* advisory persistence failure must not crash the product */ } }, this.saveDelayMs);
     this.timer.unref?.();
   }
@@ -179,12 +253,14 @@ export class EpisodicTimeline {
     if (!this.file) return;
     mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
     const temporary = `${this.file}.${randomUUID()}.tmp`;
-    writeFileSync(temporary, JSON.stringify({ version: 1, entries: this.entries }), { mode: 0o600 });
+    writeFileSync(temporary, JSON.stringify({ version: 2, entries: this.entries, seq: this.seq, temporal: this.temporal.toObject(), raw: [...this.raw], pending: [...this.pending] }), { mode: 0o600 });
     renameSync(temporary, this.file);
   }
   close() {
     if (this.notifying) { clearTimeout(this.notifying); this.notifying = undefined; }
     if (this.timer) this.flush();
+    this.closed = true;
+    return this.settled().then(() => { if (this.file) this.flush(); }).catch(() => {});
   }
 
   /** One mc.state `data` object per body tick. Cheap diff; emits only meaningful deltas. */
@@ -296,8 +372,31 @@ export class EpisodicTimeline {
   }
   snapshot() {
     return { coglet: TIMELINE_COGLET, title: TIMELINE_TITLE, capacity: this.limit, revision: this.revision,
+      tiers: this.hierarchy(),
       entries: this.entries.map(e => ({ id: e.id, at: e.at, until: e.until, category: e.category, icon: ICONS[e.category],
         count: e.count, text: e.text })) };
+  }
+  children(id) {
+    const parent = this.temporal.summary(id);
+    if (!parent) return [];
+    return parent.children.map(childId => {
+      const child = this.temporal.summary(childId);
+      if (child) { const { children, ...row } = child; return { ...row, expandable: true }; }
+      const event = this.temporal.event(childId);
+      const row = this.raw.get(Number(event?.text.match(/^#(\d+) /)?.[1]));
+      return row ? structuredClone(row) : { id: childId, text: event?.text ?? '' };
+    });
+  }
+  hierarchy() {
+    const leaf = e => ({ id: e.id, at: e.at, until: e.until, category: e.category, icon: ICONS[e.category], count: e.count, text: e.text });
+    const summary = s => ({ ...s, children: s.children.map(id => {
+      const child = this.temporal.summary(id);
+      if (child) return summary(child);
+      const event = this.temporal.event(id);
+      const row = this.raw.get(Number(event?.text.match(/^#(\d+) /)?.[1]));
+      return row ? leaf(row) : { id, text: event?.text ?? '' };
+    }) });
+    return { l0: this.entries.map(leaf), l1: this.temporal.l1.map(summary), l2: this.temporal.l2.map(summary) };
   }
   /** Bounded Slow Loop recall payload. Only observed entries; never raw state. */
   recall(limit = 24, { exclude } = {}) {
