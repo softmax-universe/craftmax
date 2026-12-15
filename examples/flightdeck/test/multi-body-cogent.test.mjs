@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { bodyId, endpoint, until } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../test-support/legacy-launch.mjs';
 import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
 
 const pip = bodyId(1), dot = bodyId(2), owner = 'p_19c2b04d';

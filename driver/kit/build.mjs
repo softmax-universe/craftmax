@@ -53,7 +53,8 @@ try {
   // Closed speech policy only: no director host, provider, model port or recordings.
   copy(join(root,'minds/memory/privacy.js'),join(kit,'driver/vendor/memory/privacy.js'));
   copy(join(root,'minds/away/index.js'),join(kit,'driver/vendor/away/index.js'));
-  copy(join(root,'minds/village-director/dialogue.js'),join(kit,'driver/vendor/village-director/dialogue.js'));
+  for(const file of ['dialogue.js','evidence.js'])
+    copy(join(root,'minds/village-director',file),join(kit,'driver/vendor/village-director',file));
   for(const name of readdirSync(join(root,'minds/core')).filter(n=>n.endsWith('.js')))
     copy(join(root,'minds/core',name),join(kit,'driver/vendor/core',name));
   copy(join(root,'minds/core/build-palette.json'),join(kit,'driver/vendor/core/build-palette.json'));

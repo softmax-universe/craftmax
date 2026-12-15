@@ -97,8 +97,9 @@ test('stalled concierge reply fails open to Slow and subsequent PCM; late reply 
   const f = await fixture(t, { stallReply: true });
   assert.equal((await f.post('/api/chat', { text: 'come here' })).accepted, true);
   await until(() => f.requests.length === 1);
-  // Slow admission must precede the stalled Face deadline.
-  assert.equal(f.errors.length, 0);
+  // This fake Slow guest emits no completion receipt, so terminal diagnostics
+  // report no_progress immediately. Slow admission still precedes Face timeout.
+  assert.deepEqual(f.errors, ['Turn ended: no_progress']);
   await until(() => f.errors.some(e => /Face.*timed out/.test(e)));
   assert.match(f.errors.join('\n'), /Face.*timed out/);
   assert.equal(f.stalledOptions().dispatchSignal.aborted, true);

@@ -119,6 +119,18 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('offline roleplay evals stay exact-inventoried and product-unreachable', () => {
+  for (const name of ['run', 'roleplay-cases', 'author-roleplay-recordings']) {
+    const file = `evals/redteam/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), file);
+    assert(reviewed[file], `missing exact inventory: ${file}`);
+    rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls:/);
+    const changed = mutate({[host]: `import '../../${file}';`});
+    assert(audit(changed, snapshot(changed)).some(e => e === `product reaches fixture-only: ${host} -> ${file}`));
+  }
+});
+
 test('offline action audit stays exact-inventoried and product-unreachable', () => {
   const file = 'evals/replay/action-audit.mjs';
   assert.equal(census.modules.get(file)?.classification, 'fixture-only');
@@ -261,6 +273,17 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   const file='packs/demo-town/build-village.mjs';
   assert.equal(census.modules.get(file).classification,'fixture-only');
   assert(!census.reachable.has(file));
+});
+
+test('Flying Squid opt-in smoke stays fixture-only, inventoried, and product-unreachable', () => {
+  const file = 'driver/flying-squid/run.mjs';
+  assert.equal(classification(file), 'fixture-only');
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert.equal(reviewed[file]?.classification, 'fixture-only');
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(changed.errors.some(e => e.includes('product reaches fixture-only:')));
+  assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
 });
 
 for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs','examples/village-presence.mjs'])

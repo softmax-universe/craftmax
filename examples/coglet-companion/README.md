@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`e61ebd7a3d48cd133d584e3faa5dcb7a2e430854`. It does not launch `cogletd`, widen its
+`84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -27,8 +27,13 @@ bash build.sh --release
 # target/release/craftmax-coglet-companion
 ```
 
-`build.sh` checks the exact source revision and refuses a dirty checkout. It
-builds the upstream locked guest, then the separately locked native executable.
+`build.sh` advances a clean cached source clone to the exact pinned revision,
+fetching that commit only when absent locally. It refuses tracked or untracked
+local edits before changing an existing checkout, and never compiles a fallback
+revision if fetch fails. It builds the upstream locked guest, then the separately
+locked native executable. `python3 test_build_source.py` exercises fresh, cached,
+offline, dirty and missing-pin paths using real local Git repositories without
+compiling guests.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
 one codegen unit to reduce native
@@ -85,6 +90,66 @@ carried across; the owner simply asks again.
 The ticket source has a separate identity from the running Factory owner; using
 the same source for initial inspection and runtime inbox wakes causes the pinned
 runtime to reject reopen with `recovered source reservation reused`.
+
+## Persistent HTTP/SSE daemon
+
+After explicit initialization, run:
+
+```sh
+./target/release/craftmax-coglet-companion --daemon /absolute/path/to/state 127.0.0.1:8099
+# Optional direct Fabric/Paper adapter (no Node relay):
+CRAFTMAX_FABRIC_URL=ws://127.0.0.1:8765 ADAPTER_TOKEN_FILE=/private/adapter-token \
+  ./target/release/craftmax-coglet-companion --daemon /absolute/path/to/state 127.0.0.1:8099
+curl -N http://127.0.0.1:8099/api/stream
+curl -H 'Content-Type: application/json' http://127.0.0.1:8099/api/command \
+  -d '{"op":"chat","turn":"11111111111111111111111111111111","text":"Check my inventory"}'
+```
+
+The process keeps one thread-affine Factory DB/WAL owner, cached native guest
+engines and Flight primitives in memory. HTTP never launches a per-turn child.
+It refuses non-loopback binding, mismatched Host/Origin and bodies over 32 KiB.
+Use the printed numeric listen address as the HTTP authority (port 0 selects a
+free port). This is a trusted-local API, not a remote authentication service.
+
+GET `/health` returns owner health, PID, revision and paused state. POST
+`/api/command` accepts a tagged, unknown-field-rejecting JSON command:
+
+- `chat`, `voice`, `steer`: `turn` (32 lowercase hex) and `text` (1..4096 bytes).
+  Voice accepts final ASR text; existing voice session/cleaning RPCs are unchanged.
+  Chat/voice commit a product request; steer targets the existing turn.
+- `pause`, `stop`: `turn` and optional `body`. With Fabric configured, `body`
+  is required and `mc.stop` is sent directly before awaiting serialized guest
+  cancellation. New direct Fabric actions are fenced until `resume` with `turn`.
+  Pause cancels the current guest job, not a resumable checkpoint; resume admits
+  a new request and never replays cancelled work.
+- `guest`: `request` is the existing typed JSONL envelope; this is the explicit
+  compatibility path for model results, memory and guest receipts. It retains
+  native source/kind/commit validation and trusted-local caller responsibility.
+- `flight`: `command` is an existing Flight primitives envelope.
+- `fabric_action`: `method` (`mc.*`), `body` (`h_*`), `args` object and
+  `deadline_s` (1..60). This dispatches an explicit operator action, not a model
+  decision inferred from text. Adapter authorization and world checks still apply.
+
+GET `/api/stream` emits a `snapshot` followed by live `event`, `spend`, `memory`,
+`build-plan`, `action`, `fabric.event`, `fabric.receipt` and
+`fabric.disconnected` frames as applicable. Native journal usage is real;
+unknown dollar cost remains null. The bounded 256-frame broadcast reports
+`stream.gap` on slow-reader loss; there is no historical replay or Last-Event-ID
+contract. Resynchronize from authoritative guest/world state after a gap.
+
+This slice supplies resident execution and transport, not an autonomous LLM or
+cross-guest action scheduler. The caller still delivers model results and
+receipts through `guest` and explicitly selects Fabric actions. Neither startup,
+reconnect nor process restart automatically dispatches retained effects. Fabric
+uses one hello-authenticated WebSocket; disconnect/timeouts fail uncertain work
+without reconnect/retry. Real Fabric world acceptance is separate from the
+loopback wire integration test.
+
+Run `CARGO_TARGET_DIR="$PWD/examples/coglet-companion/target" cargo test --locked
+--release -p craftmax-coglet-companion --test daemon` from the repository root
+after `build.sh --release`. Tests exercise real embedded guests, restart, SSE,
+controls, direct WebSocket RPC, disconnect and absence of per-turn children.
+Existing JSONL and Flightdeck launches remain unchanged.
 
 ## JSONL protocol (private trusted-local process boundary)
 

@@ -4,7 +4,8 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from '../../examples/flightdeck/run.mjs';
+// Historical orchestration smoke, not acceptance of the daemon-only UI.
+import { launch } from '../../examples/flightdeck/test-support/legacy-launch.mjs';
 import { FakeWorld, startFakeAdapter, OWNER, BODY } from './world.mjs';
 import { mockPlanner } from './planner.mjs';
 
@@ -57,9 +58,16 @@ export function withHttp(stack) {
     const before = (await stack.overview()).chat.length;
     const res = await stack.post('/api/chat', { text });
     if (res.status !== 200) throw Error(`chat ${res.status} ${JSON.stringify(res.data)}`);
-    await until(async () => { const o = await stack.overview(); return !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent'); }, `reply to "${text}"`, timeout);
+    // Fast can acknowledge while Slow admission is still deferred. An idle
+    // snapshot plus that acknowledgement is not completion of this request.
+    const mission = res.data?.id;
+    await until(async () => {
+      const o = await stack.overview(), goal = o.goals?.find(g => g.id === `goal-${mission}`);
+      return typeof mission === 'string' && goal && goal.status !== 'active'
+        && !o.status.busy && o.chat.slice(before).some(m => m.role === 'cogent' && m.message_id === mission);
+    }, `reply to "${text}"`, timeout);
     const o = await stack.overview();
-    return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent'), actions: o };
+    return { overview: o, replies: o.chat.slice(before).filter(m => m.role === 'cogent' && m.message_id === mission), actions: o };
   };
   return stack;
 }
