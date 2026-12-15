@@ -34,9 +34,24 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
         owner:{player:owner,online:true,away_work:'off',pos:{x:10,y:70,z:10}}}}}));
   };
   const physical = () => adapter.applications.filter(m => m.method === behavior.op);
-  adapter.respond = (ws, m) => ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',
+  let holdActions = false;
+  const pending = [];
+  const receipt = (ws, m) => ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',
     code:m.method==='mc.reply'?'shown':m.method==='mc.stop'?'stopped':m.method==='mc.follow'?'deadline_reached':'arrived',note:'',
     evidence:m.method==='mc.reply'?{shown:m.params.args.text,moderation:'passed'}:m.method==='mc.stop'?{cancelled:null}:{pos:{x:10,y:70,z:10}}}}));
+  adapter.respond = (ws, m) => {
+    if (holdActions && m.method === behavior.op) pending.push(() => receipt(ws, m));
+    else receipt(ws, m);
+  };
+  const holdNextAction = async () => {
+    holdActions = true;
+    await until(() => pending.length === 1, 2000);
+  };
+  const releaseLateReceipt = () => {
+    assert.equal(pending.length, 1, 'one in-flight action was cancelled');
+    pending.shift()();
+    holdActions = false;
+  };
   const root = mkdtempSync(join(tmpdir(),'native-executable-factory-')), token = join(root,'token');
   writeFileSync(token,adapter.config.token);
   let runtime, factoryCalls=0, plannerCalls=0;
@@ -91,12 +106,14 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
   assert.equal(skill.kind,'script');assert.equal(skill.code,behavior.code);assert.equal(skill.status,'ready');
   assert.ok(product.trace().some(e=>e.kind==='factory.patch'&&e.record_hash));
   assert.equal(factoryCalls,1);
+  await holdNextAction();
   const stopped=performance.now();
   await post('/api/cancel',{});
   await until(()=>!product.scriptAbort,240);
   assert.ok(performance.now()-stopped<250,'Stop must retire the sandbox within 250ms');
   assert.ok(adapter.applications.some(m=>m.method==='mc.stop'));
   const afterStop=physical().length;
+  releaseLateReceipt();
   await sleep(300);assert.equal(physical().length,afterStop,'no zombie calls after Stop');
   await until(()=>!product.turnBusy);
   await post('/api/chat',{text:behavior.intent});
@@ -109,12 +126,15 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
   await until(()=>physical().length>beforePreemption,2000);
   assert.equal(product.scriptAbort,reusedInvocation);
   assert.equal(plannerCalls,reusedPlanners);
+  await holdNextAction();
   const preempted=performance.now(), stops=adapter.applications.filter(m=>m.method==='mc.stop').length;
-  await post('/api/chat',{text:'Stand still instead'});
+  const preemption = post('/api/chat',{text:'Stand still instead'});
   await until(()=>!product.scriptAbort,240);
   assert.ok(performance.now()-preempted<250,'new command must retire the old sandbox within 250ms');
+  await preemption;
   await until(()=>adapter.applications.filter(m=>m.method==='mc.stop').length>stops);
   const afterPreempt=physical().length;
+  releaseLateReceipt();
   await sleep(300);assert.equal(physical().length,afterPreempt,'preempted script must never leak calls');
   assert.equal(factoryCalls,1);
 });
