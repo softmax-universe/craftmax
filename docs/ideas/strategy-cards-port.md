@@ -54,6 +54,21 @@ owner/presence/Stop isolation, current claim/observation precedence, missing got
 failed goto and unknown-receipt no replay. Run `npm --prefix skills/cogent test`.
 The rest of #144 remains open.
 
+## Shelter preflight subset
+
+`skills/cogent/build-shelter.js` now requires observed air throughout the entire
+blueprint envelope (including a hut's interior) and observed solid ground beneath
+every base column, for explicit coordinates as well as automatic candidates.
+It uses the grounded survey's conservative natural-block set plus the existing
+full-block placeable classifier; unknown, fluid, plant and contradictory facts
+refuse before collection. The selected site is checked again before blueprint
+dispatch. This preflight grants no permission: host admission and complete
+blueprint receipts plus final world verification still decide success.
+
+`node --test skills/cogent/tests/shelter-support.test.mjs skills/cogent/tests/composite-receipt.test.mjs`
+and the full cogent suite exercise synthetic observations, not Paper delivery.
+This is only the shelter subset; #144 remains open for the other strategy cards.
+
 ## Acceptance Criteria
 
 - [ ] Every row is either merged, shipped as a skill with a test under `skills/cogent/test/`, or listed as blocked with the missing act.

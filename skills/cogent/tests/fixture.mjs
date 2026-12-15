@@ -19,6 +19,14 @@ export function expandSchema(schema, file) {
   }
   return Object.fromEntries(Object.entries(schema).filter(([k]) => !['$defs', '$id', '$schema'].includes(k)).map(([k, s]) => [k, expandSchema(s, file)]));
 }
+// Explicit synthetic survey facts; omission must remain unknown in tests.
+export function shelterSite(io, site = { x: 4, y: 64, z: 4 }, size = { x: 4, y: 4, z: 4 }) {
+  for (let x = 0; x < size.x; x++) for (let z = 0; z < size.z; z++) {
+    io.blocks.set(key({ x: site.x + x, y: site.y - 1, z: site.z + z }), 'minecraft:stone');
+    for (let y = 0; y < size.y; y++) io.blocks.set(key({ x: site.x + x, y: site.y + y, z: site.z + z }), 'minecraft:air');
+  }
+  return io;
+}
 export class FixtureAide {
   constructor() {
     this.calls = [];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MinecraftRunner } from '../runner.mjs';
 import { normalize, translate, registration, checkConfig } from '../adapter.mjs';
 import { contract, validateContract, validateReceipt } from '../schema.mjs';
-import { FixtureAide, config, source, destination, finish } from './fixture.mjs';
+import { FixtureAide, config, source, destination, finish, shelterSite } from './fixture.mjs';
 const acts = io => io.calls.filter(c => c.method === 'act');
 const fail = (code = 'no_path') => ({ status: 'failed', code, note: 'fixture failure', evidence: {} });
 
@@ -16,7 +16,7 @@ for (const [skill, params] of [
   ['scout-stash', { mode: 'fetch', item: 'minecraft:oak_log', count: 3, chest: source }],
   ['haul', { source, destination, item: 'minecraft:oak_log', count: 70 }],
 ]) test(`${skill} completes through the same AIDE runner: ${JSON.stringify(params)}`, async () => {
-  const { result, io } = await finish(skill, params);
+  const { result, io } = await finish(skill, params, skill === 'build-shelter' ? shelterSite(new FixtureAide()) : new FixtureAide());
   assert.equal(result.done, true, JSON.stringify(result));
   assert.ok(acts(io).length);
   for (const call of acts(io)) {
@@ -101,7 +101,7 @@ test('build does not invent build_sites query or assume invisible terrain is air
 });
 
 test('partial composite completion is not a successful shelter', async () => {
-  const io = new FixtureAide();
+  const io = shelterSite(new FixtureAide());
   const skipped = [];
   for (let x = 4; x < 8; x++) for (let y = 64; y < 68; y++) for (let z = 4; z < 8; z++) {
     if (x === 4 || x === 7 || y === 64 || y === 67 || z === 4 || z === 7) skipped.push({ pos: { x, y, z }, code: 'not_in_claim' });
