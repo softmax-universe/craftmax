@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+- Actors: pinned companion; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
@@ -8,7 +8,6 @@
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Fabric flight mocks: both snapTo overloads.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
 - Fabric mocks: both snapTo overloads. Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not full curriculum proof).
@@ -20,7 +19,7 @@
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Fabric creative clears block entities, not negative hardness; protections remain. State: registry-validated after neighbor defaults. Skill validation: geometry.rs.
+- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Fabric creative clears block entities; hardness/protection guards remain. Registry-valid state follows neighbor defaults; skills: geometry.rs.
 
 ## Required invariants
 
