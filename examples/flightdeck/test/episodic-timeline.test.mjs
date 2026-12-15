@@ -148,7 +148,7 @@ test('retention keeps only the newest limit entries and recall is oldest-first w
   const recall = tl.recall(3);
   assert.deepEqual(recall.map(r => r.text), ['You told me: “msg 9”', 'You told me: “msg 10”', 'You told me: “msg 11”']);
   assert.equal(recall.at(-1).ago_s, 1);
-  assert.equal(TIMELINE_LIMIT, 100);
+  assert.equal(TIMELINE_LIMIT, 20);
   assert.throws(() => new EpisodicTimeline({ limit: 0 }), /Invalid timeline limit/);
 });
 
@@ -209,7 +209,7 @@ test('change notifications are debounced and snapshots expose structured rows, n
   const [row] = seen[0].entries;
   assert.deepEqual(Object.keys(row).sort(), ['at', 'category', 'count', 'icon', 'id', 'text', 'until']);
   assert.equal(seen[0].coglet, 'memory/timeline');
-  assert.equal(seen[0].capacity, 100);
+  assert.equal(seen[0].capacity, 20);
   assert.equal(narrate({ category: 'unknown' }), '');
 });
 
@@ -304,5 +304,54 @@ test('long material bursts stay bounded and survive persistence', () => {
     const loaded = new EpisodicTimeline({ file });
     assert.deepEqual(texts(loaded), texts(tl));
     assert.equal(loaded.entries[0].data.blocks, 24);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }});
+
+test('20 hot events promote to L1, then overflow to L2, retaining exact archive and stable prefix', () => {
+  const {tl,c} = make();
+  for (let i=0;i<20;i++) {tl.observeChat('owner', 'event '+i);c.tick(1);}
+  assert.equal(tl.temporal.l1.length,0);
+  tl.observeChat('owner','event 20');c.tick(1);
+  assert.equal(tl.temporal.l1.length,1);
+  assert.equal(tl.temporal.l0.length,11);
+  const prefix=tl.temporal.render().prefix;
+  tl.observeChat('owner','event 21');c.tick(1);
+  assert.equal(tl.temporal.render().prefix,prefix);
+  for(let i=22;i<151;i++){tl.observeChat('owner','event '+i);c.tick(1);}
+  assert.ok(tl.temporal.l2.length>0);
+  assert.ok(tl.temporal.l0.length<=20);
+  const chapter=tl.temporal.l2[0];
+  assert.equal(tl.drillDown(chapter.id).length,chapter.event_count);
+  assert.equal(tl.drillDown(chapter.id)[0].data.text,'event 0');
+  tl.close();
+});
+
+test('failed and timed-out model summarizers use deterministic fallback and facts hook', async () => {
+  const seen=[];
+  const a=make({summarizer:()=>{throw Error('offline')},onFacts:rows=>seen.push(rows)}).tl;
+  const d=make().tl;
+  for(let i=0;i<111;i++){a.observeChat('owner','event '+i);d.observeChat('owner','event '+i);}
+  await a.settled();
+  assert.deepEqual(a.temporal.l1,d.temporal.l1);
+  assert.deepEqual(a.temporal.l2,d.temporal.l2);
+  assert.ok(seen.length>0);
+  const hung=make({summarizer:()=>new Promise(()=>{}),summaryTimeoutMs:1}).tl;
+  for(let i=0;i<21;i++)hung.observeChat('owner','event '+i);
+  await hung.settled();
+  assert.equal(hung.temporal.l1[0].method,'fallback');
+  a.close();d.close();hung.close();
+});
+
+test('all tiers and raw children survive a persistence round trip', () => {
+  const dir=mkdtempSync(join(tmpdir(),'compressed-timeline-'));
+  try {
+    const file=join(dir,'timeline.json'), {tl,c}=make({file});
+    for(let i=0;i<501;i++){tl.observeChat('owner','event '+i);c.tick(1);}
+    const prefix=tl.context(), id=tl.temporal.l2[0].id, children=tl.drillDown(id);
+    tl.flush();tl.close();
+    const loaded=new EpisodicTimeline({file,now:c.now});
+    assert.equal(loaded.context(),prefix);
+    assert.deepEqual(loaded.drillDown(id),children);
+    assert.equal(loaded.temporal.totalEvents,501);
+    loaded.close();
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });

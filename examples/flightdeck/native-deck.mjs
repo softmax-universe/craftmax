@@ -1,4 +1,5 @@
 import { NativeOwner, initializeNativeRoot } from './native-owner.mjs';
+import { timelineSummarizer } from './native-models.mjs';
 import { NativeParcels } from './native-parcels.mjs';
 import {TurnLatency, acknowledgeTurn} from './turn-latency.mjs';
 import { ownerCanWork } from './owner-work.mjs';
@@ -76,9 +77,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set(), watchdogTurns = new Map();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
-  const brain = new NativeOwner({ owner, directory, env, bin, createHost, refresh,
+  const brain = new NativeOwner({ owner, directory, env, bin, createHost, refresh, registry: buildRegistry, summarizer: timelineSummarizer(port, { onPreferences: rows => brain.rememberPreferences(rows) }),
     emit: (type, data) => { if (!closing) sidecar.emit(type, data); } });
-  Object.assign(sidecar.memoryContext, { requestMemory: brain.requestMemory, ownerProfile: brain.profile });
+  Object.assign(sidecar.memoryContext, { requestMemory: brain.requestMemory, ownerProfile: brain.profile, timeline: brain.timeline });
   const busy = target => directWork.has(target) || parcels.assigned(target) ||
     !!(products.get(target)?.turnBusy || products.get(target)?.pausing);
   const parcels = new NativeParcels({ changed: refresh, workers: (leader, op) =>
