@@ -53,7 +53,9 @@ for (const reply of ['not JSON', 'null', '"text"', '[]', '{}',
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
 
 for (const real of [false, true]) test(`Flightdeck Factory HTTP lifecycle (real companion=${real})`, {
-  skip: real && !existsSync(bin) && 'Build the release companion first', timeout: 30_000,
+  // A fresh native owner indexes the full catalog before launch returns (>30s
+  // locally; allow bounded headroom for four concurrent CI test processes).
+  skip: real && !existsSync(bin) && 'Build the release companion first', timeout: real ? 180_000 : 30_000,
 }, async t => {
   const adapter = await endpoint(t), body = bodyId(1), owner = 'p_19c2b04d';
   const root = mkdtempSync(join(tmpdir(), 'native-factory-')), token = join(root, 'token');

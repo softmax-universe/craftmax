@@ -36,6 +36,8 @@ import { sanitize } from './diagnostic-sanitize.mjs';
 import { boundedFaceReply } from './concierge-face.mjs';
 import { nativeThinking } from './native-thinking.mjs';
 import { conciergeChatTo } from './concierge-chat.mjs';
+import { terminalLedger, failureTerminal, terminal } from './native-watchdog.mjs';
+import { dependencyHealth } from './native-model-port.mjs';
 import { conciergeReflex } from './concierge-handoff.mjs';
 const primitiveGenerations = new WeakMap();
 function primitiveGeneration(custody) {
@@ -50,6 +52,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   sidecar.latency ??= new TurnLatency({emit:(type,data)=>sidecar.emit(type,data)});
   const usageLogger = (await import('../../minds/model-port/usage.js')).sessionUsageLogger(env); sidecar.attachUsage?.(usageLogger);
   const port = await nativeModels({ env, directory, modelPort, usageLogger });
+  const endTurn = terminalLedger(sidecar);
   const primitives = new FlightPrimitives({bin:env.COGLET_BIN});
   sidecar.latency.bind(primitives);
   // memory/world: one registry per owner so every helper knows the structures any helper built.
@@ -106,6 +109,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const stop = async (target, { recovery = false, scoped = false } = {}) => {
     if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
     const route = ownedRoute(target), product = products.get(target);
+    if (product && !recovery) product.userStopping = true;
     const previous = bootStops.get(target);
     if (!recovery && !scoped) chatAdmission = {}; // Cancel queued chat even when sharing an in-flight Stop.
     if (previous?.route === route && previous.generation === custody.get(target) &&
@@ -143,7 +147,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route, onConfirmed: () => { parcels.interrupt(target); intents.close(target); },
       }, { explicit: !recovery });
     }
-    if (result.paused) thinking.clear(target);
+    if (result.paused) { thinking.clear(target);
+      if (!recovery) endTurn(target, currentTurns.get(target), terminal('stopped_by_user'));
+    }
     if (result.paused && directWork.get(target) === reservation) directWork.delete(target);
     return result;
   };
@@ -365,7 +371,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
     automaticAttempts.set(target, custody.get(target));
-    const startup = startProduct(target, startupTails.get(target));
+    const startup = startProduct(target, startupTails.get(target)).catch(error => {
+      throw Object.assign(Error('Companion bootstrap failed'), { code: 'BOOTSTRAP_TIMEOUT' });
+    });
     startupTails.set(target, startup);
     startups.set(target, startup);
     pendingStartups.add(startup);
@@ -415,12 +423,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       onClose: () => { if (products.get(target) === product) { thinking.clear(target); intents.close(target); } },
       onUnavailable: () => { if (products.get(target) === product) { thinking.clear(target); intents.close(target); } },
       onAdmit: mission => intents.admit(target, mission),
+      onTerminal: (id, value) => endTurn(target, id, value),
       brain, parcels, stateRoot, bin, needsRecovery: retained || recoveries.has(target), registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => emitNativeWatchdogAction({ watchdogTurns, target, product, sidecar, refresh }, type, value) });
     products.set(target, product);
     let appearance;
     try {
       await product.boot({ retained });
+      product.booted = true;
       const stopped = bootStops.get(target);
       const stopFence = () => stopped && bootStops.get(target) === stopped && hasLiveOwner(target) &&
         ownedRoute(target) === stopped.route && custody.get(target) === stopped.generation;
@@ -496,7 +506,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
-    pending.catch(fail);
+    pending.then(() => endTurn(target, correlation, terminal('completed')), error => {
+      endTurn(target, correlation, failureTerminal(error)); fail(error);
+    });
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
   async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, concierge_route, shownReply, hudText = text, scoped = true } = {}) {
@@ -645,10 +657,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       await currentProduct(body);
     }
     catch (error) {
-      // A superseding boot may already own a host/ingress. Failed Deck
-      // construction has no caller to close those resources later.
-      await closeDeck();
-      throw error;
+      // Keep diagnostics/health available when the companion cannot bootstrap.
+      sidecar.error({ message: 'Companion bootstrap failed', terminal: failureTerminal(error) });
     }
   }
   // Look-and-Talk: the key-down owner query's `entity` names a body only if it is one of this owner's live helpers.
@@ -680,7 +690,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   const latestInputs = new Map(); let inputSequence = 0;
   const chatTo = (...args) => thinking.run(args[0], () => conciergeChatTo({ latestInputs, nextInput: () => ++inputSequence, isLive, pinHelper, getAdmission: () => chatAdmission,
-    products, telemetry, states, primitives, sidecar, port, productFor, output, faceReplyTimeoutMs,
+    products, telemetry, states, primitives, sidecar, port, productFor, output, faceReplyTimeoutMs, endTurn,
     primitiveTarget: () => `${args[0]}:${primitiveGeneration(custody.get(args[0]))}`, isOpen: () => !closed && !closing,
     slowChatTo, stop, fail, hud, conciergeReflex, queueWhileBusy, parcelAssigned: target => parcels.assigned(target), thinking }, ...args));
   async function slowChatTo(target, text, turn, ownerSnapshotJson, { drain = false, stillCurrent = () => true, scoped = true, preempt = false, ...forwarded } = {}) {
@@ -729,6 +739,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       } finally { transitioning = false; refresh(); }
     },
     getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
+    async getHealth() {
+      const inference = await port.health();
+      const product = products.get(activeBody), transport = connector.servers?.get('paper');
+      return dependencyHealth({ fabric_adapter: transport?.ready && !transport.draining ? 'ready' : 'missing',
+        helper: isLive(activeBody) ? 'ready' : 'missing',
+        companion: product?.booted && !product.closed && !product.guestFailed && !product.host.process?.closed && !primitives.process.closed ? 'ready' : 'missing'
+      }, inference.inference_route, inference.inference_status);
+    },
     getModels: () => port.snapshot(),
     setModels: async value => {
       if (transitioning || occupied()) throw Error('Wait for the active turn before changing models');

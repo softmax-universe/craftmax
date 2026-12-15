@@ -5,7 +5,7 @@ use coglet_fast_loop_reference::{
     routing::{Config, Router},
 };
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
-use coglet_trace::latency::{Measurements, Milestone, TurnLatency};
+use coglet_runtime::trace::latency::{Measurements, Milestone, TurnLatency};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -140,13 +140,13 @@ impl Session {
     }
 }
 #[derive(Default)]
-struct Flight {
+pub(crate) struct Flight {
     latency: TurnLatency,
     sessions: BTreeMap<String, Session>,
     pending: BTreeMap<String, String>,
 }
 impl Flight {
-    fn command(&mut self, v: &Value) -> Result<Value, String> {
+    pub(crate) fn command(&mut self, v: &Value) -> Result<Value, String> {
         let id = v["turn"].as_str().ok_or("turn required")?;
         let target = v["target"].as_str().unwrap_or("flightdeck");
         match v["op"].as_str().unwrap_or_default() {
