@@ -2,8 +2,6 @@
 
 - TaskRunner pins host authority; claim edits retire work. Movement re-resolves target/roam at effects. TaskRunnerTest/InteractionAuthorityTest are fixtures, not Paper.
 
-- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
