@@ -49,8 +49,8 @@ if (args[0] === '--init') {
     log({ health: req.url, healthy });
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ ok: true, result: { pid: process.pid, state: healthy ? 'ready' : 'starting' } }));
+    healthy = true;
   }).listen(Number(port), host);
-  setTimeout(() => { healthy = true; }, 250);
   process.on('SIGTERM', () => { log({ stopped: process.pid }); server.close(() => process.exit(0)); });
 }
 `);
