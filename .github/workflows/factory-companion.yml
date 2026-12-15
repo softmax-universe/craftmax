@@ -87,6 +87,7 @@ jobs:
             examples/coglet-companion/.source/coglet/coglets/fast-loop-work/manifest.json
             examples/coglet-companion/.source/coglet/coglets/face/manifest.json
             examples/coglet-companion/.source/coglet/coglets/memory/manifest.json
+            examples/coglet-companion/.source/coglet/sdk/factory-runtime/
 
   flightdeck-and-voice:
     needs: [build-companion]
