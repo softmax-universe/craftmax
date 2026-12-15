@@ -677,9 +677,9 @@
   },
   "client-adapter/survival-interact.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "83b76e54e03fad94df8bf5ffe185960623d6fd11289301b85a8549de6b7d8d72",
-    "callsSignature": "ac6a946ab764436a510c0282c8deb1a04309dcfc6f4750063c51adf2edde7a50",
-    "callCount": 288,
+    "executableSignature": "2cb58733b48d77a1aded2528a667eedc5862b836a29bcc38c6b0d27dd6456e6e",
+    "callsSignature": "29239c3e8db4755ad669b7d2544e5575b052756c74605b723a2affda9762e2fc",
+    "callCount": 296,
     "sendSites": [
       {
         "context": "<module>/installInteractFence",

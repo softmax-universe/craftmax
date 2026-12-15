@@ -113,8 +113,14 @@ export async function runNativeInteract({bot,kernel,op,args,options,inspect,near
   const hit=d?bot.world.raycast(eye,delta.scaled(1/d),d+.01):null;
   if(!bot.blockAt(eye)||d>4.5||(hit&&!same(hit.position,p)))throw new PortError('out_of_reach','interaction occluded');
   }
-  // Native LOS hooks can re-enter too: fence custody, hand and both halves last.
-  if(door){live();equipment();doorState();}
+  // Native LOS hooks can re-enter too: recheck both halves' authority and
+  // vacancy after the last raycast, before the native packet is released.
+  if(door){
+   if(!sent&&cells.some(p=>nearOthers(bot,vector(p),4)))throw new PortError('not_in_claim','interaction near foreign build');
+   for(const p of cells)allowed(p);actorAllowed();
+   live();equipment();doorState();
+   if(cells.some(occupied))throw new PortError('occupied','interaction cell occupied');
+  }
  };
  // Snapshot policy-authorized target before installing any native execution.
  for(const p of cells)allowed(p);

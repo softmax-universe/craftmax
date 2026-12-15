@@ -130,7 +130,19 @@ test('door final send fences late Stop, deadline, custody, reach, policy and eit
   f=>{f.bot.inventory.slots[9]={name:'stone',count:1};}
  ].entries()){let looks=0;const f=fixture({door:true,look:f=>{if(++looks===2)look(f);}});await assert.rejects(f.run(),undefined,`late case ${caseIndex}`);assert.equal(f.sends,0);}
 });
-test('door state needs matching inbound for both halves, not cached state or one half',async()=>{
+test('last native raycast cannot revoke partner policy or introduce occupancy before send',async()=>{
+ for(const mutation of [
+  f=>{f.ctx.options.validateEffect=p=>key(p)!==key(top);},
+  f=>{f.bot.entities={2:{position:new Vec3(2.5,65,.5),width:.6,height:1}};},
+  f=>{f.foreign=true;}
+ ]){
+  let armed=false;const f=fixture({door:true,packet:p=>{armed=true;return p;}});
+  f.ctx.nearOthers=(_bot,p)=>f.foreign===true&&p.y===65;
+  f.bot.world.raycast=()=>{if(armed)mutation(f);return null;};
+  await assert.rejects(f.run());assert.equal(f.sends,0);
+ }
+});
+ test('door state needs matching inbound for both halves, not cached state or one half',async()=>{
  for(const mode of ['none','lower','upper','wrong','stale']){
   const f=fixture({door:true,effect:false});let once=false;
   f.ctx.poll=async()=>{
