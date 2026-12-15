@@ -2,16 +2,18 @@
 // The owner client: a Mineflayer player that joins as a helper's owner and records what a player sees.
 // Slice 0 needs it to join and to watch the allay; later slices add /helper commands, clicks and chat.
 import mineflayer from 'mineflayer';
+import {authMeState, listenAuthMe} from './owner-authme.mjs';
 
 export const MC_VERSION = '1.21.8';
 
 /**
  * Join the server and resolve once spawned.
- * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean}} o
+ * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean, authMe?: import('./owner-authme.mjs').AuthMeOptions}} o
  */
-export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = true }) {
+export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = true, authMe }) {
   signal?.throwIfAborted();
-  const bot = mineflayer.createBot({ host, port, username, version: MC_VERSION, auth: 'offline', hideErrors: false, physicsEnabled, viewDistance });
+  const state = authMe ? authMeState(authMe, {host, port, username}) : null;
+  const bot = mineflayer.createBot({ host, port, username, version: MC_VERSION, auth: 'offline', hideErrors: !!authMe, physicsEnabled, viewDistance });
   if (endClientTicks) {
     // Mineflayer 4.39 speaks 1.21.8 but omits its tick_end packet. ViaProxy
     // preserves that omission; 26.x servers (Paper and Fabric) reject a second position in the same
@@ -37,9 +39,12 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
     };
   }
   // Retain errors after a disconnect too: protocol teardown can emit one after a failed spawn.
-  const owner = new Owner(bot);
+  const owner = new Owner(bot, !!authMe);
   await new Promise(/** @param {(value?: void) => void} resolve */ (resolve, reject) => {
+    let spawnedOnce = false, authenticated = !authMe;
+    let stopAuth = () => {};
     const cleanup = () => {
+      stopAuth();
       clearTimeout(t); signal?.removeEventListener('abort', aborted);
       bot.removeListener('spawn', spawned); bot.removeListener('kicked', kicked);
       bot.removeListener('error', failed); bot.removeListener('end', ended);
@@ -53,13 +58,15 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
       if (!bot._client.ended) bot.end('owner join failed');
       if (bot._client.socket) bot._client.socket.destroy();
       else /** @type {import('node:events').EventEmitter} */ (bot._client).once('connect', () => bot._client.socket?.destroy());
-      reject(error);
+      reject(authMe && error?.message !== 'name belongs to another player' ? new Error('AuthMe owner join failed') : error);
     };
-    const spawned = () => { cleanup(); resolve(); };
+    const ready = () => { if (spawnedOnce && authenticated) { cleanup(); resolve(); } };
+    const spawned = () => { spawnedOnce = true; ready(); };
     const kicked = (reason) => failed(new Error(`${username} kicked: ${JSON.stringify(reason)}`));
     const ended = () => failed(new Error(`${username} disconnected before spawn`));
     const aborted = () => failed(signal.reason);
     const t = setTimeout(() => failed(new Error(`${username} did not spawn within ${spawnTimeoutMs} ms`)), spawnTimeoutMs);
+    if (authMe) stopAuth = listenAuthMe(bot, authMe, state, () => { authenticated = true; ready(); }, failed);
     bot.once('spawn', spawned); bot.once('kicked', kicked);
     bot.once('error', failed); bot.once('end', ended);
     signal?.addEventListener('abort', aborted, {once:true});
@@ -69,7 +76,7 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
 }
 
 export class Owner {
-  constructor(bot) { this.bot = bot; this.lastError = null; bot.on('error', e => { this.lastError = e; }); }
+  constructor(bot, privateErrors = false) { this.bot = bot; this.lastError = null; bot.on('error', e => { this.lastError = privateErrors ? new Error('owner client error') : e; }); }
 
   /** Entities of a kind the client knows about, e.g. 'allay' or 'item'. */
   entities(name) { return Object.values(this.bot.entities).filter((e) => e.name === name); }

@@ -1,0 +1,39 @@
+name: owner-authme
+on:
+  pull_request:
+    paths:
+      - 'driver/src/owner*.mjs'
+      - 'driver/test/owner*.test.mjs'
+      - 'driver/smoke/owner-authme-paper.test.mjs'
+      - '.github/workflows/owner-authme.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'driver/src/owner*.mjs'
+      - 'driver/test/owner*.test.mjs'
+      - 'driver/smoke/owner-authme-paper.test.mjs'
+      - '.github/workflows/owner-authme.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  owner-authme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install driver
+        run: npm --prefix driver ci --no-audit --no-fund
+      - name: Owner unit tests and types
+        run: |
+          node --test driver/test/owner-authme.test.mjs driver/test/owner-physics.test.mjs
+          npm --prefix driver run typecheck
+      - name: Disposable owned Paper with pinned AuthMe (no models)
+        env:
+          CRAFTMAX_OWNER_PAPER: '1'
+        run: node --test driver/smoke/owner-authme-paper.test.mjs
