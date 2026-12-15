@@ -36,8 +36,8 @@ export class MinecraftRunner {
     return OPTIONAL_OPERATIONS.includes(op) ? validateOptionalReceipt(raw, op, payload) : validateReceipt(raw, op, payload);
   }
   async app() { return registration(await this.io.registry(this.config.app), this.config); }
-  async observe(authorization = null) {
-    const app = await this.app();
+  async observe(authorization = null, app = null) {
+    app ??= await this.app();
     if (authorization) capability(app, 'act', authorization.name, authorization.payload);
     const stateArgs = { body: this.config.body };
     capability(app, 'pull', this.config.state, stateArgs);
@@ -71,7 +71,13 @@ export class MinecraftRunner {
     // The host world read can yield to Stop, presence or movement. Never bind
     // its result to a state whose custody changed while that read was pending.
     const world = await this.io.observeWorld?.(structuredClone(obs));
-    const current = await this.observe(authorization);
+    const app = await this.app();
+    // At dispatch, recheck world after the last registry await, then reuse
+    // registration for the custody pull rather than opening another registry gap.
+    if (authorization && await this.io.observeWorld?.(structuredClone(obs)) !== world) {
+      throw new Error('custody_changed: world changed during registration refresh');
+    }
+    const current = await this.observe(authorization, app);
     for (const key of ['owner', 'claim', 'bodyTask']) {
       if (JSON.stringify(current[key]) !== JSON.stringify(obs[key])) throw new Error('custody_changed: observation changed during world read');
     }

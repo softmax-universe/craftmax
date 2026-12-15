@@ -108,7 +108,7 @@ for (const [label, revoke] of [
   let changed = false, reads = 0;
   s.io.registry = async (...args) => {
     // The post-checkpoint registration refresh must precede final admission.
-    if (s.r.state.status === 'in_flight' && ++reads === (label === 'world' ? 1 : 3) && !changed) {
+    if (s.r.state.status === 'in_flight' && ++reads === 3 && !changed) {
       changed = true; revoke(s);
     }
     return registry(...args);
