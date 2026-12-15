@@ -1,4 +1,19 @@
 {
+  "evals/colympics/paired.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "49689489bad43997f73bf783955c92e1b0584c2cb48bca00d37efbfe6aab1b40",
+    "callsSignature": "7d5fb2ad86ae639476a54e88638d5e925d12f827e1a8c5f86b00ac8a1ed47b7e",
+    "callCount": 87,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "f80a72ac0ef77b6f16b0c3f2c3c1713717adca130d9cf90e0d57a562f73f16dd"
+      }
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
