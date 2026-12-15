@@ -17,8 +17,13 @@ const root = join(directory, 'state');
 let daemon, ui, deck;
 let stderr = '';
 async function boot() {
+  const env = { ...process.env };
+  // An empty variable still enables Fabric in the daemon. This offline gate
+  // must omit adapter configuration, not attempt to open an empty token path.
+  delete env.CRAFTMAX_FABRIC_URL;
+  delete env.ADAPTER_TOKEN_FILE;
   daemon = spawn(bin, ['--daemon', root, '127.0.0.1:0'], {
-    env: { ...process.env, CRAFTMAX_FABRIC_URL: '', ADAPTER_TOKEN_FILE: '' },
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   daemon.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-8192); });
