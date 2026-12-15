@@ -357,9 +357,9 @@
   },
   "ops/load/soak-trend.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "27eae94d3d687b485916ae06d8c6c7e6305808c0d9e6cdea3b825f2eca2473ee",
-    "callsSignature": "97ff2367b196f1212ccc6502944908f002e677bb0d180c64b70eb8129fd03670",
-    "callCount": 86,
+    "executableSignature": "02c545af93543235da67eced39d696618b9b6ec2967af673b222dbf0e47c3b34",
+    "callsSignature": "a39929526421aa2e84e4e91b732c14852b3aa56dc6f419a2b68e3cea48a086d5",
+    "callCount": 88,
     "sendSites": [],
     "imports": [
       {
