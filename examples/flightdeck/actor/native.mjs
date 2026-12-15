@@ -1,11 +1,9 @@
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 import { minecraftPrograms, programParams } from './programs.mjs';
 import { actWithApproach } from '../native-approach.mjs';
 
-const source = process.env.COGLET_SOURCE ?? resolve(import.meta.dirname, '../../coglet-companion/.source/coglet');
 let runtime;
-const sdk = () => runtime ??= import(pathToFileURL(resolve(source, 'sdk/factory-runtime/actor.mjs')));
+// Literal package import; build.sh prepares the pinned Coglet source checkout.
+const sdk = () => runtime ??= import('#coglet-actor');
 
 // Thin Minecraft binding. The upstream ActorRunner owns workers, generations,
 // execution limits and replacement drain. No model port crosses this boundary.
