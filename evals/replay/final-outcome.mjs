@@ -67,7 +67,7 @@ export function encodeEvidence(value) {
 }
 function fields(v, names) {
   if (!v || typeof v !== 'object' || Array.isArray(v) ||
-      Object.keys(v).sort().join(' ') !== names.split(' ').sort().join(' ')) fail();
+      JSON.stringify(Object.keys(v).sort()) !== JSON.stringify(names.split(' ').sort())) fail();
 }
 function identity(v) {
   fields(v, 'body world session');
@@ -158,9 +158,15 @@ export function verifyFinalOutcome({trust, replayPath, expectedPath, actualPath,
   fields(r, 'format version identity tapeSha256 verdict');
   if (r.format !== 'craftmax-validated-replay-verdict' || r.version !== 1 || r.tapeSha256 !== trust.tapeSha256) fail();
   sameIdentity(r.identity, trust.identity);
-  fields(r.verdict, 'status steps');
-  if (!['passed', 'diverged'].includes(r.verdict.status) ||
-      !Number.isSafeInteger(r.verdict.steps) || r.verdict.steps < 1 || r.verdict.steps > 100000) fail();
+  if (r.verdict?.status === 'diverged') {
+    fields(r.verdict, 'status step field');
+    if (!Number.isSafeInteger(r.verdict.step) || r.verdict.step < 1 || r.verdict.step > 100000 ||
+        !['actions', 'memory'].includes(r.verdict.field)) fail();
+  } else {
+    fields(r.verdict, 'status steps');
+    if (r.verdict.status !== 'passed' || !Number.isSafeInteger(r.verdict.steps) ||
+        r.verdict.steps < 1 || r.verdict.steps > 100000) fail();
+  }
   const e = observation(expected.value, trust.identity), a = observation(actual.value, trust.identity);
   if (r.verdict.status !== 'passed') return {status: 'unmeasured', scope: 'offline-final-inventory', reason: 'replay-not-passed'};
   // Complete inventories treat omitted item types as zero, never unknown counts.

@@ -118,9 +118,22 @@ test('identity, provenance, completeness, phase and replay validation fail close
     mutate(); f.save(); assert.throws(() => verifyFinalOutcome(f.args));
   }
 });
-test('non-passing validated replay cannot qualify final equality', t => {
-  const f = fixture(t); f.replay.verdict.status = 'diverged'; f.save();
-  assert.equal(verifyFinalOutcome(f.args).status, 'unmeasured');
+test('non-passing actual replayMind verdict cannot qualify final equality', t => {
+  const f = fixture(t), path = join(f.dir, 'diverged-tape');
+  const tape = new MindTape(path, {body, initialMemory: initialMemory(body)});
+  tape.advance(start()); tape.finish();
+  f.replay.verdict = replayMind(readTape(path), {body, step: (_event, memory) => ({
+    memory, actions: [{kind: 'mc.stop', body, payload: {}}]
+  })});
+  assert.deepEqual(f.replay.verdict, {status: 'diverged', step: 1, field: 'actions'});
+  f.save(); assert.equal(verifyFinalOutcome(f.args).status, 'unmeasured');
+});
+test('field-name delimiter collisions cannot bypass identity validation', t => {
+  const f = fixture(t);
+  for (const value of [f.trust, f.replay, f.expected, f.actual]) value.identity = {'body session world': 'x'};
+  f.save(); assert.throws(() => verifyFinalOutcome(f.args));
+  f.trust.identity = identity; f.save();
+  assert.throws(() => verifyFinalOutcome(f.args));
 });
 test('strict JSON rejects lossy input values without invoking accessors', () => {
   let invoked = false;
