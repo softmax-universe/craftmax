@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+- Level pad regression must reject occluded probes, preserve caves under intact solids, and cover mixed slope/water/valley columns. JS/Rust admission includes per-cell drain plus fill (not 2x2 below-floor parcels); exact 100000-act boundary stays unchanged. Authored voxel proof is not Paper LOS/fluid proof.
+
 - Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
 
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.

@@ -52,18 +52,19 @@ async function level(ctx, p) {
       completed++;
     }
   }
-  for (let y = p.y; y <= p.floor_y; y++) {
-    for (let x = p.x; x <= p.x2; x += 2) for (let z = p.z; z <= p.z2; z += 2) {
-      const box = {x,y,z,x2:Math.min(x+1,p.x2),y2:y,z2:Math.min(z+1,p.z2)};
+  for (let x = p.x; x <= p.x2; x++) for (let z = p.z; z <= p.z2; z++) {
+    const gaps = [];
+    for (let y = p.floor_y; y >= p.y; y--) {
+      const box = {x,y,z,x2:x,y2:y,z2:z};
       const drained = await ctx.act('mc.clear_area', {...box,floor_y:p.y-1,blocks:['minecraft:water']});
       if (!complete(drained)) return {status:'needs_help',needs_help:true,receipt:drained,completed};
+      if (drained.result?.evidence?.skipped?.some(cell => cell.code === 'filtered' &&
+        cell.pos?.x === x && cell.pos?.y === y && cell.pos?.z === z)) break;
+      gaps.push(box);
+    }
+    for (const box of gaps.reverse()) {
       const receipt = await ctx.act('mc.fill_area', {...box,block:p.fill_block});
-      // Only cells observed as non-water solids by the filtered clear may be
-      // skipped as occupied. Refilled water or a new obstruction is not a pad.
-      const solids = drained.result?.evidence?.skipped?.filter(c => c.code === 'filtered') ?? [];
-      const unexpected = receipt.result?.evidence?.skipped?.some(c => c.code === 'occupied' &&
-        !solids.some(s => s.pos?.x === c.pos?.x && s.pos?.y === c.pos?.y && s.pos?.z === c.pos?.z));
-      if (unexpected || !complete(receipt, ['occupied'])) return {status:'needs_help',needs_help:true,receipt,completed};
+      if (!complete(receipt)) return {status:'needs_help',needs_help:true,receipt,completed};
       completed++;
     }
   }
@@ -79,7 +80,8 @@ export function levelParams(input) {
   // Drain and fill are separate acts below the floor; bound the whole program
   // before any world effect, using the existing ActorRunner action ceiling.
   const parcels = Math.ceil((p.x2-p.x+1)/2) * Math.ceil((p.z2-p.z+1)/2);
-  const acts = parcels * ((p.y2-p.floor_y) + 2*(p.floor_y-p.y+1));
+  const columns = (p.x2-p.x+1) * (p.z2-p.z+1);
+  const acts = parcels * (p.y2-p.floor_y) + 2*columns*(p.floor_y-p.y+1);
   if (acts > 100000) throw Error('level_area exceeds Actor action budget');
   return p;
 }

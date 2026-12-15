@@ -56,11 +56,12 @@ test('confirmed floor and input budgets fail closed', () => {
 });
 // Authored voxel port implementing the adapter air-only fill / filtered clear
 // contract. This proves program geometry, not Paper fluid physics or live LLMs.
-test('level_area digs a hillside and fills valleys/water through the protected floor', async () => {
+test('level_area makes a flat hillside pad without occluded probes or filling covered caves', async () => {
   const world = new Map(), key = (x,y,z) => `${x},${y},${z}`;
   for(let x=0;x<5;x++)for(let z=0;z<3;z++)for(let y=1;y<=5;y++)
-    world.set(key(x,y,z), x<2 ? (y===5?'minecraft:oak_leaves':'minecraft:stone') : x===2&&y<=2 ? 'minecraft:water' : 'minecraft:air');
-  let acts=0;
+    world.set(key(x,y,z), x<2 ? (y===1?'minecraft:air':y===5?'minecraft:oak_leaves':'minecraft:stone') : x===2&&y<=2 ? 'minecraft:water' : x===3&&y===2 ? 'minecraft:stone' : 'minecraft:air');
+  let acts=0, hiddenProbes=0;
+  const probes=new Set(), lastFill=new Map();
   const result=await runSkill(minecraftPrograms.level_area, {...options(async (op,a) => {
     acts++; assert.ok((a.x2-a.x+1)*(a.z2-a.z+1)<=4);
     const skipped=[];
@@ -68,21 +69,41 @@ test('level_area digs a hillside and fills valleys/water through the protected f
       const k=key(x,a.y,z), block=world.get(k);
       if(op==='mc.clear_area') {
         assert.ok(a.y>a.floor_y);
-        if(a.y<=3) assert.deepEqual(a.blocks,['minecraft:water']);
+        if(a.y<=3) {
+          assert.deepEqual(a.blocks,['minecraft:water']);
+          assert.equal(a.x2,x); assert.equal(a.z2,z);
+          probes.add(k);
+          for(let above=a.y+1;above<=5;above++) {
+            const cover=world.get(key(x,above,z));
+            if(cover!=='minecraft:air'&&cover!=='minecraft:water') {
+              hiddenProbes++;
+              return {source:'adapter',result:{status:'failed',code:'out_of_reach'}};
+            }
+          }
+        }
         if(block==='minecraft:air') skipped.push({code:'already_air',pos:{x,y:a.y,z}});
         else if(a.blocks&&!a.blocks.includes(block)) skipped.push({code:'filtered',pos:{x,y:a.y,z}});
         else world.set(k,'minecraft:air');
       } else {
         assert.equal(op,'mc.fill_area'); assert.ok(a.y<=3);
+        assert.ok(probes.has(k),'fill only observed gaps');
+        const column=key(x,0,z);
+        assert.ok(a.y>(lastFill.get(column)??0),'fill each column bottom-up');
+        lastFill.set(column,a.y);
         if(block!=='minecraft:air') skipped.push({code:'occupied',pos:{x,y:a.y,z}});
         else world.set(k,a.block);
       }
     }
     return {source:'adapter',result:{status:'done',evidence:{skipped}}};
   }),params:programParams('level_area',{bounds:{x:4,y:5,z:2,x2:0,y2:1,z2:0},floor_y:3})});
-  assert.equal(result.status,'done'); assert.ok(acts>10);
+  assert.equal(result.status,'done'); assert.ok(acts>10); assert.equal(hiddenProbes,0);
   for(let x=0;x<5;x++)for(let z=0;z<3;z++)for(let y=1;y<=5;y++)
-    assert.equal(world.get(key(x,y,z)),y>3?'minecraft:air':x<2?'minecraft:stone':'minecraft:dirt');
+    assert.equal(world.get(key(x,y,z)),y>3?'minecraft:air':x<2?(y===1?'minecraft:air':'minecraft:stone'):x===3&&y<=2?(y===1?'minecraft:air':'minecraft:stone'):'minecraft:dirt');
+  for(let x=0;x<5;x++)for(let z=0;z<3;z++) {
+    assert.notEqual(world.get(key(x,3,z)),'minecraft:air','full flat surface');
+    if(x<2) assert.ok(!probes.has(key(x,2,z)),'stop at intact floor');
+    if(x===3) assert.ok(!probes.has(key(x,1,z)),'stop above covered cave');
+  }
 });
 for(const code of ['not_in_claim','out_of_reach','unbreakable']) test(`level refuses ${code} without further effects`,async()=>{
   let acts=0;
@@ -96,7 +117,12 @@ test('level bounds include floor, lower fill depth is bounded, fill is solid',()
 test('level admission counts drain and fill before any world effect',()=>{
   const box={x:0,y:1,z:0,x2:0,y2:2,z2:50000,floor_y:2};
   assert.throws(()=>programParams('level_area',box),/action budget/);
-  assert.doesNotThrow(()=>programParams('level_area',{...box,z2:49999}));
+  assert.throws(()=>programParams('level_area',{...box,z2:25000}),/action budget/);
+  assert.doesNotThrow(()=>programParams('level_area',{...box,z2:24999}));
+  const mixed={x:0,y:1,z:0,x2:1,y2:5,z2:9999,floor_y:2};
+  assert.doesNotThrow(()=>programParams('level_area',mixed));
+  assert.throws(()=>programParams('level_area',{...mixed,y2:7}),/action budget/);
+  assert.doesNotThrow(()=>programParams('level_area',{...mixed,y2:6}));
 });
 test('live schema advertises level only with both required area operations',async()=>{
   const {decisionSchema}=await import('../actor/schema.mjs');

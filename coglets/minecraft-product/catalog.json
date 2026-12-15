@@ -53,7 +53,7 @@
       "id": "level_area",
       "version": 1,
       "op": "actor.assign_program",
-      "description": "Assign a whole grounded hillside pad to the continuous Actor: dig solid/vegetation above floor_y, fill air/water from lower bound y through floor_y, preserve existing solids below. args_json: {x,y,z,x2,y2,z2,floor_y,fill_block?}; inclusive bounds <=262144 cells with floor_y inside; y is the observed supported fill base, y2 the observed clearing ceiling. Default fill_block minecraft:dirt. Ground full extent first; never invent subsurface depth or permission. For \"pip clear 50 x 50 area, make a flat spot\" choose level_area once, not clear strips. Unqualified \"clear a 20x20 area\" uses clear_area once; no filling unless requested."
+      "description": "Assign a whole grounded hillside surface pad to the continuous Actor: clear above floor_y, descend each exposed column from floor_y through air/water to the first observed non-water solid or lower bound y, then fill observed gaps bottom-up. Never probe below intact solids; preserve caves beneath them. args_json: {x,y,z,x2,y2,z2,floor_y,fill_block?}; inclusive bounds <=262144 cells with floor_y inside and worst-case acts <=100000 (above-floor parcels plus per-cell drain and fill). y is the observed supported fill base, y2 the observed clearing ceiling. Default fill_block minecraft:dirt. Ground full extent first; never invent subsurface depth or permission. For \"pip clear 50 x 50 area, make a flat spot\" choose level_area once, not clear strips. Unqualified \"clear a 20x20 area\" uses clear_area once; no filling unless requested."
     },
     {
       "id": "build_plan",

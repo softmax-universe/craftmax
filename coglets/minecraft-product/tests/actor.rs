@@ -106,7 +106,11 @@ fn level_area_requires_both_primitives_and_valid_fill_bounds() {
 fn level_admission_counts_drain_and_fill_before_effects() {
     let step = |z2| Step{skill:"level_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":0,"y2":2,"z2":z2,"floor_y":2}).to_string()};
     assert!(skill(&step(50000)).is_err());
-    assert!(skill(&step(49999)).is_ok());
+    assert!(skill(&step(25000)).is_err());
+    assert!(skill(&step(24999)).is_ok());
+    let mixed = |y2| Step{skill:"level_area".into(),args_json:json!({"x":1,"y":y2,"z":9999,"x2":0,"y2":1,"z2":0,"floor_y":2}).to_string()};
+    assert!(skill(&mixed(6)).is_ok());
+    assert!(skill(&mixed(7)).is_err());
 }
 #[test]
 fn blueprint_dispatch_uses_actor_build_program() {

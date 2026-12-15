@@ -453,9 +453,9 @@
   },
   "examples/flightdeck/actor/programs.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "26b93adc22f54e033eaa2b49568f439aafc3a12e9a56a53af2556fa3fa07e404",
-    "callsSignature": "a41d077c416bf5b2d4678f2fd553a313091ba1adb22227f3bee27ba1a090e6b8",
-    "callCount": 74,
+    "executableSignature": "fb6799b6b255d49c924146101befaa4aeec5ad2bdeae85d5382873b124b8e411",
+    "callsSignature": "0384d70e7c81aefc9c904298e41bffe774d94e7cc7b96891cc28aee06255eaea",
+    "callCount": 72,
     "sendSites": [
       {
         "context": "<module>/clear/receipt",
