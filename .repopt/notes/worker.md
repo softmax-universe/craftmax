@@ -1,6 +1,7 @@
 # CraftMax worker notes
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+- Fabric creative claim radius: `adapter/fabric/README.md`; strict profiles stay 16x16.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
