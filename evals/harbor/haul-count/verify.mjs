@@ -42,6 +42,7 @@ export function verifyObservation(input) {
 // not a sandbox against a concurrent malicious directory renamer.
 function checkedPath(name) {
   assert.ok(typeof name === 'string' && name.length > 0 && name.length <= 4096, 'invalid path');
+  assert.ok(!name.split(path.sep).includes('..'), 'parent traversal refused');
   const absolute = path.resolve(name);
   let current = path.parse(absolute).root;
   for (const part of absolute.slice(current.length).split(path.sep).filter(Boolean)) {
@@ -99,8 +100,8 @@ export function runCli(args) {
     if (previous) {
       // Includes dangling links; unlink without ever following the target.
       if (previous.isSymbolicLink()) { fs.unlinkSync(output); throw new Error('symlink output refused'); }
-      regular(previous);
-      fs.unlinkSync(output);
+      assert.ok(previous.isFile(), 'nonregular output refused');
+      fs.unlinkSync(output); // Removing a hard link does not mutate its other names.
     }
     assert.equal(args.length, 2, 'unexpected arguments');
     const result = verifyObservation(readInput(args[0]));
@@ -113,6 +114,6 @@ export function runCli(args) {
     return 2;
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exitCode = runCli(process.argv.slice(2));
 }

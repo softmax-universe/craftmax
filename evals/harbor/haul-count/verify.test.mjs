@@ -127,6 +127,37 @@ test('path safety: input/output symlinks, parent links, hard links, FIFO and col
   assert.equal(cli(w, false, [w.input, w.out, 'extra']).status, 2);
   assert.equal(fs.existsSync(w.reward), false);
 });
+test('parent traversal is refused before normalization', t => {
+  const w = workspace(t);
+  const other = path.join(w.root, 'other'); fs.mkdirSync(other);
+  const link = path.join(w.root, 'link'); fs.symlinkSync(other, link);
+  // Do not let resolve() silently erase an unvalidated symlink component.
+  const traversal = `${link}/../input.json`;
+  assert.equal(cli(w, false, [traversal, w.out]).status, 2);
+  assert.equal(cli(w, false, [w.input, `${link}/../output`]).status, 2);
+  assert.equal(fs.existsSync(w.reward), false);
+});
+test('symlinked checkout entry point executes and clears stale positive on invalid input', t => {
+  const w = workspace(t), link = path.join(w.root, 'checkout');
+  fs.symlinkSync(here, link);
+  const run = () => spawnSync('bash', [path.join(link, 'tests/test.sh'), w.input, w.out],
+    { encoding: 'utf8', timeout: 5000 });
+  assert.equal(run().status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(w.reward)).reward, 1);
+  fs.writeFileSync(w.input, '{');
+  const invalid = run();
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, '');
+  assert.equal(fs.existsSync(w.reward), false);
+});
+test('hard-linked old reward is unlinked, without modifying other name', t => {
+  const w = workspace(t), alias = path.join(w.root, 'old-reward');
+  fs.writeFileSync(alias, '{"reward":1}'); fs.linkSync(alias, w.reward);
+  fs.writeFileSync(w.input, '{');
+  assert.equal(cli(w).status, 2);
+  assert.equal(fs.existsSync(w.reward), false);
+  assert.equal(fs.readFileSync(alias, 'utf8'), '{"reward":1}');
+});
 test('replacement is rename-atomic and leaves no temporary files', t => {
   const w = workspace(t);
   fs.writeFileSync(w.reward, '{"reward":1}');

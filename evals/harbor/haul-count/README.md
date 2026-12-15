@@ -80,8 +80,9 @@ reading input, so a later invalid capture cannot leave a stale positive. Each
 valid result is written mode 0600 to an exclusive temporary sibling, fsynced and
 renamed atomically; readers never see partial JSON (absence while verifying is
 intentional). Input/output collisions are refused without erasing input.
-Symlink path components, multi-link/nonregular inputs and unsafe output objects
-are refused. A reward symlink, including a dangling one, is unlinked without
+Parent traversal (`..`), symlink path components, multi-link/nonregular inputs
+and unsafe output objects are refused. A hard-linked old reward entry is unlinked
+without changing the other name. A reward symlink, including a dangling one, is unlinked without
 following its target and the invocation fails. No directories are auto-created.
 Unsafe parent paths are not traversed for cleanup. These checks assume stable
 trusted local directories, not a hostile concurrent filesystem sandbox.
