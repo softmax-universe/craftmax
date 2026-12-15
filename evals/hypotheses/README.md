@@ -44,7 +44,8 @@ Stop the dedicated server even after test failure (a shell trap is recommended).
 The test removes its temporary ledger; remove only your dedicated server directory
 when no longer needed. It does not wipe an arbitrary caller directory.
 
-Evidence admission is test-local: trusted host issuance binds exact correlated
+The admission helper lives under `test/` because it is a test-only module, not
+a production send site or shared capability. Evidence admission is test-local: trusted host issuance binds exact correlated
 successful query responses to owner/world/body, revision, monotonic age and episode.
 It refuses foreign/copied response objects, duplicates, pre-edit/expired evidence,
 failed/malformed responses, claim loss, foreign scopes and terminal host Stop.

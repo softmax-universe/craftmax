@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {HypothesisLedger} from '../../minds/memory/hypotheses.js';
-import {FixtureAdmission,disposableConsent} from './admission.mjs';
+import {FixtureAdmission,disposableConsent} from './test/admission.mjs';
 const scope={ownerId:'p_owner',worldId:'test-world',body:'h_fixture',claimed:true};
 const definition={id:'route',precondition:'fixture_line',action:'inspect',predicted_outcome:'clear'};
 const point={x:3,y:78,z:0};

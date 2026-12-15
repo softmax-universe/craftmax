@@ -7,7 +7,7 @@ import {join,dirname,resolve} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {HypothesisLedger} from '../../minds/memory/hypotheses.js';
-import {FixtureAdmission,disposableConsent} from './admission.mjs';
+import {FixtureAdmission,disposableConsent} from './test/admission.mjs';
 
 const enabled=process.env.CRAFTMAX_HYPOTHESES_PAPER==='1';
 test('Paper: fresh blocked-path counterexample retires immediately; explicit replacement validates',
@@ -21,7 +21,7 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
   const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
   const report={version:1,runId,kind:'owned-disposable-Paper',outcome:'unknown',steps:[],cleanup:'unknown',
     provenance:{base:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
-      paperScript:hash(new URL(import.meta.url)),admission:hash(new URL('./admission.mjs',import.meta.url)),
+      paperScript:hash(new URL(import.meta.url)),admission:hash(new URL('./test/admission.mjs',import.meta.url)),
       installedAdapter:hash(join(process.env.CRAFTMAX_STATE,'paper/plugins/craftmax-adapter.jar'))}};
   const save=()=>{mkdirSync(dirname(reportPath),{recursive:true});writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n',{mode:0o600});};
   const root=mkdtempSync(join(tmpdir(),'hypotheses-paper-'));
