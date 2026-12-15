@@ -42,12 +42,14 @@ fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
         "looking_at":{"x":248,"y":76,"z":8,"block":"minecraft:stone","face":"up"}});
     h.event(USER, "user.request", json!({
         "intent":"Build a wooden park bench with four log legs, a plank seat and a raised backrest.",
-        "play_profile":"creative-sandbox", "owner_snapshot":snapshot
+        "play_profile":"creative-sandbox", "owner_snapshot_json":snapshot.to_string()
     }), &"6".repeat(32)).unwrap();
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(p["command_owner_snapshot"], snapshot);
     let instruction = p["instruction"].as_str().unwrap();
-    for rule in ["looking_at.y is the hit block", "surface_y + 1", "surface_y + 2",
-        "surface_y + 3", "Do not bury supports", "Query missing support"] {
+    for rule in ["looking_at.y is the hit block", "confirmed top surface", "surface_y + 1", "surface_y + 2",
+        "surface_y + 3", "Do not bury supports", "Query missing support and clearance",
+        "gaze alone does not establish the whole footprint"] {
         assert!(instruction.contains(rule), "missing surface-height guidance: {rule}");
     }
 }
