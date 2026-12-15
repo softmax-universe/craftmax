@@ -1,8 +1,8 @@
 {
   "evals/colympics/blueprint-score.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "96c2d9720d221f0a6d81315fb94523c0f3969a0945f1793e0b2d47d518194453",
-    "callsSignature": "6084955c9c287b56041119a6d884f9cd6f2e4198a1fbb591f67b122e6d22b861",
+    "executableSignature": "818e4ba7e315d86c25bac696675b8901f0b60531f05954a6bc8b2aa63f593643",
+    "callsSignature": "219ea88a2b27997186702a637208d565ffb4aad75b4db2a1adde4de6f1fb6589",
     "callCount": 115,
     "sendSites": [],
     "imports": []

@@ -74,7 +74,6 @@ export function scoreBlueprint(input) {
         expected.get(p.index) === 'minecraft:air' || indices.has(p.index)) fail();
     indices.add(p.index); expected.set(p.index, colors[p.color]);
   }
-  if ([...expected.values()].includes(null)) return result('unknown', 'missing_plan');
   array(input.observations, 2);
   const scans = [], ids = new Set();
   let prior = f.startTick - 1;
@@ -100,6 +99,7 @@ export function scoreBlueprint(input) {
     }
     scans.push({ measured: o.complete && cells.size === expected.size, cells });
   }
+  if ([...expected.values()].includes(null)) return result('unknown', 'missing_plan');
   if (scans.length !== 2 || scans.some(s => !s.measured)) return result('unknown', 'incomplete_scan');
   const exact = (c, material) => c.block === material && Reflect.ownKeys(c.state).length === 0;
   // Original open() reset: target cells are glass, including no hidden pre-built wool.

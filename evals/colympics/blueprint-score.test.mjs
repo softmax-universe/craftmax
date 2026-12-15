@@ -74,6 +74,20 @@ test('missing scans/cells, partial flags and missing plan remain unknown, never 
   }
 });
 
+test('missing plan never bypasses malformed evidence rejection', () => {
+  for (const change of [s => { s.observations = null; },
+    s => { s.observations = new Array(3); },
+    s => { s.observations[1].tick = NaN; },
+    s => { s.observations[1].evidenceId = s.observations[0].evidenceId; },
+    s => s.observations.reverse(),
+    s => { s.observations[1].cells[1] = { ...s.observations[1].cells[0] }; },
+    s => { s.observations[1].worldId = 'foreign'; }]) {
+    invalid(s => { s.fixture.plan.pop(); change(s); });
+  }
+  const s = sample(); s.fixture.plan.pop();
+  assert.equal(scoreBlueprint(s).status, 'unknown');
+});
+
 test('unsupported contracts, rotations, translated layouts and dimensions never get invented parity', () => {
   for (const change of [s => { s.version = 'future/v2'; }, s => { s.fixture.orientation = 'rotated90'; },
     s => { s.fixture.origin.x++; }, s => { s.fixture.region.height = 1; }]) {
