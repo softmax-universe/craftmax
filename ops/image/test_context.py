@@ -1,6 +1,7 @@
 """Build-input policy: exercise the real git index, not an ignored-file mock."""
 import importlib.util
 import io
+import json
 import os
 import posixpath
 import re
@@ -171,6 +172,16 @@ class ContextTests(unittest.TestCase):
             with patch.object(context, 'ROOT', root), patch.object(context.sys, 'stdout', SimpleNamespace(buffer=io.BytesIO())):
                 with self.assertRaisesRegex(RuntimeError, 'non-symlink'):
                     context.main()
+
+    def test_recipe_data_dependency_is_pinned_in_runtime_lock(self):
+        package = json.loads((HERE/'package.json').read_text())
+        lock = json.loads((HERE/'package-lock.json').read_text())
+        version = package['dependencies']['minecraft-data']
+        self.assertRegex(version, r'^\d+\.\d+\.\d+$')
+        self.assertEqual(lock['packages']['']['dependencies']['minecraft-data'], version)
+        data = lock['packages']['node_modules/minecraft-data']
+        self.assertEqual(data['version'], version)
+        self.assertTrue(data['integrity'].startswith('sha512-'))
 
     def test_final_runtime_check_imports_catalog_without_checkout_mount(self):
         check = (HERE/'check.sh').read_text()
