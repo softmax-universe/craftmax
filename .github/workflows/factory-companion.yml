@@ -62,12 +62,6 @@ jobs:
         run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
-      - name: Native authority, pending-inbox and module-lease fences
-        # Measure the product-observation latency SLO before the Node/Paper
-        # integration workload, isolating it from any lingering workload.
-        # Preserve all cases, latency bounds, timeout and test-thread ordering.
-        working-directory: examples/coglet-companion
-        run: timeout 300 cargo test --release --locked -- --test-threads=1
       - name: Product policy and bounded model bridge
         run: |
           npm --prefix minds ci --ignore-scripts
@@ -129,3 +123,6 @@ jobs:
         run: |
           timeout 120 python3 guest_smoke.py
           timeout 120 node --test host_smoke.mjs
+      - name: Native authority, pending-inbox and module-lease fences
+        working-directory: examples/coglet-companion
+        run: timeout 300 cargo test --release --locked -- --test-threads=1
