@@ -114,6 +114,7 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
 - NUCR: 506 frozen negatives (75 instruction/replan, 12 Java DemoModerator). Local javac/java required; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only; validate pin; retain original 419-row byte hash.
+- NUCR2: 506 frozen negatives (75 shipped instruction/replan,12 offline Java DemoModerator). Require javac/java (or JAVA_HOME/bin), no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append-only authoring validates current pin; retain original 419-row byte hash.
 
 - Census: `node scripts/check-send-site-membership.mjs`; register all non-test modules, then full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
