@@ -1,6 +1,7 @@
 import { checkConfig, registration, capability, translate, normalize } from './adapter.mjs';
 import { validateContract, validateReceipt } from './schema.mjs';
 import { checkTask, skills } from './library.mjs';
+import { danger } from './survival-toolbox.js';
 import { OPTIONAL_OPERATIONS, survivalStateSchema, validateOptionalReceipt } from './survival-contract.mjs';
 import { validate } from './schema.mjs';
 import { skillAvailability, wave2Requirements, homesteadRequirements } from './capabilities.mjs';
@@ -63,6 +64,23 @@ export class MinecraftRunner {
       for (const k of ['food', 'light', 'sky']) if (extra[k] !== undefined) obs.own[k] = extra[k];
       if (extra.daylight !== undefined) obs.time = { isDay: extra.daylight };
     }
+    if (this.task.skill === 'make-torches') {
+      const previous = this.state.torchObservation;
+      if (previous && (state.seq < previous.seq || state.at < previous.at || (previous.awaitFresh && state.seq <= previous.seq))) throw new Error('stale_observation: inventory state must follow the dispatched craft');
+      const current = await this.io.pull(this.config.state, stateArgs, this.config.app);
+      if (current.seq < state.seq || current.at < state.at) throw new Error('stale_observation: state regressed during inventory read');
+      validateContract(current, 'events/mc.state.json');
+      const fresh = normalize(current, {}, { ...this.config, task: this.task, last: this.state.last, sequence: this.state.sequence });
+      const custody = owner => JSON.stringify([owner?.player, owner?.online, owner?.stop_epoch, owner?.presence_epoch]);
+      if (current.body !== this.config.body || fresh.truncated || custody(fresh.owner) !== custody(obs.owner) || fresh.bodyTask !== null) throw new Error('custody_changed: state changed during inventory read');
+      for (const item of ['minecraft:torch', 'minecraft:stick', 'minecraft:coal', 'minecraft:charcoal']) {
+        if ((fresh.items[item] ?? 0) !== (obs.items[item] ?? 0)) throw new Error('stock_changed: newer state contradicts inventory observation');
+      }
+      const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
+      if (!availability.supported) throw new Error(availability.reason);
+      const unsafe = danger(fresh); if (unsafe) throw new Error(unsafe);
+      this.state.torchObservation = { seq: current.seq, at: current.at };
+    }
     return obs;
   }
   async observeRoute(obs = null) {
@@ -92,7 +110,7 @@ export class MinecraftRunner {
         if (!this.config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');
         capability(await this.app(), 'pull', this.config.container, { body: this.config.body, deadline_s: 10, args: this.task.params.destination });
       }
-      if (wave2Requirements[this.task.skill] || homesteadRequirements[this.task.skill]) {
+      if (this.task.skill === 'make-torches' || wave2Requirements[this.task.skill] || homesteadRequirements[this.task.skill]) {
         const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
         if (!availability.supported) throw new Error(availability.reason);
       }
@@ -104,6 +122,7 @@ export class MinecraftRunner {
         // No config/task/model string is accepted as an observed world.
         obs = await this.observeRoute(obs);
       }
+      if (this.task.skill === 'make-torches' && obs.owner.player !== this.config.owner) throw new Error('custody_changed: foreign owner');
       const output = this.definition.policy(obs, this.state.mem) || {};
       if (routeSkill && output.worksite && output.done) {
         const next = { ...this.worksites, [output.worksite.key]: output.worksite.value };
@@ -132,7 +151,14 @@ export class MinecraftRunner {
             const guard = this.definition.policy(current, structuredClone(this.state.mem));
             if (guard.failed) throw new Error(guard.failed);
           }
+          if (this.task.skill === 'make-torches') {
+            const current = await this.observe();
+            if (current.bodyTask !== null || current.owner.player !== this.config.owner) throw new Error('custody_changed: body busy or foreign owner');
+            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            if (guard.failed) throw new Error(guard.failed);
+          }
           capability(await this.app(), 'act', name, payload);
+          if (this.task.skill === 'make-torches') this.state.torchObservation.awaitFresh = true;
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {

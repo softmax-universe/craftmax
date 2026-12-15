@@ -332,9 +332,9 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1cbf6b5d5c6c042a0e4d31dcb350362c054ada6ac3ffd41de1ce2b162ac75b8e",
-    "callsSignature": "4dc8a612244529cd796994d6c8201170de5cf665a41c447834d1fb71159e8164",
-    "callCount": 100,
+    "executableSignature": "dd0e8743813370c278ec2ebfdf9bb1622a6291d755a8c53a9f264c4cb4da1f75",
+    "callsSignature": "47f979bd022cb03d41220bd49cb6515861797fa4fe6ca3db10ca748e97e3718c",
+    "callCount": 103,
     "sendSites": [],
     "imports": [
       {
@@ -432,6 +432,12 @@
         "specifier": "./craft-tools.js",
         "target": "skills/cogent/craft-tools.js",
         "signature": "8af047a971cbe014df9b7778a0e154faff6a6f811543e94e9f421ac8943ee543"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./make-torches.js",
+        "target": "skills/cogent/make-torches.js",
+        "signature": "3e6e18e1619a4556346b0c724257b38f8271357436f95cd6cae3d0f6e3e0ab45"
       },
       {
         "kind": "ImportDeclaration",
@@ -562,6 +568,21 @@
         "specifier": "./adapter.mjs",
         "target": "skills/cogent/adapter.mjs",
         "signature": "ab37159022ab4dd2863974ddf92f7943869c8702580a824f075e6f7b0f73e168"
+      }
+    ]
+  },
+  "skills/cogent/make-torches.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ea229b0332a42ebd74b2340f8605e5d26d4dcff0827975b9c7c85656ffc0c280",
+    "callsSignature": "38d90f5e0c7e3b0f0aad1e0e27dad3f81733a881d03730db0c9e12996b594367",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       }
     ]
   },
@@ -793,9 +814,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d609caf3fa7d96c9a7c72a4b7dd6274f8679498bb6290d09af0acf2e5a4c6f2d",
-    "callsSignature": "f5c44226910581a449fac66a95cce3911ea3d109698db6b069eebc1f9422be3b",
-    "callCount": 89,
+    "executableSignature": "2bb2390375a61cbd38427da7911ee5512ba4419d7efecae1dd3ca558dbd67d56",
+    "callsSignature": "180854f37b4182abe575768653ddc9ed58eec1ad5385b51c41c298f711fa9590",
+    "callCount": 110,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
@@ -822,6 +843,12 @@
         "specifier": "./library.mjs",
         "target": "skills/cogent/library.mjs",
         "signature": "d100aa13141c8c2c8e1bb41cf883f997a231de08f0a9caa49800169126f184e5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       },
       {
         "kind": "ImportDeclaration",
@@ -930,8 +957,8 @@
   },
   "skills/cogent/skill-index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bc5e4d24cfb11b608ae0b836fb85bd18072f1a79d2537c0df8f48e70543b9a50",
-    "callsSignature": "8682f62a26f644d05c8a218043c64f2de060686c2aae49c653765788dadf4c85",
+    "executableSignature": "098893bf2c60cc1656479cd27fb68009db79a1da7ffc39803bdfeff649e83e3f",
+    "callsSignature": "378c25a9dad064360027b4576c610ae692ba85f0cf611b2c5fd63226047c64f9",
     "callCount": 54,
     "sendSites": [],
     "imports": [
