@@ -40,33 +40,12 @@ const fixtureTools = new Set([
   'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
-  'examples/flightdeck/native-deck.mjs', 'examples/flightdeck/native-models.mjs',
-  'examples/flightdeck/native-conversation.mjs', 'examples/flightdeck/native-watchdog.mjs', 'examples/flightdeck/voice-context.mjs',
-  'examples/flightdeck/run.mjs', 'examples/flightdeck/controls.mjs',
-  'examples/flightdeck/helper-spawn.mjs',
-  'examples/flightdeck/sidecar.mjs',
-  'examples/flightdeck/ui.mjs',
-  'examples/flightdeck/voice.mjs', 'examples/flightdeck/voice-ui.mjs',
-  'examples/flightdeck/voice-session.mjs', 'examples/flightdeck/duplex-ui.mjs',
-  'examples/flightdeck/outcome.mjs', 'examples/flightdeck/hud.mjs',
-  'examples/flightdeck/ui-styles.mjs', 'examples/flightdeck/ui-chat.mjs',
-  'examples/flightdeck/ui-telemetry.mjs', 'examples/flightdeck/ui-settings.mjs',
-  'examples/flightdeck/ui-running.mjs', 'examples/flightdeck/ui-messages.mjs',
-  'examples/flightdeck/ui-dom.mjs',
-  'examples/flightdeck/activity.mjs',
-  'examples/flightdeck/watchdog.mjs', 'examples/flightdeck/watchdog-control.mjs',
-  'examples/flightdeck/watchdog-control-coglet.mjs',
+  'examples/flightdeck/run.mjs', 'examples/flightdeck/duplex-ui.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
   'examples/macos-ptt/playback.mjs',
   'examples/macos-ptt/instance.mjs', 'examples/macos-ptt/reconnect.mjs',
-    // Actual native guest smoke owns disposable local state, never product ingress.
-  'examples/coglet-companion/host_smoke.mjs',
-  'examples/coglet-companion/product_smoke.mjs',
-  'examples/coglet-companion/factory_smoke.mjs',
-
-
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
@@ -83,7 +62,7 @@ export function classification(file) {
       || file.startsWith('driver/flying-squid/')
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
-  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/flightdeck/face-presence.mjs'].includes(file)) return 'pure-reducer';
+  if (['minds/villager/crowd.js', 'minds/away/index.js'].includes(file)) return 'pure-reducer';
   if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
   if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
   return 'reviewed-runtime';

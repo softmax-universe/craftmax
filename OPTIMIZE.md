@@ -60,9 +60,9 @@ The daemon's `/health` is forwarded unchanged; it is not the historical native
 Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
 stream gaps and reconnects remain visibly incomplete, and unknown spend stays
 unknown. See `examples/flightdeck/README.md` and
-`test/daemon-flightdeck.test.mjs` for transport/UI acceptance. Historical native
-health fixtures remain under `test-support/legacy-launch.mjs` during migration;
-they are not daemon acceptance.
+`test/daemon-flightdeck.test.mjs` for transport/UI acceptance. The legacy JS composition and launch fixtures are deleted.
+`node scripts/smoke-coglet-demo.mjs` verifies the real daemon and Chromium UI,
+not live inference, world completion or acoustic quality.
 
 ## 2. How Agents Record New Ideas
 

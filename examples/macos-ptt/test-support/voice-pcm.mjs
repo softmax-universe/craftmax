@@ -1,6 +1,6 @@
 // One full-duplex loopback HTTP turn. Rust owns STT policy and provider credentials.
-import {isASRPromptEcho} from '../../connector/voice/transcript-guard.mjs';
-import {pcmWav} from '../../connector/voice/realtime-stt.mjs';
+import {isASRPromptEcho} from '../../../connector/voice/transcript-guard.mjs';
+import {pcmWav} from '../../../connector/voice/realtime-stt.mjs';
 import {unsupportedChatControl} from './native-chat-text.mjs';
 import {boundedOperation} from './bounded-operation.mjs';
 // Conservative Stage 2 bypass: only short, plain utterances with no repair/filler signals.

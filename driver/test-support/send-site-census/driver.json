@@ -5821,5 +5821,13 @@
         "signature": "28d2635f817184128d0784e00ace98638964929a3c85edf2e3a4b6c060db5b69"
       }
     ]
+  },
+  "driver/conformance/test-support/bench-approach.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ae2bae6a1bf43e9471f4e5a360802c98e865b7445635f4b084a7be246abc85d0",
+    "callsSignature": "35fda75bff4ab98c9e17190e01127f42448ba046bd3b32b86e069ab212c6d954",
+    "callCount": 21,
+    "sendSites": [],
+    "imports": []
   }
 }
