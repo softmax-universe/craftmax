@@ -40,6 +40,8 @@ Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) 
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned companion; health≠admission; tests≠Paper).
 - Deck public `status.busy` includes the existing thinking lifetime across Fast inference, startup and deferred Slow admission. Keep internal admission/steering busy checks separate so the handoff does not reject itself. Regression: `node --test examples/flightdeck/test/concierge-busy.test.mjs` (held provider/guest, not live world proof).
+Pip gaze pads: separate per object; `docs/skills/pip-curriculum/SKILL.md`, `scripts/pip-curriculum/test/*.test.mjs`.
+- Deck public busy includes thinking; internal admission stays separate (offline-tested).
 
 ## Face/voice recovery
 
