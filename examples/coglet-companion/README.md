@@ -36,9 +36,10 @@ offline, dirty and missing-pin paths using real local Git repositories without
 compiling guests.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use cross-crate LTO and one codegen unit. Reference guests
-use size optimization (`opt-level=z`); coworld and Minecraft product use execution
-optimization (`opt-level=3`) for their larger serialized state. No pinned guest
-budget is increased. Fast's 50ms
+use size optimization (`opt-level=z`); coworld uses execution optimization
+(`opt-level=3`), while Minecraft product uses `opt-level=2` to keep its native
+rehearsal within the existing memory pool as well as execute its larger serialized
+state efficiently. No pinned guest budget is increased. Fast's 50ms
 wall gate still applies to normal event admission and execution; explicit bootstrap
 uses a 1s Fast allowance for cold startup. A passing trial does
 not waive intermittent deadline failures or qualify a product cutover.

@@ -114,7 +114,7 @@ done
                  (self.root / 'calls').read_text().splitlines()]
         product = [call for call in calls if 'minecraft-product/Cargo.toml' in call[0]]
         self.assertEqual(len(product), 1)
-        self.assertEqual(product[0][1:], ['3', 'true'])
+        self.assertEqual(product[0][1:], ['2', 'true'])
         reference = [call for call in calls if '/coglets/fast-loop/Cargo.toml' in call[0]]
         self.assertEqual(reference[0][1:], ['z', 'true'])
         self.assertEqual(calls[-1][1:], ['unset', 'unset'])
