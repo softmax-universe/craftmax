@@ -1,7 +1,6 @@
 # CraftMax worker notes
 
 - Paper audit: `evals/audits/`.
-Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 Demo owns daemon lifecycle; port25801 (fixture tests).
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
