@@ -22,6 +22,10 @@ CraftMax can explain a helper's decisions but cannot show them. The wire log (#4
 - **Export (opt-in, off by default):** `node connector/bin/trace.mjs export <log> --tape out.jsonl.gz` writes locally. `--upload traces` sends it to Traces v2 `PUT /v1/artifacts` under the run's trace ID, only when the operator sets a traces credential in config. Private-tape rules from `evals/replay/README.md` still apply to the mind tape; only the world tape is exportable.
 - **Viewer (`ops/replay-viewer/`):** port CoCraft `replay-src/` (tape parser, voxel mesh, camera rig, seek, actor select, video export). Flat colours by default. Textures only when the user's machine supplies a client jar at build time; never committed. Accept `softmax.replay.v1` embedding so a Softmax trace page can host it. It needs no Minecraft protocol, so the #78 version block doesn't apply.
 
+## Progress
+
+- Slice 1 (local codec, trusted wire joins, privacy/limit tests): `connector/world-tape.mjs`, [README](../../connector/world-tape.README.md). Recorder, `trace.mjs export`, upload, public schema, Paper acceptance and viewer remain open.
+
 ## What Not to Take / Non-Goals
 
 - No live spectator stream; tapes are after the fact.

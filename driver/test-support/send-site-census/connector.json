@@ -2342,5 +2342,38 @@
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
+  },
+  "connector/world-tape.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "79c8b7e89520fa95adc17e643acf175d471c38143f6cc3d940b1edd57f6ac204",
+    "callsSignature": "4a5f030fdd20c9238e4e0e0764b64798ce410a89f03d26a4980d3ecb15020e22",
+    "callCount": 251,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:zlib",
+        "target": null,
+        "signature": "d76bca8b4c0e6ff58feaf4f835676061b3f02b3e0baa6dcc40a6f35ac15d958f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "3fef4a50f3e1478b66c934bb49cf904b29aa65ca9ee00ed1970371b728899d56"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./wire-log.mjs",
+        "target": "connector/wire-log.mjs",
+        "signature": "d68a783b9fe3b6d3b0546d7e184e0d1d79f02e0a99bce0fbba2c7b03879b7d9e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "6b79d5542415a0084efb3398ab4e55204af5a79b3938bf4fa9063ddea747f553"
+      }
+    ]
   }
 }
