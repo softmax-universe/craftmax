@@ -101,6 +101,7 @@ export async function settingsPanel(page) {
   assert.equal(rows, 4, `Settings is a structured table (header + active Fast/Slow/Factory rows), got ${rows}`);
   for (const role of ['Fast', 'Slow', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
   assert.equal(await page.$('#model-face'), null, 'retired Face selector is absent');
+  assert.equal(await page.$$eval('#model-pickers select', nodes => nodes.length), 3, 'only active model roles have selectors');
   const models = await page.$$eval('#model-pickers select option', o => o.map(x => x.textContent));
   assert.ok(models.length >= 2, 'model catalog has real choices: ' + models.join(','));
   return { text, models };

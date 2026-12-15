@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'c46c8a4fc342bb40c9119066eca0ba111db01bd4';
+export const COGLET_REVISION = '84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
@@ -205,6 +205,44 @@ export class CogletHost {
     } finally {
       this.active = false;
     }
+  }
+  // Generic Factory only emits model requests after a real guest commit. Provider
+  // replies return through the same immutable inbox, never a JS synthesis shortcut.
+  async submitCapability({ticket, request, targetProfile}, {modelPort, signal} = {}) {
+    if (!this.ready || this.active) throw Error('native host unavailable');
+    const { minecraftTarget } = await import('./factory-skills.mjs');
+    if (JSON.stringify(targetProfile) !== JSON.stringify(minecraftTarget()))
+      throw Error('Factory target differs from provisioned Minecraft profile');
+    this.active = true;
+    try {
+      let result = await this.process.request({op:'capability',request,reply:false},60000);
+      for (let pass = 0; pass < 3; pass++) {
+        const slot = result?.slot;
+        if (slot?.request?.ticket !== ticket) throw Error('Factory ticket mismatch');
+        if (!Array.isArray(result.records) || result.records.some(r => r.status !== 'committed' || !digest.test(r.record_hash)))
+          throw Error('Factory commit missing');
+        if (slot.outcome?.status === 'proposed') {
+          const fields = result.records.flatMap(r => r.logs ?? []).find(l => l.fields?.ticket === ticket)?.fields;
+          if (!fields?.proposal_id) throw Error('Factory retained proposal identity missing');
+          return {proposal_id:fields.proposal_id,patch:slot.outcome.patch};
+        }
+        if (slot.outcome?.status !== 'pending' || signal?.aborted) throw Error('Factory capability refused or cancelled');
+        const pending = result.records.flatMap(r => r.llm_requests ?? []);
+        const effect = pending.find(r => r.id === slot.request_id);
+        if (!effect || effect.model !== 'minecraft-factory' || typeof effect.input?.prompt !== 'string')
+          throw Error('Factory committed model request missing');
+        const reply = await modelPort.dispatch({kind:'llm.complete',correlation_id:effect.id,
+          payload:{purpose:'native-factory-skill',prompt:effect.input.prompt,schema:{type:'object'}}}, {signal});
+        if (signal?.aborted) throw Error('Factory cancelled');
+        if (reply?.kind !== 'llm.reply' || reply.correlation_id !== effect.id) throw Error('Factory provider reply mismatch');
+        result = await this.process.request({op:'capability',reply:true,request:{request_id:effect.id,
+          status:reply.payload?.error ? 'failed' : 'succeeded',
+          ...(reply.payload?.error ? {error:{code:'provider_failure',message:'Factory provider failed'}} :
+            {output:{text:JSON.stringify(reply.payload?.reply ?? null)}})}},60000);
+      }
+      throw Error('Factory model step bound exceeded');
+    } catch (error) { this.close(); throw error; }
+    finally { this.active = false; }
   }
   // Explicit operator reconciliation only, after an exact adapter Stop receipt.
   // A fresh process cannot publish any old outputs; the archived WAL is retained.

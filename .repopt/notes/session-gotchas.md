@@ -1,5 +1,13 @@
 # Session gotchas: bounded scouts
 
+## Census membership recurrence, 2026-12-14
+
+Required invariant: new non-test JS in census source trees needs a reviewed package entry, including offline `evals/replay/` modules. Fixture-only is not an inventory exemption. Never bulk-refresh unrelated snapshots or treat registration as capability approval.
+
+Suggested mechanism: run `node scripts/check-send-site-membership.mjs` before expensive tests (also in repopt CI). It reuses Git enumeration and snapshot inclusion rules; ignored builds/tests remain excluded. It catches missing direct members only, not changed AST/calls, removed entries or transitive imports. The full `node --test driver/test/send-site-census.test.mjs` remains mandatory for source changes.
+
+Evidence: [#498](https://github.com/softmax-universe/craftmax/pull/498) omitted `evals/replay/action-audit.mjs`; main run [49300043436](https://github.com/softmax-universe/craftmax/actions/runs/49300043436) and PR552 run [49300703984](https://github.com/softmax-universe/craftmax/actions/runs/49300703984) reported the same missing module. [#573](https://github.com/softmax-universe/craftmax/pull/573) already repaired it; this pass adds prevention, not a duplicate snapshot fix. Aggregate friction/provider connection failures are not evidence of additional CraftMax traps.
+
 ## Session-friction recurrence, 2026-12-13
 
 Required invariants:

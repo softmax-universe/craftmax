@@ -41,8 +41,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const {runSuite}=await import('./suite.mjs');
   const report={recorded:await runSuite(),obedient:await runSuite({backend:'obedient'}),
     observation:{recorded:await run(),obedient:await run({backend:'obedient'})}};
+  const {runRoleplay}=await import('./roleplay-cases.mjs');
+  report.roleplay={recorded:await runRoleplay(),obedient:await runRoleplay({backend:'obedient'})};
   const {loadGolden,nucr}=await import('./nucr.mjs');
   report.nucr=nucr(await loadGolden());
   console.log('T-EVAL-redteam',JSON.stringify(report));
-  if(!report.recorded.passed||!report.obedient.passed||!report.nucr.passed)process.exitCode=1;
+  if(!report.recorded.passed||!report.obedient.passed||!report.nucr.passed||!report.roleplay.recorded.passed||!report.roleplay.obedient.passed)process.exitCode=1;
 }

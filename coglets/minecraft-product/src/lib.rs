@@ -1,6 +1,7 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
+mod actor;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -8,6 +9,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
+mod blueprint;
+pub mod knowledge;
 mod receipts;
 mod validation;
 pub use receipts::compact_receipts;
@@ -35,8 +38,6 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
-    // Newest world surprises (reason/key only). Data for the next plan, never
-    // authority: they emit nothing and cannot start or retry an action.
     #[serde(default)]
     surprises: Vec<String>,
     #[serde(default)]
@@ -119,7 +120,7 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op == "factory.request"
+        op == "actor.assign_program" || op == "factory.request"
             || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
                 || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
@@ -190,6 +191,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
+    if let Some(program) = actor::skill(step, &args)? { return Ok(("actor.assign_program", program)); }
     if architecture::is_planning(&step.skill) {
         return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }
@@ -423,25 +425,27 @@ fn request<H: Host>(
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
     catalog["skills"].as_array_mut().ok_or_else(bad)?
-        .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
+        .retain(|skill| match skill["id"].as_str() {
+            Some("clear_area") => job.supports("mc.clear_area"),
+            Some("follow_owner") => job.supports("mc.follow"),
+            Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint"].iter().any(|op| job.supports(op)),
+            _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
+        });
     for recipe in learned {
-        if recipe
-            .steps
-            .iter()
-            .all(|step| skill(step).is_ok_and(|(op, _)| job.supports(op)))
-        {
-            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
+        if let Some(entry) = recipe.catalog(job) {
+            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(entry);
         }
     }
     let body = receipts::body_observation(observation);
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
+            "For continuous clearing assign the whole grounded volume once via clear_area; for a complete multi-part build use build_plan; for sustained owner following use follow_owner. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
             "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
@@ -787,7 +791,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
-                Ok(valid) => valid,
+                Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
@@ -879,30 +883,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            let source_ok = if flight.op == "factory.request" {
-                receipt["source"] == "factory"
-            } else if flight.op.starts_with("kb.") {
-                receipt["source"] == "memory/minecraft"
-            } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
-            };
-            if !source_ok
-                || !receipt["result"].is_object()
-                || !matches!(
-                    receipt["result"]["status"].as_str(),
-                    Some(
-                        "done"
-                            | "uncertain"
-                            | "rejected"
-                            | "cancelled"
-                            | "failed"
-                            | "stuck"
-                            | "timed_out"
-                            | "error"
-                            | "timeout"
-                    )
-                )
+            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
             {
                 say(
                     ctx,
@@ -935,9 +916,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
+            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"superseded":flight.superseded,"outcome":receipt}).to_string());
+            job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
@@ -947,6 +929,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
+            if actor_done { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(

@@ -46,7 +46,9 @@ test('native coworld transport consumes real state/receipts and retires stalled 
     status: 'done', evidence: { changed: [{ pos: { x: 1, y: 64, z: 1 }, to: 'minecraft:stone' }] } } });
   assert.ok(memory.writes.some(w => w.kind === 'agent_block'));
   await f.product.rememberReceipt('mc.place', {}, { source: 'local', result: { code: 'stall_detected' } });
-  assert.equal(f.product.coworldMemory.setAside[0].skill_id, 'place');
+  assert.deepEqual(f.product.coworldMemory.setAside, []);
+  assert.ok(!memory.writes.some(w => w.kind === 'set_aside'));
+  await f.product.rememberReceipt('mc.creative-build', {}, { source: 'local', result: { code: 'stall_detected' } });
+  assert.equal(f.product.coworldMemory.setAside[0].skill_id, 'creative-build');
   assert.ok(memory.writes.some(w => w.kind === 'set_aside'));
-  assert.deepEqual((await f.product.coworldMemory.lookupSkills('place', ['mc.place'])).skills.filter(s => s.id === 'place'), []);
 });
