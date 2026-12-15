@@ -54,3 +54,13 @@ fn factory_recipe_is_one_continuous_actor_assignment() {
     assert_eq!(wire["params"]["steps"][19]["args"]["x"],19);
     assert!(!h.actions.iter().any(|a|a.capability=="minecraft.act"));
 }
+
+#[test]
+fn clear_area_blocks_reject_duplicates_without_hashset() {
+    let args = |blocks| json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":1,"floor_y":0,"blocks":blocks}).to_string();
+    let step = |blocks| Step{skill:"clear_area".into(),args_json:args(blocks)};
+    assert!(skill(&step(json!(["minecraft:dirt","minecraft:stone"]))).is_ok());
+    assert!(skill(&step(json!(["minecraft:dirt","minecraft:dirt"]))).is_err());
+    let src = include_str!("../src/actor.rs");
+    assert!(!src.contains("std::collections::HashSet"), "HashSet pulls WASI random_get into the product guest");
+}

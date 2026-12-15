@@ -29,7 +29,9 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             }
             integer(m, "floor_y", -2048, 2047)?;
             if m.get("blocks").is_some_and(|v| !v.as_array().is_some_and(|a|
-                (1..=16).contains(&a.len()) && a.iter().all(|b| resource(Some(b))) && a.iter().collect::<std::collections::HashSet<_>>().len() == a.len())) { return Err(bad()); }
+                (1..=16).contains(&a.len()) && a.iter().all(|b| resource(Some(b))) &&
+                // Bounded duplicate scan avoids HashSet's WASI random_get import.
+                a.iter().enumerate().all(|(i, b)| !a[..i].contains(b)))) { return Err(bad()); }
         }
         "follow_owner" => {
             if m.keys().any(|k| k != "dist") { return Err(bad()); }
