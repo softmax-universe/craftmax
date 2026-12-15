@@ -1,15 +1,12 @@
 # CraftMax worker notes
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Native-product/model/coworld tests. Site/reach stalls retain core primitives; learned-skill retirement intact.
-- Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
 
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Fabric flight mocks must cover both snapTo overloads.
 - Water: loaded gaze≤64, waterline≤128/4096; wet solids occlude, top≠sea_level. Tests: WaterSurfaceFabric, OwnerSnapshotLoadedOnly, water_grounding.
 - Fabric flight mocks: both snapTo overloads.
 - Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
@@ -34,7 +31,7 @@
 
 ## Task-local references
 
-All detailed instructions remain active in the verbatim [worker reference](../../docs/runbooks/role-note-reference/worker.md); paths there are repository-root-relative unless a subsystem context is named. Read relevant sections before changes, plus required `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md` and `docs/runbooks/build-quality-note-continuity.md`.
+Required: relevant sections of [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-{recovery-notes,note-continuity}.md`. All instructions remain active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
@@ -43,7 +40,7 @@ All detailed instructions remain active in the verbatim [worker reference](../..
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Face/voice recovery
 
-Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
+Face waits (startup too) are bounded and fail open to original Slow; never retry uncertain speech. Stop aborts Face/pacing before guest cancellation. Separate PCM deadline releases hung admits. Offline injected-HTTP proof, not Paper/live: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`.
 
 ## Suggested commands
 
