@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Scripted owner helper/menu UI: `evals/owner/helper-ui.README.md`; explicit body/entity + exact runtime menu descriptor, single-use current window. Unit and opt-in owned Paper tests in `evals/test/owner-helper-ui*.test.mjs`.
+Owner UI: `evals/owner/helper-ui.README.md`.
 
 
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
