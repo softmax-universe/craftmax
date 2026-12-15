@@ -1,11 +1,8 @@
 # CraftMax worker notes
 
-Flightdeck JS orchestration is deleted; historical Deck notes below are not active
-commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
-Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
-
-Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
-Demo owns daemon:25801.
+Flightdeck JS orchestration is deleted. Historical Deck commands below are inactive.
+Current commands/limits: `examples/flightdeck/README.md`. Demo owns daemon:25801.
+Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
 - Actors: pinned companion source; the real pinned Rust daemon integration suite. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
