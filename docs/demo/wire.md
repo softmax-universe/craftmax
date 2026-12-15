@@ -286,10 +286,10 @@ another task. Owner delivery uses the required `mc.give` primitive, not chest de
 
 Collect uses one ordinary visibility-bounded `nearest_blocks` query snapshot,
 filters the requested block, deduplicates positions, sorts descending y then x,z,
-and considers at most 96 candidates. It stops after `count` confirmed breaks or
+and considers at most the configured `area-max-cells` candidates (default 96, maximum 2000). It stops after `count` confirmed breaks or
 snapshot exhaustion; a shortfall note states the actual blocks removed. Count is
 blocks, not item drops; the normal dig receipt/hand proves drops deposited. There
-is no navigation, hidden search, storage or collection of unrelated dropped stacks.
+is bounded flying or walking auto-approach to observed candidates, but no hidden search, storage or collection of unrelated dropped stacks.
 A changed target or other primitive refusal stops the composite with confirmed
 progress. Foreign candidates skip before any direct target read and report
 `not_in_claim`. New IDs take a fresh snapshot; old IDs replay only. The driver
@@ -299,11 +299,11 @@ reader. Observation and receipt latency share its absolute monotonic deadline.
 ### Area planning
 
 Boxes are inclusive, corners normalize independently, and the enclosing volume
-(not just selected boundary cells) must be at most 96. Clear visits descending y
+(not just selected boundary cells) must fit `area-max-cells` (default 96, clamped to 1–2000). Clear visits descending y
 then ascending x,z. Fill visits ascending y,x,z; `hollow:true` selects the six
 boundary faces, including floor and roof. Blueprint grows positively from its
 corner: `floor` requires size.y=1; `wall` size.z=1; `pillar` size.x=size.z=1;
-`hut` is the hollow enclosing box. Every size is positive and the same 96-cell
+`hut` is the hollow enclosing box. Every size is positive and the same configured cell
 envelope/coordinate bounds apply. Invalid envelope/dimensions is `invalid_region`
 before any world change.
 
@@ -445,7 +445,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `busy` | Another task is running |
 | `rejected` | `rate_limited` | Rolling-second connection or body budget exhausted; positive `evidence.retry_after_ms` tells when capacity can next open |
 | `rejected` | `not_in_claim` | The position is outside the owner's claim |
-| `rejected` | `invalid_region` | Composite envelope exceeds 96 cells or named-shape dimensions are inconsistent |
+| `rejected` | `invalid_region` | Composite envelope exceeds configured area-max-cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
 | `rejected` | `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
