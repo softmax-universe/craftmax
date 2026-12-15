@@ -729,8 +729,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         const result=await restoreCreative({cells:snapshot.cells,body:target,connector,epoch:()=>liveState(target)?.data?.owner?.stop_epoch,
           valid:()=>valid() && liveState(target)?.data?.owner?.stop_epoch===stopEpoch,
           stop:async()=>{const stopping=stop(target,{scoped:true});generation=custody.get(target);const result=await stopping;if(result.paused && valid())directWork.set(target,reservation);return result;},
-          emit:(type,data)=>sidecar.emit(type,{...data,task_id:request.task_id})});
-        ledger.settle(snapshot.cells.filter(c=>c.prior_block!=='unknown'));return result;
+          emit:(type,data)=>sidecar.emit(type,{...data,task_id:request.task_id}),settle:cell=>ledger.settle([cell])});
+        return result;
       } finally {
         if(directWork.get(target)===reservation)directWork.delete(target);
         transitioning=false;refresh();

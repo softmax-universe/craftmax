@@ -38,7 +38,7 @@ test('restore stops first, orders top-down and uses normal fenced Connector acti
   return {source:'adapter',result:{status:'done',evidence:{changed:[{pos:{x:args.x,y:args.y,z:args.z},from:'minecraft:dirt',to:args.block??'minecraft:air'}]}}};
  }};
  assert.deepEqual(await restoreCreative({cells,body,connector,stop:async()=>{stopped=true;return {paused:true};},valid:()=>true,epoch:()=> 's'}),{restored:2});
- assert.deepEqual(calls.map(([op])=>op),['mc.goto','mc.fill_area','mc.goto','mc.clear_area']);assert.equal(calls[1][1].y,65);
+ assert.deepEqual(calls.map(([op])=>op),['mc.goto','mc.clear_area','mc.fill_area','mc.goto','mc.clear_area']);assert.equal(calls[1][1].y,65);
 });
 test('epoch rotation during goto prevents any restore write',async()=>{
  let epoch='s';const calls=[];
