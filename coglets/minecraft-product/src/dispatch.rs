@@ -34,7 +34,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
     while !job.queue.is_empty() {
         let next = job.queue.remove(0);
         // Follow receipts finish one bounded time slice, not the standing goal.
-        // Identical follow slices must dispatch again until the owner cancels.
+        // Identical follow slices may dispatch again within the turn budget.
         if matches!(next.op.as_str(), "mc.goto" | "mc.stop")
             && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {

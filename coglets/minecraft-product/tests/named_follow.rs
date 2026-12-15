@@ -37,7 +37,7 @@ fn identical_follow_slices_continue_and_retire_on_cancel() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
     h.event(USER,"user.request",json!({"intent":"follow Dot"}),&corr).unwrap();
-    let args = "{\"entity\":\"h_dot\",\"dist\":2,\"seconds\":5}";
+    let args = "{\"entity\":\"e_12345678-1234-1234-1234-123456789abc\",\"dist\":2,\"seconds\":5}";
     plan(&mut h, &corr, "follow", args);
     let first = last_action(&h);
     done(&mut h, &corr, &first);
@@ -60,6 +60,22 @@ fn identical_follow_slices_continue_and_retire_on_cancel() {
 }
 
 #[test]
+fn repeated_follow_preserves_generic_turn_budget() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"follow Dot"}),&corr).unwrap();
+    for _ in 0..64 {
+        plan(&mut h, &corr, "follow", "{\"entity\":\"e_12345678-1234-1234-1234-123456789abc\",\"dist\":2,\"seconds\":5}");
+        let id = last_action(&h);
+        done(&mut h, &corr, &id);
+    }
+    assert_eq!(h.models.len(), 64, "follow must not bypass the generic planner budget");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 64);
+    assert!(h.actions.iter().any(|a| a.args.get("status").and_then(|v| v.as_text()) == Some("bounded")),
+        "budget exhaustion must remain an explicit bounded outcome, not success");
+}
+
+#[test]
 fn entities_receipt_can_ground_dot_follow_without_owner_substitution() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
@@ -73,16 +89,16 @@ fn entities_receipt_can_ground_dot_follow_without_owner_substitution() {
     let id = query.id.clone();
     h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter",
         "result":{"status":"done","code":"ok","evidence":{"entities":[
-            {"id":"h_dot","name":"[AI] Dot","pos":{"x":10,"y":77,"z":14}}]}}}).to_string()}),&corr).unwrap();
+            {"entity":"e_12345678-1234-1234-1234-123456789abc","kind":"minecraft:iron_golem","name":"[AI] Dot","pos":{"x":10,"y":77,"z":14}}]}}}).to_string()}),&corr).unwrap();
     let prompt = h.models.last().unwrap().input["prompt"].as_text().unwrap();
-    assert!(prompt.contains("h_dot") && prompt.contains("[AI] Dot"));
+    assert!(prompt.contains("e_12345678-1234-1234-1234-123456789abc") && prompt.contains("[AI] Dot"));
     let req = h.models.last().unwrap().id.clone();
     h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"reply":null,
-        "action":{"skill":"follow","args_json":"{\"entity\":\"h_dot\",\"dist\":2,\"seconds\":60}"}}).to_string()}),&corr).unwrap();
+        "action":{"skill":"follow","args_json":"{\"entity\":\"e_12345678-1234-1234-1234-123456789abc\",\"dist\":2,\"seconds\":60}"}}).to_string()}),&corr).unwrap();
     let calls: Vec<_> = h.actions.iter().filter(|a|a.capability=="minecraft.act").collect();
     assert_eq!(calls.len(),2);
     assert_eq!(calls[1].args["op"].as_text(),Some("mc.follow"));
     let args: Value = serde_json::from_str(calls[1].args["args_json"].as_text().unwrap()).unwrap();
-    assert_eq!(args,json!({"entity":"h_dot","dist":2,"seconds":5}));
+    assert_eq!(args,json!({"entity":"e_12345678-1234-1234-1234-123456789abc","dist":2,"seconds":5}));
     assert!(!h.actions.iter().any(|a|a.capability.starts_with("factory.")));
 }
