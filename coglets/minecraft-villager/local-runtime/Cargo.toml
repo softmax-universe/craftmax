@@ -6,13 +6,13 @@ publish = false
 
 [dependencies]
 anyhow = "1"
-coglet-hub = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
-coglet-proto = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-hub = { workspace = true }
+coglet-proto = { workspace = true }
 iroh = { version = "=1.5.0", default-features = false, features = ["tls-ring"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
-coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
-coglet-runtime = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e", features = ["native-engine"] }
-coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-cli = { workspace = true }
+coglet-runtime = { workspace = true, features = ["native-engine"] }
+coglet-types = { workspace = true }
 craftmax-minecraft-villager = { path = ".." }
 craftmax-minecraft-surface = { path = "../../../connector/runtime/minecraft-native" }
 hex = "0.4"
@@ -21,5 +21,3 @@ serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"
-
-[workspace]

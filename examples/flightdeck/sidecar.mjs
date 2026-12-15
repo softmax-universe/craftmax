@@ -587,7 +587,9 @@ export class Sidecar {
       const {body,...snapshot} = d;
       // Bound the aggregate reconnect projection as well as each persisted timeline.
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
-      timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
+      const brief = rows => (rows ?? []).slice(-8).map(({children,...row}) => ({...row, expandable: !!children?.length}));
+      timelines[body] = {...snapshot, entries:(snapshot.entries ?? []).slice(-100),
+        ...(snapshot.tiers ? {tiers:{l0:snapshot.tiers.l0.slice(-20),l1:brief(snapshot.tiers.l1),l2:brief(snapshot.tiers.l2)}} : {})};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
       const target = body === 'owner' ? bodyId(v.status.body) : body;
       const owner=v.bodies.find(b=>b.body===target)?.owner?.player;
@@ -693,10 +695,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
     if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
+    const timelineRequest=req.method==='GET' && /^\/api\/timeline\?/.test(path);
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
-    if (!asset && !traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!asset && !traceRequest && !kbRequest && !timelineRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
@@ -743,6 +746,13 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
         else if (path === '/api/build-plan') json(200,sidecar.buildSnapshot());
         else if (path === '/api/introspect/slow-loop') json(200,getSlowLoop ? await getSlowLoop() : sidecar.slowSnapshot());
         else if (path === '/api/history') json(200,await history());
+        else if (timelineRequest) {
+          const id = new URL(path,origin).searchParams.get('id');
+          const timeline = sidecar.memoryContext?.timeline;
+          const summary = timeline?.temporal.summary(id);
+          if (!summary) json(404,{error:'Timeline summary unavailable'});
+          else json(200,timeline.children(id));
+        }
         else if (path === '/api/overview') json(200,sidecar.snapshot());
         else if (path === '/api/stream') sidecar.stream(req,res);
         else if (path === '/api/state') json(200,await getState());

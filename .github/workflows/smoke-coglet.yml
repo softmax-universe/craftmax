@@ -5,6 +5,9 @@ name: Coglet Flightdeck smoke
 on:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'scripts/smoke-coglet*/**'
       - 'scripts/smoke-coglet-demo.mjs'
       - 'scripts/scenarios/**'
