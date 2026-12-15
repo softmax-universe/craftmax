@@ -6,6 +6,7 @@ import {harness,fixture,walk,wait, cogletNode, cogletInspector} from './ui-harne
 import {nativeSidecarHTML} from '../ui.mjs';
 import {Sidecar} from '../sidecar.mjs';
 import {WorldMemory} from '../../../connector/world-memory.mjs';
+import {renderTimeline} from '../ui-memory.mjs';
 
 function store() {
   const s = new Sidecar(); s.pinThread('thread');
@@ -250,4 +251,115 @@ test('Timeline summary transport loads one level on expansion and survives SSE r
   assert.equal(calls.filter(url=>url.startsWith('/api/timeline')).length,1);
   assert.ok(chapter.children[1].children.length>0);
   timeline.close();s.close();
+});
+
+const spineFixture=async()=>{
+  const {EpisodicTimeline}=await import('../episodic-timeline.mjs');
+  const timeline=new EpisodicTimeline();
+  for(let i=0;i<151;i++)timeline.observeChat('owner','spine event '+i);
+  return timeline;
+};
+const byClass=(root,name)=>walk(root).filter(n=>n!==root&&String(n.className).split(' ').includes(name));
+const rowsOf=(h)=>({l0:[{id:1,at:Date.UTC(2026,0,1,18,38),category:'dig',icon:'⛏',count:7,text:'dug 28 blocks'},
+  {id:2,at:Date.UTC(2026,0,1,18,39),category:'chat',icon:'💬',count:1,text:'You told me: “hi”'},
+  {id:3,at:Date.UTC(2026,0,1,18,40),category:'move',icon:'🚶',count:1,text:'walked to the farm'}],l1:[],l2:[]});
+
+test('Timeline spine styles L0 rows, L1 episode cards and L2 chapters with ranges and count badges',async()=>{
+  const timeline=await spineFixture();
+  const h=harness({boot:{...fixture(),memory:{'memory/timeline':{owner:timeline.snapshot()}}}});
+  const panel=h.$('memory-timeline');
+  assert.ok(byClass(panel,'timeline-spine').length>=3,'one spine per tier');
+  const leaf=byClass(byClass(panel.querySelector('[data-tier=l0]'),'timeline-leaf')[0],'tl-text');
+  assert.equal(leaf.length,1);
+  assert.ok(byClass(panel.querySelector('[data-tier=l0]'),'tl-time').length>0,'clock timestamps');
+  assert.ok(byClass(panel.querySelector('[data-tier=l0]'),'tl-icon').length>0,'category icons');
+  const episode=byClass(panel.querySelector('[data-tier=l1]'),'timeline-summary')[0];
+  assert.match(episode.children[0].textContent,/\d:\d\d/,'episode time');
+  assert.match(byClass(episode,'tl-pill')[0].textContent,/^\d+ events?$/);
+  const chapter=byClass(panel.querySelector('[data-tier=l2]'),'timeline-summary')[0];
+  assert.match(byClass(chapter,'tl-pill')[0].textContent,/^\d+ episodes?$/);
+  assert.match(byClass(panel,'timeline-readout')[0].textContent,/^\d+ hot · \d+ episodes? · \d+ sessions?/);
+  timeline.close();
+});
+
+test('Timeline summary cards format time ranges and counts',()=>{
+  const h=harness({boot:fixture()});
+  const container=h.document.createElement('div');
+  const t=(hh,mm)=>new Date(2026,0,1,hh,mm).getTime();
+  renderTimeline(container,{tiers:{l0:[],l1:[{id:'e1',level:1,first_at_ms:t(18,38),last_at_ms:t(18,43),event_count:10,text:'Built a wall',children:[]}],
+    l2:[{id:'s1',level:2,first_at_ms:t(18,0),last_at_ms:t(18,38),event_count:40,text:'Evening session',children:[{id:'e0',level:1,text:'x',children:[]},{id:'e2',level:1,text:'y',children:[]},{id:'e3',level:1,text:'z',children:[]},{id:'e4',level:1,text:'w',children:[]}]}]}},h.document);
+  const [episode,chapter]=byClass(container,'timeline-summary');
+  assert.match(byClass(episode,'tl-range')[0].textContent,/^6:38.*–6:43.*PM$|^18:38–18:43$/);
+  assert.equal(byClass(episode,'tl-pill')[0].textContent,'10 events');
+  assert.match(byClass(chapter,'tl-range')[0].textContent,/6:00.*–6:38|18:00–18:38/);
+  assert.equal(byClass(chapter,'tl-pill')[0].textContent,'4 episodes');
+  assert.match(byClass(container,'timeline-readout')[0].textContent,/^0 hot · 1 episode · 1 session · 50 events compressed$/);
+});
+
+test('Timeline coalesced bursts show a compact ×N badge',()=>{
+  const h=harness({boot:fixture()});
+  const container=h.document.createElement('div');
+  renderTimeline(container,{tiers:rowsOf()},h.document);
+  const badges=byClass(container,'tl-badge');
+  assert.deepEqual(badges.map(n=>n.textContent),['×7']);
+});
+
+test('Timeline expands L2 -> L1 -> L0 as narrated rows without raw JSON',async()=>{
+  const timeline=await spineFixture();
+  const h=harness({boot:{...fixture(),memory:{'memory/timeline':{owner:timeline.snapshot()}}}});
+  const panel=h.$('memory-timeline');
+  const chapter=byClass(panel,'timeline-summary').find(n=>n.dataset.timelineId===timeline.temporal.l2[0].id);
+  chapter.open=true;await chapter.fire('toggle');
+  const nested=byClass(chapter,'timeline-summary');
+  assert.ok(nested.length>0,'episodes nested under chapter');
+  nested[0].open=true;await nested[0].fire('toggle');
+  const leaves=byClass(nested[0],'timeline-leaf');
+  assert.ok(leaves.length>0);
+  assert.match(leaves[0].textContent,/You told me: “spine event 0”/);
+  assert.doesNotMatch(panel.textContent,/\{"|\[object Object\]/);
+  nested[0].open=false;await nested[0].fire('toggle');
+  chapter.open=false;await chapter.fire('toggle');
+  timeline.close();
+});
+
+test('Timeline filter pills narrow to Now, Builds & Actions and Chat and persist across rerender',()=>{
+  const h=harness({boot:fixture()});
+  const container=h.document.createElement('div'),state={};
+  const draw=()=>renderTimeline(container,{tiers:rowsOf()},h.document,new Set(),undefined,state);
+  draw();
+  const pills=()=>byClass(container,'timeline-pill');
+  assert.deepEqual(pills().map(n=>n.textContent),['All','Now','Builds & Actions','Chat']);
+  assert.equal(byClass(container,'timeline-leaf').length,3);
+  const pick=async key=>{await pills().find(n=>n.dataset.filter===key).fire('click');};
+  return (async()=>{
+    await pick('actions');
+    assert.deepEqual(byClass(container,'timeline-leaf').map(n=>n.dataset.category),['dig']);
+    assert.equal(pills().find(n=>n.dataset.filter==='actions').getAttribute('aria-pressed'),'true');
+    draw();assert.equal(state.filter,'actions');assert.equal(byClass(container,'timeline-leaf').length,1);
+    await pick('chat');
+    assert.deepEqual(byClass(container,'timeline-leaf').map(n=>n.dataset.category),['chat']);
+    await pick('now');
+    assert.equal(byClass(container,'timeline-leaf').length,3);
+    assert.equal(container.querySelector('[data-tier=l1]'),null);
+    await pick('all');
+    assert.ok(container.querySelector('[data-tier=l1]'));
+  })();
+});
+
+test('Timeline degrades gracefully for empty and single-tier snapshots',async()=>{
+  const h=harness({boot:fixture()});
+  const empty=h.document.createElement('div');
+  renderTimeline(empty,{entries:[]},h.document);
+  assert.match(empty.textContent,/No entries yet/);
+  assert.match(byClass(empty,'timeline-readout')[0].textContent,/^0 hot · 0 episodes · 0 sessions$/);
+  renderTimeline(empty,undefined,h.document);
+  assert.match(empty.textContent,/No entries yet/);
+  const single=h.document.createElement('div');
+  renderTimeline(single,{entries:rowsOf().l0},h.document);
+  assert.equal(byClass(single,'timeline-leaf').length,3);
+  assert.equal(byClass(single,'timeline-summary').length,0);
+  assert.match(single.textContent,/No entries yet/,'empty L1/L2 tiers stay explicit');
+  const filtered=h.document.createElement('div');
+  renderTimeline(filtered,{entries:[rowsOf().l0[2]]},h.document,new Set(),undefined,{filter:'chat'});
+  assert.match(filtered.textContent,/No matching entries/);
 });

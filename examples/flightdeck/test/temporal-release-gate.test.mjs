@@ -105,25 +105,21 @@ test('mixed session reaches Flightdeck tiers and lazy child expansion through Si
     }});
     await h.$('memory-toggle').fire('click');
     const panel = h.$('memory-timeline');
+    assert.equal(panel.children[0].className, 'timeline-bar');
+    const sections = panel.children.filter(node => node.dataset.tier);
+    assert.deepEqual(sections.map(node => node.dataset.tier), ['l0', 'l1', 'l2']);
     assert.match(panel.textContent, /Now \(L0\).*Earlier \(L1 episodes\).*Sessions \(L2 digests\)/s);
     assert.doesNotMatch(panel.textContent, /\[object Object\]|\{"/);
-    for (const tier of panel.children) {
-      assert.equal(tier.tagName, 'DETAILS');
-      assert.equal(tier.firstChild.tagName, 'SUMMARY', 'native click-to-collapse control');
-    }
-    assert.equal(panel.children[0].open, true, 'Now is visible by default');
-    assert.equal(panel.children[2].open, false, 'Sessions starts collapsed');
-    panel.children[0].open = false; await panel.children[0].fire('toggle');
-    panel.children[2].open = true; await panel.children[2].fire('toggle');
-    h.event('memory.timeline', {body:'owner', ...timeline.snapshot()});
-    assert.equal(panel.children[0].open, false, 'Now stays collapsed after SSE');
-    assert.equal(panel.children[2].open, true, 'Sessions stays open after SSE');
-    const chapter = walk(panel).find(node => node.dataset.timelineId === timeline.temporal.l2[0].id);
+    const chapter = walk(sections[2]).find(node => node.dataset.timelineId === timeline.temporal.l2[0].id);
+    assert.equal(chapter.tagName, 'DETAILS');
     assert.equal(chapter.open, false);
-    assert.equal(chapter.children[1].children.length, 0);
+    assert.equal(chapter.children[1].children.length, 0, 'archive is lazy DOM');
     chapter.open = true; await chapter.fire('toggle'); await wait();
+    h.event('memory.timeline', {body:'owner', ...timeline.snapshot()});
+    const after = walk(panel).find(node => node.dataset.timelineId === timeline.temporal.l2[0].id);
+    assert.equal(after.open, true, 'Sessions chapter stays open after SSE');
     const episodeId = timeline.temporal.l2[0].children[0];
-    const episode = walk(chapter).find(node => node.dataset.timelineId === episodeId);
+    const episode = walk(after).find(node => node.dataset.timelineId === episodeId);
     assert.ok(episode);
     episode.open = true; await episode.fire('toggle'); await wait();
     for (const row of timeline.drillDown(episodeId)) assert.ok(episode.children[1].textContent.includes(row.text));

@@ -185,9 +185,12 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
-    const sections = h.$('memory-timeline').children;
-    assert.equal(sections.length, 3);
-    const rows = sections[0].children.slice(1);
+    const children = h.$('memory-timeline').children;
+    assert.equal(children[0].className, 'timeline-bar');
+    const sections = children.filter(node => node.dataset.tier);
+    assert.deepEqual(sections.map(node => node.dataset.tier), ['l0', 'l1', 'l2']);
+    const spine = sections[0].children.find(node => node.className === 'timeline-spine');
+    const rows = spine.children;
     assert.equal(rows.length, 2);
     assert.match(rows[1].textContent, /I walked to \(1, 64, 2\)\./);
     assert.match(rows[0].textContent, /💬.*You told me: “come over to the clearing”/);

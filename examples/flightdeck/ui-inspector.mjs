@@ -201,14 +201,14 @@ export const inspectorScript = String.raw`
   }
   const memoryNarration = ${memoryNarration.toString()};
   const renderTimeline = ${renderTimeline.toString()};
-  const timelineOpenIds = new Set();
+  const timelineOpenIds = new Set(), timelineState = {filter:'all'};
   const memoryRows = ${memoryRows.toString()};
   function decorateMemory(memory) {
     renderTimeline($('memory-timeline'), selectedTimeline(overview.memory), document, timelineOpenIds, async id => {
       const response = await fetch('/api/timeline?id=' + encodeURIComponent(id));
       if (!response.ok) throw Error('Archive unavailable');
       return JSON.parse(await response.text());
-    });
+    }, timelineState);
     for (const id of memoryIds.filter(id => id !== 'timeline')) {
       const rows = memoryRows(memory,id[0].toUpperCase() + id.slice(1)) ?? [];
       const nodes = [...$('memory-' + id).querySelectorAll('[data-memory-entry]')];
