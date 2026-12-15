@@ -12,7 +12,6 @@
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke: fresh RCON trace.
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
-- Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -40,7 +39,7 @@ Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) 
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
 ## Native readiness and terminal diagnostics
 
-Readiness contract: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`. Health≠admission; success requires Stop/Face delivery. Test `native-{launch,health}.test.mjs` in Flightdeck (pinned companion for ready state). Auth/bootstrap injections≠live/Paper proof.
+Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`; Flightdeck `native-{launch,health}.test.mjs` needs pinned companion for ready state. Health≠admission; injections≠live/Paper proof.
 
 ## Face/voice recovery
 
