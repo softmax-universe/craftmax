@@ -1,4 +1,12 @@
 {
+  "evals/colympics/blueprint-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "96c2d9720d221f0a6d81315fb94523c0f3969a0945f1793e0b2d47d518194453",
+    "callsSignature": "6084955c9c287b56041119a6d884f9cd6f2e4198a1fbb591f67b122e6d22b861",
+    "callCount": 115,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
