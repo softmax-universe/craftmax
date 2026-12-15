@@ -80,6 +80,7 @@ export function classification(file) {
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
+      || file.startsWith('driver/flying-squid/')
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
   if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/flightdeck/face-presence.mjs'].includes(file)) return 'pure-reducer';

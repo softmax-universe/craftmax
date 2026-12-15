@@ -52,7 +52,11 @@ export function renderTimeline(container, timeline, document, openIds = new Set(
   };
   container.replaceChildren();
   for(const [key,title] of [['l0','Now (L0)'],['l1','Earlier (L1 episodes)'],['l2','Sessions (L2 digests)']]) {
-    const section=make('section');section.dataset.tier=key;section.append(make('h3',title));
+    const section=make('details');section.dataset.tier=key;
+    const tierId='tier:'+key;section.open=openIds.has(tierId)||(key==='l0'&&!openIds.has(tierId+':closed'));
+    section.addEventListener('toggle',()=>{if(section.open){openIds.add(tierId);openIds.delete(tierId+':closed');}
+      else{openIds.delete(tierId);openIds.add(tierId+':closed');}});
+    section.append(make('summary',title));
     for(const row of rows(tiers[key]))section.append(render(row));
     if(!rows(tiers[key]).length)section.append(make('p','No entries yet.'));
     container.append(section);
