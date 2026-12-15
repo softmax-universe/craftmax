@@ -259,8 +259,8 @@ function startCraftMaxDeck(modules) {
     const {ack,reply,p50,p95} = latencySummary(turns);
     $('latency-badge').textContent=turns.length?'Ack '+fmt(ack)+' / Reply '+fmt(reply)+' · p50/p95 '+fmt(p50)+'/'+fmt(p95):'';
     for(const {node:article} of chatNodes.values()) for(const node of article.turnAck ? [article.turnAck] : []){
-      const t=turns.find(t=>t.id===node.dataset.turnAck);
-      if(t)node.textContent=t.submit_to_first_reply_ms===null?'Received · 💭 Thinking… '+fmt(Date.now()-t.acked_at):'Received · Reply '+fmt(t.submit_to_first_reply_ms);
+      const t=turns.find(t=>t.id===node.dataset.turnAck) ?? article.turn;
+      if(t){article.turn=t;node.textContent=turnAckText(t);}
     }
   }
   const latencyTimer = setInterval(renderLatency,100);

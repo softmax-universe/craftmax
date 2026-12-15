@@ -83,7 +83,8 @@ dt {color:var(--muted)} dd {margin:0}
 .bubble.thought {font-style:italic;color:var(--muted);border:1px dashed var(--tone);background:var(--tint);margin-inline:8px}
 .bubble.thought header {font-style:normal;font-size:.85rem}
 .bubble.user {align-self:flex-end;background:#20363b;max-width:92%}
-.bubble header {display:flex;gap:8px;align-items:baseline;color:var(--accent)}
+.bubble header {display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;color:var(--accent)}
+.bubble header .sender-label,.bubble header .steering-badge {white-space:nowrap;flex-shrink:0}
 .markdown p {margin:4px 0}.markdown ul {padding-inline-start:20px;margin:4px 0}
 .mc-chip,code {font-family:ui-monospace,monospace;color:#aed9ee}
 .receipt,.hud-chip {font-size:.88rem;background:#192431;border-radius:4px;padding:2px 6px}

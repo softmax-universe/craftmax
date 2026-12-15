@@ -86,14 +86,15 @@ export async function conciergeChatTo(deps, target, text, turn, ownerSnapshotJso
     if (decision.route_slow && !steered) {
       const endHandoff = deps.thinking?.begin?.(target) ?? (() => {});
       setImmediate(() => {
-        if (!live()) { releaseHold(); endHandoff(); return; }
+        if (!live()) { sidecar.latency.settle(correlation, 'cancelled'); releaseHold(); endHandoff(); return; }
         telemetry.hop('fast', 'slow', 'route_slow', decision.route_slow.mode, { correlation_id: correlation });
         const route = decision.route_slow;
         const pending = route.mode === 'cancel' ? stop(target, { scoped })
           : slowChatTo(target, text, turn, effectiveOwnerSnapshotJson, { ...forwarded, concierge_route: route, supersede: route.mode === 'start' });
-        Promise.resolve(pending).catch(fail).finally(() => { releaseHold(); endHandoff(); });
+        Promise.resolve(pending).then(() => { if (route.mode === 'cancel') sidecar.latency.settle(correlation, 'cancelled'); }, error => { sidecar.latency.settle(correlation, 'failed'); fail(error); }).finally(() => { releaseHold(); endHandoff(); });
       });
     } else releaseHold();
+    if (!decision.route_slow) sidecar.latency.settle(correlation);
     if (turn) hud?.admitTurn(turn, text);
     telemetry.publish();
     return { accepted: true, id: correlation, thread: sidecar.thread, concierge: true, ...(wasBusy && decision.route_slow && { steering: true }) };

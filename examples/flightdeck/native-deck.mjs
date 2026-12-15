@@ -342,7 +342,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const cancelled = value.action.args?.status === 'cancelled';
       const projected = isLive(target) && admitted && !cancelled && intents.report(target, value.action);
       if (isLive(target) && admitted && (cancelled || projected)) {
-        lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);
+        sidecar.latency.report(target,value.action); lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);
         if (cancelled) lastMission.delete(target); else lastMission.set(target, value.action.args?.mission);
       }
       if (projected) {
@@ -412,8 +412,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       deckOpen: () => !closing,
-      onClose: () => { if (products.get(target) === product) { thinking.clear(target); intents.close(target); } },
-      onUnavailable: () => { if (products.get(target) === product) { thinking.clear(target); intents.close(target); } },
+      onClose: () => { if (products.get(target) === product) { sidecar.latency.settleBody(target); thinking.clear(target); intents.close(target); } },
+      onUnavailable: () => { if (products.get(target) === product) { sidecar.latency.settleBody(target); thinking.clear(target); intents.close(target); } },
       onAdmit: mission => intents.admit(target, mission),
       brain, parcels, stateRoot, bin, needsRecovery: retained || recoveries.has(target), registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => emitNativeWatchdogAction({ watchdogTurns, target, product, sidecar, refresh }, type, value) });
@@ -496,7 +496,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
       body: target, at: Date.now(), steering: true });
-    pending.catch(fail);
+    sidecar.latency.attach(correlation, currentTurns.get(target)); pending.catch(error => { sidecar.latency.settle(correlation,'failed'); fail(error); });
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
   async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true, { echoed = false, correlation: supplied, concierge_reply, reflex, concierge_route, shownReply, hudText = text, scoped = true } = {}) {
@@ -529,7 +529,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     check();
     const correlation = supplied ?? randomBytes(16).toString('hex');
     if (!echoed) sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
-    currentTurns.set(target, correlation);
+    currentTurns.set(target, correlation); sidecar.latency.attach(correlation, correlation);
     let owner_snapshot = null;
     try { owner_snapshot = ownerSnapshotJson === undefined ? null : JSON.parse(ownerSnapshotJson); } catch { /* Ungrounded turn. */ }
     sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
@@ -543,7 +543,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     if (turn) hud?.admitTurn(turn, hudText); refresh();
-    pending.catch(error => { if (!watch.retiring) fail(error); }).finally(() => { settleNativeTurn({ watchdogTurns, target, watch, sidecar, refresh }); endThinking(); });
+    pending.then(() => sidecar.latency.settleJob(target,correlation), error => { sidecar.latency.settleJob(target,correlation,'failed'); if (!watch.retiring) fail(error); }).finally(() => { settleNativeTurn({ watchdogTurns, target, watch, sidecar, refresh }); endThinking(); });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -676,7 +676,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (voiceCustody && !voiceCustody.get(target)?.())
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     const ack=receipt(options,turn,target);
-    return chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)});
+    try { return await chatTo(target, text, turn,undefined,{receipt:ack, scoped:!!(addressed ?? gazed)}); }
+    catch (error) { sidecar.latency.settle(ack.id,'failed'); throw error; }
   }
   const latestInputs = new Map(); let inputSequence = 0;
   const chatTo = (...args) => thinking.run(args[0], () => conciergeChatTo({ latestInputs, nextInput: () => ++inputSequence, isLive, pinHelper, getAdmission: () => chatAdmission,

@@ -15,12 +15,12 @@ async function fixture(t) {
     calls.push(op);
     return { source: 'adapter', result: { status: 'done', code: 'shown', evidence: { shown: args.text } } };
   };
-  let release;
-  const slow = new Promise(resolve => { release = resolve; });
+  let release, reject;
+  const slow = new Promise((resolve, fail) => { release = resolve; reject = fail; });
   const sidecar = { thread: 'fast', view: {}, shown(data) { events.push(['shown',data]); }, emit(type,data) { events.push([type,data]); }, projectPresence() {}, error(e) { errors.push(e); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner', body: 'h_pip',
     sidecar,
-    createHud: () => ({syncHud(){},thinking(){},admitTurn(turn,text){hudTurns.push({turn,text});},close(){}}),
+    createHud: () => ({syncHud(){},invalidate(){},thinking(){},admitTurn(turn,text){hudTurns.push({turn,text});},close(){}}),
     modelPort: { dispatch: async (message, options={}) => {
       // Node timers can wake just before their nominal delay; measure the
       // lower bound that this fixture asks the ledger to preserve.
@@ -41,8 +41,27 @@ async function fixture(t) {
   t.after(async () => { release(); await deck.close(); });
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1, data: { name: 'Pip', owner: { player: 'p_owner', online: true } } } } });
   await tick();
-  return { deck, sidecar, connector, calls, events, requests, release, errors, hudTurns };
+  return { deck, sidecar, connector, calls, events, requests, release, reject, errors, hudTurns };
 }
+for(const failed of [false,true])test('steering receipt settles with active Slow job '+(failed?'failure':'completion'),async t=>{
+ const f=await fixture(t);
+ // Refused Fast replies intentionally leave first_reply absent.
+ f.connector.act=async()=>({source:'adapter',result:{status:'rejected',code:'moderation_blocked'}});
+ const first=await f.deck.controls.chat('Build a house');
+ for(let i=0;i<100 && !f.requests.length;i++)await tick();
+ assert.equal(f.requests[0]?.kind,'user.request');
+ const steer=await f.deck.controls.chat('Use stone');
+ for(let i=0;i<100 && !f.sidecar.latency.turns.get(steer.id)?.job_id;i++)await tick();
+ assert.equal(f.sidecar.latency.turns.get(steer.id).job_id,first.id);
+ assert.equal(f.sidecar.latency.turns.get(steer.id).settled_at,undefined);
+ failed?f.reject(Error('Slow failed')):f.release();
+ for(let i=0;i<100 && !f.sidecar.latency.turns.get(steer.id)?.settled_at;i++)await tick();
+ await f.sidecar.latency.tail;
+ const row=f.sidecar.latency.turns.get(steer.id);
+ assert.ok(Number.isFinite(row.settled_at));assert.equal(row.outcome,failed?'failed':'settled');
+ assert.equal(row.submit_to_first_reply_ms,null);
+ assert.ok(f.events.some(([type,data])=>type==='turn.latency' && data.id===steer.id && data.settled_at));
+});
 const reply = decision => ({ kind: 'llm.reply', payload: { reply: decision } });
 test('review: rejected reply must not populate first-reply latency', async t => {
  const f=await fixture(t);
