@@ -80,7 +80,11 @@ Wrap model awaits with `tickGate.inference(call)` and receipt-complete actions w
 `tickGate.action(call)`; passing flags without these hooks fails closed. The
 recorded protocol port does not advertise model hooks and rejects tick overrides.
 The generic YAML runner accepts the same options programmatically and passes the
-gate to owner methods; only owners with an inference/action boundary can use it.
+gate to owner methods and requires `owner.configureTicks({tickGate})`; owners
+without explicit inference/action integration are rejected before tick commands.
+Frozen-step admits each action while frozen and grants a fixed 20-tick budget,
+never an unbounded unfreeze across receipt latency. Longer actions must be split
+at explicit receipt boundaries or configured with a sufficient bounded step budget.
 The runner restores normal ticks before quiescence/cleanup, including failures.
 These are eval-only controls, never an authorization to freeze a shared server.
 

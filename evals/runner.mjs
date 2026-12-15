@@ -33,8 +33,11 @@ export function matches(actual, expected) {
 }
 export async function runScript(owner, script, {signal,tickGate,tickMode='realtime',freezeDuringLlm=false,tickCommand,ownsDisposableServer=false} = {}) {
   const ownGate=!tickGate&&(tickMode!=='realtime'||freezeDuringLlm);
+  if((ownGate||tickGate)&&typeof owner.configureTicks!=='function')
+    throw new TypeError('tick control requires an owner with explicit configureTicks integration');
   tickGate??=ownGate?createTickGate({tickMode,freezeDuringLlm,command:tickCommand,owned:ownsDisposableServer}):undefined;
   try{
+    if(tickGate)await owner.configureTicks({tickGate});
     if(ownGate)await tickGate.start();
     return await runSteps(owner,script,{signal,tickGate});
   }finally{if(ownGate)await tickGate.close();}

@@ -43,14 +43,43 @@ test('freeze during LLM gates arbitrary latency and restores ticks after errors'
     assert.equal(commands.at(-1),tickMode==='frozen-step'?'tick step stop':'tick freeze');
     await new Promise(r=>setTimeout(r,20));assert.equal(commands.at(-1),tickMode==='frozen-step'?'tick step stop':'tick freeze');
     release('reply');assert.equal(await pending,'reply');
-    await gate.action(async()=>{assert.ok(commands.includes('tick unfreeze'));});
-    if(tickMode==='frozen-step')assert.equal(commands.at(-1),'tick step 20');
+    await gate.action(async()=>{assert.equal(commands.includes('tick unfreeze'),tickMode!=='frozen-step');});
+    if(tickMode==='frozen-step')assert.deepEqual(commands.slice(-2),['tick step 20','tick step stop']);
     await assert.rejects(gate.inference(async()=>{throw Error('model failure');}),/model failure/);
     await gate.close();assert.deepEqual(commands.slice(-3),['tick sprint stop','tick unfreeze','tick rate 20']);
   }
   assert.throws(()=>createTickGate({tickMode:'sprint'}),/owned/);
   assert.throws(()=>tickOptions(['--tick-mode','oops']),/invalid/);
   assert.equal(tickOptions(['--tick-mode','frozen-step','--freeze-during-llm']).freezeDuringLlm,true);
+});
+test('frozen action latency never unfreezes the world and action failures stop stepping',async()=>{
+  const commands=[];let release;
+  const gate=createTickGate({tickMode:'frozen-step',owned:true,command:async c=>commands.push(c)});
+  await gate.start();
+  const pending=gate.action(()=>new Promise(r=>{release=r;}));
+  await new Promise(r=>setImmediate(r));
+  assert.deepEqual(commands,['tick freeze','tick step 20']);
+  await new Promise(r=>setTimeout(r,25));
+  assert.deepEqual(commands,['tick freeze','tick step 20']);
+  release();await pending;
+  assert.equal(commands.at(-1),'tick step stop');
+  await assert.rejects(gate.action(async()=>{throw Error('action failure');}),/action failure/);
+  assert.equal(commands.at(-1),'tick step stop');
+  await gate.close();
+});
+test('runner refuses hookless tick owners before touching the server and configures supported owners',async()=>{
+  const commands=[],options={tickMode:'frozen-step',ownsDisposableServer:true,tickCommand:async c=>commands.push(c)};
+  const script={steps:[{do:'say',args:{text:'hello'}}]};
+  await assert.rejects(runScript({say:async()=>{},observe:()=>({})},script,options),/configureTicks/);
+  assert.deepEqual(commands,[]);
+  let gate;
+  const owner={configureTicks:async o=>{gate=o.tickGate;},say:async()=>{
+    await gate.inference(async()=>{assert.equal(commands.includes('tick unfreeze'),false);});
+    await gate.action(async()=>{});
+  },observe:()=>({})};
+  await runScript(owner,script,options);
+  assert.ok(commands.includes('tick step 20'));
+  assert.deepEqual(commands.slice(-3),['tick sprint stop','tick unfreeze','tick rate 20']);
 });
 test('YAML rejects duplicate keys, unknown verbs, empty steps and invalid deadlines',()=>{
   for(const yaml of ['steps: []','steps: [{do: eval}]','steps: [{do: logOn, timeoutMs: -1}]',

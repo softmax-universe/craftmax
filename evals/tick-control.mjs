@@ -35,10 +35,15 @@ export function createTickGate({tickMode='realtime',freezeDuringLlm=false,comman
       try{return await call();}finally{if(tickMode!=='frozen-step')await resume();}
     });},
     async action(call){return exclusive(async()=>{
-      if(tickMode==='frozen-step')await freeze(false);
-      try{return await call();}finally{
-        if(!closed&&tickMode==='frozen-step'){await freeze(true);await send(`tick step ${stepTicks}`);}
-      }
+      if(tickMode!=='frozen-step')return call();
+      // Admit the action while frozen, then grant exactly one bounded tick budget.
+      // Never unfreeze across an asynchronous receipt wait.
+      await freeze(true);
+      const pending=Promise.resolve().then(call);
+      // Attach rejection handling before the command await can yield.
+      pending.catch(()=>{});
+      try{await send(`tick step ${stepTicks}`);return await pending;}
+      finally{await send('tick step stop');}
     });},
     async close(){closed=true;if(active){try{if(tickMode==='frozen-step')await send('tick step stop');await send('tick sprint stop');}finally{try{await send('tick unfreeze');}finally{await send('tick rate 20');frozen=false;}}}}
   };
