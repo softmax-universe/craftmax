@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Controlled action-audit Paper qualification: `evals/audits/action-audit-paper.README.md`; gated owned Linux fixture, exact pre-dispatch/receipt capture and sealed reread. Offline corruption tests are not physical proof or natural model failures. Resolve subprocess script paths from `import.meta.url` so root and `npm --prefix evals test` both work.
+
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.

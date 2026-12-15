@@ -5,6 +5,7 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {dispatchCaptured,sealCapture,readCapture,saveReport,readReport} from './action-audit-paper.mjs';
 const label='controlled-physical-qualification-not-natural-model-failure';
@@ -67,6 +68,6 @@ test('dispatch rejects missing or miscorrelated actual receipt, retaining failed
 test('gated CLI fails without explicit owned fixture, never falls back to authored captures',t=>{
  const env={...process.env,CRAFTMAX_ACTION_AUDIT_PAPER:'1'};
  for(const k of ['CRAFTMAX_JOBS_DISPOSABLE','CRAFTMAX_STATE','MC_HOST','MC_PORT','ADAPTER_PORT','RCON_PORT'])delete env[k];
- const r=spawnSync(process.execPath,['evals/audits/action-audit-paper.mjs'],{encoding:'utf8',env,timeout:10000});
+ const r=spawnSync(process.execPath,[fileURLToPath(new URL('./action-audit-paper.mjs',import.meta.url))],{encoding:'utf8',env,timeout:10000});
  assert.equal(r.status,1);assert.match(r.stderr,/owned disposable server/);assert.equal(r.stdout,'');
 });
