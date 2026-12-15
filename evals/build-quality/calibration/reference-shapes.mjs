@@ -29,11 +29,14 @@ export const tree=union(box(5,1,5,2,6,2,'brown_wool'),
   box(2,5,3,3,2,5,'green_wool'),box(7,6,4,3,2,5,'green_wool'),
   box(3,7,2,6,2,7,'green_wool'),box(4,9,3,4,1,5,'lime_wool'),
   box(3,6,4,1,1,1,'red_wool'),box(8,7,8,1,1,1,'red_wool'),box(6,8,2,1,1,1,'red_wool'));
-// Thick symmetric masonry arch, stepped curve, keystone and column bases.
-export const arch=union(box(1,1,4,3,1,3,'stone_bricks'),box(8,1,4,3,1,3,'stone_bricks'),
-  box(2,2,4,2,4,3,'stone_bricks'),box(8,2,4,2,4,3,'stone_bricks'),
-  box(3,6,4,2,1,3,'stone_bricks'),box(7,6,4,2,1,3,'stone_bricks'),
-  box(4,7,4,4,1,3,'stone_bricks'),box(5,7,4,2,1,3,'chiseled_stone_bricks'));
+// v6: warm brick piers framed by pale sandstone plinths, capitals and keystone.
+// The fixed renderer averages texture colours: stone/chiseled-stone are nearly
+// indistinguishable. Use actual contrasting scan materials, not render overrides.
+export const arch=union(box(1,1,4,3,1,3,'sandstone'),box(8,1,4,3,1,3,'sandstone'),
+  box(2,2,4,2,3,3,'bricks'),box(8,2,4,2,3,3,'bricks'),
+  box(2,5,4,2,1,3,'sandstone'),box(8,5,4,2,1,3,'sandstone'),
+  box(3,6,4,2,1,3,'bricks'),box(7,6,4,2,1,3,'bricks'),
+  box(4,7,4,4,1,3,'bricks'),box(5,7,4,2,1,3,'sandstone'));
 // Inviting upholstered armchair: rounded stepped back, arms, cushion and feet.
 export const cozy=union(...[3,7].flatMap(x=>[3,7].map(z=>box(x,1,z,1,1,1,'brown_wool'))),
   box(3,2,3,5,1,5,'red_wool'),box(4,3,4,3,1,3,'orange_wool'),

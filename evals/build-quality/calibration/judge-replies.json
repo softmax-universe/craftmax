@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "6.0.0",
   "provenance": "authored scripted replies, not observed provider responses",
   "records": [
     {
@@ -381,13 +381,13 @@
       }
     },
     {
-      "requestDigest": "sha256:ba5e729b663332da86d3c0ff2dccf1b2783eee48b000ea86c76fee2af4cc72bb",
+      "requestDigest": "sha256:6866ae8da539b4f6e6eec2ce2ddb898af2f5922fbda56c24cf1ba50ff5b7fe9c",
       "reply": {
         "binding": {
           "version": 1,
           "layer": "recognition",
           "imageDigests": [
-            "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+            "sha256:f08c44050df548b9af2f9483cfd273a2b0b25bb76eac49c9ef0e685d348ef2f0"
           ],
           "requestDigest": null,
           "rubricVersion": "1.0.0",
@@ -401,13 +401,13 @@
       }
     },
     {
-      "requestDigest": "sha256:32224c7a451421cefed6baf79412e857dc5bef0e9bc5f7a098fa31413a7f4cc1",
+      "requestDigest": "sha256:bcd3b7b0c4d61815b9bc5351633f0591399a11fa151809e94a9152cd2e1d4ebd",
       "reply": {
         "binding": {
           "version": 1,
           "layer": "rubric",
           "imageDigests": [
-            "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+            "sha256:f08c44050df548b9af2f9483cfd273a2b0b25bb76eac49c9ef0e685d348ef2f0"
           ],
           "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
           "rubricVersion": "1.0.0",
@@ -444,13 +444,13 @@
       }
     },
     {
-      "requestDigest": "sha256:dd2ccc7531a803ce865cdc9c62de09ebfd39ed9e9268e14ccc35512b581d70f4",
+      "requestDigest": "sha256:822b0bddca863397ded0e14882ffc8f96f2b78083e3eb65c9c3403126e528764",
       "reply": {
         "binding": {
           "version": 1,
           "layer": "recognition",
           "imageDigests": [
-            "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+            "sha256:f08c44050df548b9af2f9483cfd273a2b0b25bb76eac49c9ef0e685d348ef2f0"
           ],
           "requestDigest": null,
           "rubricVersion": "1.0.0",
@@ -464,13 +464,13 @@
       }
     },
     {
-      "requestDigest": "sha256:dc52fa9e53434a9fa665e9f90c6e6e4c928257611fc1c8496cd0c98a5a59ef5d",
+      "requestDigest": "sha256:0520c7be92b6043e16ec8a2263e4c434afe78ec670a0ae085e8d09aa0ef40522",
       "reply": {
         "binding": {
           "version": 1,
           "layer": "rubric",
           "imageDigests": [
-            "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+            "sha256:f08c44050df548b9af2f9483cfd273a2b0b25bb76eac49c9ef0e685d348ef2f0"
           ],
           "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
           "rubricVersion": "1.0.0",

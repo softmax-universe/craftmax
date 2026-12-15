@@ -1,8 +1,8 @@
 {
-  "version": "5.0.0",
+  "version": "6.0.0",
   "provenance": "authored scripted judge replies; offline contract controls, not live model calibration evidence",
-  "corpusDigest": "sha256:f05501c9e78b47387ee34461e471ff65d056fc029f56e7ee202070537ceaeefa",
-  "cohort": "sha256:ae666da13fba54d0e3a74be22f1940c3dc66a7cee8d293b64727c31be6189587",
+  "corpusDigest": "sha256:9d8c799e2324840f2db1b9c552c92359b00cca1a7977c06e998c6cc3e8ff38d2",
+  "cohort": "sha256:4675d3215310d5d39fc4e75bb0e1f730d01d7d5d1931c004094802b06fcfe460",
   "promptSetDigest": "sha256:fc65f0792f9debc3d915b9a4bdc5329ace82fad8b525c8fdf1dac13a74679673",
   "hardPolicyDigest": "sha256:82a2bc5d6cc55f7089dfd97fa8fe5dea508cf4d2f75f2fe8184593832a26e77e",
   "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
@@ -74,9 +74,9 @@
     {
       "id": "reference-arch",
       "file": "reference-arch.json",
-      "fixtureDigest": "sha256:2b9c435fff1d67257059ecf7c6cd0a11f3dd1edd70cace7efed8138db17dfbd0",
+      "fixtureDigest": "sha256:d205da3dfa11d54658f35a170d9ef56e9a836d42d0a0eb399f7258f2b942a71d",
       "caseId": "arch",
-      "imageDigest": "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84",
+      "imageDigest": "sha256:f08c44050df548b9af2f9483cfd273a2b0b25bb76eac49c9ef0e685d348ef2f0",
       "hardChecks": {
         "receipts": true,
         "completion": true,

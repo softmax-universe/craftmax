@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "6.0.0",
   "provenance": "hand-authored offline calibration; no Paper execution claim",
   "entries": [
     {
@@ -29,7 +29,7 @@
     {
       "id": "reference-arch",
       "file": "reference-arch.json",
-      "fixtureDigest": "sha256:2b9c435fff1d67257059ecf7c6cd0a11f3dd1edd70cace7efed8138db17dfbd0",
+      "fixtureDigest": "sha256:d205da3dfa11d54658f35a170d9ef56e9a836d42d0a0eb399f7258f2b942a71d",
       "caseId": "arch",
       "expectedPass": true,
       "failedChecks": []
@@ -148,7 +148,7 @@
     {
       "id": "negative-asymmetric",
       "file": "negative-asymmetric.json",
-      "fixtureDigest": "sha256:74f16031dee5ac7d8468b95c6038d86604fae0c76746e7a6c7d1a3e096258311",
+      "fixtureDigest": "sha256:94635c821ba79a7a7c9a25b152d7cd95e08caac40b3e573a495bb6fd9d3a7a4c",
       "caseId": "arch",
       "expectedPass": false,
       "failedChecks": [

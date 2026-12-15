@@ -23,10 +23,23 @@ test('v3 uses supported authored materials and preserves strict blind recognitio
  assert.equal(recognitionMatch(['arch'],{label:'arch',synonyms:['archway']}),true);
 });
 
-test('approved v3 corpus changes comparison identity on version or fixture change',()=>{
- assert.equal(calibrationCorpus.version,'5.0.0');
+test('v6 arch encodes visible material contrast without changing geometry or cutoffs',()=>{
+ const f=JSON.parse(readFileSync(new URL('../calibration/reference-arch.json',import.meta.url)));
+ const blocks=new Set(f.expected.map(c=>c.block));
+ assert.deepEqual([...blocks].sort(),['minecraft:bricks','minecraft:sandstone']);
+ const colors=[...blocks].map(b=>BUILD_PALETTE[b]);
+ assert.ok(Math.hypot(...colors[0].map((v,i)=>v-colors[1][i]))>100);
+ for(const c of f.expected){
+  const mirror=f.expected.find(m=>m.x===11-c.x&&m.y===c.y&&m.z===c.z);
+  assert.equal(mirror?.block,c.block);
+ }
+ assert.equal(f.expected.length,90);
+});
+
+test('approved corpus changes comparison identity on version or fixture change',()=>{
+ assert.equal(calibrationCorpus.version,'6.0.0');
  assert.ok(Object.isFrozen(calibrationCorpus.entries));
- const changed=structuredClone(calibrationCorpus);changed.version='6.0.0';
+ const changed=structuredClone(calibrationCorpus);changed.version='7.0.0';
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));
  changed.version=calibrationCorpus.version;changed.entries[0].fixtureDigest=digest('other scan');
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));

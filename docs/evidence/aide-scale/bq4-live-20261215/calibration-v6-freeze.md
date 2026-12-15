@@ -1,0 +1,9 @@
+# Prospective calibration v6 freeze
+
+Owner authorization: David's 2026-12-15 01:14:39 UTC card override authorizes a prospective calibration revision and exactly one new live run capped at $15.
+
+The v5/r71 result remains invalid calibration and unchanged. Its arch was recognized, but the panel's material median was 2.5 against the frozen cutoff 3. The renderer represents materials with averaged colours; stone bricks and chiseled stone bricks are nearly indistinguishable at that level. v6 authors a new reference with brick piers and crown, sandstone plinths/capitals/keystone. Coordinates, 90-cell geometry, dimensions and symmetry remain unchanged. The dependent asymmetric hard-negative uses the new materials too. No renderer changes, synonyms, scoring-policy/rubric changes, relaxed expectations, panel substitutions, or candidate-score-based adjustments.
+
+Corpus/manifest/recorded-contract version becomes 6.0.0; comparison cohort changes. Authored recorded replies remain offline contract fixtures, never live evidence. Tests assert supported materials, visible palette contrast, symmetry, cell count, unchanged cutoffs and version/digest binding. This revision is committed and pushed before the authorized inference invocation. Historical reports are not rescored.
+
+Required invariant: one bq4-subscription-r73 invocation, $15 cap, current Sonnet5/GPT6-astra judges and disjoint GPT6-luna helper. Calibration first; failed calibration admits no candidates. Full scheduled inventory is 90 samples, with ungraded/errors counted. No automatic retry of the nightly, no baseline/promotion/landing without complete live coverage. The in-call schema retry remains the frozen one retry. Preserve private state and temporary worlds outside worker cleanup; publish only sanitized report and rendered scans.

@@ -37,4 +37,4 @@ save(fixture('negative-fixture','tree',tree,{beforeExtra:box(10,1,10,1,1,1,'mine
 save(fixture('negative-no-legs','cow',cow.filter(c=>c.y>2)),['structural','grounded']);
 save(fixture('negative-sealed','cottage',union(cottage,box(5,1,8,1,2,1))),['structural']);
 save(fixture('negative-asymmetric','arch',arch.filter(c=>c.x!==8)),['structural']);
-writeFileSync(new URL('./manifest.json',import.meta.url),JSON.stringify({version:'3.0.0',provenance:'hand-authored offline calibration; no Paper execution claim',entries},null,2)+'\n');
+writeFileSync(new URL('./manifest.json',import.meta.url),JSON.stringify({version:'6.0.0',provenance:'hand-authored offline calibration; no Paper execution claim',entries},null,2)+'\n');
