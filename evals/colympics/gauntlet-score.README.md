@@ -26,7 +26,11 @@ kill credit; a foreign mob can never satisfy this wave. Despawn is not death.
 First solo knockdown recovers immediately. First team knockdown leaves the
 actor down until a standing teammate uses that actor's red block. Duplicate
 knockdowns while down are ignored. A second knockdown eliminates that actor,
-not automatically the surviving team. All remaining players down loses.
+not automatically the surviving team. The source tests whole-team-down only
+when adding a first-knockdown actor to the down set, not after a second-down
+elimination. Thus eliminating the last standing teammate can leave another
+actor down but still active; later mob deaths can still clear that wave. This
+source edge is deliberately retained, not repaired by the offline grader.
 Revival does not reset the knockdown count. Down-but-active actors receive
 completion XP/stake, just as `m.players()` includes them in the source.
 `kills` and `revives` are diagnostic counts, not the full multi-axis ledger;

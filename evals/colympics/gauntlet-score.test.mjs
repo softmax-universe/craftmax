@@ -111,6 +111,22 @@ test('downed teammate still receives source wave completion awards', () => {
   assert.equal(f.score().actors.bob.waveXp, 1);
 });
 
+test('source edge: second-down exit does not recheck an already-down remaining teammate', () => {
+  const f = fixture(['alice', 'bob']);
+  f.add('knockdown', { actor: 'bob' });
+  f.add('revive', { actor: 'alice', target: 'bob', x: 5, y: 0, z: 4 });
+  f.add('knockdown', { actor: 'alice' });
+  f.add('knockdown', { actor: 'bob' });
+  assert.equal(f.score().status, 'incomplete');
+  assert.equal(f.score().actors.alice.status, 'down');
+  assert.equal(f.score().actors.bob.status, 'lost');
+  for (const m of f.context.mobs) f.kill(m.id, null);
+  f.add('tick');
+  assert.equal(f.score().status, 'cleared');
+  assert.equal(f.score().actors.alice.waveXp, 1);
+  assert.equal(f.score().actors.bob.waveXp, 0);
+});
+
 test('remaining solo actor gets first recovery after teammate exit', () => {
   const f = fixture(['alice', 'bob']);
   f.add('knockdown', { actor: 'alice' });
