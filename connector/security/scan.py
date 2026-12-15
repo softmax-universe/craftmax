@@ -10,7 +10,7 @@ import sys
 
 
 def summarize(raw):
-    report = json.loads(raw)
+    report = json.loads(raw.decode('utf-8'))
     if (not isinstance(report, dict)
             or type(report.get('SchemaVersion')) is not int
             or report['SchemaVersion'] != 2):

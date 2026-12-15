@@ -43,6 +43,8 @@ class ScannerCLI(unittest.TestCase):
             with self.subTest(report=report):
                 self.assert_invalid(json.dumps(report).encode())
         for raw in (b'', b'{', b'\xff' + CANARY.encode(),
+                    '{"SchemaVersion": 2}'.encode('utf-16'),
+                    '{"SchemaVersion": 2}'.encode('utf-32'),
                     ('{"' + CANARY + '":').encode()):
             with self.subTest(raw=raw):
                 self.assert_invalid(raw)
