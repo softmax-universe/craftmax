@@ -1,8 +1,5 @@
 # CraftMax worker notes
 
-- TPS: `ops/metrics/README.md#server-lagging`.
-- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
@@ -116,9 +113,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-Offline checks: above; physical scope: `evals/gate/README.md`. Preserve consent/claim/watchdog gates.
-
-
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 ## Team
 
@@ -127,7 +121,7 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 - Required: `docs/runbooks/session-projections.md`.
 - Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
-- NUCR: 506 frozen negatives (75 instruction/replan, 12 offline Java DemoModerator). Require local javac/java (or JAVA_HOME/bin); no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only, validate current pin first; retain original 419-row byte hash.
+- NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
