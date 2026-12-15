@@ -1000,8 +1000,8 @@
   },
   "examples/flightdeck/factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b77899d8bb7b0b726c4094cc7eb7875ae235aece0e3a2471a7bf780fc3d136e3",
-    "callsSignature": "33084970784e666cd3884c2231906323e92a07abb09b2f88c60995c2438f9f92",
+    "executableSignature": "dcf5492ab6928fb9b81ffc98678fcc4adae2c1e7ef9fd530017b3d4751736245",
+    "callsSignature": "484ce97fb705c51b2493d496d44b5ece08317ccb9993e746bf6423ec86d4b20f",
     "callCount": 48,
     "sendSites": [],
     "imports": [
