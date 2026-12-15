@@ -59,8 +59,11 @@ Warmup is relative to the first sample, with samples at the cutoff included.
 No interpolation supplies a sample at that cutoff. The audit window runs from
 cutoff to the last timestamp (clamped to zero when all samples are warmup).
 For each metric, ordinary least squares fits actual post-warmup timestamps in
-hours against bytes or descriptors. A slope strictly above its caller maximum
-is an exceedance. Slopes are descriptive, not statistical confidence bounds or
+hours against bytes or descriptors. A slope above its caller maximum by more
+than `8 * Number.EPSILON * max(abs(slope), maximum)` is an exceedance; this
+relative-only floating-point allowance avoids exact-limit roundoff failures
+without an absolute floor that hides tiny growth at a zero limit. Slopes are
+descriptive, not statistical confidence bounds or
 proof of no leak; GC oscillations, peaks and unobserved intervals remain unknown.
 
 Coverage = covered milliseconds / audit-window milliseconds. An adjacent pair

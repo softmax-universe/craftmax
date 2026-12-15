@@ -32,6 +32,20 @@ test('growing inputs exceed explicit slopes, including FD and log bytes',()=>{
   const boundary=analyze([sample(0),sample(3600000,110)]);
   assert.equal(boundary.metrics.rss.status,'within-threshold');
 });
+test('exact slope limits tolerate floating-point roundoff but not meaningful exceedance',()=>{
+  const points=Array.from({length:5},(_,i)=>({elapsedMs:i*60000,
+    rss:100+i,heapUsed:80+i,openFds:10+i,logBytes:i}));
+  const config={minDurationMs:240000,maxGapMs:60000,
+    maxSlopes:Object.fromEntries(METRICS.map(k=>[k,60]))};
+  assert.equal(analyze(points,config).exitCode,0);
+  for(const k of METRICS){
+    const r=analyze(points,{...config,maxSlopes:{...config.maxSlopes,[k]:60-1e-9}});
+    assert.equal(r.metrics[k].status,'exceeds-threshold');assert.equal(r.exitCode,1);
+  }
+  // A zero limit must still detect small nonzero growth (no absolute epsilon).
+  const tiny=[{...sample(0,0)},{...sample(3600000,1e-12)}];
+  assert.equal(analyze(tiny,{maxSlopes:{rss:0,heapUsed:0,openFds:0,logBytes:0}}).exitCode,1);
+});
 test('warmup excludes initial allocation; warmup-only and short inputs are unknown',()=>{
   const points=[sample(5000,0),sample(3605000),sample(7205000)];
   const r=analyze(points,{warmupMs:3600000});

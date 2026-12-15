@@ -81,7 +81,11 @@ export function analyzeCapture(capture,options) {
     if(key==='logBytes'&&present.some((s,i)=>i>0&&s[key]<present[i-1][key]))unknowns.push('log-counter-decreased');
     const slopePerHour=present.length>=2?slope(present,key):null;
     if(slopePerHour===null)unknowns.push('slope-unavailable');
-    const exceeds=slopePerHour!==null&&slopePerHour>config.maxSlopes[key];
+    // Relative-only roundoff allowance: exact limits should not fail by a few
+    // floating-point ulps. No absolute floor that could hide tiny real growth.
+    const limit=config.maxSlopes[key];
+    const roundoff=8*Number.EPSILON*Math.max(Math.abs(slopePerHour??0),limit);
+    const exceeds=slopePerHour!==null&&slopePerHour-limit>roundoff;
     metrics[key]={unit:key==='openFds'?'descriptors/hour':'bytes/hour',sampleCount:present.length,
       missingCount:points.length-present.length,durationMs:present.length<2?0:present.at(-1).elapsedMs-present[0].elapsedMs,
       coveredMs,coverage,maxObservedGapMs,slopePerHour,maxSlopePerHour:config.maxSlopes[key],
