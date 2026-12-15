@@ -799,9 +799,9 @@
   },
   "evals/build-quality/paper-runner.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0a22503863f2b08944bd175393f1d9f6030862002c882a95bcec942fb1c5f378",
-    "callsSignature": "b616af2f84260408c4894caece3a05dd323ad71c7302dcdded1afddd16feba7e",
-    "callCount": 133,
+    "executableSignature": "f37e5a901a9b67a2a1c92afa539bee538e46728d9ac0019c796aac4e2efd6a12",
+    "callsSignature": "ce41bce8552ad48817c6bf544fe0c18d461656535b81bff6da719a94f78453e7",
+    "callCount": 140,
     "sendSites": [],
     "imports": [
       {
@@ -10991,9 +10991,9 @@
   },
   "evals/build-quality/nightly.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ac808a8a21676b8f9dd9763dc25afa6f33768ad038ffe76e1332b0ed2c59e18d",
-    "callsSignature": "5f74411e7a64b6082f9faa70e682871322d73a1f5cfac090b31b92719d853930",
-    "callCount": 128,
+    "executableSignature": "b883c732d925f19fa6b8e72ee05457a729bb808465e543925096add59cce7bc0",
+    "callsSignature": "4c825a95c2d25c032935c14f5edd092c97168aa8c437e5841728410ba37f50dc",
+    "callCount": 160,
     "sendSites": [],
     "imports": [
       {
@@ -11078,9 +11078,9 @@
   },
   "evals/build-quality/planned-paper-port.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "806265f1d596b649bbde48247cbf24864a0d1310ec39b9ec205030a654139a19",
-    "callsSignature": "6642b0528d86d4c331872562044d437d0dea41f46060da926feac9dd7f73cc32",
-    "callCount": 146,
+    "executableSignature": "2680ca8dace475b77086867dbf3d400557934bd068573558b5fcb0a8d8d230b8",
+    "callsSignature": "8794f00085fc3b61208da44d3ac405672f0dee6bc3a4837614766810594dd7c2",
+    "callCount": 148,
     "sendSites": [
       {
         "context": "<module>/plannedPaperPort",

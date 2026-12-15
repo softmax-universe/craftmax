@@ -16,11 +16,39 @@ worlds live under /home/ubuntu/bq4-r71, outside worker workspace cleanup. No key
 written into the checkout, invocation arguments or report. Incremental private
 journals are diagnostic only until final completion; they are not published.
 
-Adapter jar build: PASS. `repopt doctor . --run-probes --quiz`: PASS 165 checks.
-Full subsystem tests and live run are in progress; no quality, coverage, baseline
-eligibility or successful-nightly claim is made by this launch record.
+## Completed live result: invalid calibration, not acceptance
 
-PR exact-head evals-unit and regression-gate-physical passed. Driver-unit failed;
-local reproduction is running. GitHub log retrieval returned API quota HTTP 403,
-so no log-derived root cause is yet claimed. PR remains draft until live acceptance
-and all required checks qualify.
+The one invocation exited 3 and published report.html, summary.json,
+calibration.json and alert.json alongside this note. Calibration completed with
+all replies schema-graded: judgeDrift=true, hardDrift=false, ungraded=false.
+The sole violating control is reference-arch: panel median materials=2.5, below
+the frozen visual cutoff. Sonnet scored materials 2 and GPT scored 3. Recognition
+passed for both. All other control expectations passed. This is an observed
+frozen-control violation, not a transport/schema failure.
+
+67 calls; $0 incremental subscription spend; $15 cap; zero unknown-cost calls.
+No candidate world was admitted. Inventory: 90 scheduled, 90 ungraded, zero
+missing, zero graded/passed/failed/errored; coverage 0. Quality, Elo and pass rate
+are null; no baseline seeded; regression not evaluated. Do not rerun calibration
+until lucky or adjust reference/cutoffs retrospectively. The completed diagnostic
+report does NOT satisfy the required calibration + full-set nightly acceptance.
+
+## Verification and remaining boundary
+
+Adapter jar build: PASS. `repopt doctor . --run-probes --quiz`: PASS 165 checks.
+Villager unit tests: 11/11 PASS; villager eval: 166/166 PASS. Ops aide-scale path
+contains no matching tests: command exits 0 with 0 tests, not positive coverage.
+Full eval suite PASS: 1444 passed, 0 failed, 2 skipped (1446 reported tests),
+exit 0 in 704.1 seconds.
+
+Driver suite reproduced one failure: 2062 passed, 1 failed, 1 skipped. Sole failure
+is stale census executable/call identities for paper-runner.mjs, nightly.mjs and
+planned-paper-port.mjs, changed by incremental artifact persistence, spawn ordering
+and terminal diagnostics. Reviewed delta preserves all send sites, imports and
+classifications. Updated only those three snapshot records; targeted census suite
+PASS 51/51, zero skips (38.3 seconds). Full driver rerun is in progress.
+GitHub CI log API returned quota HTTP 403, independently of local reproduction.
+
+PR remains draft. No retry, threshold edit, qualification claim or merge is
+justified by this diagnostic run. Owner/Repo Manager direction is required for the
+frozen calibration incompatibility before another live attempt.
