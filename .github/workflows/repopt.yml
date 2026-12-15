@@ -34,6 +34,10 @@ jobs:
         run: |
           node --test scripts/test-check-send-site-membership.mjs
           node scripts/check-send-site-membership.mjs
+      - name: Install repopt for offline decomposition guard
+        run: python3 -m pip install 'repoptimizer @ git+https://github.com/softmax-universe/repoptimizer.git@1b62784ce8f379e39cdec6a04629f2bb0c1d2365'
+      - name: Consolidation decomposition (offline, no card posting)
+        run: python3 -m unittest discover -s scripts -p test_consolidation_decomposition.py
       - name: Offline capacity arithmetic (no physical qualification)
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
