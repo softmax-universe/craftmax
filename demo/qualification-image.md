@@ -16,12 +16,14 @@ the official annotation records docker-node revision
 This is registry identity verification, not a claim of zero vulnerabilities.
 
 Slim removes the full buildpack dependency inventory. Explicit packages remain:
-Python for fixture/config/isolation checks, certificates and curl for pinned
-asset acquisition/launcher compatibility, unzip for Gradle, and iproute2 for
-runtime network isolation checks. The existing JDK, Paper, Velocity, archive,
-all suites, isolation controls and single-rule mutant remain unchanged. Slim
-compatibility still requires the actual build and complete offline kit run.
-No production Dockerfile is changed.
+Python for fixture/config/isolation checks, certificates, unzip (build stage
+only) for Gradle, curl (build stage only) for pinned JDK/Paper/Velocity
+acquisition, and iproute2 for runtime isolation checks. Runtime curl was
+removed: `server.sh`/`jdk.sh`/`mesh.sh` skip download when the copied cache
+exists, and the selftest container uses `--network none`. The existing JDK,
+Paper, Velocity, archive, all suites, isolation controls and single-rule mutant
+remain unchanged. Slim compatibility still requires the actual rebuild and
+complete offline kit run. No production Dockerfile is changed.
 
 ## Scan path audit
 
@@ -158,14 +160,39 @@ passes 164 checks after locked dependency installation. Pool workers still
 lack Docker; the authorized host's Docker 29.1.3 ran the image scans above.
 No classified baseline or approved exceptions are supplied.
 
-The checker remains a candidate, not an enforced CI gate: current
-`.github/workflows/demo.yml:905-906` invokes only the existing selftest/scan
-path, and `demo/kit-selftest.sh:39-43` does not call this checker. Repo
-`protected_paths` in `.repopt/repo-loop.yaml` are `AGENTS.md`, `OPTIMIZE.md`,
+## Unclassified inventory (status-aware scan; not a baseline)
+
+The 755 zero-budget failures at `20749ae7` break down as 593 debian os-pkgs,
+77 jar, 53 node-pkg, and 32 gobinary (`kit/driver/node_modules/@typescript/typescript-linux-x64/lib/tsc`).
+Scanner statuses: affected 382, fixed 211, fix_deferred 132, will_not_fix 30.
+The 211 rows with a nonempty `fixed_version` cannot receive `fix-unavailable`.
+Highest explicit-package counts on that image: curl+libcurl4 84 (runtime,
+now dropped pending rebuild proof), python3.11 family 80 (required by
+`kit-isolation.py`/`validate-bind.py`/config write), jackson-databind 26 and
+other Paper/Velocity/adapter jars, and Node `tar`/devkit packages from
+`npm --prefix /kit/driver ci`. Distro libc/util-linux/zlib rows with fixes
+need a newer official pin; on 2026-12-15 the same `node:22-bookworm-slim`
+index digest still served. No exceptions, budgets, or reachability claims
+are recorded from this inventory.
+
+## Authorized CI path (four-file scope; no workflow edit)
+
+Seeded tests are not invoked by GitHub Actions: `demo.yml` discovers
+`scripts/test_file_size_ratchet.py` only. Driver `fast_check` is
+`npm --prefix driver test`. The already-authorized image scan is
+`.github/workflows/demo.yml:905-906` → `CRAFTMAX_SCAN_IMAGE=1`
+`demo/kit-selftest.sh:39-43` → `connector/security/image_secrets.py` then
+`connector/security/scan.py --image`, which fails on secrets only, prints
+vulnerability counts, and deletes the archive. `scripts/check.sh secrets`
+does the same and does not call `scripts/qualification-budget.py`.
+Repo `protected_paths` are `AGENTS.md`, `OPTIMIZE.md`,
 `.repopt/repo-loop.yaml`, `docs/integration.md`, and `docs/interface.md`.
-`demo.yml` is not in that list; it is a `driver` subsystem path. Wiring the
-checker still needs an explicit extra-file grant plus a reviewed policy
-location beyond the four declared files; this card changes no workflow.
-Do not close #212 or merge until the real provenance-aware scan with
-status/fixed_version, reviewed baseline, exact required acceptance commands
-and CI enforcement exist.
+`demo.yml` is not in that list (driver subsystem), but wiring still needs an
+extra-file grant (`demo/kit-selftest.sh` and/or `scripts/check.sh` and a
+reviewed policy JSON). This card does not expand that scope. Wiring the
+zero-budget checker into the current scan path would fail closed on the
+unclassified 755 and red the passing kit-qualification job; do not attach it
+until a classified, independently reviewed policy exists.
+Do not close #212 or merge until the rebuild after the runtime-curl drop,
+provenance-aware scan with status/fixed_version, reviewed baseline, exact
+required acceptance commands and CI enforcement exist.
