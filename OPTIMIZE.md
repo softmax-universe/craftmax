@@ -53,15 +53,16 @@ Generic adapter errors are never evidence of provider credential rejection.
 Diagnostics must not contain endpoints, credentials, or provider error bodies,
 and health remains advisory rather than task admission authority.
 
-Suggested mechanism: `/health` returns 200 when ready, 503 when degraded. Startup
-and once-per-minute idle polling authenticate selected active routes with a cheap
-completion, independently of one-second UI refresh. Explicit `/health` requests
-cache both success and failure for strictly less than five seconds, and
-invalidates on model changes or known provider failures. Credentials are fixed
-for the process lifetime; restart after credential/config changes. Terminal
-metadata is visible in the Flightdeck status and exported trace, even without
-an action receipt. Offline regression coverage lives in
-`examples/flightdeck/test/native-{launch,health}.test.mjs`.
+The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
+comes from `/api/stream` and inputs forward to `/api/command`. It performs no
+model readiness probes, idle polling, receipt commits or runtime lifecycle work.
+The daemon's `/health` is forwarded unchanged; it is not the historical native
+Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
+stream gaps and reconnects remain visibly incomplete, and unknown spend stays
+unknown. See `examples/flightdeck/README.md` and
+`test/daemon-flightdeck.test.mjs` for transport/UI acceptance. Historical native
+health fixtures remain under `test-support/legacy-launch.mjs` during migration;
+they are not daemon acceptance.
 
 ## 2. How Agents Record New Ideas
 

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CogletHost } from '../flightdeck/coglet-host.mjs';
-import { CogletRouter } from '../flightdeck/coglet-router.mjs';
+import { CogletRouter } from '../flightdeck/test-support/legacy-router.mjs';
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('target/release/craftmax-coglet-companion', import.meta.url));
 const user = 'hub:' + 'e'.repeat(64), fast = 'coglet:' + 'c'.repeat(64), slow = 'coglet:' + 'b'.repeat(64);

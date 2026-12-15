@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {endpoint,until,bodyId} from '../../../connector/test/endpoint.mjs';
-import {launch} from '../run.mjs';
+import {launch} from '../test-support/legacy-launch.mjs';
 import {createHudSync} from '../hud.mjs';
 import {LATENCY_FIELDS} from '../turn-latency.mjs';
 
