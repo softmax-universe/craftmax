@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Paper helper damage defence and native health-control command: `adapter/helper-damage-guard.md`. Use server PDC identity, not names; peaceful difficulty is not valid positive-control evidence.
+- Paper damage/PDC and health controls: `adapter/helper-damage-guard.md`.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
