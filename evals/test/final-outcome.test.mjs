@@ -79,6 +79,18 @@ test('equal complete inventories pass independent of item order and explicit zer
   assert.equal(verifyFinalOutcome(f.args).status, 'passed');
   assert.throws(() => statSync(f.args.outputPath), {code: 'ENOENT'});
 });
+test('replay verdict step bounds match the validated MindTape ceiling', t => {
+  const f = fixture(t);
+  // mind.mjs MAX_STEPS is 100000; longer verdicts cannot come from readTape.
+  f.replay.verdict.steps = 100000; f.save();
+  assert.equal(verifyFinalOutcome(f.args).status, 'passed');
+  f.replay.verdict.steps = 100001; f.save();
+  assert.throws(() => verifyFinalOutcome(f.args));
+  f.replay.verdict = {status: 'diverged', step: 100000, field: 'memory'}; f.save();
+  assert.equal(verifyFinalOutcome(f.args).status, 'unmeasured');
+  f.replay.verdict.step = 100001; f.save();
+  assert.throws(() => verifyFinalOutcome(f.args));
+});
 test('absent evidence or pins never pass, even with successful step replay', t => {
   const f = fixture(t);
   for (const k of ['replayPath', 'expectedPath', 'actualPath']) {
