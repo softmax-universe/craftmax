@@ -56,6 +56,29 @@ test('bounded waits, abort, disconnect and replacement clean listeners',async()=
     await rejected;clean(f);assert.equal(getEventListeners(ac.signal,'abort').length,0);
   }
 });
+test('in-emission abort and disconnect cannot recreate selection authority',async()=>{
+  for(const action of ['abort','end']) {
+    const f=fixture(), ac=new AbortController();
+    const cancel=()=>action==='abort'?ac.abort(new Error('cancelled')):f.bot.emit('end');
+    f.bot.on('windowOpen',cancel);
+    await assert.rejects(f.ui.clickHelper(f.owner,{helper:'body'},{signal:ac.signal}));
+    f.bot.off('windowOpen',cancel);
+    await assert.rejects(f.ui.chooseMenu(f.owner,{job:'haul'}),/stale/);
+    assert.equal(f.calls.length,1);clean(f);
+    assert.equal(getEventListeners(ac.signal,'abort').length,0);
+  }
+});
+test('overdue timers cannot extend opening deadline or binding TTL',async()=>{
+  const stall=()=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,60);
+  const f=fixture({timeoutMs:20});await f.ui.clickHelper(f.owner,{helper:'body'});stall();
+  await assert.rejects(f.ui.chooseMenu(f.owner,{job:'haul'}),/stale/);
+  assert.equal(f.calls.length,1);clean(f);
+  const late=fixture({timeoutMs:20});late.bot.activateEntity=()=>{};
+  const pending=late.ui.clickHelper(late.owner,{helper:'body'});stall();
+  late.bot.currentWindow=late.w;late.bot.emit('windowOpen',late.w);
+  await assert.rejects(pending,/timeout/);
+  await assert.rejects(late.ui.chooseMenu(late.owner,{job:'haul'}),/stale/);clean(late);
+});
 test('late activate resolution after abort cannot select',async()=>{
   const f=fixture(), ac=new AbortController(); let release;
   f.bot.activateEntity=()=>new Promise(r=>{release=r;});

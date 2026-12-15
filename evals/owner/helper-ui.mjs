@@ -23,7 +23,7 @@ export class HelperUI {
     this.release?.(); this.release = null; this.bound = null;
   }
   bind(bot, entity, window) {
-    this.bound = {bot, entity, window};
+    this.bound = {bot, entity, window, expiresAt: performance.now() + this.timeoutMs};
     const gone = e => { if (e === entity) this.invalidate(); };
     const changed = () => this.invalidate();
     const timer = setTimeout(changed, this.timeoutMs);
@@ -70,7 +70,7 @@ export class HelperUI {
           if (opened && this.matches(opened)) {
             try { if (this.entity(owner) !== entity) throw new Error('helper replaced'); }
             catch (e) { fail(e); return; }
-            done(); this.bind(bot, entity, opened);
+            if (done()) this.bind(bot, entity, opened);
           }
         };
         listen(bot, 'windowOpen', w => {
@@ -88,7 +88,7 @@ export class HelperUI {
     if (this.busy) throw new Error('helper UI busy');
     const bound = this.bound; this.invalidate(); // single-use, including uncertain clicks
     const bot = owner.bot;
-    if (!bound || bound.bot !== bot || bound.window !== bot.currentWindow
+    if (!bound || performance.now() >= bound.expiresAt || bound.bot !== bot || bound.window !== bot.currentWindow
         || bound.entity !== this.entity(owner) || !this.matches(bound.window)) throw new Error('absent, stale or replaced menu');
     const choices = this.menu.items.filter(i => i.job === a.job);
     if (choices.length !== 1) throw new Error('menu job absent or ambiguous');
@@ -103,12 +103,23 @@ export class HelperUI {
   wait(bot, signal, start) {
     return new Promise((resolve, reject) => {
       const listeners = []; let settled = false;
-      const listen = (emitter, event, fn) => { emitter.on(event, fn); listeners.push([emitter,event,fn]); };
+      const expiresAt = performance.now() + this.timeoutMs;
+      const listen = (emitter, event, fn) => {
+        const guarded = (...args) => {
+          if (settled) return;
+          if (performance.now() >= expiresAt) { finish(new Error('helper UI timeout')); return; }
+          fn(...args);
+        };
+        emitter.on(event, guarded); listeners.push([emitter,event,guarded]);
+      };
       const finish = error => {
-        if (settled) return; settled = true;
+        if (settled) return false;
+        if (!error && performance.now() >= expiresAt) error = new Error('helper UI timeout');
+        settled = true;
         clearTimeout(timer); signal?.removeEventListener('abort', abort);
         for (const [e,n,f] of listeners) e.off(n,f);
         if (error) { this.invalidate(); reject(error); } else resolve();
+        return !error;
       };
       const abort = () => finish(signal.reason ?? new Error('aborted'));
       const timer = setTimeout(() => finish(new Error('helper UI timeout')), this.timeoutMs);
