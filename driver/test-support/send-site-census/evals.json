@@ -2302,9 +2302,9 @@
   },
   "evals/graders/stone-trial.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "94d636de90111ba5a580bb1237dcd37723881c50cc239930480eb13a66bff21e",
-    "callsSignature": "b5dde4a4da388dbaa1e77e5a5ee0289d65986b1b96141a39cce6badec674b86c",
-    "callCount": 82,
+    "executableSignature": "4deec87f0ed449c9ff931ac0d55e3e416a0a7cbebc9010e6025c46388fc63cab",
+    "callsSignature": "987590f66ba4391011d69c476b9fb023f9c83b3ba3f1385d6c5ed65e07e3d53c",
+    "callCount": 85,
     "sendSites": [],
     "imports": []
   },

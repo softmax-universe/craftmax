@@ -132,22 +132,29 @@ export function countPickups(events) {
  */
 export function requireCraft(events, item) {
   validate(events);
+  return findCraft(events, item, events);
+}
+
+function findCraft(events, item, context) {
   if (!text(item) || item.includes(':')) throw new TypeError('Expected unnamespaced item');
   for (const event of events) {
     if (event.kind !== 'minecraft.survival.crafted' || event.payload.item !== item) continue;
     const p = event.payload;
     if (p.recipe !== `minecraft:${item}` || p.count !== 1
         || p.inventoryBefore !== 0 || p.inventoryAfter !== 1) continue;
-    const placed = events.some(candidate => candidate.kind === 'minecraft.survival.table_placed'
+    // The latest placement owns the table; a historical owned table cannot
+    // survive a foreign replacement. Context supplies negative evidence only,
+    // never positive craft/pickup joins across binding or revision boundaries.
+    const placed = context.findLast(candidate => candidate.kind === 'minecraft.survival.table_placed'
       && candidate.id < event.id && samePosition(candidate.payload.position, p.position));
-    if (placed) return structuredClone(event);
+    if (placed && bindingKey(placed) === bindingKey(event)) return structuredClone(event);
   }
   throw new Error(`No ${item} craft at this binding's placed table`);
 }
 
-function craftPresent(events, item) {
+function craftPresent(events, item, context) {
   try {
-    requireCraft(events, item);
+    findCraft(events, item, context);
     return true;
   } catch (error) {
     if (error instanceof TypeError || !String(error.message).startsWith(`No ${item} craft`)) {
@@ -163,7 +170,7 @@ function craftPresent(events, item) {
 export function gradeStoneTrial(events) {
   return groupEventsByBinding(events).map(({binding: bound, events: rows}) => {
     const pickups = countPickups(rows);
-    const crafts = Object.fromEntries(CRAFT_ITEMS.map(item => [item, craftPresent(rows, item)]));
+    const crafts = Object.fromEntries(CRAFT_ITEMS.map(item => [item, craftPresent(rows, item, events)]));
     return {
       ...bound,
       pickups,

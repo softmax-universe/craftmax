@@ -187,6 +187,19 @@ test('foreign origins cannot cross a report binding boundary', () => {
   }
 });
 
+test('latest table placement fences foreign ownership and revision replacement', () => {
+  for (const field of ['actor', 'connection', 'policyRevision']) {
+    const other = {...bound, [field]: `${bound[field]}-other`};
+    const rows = [...pickups(), table(5), table(6, other), craft(7), craft(8, 'furnace')];
+    assert.equal(gradeStoneTrial(rows)[0].passed, false);
+    assert.deepEqual(gradeStoneTrial(rows)[0].crafts, {stone_pickaxe: false, furnace: false});
+    const reclaimed = [...rows.slice(0, 6), table(7), craft(8), craft(9, 'furnace')];
+    assert.equal(gradeStoneTrial(reclaimed)[0].passed, true);
+    const elsewhere = structuredClone(rows); elsewhere[5].payload.position.x++;
+    assert.equal(gradeStoneTrial(elsewhere)[0].passed, true);
+  }
+});
+
 test('bounded malformed inputs refuse before grading', () => {
   assert.throws(() => gradeStoneTrial(Array(STONE_TRIAL_BOUNDS.maxEvents + 1).fill(null)), /bounded/);
   const ids = Array.from({length: STONE_TRIAL_BOUNDS.maxDropIds + 1}, (_, i) => `d${i}`);
