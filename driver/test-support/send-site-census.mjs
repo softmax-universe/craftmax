@@ -257,9 +257,12 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
 // All non-test invocations are a conservative superset of send capabilities.
 // This intentionally makes benign edits request review too. Never auto-update in
 // tests: regenerating the snapshot requires reviewing changed identities/classes.
+export function snapshotIncludes(file) {
+  return !/(?:^|\/)test(?:\/|$)|\.test\.[cm]?js$/.test(file)
+    && !file.startsWith('driver/test-support/send-site-census');
+}
 export function snapshot(census) {
-  return Object.fromEntries([...census.modules.values()].filter(m => !/(?:^|\/)test(?:\/|$)|\.test\.[cm]?js$/.test(m.file)
-    && !m.file.startsWith('driver/test-support/send-site-census'))
+  return Object.fromEntries([...census.modules.values()].filter(m => snapshotIncludes(m.file))
     .sort((a, b) => a.file.localeCompare(b.file)).map(m => [m.file, {
       classification: m.classification,
       executableSignature: m.executableSignature,
