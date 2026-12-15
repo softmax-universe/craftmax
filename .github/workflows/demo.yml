@@ -377,7 +377,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.evals == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 10
+    # Full offline suite includes exact-object historical evidence checks. Leave
+    # headroom above its ~9m baseline; retain every test and per-operation limit.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

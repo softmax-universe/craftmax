@@ -7,6 +7,13 @@ const workflow=parse(readFileSync(new URL('../../.github/workflows/demo.yml',imp
 const jobs=workflow.jobs;
 const soakJobs=parse(readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8')).jobs;
 const allJobs={...jobs,...soakJobs};
+test('offline evals retain the complete suite with historical-check headroom',()=>{
+  const job=jobs['evals-unit'];
+  assert.equal(job['timeout-minutes'],15);
+  assert.equal(job.steps.find(s=>s.uses?.startsWith('actions/checkout@')).with['fetch-depth'],0);
+  const run=job.steps.map(s=>s.run??'').join('\n');
+  assert.match(run,/npm --prefix evals test && node evals\/stories\/run.mjs --check-coverage/);
+});
 test('kit matrix and strict aggregate cover both complete variants behind demo',()=>{
   const shard=jobs['kit-qualification-shard'],gate=jobs['kit-qualification'];
   assert.deepEqual(shard.strategy.matrix.group,Object.keys(SHARDS));
