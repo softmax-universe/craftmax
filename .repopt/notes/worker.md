@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Curriculum observation timeout retries stay within the original polling deadline and never resubmit chat or block writes. New-object prompts require fresh placements at the command-time gaze; authored planner tests are dispatch/prompt evidence, not live-model world quality.
+- Retry curriculum reads within deadline, never writes. New builds need fresh gaze-grounded placements; authored tests do not prove live quality.
 
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 
