@@ -30,4 +30,6 @@ export async function checkFactoryReply(text) {
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await checkFactoryReply(process.argv[2]);
+// Node's directory-wide test discovery also loads this helper without input.
+// Rust supplies the actual emitted speech explicitly for the gate assertion.
+if (process.argv[2] !== undefined && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await checkFactoryReply(process.argv[2]);
