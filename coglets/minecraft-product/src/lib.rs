@@ -409,12 +409,8 @@ fn request<H: Host>(
     catalog["skills"].as_array_mut().ok_or_else(bad)?
         .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
     for recipe in learned {
-        if recipe
-            .steps
-            .iter()
-            .all(|step| skill(step).is_ok_and(|(op, _)| job.supports(op)))
-        {
-            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
+        if let Some(entry) = recipe.catalog(job) {
+            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(entry);
         }
     }
     let body = receipts::body_observation(observation);
