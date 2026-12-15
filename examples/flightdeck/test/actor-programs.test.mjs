@@ -93,6 +93,11 @@ test('level bounds include floor, lower fill depth is bounded, fill is solid',()
   for(const extra of [{floor_y:4},{y:-2048},{fill_block:'minecraft:water'},{fill_block:'minecraft:air'},{blocks:['minecraft:stone']}])
     assert.throws(()=>programParams('level_area',{x:0,y:1,z:0,x2:1,y2:3,z2:1,floor_y:2,...extra}));
 });
+test('level admission counts drain and fill before any world effect',()=>{
+  const box={x:0,y:1,z:0,x2:0,y2:2,z2:50000,floor_y:2};
+  assert.throws(()=>programParams('level_area',box),/action budget/);
+  assert.doesNotThrow(()=>programParams('level_area',{...box,z2:49999}));
+});
 test('live schema advertises level only with both required area operations',async()=>{
   const {decisionSchema}=await import('../actor/schema.mjs');
   for(const ops of [[],['mc.clear_area'],['mc.fill_area'],['mc.clear_area','mc.fill_area']]) {

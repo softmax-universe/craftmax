@@ -76,6 +76,11 @@ export function levelParams(input) {
   p.fill_block = input.fill_block ?? 'minecraft:dirt';
   if (!resource(p.fill_block) || ['minecraft:air','minecraft:cave_air','minecraft:void_air','minecraft:water','minecraft:lava'].includes(p.fill_block)) throw Error('invalid level fill_block');
   if (p.blocks) throw Error('level_area cannot filter terrain above floor');
+  // Drain and fill are separate acts below the floor; bound the whole program
+  // before any world effect, using the existing ActorRunner action ceiling.
+  const parcels = Math.ceil((p.x2-p.x+1)/2) * Math.ceil((p.z2-p.z+1)/2);
+  const acts = parcels * ((p.y2-p.floor_y) + 2*(p.floor_y-p.y+1));
+  if (acts > 100000) throw Error('level_area exceeds Actor action budget');
   return p;
 }
 async function build(ctx, p) {

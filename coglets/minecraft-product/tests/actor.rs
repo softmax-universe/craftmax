@@ -103,6 +103,12 @@ fn level_area_requires_both_primitives_and_valid_fill_bounds() {
     assert!(!h.actions.iter().any(|a|a.capability=="actor.assign_program"));
 }
 #[test]
+fn level_admission_counts_drain_and_fill_before_effects() {
+    let step = |z2| Step{skill:"level_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":0,"y2":2,"z2":z2,"floor_y":2}).to_string()};
+    assert!(skill(&step(50000)).is_err());
+    assert!(skill(&step(49999)).is_ok());
+}
+#[test]
 fn blueprint_dispatch_uses_actor_build_program() {
     let mut h=MemoryHost::default();let corr="1".repeat(32);
     h.event(USER,"user.request",json!({"intent":"build a pillar","advertised_ops":["mc.blueprint"]}),&corr).unwrap();
