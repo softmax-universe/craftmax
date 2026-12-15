@@ -18,7 +18,13 @@ All JSON files are actual local executions on this card's dedicated loopback Pap
   test-only admission helper into `test/`. Head b75a0fde6, ten adapter actions,
   wall removed; dedicated Paper and owner bridge stopped after execution.
 
+- paper-deadline.json: expected FAILED cancellation during the drained query after
+  wall insertion. The typed response was retained, no subsequent action ran, and
+  cleanup confirmed wall_removed before sockets closed.
+- paper-lifecycle.json: PASSED after lifecycle fixes, ten actions, wall_removed.
+  Both lifecycle runs capture the script, admission, lifecycle and adapter hashes.
+
 The source hashes (not just the base commit) identify the tested implementation,
-which was uncommitted while capturing these results. Reports contain only typed
+which was uncommitted while capturing the qualified/lifecycle results. Reports contain only typed
 fixture results and positively projected advisory rows. A green result does not
 establish autonomous navigation, production deployment or live inference.

@@ -1,17 +1,20 @@
 // Opt-in, fixed host script. No model, autonomous probes or planning authority.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,writeFileSync,mkdirSync,readFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,readFileSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {HypothesisLedger} from '../../minds/memory/hypotheses.js';
 import {FixtureAdmission,disposableConsent} from './test/admission.mjs';
+import {FixtureLifetime,reserveReport} from './test/lifecycle.mjs';
 
 const enabled=process.env.CRAFTMAX_HYPOTHESES_PAPER==='1';
 test('Paper: fresh blocked-path counterexample retires immediately; explicit replacement validates',
-  {skip:!enabled,timeout:120000},async t=>{
+  {skip:!enabled},async t=>{
+  // Do not use node:test timeout: it closes hooks before pending I/O drains.
+  const lifetime=new FixtureLifetime();
   // This check precedes imports/acquisition of the destructive shared fixture.
   disposableConsent(process.env);
   const {fixture,serverPos,until}=await import('../../driver/conformance/fixture.mjs');
@@ -22,26 +25,34 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
   const report={version:1,runId,kind:'owned-disposable-Paper',outcome:'unknown',steps:[],cleanup:'unknown',
     provenance:{base:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
       paperScript:hash(new URL(import.meta.url)),admission:hash(new URL('./test/admission.mjs',import.meta.url)),
+      lifecycle:hash(new URL('./test/lifecycle.mjs',import.meta.url)),
       installedAdapter:hash(join(process.env.CRAFTMAX_STATE,'paper/plugins/craftmax-adapter.jar'))}};
-  const save=()=>{mkdirSync(dirname(reportPath),{recursive:true});writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n',{mode:0o600});};
+  mkdirSync(dirname(reportPath),{recursive:true});
+  const writeReport=reserveReport(reportPath);
+  const save=()=>writeReport(report);
   const root=mkdtempSync(join(tmpdir(),'hypotheses-paper-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
-  let f,gate,ledger,scope,actions=0;
+
+  let f,gate,ledger,scope,actions=0,wallInserted=false;
   const record=(kind,data)=>{report.steps.push({kind,...data});save();};
   const read=()=>ledger.read({readerId:scope.ownerId,worldId:scope.worldId});
   const reopen=()=>new HypothesisLedger(root,{...scope,enabled:true});
   async function act(op,args={},id=`fixture-${++actions}`){
     assert.ok(actions<=12,'bounded adapter action budget exceeded');
-    gate.require(scope);
-    const response=await f.c.act(op,f.body,args,{id,deadline_s:5});
-    // Only typed result data, no owner/player/entity/chat or credentials in report.
-    record('adapter',{id,op,result:response.result ?? null,error:response.error ? 'rpc_error' : null});
-    return response;
+    lifetime.check(); gate.require(scope);
+    return lifetime.step(async()=>{
+      const response=await f.c.act(op,f.body,args,{id,deadline_s:5});
+      // Preserve the drained result even when a deadline rejects its admission.
+      record('adapter',{id,op,result:response.result ?? null,error:response.error ? 'rpc_error' : null});
+      if(wallInserted && op==='mc.query' && process.env.CRAFTMAX_HYPOTHESES_FAULT==='deadline-after-wall') {
+        lifetime.cancel();record('fault',{kind:'deadline-after-wall'});
+      }
+      return response;
+    });
   }
   async function position(x){
-    await f.r.run(`tp ${f.e.uuid} ${x}.5 78 0.5`);
-    await until(async()=>Math.abs((await serverPos(f)).x-(x+.5))<.05);
-    await until(()=>Math.abs(f.o.entityByUuid(f.e.uuid)?.position.x-(x+.5))<.15);
+    await lifetime.step(()=>f.r.run(`tp ${f.e.uuid} ${x}.5 78 0.5`));
+    await lifetime.step(()=>until(async()=>{lifetime.check();return Math.abs((await serverPos(f)).x-(x+.5))<.05;}));
+    await lifetime.step(()=>until(()=>{lifetime.check();return Math.abs(f.o.entityByUuid(f.e.uuid)?.position.x-(x+.5))<.15;}));
     return {x,y:78,z:0};
   }
   async function observe(episode,x,expected){
@@ -53,7 +64,8 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
   }
   save();
   try {
-    f=await fixture(t,{kind:'golem'});
+    f=await fixture(lifetime,{kind:'golem'});
+    lifetime.check();
     scope={ownerId:f.data.owner.player,worldId:runId,body:f.body,claimed:true};
     ledger=new HypothesisLedger(root,{...scope,enabled:true}); gate=new FixtureAdmission(ledger,scope);
     // The enclosing finally removes our wall before fixture() closes its sockets.
@@ -83,8 +95,9 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
     assert.equal(denied.result?.status,'rejected'); assert.equal(denied.result.code,'not_in_claim');
     const stale=await observe('before-edit',3,true);
     gate.changed(); // Host invalidates all pre-edit observations BEFORE mutation.
-    await f.r.run('fill 1 78 -3 1 84 3 stone');
-    await blockViews(f,{x:1,y:80,z:0},'minecraft:stone');
+    await lifetime.step(()=>f.r.run('fill 1 78 -3 1 84 3 stone'));
+    await lifetime.step(()=>blockViews(f,{x:1,y:80,z:0},'minecraft:stone'));
+    wallInserted=true;
     assert.equal(gate.observe('old-route',stale,true,scope),false,'stale pre-edit evidence');
     const blocked=await observe('after-edit',3,false);
     assert.equal(gate.observe('old-route',blocked,true,scope),true);
@@ -130,6 +143,11 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
       } else report.cleanup='no_wall_acquired';
     } catch {
       report.cleanup='failed';report.outcome='failed';throw Error('fixture wall cleanup failed');
-    } finally {save();}
+    } finally {
+      // Wall cleanup precedes socket teardown; no outstanding body work remains.
+      try {await lifetime.close();}
+      catch(error) {report.outcome='failed';report.teardown='failed';throw error;}
+      finally {rmSync(root,{recursive:true,force:true});save();}
+    }
   }
 });

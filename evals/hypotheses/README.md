@@ -13,7 +13,7 @@ separate episodes at different integer helper coordinates, and inserts a stone
 wall in its disposable plot. One fresh blocked-line observation immediately
 retires the belief, including after disk reopen. Retirement infers nothing. The
 host explicitly proposes `updated-route` (line blocked) and validates it with two
-new episodes/coordinates, within a hard 12-action/120-second test budget. No LLM,
+new episodes/coordinates, within a hard 12-action cap and 120-second cooperative work budget. No LLM,
 planner, autonomous exploration, automatic detour or new world-rule API is used.
 RCON positions the fixture helper and mutates scaffolding; it never supplies the
 ledger's boolean observation. Vanilla owner packets and RCON independently confirm
@@ -38,7 +38,9 @@ Use a NEW dedicated state directory and free ports, never an existing/shared
 server. `YES_RESET_PLOT` expressly consents to fixture() resetting -24..24 X/Z,
 y=77..89, Owner creative mode, claim and helper spawn/dismiss. Loopback and explicit
 server environment are required; custom CRAFTMAX_CONFIG is rejected before network
-acquisition. The test removes its wall in finally before sockets close. The shared
+acquisition. The test fences continuations at the work deadline, drains each underlying
+bounded I/O operation, then removes its wall in finally before sockets close.
+Cleanup/drain time is additional; no node:test timeout races socket teardown. The shared
 fixture registers partial-acquisition teardown before RCON/owner/connector joins.
 Stop the dedicated server even after test failure (a shell trap is recommended).
 The test removes its temporary ledger; remove only your dedicated server directory
@@ -58,7 +60,7 @@ service: run identity comes from the trusted owner of the isolated Paper process
 
 Offline regression (not physical qualification):
 
-    node --test evals/hypotheses/admission.test.mjs minds/test/hypotheses.test.js
+    node --test evals/hypotheses/admission.test.mjs evals/hypotheses/lifecycle.test.mjs minds/test/hypotheses.test.js
     node --test evals/hypotheses/paper.test.mjs
 
 The second command SKIPS unless explicitly enabled; a skip is not acceptance. The
@@ -69,6 +71,10 @@ by this scope-limited card. Run the explicit Paper command for physical acceptan
 Each physical invocation writes a separate private JSON report (default unique file
 in the OS temporary directory; override CRAFTMAX_HYPOTHESES_REPORT). Typed action
 results, ledger transitions, unknown/failure status and wall-cleanup status survive
-failure. Keep failed reports alongside later passes, never overwrite them to repair
-evidence. Reports exclude raw chat, player/entity inventories and credentials; they
+failure. Existing override paths fail with EEXIST before acquisition; use a new path for
+every invocation. Keep failed reports alongside later passes, never overwrite
+them to repair evidence. With the same disposable consent, the optional
+CRAFTMAX_HYPOTHESES_FAULT=deadline-after-wall injects cancellation while the
+post-mutation query drains; expect a failed report with wall_removed and no
+subsequent actions. This is failure-path evidence, not acceptance. Reports exclude raw chat, player/entity inventories and credentials; they
 are fixture evidence, not production, physical navigation or live inference proof.
