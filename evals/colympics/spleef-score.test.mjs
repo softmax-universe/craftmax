@@ -30,7 +30,8 @@ function fixture(endTick = 120, end = 'cleared', seed = 1) {
     // Follow an unthreatened tile; initial pose is fixed by source open().
     frames.push({ ...bindings, origin: 'trusted-world-event', tick, age: Math.min(tick, 120),
       x: 2.5, y: 96, z: 2.5, health: 20, online: true,
-      active: !(tick === endTick && end === 'banked'), snowballs: 3, floor, events,
+      active: !(tick === endTick && end === 'banked'), lethalDamage: false,
+      snowballs: tick === endTick && end === 'banked' ? 0 : 3, floor, events,
       end: tick === endTick ? end : null });
   }
   return { schema: 'spleef-window/v1', sourceRevision: SOURCE_REVISION,
@@ -72,7 +73,7 @@ for (const seed of [-999999999, -5, -1, 0, 5, 999999999]) test(`floor seed ${see
 test('complete actor loss retains XP but not pot; no last-beat survival credit', () => {
   const f = fixture(60, null);
   const last = f.frames.at(-1);
-  last.y = 93.999; last.active = false; last.end = 'fell';
+  last.y = 93.999; last.active = false; last.end = 'fell'; last.snowballs = 0;
   last.events = [{ id: 'loss-1', kind: 'forfeited', amount: 0 }, { id: 'loss-2', kind: 'exit', amount: 0 }];
   // Death happens before the first melt, so the warning floor remains.
   last.floor = f.frames.at(-2).floor.slice();
@@ -83,7 +84,7 @@ test('complete actor loss retains XP but not pot; no last-beat survival credit',
 });
 test('loss after first phase forfeits its pot', () => {
   const f = fixture(80, null), last = f.frames.at(-1);
-  last.x = 10; last.active = false; last.end = 'left-ice';
+  last.x = 10; last.active = false; last.end = 'left-ice'; last.snowballs = 0;
   last.events = [{ id: 'loss-1', kind: 'forfeited', amount: 1 }, { id: 'loss-2', kind: 'exit', amount: 0 }];
   const r = scoreSpleef(f, authority);
   assert.equal(r.valid, true, r.reason); assert.equal(r.survivalSeconds, 3);
@@ -141,17 +142,27 @@ test('bounded validation and unsupported mechanics', () => {
   rejected(f => { f.frames[20].active = false; }, 'missing-elimination-evidence');
 });
 test('no data after terminal, wrong clear tick, or missing bank exit', () => {
-  rejected(f => { f.frames[60].end = 'banked'; f.frames[60].active = false;
+  rejected(f => { f.frames[60].end = 'banked'; f.frames[60].active = false; f.frames[60].snowballs = 0;
     f.frames[60].events.push({ id: 'bank-1', kind: 'cashed-in', amount: 1 },
       { id: 'bank-2', kind: 'exit', amount: 0 }); }, 'evidence-after-terminal');
   rejected(f => { f.frames[119].end = 'cleared'; }, 'invalid-clear-terminal');
   rejected(f => { f.frames.at(-1).active = true; }, 'missing-bank-exit', fixture(60, 'banked'));
+  rejected(f => { f.frames.at(-1).snowballs = 3; }, 'unsupported-inventory-change', fixture(60, 'banked'));
 });
 test('completion gate freezes storm and survival checks, but not lethal/disconnect loss', () => {
   const f = fixture(121, 'banked');
   f.frames[121].x = 10; f.frames[121].y = 93;
   assert.equal(scoreSpleef(f, authority).valid, true);
   rejected(i => { i.frames[121].online = false; }, 'elimination-masquerading-as-survival', f);
+});
+test('cancelled lethal damage eliminates at positive health and exit clears inventory', () => {
+  const f = fixture(40, 'eliminated'), last = f.frames.at(-1);
+  last.lethalDamage = true; last.active = false; last.snowballs = 0;
+  last.events = [{ id: 'loss-1', kind: 'forfeited', amount: 0 }, { id: 'loss-2', kind: 'exit', amount: 0 }];
+  const r = scoreSpleef(f, authority);
+  assert.equal(r.valid, true, r.reason); assert.equal(r.success, false);
+  assert.equal(r.survivalSeconds, 1);
+  rejected(i => { i.frames.at(-1).snowballs = 3; }, 'unsupported-inventory-change', f);
 });
 test('sparse floor is absent evidence, not a safe unknown tile', () => {
   rejected(f => { delete f.frames[30].floor[4]; }, 'incomplete-floor-state');

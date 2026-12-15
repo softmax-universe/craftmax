@@ -33,10 +33,11 @@ All paths below are relative to that immutable revision:
 
 One actor, first seat, practice level 1 only, from initial tick 0 through its
 first bank, loss, or phase-set clear. No multiplayer, train/heldout structures,
-level-two transitions, refreeze/inventory mutations, combat, throwing, Discovery
+level-two transitions, refreeze/inventory mutations other than exit cleanup, combat, throwing, Discovery
 or Connection scoring. The complete 10x10 floor is checked against the source
 storm predicate for a no-refreeze window. Source Discovery is deduplicated across
-levels, so it is not inferred here. Three snowballs must remain throughout.
+levels, so it is not inferred here. Three snowballs must remain until exit; post-bank/loss snapshots must show zero,
+as Match.exit clears inventory. Clear without exit retains three.
 The optional post-clear gate permits banking before the next level, not additional
 survival XP. A raw source receipt/ledger alone cannot prove a complete window;
 this schema requires additional trusted world snapshots.
@@ -91,8 +92,8 @@ Each frame has exactly:
     tick: contiguous integer 0..319 (320 rejected as level transition)
     age: min(tick,120) (frozen during completion gate)
     x,y,z,health: finite numbers; |x|,|z|<=30000000; -64<=y<=320; 0<=health<=20
-    online,active: booleans
-    snowballs: 3
+    online,active,lethalDamage: booleans
+    snowballs: 3 before exit, 0 at a bank/loss exit
     floor: dense array of exactly 100 ICE/RED_CONCRETE/AIR strings
     events: ordered array of 0..8 normalized event objects
     end: null | "banked" | "cleared" | "fell" | "left-ice" | "eliminated"
@@ -116,7 +117,12 @@ and maps source rows as follows, preserving order:
     forfeited <loss reason>                -> forfeited, current pot
     exit <loss reason or banked>           -> exit, 0
 
-Loss end must match observed fall, bounds exit, lethal health or disconnect.
+Loss end must match observed fall, bounds exit, lethal health, trusted lethalDamage
+event or disconnect. lethalDamage is the trusted damage callback predicate, not
+a helper statement; source cancels lethal damage before elimination and can retain
+positive health. Frames are post-event/post-exit snapshots. During the completion
+gate, tick-based fall/bounds checks pause (Match.tick returns before them);
+lethal-damage/disconnect callbacks remain active.
 At a loss tick, no XP/melt/clear credit is accepted. Complete non-loss event rows
 and the storm world state must agree; neither a clear row nor a helper claim
 can manufacture survival or a bank. No actions/extra capability are silently

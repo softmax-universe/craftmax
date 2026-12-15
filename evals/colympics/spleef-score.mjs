@@ -40,7 +40,7 @@ export function scoreSpleef(input, authority) {
   const seedMod = ((input.seed % 5) + 5) % 5;
   const eventKeys = ['id', 'kind', 'amount'];
   const frameKeys = [...KEYS, 'tick', 'age', 'origin', 'x', 'y', 'z', 'health',
-    'online', 'active', 'snowballs', 'floor', 'events', 'end'];
+    'online', 'active', 'lethalDamage', 'snowballs', 'floor', 'events', 'end'];
   for (let tick = 0; tick < input.frames.length; tick++) {
     const f = input.frames[tick];
     if (!exact(f, frameKeys)) return reject('invalid-frame-schema');
@@ -51,8 +51,10 @@ export function scoreSpleef(input, authority) {
         || Math.abs(f.x) > 30000000 || Math.abs(f.z) > 30000000
         || f.y < -64 || f.y > 320 || f.health < 0 || f.health > 20
         || typeof f.online !== 'boolean' || typeof f.active !== 'boolean'
+        || typeof f.lethalDamage !== 'boolean'
         || !int(f.snowballs, 0, 3)) return reject('invalid-world-state');
-    if (f.snowballs !== 3) return reject('unsupported-inventory-change');
+    const exiting = ['banked', 'fell', 'left-ice', 'eliminated'].includes(f.end);
+    if (f.snowballs !== (exiting ? 0 : 3)) return reject('unsupported-inventory-change');
     if (!Array.isArray(f.floor) || f.floor.length !== 100
         || Array.from({ length: 100 }, (_, i) => i).some(i => !Object.hasOwn(f.floor, i)
           || !['ICE', 'RED_CONCRETE', 'AIR'].includes(f.floor[i])))
@@ -71,11 +73,11 @@ export function scoreSpleef(input, authority) {
     const add = (kind, amount) => expected.push({ kind, amount });
     if (tick === 0) {
       if (f.x !== 2.5 || f.y !== 96 || f.z !== 2.5 || f.health !== 20
-          || !f.online || !f.active || f.end !== null) return reject('missing-initial-state');
+          || !f.online || !f.active || f.lethalDamage || f.end !== null) return reject('missing-initial-state');
     } else {
       // Match checks the death plane before Course.tick. X/Z use Bukkit block
       // coordinates (floor, not truncation). Lethal/disconnect losses also forfeit.
-      const loss = !f.online || f.health === 0 ? 'eliminated'
+      const loss = !f.online || f.health === 0 || f.lethalDamage ? 'eliminated'
         : tick <= 120 && f.y < 94 ? 'fell'
           : tick <= 120 && (Math.floor(f.x) < 0 || Math.floor(f.x) >= 10
             || Math.floor(f.z) < 0 || Math.floor(f.z) >= 10) ? 'left-ice' : null;
