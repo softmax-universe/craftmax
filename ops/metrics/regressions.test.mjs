@@ -1,13 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {Metrics,observeConnector,observeStep,observeModel} from './metrics.mjs';
+import {Metrics,serveMetrics,observeConnector,observeStep,observeModel} from './metrics.mjs';
 import {initialMemory,step} from '../../minds/core/index.js';
 import {Connector} from '../../connector/index.mjs';
 import {endpoint,until,bodyId} from '../../connector/test/endpoint.mjs';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+
+for(const name of ['escalations_total','model_latency_seconds'])test(`finite inputs cannot overflow ${name}`,async t=>{
+  const metrics=new Metrics({servers:['fixture']}),scope=metrics.scope('fixture','allay');
+  scope.add(name,Number.MAX_VALUE);
+  assert.doesNotThrow(()=>metrics.text());
+  assert.throws(()=>scope.add(name,Number.MAX_VALUE),/overflow/);
+  assert.throws(()=>metrics.text(),/observation failed/);
+  const server=await serveMetrics(metrics);
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const response=await fetch(`http://127.0.0.1:${server.address().port}/metrics`);
+  assert.equal(response.status,503);
+  assert.equal(await response.text(),'metrics unavailable\n');
+});
 
 test('throwing observer clocks fail telemetry, not Connector or model dispatch',async()=>{
   for(const modelFails of [false,true]){
