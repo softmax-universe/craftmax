@@ -22,9 +22,9 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b3f2943cdb87d9e95b6c9532da07ac269792606c5a41533c1327933926f33ca2",
-    "callsSignature": "aa610c03bb2b57dd3fb05d4ff0350a0b87e108031dc00726d02937e057427a6e",
-    "callCount": 100,
+    "executableSignature": "8feaaa6b88299d6b7741634360e74d3a8d4775003ab1d7d6eb52b2003b01a025",
+    "callsSignature": "fb4d6a7936025d10f9e6d81d4451b955eadac188d99e06937b5165fdfa35795d",
+    "callCount": 97,
     "sendSites": [
       {
         "context": "<module>",
