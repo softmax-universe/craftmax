@@ -90,6 +90,8 @@ for (const phase of ['initial', 'final']) {
     ['missing revision', s => { delete s.revision; }],
     ['helper projection', s => { s.report = 'complete'; }],
     ['invalid state', s => { s.blocks[0].properties.powered = true; }],
+    ['missing lever state', s => { delete s.blocks[0].properties.powered; }],
+    ['missing lamp state', s => { delete s.blocks[3].properties.lit; }],
     ['invalid coordinate', s => { s.blocks[0].x = 0.5; }],
     ['outside height', s => { s.blocks[0].y = 320; }],
     ['unsafe coordinate', s => { s.blocks[0].z = Number.MAX_SAFE_INTEGER; }],

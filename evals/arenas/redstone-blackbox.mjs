@@ -67,6 +67,13 @@ export function gradeRedstoneBlackbox({ config: c, initial, final }) {
     || !booleanProperty(before.get(cell(c.lamp)), 'minecraft:redstone_lamp', 'lit')
     || c.box.some(p => ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air',
       'minecraft:water', 'minecraft:lava'].includes(before.get(cell(p)).name))) return unknown('invalid-initial-arena');
+  if (c.levers.some(p => {
+    const b = after.get(cell(p));
+    return b.name === 'minecraft:lever' && !booleanProperty(b, 'minecraft:lever', 'powered');
+  }) || (after.get(cell(c.lamp)).name === 'minecraft:redstone_lamp'
+    && !booleanProperty(after.get(cell(c.lamp)), 'minecraft:redstone_lamp', 'lit'))) {
+    return unknown('missing-final-state');
+  }
   const levers = c.levers.every((p, i) => {
     const b = after.get(cell(p));
     return booleanProperty(b, 'minecraft:lever', 'powered') && b.properties.powered === String(c.hiddenRule[i]);

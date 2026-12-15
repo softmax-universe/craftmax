@@ -1,9 +1,9 @@
 {
   "evals/arenas/redstone-blackbox.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c0e1080209a83ec98976ac2c818f9ee2aac441466b68134ecc3bb0d7c373bd22",
-    "callsSignature": "de6531a1b0bdf5e808a79398f95b0c791ab21539e99952096a714f63b0a5841b",
-    "callCount": 89,
+    "executableSignature": "a05c8956c9925e64823a6e1d5536dce380506aa56ea752df4618cb1658503493",
+    "callsSignature": "dac4ca8064846f5f5a2fd7414c8af761a300713ae48b8e41033c15c5e6991b1f",
+    "callCount": 99,
     "sendSites": [],
     "imports": [
       {
