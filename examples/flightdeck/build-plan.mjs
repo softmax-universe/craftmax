@@ -245,3 +245,65 @@ export function createBuildPlanTracker({owner=null}={}) {
     const s=scope(body,false);return s?{...summary(s),voxels:clone([...s.cells.values()])}:null;
   },get delta(){return clone(latest);}};
 }
+// Session-local Minecraft pre-images. Scans are observations, never a claim grant.
+// Global cell budget is shared by all bodies/tasks; no silent eviction of undo history.
+export function createCreativeLedger({owner=null}={}) {
+  const observed=new Map(), pending=new Map(), records=new Map();let reserved=0,truncated=false,revision=0;
+  const scoped=(body,p)=>JSON.stringify([body,key(p)]);
+  function preview({body,task_id,job_id,part_id}={}) {
+    const cells=[...records.values()].filter(c=>c.body===body && (!task_id||c.task_id===task_id) && (!job_id||c.job_id===job_id) && (!part_id||c.part_id===part_id));
+    return {revision,total:cells.length,restorable:cells.filter(c=>c.prior_block!=='unknown').length,truncated,cells:clone(cells)};
+  }
+  function consume(type,d,{creative=false,parts=[]}={}) {
+    if(creative!==true || !text(d?.body) || !text(d.owner) || owner && d.owner!==owner || d.undo)return;
+    const op=String(d.op ?? '').replace(/^mc_/,'mc.'), r=unwrap(d.receipt), actionKey=JSON.stringify([d.body,d.id]);
+    if(type==='action.result' && op==='mc.query' && r?.source==='adapter' && r.result?.status==='done' && validateResult(op,r.result).ok) {
+      for(const c of r.result.evidence?.blocks ?? [])if(position(c.pos)&&resource(c.block)) {
+        const k=scoped(d.body,c.pos);
+        if(observed.has(k)||observed.size<CAP)observed.set(k,c.block);
+      }
+      return;
+    }
+    if(!composites.has(op)&&!primitives.has(op))return;
+    if(type==='action.start') {
+      const task_id=d.task_id ?? d.message_id ?? d.job_id;
+      if(!text(task_id)||!text(String(d.id ?? ''))||pending.has(actionKey))return;
+      const cells=plan(op,d.args ?? {});
+      if(!cells || pending.size>=ACTION_CAP || reserved+cells.length>CAP){truncated=true;return;}
+      reserved+=cells.length;
+      pending.set(actionKey,{op,args:clone(d.args),task_id,job_id:d.job_id ?? null,owner:d.owner,cells:cells.map(p=>({...p,
+        part_id:d.part_id ?? parts?.find(c=>key(c)===key(p))?.part ?? null,prior_block:observed.get(scoped(d.body,p)) ?? 'unknown'}))});
+      return;
+    }
+    if(type!=='action.result')return;
+    const a=pending.get(actionKey);if(!a || a.op!==op || a.owner!==d.owner)return;
+    pending.delete(actionKey);reserved-=a.cells.length;
+    if(r?.source!=='adapter'||!text(r.id)||!terminal.has(r.result?.status)||!validateResult(op,r.result).ok)return;
+    const changed=r.result.evidence?.changed ?? [];
+    try {
+      if(composites.has(op))validateCompositeReceipt(op,a.args,a.cells.map(pos),r.result);
+      else {
+        if(!Array.isArray(changed)||changed.length>(r.result.status==='done'?1:0)||r.result.status==='done'&&changed.length!==1)return;
+        for(const c of changed)if(!position(c.pos)||key(c.pos)!==key(a.cells[0])||!resource(c.from)||!resource(c.to)||c.from===c.to||
+          (op==='mc.place'?!air(c.from)||c.to!==a.args.block:air(c.from)||!air(c.to)))return;
+      }
+    }catch{return;}
+    for(const c of changed) {
+      const p=a.cells.find(p=>key(p)===key(c.pos));if(!p)continue;
+      // Changed.from verifies a scan is still applicable; it never supplies an unobserved baseline.
+      const prior_block=p.prior_block===c.from?p.prior_block:'unknown';
+      const k=JSON.stringify([d.body,a.task_id,a.job_id,p.part_id,key(p)]);
+      for(const [other,row] of records)if(other!==k && row.body===d.body && key(row)===key(p))records.delete(other);
+      if(!records.has(k)&&records.size===CAP){truncated=true;continue;}
+      const old=records.get(k);
+      records.set(k,{...pos(p),body:d.body,owner:d.owner,task_id:a.task_id,job_id:a.job_id,part_id:p.part_id,
+        prior_block:old?.prior_block ?? prior_block,block:c.to,receipt_id:r.id});revision++;
+      observed.delete(scoped(d.body,p));
+    }
+  }
+  function settle(cells) {
+    const keys=new Set(cells.map(c=>JSON.stringify([c.body,c.task_id,c.job_id,c.part_id,key(c)])));
+    for(const k of keys)if(records.delete(k))revision++;
+  }
+  return {consume,preview,settle};
+}

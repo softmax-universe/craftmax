@@ -13,7 +13,7 @@ import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity,attributePublisher} from './activity.mjs';
-import {createBuildPlanTracker} from './build-plan.mjs';
+import {createBuildPlanTracker,createCreativeLedger} from './build-plan.mjs';
 import {projectSlowLoopXRay} from './slow-xray.mjs';
 
 import {createFaceObserver} from './face-presence.mjs';
@@ -147,6 +147,7 @@ export class Sidecar {
     this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
+    this.creativeLedger = createCreativeLedger();
     this.buildViews = new Map();
     this.spatial = new Map();
     this.buildEndings = new Map();
@@ -195,6 +196,9 @@ export class Sidecar {
     const id=typeof body==='string'?body:body?.body;
     const plan=this.buildPlan.snapshot(id);
     const spatial=this.spatialFor(id);
+    const creative=this.view.bodies.find(b=>b.body===id)?.capabilities?.creative===true;
+    const undo=creative?this.creativeLedger.preview({body:id}):null;
+    if(plan)plan.undo=undo;
     const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
     const group=this.buildViews.get(id)?.group;
     const collaborators=group && plan?.owner ? [...this.buildViews].filter(([other,view])=>other!==id && view.group===group)
@@ -309,7 +313,8 @@ export class Sidecar {
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;
-    this.emit('voxel.delta',{...this.decorateBuild(plan),base_revision});
+    const undo=this.view.bodies.find(b=>b.body===plan.body)?.capabilities?.creative===true ? this.creativeLedger.preview({body:plan.body}) : null;
+    this.emit('voxel.delta',{...this.decorateBuild(plan),base_revision,undo});
   }
   projectBuild(type,d) {
     if(type==='controller.job.ended') {
@@ -329,6 +334,8 @@ export class Sidecar {
       return;
     }
     if(!['action.start','action.result','trace.action'].includes(type))return;
+    const metadata=this.view.bodies.find(b=>b.body===d.body);
+    if(type!=='trace.action')this.creativeLedger.consume(type,{...d,owner:metadata?.owner?.player},{creative:metadata?.capabilities?.creative,parts:this.decorateBuild(this.buildPlan.snapshot(d.body) ?? {body:d.body})?.voxels});
     const op=String(d.op ?? '').replace(/^mc_/,'mc.');
     const outcome=type==='action.result' && ['mc.build','mc.build_status'].includes(op) ? actionOutcome(d.receipt) : null;
     const id=typeof outcome?.job_id==='string' && outcome.job_id.length<=256 ? outcome.job_id : null;
@@ -674,7 +681,7 @@ export class Sidecar {
   }
   close() {this.detachUsage?.();for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceContext,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,undoCreative,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceContext,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handlePCM=pcmVoiceRoute({sidecar,voiceHud,chat,captureVoiceChat,voiceContext,...voice});
@@ -689,7 +696,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
-    if (!asset && !traceRequest && !kbRequest && !timelineRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!asset && !traceRequest && !kbRequest && !timelineRequest && path !== '/' && !['/api/creative-undo','/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/pcm','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
@@ -775,6 +782,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
           json(200,await cancel({body:p.body,fleet:p.fleet===true}));
         }
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
+        else if (path === '/api/creative-undo') {
+          if(!undoCreative || req.headers.origin!==origin)throw Error('Creative Undo requires exact Flightdeck Origin');
+          json(200,await undoCreative(p));
+        }
         else if (path === '/api/preview') {
           if (!previewDecision) throw Error('Preview decisions unavailable');
           if (req.headers.origin !== origin) throw Error('Exact preview Origin required');

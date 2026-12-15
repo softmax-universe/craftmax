@@ -152,6 +152,44 @@ async function launchWithAdapter(t, adapter, createHost, { env = {}, ...dependen
   return { ...runtime, post };
 }
 
+test('Creative Undo HTTP uses Unified Stop and real Connector receipts, rejecting stale revisions and non-Creative bodies', async t => {
+  const adapter = await endpoint(t, { limits: { actions_per_s_body: 100 } });
+  const target = bodyId(1), pos = { x: 0, y: 64, z: 0 }, owner = 'p_19c2b04d';
+  adapter.announce = (ws, body) => {
+    const event = structuredClone(appearance);
+    Object.assign(event.params, { body, seq: ++ws.seq, at: Date.now() });
+    event.params.data.capabilities.creative = true;
+    event.params.data.capabilities.ops.push('mc.clear_area', 'mc.fill_area');
+    ws.send(JSON.stringify(event));
+    ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: { body, seq: ++ws.seq, at: Date.now(),
+      data: { pos, hp: 20, inventory: [], near: [], scan: [], entities: [], owner: { player: owner, online: true, away_work: 'off', stop_epoch: 's' }, task: null } } }));
+  };
+  const stop = adapter.respond;
+  adapter.respond = (ws, frame) => {
+    if (frame.method === 'mc.stop') return stop(ws, frame);
+    const result = frame.method === 'mc.goto'
+      ? { code: 'arrived', evidence: { pos } }
+      : { code: 'area_cleared', evidence: { changed: [{ pos, from: 'minecraft:stone', to: 'minecraft:air' }], skipped: [], completed: 1 } };
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result: { status: 'done', note: '', ...result } }));
+  };
+  const runtime = await launchWithAdapter(t, adapter, () => ({ boot: async () => {}, close() {}, trace: () => [], event: async () => {} }));
+  const send = (type, d) => runtime.sidecar.emit(type, { body: target, task_id: 'task', ...d });
+  send('action.result', { op: 'mc.query', receipt: { source: 'adapter', id: 'q', result: { status: 'done', code: 'queried', note: '', evidence: { what: 'nearest_blocks', blocks: [{ pos, block: 'minecraft:air' }] } } } });
+  send('action.start', { id: 'a', op: 'mc.place', args: { ...pos, block: 'minecraft:stone' }, part_id: 'roof' });
+  send('action.result', { id: 'a', op: 'mc.place', receipt: { source: 'adapter', id: 'a', result: { status: 'done', code: 'placed', note: '', evidence: { held: null, changed: [{ pos, from: 'minecraft:air', to: 'minecraft:stone' }] } } } });
+  const ledger = runtime.sidecar.creativeLedger;
+  const revision = ledger.preview({ body: target }).revision;
+  assert.equal(ledger.preview({ body: target }).restorable, 1);
+  assert.equal((await runtime.post('/api/creative-undo', { body: target, task_id: 'task', revision: revision - 1 })).status, 400);
+  assert.equal(adapter.applications.length, 0);
+  const result = await runtime.post('/api/creative-undo', { body: target, task_id: 'task', part_id: 'roof', revision });
+  assert.deepEqual(result, { status: 200, data: { restored: 1 } }, JSON.stringify(runtime.sidecar.snapshot().recent_events.filter(e=>e.type==='action.result')));
+  assert.deepEqual(adapter.applications.map(m => m.method), ['mc.stop', 'mc.goto', 'mc.clear_area']);
+  assert.equal(ledger.preview({ body: target }).total, 0);
+  runtime.sidecar.view.bodies.find(b => b.body === target).capabilities.creative = false;
+  assert.equal((await runtime.post('/api/creative-undo', { body: target, task_id: 'task', revision })).status, 400);
+});
+
 for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft replies for ' + dataClass, async t => {
   const limits = { minor: 120, adult: 300 };
   const adapter = await endpoint(t, { limits: { reply_chars: limits } });
