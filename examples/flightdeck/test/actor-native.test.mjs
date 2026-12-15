@@ -64,6 +64,28 @@ test('steer cancels a pending mutation immediately but retains drain before gues
   assert.equal(JSON.parse(f.events.find(e=>e.kind==='body.receipt').payload.outcome_json).result.status,'cancelled');
   assert.equal(f.product.closed,false);
 });
+test('unconfirmed Stop retains late physical history without admitting replacement', async t => {
+  const physical=deferred(), stop=deferred();
+  const f=fixture(t,{act:op=>op==='mc.stop'?stop.promise:physical.promise});
+  f.product.activeGoal='test';
+  const retained=[]; f.product.rememberReceipt=async (...args)=>retained.push(args);
+  const actor=await actorFor(f.product);
+  const assignment={program:'build_plan',params:{steps:[{op:'mc.place',args:{}}]}};
+  const first=actor.assignProgram(assignment);
+  await until(()=>f.calls.length===1);
+  const next=actor.replaceProgram(assignment);
+  await until(()=>f.calls.some(c=>c.op==='mc.stop'));
+  stop.resolve({source:'adapter',result:{status:'rejected',code:'stop_failed'}});
+  await until(()=>f.product.needsRecovery);
+  const changed={source:'adapter',result:{status:'done',evidence:{changed:[{pos:{x:0,y:1,z:0},to:'minecraft:stone'}]}}};
+  physical.resolve(changed);
+  assert.equal((await first.done).status,'cancelled');
+  assert.notEqual((await next.done).status,'completed');
+  assert.equal(f.product.needsRecovery,true);
+  assert.equal(f.calls.filter(c=>c.op==='mc.place').length,1);
+  assert.equal(retained.length,1); assert.deepEqual(retained[0][2],changed); assert.equal(retained[0][3],false);
+  assert.equal(f.telemetry.find(e=>e.kind==='action.result').data.superseded,true);
+});
 test('two body Actors execute concurrently; stopping Pip does not stop Dot', async t => {
   const a=deferred(),b=deferred();
   const pip=fixture(t,{act:op=>op==='mc.stop'?stopped:a.promise});

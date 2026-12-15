@@ -40,7 +40,9 @@ export async function actorFor(product) {
         const act = (operation, input, deadline_s) => binding.act(lease, operation, input, { deadline_s, admit: current });
         const receipt = await actWithApproach({ act, op, args, deadline_s: 10,
           playProfile: product.playProfile, shouldContinue: current });
-        await stopping;
+        // Drain Stop first, but retain physical history even if it was refused.
+        // The finally block still propagates failure and preserves recovery.
+        await stopping?.catch(() => {});
         if (receipt?.source === 'adapter') product.actorDispatched = (product.actorDispatched ?? 0) + 1;
         // Historical physical facts survive steering; they grant no new authority.
         await product.rememberReceipt(op, args, receipt, current());
