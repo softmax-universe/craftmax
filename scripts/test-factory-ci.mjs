@@ -57,7 +57,7 @@ test('behind-main selection uses merge-base, preserves paths and fails closed', 
     assert.equal(select('pull_request','',head,dir),true);
     for (const event of ['push','schedule','workflow_dispatch']) assert.equal(select(event,main,head,dir),true);
   } finally { rmSync(dir,{recursive:true,force:true}); }
-  for (const path of ['examples/voice-companion/a','coglets/a','driver/a','adapter/a','spec/a','minds/a','skills/a','demo/jdk.sh','demo/server.sh','demo/validate-bind.py','scripts/factory-ci.mjs','scripts/test-factory-ci.mjs','.github/workflows/factory-companion.yml']) assert.equal(relevant(path),true,path);
+  for (const path of ['Cargo.toml','Cargo.lock','scripts/coglet_pin.py','examples/voice-companion/a','coglets/a','driver/a','adapter/a','spec/a','minds/a','skills/a','demo/jdk.sh','demo/server.sh','demo/validate-bind.py','scripts/factory-ci.mjs','scripts/test-factory-ci.mjs','.github/workflows/factory-companion.yml']) assert.equal(relevant(path),true,path);
 });
 
 test('all events retain full native and Paper acceptance with bounded offline smoke', () => {

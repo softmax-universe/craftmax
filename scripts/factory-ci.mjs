@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 
 export const SHARDS = ['offline', 'build', 'flightdeck', 'native', 'paper'];
 export function relevant(path) {
-  return /^(examples\/(flightdeck|coglet-companion|voice-companion)\/|coglets\/|connector\/|driver\/|adapter\/|spec\/|minds\/|skills\/|demo\/(jdk\.sh|server\.sh|validate-bind\.py)$|scripts\/(factory-ci|test-factory-ci)\.mjs$|\.github\/workflows\/factory-companion\.yml$)/.test(path);
+  return /^(Cargo\.(toml|lock)$|scripts\/coglet_pin\.py$|examples\/(flightdeck|coglet-companion|voice-companion)\/|coglets\/|connector\/|driver\/|adapter\/|spec\/|minds\/|skills\/|demo\/(jdk\.sh|server\.sh|validate-bind\.py)$|scripts\/(factory-ci|test-factory-ci)\.mjs$|\.github\/workflows\/factory-companion\.yml$)/.test(path);
 }
 export function select(event, base, head, cwd = process.cwd()) {
   if (!['pull_request', 'merge_group'].includes(event)) return true;

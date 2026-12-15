@@ -54,6 +54,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - uses: dtolnay/rust-toolchain@1.100.0
@@ -71,10 +72,10 @@ jobs:
           ~/.cargo/git
           examples/coglet-companion/target
           coglets/minecraft-product/target
-        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
-          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
-        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
-          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-
+        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'scripts/coglet_pin.py', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
+        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'scripts/coglet_pin.py', 'coglets/minecraft-product/Cargo.toml') }}-
     - name: Pinned library and production guest build
       run: bash examples/coglet-companion/build.sh --release
     - name: Package exact-head native fixture
@@ -130,6 +131,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - uses: actions/setup-node@v4
@@ -143,10 +145,10 @@ jobs:
           ~/.cargo/git
           examples/coglet-companion/target
           coglets/minecraft-product/target
-        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
-          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
-        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('examples/coglet-companion/Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
-          'coglets/minecraft-product/Cargo.lock', 'coglets/minecraft-product/Cargo.toml') }}-
+        key: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'scripts/coglet_pin.py', 'coglets/minecraft-product/Cargo.toml') }}-${{ github.sha }}
+        restore-keys: factory-cargo-${{ runner.os }}-1.100.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'examples/coglet-companion/Cargo.toml', 'examples/coglet-companion/build.sh',
+          'scripts/coglet_pin.py', 'coglets/minecraft-product/Cargo.toml') }}-
     - uses: actions/download-artifact@v4
       with:
         name: factory-native-${{ github.sha }}
