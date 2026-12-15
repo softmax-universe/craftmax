@@ -5745,5 +5745,81 @@
         "signature": "ba035ae7a3c61996e0cbda2049adb40c0e3a5e7566c7b2fb4e7e9bf8dd5b7285"
       }
     ]
+  },
+  "driver/flying-squid/run.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e3613f9aaeb820c034235bf063143d05832c71e009203f08eeb8f63ead3123d9",
+    "callsSignature": "69d61cd9352fff2afb51e90fd4e9ba60e1cc7a6d9452390260896ba0a0791016",
+    "callCount": 183,
+    "sendSites": [
+      {
+        "context": "<module>/runServe",
+        "callee": "process.stdout.write",
+        "type": "CallExpression",
+        "signature": "8a740d1ee1b13fa60e8d9e84c584e0176451299f3e5192fbc0f6bcf15a1b8943"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:module",
+        "target": null,
+        "signature": "37d76e0e0b715f7a9ac4eb3a81e6d660b703c7ac3352b9690f5cb8a49a81d7a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "af1ec473db270720537378a7938ada6d8f912b431674a06ed2df6bd67cd3ef17"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:events",
+        "target": null,
+        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "require",
+        "specifier": "mineflayer",
+        "target": null,
+        "signature": "9db210c6aa725eb24c135b97ae602547bbda8aa22ed97f997521801338c84018"
+      },
+      {
+        "kind": "require",
+        "specifier": "mineflayer-pathfinder",
+        "target": null,
+        "signature": "1a0e84dce0a83e970fd0f7e0c91e55fad643254adc5623c6885a7a9298839ce6"
+      },
+      {
+        "kind": "require",
+        "specifier": "flying-squid/config/default-settings.json",
+        "target": null,
+        "signature": "e11622343b7dbbeffbcb6ab73c79b9cc8369cf76db265cc882cb0d0f03c0e5c7"
+      },
+      {
+        "kind": "require",
+        "specifier": "flying-squid",
+        "target": null,
+        "signature": "28d2635f817184128d0784e00ace98638964929a3c85edf2e3a4b6c060db5b69"
+      }
+    ]
   }
 }
