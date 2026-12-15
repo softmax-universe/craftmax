@@ -19,7 +19,7 @@ export async function actorFor(product) {
     onProgress: event => product.onAction('actor.progress', { ...event, body: product.body }),
     onEscalate: event => product.onAction('actor.escalate', { ...event, body: product.body }),
     act: async (op, args, { signal }) => {
-      const epoch = product.epoch, goal = product.activeGoal;
+      const epoch = product.epoch, goal = product.activeGoal, turn = product.turnCorrelation;
       const current = () => !signal.aborted && product.current(epoch) && goal === product.activeGoal && !product.needsRecovery;
       while (product.steerHold && current()) await product.steerHold.promise;
       if (!current()) throw Error('Actor action not dispatched');
@@ -43,10 +43,11 @@ export async function actorFor(product) {
         const receipt = await actWithApproach({ act, op, args, deadline_s: 10,
           playProfile: product.playProfile, shouldContinue: current });
         await stopping;
-        if (!current()) return receipt;
-        await product.rememberReceipt(op, args, receipt);
-        product.observeBuild({ op, args, receipt, turn: product.turnCorrelation });
-        product.onAction('action.result', { id: action_id, body: product.body, op, args, receipt, message_id: product.turnCorrelation });
+        if (receipt?.source === 'adapter') product.actorDispatched = (product.actorDispatched ?? 0) + 1;
+        // Historical physical facts survive steering; they grant no new authority.
+        await product.rememberReceipt(op, args, receipt, current());
+        product.observeBuild({ op, args, receipt, turn });
+        product.onAction('action.result', { id: action_id, body: product.body, op, args, receipt, superseded: !current(), message_id: turn });
         return receipt;
       } finally {
         signal.removeEventListener('abort', stop);
@@ -73,5 +74,7 @@ export async function runActor(output, epoch) {
       throw Error('invalid learned Actor recipe');
     actor.programs[program] = minecraftPrograms.build_plan;
   }
-  return actor.assignProgram({ program, params: programParams(program, params) }).done;
+  const before = this.actorDispatched ?? 0;
+  const terminal = await actor.assignProgram({ program, params: programParams(program, params) }).done;
+  return { ...terminal, dispatched: (this.actorDispatched ?? 0) > before };
 }

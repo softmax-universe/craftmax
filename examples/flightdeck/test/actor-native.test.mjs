@@ -54,9 +54,14 @@ test('steer cancels a pending mutation immediately but retains drain before gues
   assert.ok(performance.now()-started<200);
   stop.resolve(stopped); await new Promise(r=>setTimeout(r,30));
   assert.equal(f.events.some(e=>e.kind==='body.not_dispatched'),false);
-  physical.resolve(done); await chat;
+  const retained=[]; f.product.rememberReceipt=async (...args)=>retained.push(args);
+  const changed={source:'adapter',result:{status:'done',evidence:{changed:[{pos:{x:0,y:1,z:0},to:'minecraft:stone'}]}}};
+  physical.resolve(changed); await chat;
+  assert.equal(retained.length,1); assert.deepEqual(retained[0][2],changed); assert.equal(retained[0][3],false);
+  assert.equal(f.telemetry.find(e=>e.kind==='action.result').data.superseded,true);
   assert.equal(f.calls.filter(c=>c.op==='mc.place').length,1);
-  assert.equal(f.events.filter(e=>e.kind==='body.not_dispatched').length,1);
+  assert.equal(f.events.filter(e=>e.kind==='body.not_dispatched').length,0);
+  assert.equal(JSON.parse(f.events.find(e=>e.kind==='body.receipt').payload.outcome_json).result.status,'cancelled');
   assert.equal(f.product.closed,false);
 });
 test('two body Actors execute concurrently; stopping Pip does not stop Dot', async t => {
@@ -90,6 +95,14 @@ test('adapter refusal escalates needs_help, never program completion', async t =
   assert.equal(JSON.parse(receipt.payload.outcome_json).result.status,'needs_help');
   assert.equal(f.telemetry.find(e=>e.kind==='actor.escalate').data.reason,'needs_help');
 });
+for (const evidence of [{skipped:[{code:'not_in_claim'}]}, {truncated:true}, {skipped:'invalid'}])
+  test('partial/truncated done receipt escalates: '+JSON.stringify(evidence), async t => {
+    const f=fixture(t,{program:'clear_area',params:{x:0,y:1,z:0,x2:9,y2:1,z2:0,floor_y:0},
+      act:()=>({source:'adapter',result:{status:'done',evidence}})});
+    await f.product.chat('Clear everything',{correlation_id:corr});
+    assert.equal(f.calls.length,1);
+    assert.equal(JSON.parse(f.events.find(e=>e.kind==='body.receipt').payload.outcome_json).result.status,'needs_help');
+  });
 test('Factory learned recipe runs continuously in the upstream executable runtime', async t => {
   const params = {steps:Array.from({length:20},(_,x)=>({op:'mc.goto',args:{x,y:70,z:0}}))};
   const f=fixture(t,{program:'learned_dance',params});

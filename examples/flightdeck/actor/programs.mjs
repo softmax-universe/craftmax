@@ -34,7 +34,7 @@ async function clear(ctx, p) {
         const args = { x, y, z, x2: Math.min(x + 1, p.x2), y2: y, z2: Math.min(z + 1, p.z2), floor_y: p.floor_y };
         if (p.blocks) args.blocks = p.blocks;
         const receipt = await ctx.act('mc.clear_area', args);
-        if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt, completed };
+        if (!complete(receipt)) return { needs_help: true, status: 'needs_help', receipt, completed };
         completed++;
       }
     }
@@ -45,7 +45,7 @@ async function build(ctx, p) {
   let completed = 0;
   for (const step of p.steps) {
     const receipt = await ctx.act(step.op, step.args);
-    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt, completed };
+    if (!complete(receipt)) return { needs_help: true, status: 'needs_help', receipt, completed };
     completed++;
   }
   return { status: 'done', completed };
@@ -55,11 +55,19 @@ async function follow(ctx, p) {
     // Paper follow is bounded. Renew from real receipts until Brain interrupts;
     // the runtime's cancellation signal retires a pending renewal immediately.
     const receipt = await ctx.act('mc.follow', { dist: p.dist, seconds: 5 });
-    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt };
+    if (!complete(receipt)) return { needs_help: true, status: 'needs_help', receipt };
     await ctx.sleep(50);
   }
 }
-const artifact = fn => ({ kind: 'script', target: 'js-sandbox-v1', code: fn.toString().replace(/^async function \w+/, 'async function run') });
+// Match the product's composite completion rule, including lossy projections.
+function complete(receipt) {
+  if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return false;
+  const evidence = receipt.result.evidence;
+  if (receipt.truncated || evidence?.truncated) return false;
+  return !evidence?.skipped || (Array.isArray(evidence.skipped) &&
+    evidence.skipped.every(cell => ['already_air', 'filtered'].includes(cell.code)));
+}
+const artifact = fn => ({ kind: 'script', target: 'js-sandbox-v1', code: fn.toString().replace(/^async function \w+/, 'async function run').replace('{', '{' + complete.toString()) });
 export const minecraftPrograms = Object.freeze({ clear_area: artifact(clear), build_plan: artifact(build), follow_owner: artifact(follow) });
 export function programParams(name, params) {
   if (name === 'clear_area') return clearParams(params);

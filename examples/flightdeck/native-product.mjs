@@ -555,12 +555,12 @@ export class NativeProduct {
           const terminal = await runActor.call(this, output, epoch);
           this.check(epoch);
           await this.flushSteering(epoch);
-          if (terminal.status === 'cancelled') {
+          if (terminal.status === 'cancelled' && !terminal.dispatched) {
             await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
               { action_id: output.action.id }, output.action.correlation_id);
           } else {
             await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, JSON.stringify({ source: 'actor',
-              result: { status: terminal.status === 'completed' ? 'done' : 'needs_help', evidence: { steps: terminal.steps } } }));
+              result: { status: terminal.status === 'completed' ? 'done' : terminal.status === 'cancelled' ? 'cancelled' : 'needs_help', evidence: { steps: terminal.steps } } }));
           }
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||

@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Body Actors: Minecraft programs live in `examples/flightdeck/actor/`; generic execution stays in Coglet ActorRunner. Test `COGLET_SOURCE=../coglet node --test examples/flightdeck/test/actor-*.test.mjs`. Partial/truncated done receipts escalate; interrupted dispatched receipts remain historical evidence, never `not_dispatched`.
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
