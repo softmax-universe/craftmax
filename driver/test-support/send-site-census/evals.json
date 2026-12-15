@@ -11106,5 +11106,32 @@
         "signature": "d4bda57cb562691e2ced5941763418a819ecb0ed3fee0a05f1ddbd79bab79d03"
       }
     ]
+  },
+  "evals/progression/seed-suitability.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "1ee9e2935a19eedaa366c6b1272936797a0093c2c612998fa8941cc9e4b7ed2b",
+    "callsSignature": "f3bb774edbc71fb7956ad94462ed1d86a61cdc81237c7f7675d1464488250772",
+    "callCount": 124,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "4652eac794057f2219feabd2dc250cabbd5ee579d0d29825981aac05adf2f7f7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
   }
 }
