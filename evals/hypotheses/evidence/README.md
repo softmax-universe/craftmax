@@ -24,6 +24,9 @@ All JSON files are actual local executions on this card's dedicated loopback Pap
 - paper-lifecycle.json: PASSED after lifecycle fixes, ten actions, wall_removed.
   Both lifecycle runs capture the script, admission, lifecycle and adapter hashes.
 
+- paper-bounded.json: PASSED after setting the fixture-local WebSocket handshake
+  timeout, ten actions, wall_removed; dedicated server stopped after execution.
+
 The source hashes (not just the base commit) identify the tested implementation,
 which was uncommitted while capturing the qualified/lifecycle results. Reports contain only typed
 fixture results and positively projected advisory rows. A green result does not

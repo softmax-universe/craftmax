@@ -39,7 +39,7 @@ server. `YES_RESET_PLOT` expressly consents to fixture() resetting -24..24 X/Z,
 y=77..89, Owner creative mode, claim and helper spawn/dismiss. Loopback and explicit
 server environment are required; custom CRAFTMAX_CONFIG is rejected before network
 acquisition. The test fences continuations at the work deadline, drains each underlying
-bounded I/O operation, then removes its wall in finally before sockets close.
+bounded I/O operation (including a 10-second WebSocket handshake), then removes its wall in finally before sockets close.
 Cleanup/drain time is additional; no node:test timeout races socket teardown. The shared
 fixture registers partial-acquisition teardown before RCON/owner/connector joins.
 Stop the dedicated server even after test failure (a shell trap is recommended).
@@ -60,7 +60,7 @@ service: run identity comes from the trusted owner of the isolated Paper process
 
 Offline regression (not physical qualification):
 
-    node --test evals/hypotheses/admission.test.mjs evals/hypotheses/lifecycle.test.mjs minds/test/hypotheses.test.js
+    node --test evals/hypotheses/{admission,lifecycle,acquisition}.test.mjs minds/test/hypotheses.test.js
     node --test evals/hypotheses/paper.test.mjs
 
 The second command SKIPS unless explicitly enabled; a skip is not acceptance. The

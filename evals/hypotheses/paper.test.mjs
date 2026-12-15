@@ -64,7 +64,8 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
   }
   save();
   try {
-    f=await fixture(lifetime,{kind:'golem'});
+    // Bound the WebSocket upgrade too; closeTimeout only bounds shutdown.
+    f=await fixture(lifetime,{kind:'golem',tls:{handshakeTimeout:10000}});
     lifetime.check();
     scope={ownerId:f.data.owner.player,worldId:runId,body:f.body,claimed:true};
     ledger=new HypothesisLedger(root,{...scope,enabled:true}); gate=new FixtureAdmission(ledger,scope);
