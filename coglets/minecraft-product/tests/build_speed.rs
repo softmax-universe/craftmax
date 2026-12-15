@@ -67,7 +67,8 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     for rule in ["requires fresh construction", "not recognition, reuse or decoration",
         "command_owner_snapshot.looking_at.x,z", "fresh spruce_log trunk", "tiered spruce_leaves",
         "visible decorations plus a topper", "Existing blocks or remembered builds do not satisfy",
-        "receipt-confirmed new placements"] {
+        "receipt-confirmed new placements", "For gaze-dependent requests such as build here",
+        "Honor explicit target coordinates over gaze", "for an open-location request choose an observed suitable spot"] {
         assert!(p["instruction"].as_str().unwrap().contains(rule), "missing rule: {rule}");
     }
     // Authored model response tests dispatch and receipt continuation, not live inference quality.
@@ -89,6 +90,19 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
             "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
     }
     assert_eq!(h.models.len(), 2);
+}
+#[test]
+fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
+    for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
+        "Build a Christmas tree somewhere suitable near me; figure out the location."] {
+        let (h, _) = start(intent);
+        let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+        let instruction = p["instruction"].as_str().unwrap();
+        assert!(instruction.contains("For gaze-dependent requests such as build here"));
+        assert!(instruction.contains("Honor explicit target coordinates over gaze"));
+        assert!(instruction.contains("for an open-location request choose an observed suitable spot"));
+        assert!(instruction.contains("If the owner left the location open or said figure it out"));
+    }
 }
 #[test]
 fn expanded_brief_can_be_followed_by_a_full_cohesive_batch() {

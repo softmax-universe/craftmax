@@ -47,6 +47,18 @@ test('repeated timeouts exhaust the original observation budget', async () => {
   }, { timeoutMs: 0 }), /Observation timed out; action not retried/);
   assert.equal(calls, 1);
 });
+test('positive deadline prevents late retries and rejects late success', async () => {
+  let calls = 0;
+  await assert.rejects(until(async () => {
+    if (++calls === 1) throw new DOMException('read timeout', 'TimeoutError');
+    return true;
+  }, { timeoutMs: 20 }), /Observation timed out/);
+  assert.equal(calls, 1, 'no request may start after deadline');
+  await assert.rejects(until(async () => {
+    await new Promise(r => setTimeout(r, 30));
+    return true;
+  }, { timeoutMs: 10 }), /Observation timed out/);
+});
 test('observation retries preserve cancellation and non-timeout failures', async () => {
   const c = new AbortController();
   await assert.rejects(until(async () => {
