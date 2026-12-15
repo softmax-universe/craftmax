@@ -577,7 +577,7 @@ export class Sidecar {
       const {body,...snapshot} = d;
       // Bound the aggregate reconnect projection as well as each persisted timeline.
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
-      const brief = rows => (rows ?? []).slice(-8).map(({children,...row}) => ({...row, expandable: !!children?.length}));
+      const brief = rows => (rows ?? []).slice(-8).map(({children,...row}) => ({...row, expandable: !!children?.length, child_count: children?.length ?? 0}));
       timelines[body] = {...snapshot, entries:(snapshot.entries ?? []).slice(-100),
         ...(snapshot.tiers ? {tiers:{l0:snapshot.tiers.l0.slice(-20),l1:brief(snapshot.tiers.l1),l2:brief(snapshot.tiers.l2)}} : {})};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
