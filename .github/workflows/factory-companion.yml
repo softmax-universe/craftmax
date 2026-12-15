@@ -85,7 +85,11 @@ jobs:
         # Each file can boot multiple native hosts/Wasm guests. Four Node files
         # oversubscribe this four-vCPU runner and starve unrelated watchdogs.
         # Serialize files, not the in-test races; retain every case and deadline.
-        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
+        # actor-e2e is the dedicated compiled-guest gate above; re-running 1200
+        # native parcels here still exhausts the 30m job even serialized.
+        run: |
+          mapfile -t tests < <(find examples/flightdeck/test -name '*.test.mjs' ! -name 'actor-e2e.test.mjs' | sort)
+          node --test --test-concurrency=1 "${tests[@]}"
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
