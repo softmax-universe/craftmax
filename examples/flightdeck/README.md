@@ -1,3 +1,54 @@
+# Flightdeck: resident daemon client
+
+`node examples/flightdeck/run.mjs` now serves only the observability/voice UI.
+Set `COGLET_DAEMON_URL=http://127.0.0.1:25801` explicitly; there is no JS
+runtime fallback, model call, receipt commit, retry, watchdog or scheduler.
+`COMMAND_DECK_PORT` defaults to 25800. Bind remains numeric loopback only.
+
+Start the native daemon separately (see [its contract](../coglet-companion/README.md)):
+
+```sh
+bash examples/coglet-companion/build.sh --release
+BIN=examples/coglet-companion/target/release/craftmax-coglet-companion
+# Bootstrap is explicit and approved, never performed by Flightdeck.
+"$BIN" --init --approve-bootstrap /path/to/fresh-state
+"$BIN" --daemon /path/to/fresh-state 127.0.0.1:25801
+# In another terminal:
+COGLET_DAEMON_URL=http://127.0.0.1:25801 node examples/flightdeck/run.mjs
+```
+
+Required invariant: only daemon SSE ingress populates chat, memory, build-plan,
+spend and event panels. Unknown cost stays null, not zero. Command acceptance
+is not world completion. Pause/Stop cancel; Resume opens new admission, not
+checkpoint restoration. Fabric Stop requires the explicit helper body ID.
+The daemon must own its Fabric connection (`CRAFTMAX_FABRIC_URL` and
+`ADAPTER_TOKEN_FILE`); Flightdeck never opens another adapter connection.
+
+The current daemon snapshot contains PID/revision only. Panels have no historical
+hydration; reconnect and `stream.gap` visibly mark incomplete history. There is
+no Last-Event-ID/replay contract. Live events are bounded to 128 rows per panel.
+Chat shows committed `face.say`/`speech.speak_chunk` actions; an `llm.complete`
+request is telemetry, never a trigger for JS inference. This slice does not add
+missing daemon autonomous model/Factory execution.
+
+Voice is browser speech-recognition input (PTT or continuous, where supported)
+forwarded as the daemon's typed `voice` text command. Browser speech synthesis
+reads daemon speech actions; no API key, WebRTC provider session, prewarm or
+JS model router is used. Browser ASR may use the browser vendor's speech service;
+check browser privacy settings. Unsupported browsers retain text input.
+Continuous recognition ends when the browser ends it; no automatic restart.
+
+Offline integration: `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs`.
+These tests execute the served inline UI against a transport fixture using the
+real HTTP proxy, and explicitly do not claim live model or acoustic proof.
+
+## Historical fixture documentation (not the active launcher)
+
+The former composition is retained under `test-support/legacy-launch.mjs` solely
+to qualify existing Minecraft adapters during the third migration slice. It is
+not imported by `run.mjs`. The material below documents that fixture, not the
+resident daemon UI. Legacy smoke/demo automation is not daemon acceptance.
+
 # CraftMax Command Deck
 
 A self-contained operator/observability sidecar for the native Coglet host.

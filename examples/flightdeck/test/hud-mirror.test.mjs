@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import {hudRconSender} from '../hud-rcon.mjs';
 
 test('launcher RCON wiring publishes only normalized successful changes, including reconnect and repeated clear',async()=>{
-  const source=readFileSync(new URL('../run.mjs',import.meta.url),'utf8');
+  const source=readFileSync(new URL('../test-support/legacy-launch.mjs',import.meta.url),'utf8');
   const start=source.indexOf('        if (!env.RCON_PORT || !env.RCON_PASSWORD)');
   const end=source.indexOf('\n      }) });',start);
   assert.ok(start>=0 && end>start);

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../test-support/legacy-launch.mjs';
 import { NativeFactoryPatches } from '../native-factory-patches.mjs';
 
 for (const stringify of [false, true]) test(`Factory guidance accepts JSON replies (stringified=${stringify})`, async () => {
