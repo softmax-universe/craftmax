@@ -22,7 +22,7 @@ Demo owns daemon lifecycle; port25801 (fixture tests).
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Fabric creative clears block entities; hardness/protection guards remain. Registry-valid state follows neighbor defaults; skills: geometry.rs.
+- Co-builder failure: confirm Stop before releasing regions; unknown Stop retains fences. Walkers: nearby parcels only. Fabric creative clears block entities; hardness/protection intact. Registry-valid state follows neighbor defaults; skills: geometry.rs.
 
 ## Required invariants
 
