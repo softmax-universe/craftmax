@@ -58,6 +58,7 @@ describe the whole original candidate: a capped/repaired candidate is never
 `accepted`, even if its replacement executed successfully. A later independently
 accepted candidate can be a label. No privileged memory, final world state or
 owner chat is inserted. This format is intended for inspection/eval tooling;
-no training adapter or numeric RL bridge is included.
+no training adapter is included. The separate opt-in [typed numeric bridge](numeric-bridge.README.md)
+accepts explicit Minecraft feature/operation records, never inferred prose.
 
 Tests: `node --test evals/export/trajectories.test.mjs`.

@@ -1,4 +1,18 @@
 {
+  "evals/export/numeric-bridge.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "4ffbf477f2421b14a63ad22b3fb693f208addb268b169a814421facb0f116c5b",
+    "callsSignature": "26b5cad62e243dbdfddada0099abcbd691ca4c0e949bd937be592855470c4b5f",
+    "callCount": 72,
+    "sendSites": [],
+    "imports": [
+      {"kind": "ImportDeclaration", "specifier": "node:crypto", "target": null, "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"},
+      {"kind": "ImportDeclaration", "specifier": "node:fs", "target": null, "signature": "ccddeca784224cf113a2fcbbe2e754e96279b34c6af05441fe983aa4d3365d6e"},
+      {"kind": "ImportDeclaration", "specifier": "node:path", "target": null, "signature": "137f799666ba30b16f583e3bde8ab04624ba2e00baf5bb0a1d0cc965a74aba6e"},
+      {"kind": "ImportDeclaration", "specifier": "node:url", "target": null, "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"},
+      {"kind": "ImportDeclaration", "specifier": "./trajectories.mjs", "target": "evals/export/trajectories.mjs", "signature": "d10090173344ad9dc4882f2680593b82debbd5885f704a2ed4a46f7dc04f2aa8"}
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
