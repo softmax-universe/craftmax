@@ -16,7 +16,8 @@ case "${1:-}" in
       'CRAFTMAX_WORLD_SEED overrides the populated seed. CRAFTMAX_WORLD_SNAPSHOT=/path/to/world-or-backup.tar.gz imports a disposable copy (Fabric only).' \
       'Install: npm --prefix driver ci; npm --prefix connector ci; npm --prefix minds ci' \
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
-      'Ctrl-C stops the owned server and Deck; run evidence and world are retained.'
+      'COGLET_DAEMON_PORT defaults to 25801 (loopback); a fresh resident daemon is initialized per run.' \
+      'Ctrl-C stops the owned server, daemon and Deck; run evidence and world are retained.'
     exit 0 ;;
   ''|--preflight|--smoke) ;;
   *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2 ;;
@@ -57,12 +58,14 @@ unset CRAFTMAX_BODY
 (cd "$ADAPTER" && ./gradlew --no-daemon jar)
 owned=0
 deck=''
+daemon=''
 joiner=''
 cleanup() {
   local result=$?
   trap - EXIT INT TERM
   if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
   if [[ -n "$deck" ]]; then kill -TERM "$deck" 2>/dev/null || true; wait "$deck" || true; fi
+  if [[ -n "$daemon" ]]; then kill -TERM "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; fi
   if [[ "$owned" == 1 ]]; then bash "$SERVER" down || result=1; fi
   exit "$result"
 }
@@ -79,6 +82,32 @@ node scripts/demo-coglet-setup.mjs
 node scripts/demo-coglet-setup.mjs --join &
 joiner=$!
 echo "Run: $RUN"
+# This run owns a fresh native deployment; Flightdeck is only its HTTP/UI client.
+export COGLET_DAEMON_PORT="${COGLET_DAEMON_PORT:-25801}"
+if [[ ! "$COGLET_DAEMON_PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$COGLET_DAEMON_PORT < 1 || 10#$COGLET_DAEMON_PORT > 65535 )); then
+  echo 'COGLET_DAEMON_PORT must be 1..65535' >&2; exit 2
+fi
+export COGLET_DAEMON_URL="http://127.0.0.1:$((10#$COGLET_DAEMON_PORT))"
+export CRAFTMAX_FABRIC_URL="ws://127.0.0.1:$ADAPTER_PORT"
+export ADAPTER_TOKEN_FILE
+"$COGLET_BIN" --init --approve-bootstrap "$CRAFTMAX_STATE_ROOT"
+"$COGLET_BIN" --daemon "$CRAFTMAX_STATE_ROOT" "${COGLET_DAEMON_URL#http://}" >"$RUN/daemon.log" 2>&1 &
+daemon=$!
+# Bound readiness and require our child's PID, not another daemon on this port.
+node --input-type=module - "$daemon" <<'NODE'
+const pid = Number(process.argv[2]);
+const deadline = Date.now() + 30_000;
+while (Date.now() < deadline) {
+  try { process.kill(pid, 0); } catch { throw Error('Coglet daemon exited before health readiness; see daemon.log'); }
+  try {
+    const response = await fetch(`${process.env.COGLET_DAEMON_URL}/health`, { signal: AbortSignal.timeout(1000) });
+    const health = await response.json();
+    if (response.ok && health.ok === true && health.result?.pid === pid && health.result?.state === 'ready') process.exit(0);
+  } catch { /* startup can precede the HTTP listener */ }
+  await new Promise(resolve => setTimeout(resolve, 100));
+}
+throw Error('Coglet daemon health timed out; see daemon.log');
+NODE
 if [[ "${1:-}" == --smoke ]]; then
   # Fresh isolated world + Deck; assertions in scripts/smoke-coglet-demo.mjs (live mode, no fake adapter).
   node examples/flightdeck/run.mjs &
