@@ -41,6 +41,8 @@ async function halt() {
 }
 try {
   execFileSync(bin, ['--init', '--approve-bootstrap', root], { timeout: 120000 });
+  const productWal = join(root, 'guests', 'product.wal');
+  const bootstrapWal = readFileSync(productWal);
   const daemonURL = await boot();
   const pid = daemon.pid;
   ui = await launch({ COGLET_DAEMON_URL: daemonURL, COMMAND_DECK_PORT: '0' });
@@ -112,9 +114,21 @@ try {
   await deck.close(); deck = undefined; await ui.close(); ui = undefined;
   // Real process restart opens retained state without another --init.
   await halt();
+  const retainedWal = readFileSync(productWal);
+  assert.ok(retainedWal.length > bootstrapWal.length, 'accepted inputs persisted beyond bootstrap');
+  assert.deepEqual(retainedWal.subarray(0, bootstrapWal.length), bootstrapWal, 'bootstrap history is retained');
   const reopened = await boot();
   assert.notEqual(daemon.pid, pid);
   assert.equal((await (await fetch(reopened + '/health')).json()).ok, true);
+  assert.deepEqual(readFileSync(productWal), retainedWal, 'reopen preserves every pre-restart accepted write');
+  const next = await (await fetch(reopened + '/api/command', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'voice', turn: '33333333333333333333333333333333', text: 'Hello after retained-state restart' }),
+  })).json();
+  assert.equal(next.ok, true, 'recovered sequence admits a new real guest commit');
+  const continuedWal = readFileSync(productWal);
+  assert.ok(continuedWal.length > retainedWal.length, 'new accepted write extends retained history');
+  assert.deepEqual(continuedWal.subarray(0, retainedWal.length), retainedWal, 'restart never replaces prior commits');
   console.log('PASS native-daemon-release: Chromium UI, chat, final voice, controls, SSE spend, no model execution, UI reconnect and durable daemon reopen');
 } finally {
   await deck?.close(); await ui?.close(); await halt();
