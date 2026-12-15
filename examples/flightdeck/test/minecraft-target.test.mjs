@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { minecraftTarget, minecraftState } from '../factory-skills.mjs';
 
 test('Minecraft target advertises only installed primitives and live state fields', () => {
@@ -11,6 +12,17 @@ test('Minecraft target advertises only installed primitives and live state field
   assert.match(target.target_docs, /claim.*reach/);
   assert.equal(Object.keys(minecraftTarget(['mc.goto']).primitives).length, 1);
 });
+test('native and JS targets keep tolerance-aware bounce guidance in sync', () => {
+  const target = minecraftTarget();
+  const native = JSON.parse(readFileSync(new URL('../../coglet-companion/minecraft-target.json', import.meta.url)));
+  assert.deepEqual(native, target);
+  const guidance = target.primitives['mc.goto'].description;
+  assert.match(guidance, /r:1.*fixed low\/high waypoints at least 4 blocks apart/);
+  assert.match(guidance, />=2 blocks of real vertical travel/);
+  assert.match(guidance, /verify live pos\/receipt evidence after every leg/);
+  assert.match(guidance, /separation must exceed the sum of radii/);
+});
+
 test('state projection is fresh, detached and includes owner gaze', () => {
   const wire = {params:{data:{pos:{x:1.5,y:80,z:2},owner:{player:'p_owner',gaze:{x:4,y:80,z:3}},hp:20,inventory:[]}}};
   const first = minecraftState(wire,'creative-sandbox');

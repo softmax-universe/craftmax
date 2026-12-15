@@ -56,6 +56,51 @@ class DanceMotionTest {
         assertTrue(motion.samples.getLast().distance(origin) <= 1);
     }
 
+    @Test void fiveVerticalBouncesHaveTwoBlockExcursionsOnEveryLeg() {
+        var world = new TaskRunnerTest.World();
+        world.pos = new Vec3(-5, 78, -1);
+        long[] now = {0};
+        var runner = new TaskRunner(world, () -> now[0], (id, pos) -> {});
+        // Fixed endpoints, not offsets recomputed from tolerance-shifted arrivals.
+        var low = world.pos;
+        var high = low.add(0, 4, 0);
+        for (int cycle = 0; cycle < 5; cycle++) {
+            for (var target : List.of(high, low)) {
+                var start = world.pos;
+                long started = now[0];
+                var receipts = new ArrayList<Result>();
+                runner.submit(new Action("bounce-" + cycle + "-" + target.y(), "mc.goto", "h_pip", 5,
+                    Map.of("x", target.x(), "y", target.y(), "z", target.z(), "r", 1)), receipts::add);
+                for (int tick = 0; receipts.isEmpty() && tick < 100; tick++) {
+                    now[0] += 50;
+                    runner.tick();
+                }
+                assertEquals(1, receipts.size());
+                assertEquals("done", receipts.getFirst().status());
+                assertEquals("arrived", receipts.getFirst().code());
+                double vertical = world.pos.y() - start.y();
+                assertTrue(target == high ? vertical >= 2 : vertical <= -2,
+                    "each of the ten bounce legs must move >=2 blocks in the requested direction");
+                assertTrue(now[0] > started, "an arrived receipt alone is not a bounce");
+                assertTrue(world.pos.distance(target) <= 1);
+                assertEquals(low.x(), world.pos.x());
+                assertEquals(low.z(), world.pos.z());
+            }
+        }
+    }
+
+    @Test void touchingVerticalArrivalSpheresCanSwallowAllFiveBounces() {
+        var origin = new Vec3(-5, 78, -1);
+        var targets = new ArrayList<Vec3>();
+        for (int cycle = 0; cycle < 5; cycle++) {
+            targets.add(origin.add(0, 1, 0)); // y=79
+            targets.add(origin.add(0, -1, 0)); // y=77
+        }
+        var motion = fly(targets, 1);
+        assertEquals(500, motion.duration); // ten arrival checks, no movement ticks
+        assertTrue(motion.samples.stream().allMatch(origin::equals));
+    }
+
     @Test void arrivedReceiptsAloneDoNotProveADance() {
         var origin = new Vec3(-5, 78, -1);
         var nudges = fly(List.of(origin.add(1, 0, 0), origin, origin.add(-1, 0, 0), origin), 1);
