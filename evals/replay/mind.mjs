@@ -221,17 +221,42 @@ export function readTape(path, options = {}) {
 }
 
 // Injection is an in-process test seam only; CLI uses fixed real reducer bindings.
-export function replayMind(tape, { body, step } = {}) {
+export function replayMind(tape, options = {}) {
+  return replayTo(tape, options, tape?.steps?.length, false);
+}
+
+// Canonical verified checkpoint: never accepts caller-supplied per-step resets.
+export function replayCheckpoint(tape, {body, at} = {}) {
+  return replayTo(tape, {body}, at, true);
+}
+
+export function advanceCheckpoint(mind, input, memory) {
+  const step = reducers.get(mind);
+  if (!step) throw Error('unsupported tape binding');
+  json(memory); event(input, memory.body);
+  const out = step(freeze(structuredClone(input)), freeze(structuredClone(memory)));
+  output(out, memory.body);
+  return freeze(structuredClone(out));
+}
+
+function replayTo(tape, { body, step } = {}, at, checkpoint) {
   if (!loadedTapes.has(tape)) throw Error('readTape validation required');
   if (typeof body !== 'string' || body !== tape.header.body) throw Error('explicit matching --body required');
+  if (!Number.isSafeInteger(at) || at < 0 || at > tape.steps.length) throw Error('invalid checkpoint index');
   step ??= reducers.get(tape.header.mind);
   let memory = freeze(structuredClone(tape.header.initial_memory));
-  for (const row of tape.steps) {
+  for (const row of tape.steps.slice(0, at)) {
     const out = step(freeze(structuredClone(row.event)), memory);
     output(out, body);
-    if (!isDeepStrictEqual(out.actions, row.actions)) return { status: 'diverged', step: row.seq, field: 'actions' };
-    if (hash(out.memory) !== row.memory_sha256) return { status: 'diverged', step: row.seq, field: 'memory' };
+    if (!isDeepStrictEqual(out.actions, row.actions)) {
+      if (checkpoint) throw Error('checkpoint diverged');
+      return { status: 'diverged', step: row.seq, field: 'actions' };
+    }
+    if (hash(out.memory) !== row.memory_sha256) {
+      if (checkpoint) throw Error('checkpoint diverged');
+      return { status: 'diverged', step: row.seq, field: 'memory' };
+    }
     memory = freeze(structuredClone(out.memory));
   }
-  return { status: 'passed', steps: tape.steps.length };
+  return checkpoint ? freeze(structuredClone(memory)) : { status: 'passed', steps: tape.steps.length };
 }
