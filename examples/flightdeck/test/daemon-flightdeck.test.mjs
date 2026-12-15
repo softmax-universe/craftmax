@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { launch } from '../run.mjs';
 import { CogletDaemon } from '../coglet-host.mjs';
 import { mountDaemonVoice } from '../duplex-ui.mjs';
+import { daemonHandler, mountDaemonDeck } from '../coglet-router.mjs';
 
 async function fixture(t) {
   const requests = [], streams = new Set();
@@ -152,4 +153,40 @@ test('PTT/continuous voice forwards only final transcripts; cancel and late even
   recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'late' }], { isFinal: true })] });
   assert.deepEqual(sent, ['final']); voice.start(true); assert.equal(recognition.continuous, true);
   voice.reply({ text: 'Daemon speech' }); assert.equal(utterances[0].text, 'Daemon speech');
+});
+
+test('malformed request targets return 400 without escaping the handler', async () => {
+  let status, ended = false;
+  const handler = daemonHandler({}, { origin: 'http://127.0.0.1:1234', html: '' });
+  await handler({ url: '//[', headers: {} }, {
+    writeHead(value) { status = value; }, end() { ended = true; }
+  });
+  assert.equal(status, 400); assert.equal(ended, true);
+});
+
+test('reordered admissions cannot replace the latest accepted steering turn', async () => {
+  const nodes = new Map(), pending = [], posts = [];
+  const node = id => {
+    if (!nodes.has(id)) nodes.set(id, { value: '', textContent: '', handlers: {},
+      addEventListener(type, fn) { this.handlers[type] = fn; } });
+    return nodes.get(id);
+  };
+  const { stream } = mountDaemonDeck({
+    window: { crypto: { randomUUID }, addEventListener() {},
+      EventSource: class { addEventListener() {} close() {} } },
+    document: { getElementById: node },
+    fetch: async (_, options) => { posts.push(JSON.parse(options.body));
+      return new Promise(resolve => pending.push(() => resolve({ ok: true, json: async () => ({ ok: true }) }))); },
+    mountVoice: () => ({ cancel() {} })
+  });
+  const submit = text => {
+    node('input').value = text;
+    node('chat-form').handlers.submit({ preventDefault() {} });
+  };
+  node('input-kind').value = 'chat'; submit('A'); submit('B');
+  pending[1](); await new Promise(resolve => setImmediate(resolve));
+  pending[0](); await new Promise(resolve => setImmediate(resolve));
+  node('input-kind').value = 'steer'; submit('adjust B');
+  assert.equal(posts[2].turn, posts[1].turn);
+  pending[2](); stream.close();
 });

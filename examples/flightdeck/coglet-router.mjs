@@ -4,7 +4,9 @@ import { pipeline } from 'node:stream/promises';
 // planner, model port or scheduler belongs on the server side of Flightdeck.
 export function daemonHandler(client, { origin, html }) {
   return async (req, res) => {
-    const url = new URL(req.url, origin);
+    let url;
+    try { url = new URL(req.url, origin); }
+    catch { res.writeHead(400); res.end(); return; }
     if (req.headers.host !== new URL(origin).host ||
         (req.headers.origin && req.headers.origin !== origin)) {
       res.writeHead(403); res.end(); return;
@@ -59,6 +61,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
     if (panels[key].length > 128) panels[key].shift(); show(key); };
   const turn = () => window.crypto.randomUUID().replaceAll('-', '');
   let activeTurn = turn();
+  let submitted = 0, admitted = 0;
   async function command(value) {
     const response = await fetch('/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
     const result = await response.json();
@@ -68,9 +71,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
   }
   async function submit(op, text) {
     const candidate = op === 'steer' ? activeTurn : turn();
+    const order = ++submitted;
     try {
       await command({ op, turn: candidate, text });
-      if (op !== 'steer') activeTurn = candidate;
+      if (op !== 'steer' && order > admitted) { activeTurn = candidate; admitted = order; }
     } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   }
   $('chat-form').addEventListener('submit', event => {
