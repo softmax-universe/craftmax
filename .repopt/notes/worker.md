@@ -92,7 +92,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - D1b: six real CLIs, never hash-only refresh. Small-jobs: pre-effect follow/collect/give captures; receive faults latch flush; close fences late receipts.
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
-- Clear: `connector/area-clear.README.md`. Authorize reads/receipts; feet/eye LOS, ranked finite endpoints, arrival recheck/stop on reach. Fabric real/hypothetical parity. Creative≤8 protected cells/tick; survival intact. Area cap96(default)/2000(max), wire-aligned; bounded walking navigation. Paper20x10x20:radius16; reinstall SDK post-schema.
+- Clear: `connector/area-clear.README.md`. Authorize reads/receipts; feet/eye LOS, ranked finite endpoints, arrival recheck/stop on reach. Fabric real/hypothetical parity. Creative≤8 protected cells/tick; survival intact. Area cap96(default)/2000(max), wire-aligned; receipts≤1MiB, inbound/state≤64KiB; bounded walking navigation. Paper20x10x20:radius16; reinstall SDK post-schema.
 - Scan: rank air with stone; retain support at cap256.
 
 ## Deck voice
