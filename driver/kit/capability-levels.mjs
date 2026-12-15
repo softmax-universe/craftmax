@@ -93,7 +93,9 @@ export function capabilityLevels(suites) {
     const acting=connected && e.some(f=>!conflicts.has(f.id) && (f.kind==='executing' || (f.kind==='receipt' && f.valid && f.status==='done')));
     const observed=e.filter(f=>f.kind==='observed_effect' && !conflicts.has(f.id) &&
       suites.some(s=>s.name===f.suite && s.status==='pass' && s.checks.some(c=>c.name===f.check && c.status==='pass')));
-    const trials=new Set(observed.map(f=>JSON.stringify([f.suite,f.id])));
+    // Suite attribution is not a trial: copying one observed request into
+    // another suite cannot establish repeat completion in this connection.
+    const trials=new Set(observed.map(f=>f.id));
     const completed=acting && trials.size>0;
     // Bounded repeat evidence, not a production reliability/SLA claim. Refusals
     // and missing/failed/skipped selected checks cannot become a repeat pass.

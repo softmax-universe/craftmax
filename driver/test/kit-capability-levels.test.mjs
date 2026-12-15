@@ -39,6 +39,15 @@ test('receipt alone, disconnected dispatch, rejection and wrong attribution cann
   }
 });
 
+test('two suite names cannot turn one request into repeat completion',()=>{
+  const one=suite([...setup(),...trial('one')]);
+  const duplicate={...one,name:'duplicate'};
+  const result=capabilityLevels([one,duplicate]).find(c=>c.op==='mc.goto');
+  assert.equal(result.completedTrials,1);
+  assert.equal(result.level,'completed');
+  assert.equal(result.levels.reliable,false);
+});
+
 test('missing repeat, cached IDs, conflicting results and invalid native evidence never prove reliability',()=>{
   assert.equal(row([...setup(),...trial('one'),...trial('one')]).completedTrials,1);
   assert.equal(row([...setup(),...trial('one'),request('two'),receipt('two')]).levels.reliable,false);
