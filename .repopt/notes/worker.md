@@ -11,6 +11,9 @@
 - Fabric flight mocks: both snapTo overloads.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
+- Fabric flight mocks must cover both snapTo overloads. Creative `mc.place` recovery hovers two blocks above the cell (r=1) to avoid self-occupancy; area stance unchanged. Offline `bench-approach.test.mjs` plus owned creative Fabric `driver/conformance/bench-approach.test.mjs` cover the bounded retry and independent server/client block views (not full live curriculum proof).
+- Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
+- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke: fresh RCON trace.
 
 - Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.

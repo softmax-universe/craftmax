@@ -3,8 +3,8 @@
 // instead of burning a Slow planner round. Never loops and never widens scope.
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
 // Goto arrival measures feet, while place also checks eye-to-cell visibility.
-// Radius 2 can stop behind the preceding bench row: arrive at the target cell
-// instead of treating a nearby (but still occluded) pose as a usable stance.
+// Radius 2 can stop behind the preceding bench row; use a closer stance,
+// but keep a placing helper above the cell it is about to fill.
 const APPROACH_RADIUS = 1;
 
 
@@ -24,7 +24,11 @@ function isZeroChangeReachRefusal(outcome) {
 export function approachTarget(op, args) {
   if (!BUILD_OPS.has(op) || ![args?.x, args?.y, args?.z].every(Number.isInteger)) return undefined;
   const mid = (a, b) => Number.isInteger(b) ? Math.floor((a + b) / 2) : a;
-  return { x: mid(args.x, args.x2), y: mid(args.y, args.y2), z: mid(args.z, args.z2), r: APPROACH_RADIUS };
+  // A flying helper must not arrive inside the block it will place. With r=1,
+  // two blocks above keeps even the lowest arrival outside the target cube,
+  // while the eye remains within four-block reach. Area ops own their stances.
+  return { x: mid(args.x, args.x2), y: op === 'mc.place' ? args.y + 2 : mid(args.y, args.y2),
+    z: mid(args.z, args.z2), r: APPROACH_RADIUS };
 }
 
 export async function actWithApproach({ act, op, args, deadline_s, playProfile, shouldContinue = () => true, onStep = () => {} }) {
