@@ -814,9 +814,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "65127467cb95d05fee769b5ce8c8990e08ca22abb63392d84142f908ddfaf4a3",
-    "callsSignature": "9b9e6b6099a13de335ba486f6741e1bb6629ba2ab6c67d9da61c5c4ff862c580",
-    "callCount": 106,
+    "executableSignature": "2bb2390375a61cbd38427da7911ee5512ba4419d7efecae1dd3ca558dbd67d56",
+    "callsSignature": "180854f37b4182abe575768653ddc9ed58eec1ad5385b51c41c298f711fa9590",
+    "callCount": 110,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
@@ -843,6 +843,12 @@
         "specifier": "./library.mjs",
         "target": "skills/cogent/library.mjs",
         "signature": "d100aa13141c8c2c8e1bb41cf883f997a231de08f0a9caa49800169126f184e5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       },
       {
         "kind": "ImportDeclaration",
