@@ -123,7 +123,12 @@ export function plannedPaperPort({plan,stock,mode,partialDoneControl=false}){
     return {type:'completion',status:'done'};
    }
    await until(()=>f.job&&!f.jobs.active(f.body),signal,600000);
-   const done=f.jobs.status({body:f.body,job_id:f.job.job_id});return {type:'completion',status:done.done?'done':'failed'};
+   const done=f.jobs.status({body:f.body,job_id:f.job.job_id});
+   if(!done.done){
+    const {status,total,placed,skipped,refused,pending,failure}=done;
+    console.error('BQ build incomplete:',JSON.stringify({status,total,placed,skipped,refused,pending,failure}));
+   }
+   return {type:'completion',status:done.done?'done':'failed'};
   },
   async confirmPreview({fixture,preview,signal}){
    const f=states.get(fixture.worldId);if(preview.id!==f.preview.id)throw Error('preview identity changed');
