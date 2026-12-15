@@ -74,6 +74,30 @@ regressions in `node --test evals/test/action-audit.test.mjs` are authored offli
 fixtures, NOT Paper captures or world replay evidence. No BQ4/nightly,
 build-quality or red-team gate is changed.
 
+## Offline fork-probe audit (#141 slice)
+
+`probeFork` in `evals/replay/fork-probe.mjs` verifies reducer-state isolation
+from a canonical checkpoint. `replayCheckpoint(tape, {body, at})` replays the
+sealed tape through step N and refuses unverified tapes or caller-supplied
+per-step resets. Control keeps that frozen clone; only the candidate runs the
+chosen reducer inputs (at most 64). Chosen acts must be the same-body recorded
+event shape; `mc.result` world receipts are rejected rather than used to force
+an item into memory.
+
+`target.path` is an explicit memory path. `target.equals` compares the
+independent observation; `target.item` is allowed only when that path is an
+inventory-slot array (`{item, count}`). Isolation means the candidate
+observation matches and the untouched control does not. Failures: control
+already has the item/result (`contaminated`), shared mutable refs
+(`shared-state`), branch body/checkpoint mismatch (`identity-mismatch`),
+missing path (`missing-observation`). This is not a world, Paper, or BQ claim.
+
+CLI (checkpoint contamination/absence only; it does not invent acts):
+`node evals/replay/fork-probe.mjs PRIVATE_MIND_TAPE.jsonl --body ID --at N --path inventory --item minecraft:diamond`.
+Aggregate JSON only. Invalid tapes exit 2 with a fixed diagnostic.
+`node --test evals/test/fork-probe.test.mjs` covers the positive candidate-only
+result, control-already-has-item, and shared-state mutants.
+
 ## Offline move-block goal audit (#141 slice)
 
 `auditMoveBlockGoal({goal, actions, results, observations})` from
