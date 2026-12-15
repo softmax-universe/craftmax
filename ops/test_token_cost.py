@@ -3,6 +3,7 @@ from copy import deepcopy
 from decimal import Decimal as D
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -148,6 +149,23 @@ class TokenCostTests(unittest.TestCase):
             (data if where == "input" else data[where])[key] = value
             with self.assertRaises(ValueError):
                 token_cost.convert(data)
+
+    def test_importlib_from_root_without_pythonpath(self):
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        code = (
+            "import importlib.util, sys; before = list(sys.path); "
+            "spec = importlib.util.spec_from_file_location('token_cost', 'ops/token-cost.py'); "
+            "module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module); "
+            "assert sys.path == before; "
+            "result = module.convert({'requests': [], 'provenance': "
+            "{'kind': 'measured', 'environment': 'offline', 'source': 'test'}}); "
+            "assert result['prices'] == {}"
+        )
+        run = subprocess.run([sys.executable, "-c", code], env=env,
+                             cwd=SCRIPT.resolve().parent.parent,
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_cli_decimal_roundtrip_and_error(self):
         with tempfile.TemporaryDirectory() as directory:

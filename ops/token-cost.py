@@ -4,11 +4,18 @@ import argparse
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
+import importlib.util
 import json
 from pathlib import Path
 import sys
 
-import capacity
+# Resolve the sibling by file path for both CLI and importlib callers; do not
+# depend on or mutate the caller's sys.path (nor import an unrelated capacity).
+_CAPACITY_SPEC = importlib.util.spec_from_file_location(
+    "_token_cost_capacity", Path(__file__).with_name("capacity.py"))
+assert _CAPACITY_SPEC is not None and _CAPACITY_SPEC.loader is not None
+capacity = importlib.util.module_from_spec(_CAPACITY_SPEC)
+_CAPACITY_SPEC.loader.exec_module(capacity)
 
 D = Decimal
 COUNTS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
