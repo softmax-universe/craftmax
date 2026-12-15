@@ -42,7 +42,53 @@ try {
   });
   const installed = path.join(dir, 'node_modules/craftmax-connector');
   assert.equal(lstatSync(path.join(installed, 'node_modules/@softmax/craftmax-client')).isSymbolicLink(), false);
+  // Parse every shipped JS module, including opt-in hosts, without executing
+  // browser/CLI entrypoints. Resolve from the installed file, never this checkout.
+  execFileSync(process.execPath, ['--experimental-vm-modules', '--experimental-import-meta-resolve', '--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import {readdirSync, readFileSync, statSync} from 'node:fs';
+    import {join} from 'node:path';
+    import {pathToFileURL, fileURLToPath} from 'node:url';
+    import {SourceTextModule} from 'node:vm';
+    const installed = ${JSON.stringify(installed)};
+    let count = 0;
+    function check(dir) {
+      for (const entry of readdirSync(dir, {withFileTypes:true})) {
+        if (entry.name === 'node_modules') continue;
+        const file = join(dir, entry.name);
+        if (entry.isDirectory()) { check(file); continue; }
+        if (!/\\.(?:mjs|js)$/.test(file)) continue;
+        const url = pathToFileURL(file).href;
+        const module = new SourceTextModule(readFileSync(file, 'utf8'), {identifier:url});
+        for (const specifier of module.dependencySpecifiers) {
+          const resolved = import.meta.resolve(specifier, url);
+          if (resolved.startsWith('node:')) continue;
+          assert.ok(statSync(fileURLToPath(resolved)).isFile(), file + ': ' + specifier);
+        }
+        count++;
+      }
+    }
+    check(installed);
+    const {streamingModelBackend} = await import(pathToFileURL(join(installed, 'connector/model-stream.mjs')));
+    const backend = streamingModelBackend({url:'https://example.invalid/chat', model:'test',
+      usageLogger:{record(){}}, fetchImpl:async () => new Response(
+        'data: {"choices":[{"index":0,"delta":{"content":"{}"}}]}\\n\\ndata: [DONE]\\n\\n',
+        {headers:{'content-type':'text/event-stream'}})});
+    assert.deepEqual(await backend.complete({purpose:'test',prompt:'JSON',schema:{type:'object'}}), {});
+    console.log('installed runtime closure PASS (' + count + ' modules); model stream completion PASS');
+  `], {cwd:dir, stdio:'inherit', timeout:15_000});
   const manifest = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8'));
+  assert.deepEqual(manifest.exports, {
+    '.':'./connector/index.mjs',
+    './capability-catalog':'./connector/capability-catalog.mjs',
+    './traces-shipper':'./connector/traces-shipper.mjs',
+    './adapter-transport':'./connector/adapter-transport.mjs',
+  });
+  for (const name of ['connector/reference', 'connector/runtime/fixture.mjs',
+    'connector/runtime/numbers_ws_fixture.mjs', 'driver/src/agent-session.mjs',
+    'driver/src/mcp.mjs', 'driver/src/owner.mjs']) {
+    assert.equal(existsSync(path.join(installed, name)), false, 'unsupported fixture: ' + name);
+  }
   assert.equal(manifest.bin, undefined);
   assert.equal(manifest.dependencies['@softmax-universe/aide'], undefined);
   assert.equal(existsSync(path.join(installed, 'connector/gateway')), false);

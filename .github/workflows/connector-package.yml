@@ -1,0 +1,33 @@
+name: connector-package
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/*pack-connector.mjs'
+      - 'connector/**'
+      - 'driver/src/**'
+      - 'driver/bin/gen-types.mjs'
+      - 'minds/**'
+      - 'packs/demo-town/**'
+      - 'skills/cogent/**'
+      - 'sdk/js/**'
+      - 'spec/v0.1/**'
+      - 'docs/cogent-guide.md'
+      - '.github/workflows/connector-package.yml'
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installed-connector:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify isolated installed runtime with lifecycle scripts disabled
+        run: node scripts/test-pack-connector.mjs
