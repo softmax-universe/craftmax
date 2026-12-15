@@ -12,7 +12,7 @@
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
 
-- Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
+- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -31,16 +31,18 @@
 
 ## Task-local references
 
-Required: relevant sections of [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`.
+Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
+Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned companion; health≠admission; tests≠Paper).
+
 ## Face/voice recovery
 
-Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
+Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Offline transport test: `node --test examples/flightdeck/test/post-stop-chat.test.mjs` (not Paper/live-model proof).
 
 ## Suggested commands
 

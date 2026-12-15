@@ -82,3 +82,18 @@ export async function settleNativeTurn({ watchdogTurns, target, watch, sidecar, 
     refresh();
   }
 }
+export { TERMINAL_REASONS, terminal, failureTerminal } from './native-chat-text.mjs';
+import { terminal } from './native-chat-text.mjs';
+export function terminalLedger(sidecar) {
+  const ended = new Map();
+  return (body, id, value) => {
+    if (!id || ended.has(id)) return;
+    ended.set(id, value);
+    if (ended.size > 200) ended.delete(ended.keys().next().value);
+    const data = { id, body, terminal: terminal(value.reason, value.provider_route), at: Date.now() };
+    sidecar.emit('turn.terminal', data);
+    sidecar.emit('state.update', { status: { last_terminal: data } });
+    if (data.terminal.reason !== 'completed') sidecar.error({ body, message_id: id, terminal: data.terminal,
+      message: `Turn ended: ${data.terminal.reason}${data.terminal.provider_route ? ' · ' + data.terminal.provider_route : ''}` });
+  };
+}
