@@ -551,16 +551,21 @@ Repeat with `--fault=policy`, `--fault=stop`, `--fault=deadline` and `--fault=of
 for real post-input-autofill interruption tests. Unit/schema/MCP tests run through
 `npm --prefix driver test`. See `docs/evidence/client-adapter/merchant-proof.md`.
 
-### Optional gate and portal input
+### Optional gate, wooden-door and portal input
 
 `survivalOps: ['mc.interact','mc.ignite']` independently enables two strict,
 stationary native player capabilities (neither is a generic use-item operation):
 
-- `mc.interact {x,y,z,open}` sets an ordinary wooden/nether fence gate. Require an
+- `mc.interact {x,y,z,open}` sets an ordinary wooden/nether fence gate or wooden
+  door (either half selects the pair), using the existing open-state evidence. Require an
   empty selected hand and crafting/offhand slots, visible four-block reach and
   native line of sight. Already-matching state returns `changed:0` without input;
   otherwise `changed:1` requires an actual inbound gate state. Opening may reverse
-  vanilla gate facing along the same axis. No door, trapdoor, chest or navigation.
+  vanilla gate facing along the same axis. Doors bind matching lower/upper material,
+  facing, hinge, power and open state; both cells require claim, perception, reach,
+  LOS and vacancy through final send. Changed doors require matching inbound state
+  for both halves. Iron doors, trapdoors, chests and navigation remain unsupported.
+  Door tests are native mocks, not physical Paper qualification.
 - `mc.place` admits carried obsidian alongside dirt/stone/cobblestone using the
   existing support, reach, policy and exact one-item consumption checks.
 - `mc.ignite {x,y,z,axis:'x'|'z'}` lights only an overworld 2-wide, 3-high interior
@@ -570,7 +575,7 @@ stationary native player capabilities (neither is a generic use-item operation):
   clicks, arbitrary fire, navigation or portal traversal. Success requires six
   inbound portal cells of the requested axis and exactly one native tool damage.
 
-Required invariant: policy covers the actor, gate or entire frame/interior through
+Required invariant: policy covers the actor, gate, both door halves or entire frame/interior through
 native send; Stop/deadline/disconnect and synchronous callback changes revoke
 input. No additional effect is admitted after the one packet. Sent uncertainty or
 an interrupted pending native continuation permanently retires the actor, including
