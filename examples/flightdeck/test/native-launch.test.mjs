@@ -35,8 +35,8 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
   };
   const physical = () => adapter.applications.filter(m => m.method === behavior.op);
   adapter.respond = (ws, m) => ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',
-    code:m.method==='mc.reply'?'shown':m.method==='mc.stop'?'stopped':'arrived',note:'',
-    evidence:m.method==='mc.reply'?{shown:m.params.args.text,moderation:'passed'}:m.method==='mc.stop'?{cancelled:null}:{pos:m.params.args}}}));
+    code:m.method==='mc.reply'?'shown':m.method==='mc.stop'?'stopped':m.method==='mc.follow'?'deadline_reached':'arrived',note:'',
+    evidence:m.method==='mc.reply'?{shown:m.params.args.text,moderation:'passed'}:m.method==='mc.stop'?{cancelled:null}:{pos:{x:10,y:70,z:10}}}}));
   const root = mkdtempSync(join(tmpdir(),'native-executable-factory-')), token = join(root,'token');
   writeFileSync(token,adapter.config.token);
   let runtime, factoryCalls=0, plannerCalls=0;
