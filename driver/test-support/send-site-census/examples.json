@@ -661,9 +661,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6d45e8670fc93f452c3893915192fc616de20e7364b2651f1f0b26d1daaa4671",
-    "callsSignature": "123da59e36cfd464082355b4f5b1b9dc06f96c491de699173be6fe47be636334",
-    "callCount": 107,
+    "executableSignature": "005362e01a970b9f58b135761c83fdce969dd0bd92de56d03537d3b88d5b9395",
+    "callsSignature": "4ba22e6e72f40d3313fae1fa2403f56af79f0559d228cfb2b30119194be014a4",
+    "callCount": 109,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
