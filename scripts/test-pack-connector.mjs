@@ -75,7 +75,14 @@ try {
         'data: {"choices":[{"index":0,"delta":{"content":"{}"}}]}\\n\\ndata: [DONE]\\n\\n',
         {headers:{'content-type':'text/event-stream'}})});
     assert.deepEqual(await backend.complete({purpose:'test',prompt:'JSON',schema:{type:'object'}}), {});
-    console.log('installed runtime closure PASS (' + count + ' modules); model stream completion PASS');
+    const {offlineSimulator} = await import(pathToFileURL(join(installed, 'skills/cogent/simulation.mjs')));
+    const simulator = await offlineSimulator();
+    assert.equal(typeof simulator.io.act, 'function');
+    const {HELPER_PIN, catalogBytes} = await import(pathToFileURL(join(installed, 'connector/runtime/minecraft-surface.mjs')));
+    const {createHash} = await import('node:crypto');
+    assert.equal(createHash('sha256').update(readFileSync(join(installed, 'coglets/minecraft-helper/helper.catalog.v1.json'))).digest('hex'), HELPER_PIN);
+    assert.ok(catalogBytes().length > 0);
+    console.log('installed runtime closure PASS (' + count + ' modules); model stream, offline simulator and native catalog PASS');
   `], {cwd:dir, stdio:'inherit', timeout:15_000});
   const manifest = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8'));
   assert.deepEqual(manifest.exports, {

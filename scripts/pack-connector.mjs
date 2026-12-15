@@ -10,6 +10,9 @@ import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const packageFiles = [
   'skills/cogent/', 'connector/',
+  // The default synthesis simulator imports these trusted offline IO fixtures.
+  'skills/cogent/tests/survival-fixture.mjs', 'skills/cogent/tests/fixture.mjs',
+  'coglets/minecraft-helper/helper.catalog.v1.json', 'coglets/minecraft-helper/helper.catalog.v1.sha256',
   // Only driver adapters used by the supported connector/host modules. Reference
   // AgentSession hosts, MCP and owner test clients need checkout-only dependencies.
   'driver/src/client.mjs', 'driver/src/schema.mjs', 'driver/src/text-authority.mjs',
@@ -46,7 +49,10 @@ try {
         && (tracked.has(relative) || [...tracked].some(file => file.startsWith(relative + '/')));
     },
   });
-  for (const name of packageFiles) copy(name);
+  for (const name of packageFiles) {
+    mkdirSync(path.dirname(path.join(stage, name)), { recursive: true });
+    copy(name);
+  }
   // SDK prepare uses the canonical type generator, not copied/ignored schema output.
   mkdirSync(path.join(stage, 'driver/bin'), { recursive: true });
   cpSync(path.join(root, 'driver/bin/gen-types.mjs'), path.join(stage, 'driver/bin/gen-types.mjs'), { recursive: true });

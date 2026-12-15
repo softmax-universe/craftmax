@@ -10,6 +10,7 @@ on:
       - 'minds/**'
       - 'packs/demo-town/**'
       - 'skills/cogent/**'
+      - 'coglets/minecraft-helper/helper.catalog.v1.*'
       - 'sdk/js/**'
       - 'spec/v0.1/**'
       - 'docs/cogent-guide.md'
