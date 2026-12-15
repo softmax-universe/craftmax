@@ -1,4 +1,19 @@
 {
+  "evals/arenas/redstone-blackbox.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c0e1080209a83ec98976ac2c818f9ee2aac441466b68134ecc3bb0d7c373bd22",
+    "callsSignature": "de6531a1b0bdf5e808a79398f95b0c791ab21539e99952096a714f63b0a5841b",
+    "callCount": 89,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
+      }
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
