@@ -1,8 +1,23 @@
 # CraftMax worker notes
 
+Flightdeck contains only four thin HTTP/SSE/voice modules; the legacy JS engine,
+launcher/router fixtures and their model tests are deleted. `COGLET_DAEMON_URL`
+is required. Verify `node --test examples/flightdeck/test/*.test.mjs`, exact AST
+census, and after the pinned native build,
+`PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet-demo.mjs`.
+The release smoke proves real Rust/Wasm admission, SSE projection, UI reconnect
+and daemon reopen; authored ASR is not acoustic or live inference proof.
+Snapshots have no history replay and costs remain unknown. Generic autonomous
+model/effect scheduling belongs in Coglet; CraftMax Rust daemon must wire target
+execution and expose helper/server-session, action/receipt, committed reply and
+idle evidence. That product capability remains missing: train readiness is NOT
+unblocked by this deletion or by a transport smoke. Never add a fake overview
+shim or train-owned product scheduler. Historical Deck references below describe
+retired behavior, not active launch paths or current acceptance commands.
+
 Demo owns daemon lifecycle; port25801 (fixture tests).
 
-- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+- Actors: pinned companion source; the real pinned Rust daemon integration suite. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
@@ -12,7 +27,7 @@ Demo owns daemon lifecycle; port25801 (fixture tests).
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Fabric flight mocks: both snapTo overloads.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
-- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
+- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
@@ -45,7 +60,7 @@ Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned c
 
 ## Face/voice recovery
 
-Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Offline transport test: `node --test examples/flightdeck/test/post-stop-chat.test.mjs` (not Paper/live-model proof).
+Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Active offline transport test: `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` (not Paper/live-model proof).
 
 ## Suggested commands
 
