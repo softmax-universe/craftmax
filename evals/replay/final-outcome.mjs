@@ -14,7 +14,7 @@
 // The replay envelope records a prior readTape/replayMind validated verdict; this
 // tool does not establish that history itself. Provenance source/revision labels
 // plus the independent byte pins are immutable references, not physical proof.
-import { openSync, closeSync, readSync, writeSync, fstatSync, fsyncSync, constants } from 'node:fs';
+import { openSync, closeSync, readSync, writeSync, fstatSync, fsyncSync, realpathSync, constants } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
@@ -195,4 +195,5 @@ export function main(args = process.argv.slice(2)) {
     return 2;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();
+if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href ===
+    pathToFileURL(realpathSync(new URL(import.meta.url))).href) process.exitCode = main();

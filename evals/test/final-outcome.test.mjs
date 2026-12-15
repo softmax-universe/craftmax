@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, symlinkSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {encodeEvidence, verifyFinalOutcome, MAX_BYTES, MAX_ITEMS} from '../replay/final-outcome.mjs';
@@ -175,6 +175,15 @@ test('input symlinks, directories, existing diff and output symlink are rejected
   assert.throws(() => verifyFinalOutcome(f.args)); assert.equal(readFileSync(f.args.outputPath, 'utf8'), 'preserve');
   rmSync(f.args.outputPath); symlinkSync(f.args.actualPath, f.args.outputPath);
   assert.throws(() => verifyFinalOutcome(f.args));
+});
+test('symlink CLI invocation verifies mismatches rather than silently succeeding', t => {
+  const f = fixture(t), link = join(f.dir, 'cli.mjs');
+  symlinkSync(resolve('evals/replay/final-outcome.mjs'), link);
+  f.actual.items[0].count--; f.save();
+  const result = spawnSync(process.execPath, [link, join(f.dir, 'trust'), f.args.replayPath,
+    f.args.expectedPath, f.args.actualPath, f.args.outputPath], {encoding: 'utf8'});
+  assert.equal(result.status, 1); assert.equal(JSON.parse(result.stdout).status, 'diverged');
+  assert.equal(JSON.parse(readFileSync(f.args.outputPath)).diff.length, 1);
 });
 test('CLI returns bounded redacted summaries and fixed invalid diagnostic', t => {
   const f = fixture(t);

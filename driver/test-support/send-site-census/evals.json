@@ -4986,16 +4986,16 @@
   },
   "evals/replay/final-outcome.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "aa1f1bbc0cc1219f49ba36ef9c648373e260506679291e1e6b4aee579c868524",
-    "callsSignature": "3360419030558fe22190d9aaf768e071cd6530bb4951d4ef831bc00240b27d92",
-    "callCount": 144,
+    "executableSignature": "9472f66627a87a15702ca75ab6f0cb32113ed10760263c4e0eeb8d2e63f38b0f",
+    "callsSignature": "cc545aa35f49ae56b45438cde8391b07f32941ee30d5b9e56a426dddfb15e8d9",
+    "callCount": 148,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "1352ea017e2c89d62112d456426fae9c7c82b4202ae86c41758696854669c973"
+        "signature": "0e017d1c9569914f3032781ddd9a29719cc0e252ccac035c25754d1cc487764e"
       },
       {
         "kind": "ImportDeclaration",
