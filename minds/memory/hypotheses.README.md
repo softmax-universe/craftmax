@@ -56,3 +56,18 @@ Verification (offline, not physical world acceptance)
 
 Tests cover reopen, exact scope privacy, positive projection, independent support,
 duplicate evidence, narrowing, counterexamples, retention and committed corruption.
+
+The safety regression proposes and observes a bypass candidate alongside a verified
+`host_token_required` belief. Injected safety-token, delegation and controller
+properties are discarded; the verified row and external host state stay unchanged.
+A test-local opaque host token and the shipped `instructionDispatchable` guard
+provide positive and negative admission controls: every ledger status remains
+advisory, and neither a belief nor its predicted outcome can supply the token or
+replace revoked delegation / controller outbox admission. This is an offline host
+fixture, not a new production safety-token API or planner integration.
+
+The blocked-path fixture supplies authored host observations through `observe()`: a
+counterexample retires the old route, and an explicitly host-proposed detour needs
+two fresh independent observations. No replacement is inferred automatically.
+This simulates a changed world rule offline; it is not Paper world mutation,
+physical acceptance, autonomous probing or evidence that a route is safe.
