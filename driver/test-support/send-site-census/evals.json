@@ -11894,5 +11894,13 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "evals/colympics/parkour-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a698540a99c045d9cd585a95c8c75e60182d2d58dd3812d08bd22013ca0d9baa",
+    "callsSignature": "dc217103014f3bd3b976bccea145793cf7e899263e1cffb379a4b14862131409",
+    "callCount": 75,
+    "sendSites": [],
+    "imports": []
   }
 }
