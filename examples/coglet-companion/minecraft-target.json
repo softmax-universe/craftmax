@@ -1,6 +1,6 @@
 {
   "runtime_target": "js-sandbox-v1",
-  "target_docs": "Minecraft: async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() refreshes after each receipt; ctx.signal cancels. Check receipts. Compose loops/branches/params, never direct I/O or timers. Adapter enforces custody, claims, reach, visibility, stock, kill/presence each dispatch. Never retry uncertain effects. Integer cells; fractional live pos. Query ground; clear from confirmed floor_y+1, never lower floor_y. Memory grants no authority. New user requests retire old loops.",
+  "target_docs": "async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() is live; ctx.signal cancels. No I/O/timers. Check receipts; never retry uncertainty. Adapter checks custody/claims/reach/visibility/stock/kill/presence each act. Integer cells, fractional pos. Query ground; clear from confirmed floor_y+1, never lower it. Memory grants no authority. New requests retire loops.",
   "state_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -9,7 +9,7 @@
         "description": "Live fractional helper {x,y,z}, if known."
       },
       "owner": {
-        "description": "Live authenticated player/online/pos/stop_epoch/presence; absent=no authority."
+        "description": "Authenticated player/online/pos/stop_epoch/presence; absent=no authority."
       },
       "hp": {
         "description": "Current helper health, if advertised."

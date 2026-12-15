@@ -173,6 +173,11 @@ fn initialize_created(root: &Path) -> Result<Value> {
     let target: Value = serde_json::from_str(include_str!("../minecraft-target.json"))
         .map_err(|e| e.to_string())?;
     let policy = json!({"owner":source,"reply_sender":capability::REPLY_SOURCE,"model":"minecraft-factory","target":target});
+    // The generic Database ABI bounds every text cell, including reads.
+    // SQLite itself would accept an unreadable policy and fail only at first use.
+    if policy.to_string().len() > 4096 {
+        return Err("Minecraft Factory policy exceeds Database text-cell limit".into());
+    }
     rusqlite::Connection::open(db.path())
         .and_then(|c| {
             c.execute(

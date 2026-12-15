@@ -12,7 +12,12 @@ import { generateSkill } from '../factory-skills.mjs';
 import { minecraftTarget } from '../factory-skills.mjs';
 const bin=fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion',import.meta.url));
 test('provisioned profile equals the live embedding target',()=>{
- assert.deepEqual(JSON.parse(readFileSync(new URL('../../coglet-companion/minecraft-target.json',import.meta.url))),minecraftTarget());
+ const target=minecraftTarget();
+ assert.deepEqual(JSON.parse(readFileSync(new URL('../../coglet-companion/minecraft-target.json',import.meta.url))),target);
+ // Include authenticated identities/model, not just the target: the whole policy
+ // occupies one Database text cell, whose read limit is 4096 UTF-8 bytes.
+ const policy={owner:'coglet:'+'a'.repeat(64),reply_sender:'coglet:'+'e'.repeat(64),model:'minecraft-factory',target};
+ assert.ok(Buffer.byteLength(JSON.stringify(policy))<=4096,'provisioned policy must be readable by the generic guest');
 });
 test('actual generic Factory commits synthesis, immutable reply and retained executable before sandbox trial',{
  skip:!existsSync(bin)&&'build native companion first',timeout:120000,
