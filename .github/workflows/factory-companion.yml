@@ -2,6 +2,9 @@ name: Native Factory companion
 on:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -19,6 +22,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -42,6 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@1.100.0
@@ -55,6 +62,8 @@ jobs:
         run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
+      - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
+        run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
       - name: Product policy and bounded model bridge
         run: |
           npm --prefix minds ci --ignore-scripts
@@ -65,7 +74,10 @@ jobs:
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
+        # Each file can boot multiple native hosts/Wasm guests. Four Node files
+        # oversubscribe this four-vCPU runner and starve unrelated watchdogs.
+        # Serialize files, not the in-test races; retain every case and deadline.
+        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter

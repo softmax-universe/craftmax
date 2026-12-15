@@ -66,7 +66,8 @@ test('late old Follow concierge completion never drains after a newer Build hand
   const inputs=f.events.filter(e=>['user.request','user.steer'].includes(e.kind));
   assert.equal(inputs.length,1); assert.match(inputs[0].payload.intent,/Build a house/);
   await f.deck.controls.chat('Make the ceilings taller');
-  assert.deepEqual(f.errors,[]);
+  // This fake guest emits no completion receipts for either admitted request.
+  assert.deepEqual(f.errors.map(e => e.terminal?.reason), ['no_progress', 'no_progress']);
 });
 test('ordinary chat does not discard a pending Build handoff', async t => {
   const held=deferred(), entered=deferred();
