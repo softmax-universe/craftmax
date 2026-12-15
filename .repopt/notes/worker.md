@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-Flightdeck: daemon-only `run.mjs`; transport/UI test: `test/daemon-flightdeck.test.mjs`. See Flightdeck README for limits.
+Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
