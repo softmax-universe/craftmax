@@ -17,10 +17,12 @@ test('native and JS targets keep tolerance-aware bounce guidance in sync', () =>
   const native = JSON.parse(readFileSync(new URL('../../coglet-companion/minecraft-target.json', import.meta.url)));
   assert.deepEqual(native, target);
   const guidance = target.primitives['mc.goto'].description;
-  assert.match(guidance, /r:1.*fixed low\/high waypoints at least 4 blocks apart/);
-  assert.match(guidance, />=2 blocks of real vertical travel/);
-  assert.match(guidance, /verify live pos\/receipt evidence after every leg/);
-  assert.match(guidance, /separation must exceed the sum of radii/);
+  assert.match(guidance, /r:1.*fixed x\/z,y\/y\+4/);
+  assert.match(guidance, />=2 blocks travel/);
+  assert.match(guidance, /verify pos each leg; no no-ops/);
+  // Factory stores this target in a text cell with a 4096-byte ABI limit.
+  const policy = {owner: 'coglet:' + '0'.repeat(64), reply_sender: 'coglet:' + 'e'.repeat(64), model: 'minecraft-factory', target};
+  assert.ok(Buffer.byteLength(JSON.stringify(policy)) <= 4096);
 });
 
 test('state projection is fresh, detached and includes owner gaze', () => {

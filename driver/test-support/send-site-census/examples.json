@@ -1006,7 +1006,7 @@
   },
   "examples/flightdeck/factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d576afeb25ea02b9f74924cc5663acca380e09238545083a435cee62cb792710",
+    "executableSignature": "e33e87debfbe81c7adc50ddfe2a1d4d6adc35287455f28b49075a9b611d597f2",
     "callsSignature": "484ce97fb705c51b2493d496d44b5ece08317ccb9993e746bf6423ec86d4b20f",
     "callCount": 48,
     "sendSites": [],

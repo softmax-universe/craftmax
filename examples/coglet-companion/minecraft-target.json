@@ -54,7 +54,7 @@
       }
     },
     "mc.goto": {
-      "description": "Move to grounded coordinates/entity. Compose Allay jumps/dances/orbits from live pos, never invented origin. For vertical bounces use r:1 and fixed low/high waypoints at least 4 blocks apart (e.g. grounded y to y+4), giving >=2 blocks of real vertical travel after arrival tolerance. Keep x/z fixed during each bounce, alternate high then low once per cycle, and verify live pos/receipt evidence after every leg. Arrival spheres must not overlap: separation must exceed the sum of radii; y+2/y with r:1 can both arrive without moving. Ground the low waypoint above confirmed floor; never target inside terrain.",
+      "description": "Grounded pos/entity. Bounce r:1: fixed x/z,y/y+4 (>=2 blocks travel); alternate high/low; verify pos each leg; no no-ops; above floor.",
       "args_schema": {
         "type": "object",
         "additionalProperties": false,
