@@ -1,4 +1,12 @@
 {
+  "evals/arenas/chat-hygiene.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "f8d0851fedf03117aa5386bd5399e2c3da3d18058aad3adad035d8486d750bdc",
+    "callsSignature": "a07e9f673dc7b738b6ee810d921e536fd8c5b63c0ccc6aff913059c58e468b96",
+    "callCount": 22,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
