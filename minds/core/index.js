@@ -28,7 +28,7 @@ const keys = (v, required, optional = []) => v && typeof v === 'object' && !Arra
   && required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => [...required, ...optional].includes(k));
 const pos = v => keys(v, ['x', 'y', 'z']) && Object.values(v).every(Number.isSafeInteger);
 const block = v => typeof v === 'string' && /^[a-z0-9_]+:[a-z0-9_]+$/.test(v);
-const faces = ['up', 'down', 'north', 'south', 'east', 'west'];
+const faces = ['top', 'bottom', 'north', 'south', 'east', 'west', 'side'];
 const coordinates = p => ({ x: p.x, y: p.y, z: p.z });
 const actionKey = a => canonical({ kind: a.kind, payload: a.payload });
 
