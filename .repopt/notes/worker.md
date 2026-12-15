@@ -1,13 +1,21 @@
 # CraftMax worker notes
 
-- Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
-- Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
-- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Fabric flight mocks must cover both snapTo overloads.
-- Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
-- Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
+Demo owns daemon lifecycle; port25801 (fixture tests).
 
-- Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
+- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+- Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
+- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
+
+- Fast/Slow/settlement thinking; mood outranks HUD clear.
+- Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
+- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Fabric flight mocks: both snapTo overloads.
+- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
+- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
+- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+
+- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -24,18 +32,20 @@
 - Model behavior fixes belong in traces/prompts/schemas/grounding/evals, not regex routers or weakened safety. Source ratchet: <=1000 physical lines, <=500 in minds; existing ceilings shrink only.
 - Paper/native claims require actual owned physical execution. Node, mock, replay, smoke and admission ACKs are not world completion or acoustic evidence. Preserve failed prefixes, exact IDs and both replay classes.
 
-## Task-local references
+## References
 
-All detailed instructions remain active in the verbatim [worker reference](../../docs/runbooks/role-note-reference/worker.md); paths there are repository-root-relative unless a subsystem context is named. Read relevant sections before changes, plus required `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md` and `docs/runbooks/build-quality-note-continuity.md`.
+Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
 Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
+Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned companion; health≠admission; tests≠Paper).
+
 ## Face/voice recovery
 
-Required invariant: Face reply waits (including startup) are bounded and fail open to the original Concierge Slow handoff; never retry uncertain speech. Stop aborts pending Face/pacing waits before guest cancellation. PCM admission has a separate deadline so a hung admit cannot retain its busy lock. Offline HTTP regression: `node --test examples/flightdeck/test/post-stop-chat.test.mjs`; this is injected transport proof, not Paper/live-model proof.
+Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Offline transport test: `node --test examples/flightdeck/test/post-stop-chat.test.mjs` (not Paper/live-model proof).
 
 ## Suggested commands
 
@@ -54,7 +64,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 ## Physical, replay, operations and Deck acceptance
 
-- Mandatory reading before physical/replay acceptance, exams, operations/commands, Deck/PTT/voice, CB-3/CB-5, BQ or World-Memory integration work: [active worker instructions](../../docs/runbooks/merge-note-physical-continuity.md#worker-instructions). All relocated safety invariants, exact commands and evidence restrictions remain active; relocation does not qualify recordings, fixtures or partial captures as physical success.
+- Required before physical/replay, exams, ops, Deck/PTT/voice, CB-3/CB-5, BQ, World-Memory: [active instructions](../../docs/runbooks/merge-note-physical-continuity.md#worker-instructions). All safety, commands and evidence restrictions remain active; relocation never qualifies recordings/fixtures/partial captures as physical success.
 - `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
 - Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
 - Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; claim fixture pins live radius8/bounds. CB-3 transparent FaultProxy/TLS. Fresh walking reconnect/whole-cell reach; walk-mine quarry only. Real visitor exit/re-entry, helper-guard pre-effect receipts/late-reply fence; run-ready≠readiness.
@@ -70,7 +80,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Pip: outgoing ID-bearing `mc.*`≠notifications. Feedback ignores envelope seq; canonical IDs retain causal links. Local `action-outcome`≠receipt. Count transport-close once/authenticated generation except deliberate stop/drain; suppress only open owned AIDE teardown sockets.
 - Pip E2E: `evals/pip-e2e/README.md`; `node --test evals/test/pip-e2e*.test.mjs`. Fixture≠live. Live needs owned host/usage/EULA; after bridge stop, `helper status` must be disconnected/idle (RCON corroborates). Publish digests only, no raw traces/inference keys in Actions.
 
-- Gateway guides also mirror `docs/cogent-guide.md`; Village out-of-scope changes require manual dispatch. Packaging/CI rules above remain binding.
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+): isolated package. Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
 - CB-3: `connector/creative-build.README.md`; validate CB-1 part-label SHA-256 pre-projection; bind cells/source/bounds into digest/lease approval; bound recovery. AIDE cap4096/wire unchanged. Paginate receipts/retain failed IDs/fresh recovery. Serialize deliveries; scoped Stop fences successors, bare Stop bypasses held work/full cache. Test connector/driver+owned Paper; pace queries.
@@ -107,7 +116,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 ## Team
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
@@ -117,4 +126,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Factory gate: `examples/coglet-companion/README.md`.
+- Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
+- Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.

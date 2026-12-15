@@ -227,6 +227,26 @@ fn step(
         json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
+/// Recover the host-assigned sequence without replaying any external effect.
+pub(super) fn product_highwater(root: &Path) -> Result<u64> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    if runtime.queued() != 0 {
+        return Err("pending product events require explicit reconciliation".into());
+    }
+    Ok(runtime
+        .records()
+        .iter()
+        .flat_map(|r| r["events"].as_array().into_iter().flatten())
+        .flat_map(|e| {
+            [
+                e["seq"].as_u64().unwrap_or(0),
+                e["logical_time"].as_u64().unwrap_or(0),
+            ]
+        })
+        .max()
+        .unwrap_or(0))
+}
 pub fn initialize(root: &Path) -> Result<()> {
     let root = root.join("guests");
     std::fs::create_dir(&root).map_err(|e| e.to_string())?;
@@ -302,7 +322,7 @@ impl Host {
             ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
-            ("product", "body.receipt") => {
+            ("product", "body.receipt" | "body.not_dispatched") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
             }
             ("fast", "user.request") => USER,
@@ -372,12 +392,19 @@ mod tests {
     #[test]
     fn routed_factory_trial_commits_with_user_authority() {
         let root = tempfile::tempdir().unwrap();
+        let guests = root.path().join("guests");
+        std::fs::create_dir(&guests).unwrap();
         let mut host = Host::default();
-        host.step(&root.path().join("guests"), "product", product_bootstrap(), true).unwrap();
+        host.step(&guests, "product", product_bootstrap(), true)
+            .unwrap();
         let recipe = json!({"id":"learned_dance","description":"dance",
             "steps":[{"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}]});
         for (seq, kind, payload) in [
-            (1, "factory.patch", json!({"recipe_json":recipe.to_string(),"trial":true})),
+            (
+                1,
+                "factory.patch",
+                json!({"recipe_json":recipe.to_string(),"trial":true}),
+            ),
             (2, "factory.check", json!({})),
             (3, "factory.commit", json!({})),
             (4, "host.cancel", json!({})),
@@ -385,8 +412,13 @@ mod tests {
             let event = json!({"source":USER,"kind":kind,"seq":seq,"logical_time":seq,
                 "payload":payload,"correlation_id":"1".repeat(32)});
             if kind == "factory.commit" {
-                let mut spoof = event.clone(); spoof["source"] = json!(WORLD);
-                assert!(host.event(root.path(), "product", spoof).unwrap_err().contains("pinned upstream binding"));
+                let mut spoof = event.clone();
+                spoof["source"] = json!(WORLD);
+                assert!(
+                    host.event(root.path(), "product", spoof)
+                        .unwrap_err()
+                        .contains("pinned upstream binding")
+                );
             }
             host.event(root.path(), "product", event).unwrap();
         }

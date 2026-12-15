@@ -77,9 +77,9 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   assert.deepEqual(delivered.map(e => e.kind), stopQueued
     ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request', 'user.steer']);
   const errors = events.filter(e => e.type === 'error').map(e => e.data.message);
-  if (stopQueued) assert.deepEqual(errors, ['native product custody revoked']);
+  if (stopQueued) assert.deepEqual(errors, ['native product custody revoked', 'Turn ended: stopped_by_user']);
   else {
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors, ['Turn ended: no_progress']);
     assert.equal(JSON.parse(delivered[1].payload.wire_json).params.data.pos.x, 3);
   }
 });

@@ -89,7 +89,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
         *raw = serde_json::json!({"op":v["op"],"args_json":v["args_json"],"prompt_summary":summary,
-            "superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
+            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
     }
 }
 
@@ -102,4 +102,12 @@ pub fn compact_receipts(receipts: &mut [String]) {
             *raw = summarize_receipt(raw);
         }
     }
+}
+pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serde_json::Value) -> bool {
+    let source_ok = if op == "factory.request" { receipt["source"] == "factory" }
+        else if op == "actor.assign_program" { receipt["source"] == "actor" }
+        else if op.starts_with("kb.") { receipt["source"] == "memory/minecraft" }
+        else { receipt["source"] == "adapter" || (parcel_workers && matches!(op, "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator") };
+    source_ok && receipt["result"].is_object() && matches!(receipt["result"]["status"].as_str(),
+        Some("done" | "uncertain" | "rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout" | "needs_help"))
 }

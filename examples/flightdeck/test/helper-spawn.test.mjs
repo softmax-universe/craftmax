@@ -10,7 +10,7 @@ import { bodyId, endpoint, until } from '../../../connector/test/endpoint.mjs';
 import stateEvent from '../../../spec/v0.1/examples/valid/event.mc.state.json' with { type: 'json' };
 import appearance from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
 import { helperSpawn } from '../helper-spawn.mjs';
-import { configuredSpawn, launch } from '../run.mjs';
+import { configuredSpawn, launch } from '../test-support/legacy-launch.mjs';
 import { createSidecarHandler, Sidecar } from '../sidecar.mjs';
 import { fixture, harness, response, wait } from './ui-harness.mjs';
 
