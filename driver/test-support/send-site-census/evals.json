@@ -1,4 +1,12 @@
 {
+  "evals/colympics/boat-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a518f0350bc6edd3ac2b862157380f17e02dbf52d760289284b0f75e465a1a93",
+    "callsSignature": "8f03ae9b21c47d3417e1bdb9e8133a3301c48661079c0213278691b7fcb916aa",
+    "callCount": 47,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
