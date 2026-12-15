@@ -5,7 +5,7 @@ Deck: test/daemon-flightdeck.test.mjs; :25801.
 Boot: `scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
 - Actors: `examples/flightdeck/test/actor-*.test.mjs`; partial receipts escalate; superseded receipts are history.
-- Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
+- Fabric: `adapter/fabric/README.md`, `adapter/body-reflexes.md` (mock≠physical), `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 
