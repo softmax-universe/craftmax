@@ -47,15 +47,19 @@ test('repeated timeouts exhaust the original observation budget', async () => {
   }, { timeoutMs: 0 }), /Observation timed out; action not retried/);
   assert.equal(calls, 1);
 });
-test('positive deadline prevents late retries and rejects late success', async () => {
-  let calls = 0;
+test('positive deadline prevents late retries and rejects late success', async t => {
+  // A real setTimeout(remaining) may wake just before Date.now reaches the
+  // deadline; retrying then is valid. Control the clock to test expiry itself.
+  let now = 1000, calls = 0;
+  t.mock.method(Date, 'now', () => now);
   await assert.rejects(until(async () => {
-    if (++calls === 1) throw new DOMException('read timeout', 'TimeoutError');
-    return true;
+    calls++;
+    now += 20;
+    throw new DOMException('read timeout', 'TimeoutError');
   }, { timeoutMs: 20 }), /Observation timed out/);
   assert.equal(calls, 1, 'no request may start after deadline');
   await assert.rejects(until(async () => {
-    await new Promise(r => setTimeout(r, 30));
+    now += 11;
     return true;
   }, { timeoutMs: 10 }), /Observation timed out/);
 });
