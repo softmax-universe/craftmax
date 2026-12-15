@@ -4,6 +4,7 @@ import { validateContract } from './schema.mjs';
 import { validateOptionalReceipt } from './survival-contract.mjs';
 
 const PROFILE = 'paper-detached-coal-v1';
+const resourceId = x => typeof x === 'string' && resource(x);
 const fuels = ['minecraft:coal', 'minecraft:charcoal'];
 const integer = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
 const text = x => typeof x === 'string' && x.length > 0 && x.length <= 128;
@@ -17,14 +18,14 @@ function context(o) {
   if (!o.owner || o.owner.player !== o.expectedOwner || o.owner.online !== true || !text(o.owner.stop_epoch) || !text(o.owner.presence_epoch)) return 'owner/presence/Stop unavailable';
   if (!fresh(o.observedAt, o) || !fresh(o.smelt?.at, o)) return 'stale observation';
   if (!inside(o.claim, o.own?.pos)) return 'claim unavailable';
-  if (o.smelt?.profile !== PROFILE || o.smelt.authoritative !== true || !o.operations?.includes('mc.smelt')) return 'unsupported smelt profile/operation';
+  if (o.smelt?.profile !== PROFILE || o.smelt.authoritative !== true || (!Array.isArray(o.operations) || !o.operations.includes('mc.smelt'))) return 'unsupported smelt profile/operation';
   return null;
 }
 function inventory(stacks) {
   if (!Array.isArray(stacks) || stacks.length > 256) throw Error('inventory unavailable');
   const slots = new Set(), totals = {}, plain = {};
   for (const s of stacks) {
-    if (!integer(s.slot, 0, 255) || slots.has(s.slot) || !resource(s.item) || !integer(s.count, 1, 64) || typeof s.components !== 'string' || s.components.length > 8192) throw Error('invalid component inventory');
+    if (!integer(s.slot, 0, 255) || slots.has(s.slot) || !resourceId(s.item) || !integer(s.count, 1, 64) || typeof s.components !== 'string' || s.components.length > 8192) throw Error('invalid component inventory');
     slots.add(s.slot);
     // Host emits an opaque canonical component identity; empty string means plain.
     const key = JSON.stringify([s.item, s.components]);
@@ -36,16 +37,16 @@ function inventory(stacks) {
 const scope = o => [o.app, o.body, o.world, o.custody, o.expectedOwner, o.owner.stop_epoch, o.owner.presence_epoch, o.claim, o.task?.id];
 function plan(o) {
   const p = T.P(o), r = o.smelt.recipe;
-  if (p.enabled !== true || !resource(p.item) || !resource(p.recipe) || !integer(p.count, 1, 64) || !integer(p.timeout, 1, 60)) throw Error('explicit bounded recipe/count/timeout opt-in required');
+  if (p.enabled !== true || !resourceId(p.item) || !resourceId(p.recipe) || !integer(p.count, 1, 64) || !integer(p.timeout, 1, 60)) throw Error('explicit bounded recipe/count/timeout opt-in required');
   // This is a host-resolved recipe, never a model-authored recipe graph. The host
   // must attest uniqueness because canonical mc.smelt accepts input, not recipe ID.
-  if (!r || r.unique !== true || r.id !== p.recipe || r.input !== p.item || !resource(r.output) || !r.id.startsWith('minecraft:') || !integer(r.yield, 1, 64) || !integer(r.cookTicks, 1, 1200) || !['minecraft:furnace', 'minecraft:blast_furnace', 'minecraft:smoker'].includes(r.station)) throw Error('unsupported/ambiguous recipe');
+  if (!r || r.unique !== true || r.id !== p.recipe || r.input !== p.item || !resourceId(r.output) || !r.id.startsWith('minecraft:') || !integer(r.yield, 1, 64) || !integer(r.cookTicks, 1, 1200) || !['minecraft:furnace', 'minecraft:blast_furnace', 'minecraft:smoker'].includes(r.station)) throw Error('unsupported/ambiguous recipe');
   if (fuels.includes(r.input) || fuels.includes(r.output) || r.input === r.output || r.yield * p.count > 64 || r.cookTicks * p.count * 50 + 1000 > p.timeout * 1000) throw Error('unsupported recipe or time/count budget');
   if (o.smelt.stationsComplete !== true || !Array.isArray(o.smelt.stations) || o.smelt.stations.length !== 1) throw Error('ambiguous/unknown station');
   const s = o.smelt.stations[0];
   if (!text(s.id) || s.world !== o.world || s.kind !== r.station || !inside(o.claim, s.pos) || s.loaded !== true || s.visible !== true || s.authorized !== true || s.locked !== false || s.empty !== true || s.viewers !== 0 || s.burnTicks !== 0 || s.cookTicks !== 0 || !Number.isFinite(s.bodyDistance) || s.bodyDistance < 0 || s.bodyDistance > 4 || !Number.isFinite(s.eyeDistance) || s.eyeDistance < 0 || s.eyeDistance > 4) throw Error('station not accessible, empty and non-burning');
   const inv = inventory(o.smelt.inventory), reserve = p.reserve ?? {};
-  if (!reserve || Array.isArray(reserve) || typeof reserve !== 'object' || Object.entries(reserve).some(([k, v]) => !resource(k) || !integer(v, 0, 16384))) throw Error('invalid reserve');
+  if (!reserve || Array.isArray(reserve) || typeof reserve !== 'object' || Object.entries(reserve).some(([k, v]) => !resourceId(k) || !integer(v, 0, 16384))) throw Error('invalid reserve');
   const needed = Math.ceil(p.count / 8);
   if ((inv.plain[p.item] || 0) - p.count < (reserve[p.item] || 0)) throw Error('insufficient plain raw input/reserve');
   // Canonical Paper consumes plain coal/charcoal in storage-slot order. Budget
@@ -87,7 +88,7 @@ export function policy(o, m) {
     }
     if (!same(m.scope, scope(o)) || !same(m.job.params, T.P(o))) return fail('custody/intent changed');
     if (o.now < m.started || o.now > m.started + m.job.spec.timeout * 1000) return fail('deadline exhausted');
-    if (o.sequence <= m.sequence || o.smelt.at <= m.at) return fail('fresh post-dispatch observation required');
+    if (!integer(o.sequence, 1, Number.MAX_SAFE_INTEGER) || o.sequence <= m.sequence || o.smelt.at <= Math.max(m.at, m.started)) return fail('fresh post-dispatch observation required');
     if (!same(o.smelt.recipe, m.job.recipe) || !same(o.smelt.stations, [m.job.station]) || o.smelt.stationsComplete !== true) return fail('station/recipe changed');
     if (o.act?.tag !== m.tag) return {}; // bounded wait; no second dispatch
     const { tag, ...receipt } = o.act;

@@ -36,6 +36,10 @@ const refusals = {
   'count bound': o => { o.task.params.count = 65; },
   'time bound': o => { o.task.params.timeout = 20; },
   'unsupported op': o => { o.operations = []; },
+  'string capability is not an operation list': o => { o.operations = 'mc.smelt_disabled'; },
+  'array input ID': o => { o.task.params.item = [raw]; o.smelt.recipe.input = [raw]; o.smelt.inventory[0].item = [raw]; },
+  'array output ID': o => { o.smelt.recipe.output = [out]; },
+  'array inventory ID': o => { o.smelt.inventory[0].item = [raw]; },
   'unknown profile': o => { delete o.smelt.profile; },
   'normalized inventory is not component authority': o => { delete o.smelt.inventory; o.items = { [raw]: 4, [coal]: 2 }; },
   'insufficient raw': o => { o.smelt.inventory[0].count = 1; },
@@ -101,13 +105,21 @@ for (const status of ['failed', 'rejected', 'cancelled', 'timed_out']) test(`${s
   o.act.status = status; const r = policy(o, m); assert.ok(r.failed && r.unknown);
   o.act.status = 'done'; assert.deepEqual(policy(o, m), r);
 });
-for (const name of ['partial count', 'wrong output', 'inventory mismatch', 'custom stack changed', 'stale post inventory', 'late receipt', 'wrong code']) test(`uncertain: ${name}`, () => {
+for (const name of ['partial count', 'wrong output', 'inventory mismatch', 'custom stack changed', 'stale post inventory', 'missing sequence', 'invalid sequence', 'inventory predates dispatch', 'late receipt', 'wrong code']) test(`uncertain: ${name}`, () => {
   const o = fixture(), m = {}; const { act } = policy(o, m); complete(o, act.tag);
   if (name === 'partial count') o.act.evidence.count = 1;
   if (name === 'wrong output') o.act.evidence.item = 'minecraft:diamond';
   if (name === 'inventory mismatch') o.smelt.inventory[0].count++;
   if (name === 'custom stack changed') o.smelt.inventory[2].components = 'named';
   if (name === 'stale post inventory') o.smelt.at = 10000;
+  if (name === 'missing sequence') delete o.sequence;
+  if (name === 'invalid sequence') o.sequence = '2';
+  if (name === 'inventory predates dispatch') {
+    const start = fixture(); start.smelt.at = 9000; const prior = {};
+    const sent = policy(start, prior); complete(start, sent.act.tag);
+    start.now = start.observedAt = 11000; start.smelt.at = 9500;
+    const r = policy(start, prior); assert.ok(r.failed && r.unknown); assert.ok(!r.act); return;
+  }
   if (name === 'late receipt') advance(o, 31000);
   if (name === 'wrong code') o.act.code = 'crafted';
   const r = policy(o, m); assert.ok(r.failed && r.unknown); assert.ok(!r.act);
