@@ -73,7 +73,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Basement/cargo/mesh acceptance: `project.md`, `minds/core/basement.README.md`; native evidence, no synthetic qualification.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
-- Ops: subsystem READMEs, `project.md`; journals/native proof. `ops/load/recovery.README.md`: fresh receipts, no replay; socket-only≠launch.
+- Ops: subsystem READMEs. `ops/load/recovery.README.md`: fresh receipts, no replay; socket-only≠launch.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel→producer fence→terminal Stop→replacement. Pre-send refusal releases own reservation only; uncertainty retains. Regress Cancel→same target/fresh shown.
 
