@@ -1,8 +1,8 @@
 {
   "evals/export/numeric-bridge.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4ffbf477f2421b14a63ad22b3fb693f208addb268b169a814421facb0f116c5b",
-    "callsSignature": "26b5cad62e243dbdfddada0099abcbd691ca4c0e949bd937be592855470c4b5f",
+    "executableSignature": "03efd6b70e806c1b7cb3a3d6dfd046273ecb53bfb4448f9dc412b5cb06dd629f",
+    "callsSignature": "0c0adecc1a0e3d475369adb19ae34853c9b89016cd6e772269711a2eaa15dafd",
     "callCount": 72,
     "sendSites": [],
     "imports": [
