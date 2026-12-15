@@ -40,7 +40,9 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
             next.args_json = json!({"program":"build_plan","params":{"steps":[{"op":next.op,"args":primitive}]}}).to_string();
             next.op = "actor.assign_program".into();
         }
-        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
+        // Follow receipts finish one bounded time slice, not the standing goal.
+        // Identical follow slices may dispatch again within the turn budget.
+        if matches!(next.op.as_str(), "mc.goto" | "mc.stop")
             && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;

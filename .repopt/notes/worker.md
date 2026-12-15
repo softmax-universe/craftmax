@@ -1,8 +1,9 @@
 # CraftMax worker notes
 
-- Actors: pinned source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial escalates; superseded=history. Level: exposed columns; mocks≠fluid.
+- Actors: `node --test examples/flightdeck/test/actor-*.test.mjs`; pinned source. Partial escalates; superseded=history; level exposed columns; mocks≠fluid.
 - Fabric: `adapter/fabric/README.md` (creative radius; strict 16x16); `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
-Demo owns daemon lifecycle; port25801 (fixture tests).
+Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`; demo owns daemon:25801.
+Legacy native Paper fixtures use `test-support/legacy-launch.mjs`, not daemon `run.mjs`.
 
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
@@ -16,7 +17,7 @@ Demo owns daemon lifecycle; port25801 (fixture tests).
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
-- Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
+- Pip suites: `docs/skills/pip-curriculum/SKILL.md`. L6 needs run/episode-bound `verifyCoordination`; idle/chat≠parcel/unified world completion.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.

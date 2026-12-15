@@ -32,7 +32,9 @@ export async function preserveOpenState(page) {
   await skill.evaluate(n => { n.open = true; });
   await panelText(page, 'bus');
   const coglet = page.locator('.fd-topology .fd-node').first();
-  await coglet.click();
+  // SVG nodes are replaced by live telemetry between pointer-stability frames.
+  // Dispatch the same delegated click without waiting for a quiet stream.
+  await coglet.dispatchEvent('click');
   await page.locator('.fd-coglet-inspector').waitFor({ state: 'visible' });
   await inspectorSummary(page);
   const detail = page.locator('.fd-coglet-inspector details').first();
@@ -61,8 +63,12 @@ export async function inspectorSummary(page) {
   const recent = page.locator('.fd-coglet-inspector details');
   assert.equal(await recent.count(), 1, 'one All fields disclosure');
   assert.equal(await recent.evaluate(n => n.open), false, 'Inbox/Outbox start collapsed');
-  const header = await summary.evaluate(n => ({ display: getComputedStyle(n).display, wrap: getComputedStyle(n).flexWrap }));
-  assert.deepEqual(header, { display: 'flex', wrap: 'nowrap' }, 'compact single-row header');
+  // Resolve the current header in the same browser turn as the style read;
+  // an ElementHandle may have been detached by an intervening SSE repaint.
+  await page.waitForFunction(() => {
+    const n = document.querySelector('.fd-coglet-inspector .fd-coglet-line');
+    return n && getComputedStyle(n).display === 'flex' && getComputedStyle(n).flexWrap === 'nowrap';
+  }, null, { timeout: 10000 });
 }
 
 export async function sessionRegressions(page) {
