@@ -37,7 +37,7 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
                 if floor < y.min(y2) || floor > y.max(y2) { return Err(bad()); }
                 let width = (integer(m, "x2", -30000000, 30000000)? - integer(m, "x", -30000000, 30000000)?).abs()+1;
                 let depth = (integer(m, "z2", -30000000, 30000000)? - integer(m, "z", -30000000, 30000000)?).abs()+1;
-                let acts = ((width+1)/2)*((depth+1)/2)*((y.max(y2)-floor)+2*(floor-y.min(y2)+1));
+                let acts = ((width+1)/2)*((depth+1)/2)*(y.max(y2)-floor)+2*width*depth*(floor-y.min(y2)+1);
                 if acts > 100000 { return Err(bad()); }
                 if m.get("fill_block").is_some_and(|b| !resource(Some(b)) ||
                     ["minecraft:air","minecraft:cave_air","minecraft:void_air","minecraft:water","minecraft:lava"].contains(&b.as_str().unwrap_or(""))) { return Err(bad()); }
