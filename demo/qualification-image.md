@@ -171,9 +171,54 @@ now dropped pending rebuild proof), python3.11 family 80 (required by
 `kit-isolation.py`/`validate-bind.py`/config write), jackson-databind 26 and
 other Paper/Velocity/adapter jars, and Node `tar`/devkit packages from
 `npm --prefix /kit/driver ci`. Distro libc/util-linux/zlib rows with fixes
-need a newer official pin; on 2026-12-15 the same `node:22-bookworm-slim`
-index digest still served. No exceptions, budgets, or reachability claims
-are recorded from this inventory.
+still need remediation (a newer pin or verified package updates); on
+2026-12-15 the same `node:22-bookworm-slim` index digest still served.
+No exceptions, budgets, or reachability claims are recorded from this inventory.
+
+## Runtime-curl removal: observed rebuild at `21360e3`
+
+The exact commit was rebuilt on Docker 29.1.3 with the original sanitized
+kit build context. Registry verification on 2026-12-15 again returned the
+same pinned index and amd64 manifest. The final image has no curl executable,
+curl package or libcurl4 package; Python and iproute2 remain. The unchanged
+`kit-isolation.py` passed under `--network none --cap-drop ALL` with
+`no-new-privileges`, and the JDK/Paper/Velocity caches are present.
+This is preflight evidence, not the full reference/mutant verdict.
+
+Trivy 0.77.0 completed a provenance-aware scan at
+`2026-12-15T15:39:26.215633+00:00`. Image config:
+`sha256:887534a1059269d045b0cdef1cd2cb19388cb559e1f45def87f580013b0770ce`;
+archive (627733504 bytes):
+`sha256:0a362efeb3f4b531bf9e6d41d954b1e0432985e8dff2f04bc3d2af5d6c1d8ae3`;
+canonical report:
+`sha256:127982775ee5a6d395794b91806818271b238244caae9b1f4b92bc727e29d250`.
+The scanner retained VulnerabilityDB v2 updated
+`2026-12-15T07:15:34.800201293Z`, downloaded
+`2026-12-15T08:33:28.382378892Z`, NextUpdate
+`2026-12-16T07:15:34.800201193Z`; JavaDB v1 updated
+`2026-12-15T01:02:55.759074556Z`, downloaded
+`2026-12-15T08:33:43.933162597Z`, NextUpdate
+`2026-12-18T01:02:55.759074155Z`.
+
+The zero-budget checker returned 1, UNQUALIFIED: 662 occurrences (500 debian,
+77 jar, 53 node-pkg, 32 gobinary), zero secrets. Severity counts: CRITICAL 4,
+HIGH 174, MEDIUM 296, LOW 162, UNKNOWN 26. Status counts: affected 332,
+fixed 211, fix_deferred 89, will_not_fix 30. The total decreased by 93 from
+the prior scan; curl/libcurl4 occurrences decreased from 84 to zero.
+All 211 rows with fixed versions remain blocking. No policy exception or
+reachability conclusion was inferred from package removal.
+
+`bash scripts/check.sh secrets ../curl-drop-image.tar` returned 0 after
+locked connector/driver/sdk installs. All-layer scan: 15 layers, 21195 files,
+one config, zero leaks. Generic source/image scans both reported zero secrets;
+the generic image scan reported 694 vulnerability occurrences, not the 662
+from the retained classified scan (different scanner cache/invocation).
+Neither count is an approved baseline; generic success is a secrets-only gate.
+Private archive/evidence/build/secrets logs remain together under
+`/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/curl-drop-*` and
+`curl-check-secrets.log`. Full `demo/kit.sh --selftest` was started separately
+against the same commit, with no checks disabled; its pending reports are
+not a claimed pass.
 
 ## Authorized CI path (four-file scope; no workflow edit)
 
