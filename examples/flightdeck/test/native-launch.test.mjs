@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../test-support/legacy-launch.mjs';
 import { createHudSync } from '../hud.mjs';
 import { rules as replyRules } from '../../../minds/reply-filter/index.js';
 import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CogletRouter, validateMission } from '../coglet-router.mjs';
+import { CogletRouter, validateMission } from '../test-support/legacy-router.mjs';
 
 const corr = '1'.repeat(32);
 const input = { source: 'hub:' + 'e'.repeat(64), kind: 'user.request', seq: 1, logical_time: 1, correlation_id: corr, payload: { intent: 'novel mission' } };
