@@ -1,4 +1,26 @@
 {
+  "connector/vision-png.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "22c38bdd98b622c5aa100b1f4b0bd88c8a801bbcfc22001e795ebafbd1b918dc",
+    "callsSignature": "953720c4b1e651dc66a726c228770982f91657af35ed182054b960c9dadd53b9",
+    "callCount": 31,
+    "sendSites": [
+      {
+        "context": "<module>/chunk",
+        "callee": "result.write",
+        "type": "CallExpression",
+        "signature": "e056bef55eb15b026b87db104172169b0a478345718510590384aac084e4a13e"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:zlib",
+        "target": null,
+        "signature": "45f4eb301d5aa11b1c96fe515ae376583819beac6d98e26563b943ad6517082b"
+      }
+    ]
+  },
   "connector/adapter-transport.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "fdabb44f6cd073a4b8f38119529c78f93713610ad763d0f348f578111b54847c",
