@@ -75,23 +75,45 @@ function changedCells(receipt) {
 export class BuildRegistry {
   constructor({ file, now = () => Date.now(), limit = REGISTRY_LIMIT, onUpdate } = {}) {
     Object.assign(this, { file, now, limit, onUpdate });
-    this.builds = []; this.seq = 0; this.log = [];
+    this.landmarks = []; this.builds = []; this.seq = 0; this.log = [];
     if (file) {
       try {
         const saved = JSON.parse(readFileSync(file, 'utf8'));
         if (saved?.version === 1 && Array.isArray(saved.builds))
           this.builds = saved.builds.filter(b => b && typeof b.id === 'string' && point(b.bbox?.min) && point(b.bbox?.max)).slice(-limit);
+        if (Array.isArray(saved?.landmarks)) this.landmarks = saved.landmarks;
         if (Array.isArray(saved?.log)) this.log = saved.log.slice(-UPDATE_LOG_LIMIT);
         this.seq = Number.isSafeInteger(saved?.seq) ? saved.seq : this.builds.length;
       } catch { /* missing or corrupt advisory memory starts empty */ }
     }
+  }
+  rememberObservations(rows) {
+    const known = new Set(this.landmarks.map(l => l.id));
+    for (const row of rows) {
+      const positions = [];
+      const visit = (value, key, depth = 0) => {
+        if (!value || typeof value !== 'object' || depth > 4) return;
+        if (point(value)) { positions.push([key, value]); return; }
+        for (const [name, child] of Object.entries(value)) visit(child, key ? key + '.' + name : name, depth + 1);
+      };
+      visit(row.data, '');
+      for (const [kind, position] of positions) {
+        if (!point(position)) continue;
+        const id = `observed:${kind}:${coords(position)}`;
+        if (known.has(id)) continue;
+        known.add(id);
+        this.landmarks.push({ id, name: `Observed ${kind}`, kind: 'observation', center: { ...position },
+          fact: row.text, built_at: row.at });
+      }
+    }
+    this.save();
   }
   save() {
     if (!this.file) return;
     try {
       mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
       const temporary = `${this.file}.${randomUUID()}.tmp`;
-      writeFileSync(temporary, JSON.stringify({ version: 1, seq: this.seq, builds: this.builds, log: this.log }), { mode: 0o600 });
+      writeFileSync(temporary, JSON.stringify({ version: 1, seq: this.seq, builds: this.builds, landmarks: this.landmarks, log: this.log }), { mode: 0o600 });
       renameSync(temporary, this.file);
     } catch { /* advisory persistence must not break the product */ }
   }
@@ -188,12 +210,13 @@ export class BuildRegistry {
   /** Slow Loop recall payload (prompt L4). Empty when nothing is remembered. */
   recall(limit = RECALL_LIMIT) {
     const builds = this.summary(limit);
-    return builds.length ? { memory: WORLD_COGLET, instruction: WORLD_INSTRUCTION, builds } : null;
+    const landmarks = this.landmarks.slice(-limit).map(row => structuredClone(row));
+    return builds.length || landmarks.length ? { memory: WORLD_COGLET, instruction: WORLD_INSTRUCTION, builds, landmarks } : null;
   }
   /** Flightdeck projection shaped like the legacy World-Memory entries. */
   projection() {
     const rows = this.builds.map(b => ({ id: b.id, name: b.name, kind: b.kind, bbox: b.bbox, center: b.center, floor_y: b.floor_y,
       materials: b.materials, doorway: b.doorway ?? undefined, fact: b.notes.at(-1), built_at: b.built_at, complete: b.complete }));
-    return { landmarks: rows, builds: rows.slice(-10), updates: this.log.slice(-UPDATE_LOG_LIMIT) };
+    return { landmarks: [...this.landmarks, ...rows], builds: rows.slice(-10), updates: this.log.slice(-UPDATE_LOG_LIMIT) };
   }
 }

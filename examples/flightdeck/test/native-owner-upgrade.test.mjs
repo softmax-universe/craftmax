@@ -82,3 +82,27 @@ test('fresh owner services still require explicit initialization approval', asyn
   assert.equal(existsSync(brain.root), false);
   await brain.close();
 });
+
+test('owner upgrade retains all 100 legacy events, including compressed history', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-history-compressed-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const root = join(directory, 'coworld', hash({ world, owner }));
+  for (const name of ['deployment.json', 'runtime.wal', 'guests/product.wal']) {
+    const path = join(root, pip, name);
+    mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, 'fixture');
+  }
+  const entries = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, at: i + 1, until: i + 1,
+    category: 'chat', count: 1, text: `legacy ${i}`, data: { role: 'owner', text: `legacy ${i}` } }));
+  const path = join(directory, 'episodic-timeline', hash({ owner, body: pip }) + '.json');
+  mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, JSON.stringify({ version: 1, entries }));
+  const brain = new NativeOwner({ owner, directory, env: { CRAFTMAX_WORLD: world }, emit() {} });
+  brain.adoptRetainedState();
+  assert.equal(brain.timeline.raw.size, 100);
+  assert.equal(brain.timeline.temporal.totalEvents, 100);
+  assert.equal(brain.timeline.raw.get(1).data.text, 'legacy 0');
+  await brain.close();
+  const reopened = new NativeOwner({ owner, directory, env: { CRAFTMAX_WORLD: world }, emit() {} });
+  reopened.adoptRetainedState();
+  assert.equal(reopened.timeline.raw.size, 100);
+  await reopened.close();
+});
