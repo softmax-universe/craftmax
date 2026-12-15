@@ -79,9 +79,14 @@ jobs:
           name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 1
           compression-level: 1
+          include-hidden-files: true
           path: |
             examples/coglet-companion/target/release/craftmax-coglet-companion
             examples/coglet-companion/.build/
+            examples/coglet-companion/.source/coglet/coglets/fast-loop/manifest.json
+            examples/coglet-companion/.source/coglet/coglets/fast-loop-work/manifest.json
+            examples/coglet-companion/.source/coglet/coglets/face/manifest.json
+            examples/coglet-companion/.source/coglet/coglets/memory/manifest.json
 
   flightdeck-and-voice:
     needs: [build-companion]
@@ -112,7 +117,7 @@ jobs:
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
+        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
       - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
@@ -218,6 +223,8 @@ jobs:
           path: examples/coglet-companion
       - name: Minecraft policy unit tests
         run: cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
+      - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
+        run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
       - name: Native authority, pending-inbox and module-lease fences
         working-directory: examples/coglet-companion
         run: timeout 300 cargo test --release --locked -- --test-threads=1
