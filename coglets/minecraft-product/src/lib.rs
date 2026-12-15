@@ -887,33 +887,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            let source_ok = if flight.op == "factory.request" {
-                receipt["source"] == "factory"
-            } else if flight.op == "actor.assign_program" {
-                receipt["source"] == "actor"
-            } else if flight.op.starts_with("kb.") {
-                receipt["source"] == "memory/minecraft"
-            } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
-            };
-            if !source_ok
-                || !receipt["result"].is_object()
-                || !matches!(
-                    receipt["result"]["status"].as_str(),
-                    Some(
-                        "done"
-                            | "uncertain"
-                            | "rejected"
-                            | "cancelled"
-                            | "failed"
-                            | "stuck"
-                            | "timed_out"
-                            | "error"
-                            | "timeout"
-                            | "needs_help"
-                    )
-                )
+            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
             {
                 say(
                     ctx,

@@ -1,3 +1,4 @@
+import { runActor } from './actor/native.mjs';
 import { recallPrompt } from './native-recall.mjs';
 import { reflexPlanner } from './concierge-handoff.mjs';
 import { nativeBodyConnector } from './native-body-connector.mjs';
@@ -46,44 +47,8 @@ const MAX_ROUNDS = 64; // Matches the product guest.
 // plus an action and a working report per step. Reserve the initial planning
 // report and the terminal Face/speech/report.
 const MAX_TURN_OUTPUTS = MAX_ROUNDS * (2 * MAX_BATCH + 4) + 4;
-const STEP_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
-  properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
-};
-export const NATIVE_DECISION_SCHEMA = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['action', 'disposition'],
-  properties: {
-    goal_title: { description: 'Clear synthesized goal retaining original quantities and grounded target details; never a raw confirmation.', anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }] },
-    thought: { description: 'Brief operational status including receipt-confirmed k/N progress for multi-part requests, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
-    reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
-    disposition: { type: 'string', enum: ['done', 'needs_help'] },
-    action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
-    // Bounded sequential batch run by the Fast Loop without a planner call per step.
-    build_brief: { description: 'Optional inline advisory build summary; never grants world authority.', anyOf: [{ type: 'string', minLength: 1, maxLength: 2048 }, { type: 'null' }] },
-    actions: { description: 'Up to 32 grounded steps run in order; null when using action.',
-      anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
-  },
-});
-function decisionSchema(advertisedOps, learned = []) {
-  const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || (skill === 'build_plan' && ['mc.place', 'mc.fill_area', 'mc.blueprint'].some(op => allowed.includes(op))) || (skill === 'follow_owner' && allowed.includes('mc.follow')) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
-  const schema = structuredClone(NATIVE_DECISION_SCHEMA);
-  const [noAction, action] = schema.properties.action.anyOf;
-  if (available.length) {
-    action.properties.skill.enum = [...available,...learned.map(s => s.id)];
-    const physical = [...available.filter(skill => !planningSkills.includes(skill)),...learned.map(s => s.id)];
-    if (physical.length) {
-      // structuredClone preserves the shared STEP_SCHEMA alias; split it before narrowing.
-      schema.properties.actions.anyOf[1].items = structuredClone(action);
-      schema.properties.actions.anyOf[1].items.properties.skill.enum = physical;
-    }
-    else schema.properties.actions = { type: 'null' };
-  } else {
-    schema.properties.action = noAction;
-    delete schema.properties.actions;
-  }
-  return schema;
-}
+import { decisionSchema } from './actor/schema.mjs';
+export { NATIVE_DECISION_SCHEMA } from './actor/schema.mjs';
 export { nativeModelPortFromConfig } from './native-model-port.mjs';
 // Transport committed native model, skill, receipt and Face messages.
 export class NativeProduct {
@@ -201,6 +166,7 @@ export class NativeProduct {
     connector.on('transport-closed', this.disconnected);
   }
   revoke() {
+    this.actor?.interrupt();
     this.parcels?.interrupt(this.body);
     if (!this.brain) this.timeline?.active?.clear();
     this.timeline?.prev?.delete(this.body);
@@ -505,7 +471,7 @@ export class NativeProduct {
         if (!this.outputs.length) break;
         if (++steps > MAX_TURN_OUTPUTS) throw Error('native product step bound exceeded');
         const output = this.outputs.shift();
-        if (output.goal !== this.activeGoal && output.type !== 'minecraft.act') continue;
+        if (output.goal !== this.activeGoal && !['minecraft.act', 'actor.assign_program'].includes(output.type)) continue;
         if (output.type === 'llm.complete') {
           if (output.guest !== 'product') throw Error('unbound native planner');
           const request = output.request;
@@ -585,6 +551,17 @@ export class NativeProduct {
           this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
           await this.commitReceipt(epoch, ticket, correlation, JSON.stringify({source:'factory',result:{status:'done',
             evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}), this.turnCorrelation);
+        } else if (output.type === 'actor.assign_program') {
+          const terminal = await runActor.call(this, output, epoch);
+          this.check(epoch);
+          await this.flushSteering(epoch);
+          if (terminal.status === 'cancelled') {
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
+              { action_id: output.action.id }, output.action.correlation_id);
+          } else {
+            await this.commitReceipt(epoch, output.action.id, output.action.correlation_id, JSON.stringify({ source: 'actor',
+              result: { status: terminal.status === 'completed' ? 'done' : 'needs_help', evidence: { steps: terminal.steps } } }));
+          }
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
             typeof output.action.args.args_json !== 'string' ||
@@ -866,6 +843,7 @@ export class NativeProduct {
     const epoch = this.epoch; this.reflexDispatch = undefined; // Steering revokes the single-op shortcut.
     this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
     if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
+    this.actor?.interrupt();
     this.abort?.abort();
     this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
@@ -934,6 +912,7 @@ export class NativeProduct {
       return this.pausing;
     }
     this.check();
+    this.actor?.interrupt();
     const idle = this.idle;
     const binding = this.bodyBinding;
     this.lease ??= binding.acquire('slow');

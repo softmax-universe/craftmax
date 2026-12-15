@@ -34,7 +34,7 @@ async function clear(ctx, p) {
         const args = { x, y, z, x2: Math.min(x + 1, p.x2), y2: y, z2: Math.min(z + 1, p.z2), floor_y: p.floor_y };
         if (p.blocks) args.blocks = p.blocks;
         const receipt = await ctx.act('mc.clear_area', args);
-        if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { status: 'needs_help', receipt, completed };
+        if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt, completed };
         completed++;
       }
     }
@@ -45,7 +45,7 @@ async function build(ctx, p) {
   let completed = 0;
   for (const step of p.steps) {
     const receipt = await ctx.act(step.op, step.args);
-    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { status: 'needs_help', receipt, completed };
+    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt, completed };
     completed++;
   }
   return { status: 'done', completed };
@@ -55,7 +55,7 @@ async function follow(ctx, p) {
     // Paper follow is bounded. Renew from real receipts until Brain interrupts;
     // the runtime's cancellation signal retires a pending renewal immediately.
     const receipt = await ctx.act('mc.follow', { dist: p.dist, seconds: 5 });
-    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { status: 'needs_help', receipt };
+    if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return { needs_help: true, status: 'needs_help', receipt };
     await ctx.sleep(50);
   }
 }
