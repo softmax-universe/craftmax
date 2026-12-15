@@ -7,6 +7,14 @@ Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 Owner: evals/owner/helper-ui.README.md.
+Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; historical Deck commands inactive. Transport smoke≠model/world/acoustic/train-readiness proof.
+Flightdeck JS orchestration deleted; historical Deck commands inactive.
+Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
+Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
+Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
+Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
+Demo owns daemon lifecycle; port25801 (fixture tests).
+- CraftMax.app: verify scheduler `mini` maps to authorized Mini One (`daveey-mini-1`); no host-choice reconfirmation or Linux native-acceptance fallback. Preserve PR #509 writer and genuine holds; replace only obsolete selection waits. Follow `docs/runbooks/craftmax-app-mini-one.md`; compilation/tests are not GUI acceptance.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.

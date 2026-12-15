@@ -34,7 +34,8 @@ Required Invariant:
 
 - Eligible Mac capacity is discovered fresh at claim time: Aurora CP `/v1/workers`
   entry with capabilities `macos` and (for Swift work) `swift`, `status=online`,
-  not retired/draining/`manual_hold`, free slots, plus a live read-only probe
+  not retired/draining/`manual_hold`, free slots for new claims (not a prerequisite
+  to continue an existing run), plus a live read-only probe
   (`hostname`, `swiftc --version`) in the current run. Stale observations,
   earlier-run results and candidate lists are not eligibility.
 - CraftMax.app native build and GUI acceptance MUST use authorized `daveey-mini-1`
