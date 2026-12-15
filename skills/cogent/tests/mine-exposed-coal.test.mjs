@@ -153,3 +153,10 @@ test('Stop and success in the same tick preserve receipt but not completion', ()
   const o = fixture(), m = {}, a = policy(o, m).act; receipt(o, a); o.stop = true;
   assert.equal(policy(o, m).evidence.unknown, true); assert.equal(m.receipt.tag, a.tag);
 });
+for (const value of [undefined, null, [], { 'minecraft:coal': '0' }]) test(`unavailable/invalid inventory ${JSON.stringify(value)} remains unknown`, () => {
+  const o = fixture(), m = {}; o.items['minecraft:coal'] = 0;
+  const a = policy(o, m).act; receipt(o, a); o.items = value;
+  const r = policy(o, m); assert.equal(r.failed, 'unknown_inventory'); assert.equal(r.evidence.unknown, true);
+  assert.equal(m.action._tag, a.tag); assert.equal(m.receipt.tag, a.tag);
+  o.items = { 'minecraft:coal': 1 }; tick(o); assert.deepEqual(policy(o, m), r);
+});

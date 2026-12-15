@@ -17,7 +17,9 @@ function context(o) {
   if (o.connected !== true || o.owner?.online !== true || o.owner.player !== o.expectedOwner || o.task.requester !== o.expectedOwner || o.stop === true) return 'custody_changed';
   if (o.truncated !== false || o.bodyTask !== null || o.safe !== true || !Array.isArray(o.observedBlocks) || o.observedBlocks.length > 512) return 'unsafe_observation';
   if (!insideClaim(o.claim, o.own?.pos)) return 'not_in_claim';
-  if (!Number.isSafeInteger(count(o)) || count(o) < 0 || !fresh(o.inventoryAt, o.now)) return 'unknown_inventory';
+  if (!o.items || typeof o.items !== 'object' || Array.isArray(o.items)
+    || !Number.isSafeInteger(count(o)) || count(o) < 0
+    || !fresh(o.inventoryAt, o.now)) return 'unknown_inventory';
   return null;
 }
 function finish(m, code, unknown = false) {
