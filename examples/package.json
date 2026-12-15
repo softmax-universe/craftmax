@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "imports": {
+    "#coglet-actor": "./coglet-companion/.source/coglet/sdk/factory-runtime/actor.mjs"
+  }
+}

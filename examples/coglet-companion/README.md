@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`e61ebd7a3d48cd133d584e3faa5dcb7a2e430854`. It does not launch `cogletd`, widen its
+`84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -27,8 +27,13 @@ bash build.sh --release
 # target/release/craftmax-coglet-companion
 ```
 
-`build.sh` checks the exact source revision and refuses a dirty checkout. It
-builds the upstream locked guest, then the separately locked native executable.
+`build.sh` advances a clean cached source clone to the exact pinned revision,
+fetching that commit only when absent locally. It refuses tracked or untracked
+local edits before changing an existing checkout, and never compiles a fallback
+revision if fetch fails. It builds the upstream locked guest, then the separately
+locked native executable. `python3 test_build_source.py` exercises fresh, cached,
+offline, dirty and missing-pin paths using real local Git repositories without
+compiling guests.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
 one codegen unit to reduce native

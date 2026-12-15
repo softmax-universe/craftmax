@@ -293,6 +293,11 @@ jobs:
         run: npm --prefix sdk/js ci --no-audit --no-fund && npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
       - name: Install connector dependencies for driver census and offline ops fixtures
         run: npm --prefix connector ci --no-audit --no-fund
+      - name: Resolve pinned Factory SDK for exact transitive send census
+        run: |
+          git clone --no-checkout https://github.com/softmax-universe/coglet.git examples/coglet-companion/.source/coglet
+          revision=$(node --input-type=module -e "import {COGLET_REVISION} from './examples/flightdeck/coglet-host.mjs'; console.log(COGLET_REVISION)")
+          git -C examples/coglet-companion/.source/coglet checkout --detach "$revision"
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test

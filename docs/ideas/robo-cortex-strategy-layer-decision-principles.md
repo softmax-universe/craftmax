@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 priority: high
 issue: null
 source: neurips-2026-cl-workshops-batch3
@@ -53,3 +53,15 @@ Even when tactical skills (mining, pathing, crafting) work reliably, autonomous 
 
 - [ ] A multi-day Paper fixture simulates resource depletion / rising night threat and verifies the strategy layer emits a new decision principle and shifts helper job allocation within 2 game days.
 - [ ] Strategy-layer updates respect existing owner-delegation and token-activity-timeout constraints.
+
+## Offline slice (in progress)
+
+`minds/strategy/principles.js` provides bounded owner/world-scoped principles,
+structural episode evidence, checkpointing, and deterministic stasis-driven
+revise/retire decisions. `node --test minds/strategy/test/principles.test.js`
+simulates depletion and rising night threat with a host-supplied defense
+alternative, emitting a new principle and shifting advisory allocation within two
+game days. This is not the Paper fixture above: host observation/scheduling,
+physical helper allocation and multi-day Paper acceptance remain deferred.
+Updates require fresh owner/delegation context; no model calls or token-activity
+callbacks are introduced. See `minds/strategy/README.md` for the host contract.

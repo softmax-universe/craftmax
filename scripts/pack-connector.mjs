@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const packageFiles = [
   'skills/cogent/', 'connector/', 'driver/src/', 'minds/reply-filter/', 'minds/core/',
   'minds/design/index.js', 'minds/design/geometry.js', 'minds/crafting/plan.js',
-  'minds/village-director/dialogue.js', 'spec/v0.1/', 'sdk/js/', 'docs/cogent-guide.md', 'LICENSE',
+  'minds/village-director/dialogue.js', 'minds/village-director/evidence.js', 'spec/v0.1/', 'sdk/js/', 'docs/cogent-guide.md', 'LICENSE',
 ];
 const args = process.argv.slice(2);
 let out, version = '0.0.0';
