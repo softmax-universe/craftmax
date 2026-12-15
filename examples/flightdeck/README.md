@@ -36,6 +36,13 @@ Controller, relay, workspace registry or orchestrator database is used.
 
 ## Core concierge and turn latency
 
+Pending chat receipts have explicit `settled_at`/`outcome` display state. Steering
+receipts bind to the active Slow job; terminal reports, completion, failure and
+host loss settle that job's receipts without inventing first-reply measurements.
+The chat timer also stops on body-local idle or a later reply for older snapshots.
+`node --test examples/flightdeck/test/turn-settlement.test.mjs` covers these states.
+
+
 Build `bash examples/coglet-companion/build.sh --release` before running Deck
 or `node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs`.
 Flightdeck uses the same pinned native companion for `--flight-primitives`:

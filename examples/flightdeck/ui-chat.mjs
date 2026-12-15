@@ -127,10 +127,10 @@ export const chatScript = String.raw`
       list(overview.bodies).find(body => message.body != null && body.body === message.body)?.name ?? 'Helper';
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
-    header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label,'sender-label'),make('small',time(message.time ?? message.at)));
     if (user) {
       const turn=list(overview.latency).find(t=>t.id===message.id);
-      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);node.turnAck=ack;}
+      if(turn){const ack=make('small');ack.dataset.turnAck=turn.id;header.append(ack);node.turnAck=ack;node.turn=turn;}
     }
     if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
@@ -181,7 +181,28 @@ export const chatScript = String.raw`
     }
     return display;
   }
-  const chatNodes = new Map();
+  const chatNodes = new Map(), settledTurns = new Map();
+  function turnAckText(turn) {
+    const fmt=n=>Number.isFinite(n)?Math.round(n)+'ms':'—';
+    if(Number.isFinite(turn.submit_to_first_reply_ms))return 'Received · Reply '+fmt(turn.submit_to_first_reply_ms);
+    const message=list(overview.chat).find(m=>m.id===turn.id), body=turn.body;
+    let outcome=turn.outcome ?? settledTurns.get(turn.id);
+    const later=list(overview.chat).find(m=>m.body===body && m.role!=='user' &&
+      ['cogent','shown','error'].includes(m.role) && stamp(m)>=turn.acked_at &&
+      (!turn.job_id || m.message_id===turn.id || m.message_id===turn.job_id));
+    const helper=list(overview.bodies).find(b=>b.body===body);
+    // Only use body-local idle evidence for admitted jobs/steers, never a stale
+    // selected-helper idle snapshot while a new Fast request is in flight.
+    const idle=(turn.job_id || message?.steering) && (helper?.assignment==='idle' ||
+      overview.status?.body===body && overview.status?.busy===false);
+    if(!outcome && (turn.settled_at!=null || later || idle))outcome=later?.role==='error'?'failed':'settled';
+    if(outcome){
+      settledTurns.set(turn.id,outcome);
+      while(settledTurns.size>600)settledTurns.delete(settledTurns.keys().next().value);
+      return 'Received · '+(outcome==='failed'?'Failed':outcome==='cancelled'?'Cancelled':message?.steering?'Steered':'Settled');
+    }
+    return 'Received · 💭 Thinking… '+fmt(Math.max(0,Date.now()-(turn.submitted_at ?? turn.acked_at)));
+  }
   function renderChat() {
     const target = $('chat-list');
     const atBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 48;

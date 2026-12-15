@@ -6,7 +6,12 @@ export function turnTiming(value = {}, now = Date.now()) {
   return Object.fromEntries(['t_submit','t_ptt_press','t_ptt_release'].filter(k=>Number.isFinite(value?.[k]) && value[k]<=now+1000 && value[k]>=now-180000).map(k=>[k,value[k]]));
 }
 export function acknowledgeTurn(sidecar, hud, target, options, turn, id) {
-  if (options.receipt_id && sidecar.latency.turns.has(options.receipt_id)) return {id:options.receipt_id};
+  if (options.receipt_id && sidecar.latency.turns.has(options.receipt_id)) {
+    const row=sidecar.latency.turns.get(options.receipt_id);
+    row.body=target; // Voice selection precedes transcript addressing/gaze resolution.
+    sidecar.emit('turn.latency',structuredClone(row));
+    return {id:options.receipt_id};
+  }
   sidecar.latency.ack({id,body:target,voice_turn:turn,timing:options.timing,source:options.source});
   sidecar.emit('presence.update',{body:target,mood:'thinking',label:'💭 Thinking…',detail:'Received',milestoneText:null});
   void hud?.thinking?.(); return {id};
@@ -65,5 +70,23 @@ export class TurnLatency {
     for(const row of this.turns.values())if(row.voice_turn===turn)this.stage(row.id,{input_to_hud_ms:this.hud.get(turn)});
   }
   transcript(id,{raw,cleaned}) {const row=this.turns.get(id);if(row)row.transcript={raw:String(raw??'').slice(0,300),cleaned:String(cleaned??'').slice(0,300)};}
+  // Settlement is display state, never a fabricated reply/action measurement.
+  attach(id, job) {const row=this.turns.get(id);if(row)row.job_id=job;}
+  settle(id, outcome='settled') {
+    const row=this.turns.get(id);if(!row || row.settled_at!=null)return;
+    row.settled_at=Date.now();row.outcome=outcome;
+    this.emit('turn.latency',structuredClone(row));
+  }
+  settleJob(body, job, outcome='settled') {
+    for(const row of this.turns.values())if(row.body===body && (row.id===job || row.job_id===job))this.settle(row.id,outcome);
+  }
+  report(body, action) {
+    const status=action.args?.intent_status, cancelled=action.args?.status==='cancelled';
+    if(cancelled || ['done','idle','failed','needs_help'].includes(status))
+      this.settleJob(body,action.correlation_id,cancelled?'cancelled':['failed','needs_help'].includes(status)?'failed':'settled');
+  }
+  settleBody(body, outcome='failed') {
+    for(const row of this.turns.values())if(row.body===body && row.job_id)this.settle(row.id,outcome);
+  }
   snapshot() {return [...this.turns.values()].map(row=>structuredClone(row));}
 }
