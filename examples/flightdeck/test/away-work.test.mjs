@@ -71,5 +71,5 @@ for (const discovery of [true, false]) test(`offline away owner admits Flightdec
   notify('mc.state',{owner:{...owner,away_work:'off'}});
   assert.equal(deck.isLive('h_pip'),false);
   await assert.rejects(deck.controls.chat('No permission.'),/not live/);
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors, ['Turn ended: no_progress'], 'incomplete fixture turn reports its typed terminal');
 });

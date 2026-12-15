@@ -19,7 +19,7 @@ async function setup(t, boot = async()=>{}) {
   };
   let state;
   const deck = await nativeDeck({env:{LLM_MODEL:'test'},directory,connector,body:'h_a',owner:'p_owner',
-    sidecar:{thread:'stop',view:{},emit(type,data){if(type==='state.update')state=data;},
+    sidecar:{thread:'stop',view:{},emit(type,data){if(type==='state.update')state={...state,...data,status:{...state?.status,...data.status}};},
       projectPresence(){},error(e){errors.push(e);}},
     modelPort:{dispatch:async()=>{throw Error('unexpected inference');}},
     createHost:({stateRoot})=>({boot:()=>boot(stateRoot),close(){},trace:()=>[],event:async()=>{}})});

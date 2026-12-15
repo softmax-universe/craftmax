@@ -4,7 +4,8 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from '../../examples/flightdeck/run.mjs';
+// Historical orchestration smoke, not acceptance of the daemon-only UI.
+import { launch } from '../../examples/flightdeck/test-support/legacy-launch.mjs';
 import { FakeWorld, startFakeAdapter, OWNER, BODY } from './world.mjs';
 import { mockPlanner } from './planner.mjs';
 

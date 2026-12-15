@@ -168,7 +168,9 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
   if (holdFrames) context.requestAnimationFrame = fn => frames.push(fn);
   document.defaultView = {...context.window,navigator:context.navigator};
   context.inspectorModules = {createFlightdeck,fromCraftMax,health,latencySummary};
-  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nstartCraftMaxDeck(inspectorModules);',context,{timeout:1000});
+  // This is a hang watchdog, not a UI latency benchmark: parallel CI workers
+  // can deschedule bootstrap for >1s. Keep it bounded without timing assertions.
+  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nstartCraftMaxDeck(inspectorModules);',context,{timeout:5000});
   return {
     $:id => nodes.get(id), calls, document, storage, frames, timeouts,
     tick(){ for (const fn of timers) fn(); },

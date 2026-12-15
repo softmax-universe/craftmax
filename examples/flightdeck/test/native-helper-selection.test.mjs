@@ -49,7 +49,7 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   assert.equal(requests.length, 2);
   if (!replace) {
     assert.equal(requests[1].payload.intent, 'Selected helper owner chat');
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors.map(e => e.terminal?.reason), ['no_progress', 'no_progress']);
     // The same route can recover idle owner presence without a new appearance.
     send('h_dot', 'mc.state', 12, { owner: { player: 'p_owner', online: false } });
     send('h_dot', 'mc.state', 13, { owner: { player: 'p_owner', online: true } });
@@ -69,8 +69,8 @@ test('native discovery and named chat keep the helper lock and voice custody ind
   connector.act = async () => { throw Error('unexpected action'); };
   let view;
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner',
-    sidecar: { thread: 'discovery', view: {}, emit(type, data) { if (type === 'state.update') view = data; },
-      projectPresence() {}, error(e) { assert.fail(e.message); } },
+    sidecar: { thread: 'discovery', view: {}, emit(type, data) { if (type === 'state.update') view = {...view,...data,status:{...view?.status,...data.status}}; },
+      projectPresence() {}, error(e) { assert.equal(e.terminal?.reason, 'no_progress'); } },
     modelPort: { dispatch: async () => { throw Error('unexpected inference'); } },
     createHost: ({ stateRoot }) => ({ boot: async () => {}, close() {}, trace: () => [],
       async event(_guest, event) {

@@ -32,7 +32,7 @@ export const parserVersion = acorn.version;
 const extensions = /\.(?:mjs|cjs|js)$/;
 const sourceDirectories = ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js'];
 const fixtureTools = new Set([
-  'driver/src/owner.mjs', 'driver/src/rcon.mjs',
+  'driver/src/owner.mjs', 'driver/src/owner-authme.mjs', 'driver/src/rcon.mjs',
   'driver/src/rawws.mjs', 'driver/src/faultproxy.mjs',
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
@@ -80,6 +80,7 @@ export function classification(file) {
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
+      || file.startsWith('driver/flying-squid/')
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
   if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/flightdeck/face-presence.mjs'].includes(file)) return 'pure-reducer';
@@ -257,9 +258,12 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
 // All non-test invocations are a conservative superset of send capabilities.
 // This intentionally makes benign edits request review too. Never auto-update in
 // tests: regenerating the snapshot requires reviewing changed identities/classes.
+export function snapshotIncludes(file) {
+  return !/(?:^|\/)test(?:\/|$)|\.test\.[cm]?js$/.test(file)
+    && !file.startsWith('driver/test-support/send-site-census');
+}
 export function snapshot(census) {
-  return Object.fromEntries([...census.modules.values()].filter(m => !/(?:^|\/)test(?:\/|$)|\.test\.[cm]?js$/.test(m.file)
-    && !m.file.startsWith('driver/test-support/send-site-census'))
+  return Object.fromEntries([...census.modules.values()].filter(m => snapshotIncludes(m.file))
     .sort((a, b) => a.file.localeCompare(b.file)).map(m => [m.file, {
       classification: m.classification,
       executableSignature: m.executableSignature,
