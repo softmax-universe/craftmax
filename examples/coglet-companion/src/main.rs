@@ -4,13 +4,14 @@ use coglet_engine_wamr::Wamr;
 use coglet_hub::build::operator::{FactoryDeployment, LocalFactoryGuest};
 use coglet_runtime::RuntimeService;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
     io::{self, BufRead, Read, Write},
     path::{Path, PathBuf},
 };
 
+mod capability;
 mod catalog;
 mod daemon;
 mod fabric;
@@ -54,7 +55,7 @@ impl Companion {
         }
         let catalog = catalog::approved()?;
         let expected_code = normalize::canonicalize(include_bytes!("../.build/factory.wasm"))?;
-        if config.grants != ["db.read", "db.write"]
+        if config.grants != ["db.read", "db.write", "llm.complete"]
             || config.source
                 != format!(
                     "coglet:{}",
@@ -173,6 +174,13 @@ enum Request {
         prediction: coglet_gate::prediction::TryPrediction,
         trace: Vec<coglet_gate::statements::TraceStep>,
     },
+    #[serde(rename = "capability")]
+    Capability {
+        #[serde(rename = "id")]
+        _id: Value,
+        request: Value,
+        reply: bool,
+    },
     #[serde(rename = "voice.realtime_session")]
     VoiceSession {
         #[serde(rename = "id")]
@@ -255,6 +263,21 @@ impl Embedding {
                 trace,
             } => {
                 Ok(json!({"verdict": coglet_gate::prediction::score_live_try(&prediction, &trace)}))
+            }
+            Request::Capability {
+                _id: _,
+                request,
+                reply,
+            } => {
+                let result = self
+                    .companion
+                    .as_mut()
+                    .ok_or("not booted")?
+                    .capability(request, reply);
+                if result.is_err() {
+                    self.companion.take();
+                }
+                result
             }
             Request::VoiceSession { _id: _, context } => self
                 .voice

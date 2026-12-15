@@ -103,3 +103,4 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
+- Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.

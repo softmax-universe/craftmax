@@ -35,3 +35,10 @@ export async function drainSteering(epoch, source) {
     await this.native('product', source, 'user.steer', payload, this.turnCorrelation, goal);
   }
 }
+export function flushSteering(epoch) {
+  if (this.steeringFlush) return this.steeringFlush;
+  const pending = Promise.resolve().then(() => this.drainSteering(epoch));
+  this.steeringFlush = pending;
+  pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
+  return pending;
+}
