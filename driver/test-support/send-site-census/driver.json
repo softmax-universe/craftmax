@@ -1335,8 +1335,8 @@
   },
   "driver/kit/build.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "0b51708771aacf22f8e5514362cfee19e963f8b244b4e2c8d9ac31f02ec5ad2c",
-    "callsSignature": "10bfd906e9d370ef6d5594cbd55ad8a93e12ba0160b7614461bf30a2cdd34168",
+    "executableSignature": "3a4eafe71f161e8b9ee636e931d0b91f5d8894208ace0e1e280a709c128c4cab",
+    "callsSignature": "256542abcc95d17b4a3f84ea9bd1dde03fe0af3145831de6d2481f4f9fec3681",
     "callCount": 144,
     "sendSites": [],
     "imports": [
@@ -2822,6 +2822,112 @@
         "specifier": "../conformance/blocks-fixture.mjs",
         "target": "driver/conformance/blocks-fixture.mjs",
         "signature": "d55ff84adfe5e003af35e3e0080d331c960c52d1a6d1b7d00d5a49b9a0c8ef01"
+      }
+    ]
+  },
+  "driver/spike/client-second-view.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8ca5a01fd83384b5930015eecf116b8ed249d33db9d8f64b7aa0575981437c93",
+    "callsSignature": "68dd5a2ba8c067b6df08d90cc36fbc5bf72682de6b19e38d4afc29696164e1fe",
+    "callCount": 123,
+    "sendSites": [
+      {
+        "context": "<module>/dig",
+        "callee": "client.act",
+        "type": "CallExpression",
+        "signature": "2993b8ae580721ac39579e5ec3795b645349fb33b5a2b0056208dde547bee744"
+      },
+      {
+        "context": "<module>",
+        "callee": "observer.bot.chat",
+        "type": "CallExpression",
+        "signature": "de1cc9f5049161815cdd486b6be8371e54185c5255826b7b02136d1e23ffa276"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "24791e03a9ea185d5e7dd2f0236ad324d7bb37cbd3e64a7d795488660dd8b7e2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "143f6319539455d88195eb59edb10ddfb191f44b6a9e50174069a276de372374"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "8157bb2750548a741220638db000bd06315c6968ea1a36ff75b66357fae26da6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/owner.mjs",
+        "target": "driver/src/owner.mjs",
+        "signature": "ccccc936a262f110db9e18025858d3d6174a402d83a4612158191b1aef37ba99"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../client-adapter/native-owner.mjs",
+        "target": "client-adapter/native-owner.mjs",
+        "signature": "fe7aafba9effeaa4509b71f346d989cdb0588a1e83dd8899068c0fbd6b345fef"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/rcon.mjs",
+        "target": "driver/src/rcon.mjs",
+        "signature": "01b0de670fe539f608fe0bca33cba7580e66215831f985ba94daeaa8f7a14507"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/client.mjs",
+        "target": "driver/src/client.mjs",
+        "signature": "ad194f3ffc815b0f6aa4ee959359e78d23fbb746863866e122aca4717a0d64a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../client-adapter/upstream.mjs",
+        "target": "client-adapter/upstream.mjs",
+        "signature": "44c6328b1306661c7b26ba5e6d84f863863e290b7d6cb7d42c847a1f59007c72"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../client-adapter/body-bridge.mjs",
+        "target": "client-adapter/body-bridge.mjs",
+        "signature": "a4beb5c05cb1c5ab3cff970316c209031ba4efa3cd026de056d257c9c5dcaddc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../client-adapter/session.mjs",
+        "target": "client-adapter/session.mjs",
+        "signature": "fe184914413df8a3e2a83deb85e33eceeb0414583067a80a4fca8dc72a1ede18"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../client-adapter/endpoint.mjs",
+        "target": "client-adapter/endpoint.mjs",
+        "signature": "445af155daa6e6d7afd4f9d46c6e8fb95508dcca5c88283c1d853bb5e133f05d"
       }
     ]
   },

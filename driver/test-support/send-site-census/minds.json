@@ -2364,9 +2364,9 @@
   },
   "minds/reply-filter/provenance.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "763d212227e74884c4735c77dc858ea9f0d5d3600aad3ca90cac6a502950e9b1",
-    "callsSignature": "4664e37560caecc8fd7762d12fa0582ea938c25627e8214f52293f1dd702a5fa",
-    "callCount": 49,
+    "executableSignature": "14611f722ecc505bc0c96739930db595abc7916d297742c66fcec081ba1024f1",
+    "callsSignature": "5d749cc1e05e4cdff2dcf6eb3c04b2eaf617f77cae0c9a0fd46857fe3299efe4",
+    "callCount": 56,
     "sendSites": [],
     "imports": [
       {
@@ -2386,6 +2386,12 @@
         "specifier": "../village-director/dialogue.js",
         "target": "minds/village-director/dialogue.js",
         "signature": "cbd26386faf20e082cc6a145a6d9062c8178d7d888f1aea0cc14d0e370c96e4b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../village-director/evidence.js",
+        "target": "minds/village-director/evidence.js",
+        "signature": "916794ea58a4850f91e9802ebbf19d2a060745b6e4f651446fefd8ac74fcde14"
       },
       {
         "kind": "ImportExpression",
@@ -2452,6 +2458,27 @@
         "specifier": "../village-director/dialogue.js",
         "target": "minds/village-director/dialogue.js",
         "signature": "cbd26386faf20e082cc6a145a6d9062c8178d7d888f1aea0cc14d0e370c96e4b"
+      }
+    ]
+  },
+  "minds/strategy/principles.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f62e619044a7e91320c65ab227eb422ac49272b5719d3935b3752a3676e50ee8",
+    "callsSignature": "bfef1261a9278b14efbd594f089ca44090504491d2973d640df282569c57db0c",
+    "callCount": 124,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "7ae1b4f38ee4b33d88ee42d26e74d9b523f2152e1f093d8bf7b24b1ed6ac00d4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
   },
@@ -2986,11 +3013,47 @@
     "sendSites": [],
     "imports": []
   },
+  "minds/village-director/evidence.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "576a76abc4976acbcd420ef44f3afb9550af976b0b9cfad18ba80ded2963ada3",
+    "callsSignature": "e8b0e571dbb244737826e8445c8abb089aa46693b24b4297ca43fe9332773c00",
+    "callCount": 31,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      }
+    ]
+  },
+  "minds/village-director/grounding.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "37be49e9c0c8a2942b256036b00ccef1dc91632109a386299ad73d423d48f99f",
+    "callsSignature": "58dcc2d6f00f1ab8ccee4bfbf75492b327487560b22be8ed2a929c7be0712c52",
+    "callCount": 23,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.js",
+        "target": "minds/village-director/evidence.js",
+        "signature": "74ca434ca43679e27be817fc8db25ca442629d998c5ae5dbd30b05281dc55eaa"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./dialogue.js",
+        "target": "minds/village-director/dialogue.js",
+        "signature": "ef1fcb492d177f3a879814d00b548138d7241dc516ca2c9ffa07b879aae2fa08"
+      }
+    ]
+  },
   "minds/village-director/index.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "185f172a9d99c4b6ffda16a76f05b559f5f237171652f3dfb469c49af270872e",
-    "callsSignature": "33e6c7d108c9a0970368ccfffa80eca955ca41f0e9966f5f661691f28fd8539f",
-    "callCount": 94,
+    "executableSignature": "8c53ae714dabf0bb6f4a21cc43933347e53b8bc5b85e9644422a4d4ae784fbe4",
+    "callsSignature": "e7c03e67eac0d006dad5338265f98364fb6a9d70eb7d130e210bac1f6bb2d814",
+    "callCount": 142,
     "sendSites": [
       {
         "context": "<module>/VillageDirector/tick/r",
@@ -3017,6 +3080,18 @@
         "specifier": "./dialogue.js",
         "target": "minds/village-director/dialogue.js",
         "signature": "1d817a086c05b19aeff6b1400800703483a60378ddee35cf1bb9aab00bf8f4b0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.js",
+        "target": "minds/village-director/evidence.js",
+        "signature": "805e8b6d56f751bad3d8b547724cfe7d44887f133baf3c555e1da79627394b40"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./grounding.js",
+        "target": "minds/village-director/grounding.js",
+        "signature": "1561784dfef5e9e364ba74bcebab5e5561a4162f414fee27797fb0b01522a183"
       }
     ]
   },
