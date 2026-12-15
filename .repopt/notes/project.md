@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Factory CI retains PR native/Paper gates; pinned build feeds parallel suites and fail-closed summary. `node --test scripts/test-factory-ci.mjs` guards 3-dot scope, command conservation and cleanup. Caches/artifacts never qualify tests.
+
 - Model routing/spend: `examples/flightdeck/session-spend.md`; OpenRouter Slow/Factory default to Sol. Priority routing is request-scoped to Fast/Face even on shared ports; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
 ## Project context

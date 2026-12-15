@@ -42,6 +42,8 @@ Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-re
 
 Suggested mechanism: `docs/specs/active/2026-12-14-mac-capacity-discovery.md` and its guard `python3 scripts/check_mac_capacity_contract.py` (also run in the `repopt` CI workflow). The guard is a static drift check, not proof of fleet state; take registry readbacks from the live control plane.
 
+Factory companion qualification remains PR-side for relevant paths and runs fully on main, merge_group, schedule and dispatch. The stable `factory-companion` summary fails unless every selected shard succeeds, including native authority and owned Paper cleanup; skipped/missing/cancelled shards are not qualification. Cargo caches are build acceleration only: pinned-source checks and every correctness command execute again. New path selection uses only merge-base `BASE...HEAD`; diff errors run all suites. This exception preserves existing acceptance while AGENTS' main-shard rule governs new heavy suites.
+
 ## 2. How Agents Record New Ideas
 
 Whenever an agent discovers a worthwhile improvement, architectural gap, or out-of-scope follow-up during a task, **do not yak-shave it into the active PR and do not leave it only in chat prose**. First check [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) (`docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) so we do not duplicate existing client skills, then record a paired **1-page spec + GitHub Issue** (`repopt idea new "<title>" --create-issue` or manually):
