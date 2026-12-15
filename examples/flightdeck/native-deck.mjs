@@ -248,7 +248,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const models = port.snapshot();
     const previousScope = telemetry.scope();
     sidecar.emit('state.update', { status: { ...spawns.status(), body: activeBody, steering_scope: isLive(activeBody) ? steering.scope : null, mode: 'coglet', connected: isLive(activeBody),
-      busy: busy(activeBody), thinking: thinking.active(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
+      // Fast acknowledgements are not completion. Keep the public turn busy
+      // across inference/startup and the deferred Slow admission handoff.
+      // Internal admission still uses busy() so this presentation lease cannot
+      // reject its own handoff or turn a pending Fast request into steering.
+      busy: busy(activeBody) || thinking.active(activeBody), thinking: thinking.active(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: fleet, state: projected ?? null,
