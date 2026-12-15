@@ -302,7 +302,7 @@ impl Host {
             ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
-            ("product", "body.receipt") => {
+            ("product", "body.receipt" | "body.not_dispatched") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
             }
             ("fast", "user.request") => USER,

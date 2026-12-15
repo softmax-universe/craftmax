@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Every guest event refusal closes the session, including validation before
     # DeviceHandler admission. A subsequent valid event requires explicit reopen.
     for invalid in [
+        event_request("product", "body.not_dispatched", {"action_id": "3" * 32}, 3),
         event_request("face", "runtime.inbox", {}, 3),
         event_request("face", "face.say", {"text": "must not speak"}, 4),
         event_request("memory", "face.say", {"text": "wrong guest"}, 5),
@@ -49,6 +50,8 @@ with tempfile.TemporaryDirectory() as tmp:
         denied = session([{"id":0,"op":"boot"}, invalid, valid,
                           {"id":7,"op":"reopen"}, valid])
         assert denied[0]["ok"] and not denied[1]["ok"], denied
+        if invalid["guest"] == "product":
+            assert denied[1]["error"] == "event source differs from pinned upstream binding", denied
         assert not denied[2]["ok"] and denied[2]["error"] == "not booted", denied
         assert denied[3]["ok"] and denied[4]["ok"], denied
     print("PASS: five actual guests initialized; Fast route and Slow intent/start; process reopen retained both replay fences; inbox source/kind/reserved-event refusals latch closed; no body dispatch")

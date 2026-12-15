@@ -148,6 +148,52 @@ test('dense Paper-shaped query receipt reaches real Wasm second inference with b
   assert.equal(product.closed, false);
 });
 
+test('real companion commits steering preemption and replans without a fabricated body receipt', { timeout: 60000 }, async t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'native-product-steering-'));
+  const stateRoot = join(tmp, 'state');
+  let product;
+  t.after(async () => {
+    await product?.close();
+    rmSync(tmp, { recursive: true, force: true });
+  });
+  await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 60000 });
+  const connector = new EventEmitter(), prompts = [], outputs = [], calls = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async op => {
+    calls.push(op);
+    // The transport admission lost a race to owner steering. No adapter work
+    // happened: NativeProduct must retire the committed flight via the actual
+    // companion's body.not_dispatched binding, not invent a body.receipt.
+    await product.steer('No roof; leave room for a porch and furniture');
+    throw Object.assign(new Error('superseded before dispatch'), { steeringNotDispatched: true });
+  };
+  product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', bin, stateRoot,
+    timeoutMs: 30000, onOutput: output => outputs.push(output),
+    modelPort: { dispatch: async message => {
+      prompts.push(JSON.parse(message.payload.prompt));
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: prompts.length === 1
+        ? { action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Where should the porch face?', action: null, disposition: 'needs_help' } } };
+    } } });
+  await product.boot();
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  await product.chat('Build a nice big log cabin', { correlation_id: corr });
+  const trace = product.trace().filter(e => e.guest === 'product');
+  assert.deepEqual(trace.map(e => e.kind), ['user.request', 'model.result', 'user.steer',
+    'body.not_dispatched', 'model.result']);
+  const preemption = trace.find(e => e.kind === 'body.not_dispatched');
+  assert.match(preemption.record_hash, /^[a-f0-9]{64}$/);
+  assert.equal(preemption.llm_requests.length, 1, 'retired flight must request a new plan');
+  assert.deepEqual(preemption.actions, [], 'preemption is not completion or dispatch');
+  assert.equal(prompts.length, 2);
+  assert.match(JSON.stringify(prompts[1]), /No roof; leave room for a porch and furniture/);
+  assert.deepEqual(prompts[1].adapter_receipts_json, []);
+  assert.deepEqual(calls, ['mc.goto']);
+  assert.equal(product.closed, false);
+  assert.equal(outputs.findLast(o => o.type === 'speech.speak_chunk').action.args.text, 'Where should the porch face?');
+});
+
 for (const fence of [{ uncertain: true }, { status: 'started' }]) {
   test('oversized receipt preserves the real Wasm ' + Object.keys(fence)[0] + ' fence', async t => {
     const { calls, prompts, outputs } = await trial(t, { dense: true, ...fence });
