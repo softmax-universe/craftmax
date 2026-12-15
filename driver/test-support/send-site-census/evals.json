@@ -1107,6 +1107,14 @@
       }
     ]
   },
+  "evals/colympics/cargo-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6d3a8153294c6fbf3d792d07acbff37da71d26b8627cb3db212ee71d5841501a",
+    "callsSignature": "8e1e0f5b0143da8064b7458e3f63c655c2abe6a657db00f003146d991df3821d",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/counterfactual/audit.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5d8408ef523a4cc27e55937ae550fb76130a9c8dc6771b15fc978fa054ecc24a",
