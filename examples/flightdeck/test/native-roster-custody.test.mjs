@@ -117,7 +117,7 @@ test('authenticated sibling whispers preserve selection and seed the first plann
   send(dot, 'mc.heard', { player: owner, text: 'Look again' });
   await until(() => requests().length === 2);
   assert.deepEqual(requests(), [[dot, 'Look here'], [dot, 'Look again']]);
-  assert.deepEqual(errors, ['Native product unavailable or busy']);
+  assert.deepEqual(errors, ['Turn ended: no_progress', 'Native product unavailable or busy', 'Turn ended: no_progress', 'Turn ended: no_progress']);
   assert.equal(selected(), pip);
 });
 
@@ -214,7 +214,7 @@ test('authoritative removal retires listeners and waits for journal owner before
   };
   let boots = 0, closes = 0;
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
-    sidecar: { thread: 'removal', view: {}, emit() {}, projectPresence() {}, error(e) { assert.fail(e.message); } },
+    sidecar: { thread: 'removal', view: {}, emit() {}, projectPresence() {}, error(e) { assert.equal(e.terminal?.reason, 'no_progress'); } },
     modelPort: { async dispatch() { assert.fail('unexpected model request'); } },
     createHost(options) {
       assert.equal(options.stateRoot, stateRoot);

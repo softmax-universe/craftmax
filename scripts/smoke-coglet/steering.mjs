@@ -24,7 +24,7 @@ export async function steeringSmoke(stack, { deck }) {
     const decision = ++calls === 1
       ? { action: null, actions: [{ skill: 'query', args_json: '{"what":"ground"}' },
           { skill: 'query', args_json: '{"what":"inventory"}' }] }
-      : { action: null, reply: 'I will use the larger park plan.' };
+      : { action: null, disposition: 'done', reply: 'I will use the larger park plan.' };
     return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: decision } };
   };
   try {

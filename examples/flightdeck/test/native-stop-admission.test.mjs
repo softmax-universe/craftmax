@@ -29,7 +29,8 @@ async function setup(t, { retained = false } = {}) {
   const chat = [];
   const sidecar = { thread: 'native-stop', view: {}, emit(type, value) {
     if (type === 'chat.message') chat.push(value.text);
-  }, projectPresence() {}, error(e) { throw Error(e.message); } };
+  // Terminal diagnostics are expected for refused/receiptless requests.
+  }, projectPresence() {}, error(e) { assert.ok(e.terminal?.reason, e.message); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one', CRAFTMAX_MODELS: 'one,two' }, directory,
     connector, sidecar, body: 'h_pip', owner: 'p_owner', modelPort: { dispatch: async () => { throw Error('unexpected inference'); } },
     createHost: () => ({ boot: async () => {}, close() {}, trace: () => events,
