@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Actors: pinned Coglet ActorRunner via `examples/package.json`. Prepare companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts retain history, not authority.
+- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
