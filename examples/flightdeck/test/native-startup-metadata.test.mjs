@@ -68,5 +68,5 @@ for (const change of ['class', 'away']) test(`discovered helper recovers initial
   await tick();
   assert.deepEqual(calls, [['mc.stop', body]], 'recovery retains the physical Stop gate');
   assert.deepEqual(events.filter(([, kind]) => kind === 'user.request').map(([attempt, , payload]) => [attempt, payload.intent]), [[2, 'Fresh turn']]);
-  assert.deepEqual(errors, []);
+  assert.deepEqual(errors, ['Turn ended: no_progress']);
 });

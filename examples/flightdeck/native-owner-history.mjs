@@ -39,17 +39,15 @@ export function mergeOwnerHistory({ directory, root, owner, requestMemory, timel
     .flatMap(entry => initializedBodies(join(coworld, entry.name))));
   const legacy = bodies.filter(body => !otherBodies.has(body)).flatMap(body => {
     const key = createHash('sha256').update(JSON.stringify({ owner, body })).digest('hex');
-    return new EpisodicTimeline({ file: join(directory, 'episodic-timeline', key + '.json'), limit: timeline.limit }).entries;
+    return [...new EpisodicTimeline({ file: join(directory, 'episodic-timeline', key + '.json'), limit: timeline.limit }).raw.values()];
   });
   if (legacy.length) {
     const unique = new Map();
-    for (const entry of [...legacy, ...timeline.entries]) {
+    for (const entry of [...legacy, ...timeline.raw.values()]) {
       const { at, until, category, count, text, data } = entry;
       unique.set(JSON.stringify([at, until, category, count, text, data]), entry);
     }
-    timeline.entries = [...unique.values()].sort((a, b) => a.at - b.at || a.until - b.until)
-      .slice(-timeline.limit).map((entry, index) => ({ ...entry, id: index + 1, loaded: true }));
-    timeline.seq = timeline.entries.length;
+    timeline.importLegacy([...unique.values()].sort((a, b) => a.at - b.at || a.until - b.until));
     timeline.flush();
     timeline.touch();
   }

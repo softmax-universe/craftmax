@@ -1,5 +1,9 @@
 # CraftMax judge notes
 
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router are isolated test-support fixtures; their model tests are not daemon acceptance. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+
+- Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
+
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
 
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
@@ -101,3 +105,4 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
+- Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.

@@ -208,7 +208,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         int margin=owner()==null?0:16;
         BlockPos p=BlockPos.containing(to.x(),to.y(),to.z());
         if(owner()==null) return claimed(p);
-        return to.x()>=c.x()-8-margin && to.x()<c.x()+8+margin && to.z()>=c.z()-8-margin && to.z()<c.z()+8+margin
+        return to.x()>=c.x()-runtime.state.claimRadius-margin && to.x()<c.x()+runtime.state.claimRadius+margin && to.z()>=c.z()-runtime.state.claimRadius-margin && to.z()<c.z()+runtime.state.claimRadius+margin
             && level().isInWorldBounds(p) && level().hasChunkAt(p) && level().getWorldBorder().isWithinBounds(p);
     }
     @Override public boolean blocked(Vec3 at) {

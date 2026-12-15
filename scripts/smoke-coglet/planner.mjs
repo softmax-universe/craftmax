@@ -25,7 +25,9 @@ export function mockPlanner(world) {
         face_reply: { kind: 'ack', text: 'On it.' }, route_slow: { mode: 'start', intent: prompt.request.intent, context_hint: '' } } } };
     }
     calls.push(prompt);
-    const reply = decision => ({ kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: decision } });
+    // Match the native planner contract: completion requires an explicit disposition.
+    const reply = decision => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: { disposition: decision.action ? 'needs_help' : 'done', ...decision } } });
     const raw = prompt.adapter_receipts_json ?? [], receipts = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
     if (process.env.SMOKE_DEBUG) console.error('PLANNER', JSON.stringify({ intent: prompt.owner_request, receipts }).slice(0, 600));
     if (receipts.length) { // adapter receipts for the previous action(s) of this request
