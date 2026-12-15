@@ -50,10 +50,13 @@ for (const [text, op] of [['Follow me.', 'mc.follow'], ['Come here.', 'mc.goto']
   test(`real guest: ${text} dispatches ${op} with no Slow planner completion`, { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {
     const { runtime, slow, physical } = await run(t, text);
     await until(() => physical().some(frame => frame.method === op));
-    await until(() => !runtime.deck.products.get(bodyId(1)).busy);
+    if (op === 'mc.follow') {
+      await until(() => physical().filter(frame => frame.method === op).length >= 2);
+      assert.equal(runtime.deck.products.get(bodyId(1)).busy, true, 'Actor follows until interrupted');
+    } else await until(() => !runtime.deck.products.get(bodyId(1)).busy);
     assert.deepEqual(slow, [], 'Slow planner must not be called for an unambiguous reflex');
     assert.deepEqual(runtime.sidecar.view.errors, []);
-    assert.equal(physical().filter(frame => frame.method === op).length, 1);
+    if (op !== 'mc.follow') assert.equal(physical().filter(frame => frame.method === op).length, 1);
   });
 
 test('real guest: movement dispatch does not wait for a pending Face receipt', { skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000 }, async t => {

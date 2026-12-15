@@ -5,6 +5,7 @@ use super::*;
 pub(super) fn supports(job: &Job, args: &Value) -> bool {
     let required: &[&str] = match args["program"].as_str() {
         Some("clear_area") => &["mc.clear_area"],
+        Some("level_area") => &["mc.clear_area", "mc.fill_area"],
         Some("follow_owner") => &["mc.follow"],
         Some("build_plan") => return args["params"]["steps"].as_array().is_some_and(|steps|
             steps.iter().all(|step| step["op"].as_str().is_some_and(|op| job.supports(op)))),
@@ -15,11 +16,13 @@ pub(super) fn supports(job: &Job, args: &Value) -> bool {
 
 pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostError> {
     let name = step.skill.as_str();
-    if !matches!(name, "clear_area" | "build_plan" | "follow_owner") { return Ok(None); }
+    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner") { return Ok(None); }
     let m = args.as_object().ok_or_else(bad)?;
     match name {
-        "clear_area" => {
-            if m.keys().any(|k| !["x","y","z","x2","y2","z2","floor_y","blocks"].contains(&k.as_str())) { return Err(bad()); }
+        "clear_area" | "level_area" => {
+            let fields: &[&str] = if name == "level_area" { &["x","y","z","x2","y2","z2","floor_y","fill_block"] }
+                else { &["x","y","z","x2","y2","z2","floor_y","blocks"] };
+            if m.keys().any(|k| !fields.contains(&k.as_str())) { return Err(bad()); }
             let mut volume = 1_i64;
             for (key, low, high) in AXES {
                 let a = integer(m, key, low, high)?;
@@ -27,7 +30,14 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
                 volume = volume.checked_mul((b-a).abs()+1).ok_or_else(bad)?;
                 if volume > 262144 { return Err(bad()); }
             }
-            integer(m, "floor_y", -2048, 2047)?;
+            let floor = integer(m, "floor_y", -2048, 2047)?;
+            if name == "level_area" {
+                let y = integer(m, "y", -2047, 2047)?;
+                let y2 = integer(m, "y2", -2047, 2047)?;
+                if floor < y.min(y2) || floor > y.max(y2) { return Err(bad()); }
+                if m.get("fill_block").is_some_and(|b| !resource(Some(b)) ||
+                    ["minecraft:air","minecraft:cave_air","minecraft:void_air","minecraft:water","minecraft:lava"].contains(&b.as_str().unwrap_or(""))) { return Err(bad()); }
+            }
             if m.get("blocks").is_some_and(|v| !v.as_array().is_some_and(|a|
                 (1..=16).contains(&a.len()) && a.iter().all(|b| resource(Some(b))) &&
                 // Bounded duplicate scan avoids HashSet's WASI random_get import.

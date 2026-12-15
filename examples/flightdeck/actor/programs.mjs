@@ -41,6 +41,43 @@ async function clear(ctx, p) {
   }
   return { status: 'done', completed };
 }
+// Fill only after clearing terrain above the pad. Below it, remove water only;
+// existing solids remain untouched. Adapter receipts remain the authority.
+async function level(ctx, p) {
+  let completed = 0;
+  for (let y = p.y2; y > p.floor_y; y--) {
+    for (let x = p.x; x <= p.x2; x += 2) for (let z = p.z; z <= p.z2; z += 2) {
+      const receipt = await ctx.act('mc.clear_area', {x,y,z,x2:Math.min(x+1,p.x2),y2:y,z2:Math.min(z+1,p.z2),floor_y:p.floor_y});
+      if (!complete(receipt)) return {status:'needs_help',needs_help:true,receipt,completed};
+      completed++;
+    }
+  }
+  for (let y = p.y; y <= p.floor_y; y++) {
+    for (let x = p.x; x <= p.x2; x += 2) for (let z = p.z; z <= p.z2; z += 2) {
+      const box = {x,y,z,x2:Math.min(x+1,p.x2),y2:y,z2:Math.min(z+1,p.z2)};
+      const drained = await ctx.act('mc.clear_area', {...box,floor_y:p.y-1,blocks:['minecraft:water']});
+      if (!complete(drained)) return {status:'needs_help',needs_help:true,receipt:drained,completed};
+      const receipt = await ctx.act('mc.fill_area', {...box,block:p.fill_block});
+      // Only cells observed as non-water solids by the filtered clear may be
+      // skipped as occupied. Refilled water or a new obstruction is not a pad.
+      const solids = drained.result?.evidence?.skipped?.filter(c => c.code === 'filtered') ?? [];
+      const unexpected = receipt.result?.evidence?.skipped?.some(c => c.code === 'occupied' &&
+        !solids.some(s => s.pos?.x === c.pos?.x && s.pos?.y === c.pos?.y && s.pos?.z === c.pos?.z));
+      if (unexpected || !complete(receipt, ['occupied'])) return {status:'needs_help',needs_help:true,receipt,completed};
+      completed++;
+    }
+  }
+  return {status:'done',completed};
+}
+export function levelParams(input) {
+  const p = clearParams(input), box = input?.bounds ?? input;
+  p.y = Math.min(box.y, box.y2);
+  if (p.y <= -2048 || p.floor_y < p.y || p.floor_y > p.y2) throw Error('level_area floor_y must be inside bounds');
+  p.fill_block = input.fill_block ?? 'minecraft:dirt';
+  if (!resource(p.fill_block) || ['minecraft:air','minecraft:cave_air','minecraft:void_air','minecraft:water','minecraft:lava'].includes(p.fill_block)) throw Error('invalid level fill_block');
+  if (p.blocks) throw Error('level_area cannot filter terrain above floor');
+  return p;
+}
 async function build(ctx, p) {
   let completed = 0;
   for (const step of p.steps) {
@@ -60,17 +97,18 @@ async function follow(ctx, p) {
   }
 }
 // Match the product's composite completion rule, including lossy projections.
-function complete(receipt) {
+function complete(receipt, allowed = []) {
   if (receipt?.source !== 'adapter' || receipt.result?.status !== 'done') return false;
   const evidence = receipt.result.evidence;
   if (receipt.truncated || evidence?.truncated) return false;
   return !evidence?.skipped || (Array.isArray(evidence.skipped) &&
-    evidence.skipped.every(cell => ['already_air', 'filtered'].includes(cell.code)));
+    evidence.skipped.every(cell => ['already_air', 'filtered', ...allowed].includes(cell.code)));
 }
 const artifact = fn => ({ kind: 'script', target: 'js-sandbox-v1', code: fn.toString().replace(/^async function \w+/, 'async function run').replace('{', '{' + complete.toString()) });
-export const minecraftPrograms = Object.freeze({ clear_area: artifact(clear), build_plan: artifact(build), follow_owner: artifact(follow) });
+export const minecraftPrograms = Object.freeze({ clear_area: artifact(clear), level_area: artifact(level), build_plan: artifact(build), follow_owner: artifact(follow) });
 export function programParams(name, params) {
   if (name === 'clear_area') return clearParams(params);
+  if (name === 'level_area') return levelParams(params);
   if (name === 'follow_owner') {
     const dist = params?.dist ?? 2;
     if (!Number.isInteger(dist) || dist < 2 || dist > 8) throw Error('invalid follow distance');
