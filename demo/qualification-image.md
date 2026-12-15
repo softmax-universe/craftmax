@@ -217,8 +217,21 @@ Neither count is an approved baseline; generic success is a secrets-only gate.
 Private archive/evidence/build/secrets logs remain together under
 `/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/curl-drop-*` and
 `curl-check-secrets.log`. Full `demo/kit.sh --selftest` was started separately
-against the same commit, with no checks disabled; its pending reports are
-not a claimed pass.
+against the same commit, with no checks disabled and an external 1800-second
+bound. At the 2026-12-15 16:32 UTC readback the launcher and test container were
+no longer active. No `curl-selftest.rc` or `qualification.json` was retained;
+do not infer an exit code or a full qualification pass from their absence.
+
+The host-backed `reference/report.json` reports `pass`: 22 suites, 154 passing
+checks, no failures or skips (SHA-256
+`6f2cda539d4e1b16bf542462065e6286d4891b1a36814b5f3e5beaef5141890b`).
+The `version-check-disabled/report.json` reports `incomplete`: 13 suites,
+123 passing checks and the expected single unsupported-version rejection
+failure, with nine suites not completed (SHA-256
+`cf0278e828fd413060cc85bcc286771c609e127f872a3a452eb1240390806aed`).
+The partial mutant result is not acceptance: the remaining suites must finish,
+with no other failure or skip, before the image can qualify. The earlier full
+Actions result predates runtime-curl removal and cannot fill this gap.
 
 ## Authorized CI path (four-file scope; no workflow edit)
 
@@ -236,8 +249,10 @@ Repo `protected_paths` are `AGENTS.md`, `OPTIMIZE.md`,
 extra-file grant (`demo/kit-selftest.sh` and/or `scripts/check.sh` and a
 reviewed policy JSON). This card does not expand that scope. Wiring the
 zero-budget checker into the current scan path would fail closed on the
-unclassified 755 and red the passing kit-qualification job; do not attach it
-until a classified, independently reviewed policy exists.
-Do not close #212 or merge until the rebuild after the runtime-curl drop,
-provenance-aware scan with status/fixed_version, reviewed baseline, exact
-required acceptance commands and CI enforcement exist.
+remaining 662 unclassified findings; do not bypass that failure or invent
+exceptions to preserve a green job. The four-file scope does not authorize
+wiring or a policy file. An authorized scope decision and a classified,
+independently reviewed policy are still required.
+Do not close #212 or merge until the complete post-curl-removal selftest,
+provenance-aware classified scan, reviewed baseline, exact required acceptance
+commands and CI enforcement exist.
