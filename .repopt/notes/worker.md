@@ -47,8 +47,6 @@ Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned c
 
 Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Offline transport test: `node --test examples/flightdeck/test/post-stop-chat.test.mjs` (not Paper/live-model proof).
 
-- Spec hygiene: `.repopt/SPEC_GUIDE.md`; audited subsets only; umbrellas open.
-
 ## Suggested commands
 
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
