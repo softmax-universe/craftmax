@@ -64,6 +64,14 @@ jobs:
         run: bash examples/coglet-companion/build.sh --release
       - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
         run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
+      - name: Async Body Actor release gate (compiled guest, no skipped cases)
+        run: |
+          npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
+          test -x "$COGLET_BIN"
+          node --test examples/flightdeck/test/actor-e2e.test.mjs
       - name: Product policy and bounded model bridge
         run: |
           npm --prefix minds ci --ignore-scripts
