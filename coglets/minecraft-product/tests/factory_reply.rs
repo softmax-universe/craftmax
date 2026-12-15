@@ -24,7 +24,7 @@ fn factory_receipt_speech_survives_real_owner_text_gate() {
         assert_eq!(speech, "I don't know how to do that yet. I filed a Factory ticket to add it.");
         assert!(!speech.contains(ticket));
         let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../minds/reply-filter/test-support/check-factory-reply.mjs");
+            .join("../../minds/reply-filter/test/check-factory-reply.mjs");
         let result = Command::new("node").arg(script).arg(speech).output().expect("Node gate regression must run");
         assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     }
