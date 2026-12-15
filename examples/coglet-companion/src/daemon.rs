@@ -73,6 +73,7 @@ struct Api {
     fabric: Option<Fabric>,
     authority: String,
     paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    control: std::sync::Arc<tokio::sync::Mutex<()>>,
 }
 impl Api {
     async fn submit(&self, command: Command) -> Result<Value> {
@@ -108,6 +109,20 @@ async fn command(
 ) -> Response {
     if !authorized(&headers, &api) {
         return StatusCode::FORBIDDEN.into_response();
+    }
+    // Serialize control transitions across adapter receipt and owner cancellation.
+    let _control = if matches!(
+        &command,
+        Command::Pause { .. } | Command::Stop { .. } | Command::Resume { .. }
+    ) {
+        Some(api.control.lock().await)
+    } else {
+        None
+    };
+    if matches!(&command, Command::Chat { .. } | Command::Voice { .. })
+        && api.paused.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        return response(Err("paused; resume before submitting a new turn".into()));
     }
     // Stop bypasses the serialized guest queue so an in-flight native step never
     // delays the adapter's deterministic stop. No retry after an uncertain send.
@@ -217,6 +232,7 @@ struct Owner {
     flight: Flight,
     seq: u64,
     paused: bool,
+    admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 impl Owner {
     fn command(&mut self, command: Command) -> Result<Value> {
@@ -241,7 +257,7 @@ impl Owner {
             command => {
                 let (turn, kind, payload) = match command {
                     Command::Chat { turn, text } | Command::Voice { turn, text } => {
-                        if self.paused {
+                        if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
                         (turn, "user.request", json!({"intent":text}))
@@ -331,6 +347,8 @@ pub fn run(args: &[OsString]) -> Result<()> {
     let (tx, mut rx) = mpsc::channel::<Work>(32);
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
     let owner_events = events.clone();
+    let paused = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let admission = paused.clone();
     // NativeEngine is thread-affine. Construct, use and drop all runtime state on
     // this thread; only bounded typed messages cross into the HTTP runtime.
     let owner = std::thread::Builder::new()
@@ -355,6 +373,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 flight: Flight::default(),
                 seq,
                 paused: false,
+                admission,
             };
             while let Some(work) = rx.blocking_recv() {
                 let result = owner.command(work.command);
@@ -367,7 +386,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         .recv()
         .map_err(|_| "owner failed during startup")??;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
-    let result=rt.block_on(async {
+    let result=rt.block_on(async move {
         let fabric=match std::env::var("CRAFTMAX_FABRIC_URL") {
             Ok(url)=> {
                 let file=std::env::var("ADAPTER_TOKEN_FILE").map_err(|_| "ADAPTER_TOKEN_FILE required")?;
@@ -378,7 +397,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         };
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events, fabric, authority:actual.to_string(), paused:Default::default() };
+        let api=Api { tx, events, fabric, authority:actual.to_string(), paused, control:Default::default() };
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
             .route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));

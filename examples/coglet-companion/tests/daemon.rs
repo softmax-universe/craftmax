@@ -224,3 +224,128 @@ fn refuses_non_loopback_listener() {
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("loopback"));
 }
+
+#[test]
+fn stop_has_reserved_capacity_and_fences_admission_until_receipt() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let listener = rt
+        .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
+        .unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let (saturated_tx, saturated_rx) = std::sync::mpsc::channel();
+    let (stop_tx, stop_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+    let task = rt.spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        let _ = ws.next().await.unwrap().unwrap();
+        ws.send(tokio_tungstenite::tungstenite::Message::Text(
+            json!({"jsonrpc":"2.0","id":"hello","result":{}})
+                .to_string()
+                .into(),
+        ))
+        .await
+        .unwrap();
+        let mut pending = Vec::new();
+        for _ in 0..32 {
+            let v: Value =
+                serde_json::from_str(ws.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+            assert_eq!(v["method"], "mc.query");
+            pending.push(v);
+        }
+        saturated_tx.send(()).unwrap();
+        let stop: Value =
+            serde_json::from_str(ws.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+        assert_eq!(stop["method"], "mc.stop");
+        stop_tx.send(()).unwrap();
+        release_rx.await.unwrap();
+        pending.push(stop);
+        for v in pending {
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                json!({"jsonrpc":"2.0","id":v["id"],"result":{"status":"done"}})
+                    .to_string()
+                    .into(),
+            ))
+            .await
+            .unwrap();
+        }
+    });
+    let tmp = tempfile::tempdir().unwrap();
+    let token = tmp.path().join("token");
+    std::fs::write(&token, "test-token").unwrap();
+    let d = std::sync::Arc::new(Daemon::start(
+        &tmp.path().join("state"),
+        Some((&url, &token)),
+    ));
+    let mut calls = Vec::new();
+    for _ in 0..32 {
+        let d = d.clone();
+        calls.push(std::thread::spawn(move || d.post(json!({"op":"fabric_action","method":"mc.query","body":"h_test","args":{},"deadline_s":60}))));
+    }
+    saturated_rx.recv_timeout(Duration::from_secs(15)).unwrap();
+    let stop_d = d.clone();
+    let stop = std::thread::spawn(move || {
+        stop_d.post(json!({"op":"stop","body":"h_test","turn":"11111111111111111111111111111111"}))
+    });
+    stop_rx.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert_eq!(
+        d.post(json!({"op":"chat","turn":"22222222222222222222222222222222","text":"Hello"}))["ok"],
+        false
+    );
+    let resume_d = d.clone();
+    let (resumed_tx, resumed_rx) = std::sync::mpsc::channel();
+    let resume = std::thread::spawn(move || {
+        let result =
+            resume_d.post(json!({"op":"resume","turn":"33333333333333333333333333333333"}));
+        resumed_tx.send(result).unwrap();
+    });
+    assert!(resumed_rx.recv_timeout(Duration::from_millis(100)).is_err());
+    release_tx.send(()).unwrap();
+    assert_eq!(stop.join().unwrap()["ok"], true);
+    assert_eq!(
+        resumed_rx.recv_timeout(Duration::from_secs(15)).unwrap()["ok"],
+        true
+    );
+    resume.join().unwrap();
+    for call in calls {
+        assert_eq!(call.join().unwrap()["ok"], true);
+    }
+    rt.block_on(task).unwrap();
+    let health: Value = d
+        .client
+        .get(format!("{}/health", d.url))
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(health["result"]["paused"], false);
+}
+
+#[test]
+fn refuses_fabric_url_userinfo_before_network_dispatch() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("state");
+    assert!(
+        Command::new(BIN)
+            .args(["--init", "--approve-bootstrap"])
+            .arg(&root)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let token = tmp.path().join("token");
+    std::fs::write(&token, "test-token").unwrap();
+    let output = Command::new(BIN)
+        .arg("--daemon")
+        .arg(root)
+        .arg("127.0.0.1:0")
+        .env(
+            "CRAFTMAX_FABRIC_URL",
+            "ws://127.0.0.1:1234@example.invalid:80",
+        )
+        .env("ADAPTER_TOKEN_FILE", token)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("loopback"));
+}

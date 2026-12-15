@@ -17,6 +17,7 @@ axum = "0.8"
 futures-util = "0.3"
 tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-tungstenite = "0.28"
+url = "2"
 coglet-hub = { workspace = true, features = ["optimizer-operator"] }
 coglet-runtime = { workspace = true, features = ["native-engine", "device"] }
 coglet-engine-wamr = { workspace = true }

@@ -10,6 +10,7 @@ type Call = (String, Value, oneshot::Sender<Result<Value>>);
 #[derive(Clone)]
 pub(crate) struct Fabric {
     tx: mpsc::Sender<Call>,
+    controls: mpsc::Sender<Call>,
 }
 impl Fabric {
     pub async fn connect(
@@ -19,7 +20,15 @@ impl Fabric {
     ) -> Result<Self> {
         // The adapter owns authorization, claim checks, deadlines and materials.
         // Local plaintext is intentional; remote adapters must use their TLS path.
-        if !url.starts_with("ws://127.0.0.1:") && !url.starts_with("ws://localhost:") {
+        let destination = url::Url::parse(url).map_err(|_| "invalid Fabric URL")?;
+        if destination.scheme() != "ws"
+            || !destination.username().is_empty()
+            || destination.password().is_some()
+            || !matches!(
+                destination.host_str(),
+                Some("127.0.0.1" | "localhost" | "[::1]")
+            )
+        {
             return Err("Fabric URL must be a loopback ws endpoint".into());
         }
         let config = WebSocketConfig::default().max_message_size(Some(1_048_576));
@@ -61,15 +70,22 @@ impl Fabric {
         .await
         .map_err(|_| "Fabric hello timeout")??;
         let (tx, mut rx) = mpsc::channel::<Call>(32);
+        let (controls, mut control_rx) = mpsc::channel::<Call>(32);
         tokio::spawn(async move {
             let mut n = 0u64;
             let mut pending = std::collections::BTreeMap::new();
             loop {
                 tokio::select! {
-                    call = rx.recv() => {
+                    call = async {
+                        tokio::select! {
+                            biased;
+                            c = control_rx.recv() => c,
+                            c = rx.recv() => c,
+                        }
+                    } => {
                         let Some((method, params, reply)) = call else { break };
                         pending.retain(|_, reply: &mut oneshot::Sender<Result<Value>>| !reply.is_closed());
-                        if pending.len() >= 32 { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                        if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                         n += 1;
                         let id = format!("daemon-{n}");
                         let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
@@ -102,11 +118,16 @@ impl Fabric {
             let _ =
                 events.send(json!({"type":"fabric.disconnected","data":{"effects":"uncertain"}}));
         });
-        Ok(Self { tx })
+        Ok(Self { tx, controls })
     }
     pub async fn call(&self, method: String, params: Value) -> Result<Value> {
         let (tx, rx) = oneshot::channel();
-        self.tx
+        let queue = if method == "mc.stop" {
+            &self.controls
+        } else {
+            &self.tx
+        };
+        queue
             .try_send((method, params, tx))
             .map_err(|_| "Fabric unavailable or queue full")?;
         tokio::time::timeout(Duration::from_secs(65), rx)

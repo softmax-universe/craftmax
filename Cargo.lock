@@ -868,6 +868,7 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tokio-tungstenite",
+ "url",
  "wasm-encoder 0.245.1",
  "wasmparser 0.245.1",
 ]
