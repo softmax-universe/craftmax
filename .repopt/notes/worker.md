@@ -1,16 +1,17 @@
 # CraftMax worker notes
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
+- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
 
-- Thinking spans Fast/Slow/settlement; mood outranks HUD clear.
+- Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Fabric flight mocks must cover both snapTo overloads.
+- Fabric flight mocks: both snapTo overloads.
 - Model retries/dormant goals: `docs/runbooks/native-model-resilience.md`; Rust/Node tests are offline proof.
-- Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
+- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke: fresh RCON trace.
 
-- Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
+- Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -119,4 +120,5 @@ Merge-group physical gates retain full story scope and consume `complete-story-b
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Factory gate: `examples/coglet-companion/README.md`.
+- Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
+- Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.

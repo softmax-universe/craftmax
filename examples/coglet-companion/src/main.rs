@@ -11,6 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod capability;
 mod catalog;
 mod flight;
 mod gate;
@@ -20,7 +21,7 @@ mod inbox;
 mod normalize;
 mod provision;
 mod voice;
-const REVISION: &str = "e61ebd7a3d48cd133d584e3faa5dcb7a2e430854";
+const REVISION: &str = "73a540768e47bc6ea78ad740c23242eb375e2f4b";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -52,7 +53,7 @@ impl Companion {
         }
         let catalog = catalog::approved()?;
         let expected_code = normalize::canonicalize(include_bytes!("../.build/factory.wasm"))?;
-        if config.grants != ["db.read", "db.write"]
+        if config.grants != ["db.read", "db.write", "llm.complete"]
             || config.source
                 != format!(
                     "coglet:{}",
@@ -171,6 +172,13 @@ enum Request {
         prediction: coglet_gate::prediction::TryPrediction,
         trace: Vec<coglet_gate::statements::TraceStep>,
     },
+    #[serde(rename = "capability")]
+    Capability {
+        #[serde(rename = "id")]
+        _id: Value,
+        request: Value,
+        reply: bool,
+    },
     #[serde(rename = "voice.realtime_session")]
     VoiceSession {
         #[serde(rename = "id")]
@@ -264,6 +272,20 @@ fn run(root: PathBuf) -> Result<()> {
                 } => Ok(
                     json!({"verdict": coglet_gate::prediction::score_live_try(&prediction, &trace)}),
                 ),
+                Request::Capability {
+                    _id: _,
+                    request,
+                    reply,
+                } => {
+                    let result = companion
+                        .as_mut()
+                        .ok_or("not booted")?
+                        .capability(request, reply);
+                    if result.is_err() {
+                        companion.take();
+                    }
+                    result
+                }
                 Request::VoiceSession { _id: _, context } => voice
                     .get_or_insert_with(voice::Voice::new)
                     .realtime_session(context),

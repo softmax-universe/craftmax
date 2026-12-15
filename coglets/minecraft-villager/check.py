@@ -7,8 +7,10 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import tomllib
+
 ROOT = Path(__file__).resolve().parent
-PIN = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e"
+PIN = tomllib.loads((ROOT.parents[1] / "Cargo.toml").read_text())["workspace"]["metadata"]["coglet"]["revision"]
 
 def run(args, cwd=ROOT, env=None):
     subprocess.run(args, cwd=cwd, env=env, check=True)
@@ -24,8 +26,8 @@ def main():
         raise SystemExit(f"expected public Coglet {PIN}; got {head}")
     out = args.out.resolve()
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
-    guest_env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"))
-    run(["cargo", "test", "--offline", "--locked", "--lib"], env=guest_env)
+    guest_env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"), RUSTFLAGS="-C link-arg=--max-memory=16777216")
+    run(["cargo", "test", "--offline", "--locked", "--lib"], env=dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target")))
     run(["cargo", "build", "--offline", "--locked", "--release", "--target", "wasm32-wasip1"], env=guest_env)
     wasm = out / "minecraft-villager.wasm"
     shutil.copyfile(ROOT / "target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm", wasm)

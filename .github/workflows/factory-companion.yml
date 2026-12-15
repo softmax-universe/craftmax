@@ -2,6 +2,9 @@ name: Native Factory companion
 on:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -19,6 +22,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -42,6 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@1.100.0
