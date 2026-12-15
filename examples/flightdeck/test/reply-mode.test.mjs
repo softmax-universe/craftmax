@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { replyModeForClass } from '../run.mjs';
+import { replyModeForClass } from '../test-support/legacy-launch.mjs';
 import { playProfile, replyModeForBody } from '../../../connector/play-profile.mjs';
 import { filterLine } from '../../../minds/reply-filter/index.js';
 
