@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-Demo owns daemon lifecycle; port25801 (fixture tests).
+Demo owns daemon lifecycle; port25801. Fast boot CI: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs` (fixtures; not native/world proof).
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
