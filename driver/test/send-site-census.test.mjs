@@ -131,12 +131,12 @@ test('offline roleplay evals stay exact-inventoried and product-unreachable', ()
   }
 });
 
-test('offline action audit stays exact-inventoried and product-unreachable', () => {
-  const file = 'evals/replay/action-audit.mjs';
+for (const file of ['evals/replay/action-audit.mjs', 'evals/replay/goal-audit.mjs'])
+test(`offline audit stays exact-inventoried and product-unreachable: ${file}`, () => {
   assert.equal(census.modules.get(file)?.classification, 'fixture-only');
   assert(!census.reachable.has(file));
   assert(reviewed[file], `missing exact inventory: ${file}`);
-  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/action-audit\.mjs/);
+  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/(?:action|goal)-audit\.mjs/);
   const changed = mutate({[host]: `import '../../${file}';`});
   assert(audit(changed, snapshot(changed)).some(e => e === `product reaches fixture-only: ${host} -> ${file}`));
 });
