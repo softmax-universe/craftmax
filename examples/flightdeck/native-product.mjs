@@ -20,7 +20,7 @@ import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
 import { groundBodyObservation, goalOutcome, plannerMessages, plannerFailureDetails } from './native-planner-prompt.mjs';
-import { processFactory } from './native-factory-skills.mjs';
+import { processFactory, settleMinecraftScript, scriptMetadata } from './native-factory-skills.mjs';
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
@@ -32,7 +32,7 @@ const actorSkills = ['build_plan', 'follow_owner'];
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
 const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...actorSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
-import { drainSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
+import { drainSteering, flushSteering, holdForSteer, releaseSteerHold } from './steering-hold.mjs';
 const id = () => randomBytes(16).toString('hex');
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
@@ -184,6 +184,7 @@ export class NativeProduct {
     this.needsCancel = true;
     // Keep same-route custody so recovery can confirm Stop before reacquiring.
     // Replacement-route appearance explicitly retires this lease instead.
+    this.scriptAbort?.abort();
     this.abort?.abort();
   }
   current(epoch, stopFence) {
@@ -563,7 +564,7 @@ export class NativeProduct {
               result: { status: terminal.status === 'completed' ? 'done' : terminal.status === 'cancelled' ? 'cancelled' : 'needs_help', evidence: { steps: terminal.steps } } }));
           }
         } else if (output.type === 'minecraft.act') {
-          if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
+          if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op) || output.action.args?.op === 'learned.script') ||
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
@@ -600,6 +601,7 @@ export class NativeProduct {
             }, output.action.correlation_id);
             continue;
           }
+          if (op === 'learned.script') { await settleMinecraftScript.call(this,args,epoch,output); continue; }
           if (this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))
             throw Error('native skill set aside: ' + op);
           const parallel = this.teamWork && areaBox(op, args) && this.parcels?.run(
@@ -774,7 +776,7 @@ export class NativeProduct {
         }
         if (this.brain) for (const { ticket_id, status, ...recipe } of this.requestMemory.snapshot().skills) {
           if (status !== 'ready') continue;
-          const recipe_json = JSON.stringify(recipe);
+          const recipe_json = JSON.stringify(recipe.kind === 'script' ? scriptMetadata(recipe) : recipe);
           if (this.installedRecipes.get(recipe.id) === recipe_json) continue;
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'factory.patch', { recipe_json }, id());
@@ -844,6 +846,7 @@ export class NativeProduct {
     this.activeGoal = supersede ? text : `${this.activeGoal}\nOwner adjustment: ${text}`;
     if (concierge_route) this.conciergeRoutes = [...(supersede ? [] : this.conciergeRoutes ?? []), concierge_route].slice(-5);
     this.actor?.interrupt();
+    this.scriptAbort?.abort();
     this.abort?.abort();
     this.releaseSteerHold(); // activeGoal changed: held ops are now obsolete and drop as not_dispatched
     this.recordChat(text);
@@ -859,7 +862,7 @@ export class NativeProduct {
     const committing = Promise.all([previous, pending]);
     this.steerPending = committing;
     committing.finally(() => { if (this.steerPending === committing) this.steerPending = undefined; }).catch(() => {});
-    if (this.activeOp === 'mc.follow') {
+    if (this.lease && (this.activeOp === 'mc.follow' || this.scriptAbort)) {
       const binding = this.bodyBinding, lease = this.lease;
       this.steerStop ??= binding.pause(lease).then(result => {
         this.check(epoch);
@@ -872,13 +875,7 @@ export class NativeProduct {
       throw error;
     });
   }
-  flushSteering(epoch) {
-    if (this.steeringFlush) return this.steeringFlush;
-    const pending = Promise.resolve().then(() => this.drainSteering(epoch));
-    this.steeringFlush = pending;
-    pending.finally(() => { if (this.steeringFlush === pending) this.steeringFlush = undefined; }).catch(() => {});
-    return pending;
-  }
+  flushSteering(epoch) { return flushSteering.call(this, epoch); }
   async drainSteering(epoch) { return drainSteering.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
   pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
@@ -921,6 +918,7 @@ export class NativeProduct {
     this.releaseSteerHold();
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
+    this.scriptAbort?.abort();
     this.abort?.abort();
     const epoch = this.epoch;
     const stopFence = this.stopFence = () => epoch === this.epoch && pinned();
