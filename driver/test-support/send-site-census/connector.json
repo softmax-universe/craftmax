@@ -854,9 +854,9 @@
   },
   "connector/paper/mesh.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "42488c59688b5ce709832075e0e25f266e51ba46ca039e1f5db39c9de5d2f953",
-    "callsSignature": "d37b1ebc7ca81c1a07787d19c55654bb07aa14daf4ff0b4ab828f613af429b82",
-    "callCount": 231,
+    "executableSignature": "6670cbe3d2a0da5bfa672d52d56bbf3779f4c0f9fe6be49ea4dc3f81d40a3309",
+    "callsSignature": "ea103a7cad87d04339bbbd9f67080e796e4f88640a4035e308cfede20a03e7d4",
+    "callCount": 258,
     "sendSites": [
       {
         "context": "<module>/act/value",
@@ -961,6 +961,12 @@
         "specifier": "../credentials.mjs",
         "target": "connector/credentials.mjs",
         "signature": "3a823e7aae1fc8501c61b31833acc8a9ff585ee1645548acbfb9d2d22819b56a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../mesh.mjs",
+        "target": "connector/mesh.mjs",
+        "signature": "1b58ccfb2f25b44ea18503e5a6ae70ff4c55f377bf16684fc9dd291fe4d0ef7d"
       },
       {
         "kind": "ImportDeclaration",
