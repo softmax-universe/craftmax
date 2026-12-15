@@ -98,7 +98,7 @@ export class MinecraftRunner {
       }
       let obs = await this.observe(); // Always a fresh pull after an act; no buffered pre-act state.
       if (obs.bodyTask !== null) throw new Error('body busy: do not adopt another running action');
-      const routeSkill = ['mark-worksite', 'return-route'].includes(this.task.skill);
+      const routeSkill = ['mark-worksite', 'return-route', 'navigate-waypoints'].includes(this.task.skill);
       if (routeSkill) {
         // Optional trusted host observation seam: canonical mc.state has no world ID.
         // No config/task/model string is accepted as an observed world.
@@ -129,7 +129,9 @@ export class MinecraftRunner {
           if (routeSkill) {
             const current = await this.observeRoute();
             if (current.bodyTask !== null) throw new Error('body busy');
-            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            const guard = this.definition.admit
+              ? this.definition.admit(current, this.state.mem)
+              : this.definition.policy(current, structuredClone(this.state.mem));
             if (guard.failed) throw new Error(guard.failed);
           }
           capability(await this.app(), 'act', name, payload);

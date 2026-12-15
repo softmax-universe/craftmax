@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Explicit waypoint policy: `skills/cogent/README.md`; structured 1..32 destinations, authoritative world seam and correlated receipt + fresh state arrival. Runner `definition.admit` rechecks custody after intent persistence without consuming a receipt. Offline tests are not Paper proof.
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
