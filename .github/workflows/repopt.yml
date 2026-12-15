@@ -34,6 +34,8 @@ jobs:
         run: |
           node --test scripts/test-check-send-site-membership.mjs
           node scripts/check-send-site-membership.mjs
+      - name: Offline load-capture trend audit (never soak clearance)
+        run: node --test ops/load/soak-trend.test.mjs
       - name: Offline capacity arithmetic (no physical qualification)
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
