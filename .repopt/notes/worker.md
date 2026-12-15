@@ -8,11 +8,13 @@
 - Fast/Slow/settlement thinking; mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Pip curriculum: docs/skills/pip-curriculum/SKILL.md. Require independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repair cells, timed idle+terminal ops on Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
+- World copy/spawn: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI flat; interactive populated. Never overwrite worlds.
 - Fabric flight mocks: both snapTo overloads.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON.
 
-- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
+- Fabric: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect neighbors. HUD auto-work: 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest`/`FabricHudTest`: mocks, not live.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
@@ -37,11 +39,9 @@ Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) 
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/native/voice: `examples/flightdeck/README.md`, `examples/macos-ptt/README.md`; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 
-Pip gaze pads: point, episode-ID/default map or sync function; separate clear pads per object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
-Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned companion; health≠admission; tests≠Paper).
-- Deck public `status.busy` includes the existing thinking lifetime across Fast inference, startup and deferred Slow admission. Keep internal admission/steering busy checks separate so the handoff does not reject itself. Regression: `node --test examples/flightdeck/test/concierge-busy.test.mjs` (held provider/guest, not live world proof).
-Pip gaze pads: separate per object; `docs/skills/pip-curriculum/SKILL.md`, `scripts/pip-curriculum/test/*.test.mjs`.
-- Deck public busy includes thinking; internal admission stays separate (offline-tested).
+Pip gaze pads: point, episode map or sync function; separate per object. `docs/skills/pip-curriculum/SKILL.md`; `scripts/pip-curriculum/test/*.test.mjs`.
+Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics`; health≠admission, tests≠Paper.
+- Deck public busy includes thinking across Fast/startup/Slow handoff; internal admission stays separate. `examples/flightdeck/test/concierge-busy.test.mjs` (offline, not world proof).
 
 ## Face/voice recovery
 
