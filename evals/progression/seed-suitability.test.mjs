@@ -142,6 +142,26 @@ test('malformed and oversized inputs fail closed', () => {
   ];
   for (const edit of edits) { const f = fixture(); edit(f); assert.throws(() => grade(f), TypeError); }
 });
+test('coercible array dimensions fail schema validation in API and CLI', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'seed-dimensions-'));
+  const cli = fileURLToPath(new URL('./seed-suitability.mjs', import.meta.url));
+  try {
+    for (const target of ['policy', 'survey']) {
+      const f = fixture();
+      if (target === 'policy') f.policy.dimension = ['minecraft:overworld'];
+      else {
+        f.surveys[0].dimension = ['minecraft:overworld'];
+        f.surveys[0].cells = []; f.surveys[0].coverage.complete = false;
+      }
+      assert.throws(() => grade(f), TypeError);
+      const path = join(dir, `${target}.json`);
+      await writeFile(path, JSON.stringify(f));
+      const r = spawnSync(process.execPath, [cli, path], { encoding: 'utf8', timeout: 10000 });
+      assert.equal(r.status, 2); assert.equal(r.stdout, '');
+      assert.equal(r.stderr, 'seed-suitability: invalid input or unreadable regular file\n');
+    }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
 test('CLI integration: accepted, rejected, unknown are data; invalid input exits 2 without excerpts', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'seed-suitability-'));
   const cli = fileURLToPath(new URL('./seed-suitability.mjs', import.meta.url));

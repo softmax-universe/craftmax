@@ -34,7 +34,7 @@ function validatePolicy(p) {
   keys(p, ['sourceRevision', 'surveySource', 'dimension', 'radii', 'splits'], 'policy');
   if (typeof p.sourceRevision !== 'string' || !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(p.sourceRevision)) fail('invalid source revision');
   text(p.surveySource, 'survey source');
-  if (!Object.hasOwn(HEIGHTS, p.dimension)) fail('invalid policy dimension');
+  if (typeof p.dimension !== 'string' || !Object.hasOwn(HEIGHTS, p.dimension)) fail('invalid policy dimension');
   keys(p.radii, RESOURCES, 'radii');
   for (const r of RESOURCES) if (!Number.isInteger(p.radii[r]) || p.radii[r] < 0 || p.radii[r] > LIMITS.radius) fail('invalid radius');
   keys(p.splits, ['practice', 'heldOut'], 'splits');
@@ -52,7 +52,7 @@ function validatePolicy(p) {
 function validateSurvey(s) {
   keys(s, ['seed', 'sourceRevision', 'surveySource', 'surveyId', 'dimension', 'spawn', 'coverage', 'cells'], 'survey');
   seed(s.seed); text(s.sourceRevision, 'survey revision'); text(s.surveySource, 'survey source'); text(s.surveyId, 'survey id');
-  if (!Object.hasOwn(HEIGHTS, s.dimension)) fail('invalid survey dimension');
+  if (typeof s.dimension !== 'string' || !Object.hasOwn(HEIGHTS, s.dimension)) fail('invalid survey dimension');
   point(s.spawn, s.dimension);
   keys(s.coverage, ['min', 'max', 'complete'], 'coverage');
   point(s.coverage.min, s.dimension); point(s.coverage.max, s.dimension);
