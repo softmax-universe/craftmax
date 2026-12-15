@@ -36,8 +36,9 @@ export class MinecraftRunner {
     return OPTIONAL_OPERATIONS.includes(op) ? validateOptionalReceipt(raw, op, payload) : validateReceipt(raw, op, payload);
   }
   async app() { return registration(await this.io.registry(this.config.app), this.config); }
-  async observe() {
+  async observe(authorization = null) {
     const app = await this.app();
+    if (authorization) capability(app, 'act', authorization.name, authorization.payload);
     const stateArgs = { body: this.config.body };
     capability(app, 'pull', this.config.state, stateArgs);
     const state = await this.io.pull(this.config.state, stateArgs, this.config.app);
@@ -65,12 +66,12 @@ export class MinecraftRunner {
     }
     return obs;
   }
-  async observeRoute(obs = null) {
+  async observeRoute(obs = null, authorization = null) {
     obs ??= await this.observe();
     // The host world read can yield to Stop, presence or movement. Never bind
     // its result to a state whose custody changed while that read was pending.
     const world = await this.io.observeWorld?.(structuredClone(obs));
-    const current = await this.observe();
+    const current = await this.observe(authorization);
     for (const key of ['owner', 'claim', 'bodyTask']) {
       if (JSON.stringify(current[key]) !== JSON.stringify(obs[key])) throw new Error('custody_changed: observation changed during world read');
     }
@@ -126,15 +127,16 @@ export class MinecraftRunner {
         try {
           // Persistence yields to other owners. Re-read authorization after it,
           // not only before it; a revoked route cannot acquire an act meanwhile.
+          capability(await this.app(), 'act', name, payload);
           if (routeSkill) {
-            const current = await this.observeRoute();
+            const current = await this.observeRoute(null, { name, payload });
             if (current.bodyTask !== null) throw new Error('body busy');
             const guard = this.definition.admit
               ? this.definition.admit(current, this.state.mem)
               : this.definition.policy(current, structuredClone(this.state.mem));
             if (guard.failed) throw new Error(guard.failed);
           }
-          capability(await this.app(), 'act', name, payload);
+          // No asynchronous registration read after the final custody guard.
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {

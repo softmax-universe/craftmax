@@ -98,6 +98,26 @@ for (const label of ['Stop', 'world', 'claim', 'targets', 'capability']) test(`$
   } });
   assert.equal((await s.finish()).unknown, true); assert.equal(acts(s.io).length, 0);
 });
+for (const [label, revoke] of [
+  ['Stop', s => s.io.owner.stop_epoch = 'stop-b'],
+  ['world', s => s.io.world = 'world-b'],
+  ['claim', s => s.io.claim.max.x = 90],
+  ['targets', s => s.r.task.params.waypoints.reverse()],
+]) test(`${label} during the last registry lookup fences dispatch without replay`, async () => {
+  const s = setup(), registry = s.io.registry.bind(s.io);
+  let changed = false, reads = 0;
+  s.io.registry = async (...args) => {
+    // The post-checkpoint registration refresh must precede final admission.
+    if (s.r.state.status === 'in_flight' && ++reads === (label === 'world' ? 1 : 3) && !changed) {
+      changed = true; revoke(s);
+    }
+    return registry(...args);
+  };
+  const result = await s.finish();
+  assert.equal(changed, true);
+  assert.equal(result.unknown, true, JSON.stringify(result));
+  await s.r.tick(); assert.equal(acts(s.io).length, 0);
+});
 test('Stop during authoritative world read is terminal', async () => {
   const s = setup(); s.io.observeWorld = async () => { s.io.owner.stop_epoch = 'stop-b'; return s.io.world; };
   assert.ok((await s.finish()).failed); assert.equal(acts(s.io).length, 0);
