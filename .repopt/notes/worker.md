@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verification (including R3 Wasm before host tests): CONTRIBUTING.md.
@@ -31,6 +33,7 @@
 ## Task-local references
 
 Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
+Required: relevant sections of [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.

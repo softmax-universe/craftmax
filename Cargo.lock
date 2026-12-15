@@ -406,14 +406,14 @@ dependencies = [
 [[package]]
 name = "coglet-cli"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "anyhow",
  "clap",
+ "coglet-common",
  "coglet-engine",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-types",
  "hex",
  "iroh",
@@ -428,10 +428,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-common"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
+dependencies = [
+ "rusqlite",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "coglet-db"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-engine",
  "coglet-types",
  "fs2",
@@ -445,7 +455,7 @@ dependencies = [
 [[package]]
 name = "coglet-engine"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "anyhow",
  "wasm-encoder 0.245.1",
@@ -455,7 +465,7 @@ dependencies = [
 [[package]]
 name = "coglet-engine-wamr"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "cmake",
  "coglet-engine",
@@ -465,7 +475,7 @@ dependencies = [
 [[package]]
 name = "coglet-factory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -478,7 +488,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-guest-rust",
  "coglet-types",
@@ -490,7 +500,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop-reference"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -502,7 +512,7 @@ dependencies = [
 [[package]]
 name = "coglet-fs"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "fs2",
  "serde_json",
@@ -511,23 +521,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "coglet-gate"
-version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
-dependencies = [
- "coglet-runtime",
- "coglet-types",
- "hex",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "coglet-guest-macros"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -536,7 +532,7 @@ dependencies = [
 [[package]]
 name = "coglet-guest-rust"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-guest-macros",
  "coglet-types",
@@ -547,15 +543,14 @@ dependencies = [
 [[package]]
 name = "coglet-hub"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-db",
  "coglet-engine",
- "coglet-gate",
  "coglet-llm",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-transform",
  "coglet-types",
  "ed25519-dalek 2.2.0",
@@ -579,8 +574,9 @@ dependencies = [
 [[package]]
 name = "coglet-llm"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-proto",
  "coglet-types",
  "httparse",
@@ -596,7 +592,7 @@ dependencies = [
 [[package]]
 name = "coglet-memory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "serde",
  "serde_json",
@@ -605,9 +601,10 @@ dependencies = [
 [[package]]
 name = "coglet-proto"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "ciborium",
+ "coglet-common",
  "coglet-fs",
  "coglet-types",
  "ed25519-dalek 2.2.0",
@@ -628,9 +625,10 @@ dependencies = [
 [[package]]
 name = "coglet-runtime"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "cc",
+ "coglet-common",
  "coglet-db",
  "coglet-engine",
  "coglet-engine-wamr",
@@ -640,6 +638,7 @@ dependencies = [
  "hex",
  "iroh",
  "libc",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -647,29 +646,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "coglet-trace"
-version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
-dependencies = [
- "coglet-runtime",
- "hex",
- "rusqlite",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "coglet-transform"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-engine",
  "coglet-engine-wamr",
  "ed25519-dalek 2.2.0",
  "hex",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "wasm-encoder 0.245.1",
  "wasmparser 0.245.1",
  "zip",
@@ -678,7 +665,7 @@ dependencies = [
 [[package]]
 name = "coglet-types"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "ciborium",
  "regex",
@@ -790,13 +777,11 @@ dependencies = [
  "coglet-engine-wamr",
  "coglet-factory",
  "coglet-fast-loop-reference",
- "coglet-gate",
  "coglet-guest-rust",
  "coglet-hub",
  "coglet-llm",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-types",
  "hex",
  "iroh",
