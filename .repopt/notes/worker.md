@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-Flightdeck: README. Demo owns init/daemon, PID-health/teardown; `COGLET_DAEMON_PORT`=25801. Tests: `node --test scripts/demo-coglet.test.mjs` (fixtures only).
+Demo owns daemon/PID-health/teardown (`COGLET_DAEMON_PORT`=25801); launcher tests are fixtures only.
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
