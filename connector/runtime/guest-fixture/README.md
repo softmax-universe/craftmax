@@ -27,7 +27,7 @@ Launch **the built binary directly**, not `cargo run` or a shell whose PID would
 be confused with the runtime process:
 
 ```text
-connector/runtime/guest-fixture/target/debug/craftmax-real-guest-fixture SOCKET NEW_WAL
+target/debug/craftmax-real-guest-fixture SOCKET NEW_WAL
 ```
 
 Keep stdin/stdout pipes open. NDJSON stdout/stdin orchestration:
@@ -68,8 +68,8 @@ scope field, so the label does not claim extra protocol authority.
 
 ## Compatibility boundaries
 
-Compiled/tested sibling coglet HEAD:
-`5d15d6c7859727530f8327a4333ed0cd7e8df955`.
+Rust runtime dependencies inherit the root `Cargo.toml` workspace Coglet revision
+and are locked in the root `Cargo.lock`; no sibling checkout is required.
 Craftmax's Python SDK remains pinned at
 `f185517c067632d71f07ec4ba89c442722587500`; nothing in vendor/upstream is changed.
 The runtime setup explicitly selects **surface-0.1**, and negotiation/output
@@ -92,7 +92,6 @@ or `body.*` events must not be advertised in this fixture: they are intentionall
 not provisioned in its trusted catalog. Public action failure envelopes still
 use the frozen common error profile.
 
-The Cargo path dependencies intentionally use the inspected sibling clone; a
-Cargo.lock cannot pin a path dependency's Git revision. Record/check that clone's
-HEAD in integration evidence. Unit success alone is not an end-to-end pinned-SDK,
+Use `cargo build --locked --manifest-path connector/runtime/guest-fixture/Cargo.toml`
+from the repository root. Unit success alone is not an end-to-end pinned-SDK,
 Paper, physical-world, replay qualification, or deployment claim.

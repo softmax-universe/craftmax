@@ -2,6 +2,9 @@ name: Native Factory companion
 on:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -19,6 +22,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -42,6 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@1.100.0
@@ -97,7 +104,9 @@ jobs:
       - name: Minecraft policy and real product Wasm composition
         run: |
           cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
-          timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
+          # Each product case starts real Wasm guests; bound the full suite, not
+          # the first seven cases (~112s on the four-vCPU runner).
+          timeout 300 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
       - name: Format and locked native check
         working-directory: examples/coglet-companion
         run: |

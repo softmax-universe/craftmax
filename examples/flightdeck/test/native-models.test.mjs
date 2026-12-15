@@ -202,3 +202,21 @@ test('retired OpenRouter settings migrate and pinned Factory retains global fall
   const pinned=await nativeModels({env:{LLM_MODEL:'pinned',CRAFTMAX_SLOW_MODEL:'slow',CRAFTMAX_MODELS:'pinned,slow'},directory,createPort:async()=>({})});
   assert.equal(pinned.snapshot().selected.factory,'pinned');
 });
+
+test('timeline rollups route to Fast and extract preferences only at L1', async t => {
+  const { timelineSummarizer } = await import('../native-models.mjs');
+  const directory = mkdtempSync(join(tmpdir(), 'timeline-model-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const calls = [], preferences = [];
+  const models = await nativeModels({ directory,
+    env: { LLM_MODEL: 'slow', FAST_LLM_MODEL: 'anthropic/claude-haiku-5.5', CRAFTMAX_MODELS: 'slow,anthropic/claude-haiku-5.5' },
+    createPort: async ({env}) => ({dispatch: async message => {
+      calls.push({model:env.LLM_MODEL,message});
+      return {kind:'llm.reply',payload:{reply:{summary:'Observed episode',preferences:['Likes oak']}}};
+    }}) });
+  const summarize = timelineSummarizer(models, {onPreferences: rows => preferences.push(...rows)});
+  for (const level of [1,2]) assert.equal(await summarize({level,items:[['e1','Owner prefers oak']]}), 'Observed episode');
+  assert.deepEqual(calls.map(c=>c.model), ['anthropic/claude-haiku-5.5','anthropic/claude-haiku-5.5']);
+  assert.deepEqual(preferences,['Likes oak']);
+  assert.equal(calls[0].message.payload.purpose,'native-timeline-summary');
+});

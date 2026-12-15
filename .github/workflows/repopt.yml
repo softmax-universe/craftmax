@@ -38,6 +38,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p test_check_mac_capacity_contract.py
           python3 scripts/check_mac_capacity_contract.py
+      - name: Native companion source pin upgrade regression
+        run: python3 examples/coglet-companion/test_build_source.py
       - name: Pip coach offline regression tests
         run: node --test scripts/pip-curriculum/test/coach.test.mjs
       - name: Install offline regression probe dependencies

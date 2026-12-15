@@ -78,7 +78,12 @@ export function directorHarness(f,{backend,Director=VillageDirector}={}) {
   if(f.snapshot) {
     const s=clone(f.snapshot),pair=s.conversation?.pair;
     Object.assign(d,s);
-    if(pair)d.conversation.pair=pair.map(id=>d.villagers.find(v=>v.id===id));
+    if(pair) {
+      d.conversation.pair=pair.map(id=>d.villagers.find(v=>v.id===id));
+      // Offline fixture bootstrap: issue fresh runtime authority, never restore a
+      // serialized permission. Runtime checkpoint restore still uses its ledger.
+      d.conversation.stamp=d.ledger.issue('fixture-conversation');
+    }
   }
   const snapshot=()=>Object.fromEntries(directorFields.map(k=>[k,k==='conversation'&&d[k]
     ?{...clone({...d[k],pair:undefined}),pair:d[k].pair.map(v=>v.id)}:clone(d[k])]));
