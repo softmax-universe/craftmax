@@ -30,7 +30,10 @@ export function mockPlanner(world) {
       payload: { reply: { disposition: decision.action ? 'needs_help' : 'done', ...decision } } });
     const raw = prompt.adapter_receipts_json ?? [], receipts = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
     if (process.env.SMOKE_DEBUG) console.error('PLANNER', JSON.stringify({ intent: prompt.owner_request, receipts }).slice(0, 600));
-    if (receipts.length) { // adapter receipts for the previous action(s) of this request
+    // Round 1 may retain superseded world evidence from earlier requests. It
+    // cannot consume the new request's queue or prove that request complete.
+    if (prompt.round === 1) queue = [];
+    if (prompt.round !== 1 && receipts.length) { // receipts after this request's first action
       const last = receipts[receipts.length - 1], result = last.result ?? last;
       if (queue.length) { const [skill, args] = queue.shift(); return reply(act(skill, args, '', 'next build step')); }
       const text = JSON.stringify(result).includes('area_filled') ? 'Your house is built.' : JSON.stringify(result).includes('done') ? "I'm here." : 'That did not work.';
