@@ -127,14 +127,36 @@ os-pkgs 593, lang-pkgs 162) and zero secrets. No exceptions were supplied.
 That scan's evidence omitted `status`/`fixed_version`; it cannot justify
 `fix-unavailable` rows. Do not treat these counts as a reviewed budget.
 
-`scripts/check.sh secrets IMAGE.tar` on that same hub checkout did not complete:
-`connector/test/security.test.mjs` failed `ERR_MODULE_NOT_FOUND` for package
-`ws` because `connector` node_modules were absent. That is a missing-install
-failure, not a secret finding and not a pass.
+A subsequent scan using the status-aware checker at
+`20749ae7dc86a4f4c7466406eac937d6027c533f` retained all 755 occurrences and
+zero secrets. Its image config ID is unchanged; its saved archive hash is
+`sha256:e06d7e7fd35420f4ce71f56fa41c314387d0f13a65b479dbb43191345f8b6aeb`
+and canonical report hash is
+`sha256:72c4239ef490ca95bb3dcd4663f6b6a20f2604c117a6747c02b31977617f12a1`.
+The scan completed at `2026-12-15T08:55:41Z`, using the scanner and DB metadata
+above. Scanner statuses were `affected` (382), `fixed` (211), `fix_deferred`
+(132), and `will_not_fix` (30); all 211 `fixed` rows had a nonempty fixed
+version. The zero-budget gate returned exit 1, UNQUALIFIED. This is retained
+inventory, not approval to except those findings; in particular, the 211 rows
+with reported fixes cannot receive a `fix-unavailable` disposition.
 
-Seeded budget tests: 19 pass locally. Pool workers still lack Docker; that
-host's Docker 29.1.3 ran the scan above. No classified baseline or approved
-exceptions are supplied.
+The earlier `scripts/check.sh secrets IMAGE.tar` attempt failed because local
+npm dependencies were missing. After locked installs for connector, driver,
+and sdk/js, that exact command was rerun on the status-aware archive with the
+pinned Trivy executable on PATH: exit 0. All-layer scanning reported 15 layers,
+21,262 files, one config, zero leaks; generic scanning reported zero secrets.
+The generic scan is not a vulnerability-budget pass.
+
+The local `demo/kit.sh --selftest` run exited 124 at its external timeout after
+18 reference suites reported passes, with no local final qualification verdict
+or mutant result. This is not a substitute for the completed dispatch above
+and is not a local full-selftest pass. No checks were disabled or skipped to
+turn the timeout into success.
+
+Fresh seeded budget tests: 19 pass. `repopt doctor . --run-probes --quiz`
+passes 164 checks after locked dependency installation. Pool workers still
+lack Docker; the authorized host's Docker 29.1.3 ran the image scans above.
+No classified baseline or approved exceptions are supplied.
 
 The checker remains a candidate, not an enforced CI gate: current
 `.github/workflows/demo.yml:905-906` invokes only the existing selftest/scan
