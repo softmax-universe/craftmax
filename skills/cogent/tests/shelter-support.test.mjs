@@ -46,6 +46,26 @@ for (const explicit of [true, false]) {
     });
   }
 }
+for (const explicit of [true, false]) for (const collect of [true, false]) for (const fault of ['support', 'clearance']) {
+  test(`${explicit ? 'explicit' : 'auto'} state/query ${fault} conflict with collect=${collect} sends no mutations`, async () => {
+    const origin = explicit ? site : auto;
+    const io = shelterSite(new FixtureAide(), origin);
+    if (collect) gathering(io);
+    const state = io.state.bind(io);
+    io.state = () => {
+      const s = state();
+      const target = { ...origin, y: origin.y - (fault === 'support' ? 1 : 0) };
+      // State and query are independently valid but disagree on one cell.
+      s.data.near = s.data.near.map(b => key(b.pos) === key(target)
+        ? { ...b, block: fault === 'support' ? 'minecraft:air' : 'minecraft:stone' } : b);
+      return s;
+    };
+    const { result } = await finish('build-shelter', explicit ? site : {}, io);
+    assert.equal(result.done, false);
+    assert.match(result.failed, /conflicting_observations/);
+    assert.deepEqual(acts(io), []);
+  });
+}
 test('automatic search skips unsupported candidate for a supported alternative', async () => {
   const other = { x: -4, y: 64, z: 0 };
   const io = shelterSite(shelterSite(new FixtureAide(), auto), other);

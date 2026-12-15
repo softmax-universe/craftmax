@@ -57,7 +57,7 @@
   },
   "skills/cogent/build-shelter.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e716c700c32b1716998c92d9e8df41e399a03f48defea9b4fb5e853001fc32c5",
+    "executableSignature": "1b51bd0a215f358bfb100888eaa80914d90278881e125e542802861f71dfc648",
     "callsSignature": "2e9c32fc88a1ae5ee19b364fe69979645999952c33ce9b2e4efe163a47d351ca",
     "callCount": 31,
     "sendSites": [],

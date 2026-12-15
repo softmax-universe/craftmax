@@ -32,7 +32,7 @@ export function policy(obs, mem) {
   // Check fresh observations before collection and again before blueprint
   // dispatch. Never re-preflight an in-flight build against its own placements.
   const seen = new Map();
-  for (const b of T.blocks(obs)) {
+  for (const b of obs.observedBlocks || T.blocks(obs)) {
     const k = key(b.pos);
     if (seen.has(k) && seen.get(k) !== b.name) return { failed: 'conflicting_observations: shelter survey disagrees on a cell' };
     seen.set(k, b.name);
