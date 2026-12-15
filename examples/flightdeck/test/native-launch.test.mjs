@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../test-support/legacy-launch.mjs';
 import { createHudSync } from '../hud.mjs';
 import { rules as replyRules } from '../../../minds/reply-filter/index.js';
 import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
@@ -718,6 +718,59 @@ test('switching during a Slow build preserves its turn and routes fresh chat/voi
   build.resolve();
   await until(()=>!product.turnBusy);
   assert.equal(product.epoch,epoch);
+});
+
+test('revoked inference credential has a typed zero-step terminal in UI and trace', async t => {
+  const adapter = await endpoint(t), capture = [];
+  const runtime = await launchWithAdapter(t, adapter, hostFactory(capture), { modelPort: {
+    probe: async () => 'credential_rejected',
+    dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
+      payload: { error: { code: 'CREDENTIAL_REJECTED', message: 'Never export provider body' } } }),
+  } });
+  const response = await runtime.post('/api/chat', { text: 'Build a tower' });
+  assert.equal(response.status, 200);
+  await until(() => runtime.sidecar.view.status.last_terminal?.terminal.reason === 'credential_rejected');
+  const terminal = runtime.sidecar.view.status.last_terminal;
+  assert.equal(terminal.id, response.data.id);
+  assert.deepEqual(terminal.terminal, { reason: 'credential_rejected', provider_route: 'host-configured' });
+  assert.equal(adapter.applications.length, 0);
+  const trace = await (await fetch(runtime.origin + '/api/trace')).json();
+  assert.ok(trace.entries.some(e => e.kind === 'terminal' || JSON.stringify(e).includes('credential_rejected')));
+  assert.doesNotMatch(JSON.stringify(trace), /Never export provider body/);
+  const health = await fetch(runtime.origin + '/health');
+  assert.equal(health.status, 503);
+  assert.equal((await health.json()).inference_status, 'credential_rejected');
+});
+
+test('companion bootstrap failure remains diagnosable before and after a zero-step turn', async t => {
+  const adapter = await endpoint(t);
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => { throw Error('private bootstrap detail'); }, close() {}, trace: () => [],
+  }), { modelPort: { probe: async () => 'authenticated', dispatch: async () => { throw Error('unavailable'); } } });
+  const before = await fetch(runtime.origin + '/health');
+  assert.equal(before.status, 503);
+  assert.deepEqual((await before.json()).dependencies, { fabric_adapter: 'ready', helper: 'ready', companion: 'missing' });
+  const result = await runtime.post('/api/chat', { text: 'Build a tower' });
+  assert.equal(result.status, 400);
+  assert.equal(runtime.sidecar.view.status.last_terminal.terminal.reason, 'bootstrap_timeout');
+  assert.equal(adapter.applications.length, 0);
+});
+
+test('dependency-backed health is ready only with bound helper, companion and authenticated inference', async t => {
+  const adapter = await endpoint(t); let probes = 0;
+  const runtime = await launchWithAdapter(t, adapter, hostFactory([]), { modelPort: {
+    probe: async () => { probes++; return 'authenticated'; }, dispatch: async () => { throw Error('unused'); },
+  } });
+  const health = async () => (await fetch(runtime.origin + '/health')).json();
+  assert.deepEqual(await health(), { status: 'ready', dependencies: { fabric_adapter: 'ready', helper: 'ready', companion: 'ready' },
+    inference_route: 'host-configured', inference_status: 'authenticated' });
+  const count = probes;
+  await health(); await health();
+  assert.equal(probes, count, 'idle polls reuse authenticated probe within five seconds');
+  adapter.gone(adapter.latest, bodyId(1));
+  await until(() => !runtime.deck.isLive(bodyId(1)));
+  assert.equal((await health()).status, 'degraded');
+  assert.equal((await health()).dependencies.helper, 'missing');
 });
 
 test('selecting an idle helper republishes its inspector context through overview', async t => {

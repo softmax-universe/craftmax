@@ -1,7 +1,30 @@
+import { request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
+
+// Resident-daemon transport used by the active Flightdeck launcher. No process
+// ownership: closing a UI connection must never stop or restart the daemon.
+export class CogletDaemon {
+  constructor(endpoint) {
+    this.url = new URL(endpoint);
+    if (this.url.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(this.url.hostname) ||
+        this.url.username || this.url.password || this.url.pathname !== '/' || this.url.search || this.url.hash)
+      throw Error('COGLET_DAEMON_URL must be a numeric loopback HTTP origin');
+  }
+  request(path, { method = 'GET', body, signal } = {}) {
+    if (!['/health', '/api/stream', '/api/command'].includes(path)) throw Error('Unsupported daemon route');
+    return new Promise((resolve, reject) => {
+      const request = httpRequest(new URL(path, this.url), { method, signal, headers: body ? {
+        'content-type': 'application/json', 'content-length': body.length
+      } : {} }, resolve);
+      request.on('error', reject);
+      request.end(body);
+    });
+  }
+}
+
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = '73a540768e47bc6ea78ad740c23242eb375e2f4b';
+export const COGLET_REVISION = '84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';

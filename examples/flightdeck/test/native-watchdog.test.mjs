@@ -54,7 +54,7 @@ test('native turn with 15 zero-change actions emits watchdog.stall and Stops the
   assert.equal(stalls.at(-1).body, body);
   assert.ok(f.calls.some(c => c.op === 'mc.stop' && c.args.owner_stop_epoch === 'epoch-1'));
   assert.ok(f.actions() < 40, 'the spinning turn was cut off');
-  assert.deepEqual(f.errors, []);
+  assert.deepEqual(f.errors.map(e => e.terminal?.reason), ['no_progress']);
 });
 
 test('native turn with steady progress never stalls', { timeout: 5000 }, async t => {

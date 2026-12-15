@@ -156,6 +156,58 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "axum"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90"
+dependencies = [
+ "axum-core",
+ "bytes",
+ "form_urlencoded",
+ "futures-util",
+ "http",
+ "http-body",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "itoa",
+ "matchit",
+ "memchr",
+ "mime",
+ "percent-encoding",
+ "pin-project-lite",
+ "serde_core",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_urlencoded",
+ "sync_wrapper",
+ "tokio",
+ "tower",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+]
+
+[[package]]
+name = "axum-core"
+version = "0.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08c78f31d7b1291f7ee735c1c6780ccde7785daae9a9206026862dab7d8792d1"
+dependencies = [
+ "bytes",
+ "futures-core",
+ "http",
+ "http-body",
+ "http-body-util",
+ "mime",
+ "pin-project-lite",
+ "sync_wrapper",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+]
+
+[[package]]
 name = "backon"
 version = "1.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -406,14 +458,14 @@ dependencies = [
 [[package]]
 name = "coglet-cli"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "anyhow",
  "clap",
+ "coglet-common",
  "coglet-engine",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-types",
  "hex",
  "iroh",
@@ -428,10 +480,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-common"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
+dependencies = [
+ "rusqlite",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "coglet-db"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-engine",
  "coglet-types",
  "fs2",
@@ -445,7 +507,7 @@ dependencies = [
 [[package]]
 name = "coglet-engine"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "anyhow",
  "wasm-encoder 0.245.1",
@@ -455,7 +517,7 @@ dependencies = [
 [[package]]
 name = "coglet-engine-wamr"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "cmake",
  "coglet-engine",
@@ -465,7 +527,7 @@ dependencies = [
 [[package]]
 name = "coglet-factory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -478,7 +540,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-guest-rust",
  "coglet-types",
@@ -490,7 +552,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop-reference"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -502,7 +564,7 @@ dependencies = [
 [[package]]
 name = "coglet-fs"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "fs2",
  "serde_json",
@@ -511,23 +573,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "coglet-gate"
-version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
-dependencies = [
- "coglet-runtime",
- "coglet-types",
- "hex",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "coglet-guest-macros"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -536,7 +584,7 @@ dependencies = [
 [[package]]
 name = "coglet-guest-rust"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "coglet-guest-macros",
  "coglet-types",
@@ -547,15 +595,14 @@ dependencies = [
 [[package]]
 name = "coglet-hub"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-db",
  "coglet-engine",
- "coglet-gate",
  "coglet-llm",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-transform",
  "coglet-types",
  "ed25519-dalek 2.2.0",
@@ -563,7 +610,7 @@ dependencies = [
  "iroh",
  "libc",
  "nix",
- "reqwest",
+ "reqwest 0.13.5",
  "rusqlite",
  "rustls",
  "serde",
@@ -579,13 +626,14 @@ dependencies = [
 [[package]]
 name = "coglet-llm"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-proto",
  "coglet-types",
  "httparse",
  "libc",
- "reqwest",
+ "reqwest 0.13.5",
  "rusqlite",
  "rustls",
  "serde_json",
@@ -596,7 +644,7 @@ dependencies = [
 [[package]]
 name = "coglet-memory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "serde",
  "serde_json",
@@ -605,9 +653,10 @@ dependencies = [
 [[package]]
 name = "coglet-proto"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "ciborium",
+ "coglet-common",
  "coglet-fs",
  "coglet-types",
  "ed25519-dalek 2.2.0",
@@ -628,9 +677,10 @@ dependencies = [
 [[package]]
 name = "coglet-runtime"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "cc",
+ "coglet-common",
  "coglet-db",
  "coglet-engine",
  "coglet-engine-wamr",
@@ -640,6 +690,7 @@ dependencies = [
  "hex",
  "iroh",
  "libc",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -647,29 +698,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "coglet-trace"
-version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
-dependencies = [
- "coglet-runtime",
- "hex",
- "rusqlite",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "coglet-transform"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
+ "coglet-common",
  "coglet-engine",
  "coglet-engine-wamr",
  "ed25519-dalek 2.2.0",
  "hex",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "wasm-encoder 0.245.1",
  "wasmparser 0.245.1",
  "zip",
@@ -678,7 +717,7 @@ dependencies = [
 [[package]]
 name = "coglet-types"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=73a540768e47bc6ea78ad740c23242eb375e2f4b#73a540768e47bc6ea78ad740c23242eb375e2f4b"
+source = "git+https://github.com/softmax-universe/coglet?rev=84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f#84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f"
 dependencies = [
  "ciborium",
  "regex",
@@ -759,6 +798,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "core_detect"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+
+[[package]]
 name = "cpubits"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -786,25 +831,29 @@ dependencies = [
 name = "craftmax-coglet-companion"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "coglet-db",
  "coglet-engine-wamr",
  "coglet-factory",
  "coglet-fast-loop-reference",
- "coglet-gate",
  "coglet-guest-rust",
  "coglet-hub",
  "coglet-llm",
  "coglet-proto",
  "coglet-runtime",
- "coglet-trace",
  "coglet-types",
+ "futures-util",
  "hex",
  "iroh",
+ "reqwest 0.12.28",
  "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
  "tokio",
+ "tokio-stream",
+ "tokio-tungstenite",
+ "url",
  "wasm-encoder 0.245.1",
  "wasmparser 0.245.1",
 ]
@@ -1195,6 +1244,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
+name = "encoding_rs"
+version = "0.8.44"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89253175e704ab869b04f9db224d38630e0211a53841a79181deae0889e169f5"
+dependencies = [
+ "cfg-if",
+ "core_detect",
+ "multiversion_no_op",
+ "rustversion",
+ "scopeguard",
+ "simdutf8",
+]
+
+[[package]]
 name = "enum-assoc"
 version = "1.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1285,6 +1348,21 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "foreign-types"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6f339eb8adc052cd2ca78910fda869aefa38d22d5cb648e6485e4d3fc06f3b1"
+dependencies = [
+ "foreign-types-shared",
+]
+
+[[package]]
+name = "foreign-types-shared"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
 
 [[package]]
 name = "form_urlencoded"
@@ -1456,6 +1534,18 @@ dependencies = [
 
 [[package]]
 name = "getrandom"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi 5.3.0",
+ "wasip2",
+]
+
+[[package]]
+name = "getrandom"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
@@ -1463,7 +1553,7 @@ dependencies = [
  "cfg-if",
  "js-sys",
  "libc",
- "r-efi",
+ "r-efi 7.2.0",
  "rand_core 0.10.1",
  "wasm-bindgen",
 ]
@@ -1652,6 +1742,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyper-tls"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0"
+dependencies = [
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "native-tls",
+ "tokio",
+ "tokio-native-tls",
+ "tower-service",
+]
+
+[[package]]
 name = "hyper-util"
 version = "0.1.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1671,9 +1777,11 @@ dependencies = [
  "pin-project-lite",
  "socket2",
  "sync_wrapper",
+ "system-configuration",
  "tokio",
  "tower-service",
  "tracing",
+ "windows-registry",
 ]
 
 [[package]]
@@ -1882,8 +1990,8 @@ dependencies = [
  "papaya",
  "pin-project",
  "portable-atomic",
- "rand",
- "reqwest",
+ "rand 0.10.5",
+ "reqwest 0.13.5",
  "rustc-hash",
  "rustls",
  "rustls-pki-types",
@@ -1912,7 +2020,7 @@ dependencies = [
  "ed25519-dalek 3.0.0",
  "getrandom 0.4.4",
  "n0-error",
- "rand",
+ "rand 0.10.5",
  "serde",
  "tracing",
  "url",
@@ -1933,7 +2041,7 @@ dependencies = [
  "n0-error",
  "n0-future",
  "portable-atomic",
- "rand",
+ "rand 0.10.5",
  "rustls",
  "simple-dns",
  "strum",
@@ -1996,8 +2104,8 @@ dependencies = [
  "percent-encoding",
  "pin-project",
  "postcard",
- "rand",
- "reqwest",
+ "rand 0.10.5",
+ "reqwest 0.13.5",
  "rustls",
  "rustls-pki-types",
  "serde",
@@ -2210,10 +2318,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "matchit"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "mime"
+version = "0.3.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 
 [[package]]
 name = "minecraft-helper"
@@ -2250,6 +2370,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "multiversion_no_op"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
+
+[[package]]
 name = "n0-dns-resolver"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2262,8 +2388,8 @@ dependencies = [
  "n0-error",
  "n0-future",
  "ndk-context",
- "rand",
- "reqwest",
+ "rand 0.10.5",
+ "reqwest 0.13.5",
  "rustc-hash",
  "rustls",
  "simple-dns",
@@ -2326,6 +2452,23 @@ dependencies = [
  "n0-error",
  "n0-future",
  "slotmap",
+]
+
+[[package]]
+name = "native-tls"
+version = "0.2.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
+dependencies = [
+ "libc",
+ "log",
+ "openssl",
+ "openssl-probe",
+ "openssl-sys",
+ "schannel",
+ "security-framework",
+ "security-framework-sys",
+ "tempfile",
 ]
 
 [[package]]
@@ -2489,7 +2632,7 @@ dependencies = [
  "getrandom 0.4.4",
  "identity-hash",
  "lru-slab",
- "rand",
+ "rand 0.10.5",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -2627,10 +2770,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "openssl"
+version = "0.10.82"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4de8111e94a56adca7ebfe6c365b6d42f99deb69b74b6becacd4204e2f193aa2"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "foreign-types",
+ "libc",
+ "openssl-macros",
+ "openssl-sys",
+]
+
+[[package]]
+name = "openssl-macros"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69b95b14a57dba1226deefbd9a1199f14bd1e8fbe47f87166ce2af627c8f7842"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "openssl-probe"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
+
+[[package]]
+name = "openssl-sys"
+version = "0.9.118"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19c413d6ec9ebaf5e1c829d355cb3e9f783778d700f135be0921d52fce3c60ae"
+dependencies = [
+ "cc",
+ "libc",
+ "pkg-config",
+ "vcpkg",
+]
 
 [[package]]
 name = "papaya"
@@ -2798,6 +2978,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 
 [[package]]
+name = "ppv-lite86"
+version = "0.2.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2835,9 +3024,25 @@ dependencies = [
 
 [[package]]
 name = "r-efi"
+version = "5.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
+
+[[package]]
+name = "r-efi"
 version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "rand"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41"
+dependencies = [
+ "rand_chacha",
+ "rand_core 0.9.5",
+]
 
 [[package]]
 name = "rand"
@@ -2851,12 +3056,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "rand_chacha"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
+dependencies = [
+ "ppv-lite86",
+ "rand_core 0.9.5",
+]
+
+[[package]]
 name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 dependencies = [
  "getrandom 0.2.17",
+]
+
+[[package]]
+name = "rand_core"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
+dependencies = [
+ "getrandom 0.3.4",
 ]
 
 [[package]]
@@ -2905,6 +3129,50 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reqwest"
+version = "0.12.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "encoding_rs",
+ "futures-channel",
+ "futures-core",
+ "futures-util",
+ "h2",
+ "http",
+ "http-body",
+ "http-body-util",
+ "hyper",
+ "hyper-rustls",
+ "hyper-tls",
+ "hyper-util",
+ "js-sys",
+ "log",
+ "mime",
+ "native-tls",
+ "percent-encoding",
+ "pin-project-lite",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sync_wrapper",
+ "tokio",
+ "tokio-native-tls",
+ "tokio-util",
+ "tower",
+ "tower-http",
+ "tower-service",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-streams 0.4.2",
+ "web-sys",
+]
+
+[[package]]
+name = "reqwest"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
@@ -2940,7 +3208,7 @@ dependencies = [
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "wasm-streams",
+ "wasm-streams 0.5.0",
  "web-sys",
 ]
 
@@ -3120,6 +3388,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
 
 [[package]]
+name = "scopeguard"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
 name = "security-framework"
 version = "3.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3211,6 +3485,29 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
+]
+
+[[package]]
+name = "serde_urlencoded"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3491c14715ca2294c4d6a88f15e84739788c1d030eed8c110436aafdaa2f3fd"
+dependencies = [
+ "form_urlencoded",
+ "itoa",
+ "ryu",
+ "serde",
 ]
 
 [[package]]
@@ -3654,6 +3951,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tokio-native-tls"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
+dependencies = [
+ "native-tls",
+ "tokio",
+]
+
+[[package]]
 name = "tokio-rustls"
 version = "0.26.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3673,6 +3980,18 @@ dependencies = [
  "pin-project-lite",
  "tokio",
  "tokio-util",
+]
+
+[[package]]
+name = "tokio-tungstenite"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d25a406cddcc431a75d3d9afc6a7c0f7428d4891dd973e4d54c56b46127bf857"
+dependencies = [
+ "futures-util",
+ "log",
+ "tokio",
+ "tungstenite",
 ]
 
 [[package]]
@@ -3703,7 +4022,7 @@ dependencies = [
  "getrandom 0.4.4",
  "http",
  "httparse",
- "rand",
+ "rand 0.10.5",
  "ring",
  "rustls-pki-types",
  "sha1_smol",
@@ -3756,6 +4075,7 @@ dependencies = [
  "tokio",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -3856,6 +4176,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
+name = "tungstenite"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8628dcc84e5a09eb3d8423d6cb682965dea9133204e8fb3efee74c2a0c259442"
+dependencies = [
+ "bytes",
+ "data-encoding",
+ "http",
+ "httparse",
+ "log",
+ "rand 0.9.5",
+ "sha1",
+ "thiserror 2.0.21",
+ "utf-8",
+]
+
+[[package]]
 name = "typed-path"
 version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3921,6 +4258,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "utf-8"
+version = "0.7.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
+
+[[package]]
 name = "utf8_iter"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3983,6 +4326,15 @@ name = "wasi"
 version = "0.11.1+wasi-snapshot-preview1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+
+[[package]]
+name = "wasip2"
+version = "1.0.4+wasi-0.2.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487"
+dependencies = [
+ "wit-bindgen",
+]
 
 [[package]]
 name = "wasm-bindgen"
@@ -4057,6 +4409,19 @@ checksum = "0b883a26aea02eaabe2d2c3fba7eb039ef5cdcb5d5201ae5551e73d5e251a81f"
 dependencies = [
  "leb128fmt",
  "wasmparser 0.263.0",
+]
+
+[[package]]
+name = "wasm-streams"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15053d8d85c7eccdbefef60f06769760a563c7f0a9d6902a13d35c7800b0ad65"
+dependencies = [
+ "futures-util",
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -4503,6 +4868,12 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
 ]
+
+[[package]]
+name = "wit-bindgen"
+version = "0.57.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wmi"
