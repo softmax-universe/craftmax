@@ -20,6 +20,8 @@ service stock slot. Service consumes exactly one matching live order and stock.
 Completion requires `1 + level` newly served dishes, level 1–3. Orders use the
 original color range, maximum concurrent count `level`, and exclusive deadline
 `openedTick + 400 - 45*level + 20*colorIndex`. Three expired orders lose service.
+Menus must fill to `level` at tick zero and synchronously after nonterminal
+service or expiration; missing replenishment is unknown, not success.
 The caller freezes observed menu choices in the task contract; this module does
 not generate random menus or implement the original RNG.
 

@@ -1,4 +1,12 @@
 {
+  "evals/colympics/kitchen-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "95ea6fbbf7e408960a032d4aa70dd467b22566a50d0fc6f1ec5ee007eb23b42e",
+    "callsSignature": "ff29e00a23213e0f43b9d9acc9546e718d1a76d4008f250c9a831c7ce153bfc3",
+    "callCount": 127,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",

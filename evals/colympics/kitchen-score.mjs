@@ -69,7 +69,7 @@ export function scoreKitchen(contract, evidence, trust) {
     deposit: ['actorId', 'connectionId', 'tokenId'], collect: ['actorId', 'connectionId', 'tokenId'],
     serve: ['actorId', 'connectionId', 'tokenId', 'orderId']};
   const stock = new Map(), tokens = new Map(), active = new Map(), opened = new Set(), ids = new Set();
-  let window = null, served = 0, missed = 0, tick = 0, finished = false;
+  let window = null, served = 0, missed = 0, tick = 0, finished = false, menuTick = 0;
   const solo = actors.size === 1, required = 1 + contract.level;
   const snapshotMatches = e => {
     if (e.complete !== true || !Array.isArray(e.stock) || e.stock.length !== stock.size || e.stock.length > 4 || e.window !== window) return false;
@@ -89,8 +89,18 @@ export function scoreKitchen(contract, evidence, trust) {
       return invalid('malformed_or_foreign_evidence');
     ids.add(e.eventId); tick = e.tick;
     if (tick > contract.deadlineTick) return invalid('out_of_window');
-    // Puzzle.tick removes orders at deadline <= age before service can use them.
-    if (served < required) for (const [key, o] of active) if (o.deadlineTick <= tick) { active.delete(key); missed++; }
+    // menu() fills all vacant slots synchronously at reset, service and expiry.
+    // Freeze observed random choices, but never allow omitted menu calls to hide misses.
+    if (i > 0 && served < required && missed < 3) {
+      if (active.size < contract.level && tick !== menuTick) return unknown('missing_menu');
+      const expiry = Math.min(...[...active.values()].map(o => o.deadlineTick));
+      if (expiry <= tick) {
+        if (tick !== expiry) return unknown('missing_expiry_menu');
+        for (const [key, o] of active) if (o.deadlineTick === expiry) { active.delete(key); missed++; }
+        menuTick = expiry;
+      }
+      if (missed < 3 && active.size < contract.level && e.kind !== 'order') return unknown('missing_menu');
+    }
     if (i === 0) {
       if (e.kind !== 'initial' || tick !== 0 || !snapshotMatches(e)) return invalid('nonempty_or_missing_reset');
       continue;
@@ -103,7 +113,7 @@ export function scoreKitchen(contract, evidence, trust) {
     if (served >= required || missed >= 3) return invalid('events_after_terminal');
     if (e.kind === 'order') {
       const o = orders.get(e.orderId);
-      if (!o || opened.has(e.orderId) || o.openedTick !== tick || active.size >= contract.level ||
+      if (!o || opened.has(e.orderId) || o.openedTick !== tick || tick !== menuTick || active.size >= contract.level ||
           [...active.values()].some(a => a.color === o.color)) return invalid('contradictory_order');
       opened.add(e.orderId); active.set(e.orderId, o); continue;
     }
@@ -124,7 +134,7 @@ export function scoreKitchen(contract, evidence, trust) {
       const o = active.get(e.orderId);
       if (!serviceActor || stock.get(e.actorId) !== e.tokenId || !o || tokens.get(e.tokenId) !== o.color)
         return invalid('wrong_meal_or_stock');
-      stock.delete(e.actorId); active.delete(e.orderId); served++;
+      stock.delete(e.actorId); active.delete(e.orderId); served++; menuTick = tick;
     }
   }
   if (!finished) return unknown('missing_final');
