@@ -190,7 +190,10 @@ test('build and edit acknowledgement precedes asynchronous Slow completion', asy
   assert.ok(!JSON.stringify(f.requests).includes('[Fast concierge'));
   assert.ok(f.requests.every(e => e.payload.concierge_reply === 'Got it!'), 'delivered ack survives start and steering handoffs');
   f.release(); await tick();
-  assert.deepEqual(f.errors, []);
+  // The injected host returns no completion receipt; acknowledgements alone
+  // must not fabricate successful work when Slow settles without progress.
+  assert.equal(f.errors.length, 1);
+  assert.equal(f.errors[0].terminal.reason, 'no_progress');
 });
 test('clarification speaks once without Slow, then the owner answer routes resolved work', async t => {
   const intent = 'Dig the requested 5-by-5 hole, 20 tiles deep.';

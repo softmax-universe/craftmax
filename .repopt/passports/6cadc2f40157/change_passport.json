@@ -1,0 +1,73 @@
+{
+  "artifact_class": "code",
+  "dependencies": [],
+  "evidence": {
+    "baseline_verdict": null,
+    "blind_command": "npm --prefix driver test",
+    "evidence_hashes": {},
+    "judge_verdict": null,
+    "probes": [
+      "python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not p.read_text(encoding=\"utf-8\").startswith(\"---\\n\")]; sys.exit(\"Missing frontmatter: \"+\",\".join(bad) if bad else 0)'",
+      "npm --prefix driver test",
+      "node --test skills/cogent/tests/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs",
+      "node --test examples/flightdeck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs",
+      "npm --prefix evals test && node --test evals/villager/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs && node evals/villager/run.mjs"
+    ]
+  },
+  "mechanism": {
+    "summary": "softmax-universe/craftmax origin/main...HEAD:  18 files changed, 499 insertions(+), 147 deletions(-)",
+    "touched_paths": [
+      ".repopt/notes/worker.md",
+      "OPTIMIZE.md",
+      "driver/test-support/send-site-census/evals.json",
+      "driver/test-support/send-site-census/examples.json",
+      "driver/test-support/send-site-census/skills.json",
+      "examples/flightdeck/concierge-chat.mjs",
+      "examples/flightdeck/native-chat-text.mjs",
+      "examples/flightdeck/native-deck.mjs",
+      "examples/flightdeck/native-model-port.mjs",
+      "examples/flightdeck/native-models.mjs",
+      "examples/flightdeck/native-product.mjs",
+      "examples/flightdeck/native-watchdog.mjs",
+      "examples/flightdeck/run.mjs",
+      "examples/flightdeck/sidecar.mjs",
+      "examples/flightdeck/test/concierge-steering.test.mjs",
+      "examples/flightdeck/test/native-health.test.mjs",
+      "examples/flightdeck/test/native-launch.test.mjs",
+      "examples/flightdeck/ui.mjs"
+    ]
+  },
+  "provenance": {
+    "base_sha": "bb5bf89cf59cc3cc8cad6df86f3a3e90afb5f05b",
+    "commit_sha": "6cadc2f40157c5eae661bae5b5949f01bc930b5a",
+    "origin": "review-bundle:craftmax"
+  },
+  "risk": {
+    "blast_radius": 18,
+    "red_tier_flags": [],
+    "tier": "green"
+  },
+  "rollback": {
+    "command": "git revert --no-edit bb5bf89cf59cc3cc8cad6df86f3a3e90afb5f05b..6cadc2f40157c5eae661bae5b5949f01bc930b5a",
+    "prior_blob_shas": {
+      ".repopt/notes/worker.md": "97e968d872d142960b928e42413c45067c0c178e",
+      "OPTIMIZE.md": "0af4ae3f9eef061ec701b934ffd6cd97d8ddfceb",
+      "driver/test-support/send-site-census/evals.json": "96aca319c5dd672d2a3cc1daebb3978a704b3084",
+      "driver/test-support/send-site-census/examples.json": "678d014bf326f1df7903e28637546c26b66453ee",
+      "driver/test-support/send-site-census/skills.json": "fe700f0d7438b380cabfa61ce175999234fe7fe7",
+      "examples/flightdeck/concierge-chat.mjs": "7e83d5cbfe4127d8041dc38bd385c03341a5fd83",
+      "examples/flightdeck/native-chat-text.mjs": "1cad22f831bb18a304082047214ee6257a731b07",
+      "examples/flightdeck/native-deck.mjs": "1e09b4c16f79f175689e4f27ee6869f9ae3ec933",
+      "examples/flightdeck/native-model-port.mjs": "2929044ec1259590711f3403d45f19376f9252f8",
+      "examples/flightdeck/native-models.mjs": "cf4fe747b99323ba28301a47ea3c6eab246229b6",
+      "examples/flightdeck/native-product.mjs": "cc26e79734eac340112f0e3568b3ebe5d9ef06cb",
+      "examples/flightdeck/native-watchdog.mjs": "6205004390858e97d19c053290ced7fd6f0495a1",
+      "examples/flightdeck/run.mjs": "3b290db488e204131d75fa4e02c1c3cca07cf117",
+      "examples/flightdeck/sidecar.mjs": "bf6eee004e2821f01ee17d344cf02d17fb3bf437",
+      "examples/flightdeck/test/concierge-steering.test.mjs": "18ed677112f15560ff614d6c6f44c1bd45426049",
+      "examples/flightdeck/test/native-launch.test.mjs": "f0802eafe83cfb8074d24c3816f7c2dfaad404ab",
+      "examples/flightdeck/ui.mjs": "541bfefa0579dddc439bff417e6b4d60f677ba92"
+    }
+  },
+  "schema_version": 1
+}
