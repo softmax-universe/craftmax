@@ -67,9 +67,11 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
     return result;
   }
   async function submit(op, text) {
-    if (op !== 'steer') activeTurn = turn();
-    try { await command({ op, turn: activeTurn, text }); }
-    catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+    const candidate = op === 'steer' ? activeTurn : turn();
+    try {
+      await command({ op, turn: candidate, text });
+      if (op !== 'steer') activeTurn = candidate;
+    } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   }
   $('chat-form').addEventListener('submit', event => {
     event.preventDefault(); const text = $('input').value;
@@ -81,8 +83,12 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
   });
   const voice = mountVoice({ window, display: text => { $('voice-status').textContent = text; },
     onTranscript: text => submit('voice', text) });
-  $('ptt').addEventListener('pointerdown', () => voice.start());
+  $('ptt').addEventListener('pointerdown', event => {
+    $('ptt').setPointerCapture(event.pointerId);
+    voice.start();
+  });
   $('ptt').addEventListener('pointerup', () => voice.stop());
+  $('ptt').addEventListener('lostpointercapture', () => voice.stop());
   $('ptt').addEventListener('pointercancel', () => voice.cancel());
   $('duplex').addEventListener('click', () => voice.start(true));
   $('voice-off').addEventListener('click', () => voice.cancel());

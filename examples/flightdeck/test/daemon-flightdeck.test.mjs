@@ -10,6 +10,7 @@ import { mountDaemonVoice } from '../duplex-ui.mjs';
 
 async function fixture(t) {
   const requests = [], streams = new Set();
+  let refuseNext = false;
   const daemon = createServer(async (req, res) => {
     let body = ''; for await (const chunk of req) body += chunk;
     requests.push({ path: req.url, headers: req.headers, body });
@@ -18,15 +19,16 @@ async function fixture(t) {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       res.write('event: snapshot\ndata: {"mode":"resident","pid":123}\n\n');
     } else {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, result: { accepted: true } }));
+      const refused = refuseNext; refuseNext = false;
+      res.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(refused ? { ok: false, error: 'busy' } : { ok: true, result: { accepted: true } }));
     }
   });
   await once(daemon.listen(0, '127.0.0.1'), 'listening');
   const endpoint = `http://127.0.0.1:${daemon.address().port}`;
   const ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
   t.after(async () => { await ui.close(); daemon.closeAllConnections(); await new Promise(resolve => daemon.close(resolve)); });
-  return { ...ui, endpoint, requests, emit(type, data) {
+  return { ...ui, endpoint, requests, refuse() { refuseNext = true; }, emit(type, data) {
     for (const stream of streams) stream.write(`event: ${type}\ndata: ${JSON.stringify({ type, data })}\n\n`);
   } };
 }
@@ -98,6 +100,30 @@ test('served Flightdeck renders live daemon SSE only, forwards inputs once, and 
   assert.equal(commands.length, 2); assert.deepEqual(JSON.parse(commands[0].body), h.posts[0]);
   assert.equal(commands[0].headers.origin, undefined);
   assert.equal(commands[0].headers.host, new URL(f.endpoint).host);
+});
+
+test('refused replacement preserves admitted steering turn and PTT captures release', async t => {
+  const f = await fixture(t);
+  const h = browser(await (await fetch(f.origin)).text(), f.origin, t.signal);
+  t.after(() => h.dispose());
+  h.node('input-kind').value = 'chat'; h.node('input').value = 'A';
+  h.node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => h.node('admission').textContent.includes('accepted'));
+  const admitted = h.posts[0].turn;
+  f.refuse(); h.node('input').value = 'B';
+  h.node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => h.node('admission').textContent.includes('busy'));
+  h.node('input-kind').value = 'steer'; h.node('input').value = 'adjust A';
+  h.node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => h.posts.length === 3);
+  assert.notEqual(h.posts[1].turn, admitted);
+  assert.equal(h.posts[2].turn, admitted);
+  let captured;
+  h.node('ptt').setPointerCapture = id => { captured = id; };
+  h.node('ptt').handlers.pointerdown({ pointerId: 7 });
+  assert.equal(captured, 7);
+  assert.equal(typeof h.node('ptt').handlers.lostpointercapture, 'function');
+  h.node('ptt').handlers.lostpointercapture();
 });
 
 test('transport rejects foreign origins, oversized commands and unsupported legacy routes', async t => {
