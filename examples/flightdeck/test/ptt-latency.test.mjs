@@ -43,7 +43,7 @@ test(`${text} uses one grounded skill without a Slow completion`, async () => {
   let slow=0;
   const dispatch=reflexPlanner(reflex,async()=>{slow++;return 'slow';});
   const first=await dispatch({correlation_id:'one',payload:{purpose:'native-minecraft-plan'}});
-  assert.equal(first.payload.reply.action.skill,skill);assert.equal(slow,0);
+  assert.equal(first.payload.reply.action.skill,skill === 'follow' ? 'follow_owner' : skill);assert.equal(slow,0);
   const done=await dispatch({payload:{purpose:'native-minecraft-plan',prompt:JSON.stringify({adapter_receipts_json:[JSON.stringify({source:'adapter',result:{status:'done'}})]})}});
   assert.equal(done.payload.reply.disposition,'done');assert.equal(slow,0);
   assert.equal(done.payload.reply.reply, skill === 'follow' ? "I'm following you." : "I'm here.",

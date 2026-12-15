@@ -31,8 +31,14 @@ export const scenarios = {
     assert.equal(come.overview.status.busy, false, 'busy === false after come');
     naturalReplies(come.replies, { max: 2 });
     assert.ok(stack.world.distance() <= 4, `Pip within reach (${stack.world.distance().toFixed(1)})`);
-    const follow = await stack.say('follow me');
-    naturalReplies(follow.replies, { max: 2 });
+    // Continuous following deliberately keeps its goal active until interrupted.
+    // Wait for the real follow effect and its acknowledgement, not an idle goal.
+    const beforeFollow = (await stack.overview()).chat.length;
+    const follow = await stack.post('/api/chat', { text: 'follow me' });
+    assert.equal(follow.status, 200);
+    await until(async () => stack.world.following && (await stack.overview()).chat.slice(beforeFollow)
+      .some(m => m.role === 'cogent' && m.message_id === follow.data.id), 'continuous follow acknowledgement');
+    naturalReplies((await stack.overview()).chat.slice(beforeFollow).filter(m => m.role === 'cogent'), { max: 2 });
     assert.equal(stack.world.following, true, 'follow active');
     const start = { ...stack.world.owner };
     for (const [dx, dz] of [[8, 0], [8, 8], [0, 9]]) {
