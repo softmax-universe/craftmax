@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Build actual embedded guests with `bash examples/coglet-companion/build.sh --release` before companion checks/tests. Daemon integration: `CARGO_TARGET_DIR="$PWD/examples/coglet-companion/target" cargo test --locked --release -p craftmax-coglet-companion --test daemon`. Avoid `cargo fmt --all` (unrelated legacy formatting); format touched companion files only.
+
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
 - Native planner: 32 sequential actions, optional advisory `build_brief`; valid plans reset consecutive validation failures. Guard with product Cargo + native-product/model/coworld Node tests. Site/reach stalls do not retire core build primitives; learned-skill retirement remains.

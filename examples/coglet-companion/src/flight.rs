@@ -140,13 +140,13 @@ impl Session {
     }
 }
 #[derive(Default)]
-struct Flight {
+pub(crate) struct Flight {
     latency: TurnLatency,
     sessions: BTreeMap<String, Session>,
     pending: BTreeMap<String, String>,
 }
 impl Flight {
-    fn command(&mut self, v: &Value) -> Result<Value, String> {
+    pub(crate) fn command(&mut self, v: &Value) -> Result<Value, String> {
         let id = v["turn"].as_str().ok_or("turn required")?;
         let target = v["target"].as_str().unwrap_or("flightdeck");
         match v["op"].as_str().unwrap_or_default() {
