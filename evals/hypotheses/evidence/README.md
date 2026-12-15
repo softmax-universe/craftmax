@@ -27,6 +27,10 @@ All JSON files are actual local executions on this card's dedicated loopback Pap
 - paper-bounded.json: PASSED after setting the fixture-local WebSocket handshake
   timeout, ten actions, wall_removed; dedicated server stopped after execution.
 
+- paper-custody.json: PASSED after adding test-local early socket custody for failed
+  hello acquisition; ten actions, wall_removed. The source/acquisition hashes are
+  captured; dedicated Paper and owner bridge stopped after execution.
+
 The source hashes (not just the base commit) identify the tested implementation,
 which was uncommitted while capturing the qualified/lifecycle results. Reports contain only typed
 fixture results and positively projected advisory rows. A green result does not

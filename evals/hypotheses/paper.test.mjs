@@ -9,6 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {HypothesisLedger} from '../../minds/memory/hypotheses.js';
 import {FixtureAdmission,disposableConsent} from './test/admission.mjs';
 import {FixtureLifetime,reserveReport} from './test/lifecycle.mjs';
+import {ownedWebSocket} from './test/acquisition.mjs';
 
 const enabled=process.env.CRAFTMAX_HYPOTHESES_PAPER==='1';
 test('Paper: fresh blocked-path counterexample retires immediately; explicit replacement validates',
@@ -26,6 +27,7 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
     provenance:{base:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
       paperScript:hash(new URL(import.meta.url)),admission:hash(new URL('./test/admission.mjs',import.meta.url)),
       lifecycle:hash(new URL('./test/lifecycle.mjs',import.meta.url)),
+      acquisition:hash(new URL('./test/acquisition.mjs',import.meta.url)),
       installedAdapter:hash(join(process.env.CRAFTMAX_STATE,'paper/plugins/craftmax-adapter.jar'))}};
   mkdirSync(dirname(reportPath),{recursive:true});
   const writeReport=reserveReport(reportPath);
@@ -65,7 +67,7 @@ test('Paper: fresh blocked-path counterexample retires immediately; explicit rep
   save();
   try {
     // Bound the WebSocket upgrade too; closeTimeout only bounds shutdown.
-    f=await fixture(lifetime,{kind:'golem',tls:{handshakeTimeout:10000}});
+    f=await fixture(lifetime,{kind:'golem',WebSocket:ownedWebSocket(lifetime),tls:{handshakeTimeout:10000}});
     lifetime.check();
     scope={ownerId:f.data.owner.player,worldId:runId,body:f.body,claimed:true};
     ledger=new HypothesisLedger(root,{...scope,enabled:true}); gate=new FixtureAdmission(ledger,scope);

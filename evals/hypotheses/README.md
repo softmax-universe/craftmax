@@ -42,6 +42,8 @@ acquisition. The test fences continuations at the work deadline, drains each und
 bounded I/O operation (including a 10-second WebSocket handshake), then removes its wall in finally before sockets close.
 Cleanup/drain time is additional; no node:test timeout races socket teardown. The shared
 fixture registers partial-acquisition teardown before RCON/owner/connector joins.
+A test-local WebSocket subclass additionally registers socket custody at construction,
+so refused/timed-out hello cannot leak a connector before the shared assignment completes.
 Stop the dedicated server even after test failure (a shell trap is recommended).
 The test removes its temporary ledger; remove only your dedicated server directory
 when no longer needed. It does not wipe an arbitrary caller directory.
