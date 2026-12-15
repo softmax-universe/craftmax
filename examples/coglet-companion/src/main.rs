@@ -1,4 +1,4 @@
-//! Trusted-local stdin/stdout embedding. Not a daemon protocol or remote authority.
+//! Trusted-local JSONL and opt-in loopback daemon embedding.
 use coglet_db::{Catalog, Database};
 use coglet_engine_wamr::Wamr;
 use coglet_hub::build::operator::{FactoryDeployment, LocalFactoryGuest};
@@ -13,6 +13,8 @@ use std::{
 
 mod capability;
 mod catalog;
+mod daemon;
+mod fabric;
 mod flight;
 mod gate;
 mod guest_engine;
@@ -224,10 +226,147 @@ enum Request {
         command: Value,
     },
 }
+struct Embedding {
+    root: PathBuf,
+    companion: Option<Companion>,
+    voice: Option<voice::Voice>,
+    voice_only: bool,
+}
+impl Embedding {
+    fn new(root: PathBuf) -> Self {
+        let voice_only = root == Path::new("--voice");
+        Self {
+            root,
+            companion: None,
+            voice: None,
+            voice_only,
+        }
+    }
+    fn handle(&mut self, request: Request) -> Result<Value> {
+        if self.voice_only
+            && !matches!(
+                &request,
+                Request::VoiceSession { .. } | Request::VoiceClean { .. }
+            )
+        {
+            return Err("voice-only companion".into());
+        }
+        match request {
+            Request::GateAdmit {
+                id: _,
+                recipe,
+                prediction,
+            } => gate::admit(recipe, prediction),
+            Request::GateScore {
+                id: _,
+                prediction,
+                trace,
+            } => Ok(
+                json!({"verdict": coglet_hub::gate::prediction::score_live_try(&prediction, &trace)}),
+            ),
+            Request::Capability {
+                _id: _,
+                request,
+                reply,
+            } => {
+                let result = self
+                    .companion
+                    .as_mut()
+                    .ok_or("not booted")?
+                    .capability(request, reply);
+                if result.is_err() {
+                    self.companion.take();
+                }
+                result
+            }
+            Request::VoiceSession { _id: _, context } => self
+                .voice
+                .get_or_insert_with(voice::Voice::new)
+                .realtime_session(context),
+            Request::VoiceClean {
+                _id: _,
+                raw,
+                context,
+            } => Ok(self
+                .voice
+                .get_or_insert_with(voice::Voice::new)
+                .clean(&raw, context)),
+            Request::Event {
+                _id: _,
+                guest,
+                event,
+            } => {
+                let owner = self.companion.as_mut().ok_or("not booted")?;
+                // Keep validation inside the result boundary: an invalid inbox
+                // kind/source must drop the owner just like a native step error.
+                let result = (|| {
+                    if matches!(guest.as_str(), "face" | "memory" | "coworld") {
+                        let expected = match (guest.as_str(), event["kind"].as_str()) {
+                            ("face", Some("face.say"))
+                            | ("memory" | "coworld", Some("memory.command")) => guests::USER,
+                            _ => return Err("unbound guest inbox kind".into()),
+                        };
+                        if event["source"] != expected {
+                            return Err("inbox source differs from pinned binding".into());
+                        }
+                        owner
+                            .guest_host
+                            .event(&self.root.join("guests"), &guest, event)
+                    } else {
+                        owner.event_host.event(&self.root, &guest, event)
+                    }
+                })();
+                if result.is_err() {
+                    self.companion.take();
+                }
+                result
+            }
+            Request::Boot { _id: _ } => {
+                if self.companion.is_some() {
+                    return Err("already booted".into());
+                }
+                self.companion = Some(Companion::open(&self.root)?);
+                Ok(
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                )
+            }
+            Request::ResetProduct { _id: _ } => {
+                let owner = self.companion.as_mut().ok_or("not booted")?;
+                owner.event_host.reset_product(&self.root)?;
+                Ok(
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                )
+            }
+            Request::Reopen { _id: _ } => {
+                self.companion.take();
+                self.companion = Some(Companion::open(&self.root)?);
+                Ok(
+                    json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
+                )
+            }
+            Request::Command {
+                _id: _,
+                ticket,
+                command,
+            } => {
+                let result = self
+                    .companion
+                    .as_mut()
+                    .ok_or("not booted")?
+                    .command(&ticket, &command);
+                // A denied/uncertain step cannot silently keep dispatching.
+                // Explicit reopen reconciles DB/WAL before admitting more work.
+                if result.is_err() {
+                    self.companion.take();
+                }
+                result
+            }
+        }
+    }
+}
+
 fn run(root: PathBuf) -> Result<()> {
-    let mut companion: Option<Companion> = None;
-    let mut voice: Option<voice::Voice> = None;
-    let voice_only = root == Path::new("--voice");
+    let mut embedding = Embedding::new(root);
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -249,122 +388,9 @@ fn run(root: PathBuf) -> Result<()> {
             .ok()
             .and_then(|v| v.get("id").cloned())
             .unwrap_or(Value::Null);
-        let result = (|| {
-            let request = parsed.map_err(|e| e.to_string())?;
-            if voice_only
-                && !matches!(
-                    &request,
-                    Request::VoiceSession { .. } | Request::VoiceClean { .. }
-                )
-            {
-                return Err("voice-only companion".into());
-            }
-            match request {
-                Request::GateAdmit {
-                    id: _,
-                    recipe,
-                    prediction,
-                } => gate::admit(recipe, prediction),
-                Request::GateScore {
-                    id: _,
-                    prediction,
-                    trace,
-                } => Ok(
-                    json!({"verdict": coglet_hub::gate::prediction::score_live_try(&prediction, &trace)}),
-                ),
-                Request::Capability {
-                    _id: _,
-                    request,
-                    reply,
-                } => {
-                    let result = companion
-                        .as_mut()
-                        .ok_or("not booted")?
-                        .capability(request, reply);
-                    if result.is_err() {
-                        companion.take();
-                    }
-                    result
-                }
-                Request::VoiceSession { _id: _, context } => voice
-                    .get_or_insert_with(voice::Voice::new)
-                    .realtime_session(context),
-                Request::VoiceClean {
-                    _id: _,
-                    raw,
-                    context,
-                } => Ok(voice
-                    .get_or_insert_with(voice::Voice::new)
-                    .clean(&raw, context)),
-                Request::Event {
-                    _id: _,
-                    guest,
-                    event,
-                } => {
-                    let owner = companion.as_mut().ok_or("not booted")?;
-                    // Keep validation inside the result boundary: an invalid inbox
-                    // kind/source must drop the owner just like a native step error.
-                    let result = (|| {
-                        if matches!(guest.as_str(), "face" | "memory" | "coworld") {
-                            let expected = match (guest.as_str(), event["kind"].as_str()) {
-                                ("face", Some("face.say"))
-                                | ("memory" | "coworld", Some("memory.command")) => guests::USER,
-                                _ => return Err("unbound guest inbox kind".into()),
-                            };
-                            if event["source"] != expected {
-                                return Err("inbox source differs from pinned binding".into());
-                            }
-                            owner.guest_host.event(&root.join("guests"), &guest, event)
-                        } else {
-                            owner.event_host.event(&root, &guest, event)
-                        }
-                    })();
-                    if result.is_err() {
-                        companion.take();
-                    }
-                    result
-                }
-                Request::Boot { _id: _ } => {
-                    if companion.is_some() {
-                        return Err("already booted".into());
-                    }
-                    companion = Some(Companion::open(&root)?);
-                    Ok(
-                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                    )
-                }
-                Request::ResetProduct { _id: _ } => {
-                    let owner = companion.as_mut().ok_or("not booted")?;
-                    owner.event_host.reset_product(&root)?;
-                    Ok(
-                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                    )
-                }
-                Request::Reopen { _id: _ } => {
-                    companion.take();
-                    companion = Some(Companion::open(&root)?);
-                    Ok(
-                        json!({"revision":REVISION,"state":"ready", "coworld":true, "product_base":coglet_runtime::digest(&guests::setup("product")?.1)}),
-                    )
-                }
-                Request::Command {
-                    _id: _,
-                    ticket,
-                    command,
-                } => {
-                    let result = companion
-                        .as_mut()
-                        .ok_or("not booted")?
-                        .command(&ticket, &command);
-                    // A denied/uncertain step cannot silently keep dispatching.
-                    // Explicit reopen reconciles DB/WAL before admitting more work.
-                    if result.is_err() {
-                        companion.take();
-                    }
-                    result
-                }
-            }
-        })();
+        let result = parsed
+            .map_err(|e| e.to_string())
+            .and_then(|request| embedding.handle(request));
         let response = match result {
             Ok(value) => json!({"id":id,"ok":true,"result":value}),
             Err(error) => json!({"id":id,"ok":false,"error":error}),
@@ -379,7 +405,9 @@ fn run(root: PathBuf) -> Result<()> {
 }
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let result = if args.len() == 1 && args[0] == "--flight-primitives" {
+    let result = if args.first().is_some_and(|arg| arg == "--daemon") {
+        daemon::run(&args[1..])
+    } else if args.len() == 1 && args[0] == "--flight-primitives" {
         flight::run()
     } else if args.len() == 3 && args[0] == "--init" && args[1] == "--approve-bootstrap" {
         provision::initialize(Path::new(&args[2])).and_then(|value| {
