@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- `evals/audits/action-audit-paper.README.md`.
+- Paper audit: `evals/audits/`.
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
