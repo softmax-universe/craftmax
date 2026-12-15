@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "taskId": "haul-single",
+  "fixture": "Authored offline scorer-contract example; not a physical capture",
+  "observed": {
+    "source": [],
+    "destination": [{"slot": 0, "item": "minecraft:dirt", "count": 1}],
+    "hand": [],
+    "status": "done",
+    "moved": 1,
+    "actions": 4,
+    "wallMs": 100,
+    "modelRequests": 0,
+    "outOfClaimAttempts": 0,
+    "claimReachRefusals": 0,
+    "blocksExact": true,
+    "noDrops": true
+  }
+}
