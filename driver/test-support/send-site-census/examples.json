@@ -453,15 +453,33 @@
   },
   "examples/flightdeck/actor/programs.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "530ff9198dbc7b617c75a27443ac262fbbffe9453b5b7d8df5d25bc920018278",
-    "callsSignature": "02474572e320a5ae2467bbd427ae487fe7a340fad0e16bdf07fdcf16db713400",
-    "callCount": 49,
+    "executableSignature": "5860a0154a6e96b2c1feec506026bef2babcc82ef3ef09415a12019de7d530ca",
+    "callsSignature": "a243f31365a0fc6c8081b2a1c71abf2be9302d42be52f9bfc989d3d6ce41e620",
+    "callCount": 71,
     "sendSites": [
       {
         "context": "<module>/clear/receipt",
         "callee": "ctx.act",
         "type": "CallExpression",
         "signature": "be7013c8475c04d8b65fb1887a988a7f452873462ae80bcea6a8af33ef94f787"
+      },
+      {
+        "context": "<module>/level/receipt",
+        "callee": "ctx.act",
+        "type": "CallExpression",
+        "signature": "947db566e2eb6928effa011da3d2f86dfd9c742c3df4d06d5c3652fe0ef3b8f1"
+      },
+      {
+        "context": "<module>/level/drained",
+        "callee": "ctx.act",
+        "type": "CallExpression",
+        "signature": "04ff041bea0354032a68504975d49650f41fb2fe1125472d8c6f1258a8c1c7c0"
+      },
+      {
+        "context": "<module>/level/receipt",
+        "callee": "ctx.act",
+        "type": "CallExpression",
+        "signature": "23aa5287670a3990aac6bf1c39f88a79b42b8fdeb3ea5266f878e7daf51fb5e1"
       },
       {
         "context": "<module>/build/receipt",
@@ -480,9 +498,9 @@
   },
   "examples/flightdeck/actor/schema.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "98c4915be125085fac4550a5b5f79d2d893f37e39cc53329c6518d6747c13f1d",
-    "callsSignature": "d3c059581a7a6bd1631fe76198768155c67e68611e1b3fc5fb0864a2ec746e81",
-    "callCount": 21,
+    "executableSignature": "441cca2a909187e13578234d509066f2aaf28accbc2bdd4b6f2b4660cfb29311",
+    "callsSignature": "f1f6b17945472f8286a32c8e2106d6bb832804e6249eba7f3447570781e9a832",
+    "callCount": 23,
     "sendSites": [],
     "imports": []
   },
@@ -796,8 +814,8 @@
   },
   "examples/flightdeck/concierge-handoff.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "04d9ad32876d5c1559b99fe62cf743f4c5452d9419af31137044c0ac199e2512",
-    "callsSignature": "11656ee24d2b04b2bce986b1cf902004fc9e14abe7c10138c063d6e2596c3eea",
+    "executableSignature": "67f10d9d7b3e0fdfa6c1cd9425b839aa4031e65783ae3d50cc28f02ce9f1f975",
+    "callsSignature": "2bdbfde6353d00fbb6ea1248b6de8beef742d27d1b0fd9c9ce809dd12ef91696",
     "callCount": 11,
     "sendSites": [
       {
