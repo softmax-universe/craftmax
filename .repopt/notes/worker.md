@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- TaskRunner pins host authority; claim edits retire work. Movement re-resolves target/roam at effects. TaskRunnerTest/InteractionAuthorityTest are fixtures, not Paper.
+- TaskRunner pins authority; claim edits retire tasks; target/roam re-resolve at effects. Tests: fixtures≠Paper.
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 
@@ -114,7 +114,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Deck: retain model drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+Merge groups require `changes.full_suite=true`, full story scope and `complete-story-baseline` regardless of paths; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 ## Team
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
