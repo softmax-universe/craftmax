@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-director-evidence-isolation','862751fd','d1b-main-862751fd-product-stories.jsonl'],
  ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
  ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
  ['before-Factory-speech','94f78351','d1b-before-factory-speech-product-stories.jsonl'],
@@ -203,7 +204,9 @@ for(const [original,artifact,artifactRef] of [
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
  // Preserve reflex integration qualification before perception's wire-schema changes.
- ['dcf220bf','d1b-product-stories.jsonl','d405e1cc']
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
+ // Preserve perception integration before main's director provenance changes.
+ ['518a9ae6','d1b-product-stories.jsonl','518a9ae6']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

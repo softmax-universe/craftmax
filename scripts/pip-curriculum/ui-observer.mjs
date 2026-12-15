@@ -25,9 +25,9 @@ export async function inspectPage(page, {settleMs=1200} = {}) {
     await page.click('#memory-tab-timeline');
     const timelineRows=await page.$$eval('#memory-timeline [data-memory-entry]',nodes=>nodes.map(row=>{
       row.open=true;
-      return [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;
+      return row.dataset.timelineText ?? [...row.querySelectorAll('dt')].find(field=>field.textContent==='text')?.nextElementSibling?.innerText;
     }));
-    result.timelineParity &&= isDeepStrictEqual(timelineRows,(timeline?.entries ?? []).map(e=>e.text).reverse());
+    result.timelineParity &&= isDeepStrictEqual(timelineRows,(timeline?.tiers?.l0 ?? timeline?.entries ?? []).map(e=>e.text));
     await page.click('#memory-tab-world');
     await page.$$eval('#memory-world details',nodes=>nodes.forEach(n=>{n.open=true;}));
     const worldText=await page.locator('#memory-world').innerText();
