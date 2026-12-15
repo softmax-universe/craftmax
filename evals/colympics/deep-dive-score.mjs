@@ -9,10 +9,12 @@ const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Grade a single initialized floor, never an episode, live execution or Paper run. */
-export function gradeDeepDive({trusted, observations} = {}) {
+export function gradeDeepDive(input = {}) {
   const rejected = reason => ({status: 'invalid', reason, complete: false, score: 0,
     evidence: 'offline-only', runnable: false});
   try {
+    if (!object(input)) fail('invalid_input');
+    const {trusted, observations} = input;
     if (!object(trusted) || trusted.source !== SOURCE || !integer(trusted.level, 1, 3)
         || !['runId', 'floorId', 'worldId'].every(k => text(trusted[k]))
         || !integer(trusted.seq, 0, Number.MAX_SAFE_INTEGER)
@@ -74,7 +76,12 @@ export function gradeDeepDive({trusted, observations} = {}) {
             } else {
               const n = pits.filter(b => adjacent(b, k)).length;
               if (!probe && !deducible(k, actor)) {
-                for (const c of shared) {
+                // Java HashSet<Integer>: ascending buckets, insertion order within
+                // each bucket. Keys are 0..35; no tree bins or hash spreading.
+                let capacity = 16;
+                while (shared.size > capacity * 0.75) capacity *= 2;
+                const ordered = [...shared].sort((a, b) => (a & (capacity - 1)) - (b & (capacity - 1)));
+                for (const c of ordered) {
                   if (adjacent(k, c) && clues.get(c) !== actor && numbers.get(c) === adjacentMarked(c)) {
                     connection.set(actor, connection.get(actor) + 1);
                     const owner = clues.get(c);

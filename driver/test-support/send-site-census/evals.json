@@ -22,9 +22,9 @@
   },
   "evals/colympics/deep-dive-score.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8c685862b6522e7a92a2060a19d68658e614452209ac297cfb72ff8ac2746116",
-    "callsSignature": "6df712958946a92f5981cfac3da6098e8721028317f4bf54ace96009dd206b9e",
-    "callCount": 120,
+    "executableSignature": "0de098c995c596db3922ea1fd1f3b09c9d9c0444776e3136202939a96432868a",
+    "callsSignature": "250de790e75025e005593d773137c19e3568d7bb43ceedb79bb832f673ee3f96",
+    "callCount": 123,
     "sendSites": [],
     "imports": []
   },

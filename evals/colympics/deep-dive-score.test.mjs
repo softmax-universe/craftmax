@@ -91,6 +91,22 @@ test('own clue sharing only once; partner clue credit follows deduction', () => 
   const g = grade(t, obs); assert.equal(g.status, 'partial');
   assert.deepEqual(g.connectionCredit, {a: 1, b: 1});
 });
+test('competing shared clues credit Java HashSet bucket order, not insertion order', () => {
+  const t = initial(1, true); t.pits = [1, 4];
+  t.players.push({actorId: 'c', connectionId: 'cc'});
+  const obs = [row(t, 13, {kind: 'opened', probesRemaining: 2, adjacentPits: 0}),
+    row(t, 13, {kind: 'shared', probesRemaining: 2}, {seq: 12, sneaking: true}),
+    row(t, 10, {kind: 'opened', probesRemaining: 2, adjacentPits: 0}, {seq: 13, actor: 'b'}),
+    row(t, 10, {kind: 'shared', probesRemaining: 2}, {seq: 14, actor: 'b', sneaking: true}),
+    row(t, 14, {kind: 'opened', probesRemaining: 2, adjacentPits: 0}, {seq: 15, actor: 'c'})];
+  assert.deepEqual(grade(t, obs).connectionCredit, {a: 1, b: 2, c: 1});
+});
+test('malformed top-level values return invalid zero-score rather than throw', () => {
+  for (const value of [null, undefined, [], 0, 'not evidence']) {
+    const g = gradeDeepDive(value);
+    assert.equal(g.status, 'invalid'); assert.equal(g.score, 0);
+  }
+});
 test('after a team loss source uses solo translation for surviving player', () => {
   const t = initial(1, true);
   const obs = [row(t, 1, {kind: 'lost', probesRemaining: 2}),
