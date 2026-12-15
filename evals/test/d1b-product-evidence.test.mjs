@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-director-evidence-isolation','862751fd','d1b-main-862751fd-product-stories.jsonl'],
  ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
  ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
  ['before-Factory-speech','94f78351','d1b-before-factory-speech-product-stories.jsonl'],

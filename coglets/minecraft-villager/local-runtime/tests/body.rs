@@ -106,13 +106,20 @@ fn receipt(a: &Value) -> Value {
     v["summary"] = json!("synthetic executable test receipt");
     v
 }
+/// The guest Wasm built by check.py (package-local target dir) or by the workspace CI
+/// (`CRAFTMAX_VILLAGER_WASM`, workspace-root target dir).
+fn guest_wasm() -> std::path::PathBuf {
+    std::env::var_os("CRAFTMAX_VILLAGER_WASM")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            Path::new("../target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm").to_path_buf()
+        })
+}
 #[test]
 fn five_owned_processes_release_only_native_assigned_work_and_shutdown() {
     let dir = tempfile::tempdir().unwrap();
     let base = dir.path();
-    let wasm = Path::new("../target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm")
-        .canonicalize()
-        .unwrap();
+    let wasm = guest_wasm().canonicalize().unwrap();
     let source = base.join("source.snapshot");
     let recipe = base.join("recipe");
     let policy = base.join("policy");
