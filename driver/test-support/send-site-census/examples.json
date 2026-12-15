@@ -398,9 +398,9 @@
   },
   "examples/flightdeck/actor/native.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "628f2d43f8e67ddb67d6c46e0d07819518126cd1452b8dff43fef9f5475bb13f",
-    "callsSignature": "88231076e100f8221bf02cccd2b654eac9259e86a9a680e3d7de40d3721234a6",
-    "callCount": 42,
+    "executableSignature": "fae002bd07c0436220503bbc8a57244a364c6e5993d0af400a3d2e9bf0a0c636",
+    "callsSignature": "06cab464a7f8ec5a38aad772aaa3764ee74f80df9fbd1fcfb76335aa49ccfe3f",
+    "callCount": 43,
     "sendSites": [
       {
         "context": "<module>/actorFor/act",
