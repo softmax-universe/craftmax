@@ -53,4 +53,8 @@ In persistent Minecraft Paper servers, server plugins, terrain edits, chest perm
 ## Acceptance Criteria
 
 - [ ] A Paper reference fixture test mutates a world rule mid-session (e.g., relocating a resource chest or blocking a path) and verifies the helper transitions the old belief to `retired` and validates the updated belief within bounded steps.
-- [ ] Unverified `candidate` hypotheses cannot override `verified` safety/owner-delegation rules.
+- [x] Unverified `candidate` hypotheses cannot override `verified` safety/owner-delegation rules. Offline regression in `minds/test/hypotheses.test.js`: injected authority fields are projected away, verified safety belief and host state remain unchanged, and host token / delegation / controller admission remains required even after advisory promotion.
+
+The blocked-path host-observation fixture also demonstrates retirement and explicit
+replacement validation offline. The Paper fixture above remains unimplemented;
+this idea is not shipped as live planning or physical acceptance.
