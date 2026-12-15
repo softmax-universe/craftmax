@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Build actual embedded guests with `bash examples/coglet-companion/build.sh --release` before companion checks/tests. Daemon integration: `CARGO_TARGET_DIR="$PWD/examples/coglet-companion/target" cargo test --locked --release -p craftmax-coglet-companion --test daemon`. Avoid `cargo fmt --all` (unrelated legacy formatting); format touched companion files only.
+- Companion build/daemon tests: `examples/coglet-companion/README.md`. Build real guests first; format touched files only, not `cargo fmt --all`.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Coglet pins: root Cargo.toml/Cargo.lock; `scripts/coglet_pin.py` guards drift. CONTRIBUTING.md has verification commands, including R3 Wasm qualification before host tests.
@@ -14,7 +14,7 @@
 - Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
 
 - Fabric native placement resolves `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; both the new pane/fence/wall and existing neighbors must connect. Action HUD bubbles have a 20-tick idle grace only for automatic work text; explicit Face, Stop and privacy teardown remain immediate. Native mocked-port regression: `CreativeAreaPlacementTest` + `FabricHudTest`; this is not live-client rendering proof.
-- Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
+- Pip suite counts and coordination acceptance: `docs/skills/pip-curriculum/SKILL.md`. Idle/chat is not world completion.
 
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
