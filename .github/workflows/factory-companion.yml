@@ -81,7 +81,7 @@ jobs:
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
           test -x "$COGLET_BIN"
-          node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/native-launch.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
+          node --test --test-concurrency=1 examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/native-launch.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
       - name: Build the Paper adapter
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"
