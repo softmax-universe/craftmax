@@ -42,6 +42,28 @@ Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-re
 
 Suggested mechanism: `docs/specs/active/2026-12-14-mac-capacity-discovery.md` and its guard `python3 scripts/check_mac_capacity_contract.py` (also run in the `repopt` CI workflow). The guard is a static drift check, not proof of fleet state; take registry readbacks from the live control plane.
 
+### Flightdeck readiness and terminal diagnostics
+
+Required invariant: native Flightdeck uses Coglet #783's health fields (`status`,
+`dependencies`, `inference_route`, `inference_status`) and #784's runtime-local
+terminal metadata (`reason`, `provider_route`). CraftMax projects its actual
+`fabric_adapter`, `helper`, and `companion` dependencies as `ready`/`missing`;
+bootstrap and missing-primitive failures extend the shared terminal vocabulary.
+Generic adapter errors are never evidence of provider credential rejection.
+Diagnostics must not contain endpoints, credentials, or provider error bodies,
+and health remains advisory rather than task admission authority.
+
+The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
+comes from `/api/stream` and inputs forward to `/api/command`. It performs no
+model readiness probes, idle polling, receipt commits or runtime lifecycle work.
+The daemon's `/health` is forwarded unchanged; it is not the historical native
+Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
+stream gaps and reconnects remain visibly incomplete, and unknown spend stays
+unknown. See `examples/flightdeck/README.md` and
+`test/daemon-flightdeck.test.mjs` for transport/UI acceptance. Historical native
+health fixtures remain under `test-support/legacy-launch.mjs` during migration;
+they are not daemon acceptance.
+
 ## 2. How Agents Record New Ideas
 
 Whenever an agent discovers a worthwhile improvement, architectural gap, or out-of-scope follow-up during a task, **do not yak-shave it into the active PR and do not leave it only in chat prose**. First check [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) (`docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) so we do not duplicate existing client skills, then record a paired **1-page spec + GitHub Issue** (`repopt idea new "<title>" --create-issue` or manually):

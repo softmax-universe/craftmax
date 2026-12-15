@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../test-support/legacy-launch.mjs';
 import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
 
 test('HTTP discovery reconnects automatically after metadata changes during the first host boot', { timeout: 5000 }, async t => {
