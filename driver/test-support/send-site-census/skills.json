@@ -129,16 +129,16 @@
   },
   "skills/cogent/eat-when-hungry.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "49cb83d27722f7dabb958e2ac496c17e7cd6100bd29127537b65e22d4469c79e",
-    "callsSignature": "5681668026bb1993e3511efa280db3e71826f218562ce03bed699450785b4c14",
-    "callCount": 6,
+    "executableSignature": "e0affb4f1bdde898daed1c105c49027f8b69b2c2fe6716d211e2c54fbc2ec548",
+    "callsSignature": "21394e8784e9dc1b914a59bee98d7137f49658c88e21cbe009f3125ca8e4f507",
+    "callCount": 7,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./survival-toolbox.js",
         "target": "skills/cogent/survival-toolbox.js",
-        "signature": "eb87fa71e061081d70f1b169046f1275067123a8d27e31aed2e9e150e0bc940f"
+        "signature": "23afaab4ab6a7fee24ac2e00418705d028c4406a011f3f9a65e35d5d63de1e7a"
       }
     ]
   },
