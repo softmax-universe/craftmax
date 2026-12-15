@@ -463,6 +463,10 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper helper-origin protected-entity damage guard
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_DAMAGE_PAPER=1 node --test driver/smoke/helper-damage-paper.test.mjs
       - name: Paper survival block-state extension smoke
         run: |
           eval "$(demo/server.sh env)"
