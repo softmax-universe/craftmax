@@ -180,3 +180,22 @@ for (const kind of ['inventory loss', 'truncated', 'capability loss']) test(`${k
   };
   assert.equal((await s.finish()).done, false); assert.equal(acts(s.io).length, 0);
 });
+test('danger appearing only in final pre-dispatch state prevents dispatch', async () => {
+  const s = setup(); const state = s.io.state.bind(s.io); let reads = 0;
+  s.io.state = () => { const r = state(); if (++reads === 6) r.data.hp = 1; return r; };
+  assert.equal((await s.finish()).unknown, true); assert.equal(acts(s.io).length, 0);
+});
+for (const mode of ['regressed', 'unchanged', 'timestamp']) test(`${mode} post-dispatch inventory cannot complete after restart`, async () => {
+  const s = setup({ total: 1 }); delete s.cfg.query;
+  const state = s.io.state.bind(s.io); let before;
+  s.io.state = () => {
+    const r = state();
+    if (!acts(s.io).length) before = structuredClone(r);
+    else { r.seq = mode === 'regressed' ? 1 : mode === 'unchanged' ? before.seq : r.seq; r.at = mode === 'timestamp' ? 1 : mode === 'unchanged' ? before.at : r.at; r.data.inventory = [{ item: TORCH, count: 4 }]; }
+    return r;
+  };
+  s.io.failures.push({ status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: 4 } });
+  const r = new MinecraftRunner(s.options); await r.tick();
+  const resumed = new MinecraftRunner({ ...s.options, snapshot: r.state });
+  assert.match((await s.finish(resumed)).failed, /stale_observation/); assert.equal(acts(s.io).length, 1);
+});

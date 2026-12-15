@@ -1,6 +1,7 @@
 import { checkConfig, registration, capability, translate, normalize } from './adapter.mjs';
 import { validateContract, validateReceipt } from './schema.mjs';
 import { checkTask, skills } from './library.mjs';
+import { danger } from './survival-toolbox.js';
 import { OPTIONAL_OPERATIONS, survivalStateSchema, validateOptionalReceipt } from './survival-contract.mjs';
 import { validate } from './schema.mjs';
 import { skillAvailability, wave2Requirements, homesteadRequirements } from './capabilities.mjs';
@@ -64,7 +65,10 @@ export class MinecraftRunner {
       if (extra.daylight !== undefined) obs.time = { isDay: extra.daylight };
     }
     if (this.task.skill === 'make-torches') {
+      const previous = this.state.torchObservation;
+      if (previous && (state.seq < previous.seq || state.at < previous.at || (previous.awaitFresh && state.seq <= previous.seq))) throw new Error('stale_observation: inventory state must follow the dispatched craft');
       const current = await this.io.pull(this.config.state, stateArgs, this.config.app);
+      if (current.seq < state.seq || current.at < state.at) throw new Error('stale_observation: state regressed during inventory read');
       validateContract(current, 'events/mc.state.json');
       const fresh = normalize(current, {}, { ...this.config, task: this.task, last: this.state.last, sequence: this.state.sequence });
       const custody = owner => JSON.stringify([owner?.player, owner?.online, owner?.stop_epoch, owner?.presence_epoch]);
@@ -74,6 +78,8 @@ export class MinecraftRunner {
       }
       const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
       if (!availability.supported) throw new Error(availability.reason);
+      const unsafe = danger(fresh); if (unsafe) throw new Error(unsafe);
+      this.state.torchObservation = { seq: current.seq, at: current.at };
     }
     return obs;
   }
@@ -152,6 +158,7 @@ export class MinecraftRunner {
             if (guard.failed) throw new Error(guard.failed);
           }
           capability(await this.app(), 'act', name, payload);
+          if (this.task.skill === 'make-torches') this.state.torchObservation.awaitFresh = true;
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {
