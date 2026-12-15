@@ -2908,8 +2908,8 @@
   },
   "examples/flightdeck/ui-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8c87eb5e92f753c17c8b2eb643f783b042e23ac006e6b47eced760d30bb135c6",
-    "callsSignature": "7b7d0b7918930eb5b69033ca716756e621d8311018622077f6660153505eb6fa",
+    "executableSignature": "9d8733e66393c9b5b19187e6387fca5554807a0b48533a5c2555f062b9a6fdaf",
+    "callsSignature": "221f0cad719b0a89c3cf13dd3f00c2041ad1988d0ece4927b0d13d1f8b746fc2",
     "callCount": 10,
     "sendSites": [],
     "imports": [
@@ -2935,9 +2935,9 @@
   },
   "examples/flightdeck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1d351c7271ad56307fb610cbcf9518f174b39674ab6e9b9f4a73a594a9edde07",
-    "callsSignature": "9c5c9066dbb62e1158a63f800055c9b9b8a4512450658ad7563183de0845b50f",
-    "callCount": 61,
+    "executableSignature": "4949e3d127c191c86bfc82ba41a648a9a0e447ed8ec177c8ee9524c922036a3d",
+    "callsSignature": "4d4dfc21b9f00cb13389269ac1c5ed3737eb457c31d81c4fec15e407fed6aeb4",
+    "callCount": 60,
     "sendSites": [],
     "imports": []
   },
@@ -3180,9 +3180,9 @@
   },
   "examples/flightdeck/vendor/coglet/temporal-compression.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f92e9a601def6bb986d2737bfc1cdf3f36a7ff633cceffa00c2c42a694f4753e",
-    "callsSignature": "f866d979eb6a5fcecbeb8c3532ba6a7c76041aa1e6f8091fe1bd7cec33052c43",
-    "callCount": 228,
+    "executableSignature": "d8eef418d147f8628fb051cd8d987dab58e0a48c81a70199a88edb93993a9c8d",
+    "callsSignature": "1b37cbfa1634bd5b59e1041313a80f94eb29c4286cff0e6d5c69629bf76192f6",
+    "callCount": 231,
     "sendSites": [],
     "imports": []
   },

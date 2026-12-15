@@ -48,8 +48,8 @@ export const inspectorScript = String.raw`
   $('shared-inspector').querySelector('.fd-events').id = 'bus-waterfall';
   const searchScope = $('memory-search-scope');
   function selectedTimeline(memory) {
-    const timelines = object(memory['memory/timeline']);
-    return timelines.owner ?? timelines[selectedId()] ?? memory.timeline;
+    const value = object(memory), timelines = object(value['memory/timeline']);
+    return timelines.owner ?? timelines[selectedId()] ?? value.timeline;
   }
   function syncMemorySearch() {
     const all = searchScope.value === 'all';
