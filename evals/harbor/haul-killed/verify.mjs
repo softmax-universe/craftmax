@@ -85,6 +85,7 @@ function readObservation(filename) {
 // Output directories are local, trusted and exclusively owned by the harness.
 // Reject symlink components, including existing reward files, before any writes.
 function outputDirectory(directory) {
+  assert.ok(!directory.split(path.sep).includes('..'), 'output traversal refused');
   const absolute = path.resolve(directory);
   let current = path.parse(absolute).root;
   for (const part of absolute.slice(current.length).split(path.sep).filter(Boolean)) {
@@ -116,7 +117,7 @@ export function runCLI(args) {
   publish(reward, result);
   return result;
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { runCLI(process.argv.slice(2)); }
   catch { console.error('haul-killed verifier: invalid evidence or unsafe output path'); process.exitCode = 1; }
 }

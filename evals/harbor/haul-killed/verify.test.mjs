@@ -133,3 +133,39 @@ test('input symlink, directory, FIFO and output path/symlink safety', t => {
   assert.notEqual(f.run(f.input, f.input).status, 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(f.input, 'utf8')), positive());
 });
+
+test('aliased checkout executes shell and node entrypoints, including failed-after-positive', t => {
+  const f = fixture(t);
+  const alias = path.join(f.dir, 'checkout alias');
+  fs.symlinkSync(here, alias);
+  for (const [command, script] of [['bash', 'tests/test.sh'], ['node', 'verify.mjs']]) {
+    const run = () => spawnSync(command, [path.join(alias, script), f.input, f.output], {
+      encoding: 'utf8', timeout: 5000,
+    });
+    fs.writeFileSync(f.input, JSON.stringify(positive()));
+    assert.equal(run().status, 0); assert.equal(f.reward().reward, 1);
+    fs.writeFileSync(f.input, '{');
+    assert.equal(run().status, 1); assert.equal(f.reward().reward, 0);
+    fs.writeFileSync(f.input, JSON.stringify(positive()));
+    assert.equal(run().status, 0); assert.equal(f.reward().reward, 1);
+  }
+});
+
+test('symlink/.. output traversal is refused before normalization without changing either location', t => {
+  const f = fixture(t);
+  const storage = path.join(f.dir, 'storage');
+  fs.mkdirSync(path.join(storage, 'child'), { recursive: true });
+  fs.symlinkSync(path.join(storage, 'child'), path.join(f.dir, 'link'));
+  const wrong = path.join(f.dir, 'reward.json');
+  const intended = path.join(storage, 'reward.json');
+  fs.writeFileSync(wrong, 'wrong location sentinel');
+  fs.writeFileSync(intended, 'intended location sentinel');
+  // Preserve the raw link/.. string; path.join would erase the case under test.
+  const unsafe = f.dir + '/link/..';
+  for (const input of [JSON.stringify(positive()), '{']) {
+    fs.writeFileSync(f.input, input);
+    assert.equal(f.run(f.input, unsafe).status, 1);
+    assert.equal(fs.readFileSync(wrong, 'utf8'), 'wrong location sentinel');
+    assert.equal(fs.readFileSync(intended, 'utf8'), 'intended location sentinel');
+  }
+});

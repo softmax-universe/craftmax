@@ -75,8 +75,8 @@ unsafe/unwritable output path, or death before reset cannot promise cleanup.
 Consumers must require successful verifier execution, not reuse prior artifacts.
 
 Output directories must be trusted, exclusively owned local harness storage,
-without concurrent writers/renames. Symlink path components and nonregular or
-symlink reward targets are refused without touching their targets. This is not
+without concurrent writers/renames. Output `..` traversal, symlink path components
+and nonregular or symlink reward targets are refused without touching their targets. This is not
 a hostile-filesystem sandbox or a defense against concurrent path replacement.
 Suggested mechanism: provision a fresh private output directory per run and
 consume its reward only after the CLI exits successfully. No credentials or raw
