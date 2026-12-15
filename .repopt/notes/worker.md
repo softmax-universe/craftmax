@@ -16,8 +16,8 @@
 - Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke: fresh RCON trace.
 - Fabric snapTo overloads: test both; placement: `driver/conformance/bench-approach.test.mjs`.
 
-- Model retry/dormancy: `docs/runbooks/native-model-resilience.md` (offline tests).
-- Fast guards: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD smoke needs fresh RCON trace.
+- Retry/dormancy: `docs/runbooks/native-model-resilience.md` (offline).
+- Fast: `examples/flightdeck/test/fast-concierge.test.mjs`; HUD needs fresh RCON trace.
 
 - Fabric placement: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)` connects new/existing neighbors. HUD automatic work text alone has 20-tick idle grace; Face/Stop/privacy remain immediate. `CreativeAreaPlacementTest` + `FabricHudTest` are mocked-port, not live rendering proof.
 - Pip: 51 entries; `--suite standard`: 19 L0-L5 episodes; `quick`: 3; `full-10x`: L0-L7. L6 needs independent run/episode-bound `verifyCoordination`; idle/chat is not parcel/unified world completion. `docs/skills/pip-curriculum/SKILL.md`.
