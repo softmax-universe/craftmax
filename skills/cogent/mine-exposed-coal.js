@@ -7,7 +7,7 @@ const key = p => axes.map(k => p[k]).join(',');
 const same = (a, b) => a && b && key(a) === key(b);
 const ore = n => n === 'minecraft:coal_ore' || n === 'minecraft:deepslate_coal_ore';
 const fresh = (at, now) => Number.isSafeInteger(at) && at <= now && now - at <= 2000;
-const count = o => o.items?.['minecraft:coal'] ?? 0;
+const count = o => o.items?.['minecraft:coal'] === undefined ? 0 : o.items['minecraft:coal'];
 const scope = o => JSON.stringify([o.app, o.body, o.world, o.expectedOwner, o.custodyEpoch,
   o.claimEpoch, o.owner?.stop_epoch, o.owner?.presence_epoch, o.task]);
 function context(o) {
@@ -16,6 +16,8 @@ function context(o) {
     o.owner?.stop_epoch, o.owner?.presence_epoch, o.task?.id].every(x => typeof x === 'string' && x.length)) return 'missing_custody';
   if (o.connected !== true || o.owner?.online !== true || o.owner.player !== o.expectedOwner || o.task.requester !== o.expectedOwner || o.stop === true) return 'custody_changed';
   if (o.truncated !== false || o.bodyTask !== null || o.safe !== true || !Array.isArray(o.observedBlocks) || o.observedBlocks.length > 512) return 'unsafe_observation';
+  if (o.claim !== null && !axes.every(k => Number.isSafeInteger(o.claim?.min?.[k])
+    && Number.isSafeInteger(o.claim?.max?.[k]))) return 'not_in_claim';
   if (!insideClaim(o.claim, o.own?.pos)) return 'not_in_claim';
   if (!o.items || typeof o.items !== 'object' || Array.isArray(o.items)
     || !Number.isSafeInteger(count(o)) || count(o) < 0
@@ -95,8 +97,8 @@ export function policy(o, m) {
   }
   if (!Array.isArray(o.supportedOps) || !o.supportedOps.includes('mc.dig')) return finish(m, 'unsupported_act');
   const tool = o.carriedTool;
-  if (!tool || !/^minecraft:(wooden|stone|iron|golden|diamond|netherite)_pickaxe$/.test(tool.item)
-    || !(o.items?.[tool.item] > 0) || !Number.isSafeInteger(tool.remaining) || tool.remaining < 1
+  if (!tool || typeof tool.item !== 'string' || !/^minecraft:(wooden|stone|iron|golden|diamond|netherite)_pickaxe$/.test(tool.item)
+    || !Number.isSafeInteger(o.items[tool.item]) || o.items[tool.item] < 1 || !Number.isSafeInteger(tool.remaining) || tool.remaining < 1
     || tool.silkTouch !== false || tool.fortune !== 0) return finish(m, 'tool_unavailable');
   if (!Number.isSafeInteger(o.coalCapacity) || o.coalCapacity < 1) return finish(m, 'inventory_full');
   if (m.attempts >= 32) return finish(m, 'budget_exhausted');

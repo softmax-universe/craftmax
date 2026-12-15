@@ -160,3 +160,18 @@ for (const value of [undefined, null, [], { 'minecraft:coal': '0' }]) test(`unav
   assert.equal(m.action._tag, a.tag); assert.equal(m.receipt.tag, a.tag);
   o.items = { 'minecraft:coal': 1 }; tick(o); assert.deepEqual(policy(o, m), r);
 });
+for (const [name, mutate] of [
+  ['null coal baseline', o => o.items['minecraft:coal'] = null],
+  ['null claim bound', o => o.claim.min.x = null],
+  ['string claim bound', o => o.claim.max.z = '8'],
+  ['array tool id', o => o.carriedTool.item = ['minecraft:stone_pickaxe']],
+  ['boolean tool count', o => o.items['minecraft:stone_pickaxe'] = true],
+  ['string tool count', o => o.items['minecraft:stone_pickaxe'] = '1'],
+]) test(`${name} refuses without coercing authority`, () => {
+  const o = fixture(), m = {}; mutate(o);
+  assert.ok(policy(o, m).failed); assert.equal(m.attempts || 0, 0);
+});
+test('null post-dig coal stock retains unknown evidence', () => {
+  const o = fixture(), m = {}, a = policy(o, m).act; receipt(o, a); o.items['minecraft:coal'] = null;
+  assert.equal(policy(o, m).evidence.unknown, true); assert.equal(m.gained, 0);
+});
