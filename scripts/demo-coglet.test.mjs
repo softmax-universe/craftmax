@@ -61,8 +61,13 @@ const health = await response.json();
 if (health.result.state !== 'ready') process.exit(11);
 appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deck: process.env.COGLET_DAEMON_URL, pid: health.result.pid }) + '\\n');
 `);
-    put('scripts/smoke-coglet-demo.mjs', `await new Promise(r => setTimeout(r, 500));
+    put('scripts/smoke-coglet-demo.mjs', `import { readFileSync } from 'node:fs';
 if (!process.env.COGLET_DAEMON_URL) process.exit(12);
+const deadline = Date.now() + 5000;
+while (!readFileSync(process.env.TEST_EVENTS, 'utf8').includes('"deck":')) {
+  if (Date.now() > deadline) process.exit(14);
+  await new Promise(r => setTimeout(r, 10));
+}
 process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
     try {
       // Reserve a free test port; the owned child must serve its own PID before UI launch.
