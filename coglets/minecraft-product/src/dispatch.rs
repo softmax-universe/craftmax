@@ -46,7 +46,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
             }
         }
         report(ctx, job, "working")?;
-        let cap = if next.op == "factory.request" { "factory.request" } else { "minecraft.act" };
+        let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
         job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
         return Ok(true);

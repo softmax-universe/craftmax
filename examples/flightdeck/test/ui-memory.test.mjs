@@ -212,3 +212,42 @@ test('Memory search chrome starts hidden behind inline icon and survives SSE and
   h.event('state.update',{status:{body:'h_a'}});
   assert.equal(h.$('memory-search-chrome').hidden,true);
 });
+
+test('Timeline renders Now/Earlier/Sessions and recursively opens archived human narration', async () => {
+  const {EpisodicTimeline}=await import('../episodic-timeline.mjs');
+  const timeline=new EpisodicTimeline();
+  for(let i=0;i<151;i++)timeline.observeChat('owner','memory event '+i);
+  const memory={'memory/timeline':{owner:timeline.snapshot()}};
+  for(const page of [undefined,nativeSidecarHTML]) {
+    const h=harness({page,boot:{...fixture(),memory}});
+    const panel=h.$('memory-timeline');
+    assert.match(panel.textContent,/Now \(L0\).*Earlier \(L1 episodes\).*Sessions \(L2 digests\)/s);
+    const chapter=walk(panel).find(n=>n.dataset.timelineId===timeline.temporal.l2[0].id);
+    assert.ok(chapter);assert.equal(chapter.open,false);
+    assert.equal(chapter.children[1].children.length,0,'archive is lazy DOM');
+    chapter.open=true;await chapter.fire('toggle');
+    const episode=walk(chapter).find(n=>n.dataset.timelineId===timeline.temporal.summary(timeline.temporal.l2[0].children[0]).id);
+    assert.ok(episode);episode.open=true;await episode.fire('toggle');
+    assert.match(episode.children[1].textContent,/You told me: “memory event 0”/);
+    assert.doesNotMatch(panel.textContent,/\{\"|\[object Object\]/);
+  }
+  timeline.close();
+});
+
+test('Timeline summary transport loads one level on expansion and survives SSE rerender', async () => {
+  const {EpisodicTimeline}=await import('../episodic-timeline.mjs');
+  const timeline=new EpisodicTimeline();
+  for(let i=0;i<151;i++)timeline.observeChat('owner','event '+i);
+  const s=new Sidecar();s.memoryContext={timeline};s.emit('memory.timeline',{body:'owner',...timeline.snapshot()});
+  const calls=[];
+  const h=harness({boot:{...fixture(),...s.snapshot()},fetcher:async ({path:url})=>{
+    calls.push(url);const id=new URL(url,'http://localhost').searchParams.get('id');
+    return {ok:true,text:async()=>JSON.stringify(timeline.children(id))};
+  }});
+  const id=timeline.temporal.l2[0].id;
+  const chapter=walk(h.$('memory-timeline')).find(n=>n.dataset.timelineId===id);
+  chapter.open=true;await chapter.fire('toggle');await wait();
+  assert.equal(calls.filter(url=>url.startsWith('/api/timeline')).length,1);
+  assert.ok(chapter.children[1].children.length>0);
+  timeline.close();s.close();
+});

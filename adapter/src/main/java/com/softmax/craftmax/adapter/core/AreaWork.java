@@ -92,6 +92,11 @@ public final class AreaWork {
             .distinct().sorted(Comparator.comparingInt(Cell::y).reversed().thenComparingInt(Cell::x).thenComparingInt(Cell::z))
             .limit(cellLimit(body.maxAreaCells())).toList();
     }
+    /** Keep committed cells; discard uncommitted work and approaches after a reflex. */
+    public void resume() {
+        if (block != null) block.cancel();
+        block = null; approach = null; attemptedSpots.clear(); approachedCursor = -1;
+    }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
         e.put("changed",List.copyOf(changed)); e.put("skipped",List.copyOf(skipped));e.put("completed",changed.size());
@@ -253,7 +258,7 @@ public final class AreaWork {
                 // Reach/collision probes may cross the deadline or cancel the
                 // task. Revalidate at the physical writer, not just tick entry.
                 if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                if (!next.equals(at)) body.move(next);
+                if (!next.equals(at)) body.move(next,active);
                 if (approach.phase() == FlightStepper.Phase.MOVING) return null;
                 approach = null;
                 // Reselect only after arrival: drain newly observable cells.

@@ -52,3 +52,27 @@ for (const mode of ['Fast', 'fallback', 'refused fallback', 'rejected fallback',
   assert.equal(forwarded.shownReply(), refused ? undefined : shown);
   assert.equal(calls.filter(c=>c[0]==='steer').length,1);
 });
+for (const mode of ['face', 'missing face', 'cancel', 'rejected cancel']) test(`terminal waits for confirmed delivery: ${mode}`, async () => {
+  const receipt = Promise.withResolvers(), terminals = [];
+  const cancel = mode.includes('cancel');
+  const deps = {
+    latestInputs: new Map(), nextInput: () => 1, isLive: () => true,
+    pinHelper: () => () => true, getAdmission: () => 1, isOpen: () => true,
+    primitiveTarget: () => 'pip:1', products: new Map([['pip', {}]]), states: new Map(),
+    telemetry: { ctx: () => ({}), factory: new Map(), hop() {}, publish() {} },
+    sidecar: { thread: 'test', view: {}, latency: { stage() {} }, emit() {}, error() {} },
+    slowChatTo() { throw Error('unexpected fallback'); },
+    port: { dispatch: async () => ({kind:'llm.reply',payload:{reply:{}}}) },
+    primitives: { request: async r => r.op === 'concierge' ? {requests:[{id:'r',input:{system:'policy',user:'request'}}]}
+      : r.op === 'concierge_reply' ? {actions: cancel ? [{capability:'slow.route',args:{mode:'cancel'}}] : [{capability:'face.say',args:{text:'Hello'}}]} : {} },
+    output: () => () => receipt.promise, stop: () => receipt.promise,
+    faceReplyTimeoutMs: 1000, fail(e) { throw e; },
+    endTurn: (_body, _id, value) => terminals.push(value.reason),
+  };
+  await conciergeChatTo(deps, 'pip', 'Hello');
+  await new Promise(setImmediate);
+  assert.deepEqual(terminals, [], 'pending delivery is not completion');
+  receipt.resolve(cancel ? {paused:mode === 'cancel'} : mode === 'face' ? 'Hello' : undefined);
+  await new Promise(setImmediate);
+  assert.deepEqual(terminals, [mode === 'cancel' ? 'stopped_by_user' : mode === 'face' ? 'completed' : 'no_progress']);
+});
