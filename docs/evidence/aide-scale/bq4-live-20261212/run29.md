@@ -1,0 +1,15 @@
+# BQ-4 revised cohort qualification, run 29
+
+Required invariant: invalid calibration admits no candidate worlds and produces no quality, baseline, Elo or promotion evidence. PR #335 remains draft and the nightly remains disabled.
+
+The approved v3 cohort was qualified once through the live subscription panel (Claude Sonnet 5.5 and GPT 6.1 Sol; helper identity GPT 6 Luna, disjoint). Raw bound replies and outcomes are in `calibration-r29.json`. No fixture, recognition synonym, cutoff or expected outcome was changed after observing these replies.
+
+Observed: exit 3, valid=false, judgeDrift=true, hardDrift=false; 8/11 controls graded, 3 ungraded. Five positive controls (cow, cottage, tree, arch, cozy) now pass all expected outcomes. Negative cuboid and pig-as-cow also pass their expected outcomes. The front-only cottage fails frozen recognition expectation: Claude guesses house/cottage/cabin; GPT guesses house, which is not cottage or frozen synonym small house. Both still reject its visual quality; this is not a hard-check defect. Noise and half-built controls have invalid Claude recognition replies after one retry. The top-only control is ungraded after the ledger stops admission.
+
+55 calls, $0 subscription cost under $15 cap. One provider error has unknown usage/cost and conservatively stops admission. 54 calls succeeded (29 GPT, 25 Claude); one Claude call errored. No paid key or top-up was requested. No full nightly or candidate work was run.
+
+CI repairs: removed duplicate merge-introduced worker-note bullets to restore the 4000-token cap; reviewed the four v3 calibration/protocol executable AST changes and refreshed their census identities (all remain fixture-only; call counts unchanged); updated the offline Paper tree golden to the actual v3 authored brown-wool trunk digest. Targeted tests: Paper fixtures 5/5, send-site census 50/50; repopt doctor 161 checks passed. One subsequent census identity update covers only the tree golden's executable constant (same two calls, no send sites).
+
+Independent inherited blocker reproduced both here and in a detached worktree at main 70b1a00db23ad3f1ea0c97d2681564d07814bff5: `node --test evals/test/d1b-product-evidence.test.mjs` reports 41 pass, 1 fail. Line 123 compares current sources to retained executions; driver/src/owner.mjs now hashes 5edae5ff2e14c33407b235f5cbf7e57b7b7b8be66085811bf9cc2d155cb4df2a, while retained evidence hashes 62ca05aea1ac0ce851e0313ebabbe57837781b6083c7f8ea609e1e826675e898. The changed source is main's #347, not BQ code. No hash-only evidence refresh or weakened assertion was performed.
+
+Suggested next mechanism, not an invariant: owning scope resolves the frozen incomplete-control recognition mismatch without outcome-driven threshold edits, and requalifies D1b after #347 using actual product executions. Current subscription provider reliability is also insufficient for complete calibration. Preserve invalid runs as diagnostic evidence; do not retry unchanged merely to seek a lucky passing panel.

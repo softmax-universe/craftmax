@@ -77,6 +77,21 @@ function physicalDouble(scenarios,log=[]) {
     }
   };
 }
+test('progress checkpoints precede judge calls; a write failure stops admission',async()=>{
+  const physical=physicalDouble({one:{},two:{}}),events=[];
+  await assert.rejects(runPaperRun({...config,scheduled:[{id:'one',caseId:'cow'},{id:'two',caseId:'cow'}],
+    physicalPort:physical,port:recordedJudgePort(records),onProgress:async event=>{
+      events.push(event.type);
+      if(event.type==='physical'){
+        assert.equal(physical.states.get('offline-unit-one').cleaned,true);
+        assert.ok(event.result.evidence.before);assert.ok(event.result.evidence.after);
+        throw Error('checkpoint disk full');
+      }
+    }}),/checkpoint disk full/);
+  assert.deepEqual(events,['calibration','physical']);
+  assert.equal(physical.log.some(row=>row[0]==='two'),false);
+});
+
 const preview=f=>({type:'preview',preview:{id:'trusted-preview',expected:f.expected}});
 
 // One calibrated run exercises many independent slots; no expensive calibration

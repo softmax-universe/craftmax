@@ -1,0 +1,11 @@
+# Replacement v6 run: completed diagnostic, calibration invalid
+
+The single authorized replacement `bq4-subscription-r75` finished with exit 3. It made 67 real subscription judge calls under the unchanged $15 cap, logging $0 incremental USD and no unknown-cost calls. Calibration v6 was unchanged; no candidate invocation or rescore followed this result.
+
+Calibration completed but was invalid (`judgeDrift: true`, `hardDrift: false`, `ungraded: false`). The only failed control was `reference-cottage`: recognition and hard checks passed, but panel median detail was 2.5, below the frozen cutoff 3. Sonnet5 gave detail 2 and GPT6-astra gave detail 3. Other cottage medians were recognizability 4.5, proportions 3.5, consistency 3.5, materials 3.5 and appeal 3.5. All other controls satisfied their frozen layer expectations. This is an observed control-outcome violation, not a candidate regression and not grounds to tune scoring after observation.
+
+No candidate worlds were admitted. All 90 scheduled samples are explicitly ungraded due to invalid calibration: 0 graded, 0 passed, 0 failed, 0 errored, 90 ungraded, 0 missing. Coverage is 0; quality, pass rate and aggregate Elo are null. No baseline was seeded. The regression alert is not evaluated. [HTML diagnostic report](r75-report/report.html), [summary](r75-report/summary.json), [calibration](r75-report/calibration.json) and [alert](r75-report/alert.json) are preserved alongside this record. There are no candidate contact sheets because there were no candidate scans.
+
+The service completed independently under `bq4-r75-nightly.service`; private source, state, usage and logs remain at `/home/ubuntu/bq4-r75` on worker-a7. Public files contain no credentials, owner identity, world/server details or helper transcripts. Do not publish the private recovery journal or usage ledger.
+
+Acceptance remains unmet: this is not a complete calibrated full-set quality run. PR #335 must remain draft and unmerged. The one-run authorization is consumed; no additional inference or prospective calibration/policy change is authorized by this outcome. Preserve the report and obtain owner direction rather than rerunning or weakening the frozen criteria.

@@ -28,7 +28,8 @@ export function median(values) {
   const a=[...values].sort((a,b)=>a-b),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;
 }
 export const recognitionMatch=(guesses,c)=>c.label===null?null:guesses.some(g=>[c.label,...c.synonyms].some(label=>g.trim().toLowerCase()===label.trim().toLowerCase()));
-export function cohort(panel){return digest({promptSet,hardPolicy,rubric,policy,panel});}
+export const calibrationCorpus=freeze(JSON.parse(readFileSync(new URL('./calibration/manifest.json',import.meta.url))));
+export function cohort(panel,corpus=calibrationCorpus){return digest({promptSet,hardPolicy,rubric,policy,panel,calibrationCorpus:corpus});}
 export function scoreVisual(c,hard,judges) {
   if(!judges.length||judges.some(j=>j.status!=='graded'))return {status:'ungraded',passed:false};
   const recognition=c.label===null?null:judges.every(j=>recognitionMatch(j.recognition.guesses,c));

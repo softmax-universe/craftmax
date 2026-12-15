@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {digest} from './scan.mjs';
 import {promptSet,validateCase} from './prompts.mjs';
 import {caseSpec as catalogCaseSpec,getEntry} from './catalog/index.mjs';
+import {unwrapJudgeMetadata,invalidReplyClass} from './judge-diagnostics.mjs';
 import {policy,rubric,dimensions,defaultPanel,validatePanel,cohort,scoreVisual,pairwiseScore} from './judge-policy.mjs';
 const hash=b=>`sha256:${createHash('sha256').update(b).digest('hex')}`;
 const object=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -32,7 +33,7 @@ export function makeRequest(layer,judge,captures,request=null) {
   const images=captures.map(image),ownerRequest=layer==='recognition'?null:request;
   const binding={version:1,layer,imageDigests:captures.map(c=>c.imageDigest),requestDigest:ownerRequest===null?null:hash(ownerRequest),
     rubricVersion:rubric.version,rubricDigest:digest(rubric),policyDigest:digest(policy),modelId:judge.modelId};
-  const instruction=layer==='recognition'?'What is this? Give one to three guesses. No target label is supplied.':
+  const instruction=layer==='recognition'?'What is this? Give one to three guesses as concise common object or category nouns (for example, no material, colour, size or style adjectives). No target label or vocabulary is supplied.':
     layer==='rubric'?'Score the scanned build from every view using the rubric.':'Which build better matches the request? Images are A then B. Choose A, B or tie.';
   return {layer,modelId:judge.modelId,provider:judge.provider,images,binding,
     prompt:{instruction,...(ownerRequest===null?{}:{request:ownerRequest,rubric}),
@@ -56,9 +57,10 @@ export async function askJudge(port,request,{timeoutMs=30000}={}) {
   for(let n=0;n<2;n++){
     let reply;
     try{reply=await call(port,request,timeoutMs);}catch{return {status:'ungraded',reason:'provider-unavailable',attempts};}
-    try{reply=typeof reply==='string'?JSON.parse(reply):structuredClone(reply);validateReply(reply,request);
+    const transport=unwrapJudgeMetadata(reply),raw=transport.reply;
+    try{reply=typeof raw==='string'?JSON.parse(raw):structuredClone(raw);validateReply(reply,request);
       attempts.push({valid:true,reply:structuredClone(reply)});return {status:'graded',...reply,attempts};
-    }catch{attempts.push({valid:false});}
+    }catch{attempts.push({valid:false,failureClass:invalidReplyClass(raw,request,transport)});}
   }
   return {status:'ungraded',reason:'invalid-reply',attempts};
 }

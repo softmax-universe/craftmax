@@ -1,0 +1,24 @@
+{
+  "diagnostic": true,
+  "quality": null,
+  "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+  "width": 3072,
+  "height": 1536,
+  "results": [
+    {
+      "model": "claude-sonnet-5-5",
+      "description": "A contact sheet with eight labelled views of one voxel (blocky) cow-like figure on a pale blue-white background. The top row shows four isometric views (ISO SE, ISO NE, ISO NW, ISO SW). The bottom row shows front south, side east, back north and top views. The figure is built from cubes. Its body is a long off-white and light grey box with a wide black band across the back, and black patches on the sides. It has four light grey legs with black feet. At one end is a smaller head with a black patch around the eye area, a pink rectangular snout that sticks out, and two small yellow cube horns on top. A small light grey block sticks out at the opposite end as a tail. In the flat views the figure is made of square pixels: the front and back views show a grey body with a black square patch, a pink snout block, black feet and a yellow horn on top. The side view shows a grey head with black corners, a pink snout, two yellow horns and two legs with black feet. The top view shows a horizontal strip with off-white, a vertical black band, black corner squares, two yellow squares and a pink end block."
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "description": "A blocky, voxel-style cow with a rectangular white and light-grey body, black patches, and four straight legs ending in black hooves. Its square head has black-and-white markings, a broad protruding pink rectangular muzzle, and two short yellow horns on top beside black ears. A short light-grey tail projects from the rear. The object is shown from eight angles."
+    }
+  ],
+  "spend": {
+    "capUsd": 15,
+    "spentUsd": 0,
+    "calls": 2,
+    "unknownCostCalls": 0,
+    "stopped": false
+  }
+}

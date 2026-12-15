@@ -22,7 +22,7 @@ const req=makeRequest('rubric',defaultPanel[0],[sample.capture],sample.caseSpec.
 const reply=r=>structuredClone(records.find(row=>row.requestDigest===digest(r)).reply);
 const graded=(scores=3,guesses=['cow'])=>({status:'graded',recognition:{guesses},rubric:{scores:Object.fromEntries(dimensions.map(d=>[d,{score:scores,reason:'A complete form.'}]))}});
 test('frozen versioned policy and full cohort include prompts, hard policy, rubric, panel and model IDs',()=>{
-  assert.equal(policy.version,'1.0.0');assert.ok(Object.isFrozen(policy.rubric.cutoffs));
+  assert.equal(policy.version,'3.0.0');assert.ok(Object.isFrozen(policy.rubric.cutoffs));
   assert.equal(cohort(defaultPanel),calibrationManifest.cohort);
   assert.notEqual(cohort(defaultPanel),cohort(defaultPanel.map(j=>({...j,modelId:j.modelId+'-new'}))));
   assert.equal(calibrationManifest.rubricDigest,digest(rubric));
@@ -111,12 +111,30 @@ test('median ties/disagreement and Elo frozen arithmetic',()=>{
   assert.deepEqual(updateElo(1000,1000,0),{candidate:984,baseline:1016});
   assert.deepEqual(updateElo(1000,1000,.5),{candidate:1000,baseline:1000});
 });
-test('calibration fixed controls: incomplete recognition succeeds while hard/visual and comparison fail',async()=>{
+test('calibration fixed controls: incomplete models fail hard/visual and comparison; front-only is still recognized',async()=>{
   const r=await calibrate(config());assert.equal(r.valid,true);assert.equal(r.judgeDrift,false);assert.equal(r.hardDrift,false);
   assert.equal(r.results.length,11);
-  const half=r.results.find(r=>r.id==='judge-half-built');assert.equal(half.result.recognition,true);assert.equal(half.result.passed,false);
+  const half=r.results.find(r=>r.id==='judge-half-built');assert.equal(half.recognitionOK,true);assert.equal(half.result.passed,false);
   assert.equal(half.hardOK,true);assert.equal(half.result.pairwise,0);
+  assert.equal(r.results.find(r=>r.id==='judge-front-only').result.recognition,true);
   assert.ok(r.results.every(r=>r.recognitionOK&&r.visualOK&&r.pairwiseOK));
+});
+test('negative visual expectation allows strong independent dimensions but rejects an overall pass',async()=>{
+  const base=recordedJudgePort(records);
+  const port={async complete(request){
+    const r=await base.complete(request);
+    if(request.layer==='rubric'&&r.scores.detail.score<3)r.scores.materials.score=5;
+    return r;
+  }};
+  const mixed=await calibrate({...config(),port});
+  assert.equal(mixed.valid,true);
+  const passNegatives={async complete(request){
+    const r=await base.complete(request);
+    if(request.layer==='rubric')for(const d of dimensions)r.scores[d].score=5;
+    return r;
+  }};
+  const invalid=await calibrate({...config(),port:passNegatives});
+  assert.equal(invalid.valid,false);assert.equal(invalid.judgeDrift,true);
 });
 test('judge drift invalidates run, with no candidate calls or quality; hard-control failure alone is not drift',async()=>{
   const base=recordedJudgePort(records);let calls=0;

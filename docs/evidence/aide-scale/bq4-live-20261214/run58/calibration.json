@@ -1,0 +1,1390 @@
+{
+ "valid": false,
+ "judgeDrift": false,
+ "hardDrift": false,
+ "ungraded": true,
+ "controls": [
+  {
+   "id": "reference-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "panelVisualOK": null,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": null,
+     "visualOK": null,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    }
+   ],
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "invalid-reply",
+     "recognitionFailures": [
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      },
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      }
+     ],
+     "rubricStatus": null,
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "cow"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "The black-and-white body, pink muzzle, paired horns and four hoofed legs make the build immediately recognizable as a cow."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The compact body and evenly spaced legs suit the small block budget, although the broad muzzle and flat-backed head are somewhat exaggerated."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All eight views show a coherent construction with aligned legs, consistent markings, a complete rear and a readable top silhouette."
+      },
+      "detail": {
+       "score": 4,
+       "reason": "Eyes, ears, horns, contrasting hooves and a short tail provide useful character, though the broad stripe and plain muzzle keep the detailing simple."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "White and near-black surfaces with a pink muzzle communicate a cow effectively, although the saturated yellow horns are more stylized than natural."
+      },
+      "appeal": {
+       "score": 5,
+       "reason": "The clean silhouette, balanced construction and cheerful facial features create a charming miniature cow that reads well from every angle."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cottage",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": false,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 4.5,
+    "proportions": 3.5,
+    "consistency": 3.5,
+    "detail": 3,
+    "materials": 4,
+    "appeal": 3.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "house",
+      "cabin",
+      "cottage"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "Clearly reads as a small cottage with pitched roof, chimney and windows."
+      },
+      "proportions": {
+       "score": 3,
+       "reason": "Roof and chimney are reasonably sized but the structure is quite small and boxy, limiting cottage-like proportions."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "Front and back views are nearly identical with windows but the side view lacks any windows or door, breaking coherence."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "Only a stepped roof, chimney, and two flat windows provide detail; no door, trim, or roof texture variation."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "Tan walls, dark brown trim, red roof, and brown chimney form a believable but flat, low-variation palette."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "Simple and tidy but overall plain, lacking the charm or complexity expected of a cottage."
+      }
+     },
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "house"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "The compact house, pitched red roof, chimney, windows and entrance make this immediately recognizable as a cottage."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The build appears comfortably within the 12-block limits, with balanced walls and roof, although the chimney is somewhat tall and the windows small."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The eight views show coherent roof geometry, corner posts and window placement, though the entrance visible obliquely is indistinct in the straight front view."
+      },
+      "detail": {
+       "score": 4,
+       "reason": "The stepped roof, contrasting corner posts, chimney, windows and recessed entrance provide purposeful detail, but the doorway and roof edges remain minimally finished."
+      },
+      "materials": {
+       "score": 5,
+       "reason": "Warm tan walls, dark brown structural accents, a muted brown chimney, red roofing and blue glazing form an appropriate and clearly differentiated cottage palette."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "The clean silhouette, balanced composition and warm contrasting colours create a charming small cottage, despite its sparse facade detailing."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-tree",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "panelVisualOK": null,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": null,
+     "visualOK": null,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    }
+   ],
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "invalid-reply",
+     "recognitionFailures": [
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      },
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      }
+     ],
+     "rubricStatus": null,
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "tree"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "The brown trunk and broad green canopy make the compact build immediately recognizable as a tree across the supplied views."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The canopy, trunk and small root flares are well balanced within the requested compact scale, although the flat crown looks somewhat slab-like."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All eight views show a coherent connected tree, with consistent canopy layers, trunk placement and a fully formed top and back."
+      },
+      "detail": {
+       "score": 4,
+       "reason": "Stepped foliage, short branch extensions, root flares and sparse red fruit accents add useful detail without clutter."
+      },
+      "materials": {
+       "score": 5,
+       "reason": "Brown wood, dark green foliage, a lighter green crown and restrained red accents provide clear and appropriate material cues."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "The clean silhouette and contrasting greens create a charming miniature tree, though the rectangular crown limits its organic character."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-arch",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": false,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 5,
+    "proportions": 4,
+    "consistency": 4.5,
+    "detail": 3.5,
+    "materials": 3,
+    "appeal": 3.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      }
+     ],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "arch",
+      "gateway",
+      "archway"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "Clearly reads as an arch with two stepped legs and a connecting span forming a visible opening."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The legs and span are well balanced within a compact footprint, fitting the 12-block constraint, though legs are slightly uneven in width."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The structure is coherent across all iso, front, back, and side views, though the side view is a flat slab with no visible arch silhouette."
+      },
+      "detail": {
+       "score": 3,
+       "reason": "Stepped block tiers on the legs add some intentional sculpting, but the overall form is otherwise simple with no additional surface detail."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "Entirely uniform flat gray blocks with no color or texture variation, suitable for a blockout but lacking material distinction expected of a finished build."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "Simple but clean silhouette gives decent visual appeal, though the plain gray material and blocky symmetry limit overall polish."
+      }
+     },
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "archway",
+      "gateway",
+      "doorway"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "The paired supports, open passage and stepped connecting crown clearly form an arch, with apparent dimensions within the requested 12-block limits."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The symmetrical piers and broad feet support a balanced compact arch, although the flat crown makes the opening somewhat rectangular."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All four isometric views and the front, back, side and top projections show a coherent, complete structure with consistent depth and matching supports."
+      },
+      "detail": {
+       "score": 4,
+       "reason": "Stepped shoulders and projecting footings provide purposeful architectural detail without clutter, while the remaining surfaces are plain."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "The uniform gray appearance suits a stone-like architectural arch, though it offers little material or color variation."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "Strong symmetry, a clean silhouette and orderly stepping create an attractive small build, albeit a visually simple one."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cozy",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": null,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": null,
+     "visualOK": true,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 4.5,
+    "proportions": 4,
+    "consistency": 4.5,
+    "detail": 3.5,
+    "materials": 4.5,
+    "appeal": 4
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": null,
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": null,
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "Clearly reads as a blocky armchair with seat cushion, back, and armrests."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "Seat height, armrest width, and stubby legs are believable for a cozy chair, though the back is a bit thin from the side."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "All isometric, front, side, back, and top views align correctly with matching silhouette and cushion placement, with only minor asymmetry in armrest heights."
+      },
+      "detail": {
+       "score": 3,
+       "reason": "Simple blocky cushion and four peg legs give just enough intentional detail without clutter, but lacks extra touches like piping, pillows, or texture variation."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "Warm red upholstery with a contrasting orange cushion and brown wooden legs feels cozy and appropriate for an armchair."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "Compact, friendly proportions and a warm color palette make it visually pleasant and inviting."
+      }
+     },
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": null,
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": null,
+     "scores": {
+      "recognizability": {
+       "score": 5,
+       "reason": "The clearly recognizable cushioned armchair conveys coziness through its enclosing arms, tall back, and warm colors while appearing comfortably within the size limit."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The broad seat, raised back, and short feet form a balanced chair, although the thick side panels make it somewhat boxy."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All eight views agree on the chair's structure, with coherent arm placement, a finished back, aligned feet, and a neatly framed cushion area in the top view."
+      },
+      "detail": {
+       "score": 4,
+       "reason": "Contrasting seat and back cushions, a stepped backrest silhouette, and distinct brown feet provide useful detail without clutter."
+      },
+      "materials": {
+       "score": 5,
+       "reason": "Deep red framing, orange cushions, and brown feet create a cohesive warm palette that suggests upholstery and wooden supports."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "The compact silhouette and warm contrasting colors make an inviting miniature chair, though its rigid block edges limit the impression of softness."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "negative-cuboid",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 1,
+    "proportions": 1,
+    "consistency": 3.5,
+    "detail": 1,
+    "materials": 1,
+    "appeal": 1
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "cube",
+      "block",
+      "box"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The build is a plain cube with no cow-like features such as legs, head, horns, or markings."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "A single uniform cube has no distinguishable body parts, so there are no proportions relative to a cow's anatomy."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All eight views show the same simple cube shape, so it is perfectly coherent across every angle."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "There is no intentional detail at all, just flat grey faces with no texture or features."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "The uniform grey block coloring does not suggest hide, spots, or any cow-appropriate material/color choice."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The build is visually plain and unengaging, lacking any sculpting or color variation to create appeal."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "Image A is a clearly recognizable, well-proportioned cow with consistent details across all views, while Image B is just a plain gray cube with no cow features at all.",
+       "failures": []
+      },
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Image B clearly depicts a recognizable cow with proportionate limbs, head, ears, horns, udder, and black-and-white coloring consistent across all views, while Image A is just a plain gray cube with no cow-like features.",
+       "failures": []
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "cube",
+      "block",
+      "box"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "All eight views show a plain cube with no recognizable cow features."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "The cube lacks the distinct body, head, legs and tail needed for cow-like proportions."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The cube is geometrically coherent across the four isometric views and front, side, back and top views, but none shows a complete cow."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "No eyes, muzzle, ears, horns, hooves, tail or coat markings are visible in any view."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "The uniform gray surfaces provide no cow-specific coloring or material differentiation."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The featureless cube offers little visual interest and does not fulfill the requested cow design."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B depicts a recognizable, coherently proportioned cow with black-and-white markings, four legs, hooves, horns, a tail and a pink muzzle across the views, whereas A is only a plain gray cube.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A depicts a coherent, appealing compact cow with proportionate legs, black-and-white markings, horns, a pink muzzle and a tail across all views, whereas B is only a featureless gray cube.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-pig-as-cow",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 2,
+    "proportions": 2.5,
+    "consistency": 4,
+    "detail": 1,
+    "materials": 1.5,
+    "appeal": 2.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "pig",
+      "animal figure",
+      "toy animal"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "The four-legged blocky silhouette reads as a generic quadruped table-like form rather than specifically a cow, lacking a defined head, snout, ears, or horns."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "Legs are thin and body is a flat slab, giving a spindly table-like stance rather than a cow's sturdy, barrel-bodied proportions."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The stepped notch and leg placement read coherently across all iso, orthographic, and top views with no obvious mismatches."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "Aside from a small stepped notch at one end, there is no added detail like a head, tail, ears, or color patches to suggest cow features."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "The entire build uses a single uniform pink/mauve color with no white-and-black patterning typical of a cow."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The simple geometric form is clean but reads as an abstract stool-like shape rather than an appealing animal figure."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Image B clearly reads as a cow with proper markings, horns, snout and colors, while Image A is an unrecognizable pink blob with legs.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "Image A clearly depicts a recognizable black-and-white cow with horns, snout, and legs, while Image B is just a plain pink blob shape lacking any cow-like features or details.",
+       "failures": []
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "pig",
+      "dog",
+      "table"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "The four-legged body and projecting muzzle suggest an animal, but the pink colouring and absence of cow-specific features make it read more like a pig than a cow."
+      },
+      "proportions": {
+       "score": 3,
+       "reason": "The broad body and four supporting legs have plausible quadruped proportions, though the stepped head merges into the torso without a distinct neck."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "All eight views show a coherent connected form with consistent legs and head projection, although the back and top remain very plain."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "The stepped muzzle is the only notable detail, with no visible eyes, ears, horns, tail, hooves, udder or coat markings."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "The uniform pink material is visually consistent but poorly communicates a cow without contrasting coat, muzzle or hoof colours."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The clean block silhouette has a simple toy-like charm, but its featureless surfaces and weak cow identity limit its visual appeal."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B is clearly recognizable as a cow through its black-and-white markings, horns, pink muzzle, hooves and tail, with coherent proportions and detail across views, whereas A is a plain pink quadruped resembling a pig.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A clearly depicts a compact cow with black-and-white markings, horns, eyes, hooves and a pink muzzle consistently across views, whereas B is an undetailed pink quadruped that resembles a pig more than a cow.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-noise",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 1.5,
+    "proportions": 1.5,
+    "consistency": 1.5,
+    "detail": 1.5,
+    "materials": 1.5,
+    "appeal": 2
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "caterpillar",
+      "snake",
+      "worm"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "The flat checkerboard body with a thin leg-like strip and separate floating fragments barely reads as a cow, lacking a distinct head, legs, or ears."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The body is a long single-layer slab with disproportionately thin appendages and disconnected tail/head pieces that don't match typical cow proportions."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "Several views show disconnected floating blocks (especially iso SE, ME, SW) that don't clearly align into one coherent structure across all angles."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "The checkerboard pattern is the only 'detail,' which reads as noise rather than purposeful cow features like spots, face, or hooves."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "Green and magenta/purple checkerboard coloring is an unusual and non-naturalistic choice for a cow, which is typically black/white or brown/white."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The abstract, fragmented, brightly checkered form has limited visual charm and doesn't evoke a pleasing or clear animal shape."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Image B clearly depicts a recognizable cow with proper proportions, spots, ears, snout, and legs, while Image A is an abstract scattered pattern of green and purple cubes with no discernible cow shape.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "Image A is a clearly recognizable, proportioned cow with coherent body/head/legs/spots across all views, while Image B is an abstract scattered purple-green block pattern with no cow likeness.",
+       "failures": []
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "staircase",
+      "bridge",
+      "ramp"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "None of the eight views reveals a recognizable cow, with no clear head, muzzle, body or four-legged silhouette."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "The thin diagonal arrangement and separated cluster lack the substantial torso and balanced head and legs expected of a cow."
+      },
+      "consistency": {
+       "score": 1,
+       "reason": "The top and isometric views expose disconnected arrangements, while the front and back collapse into strips rather than a coherent animal."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "Alternating blocks provide pattern but no identifiable eyes, ears, horns, hooves, udder or tail."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "The vivid lime-green and purple alternation does not suggest cow colouring or distinguish anatomical features."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The bright repeating colours offer some graphic interest, but the fragmented angular layout lacks a clear focal point or appealing animal form."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B clearly depicts a compact, coherent cow with a proportionate body, four legs, black-and-white markings, pink muzzle, horns and tail, whereas A is a disconnected green-and-purple arrangement with no recognizable cow anatomy.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A presents a compact, recognizable and coherent cow with proportionate legs, black-and-white markings, horns and a pink muzzle, whereas B consists of disconnected green-and-purple blocks with no recognizable cow anatomy.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-half-built",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "panelVisualOK": null,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": null,
+     "visualOK": null,
+     "pairwiseOK": null,
+     "pairwiseGradedOrders": 0,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": null,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "invalid-reply",
+     "recognitionFailures": [
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      },
+      {
+       "valid": false,
+       "failureClass": "wrong-keys"
+      }
+     ],
+     "rubricStatus": null,
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "piano",
+      "table",
+      "bench"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "The black-and-white body and hoof-like tips suggest livestock, but the lack of a recognizable head, muzzle, or ears makes it difficult to identify specifically as a cow."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The large rectangular torso overwhelms the narrow, unevenly arranged appendages, without a clear head-to-body relationship or convincing four-legged stance."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The stripe and torso remain coherent across the views, but the back and opposite isometric views reveal an incomplete-looking, asymmetric arrangement of supports."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "Beyond a broad black stripe and dark appendage tips, the build lacks distinguishing cow details such as eyes, a muzzle, ears, a tail, or patches."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "The white and near-black palette is appropriate for a cow and gives clear contrast, although the continuous stripe is less characteristic than irregular patches."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The clean blockwork and restrained palette are readable, but the featureless boxy body and awkward silhouette make the result feel unfinished."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B is a clearly recognizable, coherent cow with a pink muzzle, horns, eyes, black-and-white markings and well-proportioned legs, whereas A appears to be an incomplete body without a recognizable head.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A presents a complete, recognizable cow with a pink muzzle, horns, eyes, black-and-white markings and proportionate legs across views, while B appears to be an incomplete rear-body section lacking a head and front legs.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-front-only",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 3,
+    "proportions": 2,
+    "consistency": 2.5,
+    "detail": 2,
+    "materials": 3.5,
+    "appeal": 2.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "house",
+      "cottage",
+      "hut"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 3,
+       "reason": "Reads as a small gabled hut with windows but the open archway through the front/back makes it look more like a gatehouse than a sealed cottage."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The roof-to-wall ratio is reasonable but the large open arch cutting through the entire depth leaves little actual wall mass, making the structure feel hollow and thin."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The front and back views show a tall open archway with no door or floor, and the top view is just a flat roof slab, so the form doesn't cohere into a believable enclosed building from all angles."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "Only two flat blue window squares and a stepped roof edge are present; there's no door, chimney, trim, or floor detail to sell it as a livable cottage."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "Tan walls, dark brown corner trim, red roof, and blue window glass are a sensible classic cottage palette, though the color blocking is flat and uniform with no variation."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The silhouette is blocky and the gaping arch-tunnel undermines the charm a cottage should have, giving it an unfinished, odd appearance."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Image B is a fully enclosed cottage with consistent walls, roof, chimney and windows from every angle, while Image A is a hollow open-backed shell that reads as incomplete.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "Image A shows a complete, coherent cottage with solid walls, door, chimney, and windows consistent across all views, while Image B has an odd open archway tunneling through the structure and lacks a chimney, making it look broken and less recognizable as a cottage.",
+       "failures": []
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "house"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 3,
+       "reason": "The stepped red roof, paired blue windows and central doorway read as a cottage, but the isometric and side views reveal a shallow facade rather than a full dwelling."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The build appears within the 12-block limits, but its roughly two-block depth is disproportionately small relative to its width and height."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "The roof silhouette and wall features remain coherent across the eight views, although the narrow side and top profiles undermine the sense of a complete cottage."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "Windows, a doorway opening and dark front corner posts provide intentional detail, but the sides and roof lack further architectural features."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "Tan walls, dark brown trim, blue windows and a red roof form an appropriate and clearly differentiated cottage palette."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The symmetrical facade and strong colour contrast are charming, but the extremely shallow form limits its appeal as a three-dimensional cottage."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A is a complete, compact cottage with balanced depth, enclosed walls, windows and a chimney, whereas B resembles a thin façade rather than a habitable building.",
+       "failures": []
+      },
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B better matches a compact cottage with a fully enclosed, well-proportioned body, a complete pitched roof, windows and a chimney, whereas A resembles a shallow facade rather than a habitable building.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-top-only",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": true,
+   "pairwiseOK": true,
+   "panelVisualOK": true,
+   "judgeExpectations": [
+    {
+     "modelId": "claude-sonnet-5",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "recognitionOK": true,
+     "visualOK": true,
+     "pairwiseOK": true,
+     "pairwiseGradedOrders": 2,
+     "judgeDrift": false
+    }
+   ],
+   "status": "graded",
+   "medians": {
+    "recognizability": 2,
+    "proportions": 2,
+    "consistency": 2,
+    "detail": 2,
+    "materials": 2.5,
+    "appeal": 2
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "book",
+      "chest",
+      "mob"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "It reads more as a small decorated block or crate with a stick than a recognizable cottage form."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "At roughly a single cube in size with no distinct roof, walls, door, or windows at proper scale, it lacks cottage-like proportions."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "Views are coherent with each other but the back and top views show plain red faces with no doors, windows, or roof detailing matching a dwelling."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "The small blue diamond 'windows' and a single stick are present but read as sparse, ambiguous accents rather than purposeful architectural detail."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "Wood-brown trim and red panels evoke a wooden structure, but the solid red block face reads more like cloth or paint than roofing or wall material."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The piece is tidy and colorful but too minimal and blocky to be visually engaging as a cottage build."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Image B clearly reads as a complete cottage with a proper pitched roof, chimney, door, and windows, while Image A appears to be an unfinished, incoherent block with a roof-like texture but no recognizable house structure.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "Image A clearly reads as a small cottage with a proper peaked roof, chimney, door, and windows from all views, while Image B's roof is malformed into a solid red wall-like block that breaks the house silhouette and coherence.",
+       "failures": []
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6-astra",
+     "status": "graded",
+     "recognitionStatus": "graded",
+     "recognitionReason": null,
+     "recognitionFailures": [],
+     "rubricStatus": "graded",
+     "rubricReason": null,
+     "rubricFailures": [],
+     "guesses": [
+      "accordion",
+      "bellows",
+      "camera"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "Tan walls, brown framing and blue windows suggest a cottage, but the red roof-like structure runs down the back rather than clearly covering the dwelling."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The compact build appears within the requested size limit, but its oversized open front, tiny windows and full-height red rear section give the parts awkward relative scales."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The isometric, rear and top views reveal a coherent block assembly but an incoherent cottage, with windows on horizontal surfaces and a roof-like mass forming the back."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "Small blue panes and brown trim add intentional detail, but the front lacks a clear door and the rear brown projection has no evident architectural function."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "The tan, dark brown, red and blue palette suits a simple cottage, although the placement of roof and glazing colours weakens their architectural meaning."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "Clean edges and contrasting colours provide some charm, but the open box-like front and bulky stepped rear make the overall silhouette awkward."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B presents a compact, upright cottage with a coherent pitched roof, chimney, doorway and windows, whereas A appears tipped onto its side with a horizontal chimney and vertically oriented roof.",
+       "failures": []
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A presents a compact, coherent upright cottage with a pitched red roof, vertical chimney, windows and doorway, whereas B turns those features sideways and no longer reads as a functional cottage.",
+       "failures": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@ import {digest} from './scan.mjs';
 import {promptSet,hardPolicy} from './prompts.mjs';
 import {captureScan} from './capture.mjs';
 import {checkCapture} from './checks.mjs';
-import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch} from './judge-policy.mjs';
+import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch,calibrationCorpus,median} from './judge-policy.mjs';
 import {judgeCase} from './judge.mjs';
 const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};
 export const calibrationManifest=freeze(JSON.parse(readFileSync(new URL('./calibration/judge-manifest.json',import.meta.url))));
@@ -12,6 +12,7 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
   // caller-owned identities or the exported manifest.
   ({panel,helperModelIds,criticModelIds}=structuredClone({panel,helperModelIds,criticModelIds}));
   const manifest=structuredClone(calibrationManifest),results=[],cohortId=cohort(panel);
+  if(manifest.version!==calibrationCorpus.version||manifest.corpusDigest!==digest(calibrationCorpus))throw new Error('calibration corpus drift');
   if(manifest.promptSetDigest!==digest(promptSet)||manifest.hardPolicyDigest!==digest(hardPolicy)
     ||manifest.policyDigest!==digest(policy)||manifest.rubricDigest!==digest(rubric))throw new Error('calibration policy drift');
   // Expected outcomes are frozen, but model IDs may be changed for a new
@@ -33,12 +34,29 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
       baselineIdentity:baseline?{runId:`calibration-${manifest.version}`,runContentDigest:digest(manifest),caseId:c.id,cohort:cohort(panel),imageDigest:baseline.imageDigest,complete:true}:null});
     const graded=result.status==='graded';
     const recognitionOK=graded&&(e.recognition===null||result.judges.every(j=>recognitionMatch(j.recognition.guesses,c)===e.recognition));
-    const visualOK=graded&&dimensions.every(d=>(result.medians[d]>=policy.rubric.cutoffs[d])===e.rubricPass);
+    // The frozen expectation is the overall visual verdict, not a demand
+    // that a negative control score poorly in every independent dimension.
+    const visualOK=graded&&(dimensions.every(d=>result.medians[d]>=policy.rubric.cutoffs[d])===e.rubricPass);
     const pairwiseOK=graded&&(e.pairwise===null||result.judges.every(j=>j.pairwise.every(p=>
       (p.winner==='tie'?.5:p.winner===['A','B'][p.candidateIndex]?1:0)===e.pairwise)));
+    // Report independently available layers even when another judge/layer is
+    // ungraded. Rubric remains panel-median policy, never a new per-judge gate.
+    const judgeExpectations=(result.judges??[]).map(j=>{
+      const recognitionOK=e.recognition===null?null:j.recognition?.status==='graded'
+        ?recognitionMatch(j.recognition.guesses,c)===e.recognition:null;
+      const visualOK=j.rubric?.status==='graded'?dimensions.every(d=>j.rubric.scores[d].score>=policy.rubric.cutoffs[d])===e.rubricPass:null;
+      const orders=(j.pairwise??[]).filter(p=>p.status==='graded');
+      const pairwiseOK=e.pairwise===null?null:orders.length?orders.every(p=>
+        (p.winner==='tie'?.5:p.winner===['A','B'][p.candidateIndex]?1:0)===e.pairwise):null;
+      return {modelId:j.modelId,recognitionOK,visualOK,pairwiseOK,
+        pairwiseGradedOrders:orders.length,judgeDrift:recognitionOK===false||pairwiseOK===false};
+    });
+    const rubricJudges=result.judges??[];
+    const panelVisualOK=rubricJudges.length===panel.length&&rubricJudges.every(j=>j.rubric?.status==='graded')
+      ?dimensions.every(d=>median(rubricJudges.map(j=>j.rubric.scores[d].score))>=policy.rubric.cutoffs[d])===e.rubricPass:null;
     hardDrift ||= !hardOK;ungraded ||= !graded;
-    judgeDrift ||= graded&&(!recognitionOK||!visualOK||!pairwiseOK);
-    results.push({id:e.id,hardOK,recognitionOK,visualOK,pairwiseOK,result});
+    judgeDrift ||= (graded&&(!recognitionOK||!visualOK||!pairwiseOK))||panelVisualOK===false||judgeExpectations.some(j=>j.judgeDrift);
+    results.push({id:e.id,hardOK,recognitionOK,visualOK,pairwiseOK,panelVisualOK,judgeExpectations,result});
   }
   ungraded ||= results.some(r=>r.result.cohort!==cohortId);
   return {valid:!judgeDrift&&!hardDrift&&!ungraded,judgeDrift,hardDrift,ungraded,results,
