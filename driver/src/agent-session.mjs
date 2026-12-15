@@ -93,6 +93,24 @@ export class AgentSession extends WireSession {
       if(op==='villager.say') this.#authority?.consumeClick(id,/** @type {Partial<import('./protocol.d.ts').OpArgsMap['villager.say']>} */ (args)?.click);
     }
   }
+  // MCP HTTP captures physical identity once. Its predicate only restricts the
+  // canonical connector's final admission (including text gates and pacing).
+  mcpFence(body) {
+    const id=this.body(body), generation=this.#authority?.physical(id)?.generation;
+    if(!generation || this.#bodyHosts.has(id))throw Error('MCP physical authority unavailable');
+    const current=()=>!this.closed && this.#authority.physical(id)?.generation===generation && !this.#bodyHosts.has(id);
+    return {
+      body:id, current,
+      act:async(op,args,deadline_s,admit)=>{
+        const r=await this.connector.act(op,id,args,{id:`mcp-act-${randomUUID()}`,deadline_s,
+          admit:()=>current() && admit() && current()});
+        this.connector.ops.delete(r.id);
+        if(r.error)throw Error('MCP adapter refusal');
+        return r.result;
+      },
+      stop:()=>this.#stopBody(id,generation),
+    };
+  }
   async #fixedReply(body,text) {
     const c=this.#authority?.context(body);
     if(!c)throw new Error('missing authenticated text authority');

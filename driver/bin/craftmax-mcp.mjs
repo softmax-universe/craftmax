@@ -17,9 +17,17 @@ process.once('SIGINT', () => { void stop(); });
 process.once('SIGTERM', () => { void stop(); });
 try {
   await session.connect();
-  server = createMcpServer(session);
-  server.onclose = () => { session.close(); };
-  await server.connect(new StdioServerTransport());
+  if(process.argv.length>2) {
+    const [flag,address,tokenFlag,tokenFile,...rest]=process.argv.slice(2);
+    const match=/^(127\.0\.0\.1|\[::1\]):([0-9]{1,5})$/.exec(address??'');
+    if(flag!=='--http'||!match||tokenFlag!=='--token-file'||!tokenFile||rest.length)throw Error('invalid HTTP options');
+    const {startMcpHttp}=await import('../src/mcp-http.mjs');
+    server=await startMcpHttp(session,{host:match[1]==='[::1]'?'::1':match[1],port:Number(match[2]),tokenFile});
+  } else {
+    server = createMcpServer(session);
+    server.onclose = () => { session.close(); };
+    await server.connect(new StdioServerTransport());
+  }
   // The SDK transport does not close on stdin EOF. A vanished MCP client must
   // relinquish the adapter connection, cancelling any in-flight helper work.
   process.stdin.once('end', () => { void stop(); });
