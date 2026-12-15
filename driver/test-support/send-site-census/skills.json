@@ -573,11 +573,18 @@
   },
   "skills/cogent/make-torches.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2033609979e3b8e05712f59e1767f02a3f59f7f8d9c947d711a451ebef4d5b4b",
-    "callsSignature": "dd4f06c23d2da42bc27a461b09b3dd4484adee673f578c83d5f98b2915a43249",
-    "callCount": 6,
+    "executableSignature": "ea229b0332a42ebd74b2340f8605e5d26d4dcff0827975b9c7c85656ffc0c280",
+    "callsSignature": "38d90f5e0c7e3b0f0aad1e0e27dad3f81733a881d03730db0c9e12996b594367",
+    "callCount": 8,
     "sendSites": [],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
+      }
+    ]
   },
   "skills/cogent/mark-worksite.js": {
     "classification": "reviewed-runtime",

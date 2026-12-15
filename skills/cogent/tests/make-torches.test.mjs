@@ -8,7 +8,7 @@ import { skillIndex, retrieveSkills } from '../skill-index.mjs';
 import { skillAvailability } from '../capabilities.mjs';
 const TORCH = 'minecraft:torch';
 const acts = io => io.calls.filter(c => c.method === 'act');
-function setup(params = {}, items = {}) {
+function setup(params = {}, items = {}, yieldCount = 4) {
   const io = new FixtureAide();
   const cfg = { ...config, operations: { 'mc.craft': 'fixture_craft' } };
   io.items = { 'minecraft:stick': 16, 'minecraft:coal': 16, ...items };
@@ -16,7 +16,7 @@ function setup(params = {}, items = {}) {
   const state = io.state.bind(io);
   io.state = () => { const s = state(); s.data.owner = { ...io.owner }; return s; };
   io.reg.apps[0].actuators = [{ name: 'fixture_craft', args: expandSchema(contract('ops/mc.craft.json'), 'ops/mc.craft.json') }];
-  // Explicit synthetic recipe; count requests output, ceil(count/4) executions.
+  // Synthetic recipe only, not Paper evidence. Yield is deliberately variable.
   io.act = async (name, payload, app) => {
     validateContract(payload, 'ops/mc.craft.json');
     io.calls.push({ method: 'act', name, payload: structuredClone(payload), app });
@@ -24,17 +24,56 @@ function setup(params = {}, items = {}) {
     const failure = io.failures.shift();
     if (failure instanceof Error) throw failure;
     if (failure) return failure;
-    const n = Math.ceil(payload.args.count / 4), fuel = io.items['minecraft:coal'] > 0 ? 'minecraft:coal' : 'minecraft:charcoal';
+    const n = Math.ceil(payload.args.count / yieldCount), fuel = io.items['minecraft:coal'] > 0 ? 'minecraft:coal' : 'minecraft:charcoal';
     assert.ok(io.items[fuel] >= n && io.items['minecraft:stick'] >= n);
     io.items[fuel] -= n; io.items['minecraft:stick'] -= n;
-    io.items[TORCH] = (io.items[TORCH] ?? 0) + n * 4;
-    return { status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: n * 4 } };
+    io.items[TORCH] = (io.items[TORCH] ?? 0) + n * yieldCount;
+    return { status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: n * yieldCount } };
   };
   const options = { io, config: cfg, task: { id: 'torches', skill: 'make-torches', params } };
   const runner = new MinecraftRunner(options);
   const finish = async (r = runner) => { for (let n = 0; n < 40; n++) { const result = await r.tick(); if (result.status !== 'running') return result; } throw Error('not bounded'); };
   return { io, cfg, runner, finish, options };
 }
+for (const yieldCount of [1, 3, 7]) test(`server-defined yield ${yieldCount} is observed, not guessed`, async () => {
+  const s = setup({ total: 6 }, {}, yieldCount);
+  assert.equal((await s.finish()).done, true);
+  assert.equal(acts(s.io).length, Math.ceil(6 / yieldCount));
+  assert.ok(acts(s.io).every(c => c.payload.args.count === 1));
+});
+test('partial progress on failed craft never completes or retries', async () => {
+  const s = setup({ total: 2 });
+  s.io.beforeAct = () => { s.io.items[TORCH] = 2; };
+  s.io.failures.push({ status: 'failed', code: 'interrupted', note: '', evidence: { item: TORCH, count: 2 } });
+  assert.match((await s.finish()).failed, /interrupted/);
+  await s.runner.tick(); assert.equal(acts(s.io).length, 1);
+});
+test('unrelated failed partial receipt retains unknown custody across restart', async () => {
+  const s = setup();
+  s.io.failures.push({ status: 'failed', code: 'interrupted', note: '', evidence: { item: 'minecraft:stick', count: 1 } });
+  assert.equal((await s.finish()).unknown, true);
+  const resumed = new MinecraftRunner({ ...s.options, snapshot: s.runner.state });
+  assert.equal((await resumed.tick()).unknown, true); assert.equal(acts(s.io).length, 1);
+});
+test('no progress is terminal even with a successful receipt', async () => {
+  const s = setup();
+  s.io.failures.push({ status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: 1 } });
+  assert.match((await s.finish()).failed, /no_progress/);
+  await s.runner.tick(); assert.equal(acts(s.io).length, 1);
+});
+test('danger refuses crafting and checkpoint-time danger prevents dispatch', async () => {
+  for (const duringSave of [false, true]) {
+    const s = setup(); const state = s.io.state.bind(s.io); let hurt = !duringSave;
+    s.io.state = () => { const r = state(); if (hurt) r.data.hp = 2; return r; };
+    if (duringSave) s.runner.save = async snap => { if (snap.status === 'in_flight') hurt = true; };
+    const r = await s.finish(); assert.equal(r.done, false); assert.equal(acts(s.io).length, 0);
+    assert.ok(duringSave ? r.unknown : /hurt/.test(r.failed));
+  }
+});
+test('missing capability fails without crafting', async () => {
+  const s = setup(); s.io.reg.apps[0].actuators = [];
+  assert.equal((await s.finish()).done, false); assert.equal(acts(s.io).length, 0);
+});
 test('satisfied carried stock needs no action', async () => {
   const s = setup({ total: 16 }, { [TORCH]: 16, 'minecraft:stick': 0, 'minecraft:coal': 0 });
   assert.equal((await s.finish()).done, true); assert.equal(acts(s.io).length, 0);
@@ -46,7 +85,7 @@ test('charcoal is accepted; observed batch overshoot reaches stock, not receipt 
   const s = setup({ total: 6 }, { [TORCH]: 1, 'minecraft:coal': 0, 'minecraft:charcoal': 2 });
   assert.equal((await s.finish()).done, true);
   assert.equal(s.io.items[TORCH], 9);
-  assert.deepEqual(acts(s.io).map(c => c.payload.args), [{ item: TORCH, count: 4 }, { item: TORCH, count: 1 }]);
+  assert.deepEqual(acts(s.io).map(c => c.payload.args), [{ item: TORCH, count: 1 }, { item: TORCH, count: 1 }]);
   const pulls = s.io.calls.filter(c => c.method === 'pull' && c.payload.args?.what === 'inventory');
   assert.ok(pulls.length >= 3);
 });
@@ -65,7 +104,7 @@ test('fresh inventory query overrides a lying state inventory', async () => {
   s.io.state = () => { const r = state(); if (crafted) r.data.inventory = [{ item: TORCH, count: 4 }]; return r; };
   s.io.beforeAct = () => { crafted = true; };
   s.io.failures.push({ status: 'done', code: 'crafted', note: '', evidence: { item: TORCH, count: 4 } });
-  assert.match((await s.finish()).failed, /verification_failed|stock_changed/);
+  assert.match((await s.finish()).failed, /verification_failed|stock_changed|no_progress/);
 });
 for (const [label, revoke] of [
   ['Stop', s => { s.io.owner.stop_epoch = 's2'; }],

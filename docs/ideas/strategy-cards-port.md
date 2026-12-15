@@ -57,11 +57,11 @@ The rest of #144 remains open.
 ## Make-torches subset evidence
 
 `skills/cogent/make-torches.js` reaches carried torch stock only: `total` 1..64
-(default 16), `maxCrafts` 1..16 (default 16). Each call requests at most four
-output items, i.e. one recipe execution, from a carried stick and coal/charcoal.
+(default 16), `maxCrafts` 1..16 (default 16). Each call requests one output
+item from carried stick and coal/charcoal; the server chooses the recipe yield.
 `mc.craft.args.count` requests output, not repetitions (canonical schema and
-`client-adapter/survival-craft.mjs`); actual four-item batch overshoot is accepted
-only from fresh inventory, never by adding receipt counts. No mining, smelting,
+`client-adapter/survival-craft.mjs`). Fresh inventory must independently show the
+correlated receipt's actual output; no vanilla yield or multiplier is inferred. No mining, smelting,
 placement, table acquisition, or new acts. Owner/Stop/presence observations are
 required; capability loss and uncertain receipts are terminal without replay.
 
