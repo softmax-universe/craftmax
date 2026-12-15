@@ -5597,6 +5597,58 @@
       }
     ]
   },
+  "driver/test-support/large-receipt.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6768ff3e4432798060d1ccc852781f4f705c8d5c50000cf2eed0eb8b3f298150",
+    "callsSignature": "aa307fb57ea572bfcd437543c52583e9796a0b88fffb3301a227139164d0266f",
+    "callCount": 31,
+    "sendSites": [
+      {
+        "context": "<module>/message",
+        "callee": "c.act",
+        "type": "CallExpression",
+        "signature": "658af0f22b5c9caecd08e103c25ac36ef797681db656894179adbfcf5d0bc35d"
+      },
+      {
+        "context": "<module>",
+        "callee": "c.ws._socket.write",
+        "type": "CallExpression",
+        "signature": "9c4ddcb504addae5905c4ce1303205fefd90216990cc924f82f196d9bd13fb91"
+      },
+      {
+        "context": "<module>",
+        "callee": "c.ws.send",
+        "type": "CallExpression",
+        "signature": "08ef06700d59147e486d66287cf261aa4d3b73a46a328c959d958894e067f5c0"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "@softmax/craftmax-client",
+        "target": "sdk/js/src/index.mjs",
+        "signature": "b0e88630c5e60edb16e5eb2f854851e4d7d6a0524a9bf7f79b997efafd0b7d4c"
+      }
+    ]
+  },
   "driver/test-support/review-send-site-census.mjs": {
     "classification": "fixture-only",
     "executableSignature": "08a30a30757097bbe313d8e23c5da58faccc9a64b6f50ad223aaaab8b49cf182",
