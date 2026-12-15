@@ -18,7 +18,7 @@ test('prospective cottage vocabulary stays exact, with a new prompt version/coho
   assert.notEqual(cohort(defaultPanel),'sha256:a9c0bbe73e2e46a905464b5cb2e3915ad7279e4fca128c3e2fdadb401313fcc8');
 });
 test('rotated control requires negative recognition; incomplete/front-only still require recognition',async()=>{
-  assert.equal(calibrationManifest.version,'5.0.0');
+  assert.equal(calibrationManifest.version,'6.0.0');
   const base=recordedJudgePort(records),normal=await calibrate({...config,port:base});
   assert.equal(normal.valid,true);
   for(const id of ['judge-front-only'])assert.equal(normal.results.find(r=>r.id===id).result.recognition,true);
