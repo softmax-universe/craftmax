@@ -73,9 +73,17 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
+- BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground/roof infill. `evals/build-quality/test/capture.test.mjs`.
+
+- Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
+
+- Homestead: `skills/cogent/README.md`; offline only.
+- Deck: retain drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
+- Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper. Read-only landmark surveys: `skills/cogent/README.md`; literal observed material signatures only, no registry/runtime wiring or authority.
+- Cogent: `skills/cogent/README.md`, `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper; surveys grant no authority.
 Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 ## Team
 
