@@ -26,8 +26,13 @@ export function approachTarget(op, args) {
   const mid = (a, b) => Number.isInteger(b) ? Math.floor((a + b) / 2) : a;
   // A flying helper must not arrive inside the block it will place. With r=1,
   // two blocks above keeps even the lowest arrival outside the target cube,
-  // while the eye remains within four-block reach. Area ops own their stances.
-  return { x: mid(args.x, args.x2), y: op === 'mc.place' ? args.y + 2 : mid(args.y, args.y2),
+  // while the eye remains within four-block reach. Near the contract's Y=319
+  // ceiling, approach from the west instead; its radius-one envelope also
+  // clears the cell without asking goto to leave the world. Area ops own stances.
+  if (op === 'mc.place') return args.y >= 318
+    ? { x: args.x - 2, y: args.y, z: args.z, r: APPROACH_RADIUS }
+    : { x: args.x, y: args.y + 2, z: args.z, r: APPROACH_RADIUS };
+  return { x: mid(args.x, args.x2), y: mid(args.y, args.y2),
     z: mid(args.z, args.z2), r: APPROACH_RADIUS };
 }
 

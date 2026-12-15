@@ -4,6 +4,24 @@ import { actWithApproach } from '../native-approach.mjs';
 
 const receipt = (status, code) => ({ source: 'adapter', result: { status, code } });
 
+for (const y of [318, 319]) test(`placement recovery at Y=${y} stays below the world ceiling`, async () => {
+  const args = { x: 251, y, z: 9, block: 'minecraft:oak_planks' };
+  const calls = [];
+  const act = async (op, target) => {
+    calls.push({ op, target });
+    if (op === 'mc.goto') return target.y < 320 ? receipt('done', 'arrived') : receipt('failed', 'no_path');
+    return calls.length === 1 ? receipt('rejected', 'out_of_reach') : receipt('done', 'placed');
+  };
+  const outcome = await actWithApproach({ act, op: 'mc.place', args, playProfile: 'creative-sandbox' });
+  assert.equal(outcome.result.code, 'placed');
+  assert.deepEqual(calls.map(c => c.op), ['mc.place', 'mc.goto', 'mc.place']);
+  const p = calls[1].target;
+  assert.ok(p.y < 320);
+  assert.ok(p.x + p.r + .3 <= args.x, 'entire arrival envelope clears placement cell');
+  assert.ok(Math.hypot(p.x - (args.x + .5), p.y + .6 - (args.y + .5),
+    p.z - (args.z + .5)) + p.r < 4, 'arrival envelope stays in reach');
+});
+
 test('bench reach recovery stays outside the placement cell before its one retry', async () => {
   // Retained L1 park-bench trace: goto(251,78,9,r=1) arrived inside the
   // requested seat cell, so FabricBody.check correctly returned occupied.
