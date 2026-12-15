@@ -1,9 +1,5 @@
 # CraftMax worker notes
 
-- World tape: `spec/v0.1/log/README.md`; paired WireLog, opt-in sparse gzip, 25 MiB refusal. `node --test connector/test/world-tape.test.mjs`; no upload/viewer.
-
-- Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
-- Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
