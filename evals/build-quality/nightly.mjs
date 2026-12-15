@@ -60,27 +60,56 @@ function sanitizedRows(results) {
     judgeFailures:(r.judges??[]).map(j=>({modelId:j.modelId,recognition:invalidAttempts(j.recognition),rubric:invalidAttempts(j.rubric),
       pairwise:(j.pairwise??[]).map(p=>({candidateIndex:p.candidateIndex,failures:invalidAttempts(p)}))}))}));
 }
-export async function runNightly({runId,date,stateDir,outDir,physicalPort,helperModelIds,criticModelIds,port,ledger,panel=defaultPanel,
-  caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=60000}) {
-  mkdirSync(join(stateDir,'png'),{recursive:true,mode:0o700});mkdirSync(join(outDir,'sheets'),{recursive:true});
-  const cases=promptSet.cases.flatMap(c=>Array.from({length:3},(_,i)=>({id:`${c.id}-${i+1}`,caseId:c.id}))),cohortId=cohort(panel),state=loadState(stateDir);
-  const opponents=baselineSamples(stateDir,state.baseline,cohortId,cases);
-  const scheduled=cases.map(c=>({id:c.id,caseId:c.caseId,...(opponents?.get(c.id)??{})}));
-  const result=await runPaperRun({runId,scheduled,physicalPort,port,panel,helperModelIds,criticModelIds,
-    caseTimeoutMs,operationTimeoutMs,timeoutMs,shouldStop:()=>ledger.stopped});
-  const report={...result.report,calibration:{valid:result.calibration.valid===true,judgeDrift:result.calibration.judgeDrift===true,
-    ungraded:result.calibration.ungraded===true,cohort:result.calibration.cohort??null},panel:panel.map(j=>j.modelId)};
-  const spend=ledger.snapshot(),alert=regressionAlert(report,state.history),rows=sanitizedRows(result.results);
-  // Preserve control verdicts even when calibration blocks all candidate activity.
-  writeFileSync(join(outDir,'calibration.json'),JSON.stringify({valid:result.calibration.valid,
-    judgeDrift:result.calibration.judgeDrift,hardDrift:result.calibration.hardDrift,ungraded:result.calibration.ungraded,
-    controls:(result.calibration.results??[]).map(c=>({id:c.id,hardOK:c.hardOK,recognitionOK:c.recognitionOK,
+function persistCalibration(outDir,calibration) {
+  writeAtomic(join(outDir,'calibration.json'),JSON.stringify({valid:calibration.valid,
+    judgeDrift:calibration.judgeDrift,hardDrift:calibration.hardDrift,ungraded:calibration.ungraded,
+    controls:(calibration.results??[]).map(c=>({id:c.id,hardOK:c.hardOK,recognitionOK:c.recognitionOK,
       visualOK:c.visualOK,pairwiseOK:c.pairwiseOK,panelVisualOK:c.panelVisualOK??null,judgeExpectations:c.judgeExpectations??[],status:c.result.status,medians:c.result.medians??null,
       judges:(c.result.judges??[]).map(j=>({modelId:j.modelId,status:j.status,
         recognitionStatus:j.recognition?.status??null,recognitionReason:j.recognition?.reason??null,recognitionFailures:invalidAttempts(j.recognition),
         rubricStatus:j.rubric?.status??null,rubricReason:j.rubric?.reason??null,rubricFailures:invalidAttempts(j.rubric),
         guesses:j.recognition?.guesses??null,scores:j.rubric?.scores??null,
         pairwise:(j.pairwise??[]).map(p=>({winner:p.winner??null,candidateIndex:p.candidateIndex,reason:p.reason??null,failures:invalidAttempts(p)}))}))}))},null,1)+'\n');
+}
+export async function runNightly({runId,date,stateDir,outDir,physicalPort,helperModelIds,criticModelIds,port,ledger,panel=defaultPanel,
+  caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=60000}) {
+  mkdirSync(join(stateDir,'png'),{recursive:true,mode:0o700});mkdirSync(join(outDir,'sheets'),{recursive:true});
+  const cases=promptSet.cases.flatMap(c=>Array.from({length:3},(_,i)=>({id:`${c.id}-${i+1}`,caseId:c.id}))),cohortId=cohort(panel),state=loadState(stateDir);
+  const opponents=baselineSamples(stateDir,state.baseline,cohortId,cases);
+  const scheduled=cases.map(c=>({id:c.id,caseId:c.caseId,...(opponents?.get(c.id)??{})}));
+  // Local-only recovery journal. No world IDs, receipts or scans are published.
+  // Each atomic checkpoint is diagnostic until the final complete report exists.
+  const journal=join(stateDir,'runs',sha(Buffer.from(runId)).slice(7));
+  mkdirSync(join(stateDir,'runs'),{recursive:true,mode:0o700});
+  // Reusing a run ID must not mix old samples with a new interrupted run.
+  mkdirSync(journal,{mode:0o700});
+  const progress={runId,date,cohort:cohortId,status:'running',diagnostic:true,
+    quality:null,aggregateElo:null,scheduled:cases,completed:[],spend:ledger.snapshot()};
+  const checkpoint=()=>writeAtomic(join(journal,'progress.json'),JSON.stringify(progress,null,1)+'\n');
+  checkpoint();
+  const onProgress=async event=>{
+    if(event.type==='calibration'){
+      persistCalibration(outDir,event.calibration);
+      progress.calibration={valid:event.calibration.valid===true};
+    } else {
+      const r=event.result,id=sha(Buffer.from(r.id)).slice(7);
+      // Full capture is private host evidence; public rows stay sanitized below.
+      writeAtomic(join(journal,`${id}-${event.type}.json`),JSON.stringify(r,(k,v)=>k==='png'?undefined:v)+'\n');
+      if(r.capture?.png&&event.type==='physical'){
+        writeAtomic(join(journal,`${id}.png`),Buffer.from(r.capture.png));
+        writeAtomic(join(outDir,'sheets',`${r.id}-${r.capture.imageDigest.slice(7,19)}.png`),Buffer.from(r.capture.png));
+      }
+      if(event.type==='sample')progress.completed.push(sanitizedRows([r])[0]);
+    }
+    progress.spend=ledger.snapshot();checkpoint();
+  };
+  const result=await runPaperRun({runId,scheduled,physicalPort,port,panel,helperModelIds,criticModelIds,
+    caseTimeoutMs,operationTimeoutMs,timeoutMs,shouldStop:()=>ledger.stopped,onProgress});
+  const report={...result.report,calibration:{valid:result.calibration.valid===true,judgeDrift:result.calibration.judgeDrift===true,
+    ungraded:result.calibration.ungraded===true,cohort:result.calibration.cohort??null},panel:panel.map(j=>j.modelId)};
+  const spend=ledger.snapshot(),alert=regressionAlert(report,state.history),rows=sanitizedRows(result.results);
+  // Preserve control verdicts even when calibration blocks all candidate activity.
+  persistCalibration(outDir,result.calibration);
   // Contact sheets are scan-rendered PNGs addressed by digest; nothing else is published.
   const sheets={};
   for(const r of result.results)if(r.capture?.png){
@@ -105,6 +134,7 @@ export async function runNightly({runId,date,stateDir,outDir,physicalPort,helper
     visualUngraded:report.visualUngraded,panel:report.panel,helperModelIds,criticModelIds,spend,alert,seededBaseline:seeded,cases:rows};
   writeFileSync(join(outDir,'summary.json'),JSON.stringify(summary,null,1)+'\n');
   writeFileSync(join(outDir,'alert.json'),JSON.stringify(alert,null,1)+'\n');
+  progress.status='finished';progress.spend=spend;checkpoint();
   const exitCode=alert.status==='regression'?2:report.baselineEligible?0:3;
   return {summary,alert,report,exitCode,rows};
 }

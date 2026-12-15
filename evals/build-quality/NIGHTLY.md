@@ -64,6 +64,15 @@ Required invariants
 - Judge keys exist only in the broker-injected process environment and the request headers. Error
   bodies are never read or logged. Per-call tokens/USD go to the existing `minds/model-port/usage.js`
   JSONL (`CRAFTMAX_USAGE_LOG`, default `<state>/usage/<run>.jsonl`).
+- Recovery journal: `<state>/runs/<sha256(runId)>/progress.json` records the full scheduled inventory,
+  finished sample rows, latest spend snapshot and calibration admission. Calibration is published
+  atomically before candidate setup. Each quiesced scan/receipt capture and its PNG is saved privately
+  before judging; each judged/errored/ungraded sample is saved before the next fixture. Journals are
+  mode 0700 directories with mode 0600 files; do not publish them (they contain host/world details).
+  Public `sheets/` contains only rendered scans. A killed process leaves a diagnostic journal with
+  null quality/Elo, not a completed summary, baseline or trend entry. A duplicate run ID is rejected;
+  journals are for diagnosis, not automatic paid replay or resume. Atomic rename protects against
+  process interruption, not host power loss. Retain the state directory outside worker cleanup.
 - State (`CRAFTMAX_BQ_STATE`): `baseline.json` + digest-addressed `png/` (the first complete, valid, live
   run of a cohort; later runs keep pairing against that exact run, never silently rolled forward) and
   `history.json` (trend). Only baseline-eligible runs keep their full report.

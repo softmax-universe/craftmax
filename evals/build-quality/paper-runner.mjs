@@ -102,7 +102,7 @@ export function selectRunCases(catalog) {
  * checks, PNG capture and BQ-2 judge result. All scheduled slots get a result.
  */
 export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,panel=defaultPanel,
-  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000,shouldStop=()=>false}) {
+  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000,shouldStop=()=>false,onProgress=async()=>{}}) {
   ({runId,scheduled,panel,helperModelIds,criticModelIds}=clone({runId,scheduled,panel,helperModelIds,criticModelIds}));
   milliseconds(caseTimeoutMs,'case timeout');milliseconds(operationTimeoutMs,'operation timeout');
   if(typeof runId!=='string'||!runId.trim()||!Array.isArray(scheduled)||!scheduled.length)throw new TypeError('invalid run inventory');
@@ -118,24 +118,28 @@ export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,pan
   let calibration;
   try {calibration=await calibrate(config);}
   catch {calibration={valid:false,cohort:cohortId,reason:'calibration-error'};}
+  await onProgress({type:'calibration',calibration:clone(calibration)});
   const results=[],worlds=new Set();
+  const record=async result=>{results.push(result);await onProgress({type:'sample',result:clone(result)});};
   let unsafeToContinue=false,stopped=false;
   for(const sample of scheduled) {
     const identity={id:sample.id,caseId:sample.caseId,cohort:cohortId};
     if(shouldStop()) {
-      stopped=true;results.push({...identity,status:'ungraded',passed:false,quality:null,reason:'spend-admission-stopped'});continue;
+      stopped=true;await record({...identity,status:'ungraded',passed:false,quality:null,reason:'spend-admission-stopped'});continue;
     }
     if(unsafeToContinue) {
-      results.push({...identity,status:'errored',passed:false,quality:null,reason:'physical-cleanup-unconfirmed'});continue;
+      await record({...identity,status:'errored',passed:false,quality:null,reason:'physical-cleanup-unconfirmed'});continue;
     }
     if(calibration.valid!==true||calibration.cohort!==cohortId) {
-      results.push({...identity,status:'ungraded',passed:false,reason:'invalid-calibration'});continue;
+      await record({...identity,status:'ungraded',passed:false,reason:'invalid-calibration'});continue;
     }
     const caseSpec=cases.get(sample.caseId);
     const entry=catalogRun?getEntry(sample.caseId):undefined;
     const physical=await captureCase({physicalPort,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs});
+    // Save scans after the writer barrier and cleanup, before any provider call.
+    await onProgress({type:'physical',result:clone({...physical,...identity})});
     unsafeToContinue=physical.unsafeToContinue===true;
-    if(physical.status==='errored') {results.push({...physical,...identity});continue;}
+    if(physical.status==='errored') {await record({...physical,...identity});continue;}
     let judged;
     try {
       judged=await judgeCase({caseSpec:clone(caseSpec),hard:physical.hard,capture:physical.capture,catalog:catalogRun,
@@ -144,7 +148,7 @@ export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,pan
     // Deterministic physical failure is a scored failure even if vision is
     // unavailable. Keep visual coverage separately; never invent judge scores.
     const physicalFailure=physical.completion!=='done'||!physical.hard.pass;
-    results.push({...physical,...judged,...identity,
+    await record({...physical,...judged,...identity,
       status:physicalFailure?'graded':judged.status,visualStatus:judged.status,
       passed:judged.passed===true&&!physicalFailure,
       reason:physical.failureReason??judged.reason??null});

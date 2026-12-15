@@ -51,13 +51,6 @@ export function plannedPaperPort({plan,stock,mode,partialDoneControl=false}){
     await f.rcon.run('gamerule doMobSpawning false');await f.rcon.run('gamerule randomTickSpeed 0');
     await until(()=>Math.abs(f.owner.bot.entity.position.y-78)<0.1,signal);
     f.owner.bot.chat('/helper claim');await until(()=>lines.some(x=>/claimed/i.test(x)),signal);
-    // Keep the observer outside the entire candidate footprint; player collision is real.
-    f.owner.bot.creative.startFlying();
-    // Elevated edge midpoint keeps the whole empty preview envelope within
-    // the adapter's owner-visible 16-block readiness radius. The old corner
-    // observer was >16 blocks from opposite-corner targets and floor support.
-    await f.rcon.run('tp Owner 6.5 82 -0.5');
-    await until(()=>Math.abs(f.owner.bot.entity.position.x-6.5)<0.1&&Math.abs(f.owner.bot.entity.position.y-82)<0.1&&Math.abs(f.owner.bot.entity.position.z+0.5)<0.1,signal);
     signal.throwIfAborted();
     f.connector=new Connector({servers:[{id:'bq-owned',url:`ws://127.0.0.1:${adapter}`,token:readFileSync(join(state,'adapter.token'),'utf8').trim()}],minIntervalMs:1,
      textSafety:{root:join(state,'text-safety'),context:()=>({owner:f.ownerId,available:!f.closed,policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}})},
@@ -69,6 +62,15 @@ export function plannedPaperPort({plan,stock,mode,partialDoneControl=false}){
     });
     f.connector.start();await until(()=>[...f.connector.servers.values()].some(s=>s.ready),signal);
     f.owner.bot.chat('/helper spawn Pip');await until(()=>f.body&&f.connector.routes.has(f.body),signal);
+    // Spawn beside the initial owner at x=0; spawning beside the elevated
+    // observer at x=6.5 puts the helper at x=8, outside the -8..7 claim.
+    // Keep the observer outside the entire candidate footprint; player collision is real.
+    f.owner.bot.creative.startFlying();
+    // Elevated edge midpoint keeps the whole empty preview envelope within
+    // the adapter's owner-visible 16-block readiness radius. The old corner
+    // observer was >16 blocks from opposite-corner targets and floor support.
+    await f.rcon.run('tp Owner 6.5 82 -0.5');
+    await until(()=>Math.abs(f.owner.bot.entity.position.x-6.5)<0.1&&Math.abs(f.owner.bot.entity.position.y-82)<0.1&&Math.abs(f.owner.bot.entity.position.z+0.5)<0.1,signal);
     f.source={x:-6,y:78,z:7};
     const counts=await stock({sample,caseSpec});
     f.stock=counts;

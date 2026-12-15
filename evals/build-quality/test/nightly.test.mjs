@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import {runNightly,regressionAlert,baselineSamples} from '../nightly.mjs';
 import {createSpendLedger} from '../spend.mjs';
 import {recordedJudgePort} from '../judge.mjs';
@@ -44,6 +47,75 @@ function judgePort({onCall=()=>{}}={}) {
 const dirs=()=>({stateDir:mkdtempSync(join(tmpdir(),'bq4-state-')),outDir:mkdtempSync(join(tmpdir(),'bq4-out-'))});
 const cfg=(d,extra={})=>({stateDir:d.stateDir,outDir:d.outDir,physicalPort:physical(),helperModelIds:helper,criticModelIds:critic,
   caseTimeoutMs:5000,operationTimeoutMs:5000,timeoutMs:5000,...extra});
+
+test('recovery journal preserves calibration and scans before grading and the next fixture',async()=>{
+  const d=dirs(),p=physical(),fresh=p.freshFixture;let fixtures=0,checked=false;
+  const hash=s=>createHash('sha256').update(s).digest('hex');
+  const journal=join(d.stateDir,'runs',hash('interrupted'));
+  p.freshFixture=async args=>{
+    assert.equal(JSON.parse(readFileSync(join(d.outDir,'calibration.json'),'utf8')).valid,true);
+    if(++fixtures===2){
+      const progress=JSON.parse(readFileSync(join(journal,'progress.json'),'utf8'));
+      assert.equal(progress.scheduled.length,promptSet.cases.length*3);
+      assert.equal(progress.completed.length,1);
+      assert.equal(progress.quality,null);assert.equal(progress.aggregateElo,null);
+      assert.equal(progress.diagnostic,true);assert.equal(progress.status,'running');
+      const physical=JSON.parse(readFileSync(join(journal,`${hash(progress.completed[0].id)}-physical.json`),'utf8'));
+      assert.ok(physical.evidence.before);assert.ok(physical.evidence.after);
+      assert.ok(existsSync(join(journal,`${hash(progress.completed[0].id)}.png`)));
+      assert.equal(existsSync(join(d.stateDir,'baseline.json')),false);
+      assert.equal(existsSync(join(d.outDir,'summary.json')),false);
+      checked=true;
+    }
+    return fresh(args);
+  };
+  await runNightly({...cfg(d,{physicalPort:p}),runId:'interrupted',date:'2026-12-15',ledger:createSpendLedger({capUsd:15}),port:judgePort()});
+  assert.equal(fixtures,promptSet.cases.length*3);assert.equal(checked,true,'checkpoint assertions must not be swallowed as fixture errors');
+});
+
+test('SIGKILL after a sample retains private scans and calibration without promotion',async()=>{
+  const d=dirs(),hash=s=>createHash('sha256').update(s).digest('hex');
+  const journal=join(d.stateDir,'runs',hash('killed'));
+  const moduleURL=name=>new URL(name,import.meta.url).href;
+  const code=`
+    import {readFileSync} from 'node:fs';
+    import {runNightly} from ${JSON.stringify(moduleURL('../nightly.mjs'))};
+    import {createSpendLedger} from ${JSON.stringify(moduleURL('../spend.mjs'))};
+    import {recordedJudgePort} from ${JSON.stringify(moduleURL('../judge.mjs'))};
+    import {dimensions} from ${JSON.stringify(moduleURL('../judge-policy.mjs'))};
+    const reference=JSON.parse(readFileSync(new URL(${JSON.stringify(moduleURL('../calibration/reference-cow.json'))}),'utf8'));
+    const records=JSON.parse(readFileSync(new URL(${JSON.stringify(moduleURL('../calibration/judge-replies.json'))}),'utf8')).records;
+    ${physical.toString()}
+    ${judgePort.toString()}
+    const p=physical(),fresh=p.freshFixture;let n=0;
+    p.freshFixture=async a=>{if(++n===2){console.log('checkpoint-ready');await new Promise(()=>{});}return fresh(a);};
+    await runNightly({runId:'killed',date:'2026-12-15',...${JSON.stringify(d)},physicalPort:p,
+      helperModelIds:['helper-model-v1'],criticModelIds:['critic-model-v1'],
+      ledger:createSpendLedger({capUsd:15}),port:judgePort()});
+  `;
+  const child=spawn(process.execPath,['--input-type=module','-e',code],{stdio:['ignore','pipe','pipe']});
+  let stderr='';child.stderr.on('data',b=>{stderr+=b;});
+  const exit=once(child,'exit');let timer;
+  try {
+    await new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(Error('checkpoint timeout: '+stderr)),60000);
+      child.stdout.on('data',b=>{if(String(b).includes('checkpoint-ready'))resolve();});
+      child.once('exit',()=>reject(Error('child exited before checkpoint: '+stderr)));
+      child.once('error',reject);
+    });
+    child.kill('SIGKILL');await exit;
+    const progress=JSON.parse(readFileSync(join(journal,'progress.json'),'utf8'));
+    assert.equal(progress.completed.length,1);assert.equal(progress.scheduled.length,promptSet.cases.length*3);
+    assert.equal(progress.quality,null);assert.equal(progress.aggregateElo,null);
+    assert.equal(progress.diagnostic,true);assert.equal(progress.status,'running');
+    const sample=JSON.parse(readFileSync(join(journal,`${hash(progress.completed[0].id)}-sample.json`),'utf8'));
+    assert.ok(sample.evidence.before);assert.ok(sample.evidence.after);
+    assert.ok(existsSync(join(journal,`${hash(progress.completed[0].id)}.png`)));
+    assert.equal(JSON.parse(readFileSync(join(d.outDir,'calibration.json'),'utf8')).valid,true);
+    for(const file of ['baseline.json','history.json'])assert.equal(existsSync(join(d.stateDir,file)),false);
+    assert.equal(existsSync(join(d.outDir,'summary.json')),false);
+  } finally {clearTimeout(timer);child.kill('SIGKILL');await exit;}
+});
 
 test('complete live-provenance run seeds a baseline, schedules the full prompt set and publishes a report',async()=>{
   const d=dirs(),ledger=createSpendLedger({capUsd:15});
