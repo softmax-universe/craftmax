@@ -27,8 +27,13 @@ bash build.sh --release
 # target/release/craftmax-coglet-companion
 ```
 
-`build.sh` checks the exact source revision and refuses a dirty checkout. It
-builds the upstream locked guest, then the separately locked native executable.
+`build.sh` advances a clean cached source clone to the exact pinned revision,
+fetching that commit only when absent locally. It refuses tracked or untracked
+local edits before changing an existing checkout, and never compiles a fallback
+revision if fetch fails. It builds the upstream locked guest, then the separately
+locked native executable. `python3 test_build_source.py` exercises fresh, cached,
+offline, dirty and missing-pin paths using real local Git repositories without
+compiling guests.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
 Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
 one codegen unit to reduce native
