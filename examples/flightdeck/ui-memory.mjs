@@ -31,7 +31,7 @@ export function renderTimeline(container, timeline, document, openIds = new Set(
   const render = row => {
     if (!Array.isArray(row.children) && !row.expandable) {
       const node=make('div', [row.icon,row.text,row.count>1?'×'+row.count:''].filter(Boolean).join(' '));
-      node.className='memory-entry timeline-leaf'; node.setAttribute('data-memory-entry',''); node.dataset.timelineText=row.text ?? ''; return node;
+      node.className='memory-entry timeline-leaf'; node.dataset.memoryEntry='true'; node.dataset.timelineText=row.text ?? ''; return node;
     }
     const node=make('details'), summary=make('summary',row.text);
     node.className='timeline-summary'; node.dataset.timelineId=row.id;
