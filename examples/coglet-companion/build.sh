@@ -10,8 +10,15 @@ if [[ ! -d "$source_dir/.git" ]]; then
   git clone --no-checkout "${COGLET_SOURCE:-https://github.com/softmax-universe/coglet.git}" "$source_dir" >&2
   git -C "$source_dir" checkout --detach "$revision" >&2
 fi
-[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$revision" ]] || { printf '%s\n' 'wrong Coglet source revision' >&2; exit 1; }
+# Refuse local edits before advancing a cached clone after a source pin bump.
 [[ -z "$(git -C "$source_dir" status --porcelain --untracked-files=normal)" ]] || { printf '%s\n' 'dirty Coglet source refused' >&2; exit 1; }
+if [[ "$(git -C "$source_dir" rev-parse HEAD)" != "$revision" ]]; then
+  if ! git -C "$source_dir" cat-file -e "$revision^{commit}" 2>/dev/null; then
+    git -C "$source_dir" fetch origin "$revision" >&2
+  fi
+  git -C "$source_dir" checkout --detach "$revision" >&2
+fi
+[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$revision" ]] || { printf '%s\n' 'wrong Coglet source revision' >&2; exit 1; }
 # The embedded guest is always rebuilt from pinned source, never accepted from
 # stdin, an arbitrary Wasm path, or a previously installed cogletd binary.
 CARGO_TARGET_DIR="$PWD/target/factory" RUSTFLAGS='-C link-arg=--max-memory=16777216 -C strip=symbols' 

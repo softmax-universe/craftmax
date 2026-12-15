@@ -174,7 +174,8 @@ jobs:
     - name: Minecraft policy and real product Wasm composition
       run: |
         cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
-        timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
+        # Each product case starts real Wasm guests; retain the main repair bound.
+        timeout 300 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
     - name: Format and locked native check
       working-directory: examples/coglet-companion
       run: |

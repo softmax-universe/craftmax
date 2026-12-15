@@ -79,7 +79,7 @@ test('all events retain full native and Paper acceptance with bounded offline sm
     'node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs',
     './gradlew --no-daemon jar -x test', 'demo/server.sh up', 'node --test connector/paper/native-command-deck.test.mjs',
     'cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml',
-    'timeout 120 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs',
+    'timeout 300 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs',
     'cargo fmt --package craftmax-coglet-companion -- --check', 'cargo check --locked',
     'timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion',
     'timeout 120 python3 guest_smoke.py', 'timeout 120 node --test host_smoke.mjs',
