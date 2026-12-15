@@ -54,6 +54,17 @@ fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
     }
 }
 #[test]
+fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["exact authenticated owner gaze target", "solid sealed stone basin floor",
+        "closed stone rim", "central stone pedestal and spout", "water source blocks",
+        "water last", "interrupted or refused water placement is not done"] {
+        assert!(guidance.contains(rule), "missing fountain guidance: {rule}");
+    }
+}
+#[test]
 fn expanded_brief_can_be_followed_by_a_full_cohesive_batch() {
     let (mut h, corr) = start("Build a house");
     decide(&mut h, &corr, json!({"action":{"skill":"expand_build_brief","args_json":"{}"}}));
