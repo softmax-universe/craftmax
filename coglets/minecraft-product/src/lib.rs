@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
+mod blueprint;
+pub mod knowledge;
 mod receipts;
 mod validation;
 pub use receipts::compact_receipts;
@@ -35,8 +37,6 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
-    // Newest world surprises (reason/key only). Data for the next plan, never
-    // authority: they emit nothing and cannot start or retry an action.
     #[serde(default)]
     surprises: Vec<String>,
     #[serde(default)]
@@ -921,7 +921,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"superseded":flight.superseded,"outcome":receipt}).to_string());
+            job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;

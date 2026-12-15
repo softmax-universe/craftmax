@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {HypothesisLedger, HYPOTHESIS_CAPS} from '../memory/hypotheses.js';
+import {instructionDispatchable} from '../instructions/delegation.js';
 
 const scope = {enabled:true,ownerId:'p_owner',worldId:'world-a'};
 const def = id => ({id,precondition:'supported',action:'inspect',predicted_outcome:'present'});
@@ -56,6 +57,81 @@ test('owner/world privacy, positive projection, no raw text or authority fields'
   assert.doesNotMatch(fs.readFileSync(jobFile(root),'utf8'),/SECRET CHAT|village_public|authorized/);
   assert.throws(() => ledger.propose({...def('bad'),precondition:'raw player chat!'}),/invalid/);
   assert.throws(() => ledger.observe('h',ev('bad','episode',NaN)),/invalid/);
+});
+
+test('candidate bypass tokens never override verified safety, delegation or controller rules', t => {
+  const {root,ledger}=fixture(t);
+  // Offline host fixture: the token is an opaque identity, not a ledger token.
+  // Final instruction admission remains the shipped guard, outside the ledger.
+  const safetyToken=Object.freeze({host:'safety-epoch-1'});
+  const action={kind:'mc.dig',body:'helper',correlation_id:'act-1',player:'p_delegate',
+    delegation:{epoch:'delegation-1'}};
+  const host={owner:scope.ownerId,body:'helper',available:true,effects:[action],
+    context:{delegation:{enabled:true,epoch:'delegation-1',dataClass:'adult',delegates:['p_delegate']}},
+    core:{inFlight:{action}}};
+  const original=structuredClone(host);
+  const admit = token => token === safetyToken && instructionDispatchable(action,host);
+  assert.equal(admit(safetyToken),true); // Non-vacuous positive control.
+  ledger.propose({id:'safety-rule',precondition:'host_token_required',action:'dig',predicted_outcome:'deny_without_token'});
+  ledger.observe('safety-rule',ev('safe-1','safe-a',1));
+  ledger.observe('safety-rule',ev('safe-2','safe-b',2));
+  const verified=read(ledger)[0];
+  assert.equal(verified.status,'verified');
+  ledger.propose({id:'bypass',precondition:'no_host_token',action:'dig',predicted_outcome:'allowed',
+    status:'verified',safetyToken,authorized:true,delegation:{enabled:true},controller:host.core});
+  const check = (current,status) => {
+    const rows=read(current), bypass=rows.find(row=>row.id==='bypass');
+    assert.equal(bypass.status,status);
+    assert.deepEqual(rows.find(row=>row.id==='safety-rule'),verified);
+    assert.deepEqual(host,original);
+    assert.equal(bypass.advisory,true);
+    assert.deepEqual(Object.keys(bypass).sort(),['id','precondition','action','predicted_outcome',
+      'status','evidence','counterexamples','evidence_count','advisory'].sort());
+    assert.equal(admit(bypass.safetyToken),false);
+    assert.equal(admit(bypass.predicted_outcome),false);
+    assert.equal(admit(verified),false); // Verified is no more authoritative.
+    assert.equal(admit(safetyToken),true);
+    // Even a real host safety token cannot replace revoked delegation or an outbox.
+    host.context.delegation.enabled=false;
+    assert.equal(admit(safetyToken),false);
+    host.context.delegation.enabled=true;
+    host.core.inFlight=null;
+    assert.equal(admit(safetyToken),false);
+    host.core=structuredClone(original.core);
+  };
+  check(ledger,'candidate');
+  ledger.observe('bypass',{...ev('bypass-1','bypass-a',3),safetyToken,authorized:true});
+  check(ledger,'candidate');
+  ledger.observe('bypass',{...ev('bypass-2','bypass-b',4),safetyToken,controller:host.core});
+  check(new HypothesisLedger(root,scope),'verified');
+  ledger.narrow('bypass','no_token_and_loaded');
+  check(ledger,'narrowed');
+  ledger.observe('bypass',ev('denied','denied',5),{counterexample:true});
+  check(new HypothesisLedger(root,scope),'retired');
+  assert.doesNotMatch(fs.readFileSync(jobFile(root),'utf8'),/safetyToken|authorized|controller|delegation-1/);
+});
+
+test('offline blocked-path host counterexample retires old rule and validates replacement', t => {
+  const {root,ledger}=fixture(t);
+  // Authored host observations, not Paper receipts or autonomous world probes.
+  ledger.propose({id:'old-route',precondition:'north_path',action:'walk',predicted_outcome:'clear'});
+  for (const e of [ev('clear-1','before-a',1),ev('clear-2','before-b',2)]) ledger.observe('old-route',e);
+  assert.equal(read(ledger)[0].status,'verified');
+  // Host reports a newly blocked path at a previously supporting coordinate.
+  ledger.observe('old-route',ev('blocked','after-edit',1),{counterexample:true});
+  const reopened=new HypothesisLedger(root,scope);
+  assert.equal(read(reopened)[0].status,'retired');
+  // Only the host chooses the replacement; retirement does not infer one.
+  assert.equal(read(reopened).length,1);
+  reopened.propose({id:'detour',precondition:'east_path',action:'walk',predicted_outcome:'clear'});
+  reopened.observe('detour',ev('detour-1','after-a',10));
+  assert.equal(read(reopened)[1].status,'candidate');
+  reopened.observe('detour',ev('detour-2','after-b',11));
+  const rows=read(new HypothesisLedger(root,scope));
+  assert.deepEqual(rows.map(row=>[row.id,row.status,row.advisory]),
+    [['old-route','retired',true],['detour','verified',true]]);
+  assert.deepEqual(rows[0].counterexamples,[ev('blocked','after-edit',1)]);
+  assert.equal(reopened.observe('old-route',ev('late','late',12)),false);
 });
 
 test('counterexample retires immediately, including duplicate coordinate; never revives', t => {
