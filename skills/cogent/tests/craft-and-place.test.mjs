@@ -110,6 +110,26 @@ test('unsupported/extra/incomplete parameters refuse without registry edits', ()
     assert.throws(() => runner(io, { task: { id: 'bad', skill: 'craft-and-place', params } }));
   }
 });
+for (const window of ['query', 'registry']) test(`Stop during final ${window} fences dispatch`, async () => {
+  const io = new Aide(); io.items[block] = 1;
+  let r, triggered = false;
+  const pull = io.pull.bind(io), registry = io.registry.bind(io);
+  io.pull = async (name, payload, app) => {
+    const result = await pull(name, payload, app);
+    if (window === 'query' && r?.state.status === 'in_flight' && payload.args?.what === 'entities') {
+      triggered = true; io.owner.stop_epoch = 'stopped';
+    }
+    return result;
+  };
+  io.registry = async () => {
+    const result = await registry();
+    if (window === 'registry' && r?.state.status === 'in_flight') { triggered = true; io.owner.stop_epoch = 'stopped'; }
+    return result;
+  };
+  r = runner(io);
+  assert.equal((await finish(r)).unknown, true); assert.equal(triggered, true);
+  assert.equal(io.acts().length, 0);
+});
 test('failed craft is terminal; no gathering or recursive fallback', async () => {
   const io = new Aide(); io.items = {};
   const r = runner(io); assert.match((await finish(r)).failed, /missing_materials/);

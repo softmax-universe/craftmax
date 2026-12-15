@@ -2,8 +2,9 @@
 // Offline host policy, not Paper qualification. One cell, no movement or recipes.
 import { MinecraftRunner } from './runner.mjs';
 import { T } from './_toolbox.js';
-import { contract, validate } from './schema.mjs';
+import { contract, validate, validateContract } from './schema.mjs';
 import { insideClaim } from './worksites.mjs';
+import { normalize, capability } from './adapter.mjs';
 const supported = ['dirt', 'cobblestone', 'stone', 'crafting_table',
   ...['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry', 'pale_oak', 'crimson', 'warped'].map(s => `${s}_planks`)].map(s => `minecraft:${s}`);
 const air = new Set(['minecraft:air', 'minecraft:cave_air']);
@@ -79,7 +80,27 @@ export class CraftAndPlaceRunner extends MinecraftRunner {
     if (this.task.skill !== 'craft-and-place') throw Error('craft-and-place only');
   }
   async observe() {
-    return { ...await super.observe(), expectedOwner: this.config.owner, now: Date.now() };
+    const obs = { ...await super.observe(), expectedOwner: this.config.owner, now: Date.now() };
+    // Queries yield after mc.state. Re-pull custody before trusting their view.
+    const current = await this.readState();
+    if (JSON.stringify(current.owner) !== JSON.stringify(obs.owner) || JSON.stringify(current.claim) !== JSON.stringify(obs.claim)
+      || !same(current.own.pos, obs.own.pos) || current.bodyTask !== null) throw Error('custody_changed: state changed during queries');
+    return obs;
+  }
+  async readState() {
+    const raw = await this.io.pull(this.config.state, { body: this.config.body }, this.config.app);
+    validateContract(raw, 'events/mc.state.json');
+    return { ...normalize(raw, {}, { ...this.config, task: this.task }), expectedOwner: this.config.owner, now: Date.now() };
+  }
+  async app() {
+    const app = await super.app();
+    // Base runner refreshes capabilities after checkpoint. That await can also
+    // yield to Stop: close it with a fresh state pull before synchronous send.
+    if (this.state?.status === 'in_flight') {
+      capability(app, 'pull', this.config.state, { body: this.config.body });
+      admission(await this.readState(), structuredClone(this.state.mem), this.state.intent.op.slice(3));
+    }
+    return app;
   }
   async checkpoint() {
     await super.checkpoint();
