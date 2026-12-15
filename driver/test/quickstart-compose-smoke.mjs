@@ -41,7 +41,7 @@ try {
   owner.bot.chat('/helper claim');await until(()=>messages.some(s=>/claim/i.test(s)));
   owner.bot.chat('/helper spawn Pip');await until(()=>messages.some(s=>s.includes('I can help with Minecraft jobs')));
   assert.match(rcon('time query daytime'),/1000/);
-  assert.match(rcon('gamerule doWeatherCycle'),/false/);
+  assert.match(rcon('gamerule advance_weather'),/false/);
   rcon('setblock -2 78 0 chest');
   rcon('data merge block -2 78 0 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:64}]}');
   const V=owner.bot.entity.position.constructor;
@@ -56,7 +56,7 @@ try {
   assert.match(rcon('data get block -2 78 0 Items[0].count'),/10/);
   const rows=audit();assert.equal(rows.filter(r=>r.op==='mc.pickup').length,0);
   assert.equal(rows.filter(r=>r.op==='mc.place' && r.result?.code==='placed').length,54);
-  console.log('PASS: fresh images/token, Paper 1.21.8 join, greet, clear day, 54 exact cells + hollow doorway, source 64→10, no pickup');
+  console.log('PASS: fresh images/token, Paper 26.4 join, greet, clear day, 54 exact cells + hollow doorway, source 64→10, no pickup');
   owner.bot.chat('Pip, follow');await sleep(1000);
   rcon('tp Owner -6 78 -6');
   await until(()=>owner.entities('allay').some(e=>e.position.x < -3 && e.position.z < -3));
