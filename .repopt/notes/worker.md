@@ -82,10 +82,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
-- Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper. Read-only landmark surveys: `skills/cogent/README.md`; literal observed material signatures only, no registry/runtime wiring or authority.
-- Cogent: `skills/cogent/README.md`, `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper; surveys grant no authority.
-- Cogent: `skills/cogent/README.md`; offline≠Paper; surveys grant no authority.
-Merge-group physical gates retain full story scope and consume `complete-story-baseline`; `changes.full_suite` must therefore be true for every merge group, even when its file diff does not touch the shard scheduler. PR smoke selection remains unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+- Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
