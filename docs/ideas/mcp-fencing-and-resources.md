@@ -44,6 +44,35 @@ implements only read-only stdio manual/state resources. Manual JSON reuses the
 current model-facing tool list; state JSON reuses the guarded helpers projection.
 `driver/test/mcp-resources.test.mjs` checks SDK discovery/read, exact tool/schema
 parity, lifecycle/privacy and zero action/query/pull/reconnect effects. In-memory
-checks do not prove Paper execution or model quality. HTTP, generation fencing,
-idempotency and takeover remain unchecked; this does not ship the whole idea or
-close issue #135.
+checks do not prove Paper execution or model quality. HTTP generation fencing,
+HTTP idempotency and takeover remain unchecked; this does not ship the whole idea
+or close issue #135.
+
+## Explicit stdio operation-ID subset
+
+`tools/call` accepts `_meta.operation_id` (1..256 UTF-8 bytes) for schema-backed
+actions only. No ID means the legacy path, with fresh host-generated wire IDs;
+there is no JSON-RPC-ID fallback. Helpers/events remain live observations.
+Within one MCP process, an ID binds the resolved body, operation, canonical args,
+defaulted deadline and authenticated physical body generation. Matching pending
+calls join one promise; settled calls return the same tool result. Different
+bindings refuse `operation_conflict`. Final socket admission rechecks physical
+generation after pacing; this is not HTTP generation negotiation or takeover.
+
+The default cache holds at most 256 IDs, with a five-minute settled-result TTL
+and at most 64 KiB per retained result. Settled entries expire lazily; after TTL,
+an ID may execute again, so clients must not retry outside that window. Pending,
+failed/lost-response and oversized-result records never expire or get evicted:
+they retain a bounded `operation_uncertain` tombstone, and unsafe new admission
+refuses `operation_capacity`. Restart loses these process-local records and is
+not permission to replay uncertain effects. Adapter disconnect still closes the
+session; no reconnection or persistence is introduced. Caller IDs never become
+wire correlation IDs and grant no authorization.
+
+Evidence: `node --test driver/test/mcp-idempotency.test.mjs` uses the real MCP SDK
+and a loopback WebSocket adapter stand-in to count frames for concurrent/settled
+duplicates, changed args/deadline/op/body, body replacement and paced admission,
+live-session timeout/late receipt, disconnect uncertainty, TTL/capacity, oversized
+results and legacy calls. `npm --prefix driver test` and
+`repopt doctor . --run-probes --quiz` remain required. This is protocol-edge
+stand-in evidence, not Paper effect/takeover or HTTP proof. The idea remains open.

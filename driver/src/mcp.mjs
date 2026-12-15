@@ -5,6 +5,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema, ListResourcesRequestSchema,
   ReadResourceRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { schemas, opNames, actionSchema } from './schema.mjs';
+import { McpIdempotency } from './mcp-idempotency.mjs';
 
 const Ajv2020 = /** @type {typeof import('ajv/dist/2020.js').Ajv2020} */ (Ajv2020Module.default ?? Ajv2020Module);
 const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -62,7 +63,8 @@ const observationTools = [
       wait_s: { type: 'number', minimum: 0, maximum: 60 } } } },
 ];
 
-export function createMcpServer(session) {
+export function createMcpServer(session, { idempotency = {} } = {}) {
+  const operations = new McpIdempotency(idempotency);
   const generated = actionTools();
   const mapping = new Map(opNames().map((op, i) => [generated[i].name, op]));
   if (mapping.size !== generated.length) throw new Error('MCP tool name collision');
@@ -111,7 +113,22 @@ export function createMcpServer(session) {
       else if (name === 'events') result = await session.events(input);
       else {
         const { body, deadline_s = 10, ...args } = input;
-        result = await session.act(mapping.get(name), body, args, deadline_s);
+        const op = mapping.get(name);
+        const meta = request.params._meta;
+        if (meta && Object.hasOwn(meta, 'operation_id')) {
+          const selected = session.body(body);
+          const generation = session.physicalGeneration(selected);
+          if (!generation) return failure('operation_generation_unavailable');
+          return await operations.run(meta.operation_id, { op, body: selected, args, deadline_s }, generation, async () => {
+            // The cache reserves before this microtask. Do not cross an ABA or
+            // disconnect between selection and dispatch (no wire-id override).
+            session.check();
+            if (session.physicalGeneration(selected) !== generation) throw Error('physical generation changed');
+            const value = await session.actForMcp(op, selected, args, deadline_s, generation);
+            return { content: [{ type: 'text', text: JSON.stringify(value) }], structuredContent: value };
+          });
+        }
+        result = await session.act(op, body, args, deadline_s);
       }
       // Refusals are successful tool exchanges: inspect the adapter's status/code.
       return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };
