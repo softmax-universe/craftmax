@@ -2300,6 +2300,51 @@
       }
     ]
   },
+  "evals/harbor/follow-stationary/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "205d3dd6c935d05349f061431255abd67401251e9ba190db530ba0d6ac985565",
+    "callsSignature": "3cf6dc25544dd2a291af4d1e01808a85e0951f017736e408aff8c7dd5494e1a0",
+    "callCount": 71,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "52ba5cdd3878dc77e2830f206581a0ccbb9cfe0e8a0a5cb37cfc8f5daa616cdc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/small-saved-score.mjs",
+        "target": "evals/jobs/small-saved-score.mjs",
+        "signature": "259f79c3e25c37d5fac9a2b9c5bc0bf8289a4c162bd4148dd85b058b3514c045"
+      }
+    ]
+  },
   "evals/instructions/author-corpus-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "155b9229d32b145036dcd6ed624a0e5ca78b4e42a13418e5d7189186713a3ce4",
