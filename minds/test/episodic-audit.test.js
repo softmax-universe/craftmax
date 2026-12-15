@@ -144,6 +144,13 @@ test('rejects malformed, cyclic, deep, non-JSON and oversized inputs without inv
     assert.throws(()=>audit({}, {maxGrowthBytes}),/Invalid/);
   assert.throws(()=>audit({}, {reader:null}),/Invalid/);
   assert.throws(()=>audit({}, {baseline:null}),/Invalid/);
+  let getterCalls = 0;
+  class HostArray extends Array {
+    get toJSON() { getterCalls++; return () => []; }
+  }
+  assert.throws(()=>audit({notes:new HostArray()}),/Invalid/);
+  assert.throws(()=>audit({}, {reader:{plotIds:new HostArray()}}),/Invalid/);
+  assert.equal(getterCalls,0);
 });
 
 test('CLI integration: JSON reports, bounded growth, private error handling and no writes', t => {

@@ -19,7 +19,9 @@ function validate(value) {
     if (typeof v === 'string') size += Buffer.byteLength(v);
     else if (typeof v === 'number') { if (!Number.isFinite(v)) throw new TypeError('Invalid audit input'); }
     else if (v !== null && typeof v === 'object') {
-      if (active.has(v) || (!Array.isArray(v) && ![Object.prototype, null].includes(Object.getPrototypeOf(v))))
+      if (active.has(v) || (Array.isArray(v)
+        ? Object.getPrototypeOf(v) !== Array.prototype
+        : ![Object.prototype, null].includes(Object.getPrototypeOf(v))))
         throw new TypeError('Invalid audit input');
       if (Array.isArray(v) && v.length > 20000) throw new TypeError('Invalid audit input');
       active.add(v);
