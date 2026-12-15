@@ -5,7 +5,7 @@ use coglet_fast_loop_reference::{
     routing::{Config, Router},
 };
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
-use coglet_trace::latency::{Measurements, Milestone, TurnLatency};
+use coglet_runtime::trace::latency::{Measurements, Milestone, TurnLatency};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
