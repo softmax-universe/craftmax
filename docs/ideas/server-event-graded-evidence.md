@@ -36,6 +36,23 @@ crafted at a crafting table the player placed.
 - The Orbit runtime and macromackie's workshop shell.
 - This adds a check. It does not replace the world-state checks.
 
+## Offline helper slice (not whole-idea completion)
+
+`evals/graders/event-binding.mjs` implements `countPickups`, `requireCraft`,
+`samePosition` and per-revision grades for trusted authored input only. See
+[event input/evidence boundary](../../evals/graders/event-binding.README.md).
+The canonical ActionLog and wire-log comparator were inspected: existing audit
+`id`, `at`, `session`, `op`, `args`, `result` fields are reused, but native audit
+has no actor/connection/policyRevision or pickup/table provenance producer yet.
+The additional local fields/operations are an authored-fixture seam, not a native
+recording, adapter/wire contract extension or physical acceptance claim.
+
+`node --test evals/graders/event-binding.test.mjs` exercises natural-vs-give and
+second-player exclusions, exact table placement provenance, policy partitions,
+malformed bindings and duplicate IDs. No exporter/replay/BQ4 integration or live
+inference is included. The native producer and owned Paper trial remain required;
+the whole idea and the physical acceptance criteria below remain incomplete.
+
 ## Acceptance Criteria
 
 - [ ] Stone trial test: cobblestone given by `/give` or by a second player does not count.
