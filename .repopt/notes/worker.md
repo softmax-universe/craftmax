@@ -1,7 +1,5 @@
 # CraftMax worker notes
 
-- Paper audit: `evals/audits/`.
-Demo owns daemon lifecycle; port25801 (fixture tests).
 
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 Demo owns daemon:25801.
