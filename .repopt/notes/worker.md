@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
+Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`. `scripts/demo-coglet.sh` owns fresh companion init/daemon (loopback `COGLET_DAEMON_PORT`, default25801), PID-matched health wait and teardown; launcher fixtures: `node --test scripts/demo-coglet.test.mjs` (not native/world proof).
 
 - Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.

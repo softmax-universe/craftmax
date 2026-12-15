@@ -3,10 +3,107 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { preflight, schemaParity } from './demo-coglet-preflight.mjs';
 import { demoOwner } from './demo-coglet-owner.mjs';
 import { createHmac } from 'node:crypto';
+// Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
+test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
+  const execute = promisify(execFile);
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure']) {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
+    const put = (path, text) => {
+      const file = join(dir, path);
+      mkdirSync(join(file, '..'), { recursive: true });
+      writeFileSync(file, text, { mode: 0o755 });
+    };
+    put('scripts/demo-coglet.sh', readFileSync('scripts/demo-coglet.sh', 'utf8'));
+    put('scripts/demo-coglet-preflight.mjs', '');
+    put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
+    put('scripts/demo-coglet-setup.mjs', '');
+    put('demo/jdk.sh', '#!/usr/bin/env bash\necho /unused/jdk\n');
+    put('adapter/fabric/gradlew', '#!/usr/bin/env bash\nexit 0\n');
+    put('demo/fabric-server.sh', `#!/usr/bin/env bash
+case "$1" in
+  up|down) echo "server-$1" >> "$TEST_EVENTS" ;;
+  env) printf 'export ADAPTER_PORT=29880 ADAPTER_TOKEN_FILE=%q MC_PORT=29865\\n' "$TEST_TOKEN" ;;
+esac
+`);
+    put('companion', `#!/usr/bin/env node
+import { appendFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+const log = value => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(value) + '\\n');
+const args = process.argv.slice(2);
+log({ args, fabric: process.env.CRAFTMAX_FABRIC_URL, token: process.env.ADAPTER_TOKEN_FILE });
+if (args[0] === '--init') {
+  if (process.env.TEST_MODE === 'init-failure') process.exit(7);
+  if (args[1] !== '--approve-bootstrap' || existsSync(args[2])) process.exit(8);
+  mkdirSync(args[2]);
+} else {
+  if (!existsSync(args[1])) process.exit(9);
+  if (process.env.TEST_MODE === 'daemon-failure') process.exit(10);
+  const [host, port] = args[2].split(':');
+  let healthy = false;
+  const server = createServer((req, res) => {
+    log({ health: req.url, healthy });
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ ok: true, result: { pid: process.pid, state: healthy ? 'ready' : 'starting' } }));
+  }).listen(Number(port), host);
+  setTimeout(() => { healthy = true; }, 250);
+  process.on('SIGTERM', () => { log({ stopped: process.pid }); server.close(() => process.exit(0)); });
+}
+`);
+    // .mjs is unnecessary for this executable; Node detects module syntax on supported Node22+.
+    put('examples/flightdeck/run.mjs', `import { appendFileSync } from 'node:fs';
+const response = await fetch(process.env.COGLET_DAEMON_URL + '/health');
+const health = await response.json();
+if (health.result.state !== 'ready') process.exit(11);
+appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deck: process.env.COGLET_DAEMON_URL, pid: health.result.pid }) + '\\n');
+`);
+    put('scripts/smoke-coglet-demo.mjs', `await new Promise(r => setTimeout(r, 500));
+if (!process.env.COGLET_DAEMON_URL) process.exit(12);
+process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
+    try {
+      // Reserve a free test port; the owned child must serve its own PID before UI launch.
+      const { createServer } = await import('node:net');
+      const reservation = createServer();
+      await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
+      const port = reservation.address().port;
+      await new Promise(resolve => reservation.close(resolve));
+      const events = join(dir, 'events');
+      let status = 0;
+      try {
+        await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : [])], {
+          cwd: dir, timeout: 10_000, env: { ...process.env, CRAFTMAX_SERVER_ADAPTER: 'fabric',
+            CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
+            COGLET_DAEMON_PORT: String(port), TEST_EVENTS: events, TEST_TOKEN: join(dir, 'adapter.token'), TEST_MODE: mode },
+        });
+      } catch (error) { status = error.code; }
+      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : 0);
+      const lines = readFileSync(events, 'utf8').trim().split('\n');
+      assert.equal(lines[0], 'server-up');
+      assert.equal(lines.at(-1), 'server-down');
+      const rows = lines.slice(1, -1).map(line => JSON.parse(line));
+      assert.equal(rows[0].args[0], '--init');
+      assert.equal(rows[0].fabric, 'ws://127.0.0.1:29880');
+      assert.equal(rows[0].token, join(dir, 'adapter.token'));
+      if (!mode.endsWith('failure') || mode === 'smoke-failure') {
+        assert.deepEqual(rows[1].args, ['--daemon', rows[0].args[2], `127.0.0.1:${port}`]);
+        const ui = rows.findIndex(row => row.deck);
+        assert.ok(ui > 1);
+        assert.equal(rows[ui].deck, `http://127.0.0.1:${port}`);
+        assert.ok(rows.slice(0, ui).some(row => row.health === '/health' && !row.healthy), 'waits through non-ready health');
+        assert.equal(rows.at(-1).stopped, rows[ui].pid);
+        assert.throws(() => process.kill(rows[ui].pid, 0), { code: 'ESRCH' });
+        await assert.rejects(fetch(`http://127.0.0.1:${port}/health`));
+      } else {
+        assert.ok(!rows.some(row => row.deck), 'never launches UI after native startup failure');
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
 test('offline owner derivation matches Java offline UUID and adapter lengths', () => {
   const key = Buffer.alloc(32, 7);
   // Java UUID.nameUUIDFromBytes for OfflinePlayer:Notch.
