@@ -20,6 +20,14 @@
       }
     ]
   },
+  "evals/colympics/deep-dive-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8c685862b6522e7a92a2060a19d68658e614452209ac297cfb72ff8ac2746116",
+    "callsSignature": "6df712958946a92f5981cfac3da6098e8721028317f4bf54ace96009dd206b9e",
+    "callCount": 120,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/cogent-tutorial/artifacts.mjs": {
     "classification": "fixture-only",
     "executableSignature": "778a78768c1dc44ae1b899d0528a2729cbb6fd1b7b0c10719e9041593faa3a48",
