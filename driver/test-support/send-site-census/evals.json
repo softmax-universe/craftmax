@@ -4963,6 +4963,27 @@
       }
     ]
   },
+  "evals/replay/goal-audit.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6c4999470dba4f34ac75644a10f48a1c95f39c263976995396de3c4ef828cdbf",
+    "callsSignature": "5cbe1702cc8188ebce054d9b0f7733bcb88fc94753ac3a849fa72a1337027f58",
+    "callCount": 63,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "f80a72ac0ef77b6f16b0c3f2c3c1713717adca130d9cf90e0d57a562f73f16dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./action-audit.mjs",
+        "target": "evals/replay/action-audit.mjs",
+        "signature": "fc82e98cb8d9795209acf266d3fa8d727c78c138b007048858b2aadcba101ee9"
+      }
+    ]
+  },
   "evals/replay/limits.mjs": {
     "classification": "fixture-only",
     "executableSignature": "e8e9d391d576e933b778f9a8b157c8b39abdc000b4d0a819eb4895b8e5e134f9",

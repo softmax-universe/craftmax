@@ -4935,6 +4935,58 @@
       }
     ]
   },
+  "driver/src/owner-authme.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "73d3a5326d019fe1682f12c9069a7daa64499ddc2d01ed406e0d425d9e2c0224",
+    "callsSignature": "db5e16f99d16c49b0f8a9bea483d3e732f4a36a77577bab52a3d47e45cc9cfbb",
+    "callCount": 123,
+    "sendSites": [
+      {
+        "context": "<module>/attachAuthMe/send",
+        "callee": "bot.chat",
+        "type": "CallExpression",
+        "signature": "83378f675ccae7801e579d1abd5a336b4505ffa45b69b633326a801e724f011e"
+      },
+      {
+        "context": "<module>/attachAuthMe/onMessage",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "80ab36630de4cff077d07636098b4e1508715f66c2c1c054be3dbc2e839f1deb"
+      },
+      {
+        "context": "<module>/attachAuthMe/onMessage",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "060edd3fe10486c523790e4a84da02fba51a3cb898b3c58679f08fb9681dc025"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c28386e901ba181bffde0d6cd6bd19a3bb4665b8fdefd89ed9047194b3e2a2b2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "3eebbf7aa4f834e9fa0fe601bb1ad382eb326876f37b7854075e55981f2f85df"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "929b06edd8513b3b9b079fec4c1aa9754f9f48cca6339764163ab06fb2b8bd5d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      }
+    ]
+  },
   "driver/src/owner-jobs-host.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "e60b764ff6c165ee44d4433bcfa082707dadd9853e50dee34f0fb6b302b97a5d",
@@ -5061,9 +5113,9 @@
   },
   "driver/src/owner.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "306a91d1fb1a2b017be55fa07659e6dedd0055334d200f957ae865effd43e6bf",
-    "callsSignature": "52a2d9eed864f0532e04d442553d123822c2ff28ec6a7202acd70c4a900e6bb4",
-    "callCount": 49,
+    "executableSignature": "1f61f19d0b86bd90392a441ff69fc9887159868c11ea4720b5172140f9a1e73c",
+    "callsSignature": "4b2cc3e34ffc1ac6e602cbe2eecebf07faa6eef42a8df1472e134fbbb4e35467",
+    "callCount": 56,
     "sendSites": [],
     "imports": [
       {
@@ -5071,6 +5123,12 @@
         "specifier": "mineflayer",
         "target": null,
         "signature": "ded728073b1839c9e7f39d36ee6d088ded5e13e1c701fd6249c5645c5329d7d6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./owner-authme.mjs",
+        "target": "driver/src/owner-authme.mjs",
+        "signature": "869fb297b21e4549d9202335613c94b70f0af919777fbec751538119ee6b7fdc"
       }
     ]
   },
