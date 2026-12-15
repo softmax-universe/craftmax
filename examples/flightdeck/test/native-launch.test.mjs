@@ -61,7 +61,7 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
         const installed=prompt.available_catalog?.skills.some(s=>s.id===id);
         if(plannerCalls===1){
           assert.equal(installed,false);
-          assert.ok(!prompt.catalog.skills.some(s=>s.id===id));
+          assert.ok(!JSON.parse(message.payload.systemPrompt).catalog.skills.some(s=>s.id===id));
           reply={reply:null,action:{skill:'request_capability',args_json:JSON.stringify(details)}};
         } else if(prompt.active_request?.includes('Stand still instead')) reply={reply:null,action:null,disposition:'done'};
         else {
