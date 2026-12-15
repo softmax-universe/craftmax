@@ -77,9 +77,38 @@ scan and justify every nonzero budget in independent review. An exception has
 `target`, `class`, `type`, `id`, `package`, `version`, `severity`, `disposition`,
 `owner`, `reason`, and timezone-qualified ISO `expires`. No wildcard matching.
 
-No real baseline counts or approved exceptions are supplied here: this worker
-cannot access the Docker socket and has no Trivy executable. Inventing a
-baseline would weaken acceptance. The checker and tests are therefore a
-candidate, not an enforced CI gate yet. Wiring a required CI invocation needs
-protected-path authority; this card changes no workflow. Do not close #212 or
-merge until actual qualification, reviewed baseline and CI enforcement exist.
+## Observed qualification evidence (not a classified baseline)
+
+Existing `demo.yml` dispatch run
+[49475094164](https://github.com/softmax-universe/craftmax/actions/runs/49475094164)
+completed successfully on candidate commit
+`70b06d2b86462a63484420905e91bc147a6feb5f` on 2026-12-15. No workflow was
+changed. All twelve group/variant shards and the aggregate passed. The retained
+`kit-qualification/qualification.json` reports 22 suites, 154 reference checks
+passed, zero failures and zero skips; the mutant reports 153 passed, exactly
+one failure (unsupported-version rejection in `connection`), and zero skips.
+This is the current inventory, not an assertion that only 139 checks ran.
+
+The core/reference job (152304701200) built image
+`sha256:c28ba1e90ab788df97cb4dfdf5af9605cc304cc2d6b32e2450ac1b150c5b37cc`.
+Its build log resolves the pinned index and linux/amd64 manifest recorded above.
+The existing `CRAFTMAX_SCAN_IMAGE=1` path ran the all-layer secret check and
+generic Trivy scan successfully. The generic scan reported zero secrets and
+755 vulnerability occurrences. These are observed inventory counts, NOT
+classified findings, approved exceptions, or evidence of exploitability.
+The installer verified the pinned Trivy 0.77.0 download. The existing scan
+output does not retain the archive hash, package-level classification or DB
+metadata required by this budget checker; the transient archive/image were
+removed by the selftest cleanup. Do not reconstruct those missing facts from
+advisory IDs or aggregate counts. The job invoked `demo/kit-selftest.sh` directly,
+not the separate `scripts/check.sh secrets IMAGE.tar` acceptance command.
+
+All 16 seeded budget tests pass locally. The local worker still cannot access
+the Docker socket. No classified baseline or approved exceptions are supplied.
+The checker remains a candidate, not an enforced CI gate: current
+`.github/workflows/demo.yml:905-906` invokes only the existing selftest/scan path,
+and `demo/kit-selftest.sh:39-43` does not call this checker. Wiring the required
+CI invocation needs protected-path authority and an explicitly reviewed policy
+location beyond the four declared files; this card changes no workflow.
+Do not close #212 or merge until the real provenance-aware scan, reviewed
+baseline, exact required acceptance commands and CI enforcement exist.
