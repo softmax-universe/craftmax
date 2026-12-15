@@ -2300,6 +2300,14 @@
       }
     ]
   },
+  "evals/graders/stone-trial.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "94d636de90111ba5a580bb1237dcd37723881c50cc239930480eb13a66bff21e",
+    "callsSignature": "b5dde4a4da388dbaa1e77e5a5ee0289d65986b1b96141a39cce6badec674b86c",
+    "callCount": 82,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/instructions/author-corpus-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "155b9229d32b145036dcd6ed624a0e5ca78b4e42a13418e5d7189186713a3ce4",
