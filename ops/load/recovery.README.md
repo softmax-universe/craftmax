@@ -38,7 +38,9 @@ checks the retained endpoint application ledger through cleanup.
 
 JSON reports wall/recovery duration, expected/completed/missing helper counts,
 probe/failure counts, total/fresh applications, duplicate applications and
-uncertain applications/replays. Recovery duration starts at disconnect and ends
+uncertain applications/replays. Completed counts historical fresh receipts; missing helpers counts the union of
+uncompleted helpers and unavailable/current-generation-missing routes at the final
+pre-cleanup snapshot. Recovery duration starts at disconnect and ends
 after all receipts and the bounded observation, not at route readiness. On a
 failure it reports elapsed recovery time when disconnect had started. A success
 has `size` fresh applications and `size+1` total applications: the extra one is

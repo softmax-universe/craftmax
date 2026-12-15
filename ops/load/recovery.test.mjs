@@ -41,6 +41,13 @@ test('old receipt cannot stand in for missing fresh correlated receipt',async()=
   }});
   assert.equal(r.status,'failed');assert.ok(r.failedProbes>0);assert.ok(r.missingHelpers>0);
 });
+test('a shard lost after fresh receipts cannot pass on historical completion',async()=>{
+  const r=await runRecovery(small,{afterProbes:async({connector,endpoints,shards})=>{
+    const e=endpoints[1];e.tokens.clear();e.latest.terminate();
+    await until(()=>shards[1].every(b=>!connector.routes.has(b)));
+  }});
+  assert.equal(r.status,'failed');assert.equal(r.completed,6);assert.equal(r.missingHelpers,2);
+});
 test('a duplicate actual application fails even when every fresh receipt passed',async()=>{
   const r=await runRecovery(small,{afterProbes:async({connector,endpoints})=>{
     const e=endpoints[1],n=e.applications.length;

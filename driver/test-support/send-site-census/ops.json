@@ -357,9 +357,9 @@
   },
   "ops/load/recovery.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5253a831050c50eb1abd442bbe45907082f9029841f99b528dafe39369bf935b",
-    "callsSignature": "2e778b09cca9a594f75c43ade45fd60e21bda5416c5724323b6619bbb667dfe6",
-    "callCount": 106,
+    "executableSignature": "bb306cf1839a43deea6d0f4ff86a93ff4a48e76409fc72f35da537e672f1b7e7",
+    "callsSignature": "6f57a6c6348892825b73582deb9c1b8dc57cb795bb832deb4d6bcd85838c5da4",
+    "callCount": 111,
     "sendSites": [
       {
         "context": "<module>/runRecovery/uncertain",

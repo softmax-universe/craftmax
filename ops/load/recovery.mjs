@@ -84,6 +84,11 @@ export async function runRecovery(options={}, {setup=()=>{},disconnected=()=>{},
     // No reflected payloads, credentials, identities or raw exception text.
     report.failure='recovery fixture did not complete';
   } finally {
+    // Snapshot availability before our own cleanup removes every route.
+    const missing=new Set(bodies.filter((b,i)=>{
+      const route=connector?.routes.get(b),server=connector?.servers.get(endpoints[i%config.adapters]?.id);
+      return !completed.has(b)||!server?.ready||route?.server!==server.id||route?.generation!==server.generation;
+    }));
     clearTimeout(timer);connector?.stop();
     for(const fn of cleanup.reverse())await fn();
     const applications=endpoints.flatMap(e=>e.applications),counts=new Map();
@@ -93,7 +98,7 @@ export async function runRecovery(options={}, {setup=()=>{},disconnected=()=>{},
     report.uncertainReplays=Math.max(0,report.uncertainApplications-1);
     report.freshApplications=applications.filter(m=>freshIds.has(m.id)).length;
     report.duplicateApplications=[...counts.values()].reduce((n,c)=>n+Math.max(0,c-1),0);
-    report.completed=completed.size;report.missingHelpers=config.size-completed.size;
+    report.completed=completed.size;report.missingHelpers=missing.size;
     report.wallMs=performance.now()-start;
     if(recoveryStart!==undefined&&report.recoveryMs===null)report.recoveryMs=performance.now()-recoveryStart;
     if(report.missingHelpers||report.failedProbes||report.duplicateApplications||report.uncertainApplications!==1||
