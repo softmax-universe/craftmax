@@ -133,6 +133,12 @@ test('typed dimensions, numeric values, unknown fields/actions and unsafe proven
   }
   assert.throws(() => exportNumericTrajectories([session(), session()]), /Duplicate game/);
   assert.throws(() => exportNumericTrajectories([]));
+  for (const sparse of [Array(1), [session(1), , session(2)]]) {
+    assert.throws(() => exportNumericTrajectories(sparse), /session fields/);
+  }
+  for (const decisions of [Array(1), [session().decisions[0], , session().decisions[1]]]) {
+    assert.throws(() => exportNumericTrajectories([{ ...session(), decisions }]), /decision fields/);
+  }
   const s = session(); s.decisions[0].observation.features.onGround = false;
   s.decisions[0].observation.features['position.x'] = -0;
   assert.deepEqual(all(exportNumericTrajectories([s]))[0].decisions[0].observation, [0, 64, -3, 20, 0]);

@@ -76,10 +76,10 @@ function vector(observation) {
 export function exportNumericTrajectories(sessions, options = {}) {
   if (!Array.isArray(sessions) || !sessions.length) throw new Error('Expected nonempty sessions array');
   const rows = new Map();
-  const chatSessions = sessions.map(session => {
+  const chatSessions = Array.from(sessions, session => {
     fields(session, ['version', 'seed', 'runId', 'sourceRevision', 'model', 'provenance', 'decisions'], 'session');
     if (!Array.isArray(session.decisions) || !session.decisions.length) throw new Error('Missing decisions');
-    const decisions = session.decisions.map(decision => {
+    const decisions = Array.from(session.decisions, decision => {
       fields(decision, ['observation', 'action', 'disposition'], 'decision');
       const observation = vector(decision.observation);
       const actionId = ACTION_VOCABULARY.actions.indexOf(decision.action);
