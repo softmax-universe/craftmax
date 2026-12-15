@@ -108,9 +108,10 @@ for (const behavior of persistentBehaviors) test(`native executable Factory: ${b
   assert.equal(factoryCalls,1);
   await holdNextAction();
   const stopped=performance.now();
-  await post('/api/cancel',{});
+  const cancellation = post('/api/cancel',{});
   await until(()=>!product.scriptAbort,240);
   assert.ok(performance.now()-stopped<250,'Stop must retire the sandbox within 250ms');
+  await cancellation;
   assert.ok(adapter.applications.some(m=>m.method==='mc.stop'));
   const afterStop=physical().length;
   releaseLateReceipt();
