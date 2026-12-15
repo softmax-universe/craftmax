@@ -16,7 +16,7 @@ EXACT = {
     'sdk/js/src/agent-session.mjs', 'sdk/js/src/schema.mjs',
     'sdk/js/src/transport.mjs', 'sdk/js/src/trace.mjs', 'sdk/js/src/close-diagnostic.mjs',
     'minds/package.json', 'connector/test/endpoint.mjs',
-    'minds/village-director/dialogue.js',
+    'minds/village-director/dialogue.js', 'minds/village-director/evidence.js',
     'connector/runtime/requirements.txt', 'connector/runtime/upstream.json',
     # Connector skill-controller imports, their transitive runtime modules,
     # and built-in policies loaded by library.mjs. Keep these exact: a tracked
