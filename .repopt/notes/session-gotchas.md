@@ -59,9 +59,7 @@ Repository metadata lookup and hosted checks are network-bound: no sub-2s claim.
 
 ## Deduplication and evidence boundary
 
-Kit and spawn guards already exist; retain recurring quiz misses as frequency evidence. Keep each note below 4000 estimated tokens.
-
-Record generalized rules and public source/CI links only; private transcripts, card IDs and tapes stay out of Git. No runtime/workflow/protected-manifest changes.
+Reuse kit/spawn guards. Retain quiz recurrences; notes <=4000 tokens. Publish generalized rules/public links only, not private transcripts/IDs/tapes. No runtime/workflow/protected-manifest changes.
 
 ## Session-friction pass, 2026-12-08
 
