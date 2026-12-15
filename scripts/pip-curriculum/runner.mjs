@@ -9,7 +9,12 @@ export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
   for (;;) {
     signal?.throwIfAborted();
-    const value = await fn();
+    let value;
+    try { value = await fn(); } catch (error) {
+      signal?.throwIfAborted();
+      // Retry observation only, within the original deadline. Never replay an action.
+      if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT') throw error;
+    }
     if (value) return value;
     if (Date.now() >= end) throw Error('Observation timed out; action not retried');
     await new Promise(r => setTimeout(r, 100));

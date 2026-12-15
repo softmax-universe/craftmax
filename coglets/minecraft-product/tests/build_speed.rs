@@ -54,6 +54,43 @@ fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
     }
 }
 #[test]
+fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
+    let mut h = MemoryHost::default();
+    let corr = "8".repeat(32);
+    let snapshot = json!({"looking_at":{"x":344,"y":76,"z":8,"block":"minecraft:stone","face":"up"}});
+    h.event(USER, "user.request", json!({
+        "intent":"Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.",
+        "play_profile":"creative-sandbox", "owner_snapshot_json":snapshot.to_string()
+    }), &corr).unwrap();
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(p["command_owner_snapshot"], snapshot);
+    for rule in ["requires fresh construction", "not recognition, reuse or decoration",
+        "command_owner_snapshot.looking_at.x,z", "fresh spruce_log trunk", "tiered spruce_leaves",
+        "visible decorations plus a topper", "Existing blocks or remembered builds do not satisfy",
+        "receipt-confirmed new placements"] {
+        assert!(p["instruction"].as_str().unwrap().contains(rule), "missing rule: {rule}");
+    }
+    // Authored model response tests dispatch and receipt continuation, not live inference quality.
+    let blocks = [(344,77,8,"spruce_log"), (344,78,8,"spruce_log"),
+        (343,78,8,"spruce_leaves"), (345,78,8,"spruce_leaves"),
+        (344,79,8,"spruce_leaves"), (344,80,8,"glowstone"),
+        (343,79,8,"red_wool")];
+    let steps: Vec<_> = blocks.iter().map(|(x,y,z,b)| json!({"skill":"place",
+        "args_json":json!({"x":x,"y":y,"z":z,"block":format!("minecraft:{b}")}).to_string()})).collect();
+    decide(&mut h, &corr, json!({"actions":steps}));
+    for (i, (x,y,z,b)) in blocks.iter().enumerate() {
+        assert_eq!(acts(&h), i+1);
+        let a = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap();
+        let wire: Value = serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+        assert_eq!(a.args["op"].as_text(), Some("mc.place"));
+        assert_eq!(wire, json!({"x":x,"y":y,"z":z,"block":format!("minecraft:{b}")}));
+        let id = a.id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,
+            "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
+    }
+    assert_eq!(h.models.len(), 2);
+}
+#[test]
 fn expanded_brief_can_be_followed_by_a_full_cohesive_batch() {
     let (mut h, corr) = start("Build a house");
     decide(&mut h, &corr, json!({"action":{"skill":"expand_build_brief","args_json":"{}"}}));
