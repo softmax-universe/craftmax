@@ -32,8 +32,6 @@
 
 ## Task-local references
 
-Landing: enqueue exact reviewed head; wait on `merge_queue` (`OPTIMIZE.md` §§1,4).
-
 Required: relevant sections of [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
