@@ -32,7 +32,7 @@ export const parserVersion = acorn.version;
 const extensions = /\.(?:mjs|cjs|js)$/;
 const sourceDirectories = ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js'];
 const fixtureTools = new Set([
-  'driver/src/owner.mjs', 'driver/src/rcon.mjs',
+  'driver/src/owner.mjs', 'driver/src/owner-authme.mjs', 'driver/src/rcon.mjs',
   'driver/src/rawws.mjs', 'driver/src/faultproxy.mjs',
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
