@@ -12,7 +12,7 @@ function record(value, label) {
   requireThat(value !== null && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`);
 }
 function triple(value, label, positive = false) {
-  requireThat(Array.isArray(value) && value.length === 3 && value.every(n =>
+  requireThat(Array.isArray(value) && value.length === 3 && [value[0], value[1], value[2]].every(n =>
     Number.isSafeInteger(n) && (!positive || n > 0)), `${label} must contain three ${positive ? 'positive ' : ''}safe integers`);
 }
 function id(value, label) {

@@ -74,6 +74,11 @@ for (const side of ['expected', 'observed']) {
   for (const dimensions of [[0, 1, 1], [-1, 1, 1], [1.5, 1, 1], [1, 1], [1, 1, 1, 1], [Infinity, 1, 1], ['4', 1, 1]]) {
     test(`${side}: rejects dimensions ${JSON.stringify(dimensions)}`, () => reject(s => { s.plot.dimensions = dimensions; }, /dimensions/));
   }
+  test(`${side}: rejects holes in each origin/dimension index`, () => {
+    for (const field of ['origin', 'dimensions']) for (let i = 0; i < 3; i++) {
+      reject(s => { delete s.plot[field][i]; }, new RegExp(field));
+    }
+  });
   test(`${side}: bounded region and cell array`, () => {
     reject(s => { s.plot.dimensions = [MAX_PLOT_CELLS + 1, 1, 1]; }, /region exceeds/);
     reject(s => { s.plot.dimensions = [Number.MAX_SAFE_INTEGER, 2, 2]; }, /region exceeds/);
