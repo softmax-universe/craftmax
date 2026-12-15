@@ -1,4 +1,12 @@
 {
+  "evals/arenas/gold-pickaxe-splits.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "abc9fbceee3966b66c4485c79a721e3da564fa8e54b43738b406155eb4efbb84",
+    "callsSignature": "1fede1a8b16eedb2dd20d8d54ba75ae304dff75fccd4cc2e521a92b3cd60db91",
+    "callCount": 104,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
