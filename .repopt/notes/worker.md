@@ -1,6 +1,5 @@
 # CraftMax worker notes
 
-- Retry curriculum reads within deadline, never writes. New builds need fresh gaze-grounded placements; authored tests do not prove live quality.
 
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
 
