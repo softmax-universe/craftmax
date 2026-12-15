@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "base_digest": "sha256:d3f9b422a9bdb6b3fd243ea1965f668f136163d2df6c37ae2821302825c94e41",
+  "blocking_severities": ["CRITICAL", "HIGH", "UNKNOWN"],
+  "max_blocking_occurrences": null,
+  "exceptions": []
+}
