@@ -1,25 +1,14 @@
 # CraftMax worker notes
 
-Flightdeck contains only four thin HTTP/SSE/voice modules; the legacy JS engine,
-launcher/router fixtures and their model tests are deleted. `COGLET_DAEMON_URL`
-is required. Verify `node --test examples/flightdeck/test/*.test.mjs`, exact AST
-census, and after the pinned native build,
-`PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet-demo.mjs`.
-The release smoke proves real Rust/Wasm admission, SSE projection, UI reconnect
-and daemon reopen; authored ASR is not acoustic or live inference proof.
-Snapshots have no history replay and costs remain unknown. Generic autonomous
-model/effect scheduling belongs in Coglet; CraftMax Rust daemon must wire target
-execution and expose helper/server-session, action/receipt, committed reply and
-idle evidence. That product capability remains missing: train readiness is NOT
-unblocked by this deletion or by a transport smoke. Never add a fake overview
-shim or train-owned product scheduler. Historical Deck references below describe
-retired behavior, not active launch paths or current acceptance commands.
+Flightdeck JS orchestration is deleted; historical Deck notes below are not active
+commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
+Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
 Demo owns daemon lifecycle; port25801 (fixture tests).
 
 - Actors: pinned companion source; the real pinned Rust daemon integration suite. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
-- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 
 - Fast/Slow/settlement thinking; mood outranks HUD clear.

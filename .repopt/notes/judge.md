@@ -1,19 +1,8 @@
 # CraftMax judge notes
 
-Flightdeck contains only four thin HTTP/SSE/voice modules; the legacy JS engine,
-launcher/router fixtures and their model tests are deleted. `COGLET_DAEMON_URL`
-is required. Verify `node --test examples/flightdeck/test/*.test.mjs`, exact AST
-census, and after the pinned native build,
-`PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet-demo.mjs`.
-The release smoke proves real Rust/Wasm admission, SSE projection, UI reconnect
-and daemon reopen; authored ASR is not acoustic or live inference proof.
-Snapshots have no history replay and costs remain unknown. Generic autonomous
-model/effect scheduling belongs in Coglet; CraftMax Rust daemon must wire target
-execution and expose helper/server-session, action/receipt, committed reply and
-idle evidence. That product capability remains missing: train readiness is NOT
-unblocked by this deletion or by a transport smoke. Never add a fake overview
-shim or train-owned product scheduler. Historical Deck references below describe
-retired behavior, not active launch paths or current acceptance commands.
+Flightdeck JS orchestration is deleted; historical Deck notes below are not active
+commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
+Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
