@@ -1,3 +1,4 @@
+// @ts-check
 // Process-local MCP HTTP custody. No durable or cross-process replay promise.
 const fail = code => { throw Error(code); };
 const integer = value => typeof value === 'string' && /^[1-9][0-9]{0,15}$/.test(value)

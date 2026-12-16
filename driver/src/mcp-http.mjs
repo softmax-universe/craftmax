@@ -1,3 +1,4 @@
+// @ts-check
 // Loopback-only HTTP admission; all MCP framing belongs to the installed SDK.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -7,6 +8,7 @@ import {CancelledNotificationSchema} from '@modelcontextprotocol/sdk/types.js';
 import {createMcpServer} from './mcp.mjs';
 import {McpHttpFence} from './mcp-http-fence.mjs';
 
+/** @param {any} session @param {{host?:string,port?:number,tokenFile?:string,capacity?:number,ready?:()=>boolean}} options */
 export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capacity=256,ready=()=>true}={}) {
   if(!['127.0.0.1','::1'].includes(host))throw Error('HTTP requires literal loopback');
   if(!Number.isInteger(port)||port<0||port>65535)throw Error('invalid HTTP port');
@@ -22,7 +24,7 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) {
       res.setHeader('www-authenticate','Bearer');return reject(res,401,'unauthorized');
     }
-    const address=http.address();
+    const address=/** @type {import('node:net').AddressInfo} */ (http.address());
     const authority=`${host==='::1'?'[::1]':host}:${address.port}`;
     if(req.headers.host!==authority || req.headers.origin!==undefined)return reject(res,403,'invalid_origin');
     if(req.url!=='/mcp')return reject(res,404,'not_found');
@@ -48,7 +50,7 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
     catch {if(!res.headersSent)reject(res,500,'http_error');else res.destroy();cleanup();}
   });
   http.requestTimeout=15000;http.headersTimeout=10000;
-  await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(port,host,resolve);});
+  await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(port,host,()=>resolve(undefined));});
   return {address:http.address(),fence,async close(){
     closing=true;
     try { await fence.close(); } finally {
