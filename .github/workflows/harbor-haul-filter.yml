@@ -1,0 +1,26 @@
+name: harbor-haul-filter
+on:
+  pull_request:
+    paths:
+      - 'evals/harbor/haul-filter/**'
+      - 'evals/jobs/**'
+      - '.github/workflows/harbor-haul-filter.yml'
+  merge_group:
+  push:
+    branches: [main]
+    paths:
+      - 'evals/harbor/haul-filter/**'
+      - 'evals/jobs/**'
+      - '.github/workflows/harbor-haul-filter.yml'
+permissions:
+  contents: read
+jobs:
+  haul-filter-offline:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test evals/harbor/haul-filter/verify.test.mjs
