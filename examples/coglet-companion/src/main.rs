@@ -26,7 +26,7 @@ mod product_loop;
 mod provision;
 mod telemetry;
 mod voice;
-const REVISION: &str = "9c5c08929a0031dd0e3c7120837857c35c83e790";
+const REVISION: &str = "83142345cccd6b5887812788216bbc9993b87dfe";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
