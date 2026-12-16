@@ -76,7 +76,8 @@ class AgentBlockBroadcastTest {
         broadcast.onUnload(new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(sent, p));
         verify(p, times(4)).sendPluginMessage(eq(plugin), eq(AgentBlockBroadcast.CHANNEL), payload.capture());
         assertEquals(4, payload.getValue()[0]);
-        doReturn(List.of(p)).when(plugin.getServer()).getOnlinePlayers();
+        var server = plugin.getServer();
+        doReturn(List.of(p)).when(server).getOnlinePlayers();
         broadcast.close();
         verify(p, times(5)).sendPluginMessage(eq(plugin), eq(AgentBlockBroadcast.CHANNEL), payload.capture());
         assertArrayEquals(new byte[]{0}, payload.getValue());
