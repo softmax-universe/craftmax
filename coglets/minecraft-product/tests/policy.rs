@@ -505,7 +505,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
         let req = h.models.last().unwrap().id.clone();
         let decision = json!({"thought":thought,"reply":null,"action":{"skill":name,"args_json":args.to_string()}});
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")));
         let status = h.actions.iter().rfind(|a| a.capability == "product.thought").unwrap();
         assert_eq!(status.args["text"].as_text(), Some(thought));
         let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
@@ -519,7 +519,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let req = h.models[2].id.clone();
     let decision = json!({"reply":"I placed the two-block platform.","action":null});
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
-    let replies: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    let replies: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")).collect();
     assert_eq!(replies.len(), 1);
     assert_eq!(replies[0].args["text"].as_text(), Some("I placed the two-block platform."));
 }
@@ -546,7 +546,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
     assert_eq!(h.models.len(), 2);
     // The model repeats the already-succeeded come and the same reply.
     decide(&mut h, "Coming to you now.", &come);
-    let says = |h: &MemoryHost| h.actions.iter().filter(|a| a.capability == "face.say").count();
+    let says = |h: &MemoryHost| h.actions.iter().filter(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")).count();
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1, "duplicate come must not dispatch");
     assert_eq!(says(&h), 1, "duplicate reply must not be spoken");
     assert_eq!(h.models.len(), 2, "job finishes without another model round");
@@ -563,7 +563,7 @@ fn thought_with_omitted_reply_never_speaks() {
     let decision = json!({"thought":"Waiting for a visible target","action":null});
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "product.thought"));
-    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")));
 }
 
 #[test]
@@ -688,7 +688,7 @@ fn architecture_plans_run_locally_survive_rounds_and_never_emit_block_actions() 
         assert_eq!(next["build_plan"]["style"], "alpine");
         assert_eq!(next["build_plan"]["palette"][0], "minecraft:deepslate_bricks");
         assert!(next["adapter_receipts_json"].as_array().unwrap().is_empty());
-        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act" || a.capability == "face.say"));
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act" || a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")));
         assert!(h.actions.iter().any(|a| a.capability == "product.thought" && a.args.contains_key("build_plan")));
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":{"skill":"refine_build_details","args_json":"{}"}}).to_string()}), &corr).unwrap();
@@ -741,7 +741,7 @@ fn silent_intermediate_step_does_not_reenable_duplicate_speech() {
             .unwrap();
         }
     }
-    let speech: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    let speech: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")).collect();
     assert_eq!(speech.len(), 1);
     assert_eq!(speech[0].args["text"].as_text(), Some("I am checking."));
 }
@@ -839,7 +839,7 @@ fn request_capability_emits_structured_factory_ticket() {
     assert!(
         !h.actions
             .iter()
-            .any(|a| a.capability == "minecraft.act" || a.capability == "face.say")
+            .any(|a| a.capability == "minecraft.act" || a.capability == "face.say" && a.args["text"].as_text() != Some("On it now."))
     );
     assert!(skill(&step("request_capability", json!({"title":"incomplete"}))).is_err());
 }

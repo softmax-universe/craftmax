@@ -5,9 +5,10 @@ use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Ope
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 #[derive(Default)]
-pub struct MemoryHost { pub files: BTreeMap<String, Vec<u8>>, pub actions: Vec<Action>, pub models: Vec<LlmRequest>, step: u64 }
+pub struct MemoryHost { pub files: BTreeMap<String, Vec<u8>>, pub actions: Vec<Action>, pub models: Vec<LlmRequest>, pub calls: Vec<Operation>, step: u64 }
 impl Host for MemoryHost {
     fn call(&mut self, op: Operation, bytes: &[u8]) -> i32 {
+        self.calls.push(op);
         match op {
             Operation::Emit => self.actions.push(coglet_types::decode_typed("common::action", bytes).unwrap()),
             Operation::Llm => self.models.push(coglet_types::decode_typed("abi::llm-request", bytes).unwrap()),

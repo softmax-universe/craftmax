@@ -18,7 +18,7 @@ fn uncertain_adapter_receipts_return_to_slow_for_query_then_remaining_work() {
         h.event(BODY, "body.receipt", json!({"action_id":flight,"outcome_json":outcome.to_string()}), &corr).unwrap();
         assert_eq!(h.models.len(), 2);
         assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1, "no automatic replay or batch continuation");
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")));
         let prompt: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
         let receipt: Value = serde_json::from_str(prompt["adapter_receipts_json"][0].as_str().unwrap()).unwrap();
         assert_eq!(receipt["outcome"], outcome);

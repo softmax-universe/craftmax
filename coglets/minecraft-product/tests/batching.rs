@@ -139,7 +139,7 @@ fn large_builds_are_not_cut_off_at_sixteen_rounds() {
         // distinct coordinates avoid the repeated-satisfied-action guard
     }
     assert!(h.models.len() > 17);
-    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() != Some("On it now.")));
 }
 
 #[test]

@@ -33,5 +33,29 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
     assert_eq!(replies[0].args["text"].as_text(),Some("Five jumps complete."));
     h.event(USER,"user.request",json!({"intent":"Come here"}),&"2".repeat(32)).unwrap();
     let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"],false,"ack never leaks to next turn");
+    assert_eq!(prompt["concierge_reply"],"On it now.","a new admission gets its own acknowledgement");
+}
+
+#[test]
+fn resident_bounce_acknowledges_before_any_planner_completion() {
+    let mut h = MemoryHost::default();
+    let corr = "3".repeat(32);
+    let payload = json!({"intent":"fly away and bounce 5 times","advertised_ops":["mc.goto"]});
+    h.event(USER, "user.request", payload.clone(), &corr).unwrap();
+    let replies: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(replies.len(), 1, "admission must not wait for the slow model");
+    assert_eq!(replies[0].args["text"].as_text(), Some("On it now."));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "ack is not world authority");
+    assert_eq!(h.models.len(), 1, "planning still happens exactly once");
+    assert_eq!(h.calls[0], coglet_guest_rust::Operation::Emit, "ack precedes even model submission");
+    assert_eq!(h.calls[1], coglet_guest_rust::Operation::Llm);
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true);
+    assert_eq!(prompt["concierge_reply"], "On it now.");
+    assert_eq!(prompt["active_request"], "fly away and bounce 5 times");
+    // Duplicate admission and subsequent observations cannot replay the ACK.
+    let count = h.actions.len();
+    h.event(USER, "user.request", payload, &corr).unwrap();
+    assert_eq!(h.actions.len(), count);
+    assert_eq!(h.models.len(), 1);
 }
