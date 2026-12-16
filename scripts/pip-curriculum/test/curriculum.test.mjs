@@ -138,7 +138,7 @@ test('diagnostic run writes monotonic observer events; completion is not a world
   const o = { server_session:'session-1', status: { connected:true,busy:false }, state:{body:'h_pip',data:{}}, chat:[] };
   let stopped = 0, closed = 0;
   const deck = { overview:async () => structuredClone(o), get:async () => ({entries:o.chat.length ? [{seq:1,kind:'action',phase:'dispatch-attempt',id:'dance',op:'mc.emote'}] : []}),
-    post:async (path,value) => { if (path === '/api/cancel') stopped++; else o.chat.push({id:'reply-'+o.chat.length,role:'cogent',text:value.text}); return {accepted:true,paused:true}; } };
+    post:async (path,value) => { if (path === '/api/command') { stopped++; return {ok:true,result:{guest:{committed:{journal:{status:'committed'}}},stop:{result:{status:'done',code:'stopped'}}}}; } else o.chat.push({id:'reply-'+o.chat.length,role:'cogent',text:value.text}); return {accepted:true,paused:true}; } };
   const report = await run({level:'L0',episode:'dance',output:dir,timeoutMs:1000}, {ownedFixture:true,deck,player:{close:async () => closed++}});
   assert.equal(report.status,'completed'); assert.equal(stopped,1); assert.equal(closed,1);
   assert.equal(report.results[0].verdict.status,'ungraded');
@@ -303,6 +303,7 @@ test('sequential L1 episodes receive their own resolved gaze pads before prompts
     const calls = [], o = { server_session: 's', status: { connected: true, busy: false }, state: { body: 'pip' }, chat: [] };
     const deck = { overview: async () => structuredClone(o), get: async () => ({ entries: o.chat.map((m,i)=>({seq:i+1,kind:'action',phase:'dispatch-attempt',id:'a'+i,op:'mc.place'})) }), post: async (path, value) => {
       if (path === '/api/chat') { calls.push(['say', value.text]); o.chat.push({ id: `reply-${o.chat.length}`, role: 'cogent' }); }
+      if (path === '/api/command') return {ok:true,result:{guest:{committed:{journal:{status:'committed'}}},stop:{result:{status:'done',code:'stopped'}}}};
       return { accepted: true, paused: true };
     } };
     const report = await run({ level: 'L1', output: dir, timeoutMs: 1000 }, { ownedFixture: true, deck,

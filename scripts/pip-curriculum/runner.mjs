@@ -56,6 +56,12 @@ export function transcript(directory, runId) {
     return row;
   } };
 }
+// Correlation for the next chat POST. An explicit steer or a plain chat sent while
+// the runner's turn is still active must carry that turn's ID (the daemon treats a
+// chat during an active turn as steering and rejects any other correlation).
+export const chatCorrelation = (turn, steering, active) =>
+  steering || (turn && active) ? turn : randomUUID().replaceAll('-', '');
+
 export async function run(options, config = {}) {
   const episodes = selectEpisodes(options);
   validateConfig(config, episodes);
@@ -70,7 +76,7 @@ export async function run(options, config = {}) {
   let player, active = false, traceSeq = null, body, serverSession;
   // True once this runner has submitted a chat turn. Until then any running work
   // belongs to the owner, so cleanup must never send Stop.
-  let admittedByRunner = false;
+  let admittedByRunner = false, turn;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
   // Per-episode latency from first submission to first observation (conservative
   // upper bounds including polling/HTTP delay; not fabricated server timestamps).
@@ -111,7 +117,15 @@ export async function run(options, config = {}) {
       latency.submitAt ??= Date.now();
       // Set before the request: a failed/ambiguous POST may still have been admitted.
       admittedByRunner = true;
-      const admission = await deck.post('/api/chat', { text });
+      // The daemon turns a plain chat into steering while a turn is active and then
+      // requires that turn's correlation; otherwise mint a fresh ID so cleanup can
+      // address it even if the POST outcome is ambiguous.
+      const active = turn ? (await deck.overview()).status?.busy === true : false;
+      turn = chatCorrelation(turn, steering, active);
+      // Reusing an active turn must be explicit steering: if it settles before the
+      // POST lands, the daemon accepts steering against the settled correlation but
+      // rejects a plain chat reusing it as an already-admitted request.
+      const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering || active ? { steering: true } : {}) });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');
       return admission;
@@ -193,8 +207,12 @@ export async function run(options, config = {}) {
       if (body && admittedByRunner) {
         const current = await cleanupDeck.overview();
         if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Cleanup binding changed');
-        const stop = await cleanupDeck.post('/api/cancel', { body });
-        if (stop.accepted !== true || stop.paused !== true) throw Error('Stop unconfirmed');
+        const stop = await cleanupDeck.post('/api/command', { op: 'stop', turn, body });
+        // Admission alone is not Stop: require the guest cancellation commit AND
+        // the adapter's terminal receipt. Never retry an uncertain Stop.
+        if (stop.ok !== true || stop.result?.guest?.committed?.journal?.status !== 'committed' ||
+            stop.result?.stop?.result?.status !== 'done' || stop.result?.stop?.result?.code !== 'stopped')
+          throw Error('Stop unconfirmed');
       }
     }
     catch { status = 'failed'; add('cleanup_failed', { reason: 'Stop unconfirmed; inspect Flightdeck before another run' }); }

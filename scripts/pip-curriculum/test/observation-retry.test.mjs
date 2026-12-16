@@ -29,6 +29,7 @@ test('christmas-tree runner resumes observation after admission without resendin
     },
     post: async path => {
       if (path === '/api/chat') { chats++; o.chat.push({ id: 'reply', role: 'cogent' }); }
+      if (path === '/api/command') return {ok:true,result:{guest:{committed:{journal:{status:'committed'}}},stop:{result:{status:'done',code:'stopped'}}}};
       return { accepted: true, paused: true };
     },
   };
