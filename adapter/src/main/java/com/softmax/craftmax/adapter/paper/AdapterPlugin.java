@@ -16,6 +16,13 @@ public final class AdapterPlugin extends JavaPlugin {
     private HelperBodies helpers;
     private InteractionPulses interactionPulses;
 
+    private ProvenanceLedger provenance;
+    ProvenanceLedger provenance() { return provenance; }
+    void startProvenance(java.util.function.Function<java.util.UUID, String> playerId) {
+        provenance = new ProvenanceLedger(this, playerId);
+        getServer().getPluginManager().registerEvents(provenance, this);
+    }
+
     private ChunkTickets chunkTickets;
     ChunkTickets chunkTickets() {
         if(chunkTickets==null) chunkTickets=new ChunkTickets(this);
@@ -55,6 +62,7 @@ public final class AdapterPlugin extends JavaPlugin {
 		};
 		try { helpers = new HelperBodies(this); }
         catch (IOException e) { throw new IllegalStateException("cannot initialize helpers", e); }
+        startProvenance(helpers::playerId);
         ec = new EndpointConfig(ec.bind(), ec.port(), ec.token(), ec.serverName(), ec.deadlineSMax(), ec.scanRadiusMax(),
             helpers.replyCharsMinor(), helpers.replyCharsAdult(), ec.pingMs(), ec.silenceMs());
         ec = ec.withLimits(cfg.getInt("limits.actions-per-s-connection", 200), cfg.getInt("limits.actions-per-s-body", 20),

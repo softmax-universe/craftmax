@@ -1,5 +1,13 @@
 # CraftMax judge notes
 
+Flightdeck JS orchestration is deleted; historical Deck notes below are not active
+commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
+Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+
+- Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
+
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
 
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
@@ -101,5 +109,5 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
-- Paper authority regression: `TaskAuthorityPaperTest` covers RPC admission with stale loaded/entity/claim/stock observations and pre-effect/post-protection owner/claim/kit/session generation revocation. These are mocked Paper unit proofs, not a live Paper conformance claim; no v0.1 wire changes. Out-of-band PDC writes have no Paper change event: mismatches are rejected at execution, and normal adoption uses a fresh host revision.
+- `TaskAuthorityPaperTest`: stale chunk/entity/claim/stock admission and owner/claim/kit/session revocation before effects and after protection. Mocked Paper, not live conformance; unchanged v0.1 wire. Out-of-band PDC mismatches reject execution; adoption creates a fresh host revision.
 - Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.

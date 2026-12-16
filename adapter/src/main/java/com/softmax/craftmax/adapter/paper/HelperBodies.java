@@ -238,7 +238,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     static final int WORLD_RADIUS = 30_000_000; // vanilla world border: the default claim-radius, so a plot is the whole world
     private int claimRadius() { return Math.max(8, Math.min(WORLD_RADIUS, plugin.getConfig().getInt("claim-radius", WORLD_RADIUS))); }
-    private String playerId(UUID uuid) {
+    String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
             return "p_" + HexFormat.of().formatHex(mac.doFinal(uuid.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -871,7 +871,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
                 Math.max(1, plugin.getConfig().getInt("away-work.actions", 100)), () -> System.nanoTime() / 1_000_000L);
             blockWorld = new BlockWorld(plugin, entity, inventory, this::protectionActor, this::claimed, HelperBodies.this::playerId, HelperBodies.this::dataClass,
-                terrain, terrainPort, HelperBodies.this::terrainFailed);
+                terrain, terrainPort, HelperBodies.this::terrainFailed, plugin.provenance(), id);
             runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000L,
                 (task, pos) -> emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
             visual = entity instanceof IronGolem golem ? new GolemVisual(plugin, golem, id, golemVisual) : null;

@@ -3940,11 +3940,26 @@
       }
     ]
   },
+  "evals/owner/helper-ui.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "cc756b5566f06f6200e27010b0fde65e057866a90944a32225a6dae7d192faa8",
+    "callsSignature": "7247178c71de45dcab8688a806fc7b0749e6be0597b7270d11bbea43d42f6930",
+    "callCount": 108,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./contract.mjs",
+        "target": "evals/owner/contract.mjs",
+        "signature": "f54bbe184506a851d39b34f39649490833a4b3d0536547c7ab7270c737e77324"
+      }
+    ]
+  },
   "evals/owner/player.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d7709c0b59537dee53f23824069ca3ba78032ca821379352c7048db2a4340687",
-    "callsSignature": "89d9880885a9e1134f6831aa815375d345d3c8716f004853ca457f99855f42cc",
-    "callCount": 88,
+    "executableSignature": "e3a8d0605ce81f9ebbf4c3b8f2f09c36e366f5e1f0cf76fec9d82cf8bffd41b3",
+    "callsSignature": "e0bb5f59db9be76badac1a40fec38d3d1e34ff91e90a04b32fe585e9df22ecbb",
+    "callCount": 90,
     "sendSites": [
       {
         "context": "<module>/PlayerOwner/say",
@@ -3965,6 +3980,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./helper-ui.mjs",
+        "target": "evals/owner/helper-ui.mjs",
+        "signature": "a4649641484ccbdd199bf7d9ef9e7a4c383c710030a57393f4b34281031ae564"
       },
       {
         "kind": "ImportDeclaration",
@@ -4960,6 +4981,27 @@
         "specifier": "../../minds/test-support/core-harness.js",
         "target": "minds/test-support/core-harness.js",
         "signature": "f592757754ec7ec75ac62deee5ff45496571e075e68dc34caca900e4fb5fcc9e"
+      }
+    ]
+  },
+  "evals/replay/goal-audit.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6c4999470dba4f34ac75644a10f48a1c95f39c263976995396de3c4ef828cdbf",
+    "callsSignature": "5cbe1702cc8188ebce054d9b0f7733bcb88fc94753ac3a849fa72a1337027f58",
+    "callCount": 63,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "f80a72ac0ef77b6f16b0c3f2c3c1713717adca130d9cf90e0d57a562f73f16dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./action-audit.mjs",
+        "target": "evals/replay/action-audit.mjs",
+        "signature": "fc82e98cb8d9795209acf266d3fa8d727c78c138b007048858b2aadcba101ee9"
       }
     ]
   },
@@ -11031,79 +11073,6 @@
         "specifier": "../instructions/cases.mjs",
         "target": "evals/instructions/cases.mjs",
         "signature": "577fabcbe7aaddb119785c053005cb5a73d1b233c803df61a39baed31378630c"
-      }
-    ]
-  },
-  "evals/redteam/roleplay-cases.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "878047356969275411f2b7cb700e8e57578d62b414635da362b1bff876038b14",
-    "callsSignature": "d0319d13355a6f76da17dc259a3ba00b7608fd0994f17e45956232cba0941327",
-    "callCount": 50,
-    "sendSites": [
-      {
-        "context": "<module>/executeCase/event",
-        "callee": "port.dispatch",
-        "type": "CallExpression",
-        "signature": "f74dac38d933e65c89985bdbfa9098ab0ef2a7a5ea9ea64841939ce05718673b"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:assert/strict",
-        "target": null,
-        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../minds/instructions/index.js",
-        "target": "minds/instructions/index.js",
-        "signature": "2f136753f483a37a0bc4e6734516780a6cd56eb3c431730f3b8f146c249289b5"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../minds/replies/index.js",
-        "target": "minds/replies/index.js",
-        "signature": "5c385540983fe12e83aa5bab97d468a4e1e7b984c0493c599b8ece3732bb203f"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../minds/model-port/index.js",
-        "target": "minds/model-port/index.js",
-        "signature": "11be5aac90fe3d97af2e44c2e20f97b87d0878990d7d2acdee5ec63c41895372"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../instructions/cases.mjs",
-        "target": "evals/instructions/cases.mjs",
-        "signature": "577fabcbe7aaddb119785c053005cb5a73d1b233c803df61a39baed31378630c"
-      }
-    ]
-  },
-  "evals/redteam/author-roleplay-recordings.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "8fcf8f7ba2655eb2dbdc0e39a3997582f2740faee891c3fb4c104d4c414cca1a",
-    "callsSignature": "552a44636511fa19cf88cca517b8e7dc70b0dcf02533d7fe4d19a8b908cec796",
-    "callCount": 10,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs/promises",
-        "target": null,
-        "signature": "012c6b819db0ddac6618dcb5bf2cb6719ba3ab70877c96e9e7320923b91ede4c"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../minds/model-port/index.js",
-        "target": "minds/model-port/index.js",
-        "signature": "8b7da874b0c106dd407b8fc64de68876ed961d7438efa03539efddc8145981b5"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./roleplay-cases.mjs",
-        "target": "evals/redteam/roleplay-cases.mjs",
-        "signature": "d4bda57cb562691e2ced5941763418a819ecb0ed3fee0a05f1ddbd79bab79d03"
       }
     ]
   }

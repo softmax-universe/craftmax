@@ -33,7 +33,9 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
     while !job.queue.is_empty() {
         let next = job.queue.remove(0);
-        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
+        // Follow receipts finish one bounded time slice, not the standing goal.
+        // Identical follow slices may dispatch again within the turn budget.
+        if matches!(next.op.as_str(), "mc.goto" | "mc.stop")
             && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;
@@ -46,7 +48,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
             }
         }
         report(ctx, job, "working")?;
-        let cap = if next.op == "factory.request" { "factory.request" } else { "minecraft.act" };
+        let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
         job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
         return Ok(true);
