@@ -86,3 +86,4 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
+- Resident product offline integration: build.sh --release, then COGLET_BIN=$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion node --test examples/flightdeck/test/resident-product.test.mjs. Model fixture holds HTTP and real adapter receipts; use actual hello.result.session.

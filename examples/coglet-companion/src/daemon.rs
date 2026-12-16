@@ -21,6 +21,13 @@ use tokio_stream::wrappers::BroadcastStream;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    #[serde(skip)]
+    ProductEvent {
+        source: String,
+        kind: String,
+        correlation: Value,
+        payload: Value,
+    },
     Chat {
         turn: String,
         text: String,
@@ -67,7 +74,8 @@ struct Work {
     reply: oneshot::Sender<Result<Value>>,
 }
 #[derive(Clone)]
-struct Api {
+pub(crate) struct Api {
+    telemetry: crate::telemetry::Shared,
     tx: mpsc::Sender<Work>,
     events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
@@ -76,6 +84,30 @@ struct Api {
     control: std::sync::Arc<tokio::sync::Mutex<()>>,
 }
 impl Api {
+    pub(crate) async fn product_event(
+        &self,
+        source: &str,
+        kind: &str,
+        correlation: Value,
+        payload: Value,
+    ) -> Result<Value> {
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(Work {
+                command: Command::ProductEvent {
+                    source: source.into(),
+                    kind: kind.into(),
+                    correlation,
+                    payload,
+                },
+                reply,
+            })
+            .await
+            .map_err(|_| "daemon owner unavailable")?;
+        rx.await
+            .map_err(|_| "daemon owner exited; effects uncertain")?
+    }
+
     async fn submit(&self, command: Command) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
         self.tx
@@ -194,6 +226,90 @@ async fn command(
     };
     response(result)
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Chat {
+    text: String,
+    #[serde(default)]
+    steering: Option<bool>,
+    correlation_id: Option<String>,
+}
+async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>) -> Response {
+    if !authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let active = api.telemetry.lock().ok().and_then(|t| {
+        t.product["active"]["correlation"]
+            .as_str()
+            .map(str::to_owned)
+    });
+    let steering = chat.steering.unwrap_or(active.is_some());
+    let correlation = if steering {
+        chat.correlation_id.or_else(|| {
+            api.telemetry.lock().ok().and_then(|t| {
+                t.product["active"]["correlation"]
+                    .as_str()
+                    .map(str::to_owned)
+            })
+        })
+    } else {
+        chat.correlation_id.or_else(|| {
+            use std::io::Read;
+            let mut bytes = [0; 16];
+            std::fs::File::open("/dev/urandom")
+                .and_then(|mut f| f.read_exact(&mut bytes))
+                .ok()
+                .map(|_| hex::encode(bytes))
+        })
+    };
+    let Some(turn) = correlation else {
+        return response(Err("active correlation_id required for steering".into()));
+    };
+    let command = if steering {
+        Command::Steer {
+            turn: turn.clone(),
+            text: chat.text,
+        }
+    } else {
+        Command::Chat {
+            turn: turn.clone(),
+            text: chat.text,
+        }
+    };
+    match api.submit(command).await {
+        Ok(_) => Json(json!({"ok":true,"accepted":true,"steering":steering,"correlation_id":turn}))
+            .into_response(),
+        Err(e) => response(Err(e)),
+    }
+}
+async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.overview())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => response(Err(e)),
+    }
+}
+async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.traces())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => response(Err(e)),
+    }
+}
 async fn health(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {
         return StatusCode::FORBIDDEN.into_response();
@@ -233,6 +349,7 @@ struct Owner {
     seq: u64,
     paused: bool,
     admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    telemetry: crate::telemetry::Shared,
 }
 impl Owner {
     fn command(&mut self, command: Command) -> Result<Value> {
@@ -241,6 +358,15 @@ impl Owner {
             _ => (),
         }
         match command {
+            Command::ProductEvent {
+                source,
+                kind,
+                correlation,
+                payload,
+            } => {
+                self.seq += 1;
+                self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":source,"kind":kind,"seq":self.seq,"logical_time":self.seq,"correlation_id":correlation,"payload":payload})})
+            }
             Command::Health => {
                 if self.embedding.companion.is_none() {
                     return Err("owner latched closed; explicit reopen required".into());
@@ -283,9 +409,69 @@ impl Owner {
                     .get("intent")
                     .or_else(|| payload.get("text"))
                     .and_then(Value::as_str)
-                    .is_some_and(|s| s.trim().is_empty() || s.len() > 4096)
+                    .is_some_and(|s| {
+                        s.trim().is_empty()
+                            || s.len() > 4096
+                            || s.chars().any(|c| c.is_control() && c != '\n')
+                    })
                 {
                     return Err("text must contain 1..4096 bytes".into());
+                }
+                let mut payload = payload;
+                if matches!(kind, "user.request" | "user.steer") {
+                    let mut t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                    if kind == "user.request" {
+                        if !t.product["active"].is_null() {
+                            return Err("busy; use steering for the active turn".into());
+                        }
+                        if t.product["requests"]
+                            .as_array()
+                            .is_some_and(|ids| ids.iter().any(|id| id == &turn))
+                        {
+                            return Err("turn already admitted; no replay".into());
+                        }
+                        let selected = std::env::var("CRAFTMAX_BODY").ok();
+                        let single = t.bodies.as_array().is_some_and(|b| b.len() == 1);
+                        t.binding = if single
+                            || selected.as_deref() == t.state["body"].as_str() && selected.is_some()
+                        {
+                            json!({"turn":turn,"body":t.state["body"],"owner":t.state["data"]["owner"],"session":t.session})
+                        } else {
+                            Value::Null
+                        };
+                    } else if t.product["active"]["correlation"] != turn
+                        && t.product["settled"]["correlation"] != turn
+                    {
+                        return Err("steering correlation is not active or settled".into());
+                    }
+                    if let Some(snapshot) = t
+                        .state
+                        .pointer("/data/owner/snapshot")
+                        .filter(|s| s.is_object())
+                    {
+                        payload["owner_snapshot_json"] = json!(snapshot.to_string());
+                    }
+                    if kind == "user.request" {
+                        if let Some(ops) = t
+                            .state
+                            .pointer("/data/capabilities/ops")
+                            .filter(|s| s.is_array())
+                        {
+                            payload["advertised_ops"] = ops.clone();
+                        }
+                    }
+                }
+                if kind == "user.request" {
+                    let state = self
+                        .telemetry
+                        .lock()
+                        .map_err(|_| "inspection poisoned")?
+                        .state
+                        .clone();
+                    if !state.is_null() {
+                        self.seq += 1;
+                        self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":"surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","kind":"world.observation","seq":self.seq,"logical_time":self.seq,"correlation_id":turn,"payload":{"wire_json":json!({"jsonrpc":"2.0","method":"mc.state","params":state}).to_string()}})})?;
+                    }
                 }
                 self.seq += 1;
                 self.embedding.handle(Request::Event {
@@ -343,6 +529,16 @@ pub fn run(args: &[OsString]) -> Result<()> {
     if !addr.ip().is_loopback() {
         return Err("daemon binds loopback only".into());
     }
+    let telemetry = crate::telemetry::Telemetry::open(&root)?;
+    for journal in crate::guests::product_history(&root)? {
+        telemetry
+            .lock()
+            .map_err(|_| "inspection poisoned")?
+            .committed(&journal)?;
+    }
+    let pump_root = root.clone();
+    let owner_telemetry = telemetry.clone();
+    let (effects_tx, effects_rx) = mpsc::unbounded_channel();
     let (events, _) = broadcast::channel(256);
     let (tx, mut rx) = mpsc::channel::<Work>(32);
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
@@ -367,6 +563,11 @@ pub fn run(args: &[OsString]) -> Result<()> {
                     return;
                 }
             };
+            if let Some(companion) = &embedding.companion {
+                if let Ok(mut t) = owner_telemetry.lock() {
+                    t.factory_path = Some(companion.db.path().to_owned());
+                }
+            }
             let _ = ready_tx.send(Ok::<_, String>(()));
             let mut owner = Owner {
                 embedding,
@@ -374,9 +575,21 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 seq,
                 paused: false,
                 admission,
+                telemetry: owner_telemetry.clone(),
             };
             while let Some(work) = rx.blocking_recv() {
                 let result = owner.command(work.command);
+                let result = result.and_then(|v| {
+                    let journal = &v["committed"]["journal"];
+                    if v["guest"] == "product" && !journal.is_null() {
+                        owner_telemetry
+                            .lock()
+                            .map_err(|_| "inspection poisoned")?
+                            .committed(journal)?;
+                        let _ = effects_tx.send(journal.clone());
+                    }
+                    Ok(v)
+                });
                 publish(&owner_events, &result);
                 let _ = work.reply.send(result);
             }
@@ -391,15 +604,17 @@ pub fn run(args: &[OsString]) -> Result<()> {
             Ok(url)=> {
                 let file=std::env::var("ADAPTER_TOKEN_FILE").map_err(|_| "ADAPTER_TOKEN_FILE required")?;
                 let token=std::fs::read_to_string(file).map_err(|_| "cannot read adapter token file")?;
-                Some(Fabric::connect(&url,token.trim().into(),events.clone()).await?)
+                Some(Fabric::connect(&url,token.trim().into(),events.clone(),telemetry.clone(),paused.clone()).await?)
             }
             Err(_)=>None,
         };
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events, fabric, authority:actual.to_string(), paused, control:Default::default() };
+        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
+        tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
-            .route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;
