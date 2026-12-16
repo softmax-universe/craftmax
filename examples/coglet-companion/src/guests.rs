@@ -70,7 +70,7 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         include_str!("../.build/source-tree.txt").trim()
     };
     let recipe: &[u8] = if name == "product" {
-        b"CraftMax product; pinned upstream library; locked wasm32-wasip1 release opt-level=3 lto=true codegen-units=1"
+        b"CraftMax product; pinned upstream library; locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
     } else {
         b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
     };
@@ -224,10 +224,15 @@ fn step(
     }
     let journal = &result["journal"];
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":journal["output_files"]}}}),
     )
 }
 /// Recover the host-assigned sequence without replaying any external effect.
+pub(super) fn product_history(root: &Path) -> Result<Vec<Value>> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    Ok(runtime.records().to_vec())
+}
 pub(super) fn product_highwater(root: &Path) -> Result<u64> {
     let (setup, _) = setup("product")?;
     let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;

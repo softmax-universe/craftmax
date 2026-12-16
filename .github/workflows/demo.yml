@@ -17,9 +17,12 @@ on:
 permissions:
   contents: read
 
+# The group is scoped by event so a schedule/dispatch run on main never queues
+# behind or replaces a push run. Only superseded PR heads and superseded main
+# pushes are cancelled; merge_group refs are per queue entry and never cancelled.
 concurrency:
-  group: demo-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: demo-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 jobs:
   # Explicit acceptance run; keep the normal PR smoke budget unchanged.

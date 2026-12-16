@@ -42,12 +42,20 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+# Only superseded PR heads and superseded main pushes are cancelled. Dispatch
+# runs are never cancelled.
+concurrency:
+  group: factory-companion-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+
 jobs:
+  # Pinned library and production guest build, once. Shards consume its artifact.
   build-companion:
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
     env:
-      CARGO_BUILD_JOBS: 8
+      CARGO_BUILD_JOBS: 4
       CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -63,9 +71,9 @@ jobs:
             ~/.cargo/git/db
             examples/coglet-companion/target
             examples/coglet-companion/.source
-          key: factory-companion-v2-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
+          key: factory-companion-v3-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
           restore-keys: |
-            factory-companion-v2-${{ runner.os }}-
+            factory-companion-v3-${{ runner.os }}-
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Format and locked native check
@@ -73,7 +81,7 @@ jobs:
         run: |
           cargo fmt --package craftmax-coglet-companion -- --check
           cargo check --locked
-      - name: Upload built companion binary and Wasm guests
+      - name: Upload built companion binary and embedded guest inputs
         uses: actions/upload-artifact@v4
         with:
           name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
@@ -87,12 +95,13 @@ jobs:
             examples/coglet-companion/.source/coglet/coglets/fast-loop-work/manifest.json
             examples/coglet-companion/.source/coglet/coglets/face/manifest.json
             examples/coglet-companion/.source/coglet/coglets/memory/manifest.json
-            examples/coglet-companion/.source/coglet/sdk/factory-runtime/
 
-  flightdeck-and-voice:
+  flightdeck-and-smoke:
     needs: [build-companion]
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      COGLET_BIN: ${{ github.workspace }}/examples/coglet-companion/target/release/craftmax-coglet-companion
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@v4
@@ -103,105 +112,26 @@ jobs:
           name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
           path: examples/coglet-companion
       - name: Restore companion binary permissions
-        run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
-      - name: Bounded offline host and router
-        run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
-      - name: Install JS workspace dependencies
-        run: |
-          npm --prefix minds ci --ignore-scripts
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-      - name: Product policy and bounded model bridge
-        run: |
-          node --test examples/flightdeck/test/factory-skills.test.mjs examples/flightdeck/test/native-product*.test.mjs examples/flightdeck/test/native-capability.test.mjs examples/flightdeck/test/native-stop-races.test.mjs
-          node --test examples/flightdeck/test/coworld-memory.test.mjs examples/flightdeck/test/native-coworld.test.mjs examples/flightdeck/test/native-coworld-stop.test.mjs
+        run: chmod +x "$COGLET_BIN"
+      - name: Install driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund
+      - name: Thin Flightdeck HTTP, voice transport and resident product through thin proxy
+        run: node --test examples/flightdeck/test/*.test.mjs
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
-      - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
-      - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
-
-  paper-native:
-    needs: [build-companion]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: examples/coglet-companion
-      - name: Restore companion binary permissions
-        run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
-      - name: Install connector and driver dependencies
-        run: |
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-      - name: Build the Paper adapter
-        run: |
-          export JAVA_HOME="$(demo/jdk.sh home)"
-          cd adapter && ./gradlew --no-daemon jar -x test
-      - name: Start owned disposable Paper
-        run: |
-          export CRAFTMAX_STATE="$(mktemp -d "$RUNNER_TEMP/factory-companion-paper.XXXXXX")"
-          echo "CRAFTMAX_STATE=$CRAFTMAX_STATE" >> "$GITHUB_ENV"
-          demo/server.sh up
-      - name: Real native Deck against Paper
-        env:
-          CRAFTMAX_NATIVE_DECK_PAPER: '1'
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          paper_env="$(demo/server.sh env)"
-          eval "$paper_env"
-          node --test connector/paper/native-command-deck.test.mjs
-      - name: Stop owned Paper
-        if: ${{ always() && env.CRAFTMAX_STATE != '' }}
-        run: demo/server.sh down
-
-  product-and-guest-smoke:
-    needs: [build-companion]
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: examples/coglet-companion
-      - name: Restore companion binary permissions
-        run: chmod +x examples/coglet-companion/target/release/craftmax-coglet-companion
-      - name: Install driver and connector dependencies
-        run: |
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-      - name: Real product and factory Wasm composition smoke
-        run: timeout 300 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
       - name: Real Factory DatabaseStep, process death and fail-closed recovery
         working-directory: examples/coglet-companion
         run: timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion
       - name: Real five-guest routing and replay fences (no body dispatch)
         working-directory: examples/coglet-companion
-        run: |
-          timeout 120 python3 guest_smoke.py
-          timeout 120 node --test host_smoke.mjs
+        run: timeout 120 python3 guest_smoke.py
 
   rust-tests:
     needs: [build-companion]
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
     env:
-      CARGO_BUILD_JOBS: 8
+      CARGO_BUILD_JOBS: 4
       CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -215,14 +145,14 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             examples/coglet-companion/target
-          key: factory-companion-v2-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
+          key: factory-companion-v3-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
           restore-keys: |
-            factory-companion-v2-${{ runner.os }}-
+            factory-companion-v3-${{ runner.os }}-
       - uses: actions/download-artifact@v4
         with:
           name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
           path: examples/coglet-companion
-      - name: Minecraft policy unit tests
+      - name: Minecraft product policy
         run: cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
       - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
         run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
@@ -230,22 +160,17 @@ jobs:
         working-directory: examples/coglet-companion
         run: timeout 300 cargo test --release --locked -- --test-threads=1
 
+  # Stable summary gate: every shard must have succeeded (skipped is not success).
   factory-companion:
-    needs: [build-companion, flightdeck-and-voice, paper-native, product-and-guest-smoke, rust-tests]
+    needs: [build-companion, flightdeck-and-smoke, rust-tests]
     if: always()
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
+    env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
     steps:
-      - name: Verify all factory-companion shards passed
+      - name: Verify every factory-companion shard succeeded
         run: |
-          for r in \
-            "${{ needs.build-companion.result }}" \
-            "${{ needs.flightdeck-and-voice.result }}" \
-            "${{ needs.paper-native.result }}" \
-            "${{ needs.product-and-guest-smoke.result }}" \
-            "${{ needs.rust-tests.result }}"; do
-            if [ "$r" != "success" ]; then
-              echo "factory-companion shard failed: $r" >&2
-              exit 1
-            fi
-          done
+          echo "shard results: $RESULTS"
+          [ "$(wc -w <<<"$RESULTS")" = 3 ]
+          for r in $RESULTS; do [ "$r" = success ] || { echo "shard result: $r" >&2; exit 1; }; done

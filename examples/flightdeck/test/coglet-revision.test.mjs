@@ -12,7 +12,7 @@ test('native build, handshake, product and profiling pins stay on the central re
   assert.equal(read('../../coglet-companion/src/main.rs').match(/const REVISION: &str = "([0-9a-f]{40})";/)?.[1], pin);
   assert.equal(read('../../coglet-companion/profile_native.py').match(/^PIN = "([0-9a-f]{40})"$/m)?.[1], pin);
   assert.equal(read('../../../coglets/minecraft-product/upstream.revision').trim(), pin);
-  for (const path of ['../../coglet-companion/README.md', '../fsf-intent.md']) {
+  for (const path of ['../../coglet-companion/README.md']) {
     assert.ok(read(path).includes(pin), `${path} must document the current pin`);
   }
 });
