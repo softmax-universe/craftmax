@@ -2,14 +2,16 @@
 
 Owner: evals/owner/helper-ui.README.md.
 Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; historical Deck commands inactive. Transport smoke≠model/world/acoustic/train-readiness proof.
+Flightdeck JS orchestration deleted; historical Deck commands inactive.
+Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
+Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
+Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
+Flightdeck JS orchestration deleted; old Deck commands inactive. Commands/limits: `examples/flightdeck/README.md`; demo owns daemon:25801. Smoke≠model/world/acoustic/train-readiness proof.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 Flightdeck daemon UI: README; `test/daemon-flightdeck.test.mjs`.
-Demo owns daemon:25801.
-Demo owns daemon lifecycle (fixture port25801).
-
-- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
+Actor fixtures: `node --test examples/flightdeck/test/actor-*.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
@@ -75,6 +77,16 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 ## Physical, replay, operations and Deck acceptance
 
 - Required before physical/replay, exams, ops, Deck/PTT/voice, CB-3/CB-5, BQ, World-Memory: [active instructions](../../docs/runbooks/merge-note-physical-continuity.md#worker-instructions). All safety, commands and evidence restrictions remain active; relocation never qualifies recordings/fixtures/partial captures as physical success.
+- Before physical/replay/exams/ops/Deck/PTT/voice/CB-3/CB-5/BQ/World-Memory: [required instructions](../../docs/runbooks/merge-note-physical-continuity.md#worker-instructions). All safety/commands/evidence restrictions stay active; relocated recordings/fixtures/partial captures never qualify physical success.
+- `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
+- Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
+- Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; claim fixture pins live radius8/bounds. CB-3 transparent FaultProxy/TLS. Fresh walking reconnect/whole-cell reach; walk-mine quarry only. Real visitor exit/re-entry, helper-guard pre-effect receipts/late-reply fence; run-ready≠readiness.
+- Basement/cargo/mesh acceptance: `project.md`, `minds/core/basement.README.md`; native evidence, no synthetic qualification.
+- `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
+
+- Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`; trusted journals/digests/native proof.
+
+- Preemption: `connector/owner-preemption.README.md`; cancel→producer fence→terminal Stop→replacement. Pre-send refusal releases own reservation only; uncertainty retains. Regress Cancel→same target/fresh shown.
 
 ## Suggested mechanisms
 
@@ -99,15 +111,15 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
 
-- Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
+- Team: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels; hollow/dependent steps stay sequential. Assigned-body Stop confirms before replacement or overlapping native dispatch across bodies/turns. Original wire receipts feed registry; parcel outcomes feed Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 - Required: `docs/runbooks/session-projections.md`.
 - Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
 - NUCR: 506 frozen negatives (75 instruction/replan, 12 Java DemoModerator). Local javac/java required; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only; validate pin; retain original 419-row byte hash.
+- NUCR2: 506 frozen negatives (75 shipped instruction/replan, 12 offline Java DemoModerator). Local javac/java or JAVA_HOME/bin; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only after current-pin validation; retain original419-row byte hash.
 
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
 - Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.
 - Census: membership≠AST approval. Resolve no-refresh scope first; preserve guards. `session-gotchas.md`.
-- Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
