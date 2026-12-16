@@ -337,26 +337,30 @@ class FixtureTests(unittest.TestCase):
             with self.subTest(profile=profile, override=override), patch.dict(os.environ, env, clear=True):
                 self.check_up_configuration(profile, expected)
 
+    def run_up(self, state, env=None):
+        """Run fixture.up() against fake jars in `state`; return the launch mock and captured stdout."""
+        for name, data in [('craftmax-fabric-adapter.jar', b'adapter'), ('craftmax-fabric-protection-fixture.jar', b'fixture'), ('api.jar', b'api')]:
+            (state / name).write_bytes(data)
+        base = {'ADAPTER_JAR': str(state / 'craftmax-fabric-adapter.jar'), 'JAVA': '/fixture/java', 'BIND': '127.0.0.1'}
+        with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', state / 'fabric'), \
+             patch.object(fixture, 'PROXY', state / 'proxy'), \
+             patch.dict(os.environ, {**base, **(env or {})}), \
+             patch.object(fixture, 'process', return_value=None), \
+             patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
+             patch.object(fixture, 'download', return_value=state / 'api.jar'), \
+             patch.object(fixture, 'install_fabric'), \
+             patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
+             patch('sys.stdout', new_callable=io.StringIO) as output:
+            launch.return_value.poll.return_value = None
+            fixture.up()
+        return launch, output
+
     def check_up_configuration(self, profile, away_default):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
             adapter = state / 'craftmax-fabric-adapter.jar'
             protection = state / 'craftmax-fabric-protection-fixture.jar'
-            api = state / 'api.jar'
-            adapter.write_bytes(b'adapter')
-            protection.write_bytes(b'fixture')
-            api.write_bytes(b'api')
-            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', state / 'fabric'), \
-                 patch.object(fixture, 'PROXY', state / 'proxy'), \
-                 patch.dict(os.environ, {'ADAPTER_JAR': str(adapter), 'JAVA': '/fixture/java', 'BIND': '127.0.0.1'}), \
-                 patch.object(fixture, 'process', return_value=None), \
-                 patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
-                 patch.object(fixture, 'download', return_value=api), \
-                 patch.object(fixture, 'install_fabric'), \
-                 patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
-                 patch('sys.stdout', new_callable=io.StringIO) as output:
-                launch.return_value.poll.return_value = None
-                fixture.up()
+            launch, output = self.run_up(state)
             mods = state / 'fabric/mods'
             self.assertEqual((mods / adapter.name).read_bytes(), b'adapter')
             self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
@@ -384,22 +388,8 @@ class FixtureTests(unittest.TestCase):
 
     def _up_properties(self, env):
         with tempfile.TemporaryDirectory() as tmp:
-            state = Path(tmp)
-            for name, data in [('craftmax-fabric-adapter.jar', b'a'), ('craftmax-fabric-protection-fixture.jar', b'f'), ('api.jar', b'p')]:
-                (state / name).write_bytes(data)
-            base = {'ADAPTER_JAR': str(state / 'craftmax-fabric-adapter.jar'), 'JAVA': '/fixture/java', 'BIND': '127.0.0.1'}
-            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', state / 'fabric'), \
-                 patch.object(fixture, 'PROXY', state / 'proxy'), \
-                 patch.dict(os.environ, {**base, **env}), \
-                 patch.object(fixture, 'process', return_value=None), \
-                 patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
-                 patch.object(fixture, 'download', return_value=state / 'api.jar'), \
-                 patch.object(fixture, 'install_fabric'), \
-                 patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
-                 patch('sys.stdout', new_callable=io.StringIO):
-                launch.return_value.poll.return_value = None
-                fixture.up()
-            return (state / 'fabric/config/craftmax/adapter.properties').read_text()
+            self.run_up(Path(tmp), env)
+            return (Path(tmp) / 'fabric/config/craftmax/adapter.properties').read_text()
 
     def test_helper_cap_defaults_to_one_for_conformance_and_eight_for_creative_demo(self):
         self.assertIn('max-helpers-per-owner=1\n', self._up_properties({}))
