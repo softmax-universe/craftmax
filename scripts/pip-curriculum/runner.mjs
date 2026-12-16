@@ -166,7 +166,7 @@ export async function run(options, config = {}) {
         if (stopped) {
           await ctx.observe();
           const resume = await deck.post('/api/command', { op: 'resume', turn });
-          if (resume.ok !== true || resume.result?.committed?.journal?.status !== 'committed')
+          if (resume.ok !== true || resume.result?.paused !== false)
             throw Error('Resume unconfirmed; no new turn admitted');
           stopped = false;
         }

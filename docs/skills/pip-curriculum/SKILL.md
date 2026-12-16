@@ -94,7 +94,7 @@ player.move calls independently observe helper convergence, the runner sends a
 correlated daemon Stop before waiting for idle. Stop requires both the native
 guest cancellation commit and the adapter done/stopped receipt; admission alone
 is insufficient. A completed Stop is not repeated in cleanup, and the runner
-requires a committed Resume before admitting the next episode. A timeout or
+requires the daemon Resume result paused:false before admitting the next episode. A timeout or
 uncertain Stop fails without replaying either chat or Stop. Offline lifecycle
 regressions: test/follow-lifecycle.test.mjs (not Fabric/model acceptance).
 

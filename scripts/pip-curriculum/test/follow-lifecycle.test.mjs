@@ -31,9 +31,9 @@ async function fixture(t, { failMove = false, refuseStop = false, changeBinding 
         return { ok: true, result: { guest: { committed: { journal: { status: 'committed' } } },
           stop: { result: { status: 'done', code: 'stopped' } } } };
       } else if (path === '/api/command' && value.op === 'resume') {
-        if (refuseResume) return { ok: false };
+        if (refuseResume) return { ok: true, result: { paused: true } };
         paused = false;
-        return { ok: true, result: { committed: { journal: { status: 'committed' } } } };
+        return { ok: true, result: { paused: false } };
       } else throw Error('Unexpected endpoint: ' + path);
       return { accepted: true };
     },
