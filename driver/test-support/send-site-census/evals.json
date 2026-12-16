@@ -11598,5 +11598,26 @@
       }
     ],
     "imports": []
+  },
+  "evals/jobs/hypothesis-scenario.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ef94d6a91bbedfac461581e38de1f240b033d51873c702022ccc78003002d967",
+    "callsSignature": "da2eca3c198f3b592adef655206d282926a05028867309a05a28e6314218b76a",
+    "callCount": 64,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/memory/hypotheses.js",
+        "target": "minds/memory/hypotheses.js",
+        "signature": "ff16c2a881d2d7be438ab532980105413b505e9dfd1e80e9a0775c3f405674c8"
+      }
+    ]
   }
 }
