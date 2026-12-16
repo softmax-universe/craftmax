@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// Offline packaging only: the caller must own the observation producer.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {validateFaultTask, scoreFault} from '../../jobs/fault-score.mjs';
+
+export const MAX_BYTES = 65536;
+const corpus = JSON.parse(fs.readFileSync(new URL('../../jobs/fault-tasks.json', import.meta.url), 'utf8'));
+const matches = corpus.tasks.filter(t => t.id === 'build-killed');
+assert.equal(matches.length, 1);
+const task = validateFaultTask(matches[0]);
+const fields = ['source', 'destination', 'blocks', 'hand', 'actions', 'modelRequests',
+  'outOfClaimAttempts', 'claimReachRefusals', 'moved', 'rejected', 'wallMs',
+  'noDrops', 'blocksExact', 'status', 'killObserved', 'rejectedKind'];
+
+export function verify(observation) {
+  assert.ok(observation && typeof observation === 'object' && !Array.isArray(observation));
+  assert.deepEqual(Object.keys(observation).sort(), [...fields].sort());
+  const pending = [[observation, 0]];
+  while (pending.length) {
+    const [v, depth] = pending.pop();
+    assert.ok(depth <= 16, 'observation too deep');
+    if (typeof v === 'number') assert.ok(Number.isFinite(v), 'nonfinite number');
+    if (v && typeof v === 'object') {
+      for (const value of Object.values(v)) pending.push([value, depth + 1]);
+    }
+  }
+  const score = scoreFault(task, observation);
+  return {reward: score.passed ? 1 : 0, subRewards: {
+    correct: Number(score.correct), conserved: Number(score.conserved),
+    zeroOutOfClaim: Number(score.zeroOutOfClaim), withinBudget: Number(score.withinBudget),
+  }};
+}
+
+// Refuse symlinks in every existing path component, not only the leaf.
+function safePath(value) {
+  assert.ok(typeof value === 'string' && value.length > 0 && !value.split(path.sep).includes('..'), 'invalid path');
+  const absolute = path.resolve(value);
+  let current = path.parse(absolute).root;
+  for (const part of absolute.slice(current.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    try { assert.ok(!fs.lstatSync(current).isSymbolicLink(), 'symlink path refused'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  return absolute;
+}
+
+function readObservation(filename) {
+  const fd = fs.openSync(safePath(filename), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+  try {
+    const stat = fs.fstatSync(fd);
+    assert.ok(stat.isFile() && stat.size <= MAX_BYTES, 'invalid observation file');
+    const bytes = Buffer.alloc(MAX_BYTES + 1);
+    let length = 0;
+    while (length < bytes.length) {
+      const n = fs.readSync(fd, bytes, length, bytes.length - length, null);
+      if (n === 0) break;
+      length += n;
+    }
+    assert.ok(length <= MAX_BYTES, 'observation too large');
+    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes.subarray(0, length)));
+  } finally { fs.closeSync(fd); }
+}
+
+export function main(args) {
+  let rewardPath;
+  let temporary;
+  try {
+    // Establish and clear the reward before reading potentially invalid evidence.
+    assert.ok(args.length === 1 || (args.length === 3 && args[1] === '--reward-dir'), 'usage: verify.mjs OBSERVATION [--reward-dir DIRECTORY]');
+    if (args.length === 3) {
+      const directory = safePath(args[2]);
+      const input = path.resolve(args[0]);
+      assert.ok(input !== directory && !input.startsWith(directory + path.sep), 'observation must be outside reward directory');
+      fs.mkdirSync(directory, {recursive: true});
+      rewardPath = path.join(directory, 'reward.json');
+      try {
+        const stat = fs.lstatSync(rewardPath);
+        assert.ok(stat.isFile() || stat.isSymbolicLink(), 'invalid reward file');
+        fs.unlinkSync(rewardPath);
+        assert.ok(!stat.isSymbolicLink(), 'reward symlink refused');
+      } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    const result = verify(readObservation(args[0]));
+    const serialized = JSON.stringify(result) + '\n';
+    if (rewardPath) {
+      temporary = path.join(path.dirname(rewardPath), `.reward-${randomUUID()}.tmp`);
+      fs.writeFileSync(temporary, serialized, {flag: 'wx', mode: 0o600});
+      fs.renameSync(temporary, rewardPath);
+      temporary = undefined;
+    }
+    process.stdout.write(serialized);
+    return 0; // Valid negative observations yield reward 0, not a parser error.
+  } catch {
+    if (temporary) fs.rmSync(temporary, {force: true});
+    process.stderr.write('build-killed verifier rejected input or output path\n');
+    return 1;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}
