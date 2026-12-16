@@ -48,7 +48,7 @@ test('actual shell accepts independent hollow shell, spaces, and boundary budget
   const copy = path.join(c.root, 'checkout with spaces');
   await fs.mkdir(path.join(copy, 'evals', 'jobs'), { recursive: true });
   await fs.cp(new URL('./', import.meta.url), path.join(copy, 'evals/harbor/build-hut'), { recursive: true });
-  for (const name of ['build-score.mjs', 'build-tasks.json']) {
+  for (const name of ['build-score.mjs', 'voxel-score.mjs', 'build-tasks.json']) {
     await fs.copyFile(new URL(`../../jobs/${name}`, import.meta.url), path.join(copy, 'evals/jobs', name));
   }
   assert.equal(c.run(undefined, path.join(copy, 'evals/harbor/build-hut/tests/test.sh')).status, 0);
