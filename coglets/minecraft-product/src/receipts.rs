@@ -103,3 +103,11 @@ pub fn compact_receipts(receipts: &mut [String]) {
         }
     }
 }
+pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serde_json::Value) -> bool {
+    let source_ok = if op == "factory.request" { receipt["source"] == "factory" }
+        else if op == "actor.assign_program" { receipt["source"] == "actor" }
+        else if op.starts_with("kb.") { receipt["source"] == "memory/minecraft" }
+        else { receipt["source"] == "adapter" || (parcel_workers && matches!(op, "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator") };
+    source_ok && receipt["result"].is_object() && matches!(receipt["result"]["status"].as_str(),
+        Some("done" | "uncertain" | "rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout" | "needs_help"))
+}

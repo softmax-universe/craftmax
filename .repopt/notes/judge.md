@@ -1,5 +1,13 @@
 # CraftMax judge notes
 
+Flightdeck JS orchestration is deleted; historical Deck notes below are not active
+commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
+Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+
+- Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
+
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
 
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
