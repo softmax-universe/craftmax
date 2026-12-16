@@ -42,13 +42,19 @@ export function verify(text) {
 }
 
 function noSymlinkPath(path) {
-  const absolute = resolve(path);
-  let current = parse(absolute).root;
-  for (const part of absolute.slice(current.length).split('/').filter(Boolean)) {
-    current = join(current, part);
-    assert.ok(!lstatSync(current).isSymbolicLink(), 'symlink path refused');
+  assert.equal(typeof path, 'string');
+  // Inspect the supplied traversal before normalization can erase missing or
+  // symlink components (for example missing/.. or link/..).
+  const supplied = path.startsWith('/') ? path : `${process.cwd()}/${path}`;
+  let current = parse(supplied).root;
+  const parts = supplied.slice(current.length).split('/').filter(Boolean);
+  for (let i = 0; i < parts.length; i++) {
+    current += `${current.endsWith('/') ? '' : '/'}${parts[i]}`;
+    const stat = lstatSync(current);
+    assert.ok(!stat.isSymbolicLink(), 'symlink path refused');
+    if (i < parts.length - 1) assert.ok(stat.isDirectory(), 'non-directory path component');
   }
-  return absolute;
+  return resolve(path);
 }
 function readBounded(path) {
   noSymlinkPath(path);

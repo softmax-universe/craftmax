@@ -124,6 +124,21 @@ test('output symlinks and reward symlinks cannot alter target', t => {
   assert.equal(run(input, input).status, 1);
   assert.equal(run(input, join(dir, 'absent')).status, 1);
 });
+test('supplied path traversal cannot normalize away invalid components', t => {
+  const {dir, output, input, reward, run} = isolated(t);
+  const alias = join(dir, 'link'); symlinkSync(output, alias);
+  // Deliberately do not use path.join: it would erase the tested traversal.
+  for (const path of [`${output}/missing/..`, `${input}/..`, `${alias}/..`]) {
+    assert.equal(run(input, path).status, 1);
+    assert.equal(existsSync(join(dir, 'reward.json')), false);
+    assert.equal(existsSync(reward), false);
+  }
+  for (const path of [`${dir}/missing/../observed input.json`, `${alias}/../observed input.json`]) {
+    assert.equal(run(input, output).status, 0);
+    assert.equal(run(path, output).status, 1); assert.equal(existsSync(reward), false);
+  }
+  assert.equal(run(input, `${output}/.`).status, 0);
+});
 test('input/output collision invalidates prior positive rather than reading reward', t => {
   const {output, input, reward, run} = isolated(t);
   assert.equal(run(input, output).status, 0); assert.equal(run(reward, output).status, 1);
