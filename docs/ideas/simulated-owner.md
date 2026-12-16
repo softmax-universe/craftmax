@@ -35,7 +35,7 @@ Every story, eval and load test needs someone to own the helper: join, claim, st
 - [ ] `T-SIM-owner`: each verb has a test against the reference adapter. Part of #64.
   - [x] Real Paper tests for `say`, `whisper`, `lookAt`, `walkTo`, two-corner stick `markRegion`, `stock`, `logOff`, `logOn`; blocks, whispers and inventory observations.
   - [x] `clickHelper` / `chooseMenu` interfaces and fake-backed tests.
-  - [ ] Real helper click/menu tests await demo slices 3-5 and menu-ops. Part of #64.
+  - [x] Real helper click/menu implementation and tests: `evals/owner/helper-ui.README.md`, `evals/test/owner-helper-ui{,-paper}.test.mjs`; explicit helper/entity and runtime-supplied menu descriptor. Full seven-step demo remains separate.
 - [ ] The demo script's seven steps run from a YAML script with no hand-written code. Part of #64.
   - [x] The available player verbs run from the identical YAML on fake and Paper (`evals/scripts/owner-verbs.yaml`).
   - [ ] Helper spawn/claim, block actions, reply, kill and follow need the queued adapter slices before the full seven-step story can run. Part of #64.

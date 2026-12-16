@@ -8,6 +8,7 @@ import org.bukkit.block.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import com.softmax.craftmax.adapter.core.Provenance;
 import com.softmax.craftmax.adapter.core.Action;
 import java.util.Comparator;
 import org.bukkit.util.Vector;
@@ -33,9 +34,18 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
     private final java.util.function.Consumer<RuntimeException> terrainFailure;
+    private final ProvenanceLedger provenance;
+    private final String bodyId;
     BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
                Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure) {
+        this(plugin,entity,inventory,owner,claimed,playerId,dataClass,terrain,terrainPort,terrainFailure,null,null);
+    }
+    BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
+               Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
+               FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure,
+               ProvenanceLedger provenance, String bodyId) {
+        this.provenance=provenance; this.bodyId=bodyId;
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
         combat=new HelperCombat(plugin,entity,inventory,owner,claimed,this::visible);
@@ -186,11 +196,25 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         }
         return false;
     }
+    private String ownerPlayerId() { Player p=owner.get(); return p==null ? null : playerId.apply(p.getUniqueId()); }
+    /** A block a human other than the owner placed is never damaged by a helper, even inside the claim. */
+    boolean griefs(Block b) {
+        return provenance!=null && !b.isEmpty() && Provenance.protectedFrom(provenance.by(b),ownerPlayerId());
+    }
+    private void record(Block b,boolean dig) {
+        if(provenance==null) return;
+        if(dig) provenance.cleared(b);
+        else { String o=ownerPlayerId(); if(o!=null && bodyId!=null) provenance.placedByHelper(b,bodyId,o); }
+    }
+    private void callEvent(org.bukkit.event.Event event) {
+        if(provenance!=null) provenance.fire(event); else Bukkit.getPluginManager().callEvent(event);
+    }
     public String check(Action a,String original) {
         if(!validHeight(a)) return "not_in_claim";
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
+        if(a.op().equals("mc.dig") && griefs(b)) return "protected";
         if(original!=null && !snapshot(a).equals(original)) return "target_changed";
         ItemStack h=hand();
         boolean creativeMode = creative();
@@ -277,7 +301,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(p != null) {
             if(dig) {
                 BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-                Bukkit.getPluginManager().callEvent(event);
+                callEvent(event);
                 if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
             } else {
                 // Normal placement listeners inspect the proposed block during their callback.
@@ -286,7 +310,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 b.setBlockData(placement, false);
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
-                try { Bukkit.getPluginManager().callEvent(event); }
+                try { callEvent(event); }
                 finally { if(b.getBlockData().equals(proposed)) old.update(true,false); }
                 if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
             }
@@ -303,7 +327,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             else HelperInventory.remove(before,used,1);
             inventory.write(before);
         }
-        rememberMutation(b);
+        rememberMutation(b); record(b,dig);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
         // hand so the independent client agrees with inventory/state even on 63 -> 64.
         for(Player viewer:entity.getWorld().getPlayers())
@@ -512,15 +536,16 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(!survivalVisible(b,reach())) return "out_of_reach";
         BlockState old=b.getState(); var original=b.getBlockData();
         if(dig) {
+            if(griefs(b)) return "protected";
             BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-            Bukkit.getPluginManager().callEvent(event);
+            callEvent(event);
             if(event.isCancelled()) return "protected";
         } else {
             Block support=survivalBlock(b.getX(),b.getY()-1,b.getZ(),active);
             if(support==null) return "not_in_claim";
             b.setBlockData(desired,false);
             BlockPlaceEvent event=new BlockPlaceEvent(b,old,support,used,p,true,EquipmentSlot.HAND);
-            try { Bukkit.getPluginManager().callEvent(event); }
+            try { callEvent(event); }
             finally { if(b.getBlockData().equals(desired)) old.update(true,false); }
             if(event.isCancelled() || !event.canBuild()) return "protected";
         }
@@ -531,9 +556,10 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(owner.get()!=p || !p.isOnline() || p.getWorld()!=entity.getWorld() ||
            !b.getBlockData().equals(original) || !survivalVisible(b,reach()) ||
            !Arrays.equals(before,inventory.snapshot())) return "target_changed";
+        if(dig && griefs(b)) return "protected";
         if(!active.getAsBoolean()) return "interrupted";
         b.setBlockData(desired,false); inventory.write(after);
-        rememberMutation(b);
+        rememberMutation(b); record(b,dig);
         return null;
     }
     public HazardWork.Port hazards() { return new HazardWork.Port() {
