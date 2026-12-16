@@ -52,9 +52,29 @@ In persistent Minecraft Paper servers, server plugins, terrain edits, chest perm
 
 ## Acceptance Criteria
 
-- [ ] A Paper reference fixture test mutates a world rule mid-session (e.g., relocating a resource chest or blocking a path) and verifies the helper transitions the old belief to `retired` and validates the updated belief within bounded steps.
+- [x] Owned disposable Paper reference exam relocates exposed resources mid-session; five fresh helper `mc.query nearest_blocks` receipts support two distinct initial coordinates/episodes, retire the old advisory belief after observing stone at a former resource, and independently verify two replacement coordinates/episodes. `CRAFTMAX_HYPOTHESIS_PAPER=1 node --test evals/jobs/hypothesis-paper.test.mjs`; durable reopen asserts retirement, exact counterexample and replacement evidence.
 - [x] Unverified `candidate` hypotheses cannot override `verified` safety/owner-delegation rules. Offline regression in `minds/test/hypotheses.test.js`: injected authority fields are projected away, verified safety belief and host state remain unchanged, and host token / delegation / controller admission remains required even after advisory promotion.
 
-The blocked-path host-observation fixture also demonstrates retirement and explicit
-replacement validation offline. The Paper fixture above remains unimplemented;
-this idea is not shipped as live planning or physical acceptance.
+## Evidence & Outcome
+
+The owned Paper 26.4 reference exam passed with five evidence queries, zero model
+requests, old-resource retired (two supports, one counterexample), and replacement
+verified (two new supports). `node --test evals/test/hypothesis-paper.test.mjs`
+checks fixture opt-in/config gating plus refused, replayed, absent, ambiguous,
+stale and unvalidated evidence regressions offline; these authored responses are
+not physical proof. The Paper exam compares the post-operator-edit plot clone,
+helper position and inventory after read-only queries. RCON provisions and
+corroborates only; it never supplies ledger evidence or helper success.
+
+Run on a fresh owned server as in `evals/jobs/README.md`, with explicit absolute
+`CRAFTMAX_STATE`, loopback host/ports and `CRAFTMAX_JOBS_DISPOSABLE=yes`;
+the exam acquires the existing disposable lease before fixture acquisition and
+releases sockets, temporary memory and lease on exit. Optional
+`CRAFTMAX_HYPOTHESIS_TRACE=/absolute/local/path.json` retains actual query receipts
+locally. Stop the owned server afterward and verify all four ports closed.
+
+This qualifies the existing opt-in owner/world-private advisory ledger only.
+The host chooses symbolic beliefs and maps trusted observations; there is no
+live planner, automatic experiment generator, runtime admission, public wire
+change or inference. Verified beliefs still grant no safety/delegation authority.
+The broader autonomous-planning offer remains unshipped, so status stays proposed.
