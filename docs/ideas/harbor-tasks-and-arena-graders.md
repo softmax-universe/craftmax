@@ -65,3 +65,12 @@ build-by-description and two-agent farm work.
 - [ ] `node --test evals/arenas/graders.test.mjs` passes: `"go to x=5, y=-60"` counts one coordinate leak; world fail + chat pass gives `<= 0.85`; a sculpture rotated 90 degrees scores IoU 1.0; a missing glass block fails `glass_wall_architect`.
 - [ ] A scripted baseline completes `market_harvest_coop` on Paper and scores `1.0`; an idle run scores `< 0.5`.
 - [ ] `node evals/arenas/report.mjs evals/out/arenas/*.json --html out.html` writes one file with no external requests.
+
+## Narrow offline slice
+
+`evals/arenas/README.md` documents pure trusted-input glass geometry, intact-glass,
+chat hygiene and reward graders, tested by `node --test evals/arenas/graders.test.mjs`.
+This is synthetic offline regression evidence, not a live observation collector or
+Paper/model cooperation proof. The full idea remains open: progression/gold
+milestones, Harbor packaging, other arena tasks, Paper cooperative trials and HTML
+reporting are deferred. This independent slice does not depend on progression scoring.
