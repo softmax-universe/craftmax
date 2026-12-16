@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import {AreaClears,clearActuator,clearSensor,supportsClear} from '../area-clear.mjs';
-import {watchdogJobRetirement} from '../../examples/flightdeck/watchdog-control.mjs';
+import {watchdogJobRetirement} from '../test-support/job-retirement.mjs';
 
 const body='h_00000001',other='h_00000002';
 const ops=['mc.clear_area','mc.stop','mc.query'];
