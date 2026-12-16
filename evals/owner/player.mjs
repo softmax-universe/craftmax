@@ -1,12 +1,14 @@
 // Reuse slice 0's pinned Mineflayer and connection/observation client; no second bot implementation.
 import {joinOwner} from 'craftmax-driver/src/owner.mjs';
 import {once} from 'node:events';
+import {HelperUI} from './helper-ui.mjs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {position, validate, checkSignal, inventoryView} from './contract.mjs';
 
 export class PlayerOwner {
   constructor(connection, {helperUI} = {}) {
-    this.connection = connection; this.helperUI = helperUI;
+    this.connection = connection;
+    this.helperUI = helperUI && !(helperUI.clickHelper || helperUI.chooseMenu) ? new HelperUI(helperUI) : helperUI;
     this.client = null; this.whispers = []; this.region = null;
   }
   get bot() { if (!this.client) throw new Error('owner offline'); return this.client.bot; }
@@ -29,6 +31,7 @@ export class PlayerOwner {
   }
   async logOff(a = {}) {
     validate('logOff', a);
+    this.helperUI?.invalidate?.();
     this.pending?.abort(new Error('owner logged off during connection'));
     await this.connecting?.catch(()=>{});
     if (!this.client) return;
@@ -90,12 +93,12 @@ export class PlayerOwner {
   }
   async clickHelper(a, options) {
     validate('clickHelper', a);
-    if (!this.helperUI?.clickHelper) throw new Error('clickHelper real adapter unavailable (demo slices 3-5)');
+    if (!this.helperUI?.clickHelper) throw new Error('clickHelper requires explicit helperUI configuration');
     return this.helperUI.clickHelper(this, a, options);
   }
   async chooseMenu(a, options) {
     validate('chooseMenu', a);
-    if (!this.helperUI?.chooseMenu) throw new Error('chooseMenu real adapter unavailable (menu-ops)');
+    if (!this.helperUI?.chooseMenu) throw new Error('chooseMenu requires explicit helperUI configuration');
     return this.helperUI.chooseMenu(this, a, options);
   }
   async observe({blocks = []} = {}) {
