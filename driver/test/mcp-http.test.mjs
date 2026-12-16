@@ -31,6 +31,7 @@ async function setup(t,options={}) {
   return {http,url,headers,raw,client,calls,session,tokenFile};
 }
 const result=async response=>(await response.json()).result;
+const until=async predicate=>{for(let i=0;i<400;i++){if(predicate())return;await new Promise(r=>setTimeout(r,5));}throw Error('condition timed out');};
 const text=r=>r.content[0].text;
 
 test('HTTP authentication and stale generations reject before any wire action',async t=>{
@@ -77,6 +78,56 @@ test('unknown outcomes and capacity saturation fail closed',async t=>{
   assert.match(text(await result(await s.raw(1,10))),/operation_outcome_unknown/);
   assert.match(text(await result(await s.raw(1,11))),/operation_capacity/);
   assert.equal(s.calls.length,1);
+});
+
+test('SDK cancellation notification on a separate POST stops the current request once',async t=>{
+  const gate=deferred();const s=await setup(t,{act:()=>gate.promise});
+  const pending=s.raw(1,10);
+  await until(()=>s.calls.length===1);
+  const cancel=()=>fetch(s.url,{method:'POST',headers:s.headers(1),body:JSON.stringify({jsonrpc:'2.0',method:'notifications/cancelled',params:{requestId:10}})});
+  assert.equal((await cancel()).status,202);
+  await until(()=>s.calls.some(c=>c.op==='mc.stop'));
+  await cancel();gate.resolve(done);
+  assert.match(text(await result(await pending)),/operation_outcome_unknown/);
+  assert.deepEqual(s.calls.map(c=>c.op),['mc.dig','mc.stop']);
+});
+
+test('aborted HTTP response cancels and never replays an uncertain effect',async t=>{
+  const gate=deferred();const s=await setup(t,{act:()=>gate.promise});
+  const controller=new AbortController();
+  const pending=fetch(s.url,{method:'POST',headers:s.headers(1),signal:controller.signal,body:JSON.stringify({jsonrpc:'2.0',id:10,method:'tools/call',params:{name:'mc_dig',arguments:{body:'h_unit',x:0,y:64,z:0}}})});
+  await until(()=>s.calls.length===1);controller.abort();await assert.rejects(pending);
+  await until(()=>s.calls.some(c=>c.op==='mc.stop'));gate.resolve(done);
+  assert.match(text(await result(await s.raw(1,10))),/operation_outcome_unknown/);
+  assert.equal(s.calls.filter(c=>c.op==='mc.dig').length,1);
+});
+
+test('unconfirmed replacement Stop permanently denies all later generations',async t=>{
+  const gate=deferred();const s=await setup(t,{act:()=>gate.promise,stop:()=>null});
+  const old=s.raw(1,10);await until(()=>s.calls.length===1);
+  const next=s.raw(2,20);await until(()=>s.calls.length===2);gate.resolve(done);
+  assert.match(text(await result(await old)),/operation_outcome_unknown/);
+  assert.match(text(await result(await next)),/stale_generation/);
+  assert.equal((await s.raw(3,30)).status,409);
+  assert.deepEqual(s.calls.map(c=>c.op),['mc.dig','mc.stop']);
+});
+
+test('persistent follow acknowledgement retains Stop custody until replacement',async t=>{
+  const s=await setup(t);
+  const response=await fetch(s.url,{method:'POST',headers:s.headers(1),body:JSON.stringify({jsonrpc:'2.0',id:10,method:'tools/call',params:{name:'mc_follow',arguments:{body:'h_unit',player:'p_owner',dist:3,seconds:10}}})});
+  assert.ok(!(await result(response)).isError);
+  await s.raw(2,20);
+  assert.deepEqual(s.calls.map(c=>c.op),['mc.follow','mc.stop','mc.dig']);
+});
+
+test('explicit operation IDs decouple retries from JSON-RPC IDs and reject mismatched metadata',async t=>{
+  const s=await setup(t);
+  const a=await result(await s.raw(1,10,{}, {'x-craftmax-operation-id':'7'}));
+  const b=await result(await s.raw(1,20,{}, {'x-craftmax-operation-id':'7'}));
+  assert.deepEqual(a,b);assert.equal(s.calls.length,1);
+  const metadata=await fetch(s.url,{method:'POST',headers:{...s.headers(1),'x-craftmax-operation-id':'7'},body:JSON.stringify({jsonrpc:'2.0',id:30,method:'tools/call',params:{name:'mc_dig',arguments:{body:'h_unit',x:0,y:64,z:0},_meta:{operation_id:8}}})});
+  assert.match(text(await result(metadata)),/operation_conflict/);
+  assert.match(text(await result(await s.raw(1,30,{}, {'x-craftmax-operation-id':'not-numeric'}))),/invalid_operation_id/);
 });
 
 test('public bind and malformed token files refuse startup',async t=>{

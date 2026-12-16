@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {timingSafeEqual} from 'node:crypto';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import {CancelledNotificationSchema} from '@modelcontextprotocol/sdk/types.js';
 import {createMcpServer} from './mcp.mjs';
 import {McpHttpFence} from './mcp-http-fence.mjs';
 
@@ -33,6 +34,10 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
     try {holder=fence.select(Number(raw));}
     catch(error){return reject(res,409,error.message==='stale_generation'?'stale_generation':'http_closed');}
     const server=createMcpServer(session,{action:request=>fence.action(holder,request)});
+    // Stateless SDK transports are per POST. Route cancellation through the
+    // process-local holder rather than another transport's request-ID table.
+    server.setNotificationHandler(CancelledNotificationSchema, notification=>
+      fence.cancelRequest(holder,notification.params.requestId).catch(()=>{}));
     const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:65536});
     active.add(server);
     const cleanup=()=>{active.delete(server);void server.close().catch(()=>{});};
@@ -45,8 +50,9 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
   await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(port,host,resolve);});
   return {address:http.address(),fence,async close(){
     closing=true;
-    await fence.close();
-    await Promise.all([...active].map(server=>server.close()));
-    await new Promise(resolve=>http.close(resolve));
+    try { await fence.close(); } finally {
+      await Promise.all([...active].map(server=>server.close()));
+      await new Promise(resolve=>http.close(resolve));
+    }
   }};
 }

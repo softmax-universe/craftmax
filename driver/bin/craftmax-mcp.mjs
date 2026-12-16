@@ -10,8 +10,7 @@ let stopping = false;
 async function stop() {
   if (stopping) return;
   stopping = true;
-  session.close();
-  await server?.close();
+  try { await server?.close(); } finally { session.close(); }
 }
 process.once('SIGINT', () => { void stop(); });
 process.once('SIGTERM', () => { void stop(); });
@@ -30,8 +29,10 @@ try {
   }
   // The SDK transport does not close on stdin EOF. A vanished MCP client must
   // relinquish the adapter connection, cancelling any in-flight helper work.
-  process.stdin.once('end', () => { void stop(); });
-  if (process.stdin.readableEnded) await stop();
+  if(process.argv.length===2) {
+    process.stdin.once('end', () => { void stop(); });
+    if (process.stdin.readableEnded) await stop();
+  }
 } catch {
   // Config/connection error strings can include a URL; never print arbitrary credentials.
   console.error('craftmax-mcp: startup failed; check endpoint, token file, and adapter availability');

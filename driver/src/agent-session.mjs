@@ -96,9 +96,10 @@ export class AgentSession extends WireSession {
   // MCP HTTP captures physical identity once. Its predicate only restricts the
   // canonical connector's final admission (including text gates and pacing).
   mcpFence(body) {
-    const id=this.body(body), generation=this.#authority?.physical(id)?.generation;
-    if(!generation || this.#bodyHosts.has(id))throw Error('MCP physical authority unavailable');
-    const current=()=>!this.closed && this.#authority.physical(id)?.generation===generation && !this.#bodyHosts.has(id);
+    const id=this.body(body), generation=this.#authority?.physical(id)?.generation, custody=this.#authority?.context(id)?.custody;
+    if(!generation || !custody || this.#bodyHosts.has(id))throw Error('MCP physical authority unavailable');
+    const current=()=>!this.closed && this.#authority.physical(id)?.generation===generation
+      && this.#authority.context(id)?.custody===custody && !this.#bodyHosts.has(id);
     return {
       body:id, current,
       act:async(op,args,deadline_s,admit)=>{

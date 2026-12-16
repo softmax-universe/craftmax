@@ -40,6 +40,10 @@ export class McpHttpFence {
     try { await record.stop; }
     catch { this.closed=true; throw Error('cancellation_unconfirmed'); }
   }
+  async cancelRequest(holder, requestId) {
+    if(!this.current(holder))return;
+    await Promise.all([...holder.active].filter(r=>r.requestIds.has(requestId)).map(r=>this.cancel(r)));
+  }
   async action(holder, {op,body,args,deadline_s,input,request,extra}) {
     await holder.ready;
     if(!this.current(holder))fail('stale_generation');
@@ -53,18 +57,20 @@ export class McpHttpFence {
     if(record) {
       if(record.fingerprint!==fingerprint)fail('operation_conflict');
       if(record.unknown||record.cancelled||!record.pin.current())fail('operation_outcome_unknown');
+      if(record.requestIds.size>=32 && !record.requestIds.has(extra.requestId))fail('operation_capacity');
+      record.requestIds.add(extra.requestId);
       return record.promise;
     }
     // Numeric operation IDs must increase. Eviction can never make an old ID
     // eligible for replay: absent IDs below the high-water mark fail closed.
     if(id<=holder.highest)fail('operation_outcome_unknown');
     if(holder.records.size>=this.capacity) {
-      const victim=[...holder.records].find(([,r])=>r.settled && !r.unknown);
+      const victim=[...holder.records].find(([,r])=>r.settled && !r.unknown && !holder.active.has(r));
       if(!victim)fail('operation_capacity');
       holder.records.delete(victim[0]);
     }
     const pin=this.session.mcpFence(body);
-    record={fingerprint,pin,cancelled:false,unknown:false,settled:false,promise:null,stop:null};
+    record={fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,unknown:false,settled:false,promise:null,stop:null};
     holder.records.set(id,record); holder.highest=id; holder.active.add(record);
     const abort=()=>{ void this.cancel(record).catch(()=>{}); };
     extra.signal.addEventListener('abort',abort,{once:true});
@@ -72,7 +78,7 @@ export class McpHttpFence {
       try {
         if(extra.signal.aborted)abort();
         const result=await pin.act(op,args,deadline_s,()=>this.current(holder)&&!record.cancelled);
-        if(record.cancelled)fail('operation_outcome_unknown');
+        if(record.cancelled||!this.current(holder)||!pin.current())fail('operation_outcome_unknown');
         if(Buffer.byteLength(JSON.stringify(result))>this.resultBytes)fail('operation_outcome_unknown');
         return structuredClone(result);
       } catch { record.unknown=true; fail('operation_outcome_unknown'); }
@@ -80,7 +86,8 @@ export class McpHttpFence {
         record.settled=true;
         // Cancellation keeps the record active until its Stop has settled.
         if(record.stop)await record.stop.catch(()=>{});
-        if(!record.unknown)holder.active.delete(record);
+        // Follow may acknowledge while its physical controller remains live.
+        if(!record.unknown && op!=='mc.follow')holder.active.delete(record);
         extra.signal.removeEventListener('abort',abort);
       }
     })();
