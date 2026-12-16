@@ -194,6 +194,21 @@
       "file": "ops/mc.preview.json",
       "kind": "instant",
       "done_code": "previewed"
+    },
+    "mc.seal_liquid": {
+      "file": "ops/mc.seal_liquid.json",
+      "kind": "task",
+      "done_code": "sealed"
+    },
+    "mc.escape_liquid": {
+      "file": "ops/mc.escape_liquid.json",
+      "kind": "task",
+      "done_code": "escaped"
+    },
+    "mc.dig_down": {
+      "file": "ops/mc.dig_down.json",
+      "kind": "task",
+      "done_code": "descended"
     }
   },
   "events": {

@@ -2,7 +2,7 @@
   "version": 1,
   "provenance": {
     "offline": "measured recorded-reply suites",
-    "jobs": "PR231 retained actual default observations; 9a23d67d5f2fb2c5d030f90fb636753e0b3abf57",
+    "jobs": "PR231 retained actual default observations; 9a23d67d5f2fb2c5d030f90fb636753e0b3abf57; Tudor distractors measured on owned Paper 26.4 (30/30 saved scenes, 167 actions, zero model requests), feature HEAD 1564f8e0",
     "stories": "Historical A/B/C evidence established21 executable stories including legacy OWN17. D1 adds six executable stories and replaces OWN17 with a qualified product host, ratcheting aggregate passed/catalog membership to27 with unchanged zero tolerances. All seven D1 IDs have actual both-class public CLI three-view evidence in docs/evidence/reply-filter/d1-product-stories.jsonl. Current selected product readiness is25 executable/10 deferred, so universal readiness still fails. D1b OWN05/07/20 and D2 remain deferred. No moderator-rate claim."
   },
   "metrics": {
@@ -811,7 +811,7 @@
       "tolerance": 0
     },
     "catalog.jobs": {
-      "value": 29,
+      "value": 30,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2209,7 +2209,7 @@
       "tolerance": 0
     },
     "jobs.completed": {
-      "value": 29,
+      "value": 30,
       "tier": "jobs",
       "direction": "higher",
       "tolerance": 0
@@ -2669,6 +2669,54 @@
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.correct": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.conserved": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.zeroOutOfClaim": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.withinBudget": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.passed": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.actions": {
+      "value": 167,
+      "tier": "jobs",
+      "direction": "lower",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.modelRequests": {
+      "value": 0,
+      "tier": "jobs",
+      "direction": "lower",
+      "tolerance": 0
+    },
+    "jobs.build-tudor-distractors.deterministic": {
+      "value": 1,
+      "tier": "jobs",
+      "direction": "higher",
+      "tolerance": 0
     }
   },
   "members": {
@@ -2694,6 +2742,7 @@
       "build-hut",
       "build-mixed",
       "build-prefilled",
+      "build-tudor-distractors",
       "collect-one",
       "follow-stationary",
       "mixed-collect-follow",

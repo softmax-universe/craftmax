@@ -383,7 +383,7 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "61896bb99f8f6a3d916d3444474f684124f8451e03e55dba31bc8773d646e186",
+    "executableSignature": "622022b41e63cb0ea7679bd49de0a95ea99d73fe79ec76c86296fee12a2b2302",
     "callsSignature": "e4eff589bcf591745291635ee560ecb47bfe2703e9eb023ea7273f5761d7dc7e",
     "callCount": 402,
     "sendSites": [
@@ -869,9 +869,9 @@
   },
   "connector/paper/mesh.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "42488c59688b5ce709832075e0e25f266e51ba46ca039e1f5db39c9de5d2f953",
-    "callsSignature": "d37b1ebc7ca81c1a07787d19c55654bb07aa14daf4ff0b4ab828f613af429b82",
-    "callCount": 231,
+    "executableSignature": "6670cbe3d2a0da5bfa672d52d56bbf3779f4c0f9fe6be49ea4dc3f81d40a3309",
+    "callsSignature": "ea103a7cad87d04339bbbd9f67080e796e4f88640a4035e308cfede20a03e7d4",
+    "callCount": 258,
     "sendSites": [
       {
         "context": "<module>/act/value",
@@ -976,6 +976,12 @@
         "specifier": "../credentials.mjs",
         "target": "connector/credentials.mjs",
         "signature": "3a823e7aae1fc8501c61b31833acc8a9ff585ee1645548acbfb9d2d22819b56a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../mesh.mjs",
+        "target": "connector/mesh.mjs",
+        "signature": "1b58ccfb2f25b44ea18503e5a6ae70ff4c55f377bf16684fc9dd291fe4d0ef7d"
       },
       {
         "kind": "ImportDeclaration",
@@ -1495,8 +1501,8 @@
   },
   "connector/security.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d7e646afafb72cd8eb0b158ae8f84181db5bc832d78308a9b7843c66273437cd",
-    "callsSignature": "de2a5027b6d35104e8d1293ed17b42f5c046622d4e9d78f7771e79e4998be127",
+    "executableSignature": "ea48dc4a2d7680d8a79ec73efab95018389df4cce9711a63cdca09aebb595646",
+    "callsSignature": "e16dcd15ad67d47d2a5ecc70930f1b6b31429bd73c9e222137245634c9a834ee",
     "callCount": 45,
     "sendSites": [],
     "imports": [
@@ -2342,5 +2348,13 @@
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
+  },
+  "connector/test-support/job-retirement.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8637136ab12854479c7746408e429c7f8676cde3c6dc20f8279ff684d16defd7",
+    "callsSignature": "a21fe2efd086783872f8f00e6fcc30483400361e79e22a67bf5f59b4b3fc74d4",
+    "callCount": 59,
+    "sendSites": [],
+    "imports": []
   }
 }
