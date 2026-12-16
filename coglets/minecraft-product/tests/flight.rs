@@ -49,3 +49,30 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
+
+#[test]
+fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
+    let mut h = MemoryHost::default();
+    let corr = "2".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("Count both [summary] and full done/arrived receipts toward completed steps"));
+    assert!(instruction.contains("Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done"));
+    let steps = [(-10, 78, 9), (-14, 78, 9), (-10, 78, 9), (-14, 78, 9), (-10, 78, 9), (-14, 78, 9), (-12, 78, 9)];
+    let actions: Vec<_> = steps.iter().map(|(x, y, z)| json!({"skill":"goto","args_json":json!({"x":x,"y":y,"z":z}).to_string()})).collect();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    for (x, y, z) in steps {
+        let action = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().clone();
+        h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived","evidence":{"pos":{"x":x-1,"y":y,"z":z}}}}).to_string()}), &corr).unwrap();
+    }
+    let prompt2: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let receipts = prompt2["adapter_receipts_json"].as_array().unwrap();
+    assert_eq!(receipts.len(), 7);
+    assert!(receipts[..4].iter().all(|r| r.as_str().is_some_and(|s| s.starts_with("[summary]"))));
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\"}"}), &corr).unwrap();
+    let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["status"].as_text(), Some("answered"));
+}
