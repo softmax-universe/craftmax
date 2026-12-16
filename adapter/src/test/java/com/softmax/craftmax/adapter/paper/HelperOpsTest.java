@@ -49,6 +49,14 @@ class HelperOpsTest {
         assertEquals(List.of("mc.interact", "mc.ignite"), optional(9));
     }
 
+    @Test void hazardSwitchesAreIndependentAndFalseByDefault() {
+        for(String op:List.of("mc.seal_liquid","mc.escape_liquid","mc.dig_down")) {
+            assertFalse(HelperOps.advertised(config,9).contains(op));
+            config.set("optional-acts."+op.substring(3),true);
+            assertTrue(HelperOps.advertised(config,1).contains(op));
+            config.set("optional-acts."+op.substring(3),false);
+        }
+    }
     private List<String> optional(int stacks) {
         List<String> ops = HelperOps.advertised(config, stacks);
         return ops.subList(HelperOps.BASELINE.size(), ops.size());

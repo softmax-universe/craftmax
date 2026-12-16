@@ -8,6 +8,8 @@ on:
       - 'spec/**'
       - 'sdk/js/**'
       - 'driver/src/schema.mjs'
+      - 'driver/src/text-authority.mjs'
+      - 'driver/src/creative-build-job.mjs'
       - '.github/workflows/runtime-image.yml'
   push:
     branches: [main]
@@ -18,6 +20,8 @@ on:
       - 'spec/**'
       - 'sdk/js/**'
       - 'driver/src/schema.mjs'
+      - 'driver/src/text-authority.mjs'
+      - 'driver/src/creative-build-job.mjs'
       - '.github/workflows/runtime-image.yml'
 permissions:
   contents: read
@@ -27,11 +31,31 @@ concurrency:
 jobs:
   image-foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Build and exercise the private endpoint-service image (no Paper or model)
-        run: bash ops/image/check.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Secrecy qualification fault tests (no physical claim)
+        run: |
+          python3 -m unittest discover -s ops/image -p test_qualify_secrets.py -v
+          python3 -m unittest discover -s connector/security -p test_image_secrets.py -v
+      - name: Install owned mesh fixture dependencies (no models)
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+      - name: Actual retained image and fresh owned Paper secrecy qualification
+        run: |
+          export TRIVY="$(bash connector/security/install-trivy.sh)"
+          bash ops/image/qualify_check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-secrecy-proof
+          path: mesh-secrecy-proof.json
+          if-no-files-found: error
       - name: Operator document boundary
         run: python3 ops/image/boundary.py
       - name: Install offline fixture dependencies
