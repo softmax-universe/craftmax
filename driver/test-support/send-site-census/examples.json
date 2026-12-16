@@ -98,8 +98,8 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cdc079d39b32b70fa017db81cac9572fda53307049f0006f145901a56d06cedf",
-    "callsSignature": "213d1852ee9a5b2f2853afef0e27700e5661b7c1d4770ea2abb3131a517ed966",
+    "executableSignature": "160bdb3732432de61175d829df0fab28ee9932f60965ff6f48789f9457a25e31",
+    "callsSignature": "9c4758da77f19d108e03f924546d622051385f4986c63bec50d9af63e1a02442",
     "callCount": 137,
     "sendSites": [
       {
@@ -266,9 +266,9 @@
   },
   "examples/macos-ptt/capture.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3d87520fa09c0e116682fd886d98ea82cb7a2b711248d15743b2a4c1f291a8c0",
-    "callsSignature": "3cd349e8ef74e6e2935f27ec2a4e2cd63180616ccb31e8fdf4a6b08eb29c4258",
-    "callCount": 38,
+    "executableSignature": "daa3b6b7ab7968d3b07e8e75dedee82422a3a8473218acde5b04f9b8a7952f58",
+    "callsSignature": "30eae22d801391c31b48d1faf1693e8c88b94419e89a28165fcc9cc7108c1632",
+    "callCount": 63,
     "sendSites": [
       {
         "context": "<module>/capturePCM",
@@ -288,9 +288,9 @@
   },
   "examples/macos-ptt/client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3fc043f50cf80b66e9b86cb88ba6d92d8c4a77acb20048d22f39a98cc7bcf965",
-    "callsSignature": "db8ab0c34120fa3dbcff7c57a526a08ce7dd32038277726e7cd417fa2baa4896",
-    "callCount": 105,
+    "executableSignature": "d6ecbd668655ac43954fcff69b025d1b2858ef039231b216bdaec9296dd428f2",
+    "callsSignature": "5788facabb43b433e36e788ad16f499007c08e66361080c0272b333022731e62",
+    "callCount": 106,
     "sendSites": [
       {
         "context": "<module>/DeckClient/roster/r",
