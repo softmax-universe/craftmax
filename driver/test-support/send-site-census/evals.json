@@ -11349,5 +11349,63 @@
         "signature": "577fabcbe7aaddb119785c053005cb5a73d1b233c803df61a39baed31378630c"
       }
     ]
+  },
+  "evals/harbor/haul-merge/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "af8454cf87b7dfab801727235ad97a3b7e94c1a9f173e6dd597caeac9177f445",
+    "callsSignature": "96eae4646e32ba1ef4878f6099bc64563406cb0a4a6ec6a93680062e7a305d57",
+    "callCount": 95,
+    "sendSites": [
+      {
+        "context": "<module>/runCli",
+        "callee": "process.stdout.write",
+        "type": "CallExpression",
+        "signature": "6573c792d551f924ed2c4f29f83f1c12c08045ad41bf03c0afe280387ded6dd9"
+      },
+      {
+        "context": "<module>/runCli",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "740ea06242fc5b619e1d6679c610734789c53835fb7fb0fb1e3bc402b9cdb79c"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/score.mjs",
+        "target": "evals/jobs/score.mjs",
+        "signature": "0d64f76b38dc7440409950c7ce029de04decb84678ee8cf3374d146c97d23647"
+      }
+    ]
   }
 }
