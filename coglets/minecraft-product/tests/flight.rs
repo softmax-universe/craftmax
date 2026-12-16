@@ -76,3 +76,28 @@ fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
+
+fn state(x: f64, z: f64) -> Value {
+    json!({"wire_json": json!({"method":"mc.state","params":{"body":"h_pip","data":{"kind":"allay","pos":{"x":x,"y":78,"z":z}}}}).to_string()})
+}
+
+#[test]
+fn dance_origin_is_pinned_at_admission_and_survives_helper_drift_across_rounds() {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let corr = "3".repeat(32);
+    h.event(WORLD, "world.observation", state(-5.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let first: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(first["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
+    assert!(first["instruction"].as_str().unwrap().contains("helper_start_position is that fixed origin"));
+    let req = h.models.last().unwrap().id.clone();
+    let actions = json!([{"skill":"goto","args_json":"{\"x\":-4,\"y\":78,\"z\":-2,\"r\":1}"}]);
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    h.event(WORLD, "world.observation", state(-3.5, -1.5), &corr).unwrap();
+    let action = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &corr).unwrap();
+    let second: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    // Live state drifted, but the planner still sees the original origin.
+    assert_eq!(second["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
+}
