@@ -1,4 +1,5 @@
 import { pipeline } from 'node:stream/promises';
+import { mountTelemetry } from './ui/telemetry.mjs';
 
 // Same-origin, byte-preserving HTTP facade. No event reducer, receipt writer,
 // planner, model port or scheduler belongs on the server side of Flightdeck.
@@ -19,7 +20,7 @@ export function daemonHandler(client, { origin, html }) {
     }
     const path = url.pathname;
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
-          (req.method === 'POST' && ['/api/command', '/api/chat'].includes(path)))) {
+          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -27,21 +28,26 @@ export function daemonHandler(client, { origin, html }) {
     res.once('close', cancel);
     try {
       let body;
+      const headers = {};
+      for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {
+        if (typeof req.headers[name] === 'string') headers[name] = req.headers[name];
+      }
       if (req.method === 'POST') {
-        if (!req.headers['content-type']?.startsWith('application/json')) {
+        const media = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
+        if (media !== (path === '/api/voice/stt' ? 'audio/wav' : 'application/json')) {
           res.writeHead(415); res.end(); return;
         }
         const chunks = []; let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
-          if (size > 32768) { res.writeHead(413); res.end(); return; }
+          if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
           chunks.push(chunk);
         }
         body = Buffer.concat(chunks);
       }
       // Never forward browser Origin/Host, cookies, credentials or Last-Event-ID.
       // Each SSE connection is a fresh daemon subscription, not a replay request.
-      const upstream = await client.request(path, { method: req.method, body, signal: abort.signal });
+      const upstream = await client.request(path, { method: req.method, headers, body, signal: abort.signal });
       res.writeHead(upstream.statusCode, { 'content-type': upstream.headers['content-type'] ?? 'application/json',
         'cache-control': 'no-store', ...(path === '/api/stream' ? { 'x-accel-buffering': 'no' } : {}) });
       await pipeline(upstream, res);
@@ -53,12 +59,13 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
+export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry }) {
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
+  const projection = telemetry({ document });
   const show = key => { $(key).textContent = panels[key].length ? panels[key].join('\n') : 'Unknown · no daemon events received'; };
   const append = (key, value) => { panels[key].push(typeof value === 'string' ? value : JSON.stringify(value, null, 2));
-    if (panels[key].length > 128) panels[key].shift(); show(key); };
+    if (panels[key].length > 128) panels[key].shift(); show(key); projection.update(key, value); };
   const turn = () => window.crypto.randomUUID().replaceAll('-', '');
   let activeTurn = turn();
   let submitted = 0, admitted = 0;
@@ -97,13 +104,38 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
   $('duplex').addEventListener('click', () => voice.start(true));
   $('voice-off').addEventListener('click', () => voice.cancel());
   let incomplete = false;
+  let sequence = -1, pid;
+  const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
+  const clear = () => {
+    for (const key of Object.keys(panels)) { panels[key].length = 0; show(key); }
+    projection.reset();
+  };
+  const gap = message => { incomplete = true; $('connection').textContent = message; };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { $('connection').textContent = incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'; });
   stream.addEventListener('error', () => { incomplete = true; $('connection').textContent = 'Disconnected · history may be incomplete'; });
   stream.addEventListener('snapshot', event => {
-    // The current daemon snapshot is metadata only. Never pretend it restores panels.
-    $('daemon').textContent = event.data;
-    $('connection').textContent = incomplete ? 'Connected · history incomplete; snapshot cannot restore it' : 'Connected · snapshot is metadata only; prior history unavailable';
+    try {
+      const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
+      $('daemon').textContent = JSON.stringify(snapshot);
+      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
+      pid = snapshot.pid ?? pid;
+      const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
+        Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
+        snapshot.retention?.scope === 'daemon_process' && snapshot.retention.per_panel === 128 &&
+        panelKeys.every(key => Array.isArray(snapshot.panels?.[key]) && snapshot.panels[key].length <= 128);
+      if (!complete) {
+        gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
+      }
+      if (snapshot.sequence < sequence) return;
+      clear();
+      for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
+        const data = entry?.data ?? entry;
+        append(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data);
+      }
+      sequence = snapshot.sequence; incomplete = false;
+      $('connection').textContent = 'Connected · retained panels recovered (up to 128 each, daemon process only); not durable history';
+    } catch { gap('Invalid daemon snapshot · history incomplete'); }
   });
   stream.addEventListener('stream.gap', () => {
     incomplete = true;
@@ -112,21 +144,30 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice }) {
   function receive(type, event) {
     try {
       const envelope = JSON.parse(event.data), data = envelope.data ?? envelope;
+      type = envelope.type ?? type;
+      if (type === 'stream.gap') gap('Stream gap · displayed history incomplete; waiting for retained snapshot');
+      if (envelope.sequence != null) {
+        if (!Number.isSafeInteger(envelope.sequence) || envelope.sequence < 0) throw Error('Invalid sequence');
+        if (envelope.sequence <= sequence) return;
+        if (sequence >= 0 && envelope.sequence > sequence + 1) gap('Stream gap · history incomplete; waiting for retained snapshot');
+        sequence = envelope.sequence;
+      }
       append('events', { type, data });
       if (['memory', 'build-plan', 'spend'].includes(type)) append(type, data);
+      if (type === 'chat') append('chat', data?.text ?? data);
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
       if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
         const text = data.args?.text;
         if (typeof text === 'string') { append('chat', text); voice.reply({ text }); }
       }
-    } catch { $('connection').textContent = 'Invalid daemon event · history incomplete'; }
+    } catch { gap('Invalid daemon event · history incomplete'); }
   }
-  for (const type of ['event', 'memory', 'build-plan', 'spend', 'action', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
   window.addEventListener('pagehide', () => { stream.close(); voice.cancel(); });
-  return { stream, panels };
+  return { stream, panels, projection };
 }
 
 export function daemonHTML(mountVoice) {
@@ -137,6 +178,8 @@ export function daemonHTML(mountVoice) {
 <section><h2>Live chat</h2><pre id="chat"></pre><form id="chat-form"><select id="input-kind"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" aria-label="Message" required><button>Send</button></form><p id="admission"></p>
 <button id="ptt">Hold to talk</button><button id="duplex">Continuous voice</button><button id="voice-off">Voice off</button><p id="voice-status">Voice off · browser speech recognition, no Flightdeck model calls</p></section>
 <section><h2>Controls</h2><input id="body" placeholder="h_… (required for Fabric Stop)" aria-label="Helper body"><button id="pause">Pause</button><button id="stop">Stop</button><button id="resume">Resume admission</button><p>Pause/Stop cancel work. Resume permits new commands; it does not resume cancelled work.</p></section>
-<section><h2>Memory</h2><pre id="memory"></pre></section><section><h2>Build plan</h2><pre id="build-plan"></pre></section><section><h2>Spend</h2><pre id="spend"></pre></section><section><h2>Daemon events</h2><pre id="events"></pre></section>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()})});</script></html>`;
+<section><h2>Memory Timeline</h2><p id="memory-window"></p><canvas id="memory-canvas" width="900" height="120" style="width:100%;touch-action:none" aria-label="Retained memory timeline"></canvas><button id="memory-reset">Reset timeline</button><pre id="memory-detail"></pre><details><summary>Raw memory projections</summary><pre id="memory"></pre></details></section>
+<section><h2>Build Plan · 3D</h2><p id="build-summary"></p><p>Drag to rotate · wheel to zoom · planned preview is not placement evidence</p><canvas id="build-canvas" width="900" height="420" style="width:100%;touch-action:none" aria-label="Planned voxel preview"></canvas><button id="build-reset">Reset view</button><pre id="build-plan"></pre></section>
+<section><h2>Spend $</h2><p id="spend-total">Spend $ unknown</p><pre id="spend"></pre></section><section><h2>Daemon events</h2><pre id="events"></pre></section>
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()})});</script></html>`;
 }
