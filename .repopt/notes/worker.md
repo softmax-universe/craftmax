@@ -11,7 +11,6 @@ Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
-Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
 Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - App Mini One (`daveey-mini-1`): `docs/runbooks/craftmax-app-mini-one.md`; preserve PR #509.
 
