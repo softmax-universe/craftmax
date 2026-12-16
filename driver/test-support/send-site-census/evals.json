@@ -1,4 +1,12 @@
 {
+  "evals/arenas/market-harvest-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "01c0f0b70d0a10ed3cdd63f142dd3813b0467b28245c7389d15e93e2e8dd9102",
+    "callsSignature": "fc66ed277e631be2008ca448d2f0b7cb2ee285a7f79660ea1f5e55a6b3976c77",
+    "callCount": 53,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
