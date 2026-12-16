@@ -1,0 +1,18 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hazard-seal_liquid",
+    "method": "mc.seal_liquid",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "liquid": "minecraft:lava",
+        "radius": 3,
+        "block": "minecraft:cobblestone"
+      }
+    }
+  }
+}
