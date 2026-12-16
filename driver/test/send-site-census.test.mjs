@@ -444,6 +444,16 @@ test('control: comments, whitespace and comment send/import decoys do not alter 
   assert.deepEqual(audit(changed, snapshot(census)), []);
 });
 
+test('scripted owner clients stay fixture-only and product-unreachable', () => {
+  for (const file of ['driver/test-support/scripted-owner.mjs', 'driver/test-support/azalea-scripted-owner.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), file);
+    assert(reviewed[file], `missing scripted owner inventory: ${file}`);
+    const changed = mutate({[host]: `import '../../${file}';`});
+    assert(changed.errors.some(error => error.includes('product reaches fixture-only:')));
+  }
+});
+
 test('control: raw fixture sends still exist and are allowed in isolated fixture graph', () => {
   const fixture = census.modules.get('driver/test-support/fixture-client.mjs');
   assert(fixture.calls.some(call => /send/.test(call.callee)), 'raw negative-control sender must be retained');
