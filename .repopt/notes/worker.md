@@ -1,10 +1,6 @@
 # CraftMax worker notes
 
-- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
-- Fabric: `adapter/fabric/README.md` (creative radius; strict 16x16); `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Fabric scan8/128/256 rays shared/nearest; exhausted→`no_path`. Area1..2000/default96, walkers; receipts1MiB/32768 nodes.
-- Planner: 32 sequential actions; advisory `build_brief`/blueprints/knowledge; unknown≠air/support/permission. Valid plans reset invalid retries. Preserve core primitives on site/reach stalls, learned retirement, mixed slots, isolated harvest. Tests: Product Cargo + native-product/model/coworld. Knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
-- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 Owner: evals/owner/helper-ui.README.md.
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
