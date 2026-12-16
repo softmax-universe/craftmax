@@ -270,9 +270,9 @@
   },
   "driver/bin/craftmax-mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d7470d7d6645b09781904c5bc06e59a7ee9a8992be61297eb54026b3b40c5c13",
-    "callsSignature": "a59fd116d688e9f32655d9e96ec77f577bf8a078f94105dcab5db0cd44d23fb5",
-    "callCount": 22,
+    "executableSignature": "ece0571b64cb1cb6d224897b42025ad0b51f87f058b0d29d5b1cf19fedc62d69",
+    "callsSignature": "66642b8b1375fba7efbb755e71ef53fc2d2731bb2153e2ff2be2eda11c98792b",
+    "callCount": 23,
     "sendSites": [],
     "imports": [
       {
@@ -5902,9 +5902,9 @@
   },
   "driver/src/mcp-http.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e832cd7a4accd2926593523752aa7b2165148d553200f7a3a12a34c5b5035eb5",
-    "callsSignature": "0b3064dc8a59ebb4f068d0cacbeea0d48dd9c1e188ba5c821494e9b69945d7b7",
-    "callCount": 58,
+    "executableSignature": "de100c4d91f5e803bef72ce0b2b9a8809c65d887df63ff44f4ff23cafa35698a",
+    "callsSignature": "995122abf90896b193f9529b85ed306c25690b86cf8c7eb3994c0344615b28f7",
+    "callCount": 60,
     "sendSites": [],
     "imports": [
       {
@@ -5953,9 +5953,9 @@
   },
   "driver/src/mcp-http-fence.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "edd31cba415023ceb829c214084872ed8898302cd0b42c5b4ff971de5190bba9",
-    "callsSignature": "c76685a5bf7f71fda2adeb6cbc931050ef9cab0552ae6a1e1406065daf62a4a8",
-    "callCount": 79,
+    "executableSignature": "163037a0fd25d58991776fd1cd56ff37f6c3c96308b6d31df688b7abd0af65ea",
+    "callsSignature": "e3a9a5f218d0e83ae62216b29974f33cdef7ad368ff21d030876a6481f0941e8",
+    "callCount": 82,
     "sendSites": [
       {
         "context": "<module>/McpHttpFence/action/result",

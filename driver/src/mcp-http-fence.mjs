@@ -34,6 +34,7 @@ export class McpHttpFence {
   current(holder) { return !this.closed && this.holder===holder && !holder.failed; }
   async cancel(record) {
     record.cancelled=true;
+    if(!record.started)return;
     record.stop??=Promise.resolve().then(()=>record.pin.stop()).then(result=>{
       if(!result)throw Error('cancellation_unconfirmed');
     });
@@ -45,7 +46,6 @@ export class McpHttpFence {
     await Promise.all([...holder.active].filter(r=>r.requestIds.has(requestId)).map(r=>this.cancel(r)));
   }
   async action(holder, {op,body,args,deadline_s,input,request,extra}) {
-    await holder.ready;
     if(!this.current(holder))fail('stale_generation');
     const header=extra.requestInfo?.headers?.['x-craftmax-operation-id'];
     const meta=request.params._meta?.operation_id;
@@ -70,13 +70,16 @@ export class McpHttpFence {
       holder.records.delete(victim[0]);
     }
     const pin=this.session.mcpFence(body);
-    record={fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,unknown:false,settled:false,promise:null,stop:null};
+    record={fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,started:false,unknown:false,settled:false,promise:null,stop:null};
     holder.records.set(id,record); holder.highest=id; holder.active.add(record);
     const abort=()=>{ void this.cancel(record).catch(()=>{}); };
     extra.signal.addEventListener('abort',abort,{once:true});
     record.promise=(async()=>{
       try {
         if(extra.signal.aborted)abort();
+        await holder.ready;
+        if(record.cancelled||!this.current(holder)||!pin.current())fail('operation_outcome_unknown');
+        record.started=true;
         const result=await pin.act(op,args,deadline_s,()=>this.current(holder)&&!record.cancelled);
         if(record.cancelled||!this.current(holder)||!pin.current())fail('operation_outcome_unknown');
         if(Buffer.byteLength(JSON.stringify(result))>this.resultBytes)fail('operation_outcome_unknown');

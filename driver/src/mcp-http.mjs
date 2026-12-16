@@ -7,7 +7,7 @@ import {CancelledNotificationSchema} from '@modelcontextprotocol/sdk/types.js';
 import {createMcpServer} from './mcp.mjs';
 import {McpHttpFence} from './mcp-http-fence.mjs';
 
-export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capacity=256}={}) {
+export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capacity=256,ready=()=>true}={}) {
   if(!['127.0.0.1','::1'].includes(host))throw Error('HTTP requires literal loopback');
   if(!Number.isInteger(port)||port<0||port>65535)throw Error('invalid HTTP port');
   const token=(await readFile(tokenFile,'utf8')).trim();
@@ -29,6 +29,7 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
     if(req.method!=='POST')return reject(res,405,'method_not_allowed');
     const raw=req.headers['x-craftmax-generation'];
     if(typeof raw!=='string'||! /^[1-9][0-9]{0,15}$/.test(raw)||!Number.isSafeInteger(Number(raw)))return reject(res,400,'invalid_generation');
+    if(!ready())return reject(res,503,'http_initializing');
     if(closing||active.size>=32)return reject(res,503,'http_capacity');
     let holder;
     try {holder=fence.select(Number(raw));}

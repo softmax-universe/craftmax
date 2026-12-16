@@ -15,14 +15,17 @@ async function stop() {
 process.once('SIGINT', () => { void stop(); });
 process.once('SIGTERM', () => { void stop(); });
 try {
-  await session.connect();
   if(process.argv.length>2) {
     const [flag,address,tokenFlag,tokenFile,...rest]=process.argv.slice(2);
     const match=/^(127\.0\.0\.1|\[::1\]):([0-9]{1,5})$/.exec(address??'');
     if(flag!=='--http'||!match||tokenFlag!=='--token-file'||!tokenFile||rest.length)throw Error('invalid HTTP options');
     const {startMcpHttp}=await import('../src/mcp-http.mjs');
-    server=await startMcpHttp(session,{host:match[1]==='[::1]'?'::1':match[1],port:Number(match[2]),tokenFile});
+    let initialized=false;
+    server=await startMcpHttp(session,{host:match[1]==='[::1]'?'::1':match[1],port:Number(match[2]),tokenFile,ready:()=>initialized});
+    await session.connect();
+    initialized=true;
   } else {
+    await session.connect();
     server = createMcpServer(session);
     server.onclose = () => { session.close(); };
     await server.connect(new StdioServerTransport());
