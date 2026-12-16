@@ -109,5 +109,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
-- Interactive daemon admission opts into a committed product acknowledgement before planner inference; `admission_ack.rs` and held-provider `resident-product.test.mjs` cover it. This is not world completion or physical delivery.
-- Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.
+- Admission ack: `admission_ack.rs`; held-planner native proof in `resident-product.test.mjs` (not physical).
+- Resident inspection: companion README + `test/resident-product.test.mjs`. WAL restores chat/product/trace, not authority/outbox replay. Writer fences roster/online owner; lost binding clears. Fixture≠physical.
