@@ -16,7 +16,7 @@ const snap = (milestone, n = 100, goal = 0, extra = {}) => ({...scope,
     {kind:'stall', container:'wood_stall', item:'oak_log', count:10}],
   goal:{id:'logs_delivered', count:goal}, ...extra});
 function setup(alternative = {job:'iron_shield', rationale:'Explicit host choice'}) {
-  const store = new DecisionPrinciples({owner:scope.owner, world:scope.world});
+  const store = new DecisionPrinciples({owner:scope.owner, world:scope.world}, {resourceFloor:0, goalFloor:0});
   const seed = milestoneEpisode(scope, snap(0), snap(1), context(1));
   assert.equal(seed.status, 'known');
   assert.equal(store.add({job:'wood', rationale:'Host fixture seed', alternative,
@@ -56,13 +56,23 @@ test('depletion revises only to the supplied alternative; no alternative retires
   }
 });
 
+test('generic positive progress tolerance cannot be used for integer measurement fixtures', () => {
+  const store = new DecisionPrinciples({owner:'alice', world:'overworld'});
+  store.add({job:'wood', rationale:'Host seed',
+    evidence:milestoneEpisode(scope, snap(0), snap(1), context(1)).episode}, context(1));
+  assert.throws(() => new TrustedMilestones(scope, store, snap(1)), /zero progress floors/);
+  const checkpoint = setup().snapshot();
+  checkpoint.store.config.goalFloor = 1;
+  assert.throws(() => TrustedMilestones.restore(checkpoint, scope), /zero progress floors/);
+});
+
 test('healthy resource or goal progress never revises', () => {
   for (const mode of ['resource', 'goal']) {
     const bridge = setup();
     let before = snap(1);
     for (let i = 2; i <= 7; i++) {
-      const after = snap(i, mode === 'resource' ? 100 + 5 * (i - 1) : 100,
-        mode === 'goal' ? 2 * (i - 1) : 0);
+      const after = snap(i, mode === 'resource' ? 100 + (i - 1) : 100,
+        mode === 'goal' ? (i - 1) : 0);
       assert.equal(bridge.observe(before, after, context(i)).status, 'observed');
       before = after;
     }
@@ -100,7 +110,7 @@ test('delegate requires current matching epoch; changing even valid delegation c
   const delegated = {actor:'bob', delegationEpoch:'e1'};
   const c = context(1, {...delegated, delegation:{enabled:true, epoch:'e1', delegates:['bob'], dataClass:'adult'}});
   const before = snap(0, 100, 0, delegated), baseline = snap(1, 100, 0, delegated);
-  const store = new DecisionPrinciples({owner:'alice', world:'overworld'});
+  const store = new DecisionPrinciples({owner:'alice', world:'overworld'}, {resourceFloor:0, goalFloor:0});
   store.add({job:'wood', rationale:'Explicit delegated seed',
     evidence:milestoneEpisode(scope, before, baseline, c).episode}, c);
   const bridge = new TrustedMilestones(scope, store, baseline);

@@ -72,6 +72,9 @@ export class TrustedMilestones {
     if (!scopeOK(scope) || !(store instanceof DecisionPrinciples)) throw new TypeError('Invalid bridge');
     const s = store.snapshot();
     if (s.scope.owner !== scope.owner || s.scope.world !== scope.world) throw new TypeError('Foreign store');
+    // Integer stock/counters: even +1 is measured healthy progress. The generic
+    // store's default tolerance of +1 stock is inappropriate for this fixture.
+    if (s.config.resourceFloor !== 0 || s.config.goalFloor !== 0) throw new TypeError('Use zero progress floors');
     if (!measured(baseline) || !scopeKeys.every(k => baseline[k] === scope[k])
       || baseline.milestone !== s.lastCycle || baseline.day !== s.lastDay
       || !s.principles.some(p => p.id === baseline.principle && p.job === baseline.job)) throw new TypeError('Invalid baseline');

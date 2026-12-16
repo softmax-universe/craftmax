@@ -51,7 +51,10 @@ actor changes cannot span an interval, even if both epochs were valid.
 Suggested fixture mechanism:
 
 1. Project an initial adjacent pair with `milestoneEpisode`; require `known`.
-2. Explicitly seed a `DecisionPrinciples` using the resulting episode and
+2. Construct `DecisionPrinciples` with `{resourceFloor:0, goalFloor:0}`: even
+   +1 in integer stock/counter units is healthy progress. The bridge rejects
+   nonzero floors rather than applying the generic store's default +1 tolerance.
+   Explicitly seed it using the resulting episode and
    deliberate host rationale/alternative via its existing `add()` method.
 3. Construct `new TrustedMilestones(scope, store, initialAfterSnapshot)`. It owns
    a detached store copy and one body-scoped measured baseline. The baseline
