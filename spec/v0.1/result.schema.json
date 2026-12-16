@@ -48,6 +48,9 @@
             }
           ]
         },
+        "provenance": {
+          "$ref": "ops/mc.dig.json#/$defs/done/properties/evidence/properties/provenance"
+        },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"
         },
