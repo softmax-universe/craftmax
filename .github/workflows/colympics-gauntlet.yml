@@ -1,0 +1,24 @@
+name: colympics-gauntlet
+on:
+  pull_request:
+    paths:
+      - 'evals/colympics/gauntlet-score*'
+      - '.github/workflows/colympics-gauntlet.yml'
+  merge_group:
+  push:
+    branches: [main]
+    paths:
+      - 'evals/colympics/gauntlet-score*'
+      - '.github/workflows/colympics-gauntlet.yml'
+permissions:
+  contents: read
+jobs:
+  offline-gauntlet:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test evals/colympics/gauntlet-score.test.mjs
