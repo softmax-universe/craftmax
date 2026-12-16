@@ -193,6 +193,9 @@ optional-acts:
   harvest: ${CRAFTMAX_HARVEST:-false}
   till_sow: ${CRAFTMAX_TILL_SOW:-false}
   explore: ${CRAFTMAX_EXPLORE:-false}
+  seal_liquid: ${CRAFTMAX_SEAL_LIQUID:-false}
+  escape_liquid: ${CRAFTMAX_ESCAPE_LIQUID:-false}
+  dig_down: ${CRAFTMAX_DIG_DOWN:-false}
   craft: ${CRAFTMAX_CRAFT:-false}
   smelt: ${CRAFTMAX_SMELT:-false}
 EOF

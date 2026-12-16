@@ -32,7 +32,14 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 // Move, query, hollow and overlapping calls retain their sequential receipt barriers.
 pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
     while !job.queue.is_empty() {
-        let next = job.queue.remove(0);
+        let mut next = job.queue.remove(0);
+        // Even a single validated blueprint is a Body program. The host Actor
+        // owns continuous execution/approach; no planner strip loop is involved.
+        if next.op == "mc.blueprint" {
+            let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+            next.args_json = json!({"program":"build_plan","params":{"steps":[{"op":next.op,"args":primitive}]}}).to_string();
+            next.op = "actor.assign_program".into();
+        }
         // Follow receipts finish one bounded time slice, not the standing goal.
         // Identical follow slices may dispatch again within the turn budget.
         if matches!(next.op.as_str(), "mc.goto" | "mc.stop")

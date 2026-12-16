@@ -16,6 +16,7 @@ async function freePort() {
 import { Connector } from '../index.mjs';
 import { MeshDiscovery } from '../mesh.mjs';
 import { credentialCommand } from '../credentials.mjs';
+import { readSecret } from '../mesh.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { joinOwner } from '../../driver/src/owner.mjs';
 import { command, until, sleep } from '../../driver/conformance/fixture.mjs';
@@ -29,6 +30,13 @@ const env = { ...process.env, BIND: '127.0.0.1', CRAFTMAX_STATE: `${state}/serve
   MC_PORT: await freePort(), RCON_PORT: await freePort(), ADAPTER_PORT: await freePort(), PAPER_XMX: '1G', JAVA_TOOL_OPTIONS: '-XX:ActiveProcessorCount=2' };
 const source = `${state}/servers.json`, active = `${state}/active`, next = `${state}/next`;
 const ring = `${env.CRAFTMAX_STATE}/adapter.token`;
+// Optional qualification mode consumes externally generated disposable canaries.
+// Ordinary mesh behavior is unchanged; values/paths never enter the receipt.
+const qualifyOld = process.env.CRAFTMAX_MESH_OLD;
+const qualifyNew = process.env.CRAFTMAX_MESH_NEW;
+if (Boolean(qualifyOld) !== Boolean(qualifyNew)) throw Error('both canary files required');
+const startedMs = Date.now();
+const sha256 = p => `sha256:${hash(p)}`;
 const stamp = () => ({ at: new Date().toISOString(), ms: performance.timeOrigin + performance.now() });
 const record = (kind, data) => appendFileSync(`${out}/events.jsonl`, JSON.stringify({ ...stamp(), kind, ...data }) + '\n');
 const audit = () => readFileSync(`${env.CRAFTMAX_STATE}/paper/plugins/CraftmaxAdapter/actions.jsonl`, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
@@ -63,6 +71,12 @@ try {
   record('provenance', { revision: (await exec('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim(),
     node: process.version, adapterJarSha256: hash(`${root}/adapter/build/libs/craftmax-adapter.jar`),
     sourceHashes: Object.fromEntries(['connector/index.mjs','connector/mesh.mjs','connector/credentials.mjs','connector/paper/mesh.mjs'].map(p => [p,hash(`${root}/${p}`)])) });
+  if (qualifyOld) {
+    mkdirSync(env.CRAFTMAX_STATE, { recursive: true, mode: 0o700 });
+    const old = await readSecret(qualifyOld), fresh = await readSecret(qualifyNew);
+    assert.notEqual(old, fresh);
+    writeFileSync(ring, `${old}\n`, { mode: 0o600 });
+  }
   await server('up');
   r = await Rcon.connect({ host: '127.0.0.1', port: Number(env.RCON_PORT), password: readFileSync(`${env.CRAFTMAX_STATE}/rcon.secret`, 'utf8').trim() });
   o = await joinOwner({ host: '127.0.0.1', port: Number(env.MC_PORT), username: 'MeshOwner' });
@@ -97,7 +111,9 @@ try {
   heldId = wire.filter(w => w.direction === 'to_adapter' && w.message.method === 'mc.place').at(-1).message.id;
   await until(() => audit().some(a => a.id === heldId && a.result?.code === 'placed'));
   assert.equal(c.health()[0].pending,1);
-  await credentialCommand('issue',[next]); await credentialCommand('overlap',[ring,next]);
+  if (qualifyNew) writeFileSync(next, `${await readSecret(qualifyNew)}\n`, { mode: 0o600 });
+  else await credentialCommand('issue',[next]);
+  await credentialCommand('overlap',[ring,next]);
   const rotated = performance.now();
   await credentialCommand('activate',[next,active]); await d.poll();
   assert.equal(c.health()[0].rotating,true);
@@ -156,6 +172,19 @@ try {
 finally {
   d?.stop(); c?.stop(); o?.quit(); r?.close(); await proxy?.close();
   try { await server('down'); } catch(e) { console.error(e); process.exitCode=1; }
-  try { copyFileSync(`${env.CRAFTMAX_STATE}/paper.log`,`${out}/paper.log`); } catch {}
+  try {
+    copyFileSync(`${env.CRAFTMAX_STATE}/paper.log`,`${out}/paper.log`);
+    if (qualifyOld && !process.exitCode) {
+      const files = ['events.jsonl', 'actions.jsonl', 'paper.log', 'summary.json'];
+      const sources = ['connector/index.mjs', 'connector/mesh.mjs', 'connector/credentials.mjs',
+        'connector/paper/mesh.mjs', 'connector/paper/verify-mesh.mjs'];
+      const values = await Promise.all([qualifyOld, qualifyNew].map(readSecret));
+      const receipt = { schema: 1, kind: 'owned-paper-mesh', status: 'passed', startedMs, finishedMs: Date.now(),
+        canarySha256: values.map(v => `sha256:${createHash('sha256').update(v).digest('hex')}`),
+        files: Object.fromEntries(files.map(p => [p, sha256(`${out}/${p}`)])),
+        sourceSha256: Object.fromEntries(sources.map(p => [p, sha256(`${root}/${p}`)])) };
+      writeFileSync(`${out}/qualification.json`, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+    }
+  } catch { process.exitCode = 1; }
   console.log(`Raw evidence: ${out}`);
 }
