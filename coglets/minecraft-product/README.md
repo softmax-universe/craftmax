@@ -3,6 +3,29 @@
 Pure Minecraft policy, architecture planning and receipt projection. The host
 and adapter retain all world-effect authority.
 
+## Native runtime inbox
+
+The guest reads the original `/data/inbox.jsonl` on `runtime.inbox` wakes from
+its own product ID. The wake index, message ID and turn must match the retained
+line. Sender and event source must both be PLANNER for `llm.reply`, or BODY for
+`action.outcome`. Request/action IDs and turn correlation are checked against the
+pending job. The next inbox index lives in the same transactional product state
+as the job: duplicate wakes, including after reopening, do not repeat effects.
+Direct `model.result` and `body.receipt` events remain supported with their
+existing independent source-sequence fencing.
+
+Native `llm.reply.output.text` is the decision JSON; only nested
+`error.retryable: true` enables a policy retry. The common native action outcome
+uses `id`, `correlation_id`, and a transport `status`, not `action_id` or
+`outcome_json`. Its succeeded `result` profile map must carry the existing body
+receipt envelope (including its own `source` and adapter `result.status`). The
+guest passes that map unchanged to receipt policy. Transport success alone is
+not adapter success; missing receipt provenance or native failed/cancelled/expired
+outcomes pause as uncertain, retaining their original evidence. No host-mapped
+inbox copy, second ledger, or inferred adapter status is used.
+
+Regression coverage: `cargo test --locked -p craftmax-minecraft-product --test native_inbox`.
+
 ## Deterministic blueprint and feasibility planning
 
 `architecture::Blueprint` compiles facing-rotated relative clear/place volumes,

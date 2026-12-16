@@ -18,7 +18,7 @@ export function daemonHandler(client, { origin, html }) {
       res.end(html); return;
     }
     const path = url.pathname;
-    if (!((req.method === 'GET' && ['/health', '/api/stream'].includes(path)) ||
+    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
           (req.method === 'POST' && path === '/api/command'))) {
       res.writeHead(404); res.end(); return;
     }

@@ -67,14 +67,14 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
     const ready = await get('/health');
     assert.equal(ready.status, 200);
     assert.equal(await ready.text(), health, 'daemon health is forwarded unchanged');
-    // Thin Flightdeck deliberately has no legacy JS overview aggregator.
+    // No JS overview aggregator: an unsupported daemon response stays unsupported.
     assert.equal((await get('/api/overview')).status, 404);
     const stream = await get('/api/stream');
     assert.equal(stream.status, 200);
     assert.match(stream.headers.get('content-type'), /text\/event-stream/);
     const reader = stream.body.getReader();
     assert.match(new TextDecoder().decode((await reader.read()).value), /event: snapshot/);
-    assert.deepEqual(requests, ['/health', '/api/stream']);
+    assert.deepEqual(requests, ['/health', '/api/overview', '/api/stream']);
     child.kill(signal);
     assert.deepEqual(await exited, { code: 0, signal: null }, stderr);
     assert.equal(stderr, '', 'no startup or shutdown errors');

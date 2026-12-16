@@ -10,7 +10,7 @@ export class CogletDaemon {
       throw Error('COGLET_DAEMON_URL must be a numeric loopback HTTP origin');
   }
   request(path, { method = 'GET', body, signal } = {}) {
-    if (!['/health', '/api/stream', '/api/command'].includes(path)) throw Error('Unsupported daemon route');
+    if (!['/health', '/api/stream', '/api/command', '/api/overview', '/api/trace'].includes(path)) throw Error('Unsupported daemon route');
     return new Promise((resolve, reject) => {
       const request = httpRequest(new URL(path, this.url), { method, signal, headers: body ? {
         'content-type': 'application/json', 'content-length': body.length

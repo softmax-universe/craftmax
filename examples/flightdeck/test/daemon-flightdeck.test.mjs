@@ -138,6 +138,24 @@ test('transport rejects foreign origins, oversized commands and unsupported lega
   await assert.rejects(launch({}), /COGLET_DAEMON_URL required/);
 });
 
+test('curriculum reads forward native snapshot and trace byte-for-byte without synthesis or retries', async t => {
+  const f = await fixture(t);
+  for (const path of ['/api/overview', '/api/trace']) {
+    const response = await fetch(f.origin + path);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), JSON.stringify({ ok: true, result: { accepted: true } }));
+    assert.equal(f.requests.at(-1).path, path);
+    assert.equal(f.requests.at(-1).body, '');
+  }
+  f.refuse();
+  const response = await fetch(f.origin + '/api/overview');
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { ok: false, error: 'busy' });
+  assert.equal(f.requests.length, 3, 'each read forwards once, including refusal');
+  assert.equal((await fetch(f.origin + '/api/trace', { headers: { origin: 'https://foreign.test' } })).status, 403);
+  assert.equal(f.requests.length, 3);
+});
+
 test('PTT/continuous voice forwards only final transcripts; cancel and late events do not dispatch', async () => {
   const sent = [], utterances = []; let recognition;
   class Recognition { constructor() { recognition = this; } start() {} stop() {} abort() {} }

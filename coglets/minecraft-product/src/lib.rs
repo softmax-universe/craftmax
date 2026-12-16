@@ -2,6 +2,8 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod actor;
+mod inbox;
+pub use inbox::wake;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -34,6 +36,8 @@ pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
+    #[serde(default)]
+    inbox_cursor: u64,
     seen: BTreeMap<String, u64>,
     requests: Vec<String>,
     observation: Option<String>,
@@ -527,6 +531,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         return Ok(());
     }
     s.seen.insert(source.into(), e.seq);
+    apply_event(ctx, s, e)
+}
+fn apply_event<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     match e.kind.as_str() {
         "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
         "factory.check" => {}
@@ -886,12 +893,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
             {
+                job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
+                receipts::compact_evidence(&mut job.receipts);
+                job.flight = None;
+                job.queue.clear();
                 say(
                     ctx,
                     "I couldn't confirm what happened, so I paused. Please check the world before we continue.",
                     &job.correlation,
                 )?;
-                return report(ctx, &job, "uncertain");
+                report(ctx, &job, "uncertain")?;
+                s.settled = Some(job);
+                return Ok(());
             }
             if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
                 let evidence = &receipt["result"]["evidence"];
@@ -948,37 +961,4 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         _ => return Err(bad()),
     }
     Ok(())
-}
-#[coglet]
-pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), HostError> {
-    let mut s: State = match ctx.read_file(STATE)? {
-        Some(raw) if raw.len() <= 196608 => serde_json::from_slice(&raw).map_err(|_| bad())?,
-        Some(_) => return Err(HostError::ResourceExhausted),
-        None => State::default(),
-    };
-    // Old checkpoints predate the pinned goal fields. Repair from the active
-    // job before processing a receipt or model continuation.
-    if let Some(job) = &mut s.active {
-        if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
-        if s.goal.is_none() {
-            s.goal = Some(job.active_request.clone());
-            s.goal_snapshot = job.command_owner_snapshot.clone();
-        }
-        // The running job owns the receipt history; restore the standing copy
-        // so it survives the job's end without being persisted twice.
-        if s.goal_receipts.is_empty() {
-            s.goal_receipts = job.receipts.clone();
-        }
-    }
-    for event in events {
-        apply(ctx, &mut s, event)?;
-    }
-    if s.active.is_some() {
-        s.goal_receipts.clear();
-    }
-    let bytes = serde_json::to_vec(&s).map_err(|_| bad())?;
-    if bytes.len() > 196608 {
-        return Err(HostError::ResourceExhausted);
-    }
-    ctx.write_file(STATE, &bytes)
 }
