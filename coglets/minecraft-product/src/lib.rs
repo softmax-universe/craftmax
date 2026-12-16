@@ -22,6 +22,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, area, integer, resource};
+use receipts::{receipt_complete, receipt_done};
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -336,26 +337,6 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
-fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
-}
-/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
-fn receipt_complete(row: &Value) -> bool {
-    let truncated = row["outcome"]["truncated"] == true;
-    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
-    receipt_done(row)
-        && match skipped {
-            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
-            Some(list) if truncated => list.is_empty(),
-            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
-            None => {
-                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
-                !(composite && truncated)
-            }
-        }
-}
-
 fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
         job.receipts
