@@ -224,10 +224,15 @@ fn step(
     }
     let journal = &result["journal"];
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":journal["output_files"]}}}),
     )
 }
 /// Recover the host-assigned sequence without replaying any external effect.
+pub(super) fn product_history(root: &Path) -> Result<Vec<Value>> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    Ok(runtime.records().to_vec())
+}
 pub(super) fn product_highwater(root: &Path) -> Result<u64> {
     let (setup, _) = setup("product")?;
     let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
