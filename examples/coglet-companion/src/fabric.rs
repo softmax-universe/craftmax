@@ -138,11 +138,7 @@ impl Fabric {
                 }
             }
             if let Ok(mut t) = telemetry.lock() {
-                t.binding = Value::Null;
-                t.connected = false;
-                t.session = Value::Null;
-                t.state = Value::Null;
-                t.bodies = Value::Null;
+                t.disconnected();
             }
             for (_, reply) in pending {
                 let _ = reply.send(Err("Fabric disconnected; effects uncertain".into()));

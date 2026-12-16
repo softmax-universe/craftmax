@@ -25,13 +25,13 @@ test('resident overview/chat/trace execute native product and recover committed 
   const state = { body: 'h_pip', data: { pos: { x: 1, y: 70, z: 2 }, hp: 20,
     owner: { player: 'p_owner', online: true, pos: { x: 3, y: 70, z: 4 },
       snapshot: { pos: { x: 3, y: 70, z: 4 }, looking_at: { x: 5, y: 69, z: 6 } } },
-    capabilities: { ops: ['mc.query', 'mc.goto', 'mc.stop'] } } };
+    scan: Array.from({ length: 400 }, (_, x) => ({ pos: { x, y: 70, z: 2 }, block: 'minecraft:stone' })) } };
   adapter.on('connection', ws => ws.on('message', raw => {
     const v = JSON.parse(raw);
     if (v.method === 'hello') {
       assert.equal(v.params.token, 'fixture-adapter-token');
       ws.send(JSON.stringify({ jsonrpc: '2.0', id: v.id, result: { version: '0.1', session: 'fixture-session' } }));
-      ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.appeared', params: { body: 'h_pip', data: { kind: 'allay' } } }));
+      ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.appeared', params: { body: 'h_pip', data: { kind: 'allay', capabilities: { ops: ['mc.query', 'mc.stop'] } } } }));
       ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: state }));
     } else {
       calls.push(v);

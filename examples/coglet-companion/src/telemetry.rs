@@ -136,10 +136,11 @@ impl Telemetry {
                 }
                 self.states.insert(body.into(), wire["params"].clone());
                 if self.selected.is_null()
-                    && (std::env::var("CRAFTMAX_BODY").ok().as_deref() == Some(body) || self
-                        .bodies
-                        .as_array()
-                        .is_some_and(|b| b.len() == 1 && b[0]["body"] == body))
+                    && (std::env::var("CRAFTMAX_BODY").ok().as_deref() == Some(body)
+                        || self
+                            .bodies
+                            .as_array()
+                            .is_some_and(|b| b.len() == 1 && b[0]["body"] == body))
                 {
                     self.selected = json!(body);
                 }

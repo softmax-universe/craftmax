@@ -430,16 +430,13 @@ impl Owner {
                         {
                             return Err("turn already admitted; no replay".into());
                         }
-                        let selected = std::env::var("CRAFTMAX_BODY").ok();
                         let roster_has_state = t.connected
                             && t.bodies.as_array().is_some_and(|bodies| {
                                 bodies.iter().any(|b| b["body"] == t.state["body"])
                             });
-                        let single = t.bodies.as_array().is_some_and(|b| b.len() == 1);
                         t.binding = if roster_has_state
-                            && (single
-                                || selected.as_deref() == t.state["body"].as_str()
-                                    && selected.is_some())
+                            && t.selected == t.state["body"]
+                            && t.selected.is_string()
                         {
                             json!({"turn":turn,"body":t.state["body"],"owner":t.state["data"]["owner"],"session":t.session})
                         } else {
@@ -459,8 +456,10 @@ impl Owner {
                     }
                     if kind == "user.request" {
                         if let Some(ops) = t
-                            .state
-                            .pointer("/data/capabilities/ops")
+                            .bodies
+                            .as_array()
+                            .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]))
+                            .and_then(|body| body.pointer("/data/capabilities/ops"))
                             .filter(|s| s.is_array())
                         {
                             payload["advertised_ops"] = ops.clone();
@@ -476,7 +475,7 @@ impl Owner {
                         .clone();
                     if !state.is_null() {
                         self.seq += 1;
-                        self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":"surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","kind":"world.observation","seq":self.seq,"logical_time":self.seq,"correlation_id":turn,"payload":{"wire_json":json!({"jsonrpc":"2.0","method":"mc.state","params":state}).to_string()}})})?;
+                        self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":"surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","kind":"world.observation","seq":self.seq,"logical_time":self.seq,"correlation_id":turn,"payload":{"wire_json":crate::observation::wire(&state)}})})?;
                     }
                 }
                 self.seq += 1;
