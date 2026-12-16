@@ -6,6 +6,10 @@ cd "$ROOT"
 case "${1:-}" in
   fast|jobs|stories|full)
     tier="$1"; shift
+    if [ "$tier" = fast ]; then
+      python3 -m unittest discover -s scripts -p test_check_spec_delivery.py
+      python3 scripts/check_spec_delivery.py
+    fi
     node evals/gate/run.mjs --tier "$tier" "$@"
     ;;
   secrets)

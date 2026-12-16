@@ -1,9 +1,11 @@
 // Saved build expectations are authored world data, not controller planner output.
 import assert from 'node:assert/strict';
+import {voxelIoU,layerDiff} from './voxel-score.mjs';
+export {voxelIoU,layerDiff,blockState} from './voxel-score.mjs';
 const keys=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const equal=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
-const palette=new Set(['minecraft:oak_planks','minecraft:stone']);
+const palette=new Set(['minecraft:oak_planks','minecraft:stone','minecraft:dark_oak_planks','minecraft:white_concrete','minecraft:cobblestone','minecraft:bricks','minecraft:stone_bricks','minecraft:glass']);
 const point=p=>p&&int(p.x,0,4)&&int(p.y,78,82)&&int(p.z,0,4);
 const key=p=>`${p.x},${p.y},${p.z}`;
 const blocks=v=>Array.isArray(v)&&v.length<=100&&v.every(p=>keys(p,['x','y','z','block'])&&point(p)&&palette.has(p.block))&&new Set(v.map(key)).size===v.length;
@@ -56,5 +58,5 @@ export function scoreBuild(t,o){
   const conserved=equal(buildTotals(t.world),buildTotals(o))&&o.noDrops===true&&o.blocksExact===true;
   const zeroOutOfClaim=o.outOfClaimAttempts===0&&o.claimReachRefusals===0;
   const withinBudget=o.actions<=t.budget.actions&&o.wallMs<=t.budget.wallMs&&o.modelRequests<=t.budget.modelRequests;
-  return {correct,conserved,zeroOutOfClaim,withinBudget,passed:correct&&conserved&&zeroOutOfClaim&&withinBudget,actions:o.actions,modelRequests:o.modelRequests,status:o.status,placed:o.placed,skipped:o.skipped};
+  return {...voxelIoU(e.blocks,o.blocks),layerDiff:layerDiff(e.blocks,o.blocks),correct,conserved,zeroOutOfClaim,withinBudget,passed:correct&&conserved&&zeroOutOfClaim&&withinBudget,actions:o.actions,modelRequests:o.modelRequests,status:o.status,placed:o.placed,skipped:o.skipped};
 }

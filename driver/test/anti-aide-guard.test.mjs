@@ -25,8 +25,7 @@ const LEGACY_ABSENCE_ASSERTIONS = new Set(['scripts/test-pack-connector.mjs']);
 // rendered Flightdeck, including the old speaker ref. Those literals are the
 // denylist, not live usage.
 const STALE_UI_DENYLIST = new Set([
-  'scripts/smoke-coglet/audit.mjs',
-  'scripts/smoke-coglet/audit.test.mjs',
+  'scripts/pip-curriculum/ui-audit.mjs',
 ]);
 
 function activeFiles() {
