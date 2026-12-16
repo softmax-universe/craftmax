@@ -83,8 +83,8 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1acafd570bf3acbb50ca416420f98ad1336bdbbbd739c9d4644ae9679efb4893",
-    "callsSignature": "1623b94780a7a423a6af6b253805a87ad2e6b02c52e2c394652e4c66e545bc27",
+    "executableSignature": "d78ad329727be69022bb193b0a9b60267135b1ddc8c57bf9dd744dafebbb0423",
+    "callsSignature": "54283a502f318d44e4ef8113021f0d578d11d36686a2ff7bbe81d4b90238e39e",
     "callCount": 10,
     "sendSites": [],
     "imports": [
@@ -98,15 +98,15 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "005362e01a970b9f58b135761c83fdce969dd0bd92de56d03537d3b88d5b9395",
-    "callsSignature": "4ba22e6e72f40d3313fae1fa2403f56af79f0559d228cfb2b30119194be014a4",
-    "callCount": 109,
+    "executableSignature": "cdc079d39b32b70fa017db81cac9572fda53307049f0006f145901a56d06cedf",
+    "callsSignature": "213d1852ee9a5b2f2853afef0e27700e5661b7c1d4770ea2abb3131a517ed966",
+    "callCount": 137,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
         "callee": "client.request",
         "type": "CallExpression",
-        "signature": "9e353a8bd8498f1dbedf4342f8c4b041e43f492baa9738488cefbd0c12222c1d"
+        "signature": "f98ff71b07494c164464600738490bbd1002eadc7fbd9b6a82d45c9ddfe378ee"
       },
       {
         "context": "<module>/mountDaemonDeck/command/response",
@@ -121,6 +121,12 @@
         "specifier": "node:stream/promises",
         "target": null,
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui/telemetry.mjs",
+        "target": "examples/flightdeck/ui/telemetry.mjs",
+        "signature": "115850fcfc239c784e8032b2f3649fb38aacace5d61649c37e1d50bfe687fd72"
       }
     ]
   },
@@ -197,6 +203,14 @@
         "signature": "95274bff4aee8cd47c464c29ea1b07045eb247adf68a18d4d100310e3917eb49"
       }
     ]
+  },
+  "examples/flightdeck/ui/telemetry.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "44c5e354b47f155dbf9d558acc267caa7891fdfc9f6be88b91ab3b7ebf65df1c",
+    "callsSignature": "df23f28bcfed5ba16a84fd7ebc231cdb6d306c41202b3cd4f895ce796cb2d0bf",
+    "callCount": 138,
+    "sendSites": [],
+    "imports": []
   },
   "examples/flightdeck/vendor/coglet/craftmax.mjs": {
     "classification": "reviewed-runtime",
@@ -583,6 +597,74 @@
         "specifier": "./limits.mjs",
         "target": "examples/macos-ptt/limits.mjs",
         "signature": "e77aefaab90d435e964642999154ed372b167ab7b008f33d279f6dfd1f50b864"
+      }
+    ]
+  },
+  "examples/macos-ptt/test-support/bounded-operation.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c51cf99244c9f0e6864a570e2fe70f05f4e70327033a194b6d21fa02ab048870",
+    "callsSignature": "554249b63f278c9f33d7c6b363c001e02b1337c393e4ef563c2fcf298830ce32",
+    "callCount": 18,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-ptt/test-support/native-chat-text.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "d2f40cad6926d050a92251f88dbc383e10749a67be68ef54618c5686f331110f",
+    "callsSignature": "a9348d826d9473ae452f123a3dfda98a77db1158144d0c51f6fe8fc0b9ee9f73",
+    "callCount": 19,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-ptt/test-support/voice-pcm.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "36dff75eac47629a3cb0c4f9a23aa09b3bd250bcbad3318c85e588f7b8146544",
+    "callsSignature": "ef5a7233ba3a44ce954ccfd87888a3a31419f698d346c99013c9b3d6546ae16a",
+    "callCount": 101,
+    "sendSites": [
+      {
+        "context": "<module>/pcmVoiceRoute/send",
+        "callee": "res.write",
+        "type": "CallExpression",
+        "signature": "2969c7d54c2497b02b56fed96143e58390f288a8fc7615f49088ffa336450fc3"
+      },
+      {
+        "context": "<module>/pcmVoiceRoute/partial",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "7357bb6039ba5c350092f40a2e1774dec00ec0b585d0605daa0eb8d49cdcffbc"
+      },
+      {
+        "context": "<module>/pcmVoiceRoute",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "9a6abf02d35e6d72ca1def287edf39b22a4e89dca9185badf230562aef66f20b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../../connector/voice/transcript-guard.mjs",
+        "target": "connector/voice/transcript-guard.mjs",
+        "signature": "c612e17f1cfd2dae18b162b1754973206639b80952d5c0dae467d9cf500f08c4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../../connector/voice/realtime-stt.mjs",
+        "target": "connector/voice/realtime-stt.mjs",
+        "signature": "fa92fff4f8b0e461ccc1f4e11c8597762e3cb628edba7c5521d76fb1556e73b4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./native-chat-text.mjs",
+        "target": "examples/macos-ptt/test-support/native-chat-text.mjs",
+        "signature": "7b6b6165924e74bed8da70c31a88c25fd3d6dc663bae796dad43d7a6ca65b3dc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./bounded-operation.mjs",
+        "target": "examples/macos-ptt/test-support/bounded-operation.mjs",
+        "signature": "fab78623496124e885a05cacef467a22cb6ee0efc3ade09d47f772a6f5a8f021"
       }
     ]
   },
@@ -1075,74 +1157,6 @@
         "specifier": "./routing.mjs",
         "target": "examples/voice-companion/routing.mjs",
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
-      }
-    ]
-  },
-  "examples/macos-ptt/test-support/bounded-operation.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "c51cf99244c9f0e6864a570e2fe70f05f4e70327033a194b6d21fa02ab048870",
-    "callsSignature": "554249b63f278c9f33d7c6b363c001e02b1337c393e4ef563c2fcf298830ce32",
-    "callCount": 18,
-    "sendSites": [],
-    "imports": []
-  },
-  "examples/macos-ptt/test-support/native-chat-text.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "d2f40cad6926d050a92251f88dbc383e10749a67be68ef54618c5686f331110f",
-    "callsSignature": "a9348d826d9473ae452f123a3dfda98a77db1158144d0c51f6fe8fc0b9ee9f73",
-    "callCount": 19,
-    "sendSites": [],
-    "imports": []
-  },
-  "examples/macos-ptt/test-support/voice-pcm.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "36dff75eac47629a3cb0c4f9a23aa09b3bd250bcbad3318c85e588f7b8146544",
-    "callsSignature": "ef5a7233ba3a44ce954ccfd87888a3a31419f698d346c99013c9b3d6546ae16a",
-    "callCount": 101,
-    "sendSites": [
-      {
-        "context": "<module>/pcmVoiceRoute/send",
-        "callee": "res.write",
-        "type": "CallExpression",
-        "signature": "2969c7d54c2497b02b56fed96143e58390f288a8fc7615f49088ffa336450fc3"
-      },
-      {
-        "context": "<module>/pcmVoiceRoute/partial",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "7357bb6039ba5c350092f40a2e1774dec00ec0b585d0605daa0eb8d49cdcffbc"
-      },
-      {
-        "context": "<module>/pcmVoiceRoute",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "9a6abf02d35e6d72ca1def287edf39b22a4e89dca9185badf230562aef66f20b"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../../connector/voice/transcript-guard.mjs",
-        "target": "connector/voice/transcript-guard.mjs",
-        "signature": "c612e17f1cfd2dae18b162b1754973206639b80952d5c0dae467d9cf500f08c4"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../../../connector/voice/realtime-stt.mjs",
-        "target": "connector/voice/realtime-stt.mjs",
-        "signature": "fa92fff4f8b0e461ccc1f4e11c8597762e3cb628edba7c5521d76fb1556e73b4"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./native-chat-text.mjs",
-        "target": "examples/macos-ptt/test-support/native-chat-text.mjs",
-        "signature": "7b6b6165924e74bed8da70c31a88c25fd3d6dc663bae796dad43d7a6ca65b3dc"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./bounded-operation.mjs",
-        "target": "examples/macos-ptt/test-support/bounded-operation.mjs",
-        "signature": "fab78623496124e885a05cacef467a22cb6ee0efc3ade09d47f772a6f5a8f021"
       }
     ]
   }
