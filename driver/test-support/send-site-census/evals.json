@@ -3463,6 +3463,14 @@
       }
     ]
   },
+  "evals/colympics/blueprint-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "818e4ba7e315d86c25bac696675b8901f0b60531f05954a6bc8b2aa63f593643",
+    "callsSignature": "219ea88a2b27997186702a637208d565ffb4aad75b4db2a1adde4de6f1fb6589",
+    "callCount": 115,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/jobs/mine-score.mjs": {
     "classification": "fixture-only",
     "executableSignature": "a3c17425dab2aa8c793a4355054ee86eac60b43e183195d37591eb7b5d353fa8",
