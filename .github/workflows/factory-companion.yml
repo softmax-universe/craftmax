@@ -116,7 +116,7 @@ jobs:
       - name: Install driver dependencies
         run: npm --prefix driver ci --no-audit --no-fund
       - name: Thin Flightdeck HTTP, voice transport and resident product through thin proxy
-        run: node --test examples/flightdeck/test/*.test.mjs
+        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Real Factory DatabaseStep, process death and fail-closed recovery
