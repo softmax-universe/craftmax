@@ -1,10 +1,7 @@
 # CraftMax worker notes
 
 Owner: evals/owner/helper-ui.README.md.
-Flightdeck JS orchestration deleted; historical Deck commands inactive.
-Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
-Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
-Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
+Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; historical Deck commands inactive. Transport smoke≠model/world/acoustic/train-readiness proof.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
@@ -87,12 +84,7 @@ PTT: `daemon-ptt.test.mjs`; panels are process-local. `Telemetry::disconnected` 
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. 24kHz PCM≤100ms → `/api/voice/pcm` → server-only Realtime STT. Server VAD (no slicing), 4o-transcribe/en/build vocabulary; direct HUD partials bypass companion/debounce. Release flushes uncommitted tail, joins finals, admits once. Bounded same-turn WAV fallback on STT failure; no admission retry. Fence callbacks/focus/permission; no client keys. Compile/signals: macOS CI.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
-- Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
-- BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground/roof infill. `evals/build-quality/test/capture.test.mjs`.
-
-- Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
-
-- Homestead: `skills/cogent/README.md`; offline only.
+- Homestead: `skills/cogent/README.md`; offline/Node tests≠Paper qualification.
 - Deck: retain drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
