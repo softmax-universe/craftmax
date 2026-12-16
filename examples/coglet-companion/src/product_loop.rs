@@ -1,6 +1,7 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod follow;
+mod level;
 mod program;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,

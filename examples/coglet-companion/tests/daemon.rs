@@ -169,6 +169,7 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
         include_str!("../src/guest_engine.rs"),
         include_str!("../src/product_loop.rs"),
         include_str!("../src/product_loop/follow.rs"),
+        include_str!("../src/product_loop/level.rs"),
         include_str!("../src/product_loop/program.rs"),
         include_str!("../src/telemetry.rs"),
     ] {
