@@ -18,8 +18,8 @@ export function daemonHandler(client, { origin, html }) {
       res.end(html); return;
     }
     const path = url.pathname;
-    if (!((req.method === 'GET' && ['/health', '/api/stream'].includes(path)) ||
-          (req.method === 'POST' && path === '/api/command'))) {
+    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
+          (req.method === 'POST' && ['/api/command', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
