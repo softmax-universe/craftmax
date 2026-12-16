@@ -159,6 +159,9 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.craft` | Output `item`, requested output `count` (1–64; rounded up to a whole recipe) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
 | `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
 | `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
+| `mc.seal_liquid` | `liquid`, `radius` 1..4, `block` dirt/stone/cobblestone | Optional visible reachable sources then flow; carried blocks, safe dry support, never digs (`sealed`) | `pos`, `changed`, `descended` |
+| `mc.escape_liquid` | none | Optional nearest visible dry standable cell within 8; no digging (`escaped`) | `pos`, `changed`, `descended` |
+| `mc.dig_down` | `dist` 1..16 | Optional descent; refuses liquid neighbours and requires immediate safe support, stricter than drop <=3 (`descended`) | `pos`, `changed`, `descended` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
@@ -441,7 +444,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `sealed`, `escaped`, `descended` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
@@ -460,7 +463,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `invalid_region` | Composite envelope exceeds 96 cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
-| `rejected` | `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
+| `rejected` | `no_blocks`, `unsafe`, `no_exit`, `hazard`, `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
 | `rejected` | `target_changed` | The block isn't the `expectedBlock` block |
 | `rejected` | `moderation_dropped` | The line was refused; nothing was shown |
 | `rejected` | `too_late` | Villager click is unknown/missing from pending state, expired, consumed or invalid for this runtime session |

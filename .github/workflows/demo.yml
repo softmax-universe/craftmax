@@ -1038,6 +1038,15 @@ jobs:
         run: |
           eval "$(demo/fabric-server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.fabric.json --suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight --suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite limits --suite opening
+      - name: Creative placement recovery regression
+        run: |
+          demo/fabric-server.sh down
+          export CRAFTMAX_STATE="$RUNNER_TEMP/craftmax-fabric-bench"
+          export CRAFTMAX_FABRIC_PROFILE=creative-sandbox
+          trap 'demo/fabric-server.sh down' EXIT
+          demo/fabric-server.sh up
+          eval "$(demo/fabric-server.sh env)"
+          CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test driver/conformance/bench-approach.test.mjs
       - name: Stop owned Fabric and proxy
         if: always()
         run: demo/fabric-server.sh down
@@ -1050,6 +1059,10 @@ jobs:
             ${{ env.CRAFTMAX_STATE }}/proxy.log
             ${{ env.CRAFTMAX_STATE }}/install.log
             ${{ env.CRAFTMAX_STATE }}/fabric/config/craftmax/actions.jsonl
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric.log
+            ${{ runner.temp }}/craftmax-fabric-bench/proxy.log
+            ${{ runner.temp }}/craftmax-fabric-bench/install.log
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric/config/craftmax/actions.jsonl
           if-no-files-found: ignore
 
 
