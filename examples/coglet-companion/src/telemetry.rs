@@ -201,6 +201,9 @@ impl Telemetry {
         Ok(())
     }
     pub fn disconnected(&mut self) {
+        self.connected = false;
+        self.session = Value::Null;
+        self.bodies = Value::Null;
         self.selected = Value::Null;
         self.states.clear();
         self.state = Value::Null;
