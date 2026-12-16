@@ -1,6 +1,10 @@
 # CraftMax project notes
 
-Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router are isolated test-support fixtures; their model tests are not daemon acceptance. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+Flightdeck JS orchestration is deleted; historical Deck notes below are not active
+commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
+Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Companion daemon is opt-in (`--daemon STATE_ROOT 127.0.0.1:PORT`); Flightdeck JSONL remains compatible. HTTP/SSE/Fabric transport is target embedding, not a new policy or automatic LLM scheduler. See companion README.
 

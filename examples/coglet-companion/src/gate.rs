@@ -52,6 +52,8 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
         archive,
         readings: vec![],
         expected: prediction.expect.clone(),
+        // Installation metadata is replayed, not qualified as world behavior.
+        world: None,
     }])?;
     let evidence = gate.rehearse(&code, &prediction)?;
     Ok(
