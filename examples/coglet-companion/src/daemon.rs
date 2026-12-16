@@ -17,10 +17,20 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
+mod ingress;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    #[serde(skip)]
+    Ingress {
+        turn: String,
+        text: String,
+        fence: Value,
+        steering: bool,
+        source: Option<String>,
+        timing: Option<Value>,
+    },
     #[serde(skip)]
     ProductEvent {
         source: String,
@@ -32,7 +42,6 @@ enum Command {
         turn: String,
         text: String,
     },
-    /// Final ASR text, not raw audio. Existing voice session/clean endpoints remain available.
     Voice {
         turn: String,
         text: String,
@@ -163,6 +172,9 @@ async fn command(
             return response(Err(error));
         }
         api.paused.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Ok(mut telemetry) = api.telemetry.lock() {
+            telemetry.selection_epoch += 1;
+        }
         let receipt = if let Some(fabric) = &api.fabric {
             if let Some(body) = body
                 .as_deref()
@@ -233,10 +245,26 @@ struct Chat {
     #[serde(default)]
     steering: Option<bool>,
     correlation_id: Option<String>,
+    source: Option<String>,
+    timing: Option<Value>,
 }
 async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>) -> Response {
     if !authorized(&headers, &api) {
         return StatusCode::FORBIDDEN.into_response();
+    }
+    if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
+        return response(Err("paused; resume before submitting a new turn".into()));
+    }
+    if chat
+        .source
+        .as_ref()
+        .is_some_and(|source| !matches!(source.as_str(), "voice" | "text"))
+        || chat
+            .timing
+            .as_ref()
+            .is_some_and(|timing| !timing.is_object() || timing.to_string().len() > 2048)
+    {
+        return response(Err("invalid source or timing".into()));
     }
     let active = api.telemetry.lock().ok().and_then(|t| {
         t.product["active"]["correlation"]
@@ -244,7 +272,12 @@ async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>
             .map(str::to_owned)
     });
     let steering = chat.steering.unwrap_or(active.is_some());
-    let correlation = if steering {
+    let correlation = if !steering && headers.contains_key("x-craftmax-voice-turn") {
+        match ingress::voice_turn(&headers) {
+            Ok(turn) => Some(turn),
+            Err(error) => return response(Err(error)),
+        }
+    } else if steering {
         chat.correlation_id.or_else(|| {
             api.telemetry.lock().ok().and_then(|t| {
                 t.product["active"]["correlation"]
@@ -265,7 +298,39 @@ async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>
     let Some(turn) = correlation else {
         return response(Err("active correlation_id required for steering".into()));
     };
-    let command = if steering {
+    let command = if chat.source.as_deref() == Some("voice") {
+        if headers.contains_key("x-craftmax-voice-turn") {
+            let voice_turn = match ingress::voice_turn(&headers) {
+                Ok(turn) => turn,
+                Err(error) => return response(Err(error)),
+            };
+            if let Err(error) = api
+                .telemetry
+                .lock()
+                .map_err(|_| "inspection poisoned".to_string())
+                .and_then(|mut telemetry| telemetry.claim_voice(&voice_turn))
+            {
+                return response(Err(error));
+            }
+        }
+        let fence = match api
+            .telemetry
+            .lock()
+            .map_err(|_| "inspection poisoned".to_string())
+            .and_then(|t| t.ingress_fence())
+        {
+            Ok(fence) => fence,
+            Err(error) => return response(Err(error)),
+        };
+        Command::Ingress {
+            turn: turn.clone(),
+            text: chat.text,
+            fence,
+            steering,
+            source: chat.source,
+            timing: chat.timing,
+        }
+    } else if steering {
         Command::Steer {
             turn: turn.clone(),
             text: chat.text,
@@ -277,8 +342,11 @@ async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>
         }
     };
     match api.submit(command).await {
-        Ok(_) => Json(json!({"ok":true,"accepted":true,"steering":steering,"correlation_id":turn}))
-            .into_response(),
+        Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
+            Json(json!({"ok":true,"accepted":true,"steering":steering,"correlation_id":turn}))
+                .into_response()
+        }
+        Ok(_) => response(Err("owner did not commit admission; not retried".into())),
         Err(e) => response(Err(e)),
     }
 }
@@ -322,21 +390,31 @@ async fn stream(State(api): State<Api>, headers: HeaderMap) -> Response {
     }
     // Subscribe before snapshot: no live frame can be lost during snapshot delivery.
     let rx = api.events.subscribe();
-    let first = futures_util::stream::once(async {
+    let snapshot = match api.telemetry.lock() {
+        Ok(t) => t.snapshot(),
+        Err(_) => return response(Err("inspection poisoned".into())),
+    };
+    let highwater = snapshot["sequence"].as_u64().unwrap_or(0);
+    let first = futures_util::stream::once(async move {
         Ok::<_, Infallible>(
-            Event::default().event("snapshot").data(
-                json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident"})
-                    .to_string(),
-            ),
+            Event::default()
+                .event("snapshot")
+                .data(snapshot.to_string()),
         )
     });
-    let live = BroadcastStream::new(rx).map(|item| {
+    let live = BroadcastStream::new(rx).filter_map(move |item| async move {
         let value = item.unwrap_or_else(|_| json!({"type":"stream.gap","data":{"resync":true}}));
-        Ok::<_, Infallible>(
+        if value["sequence"]
+            .as_u64()
+            .is_some_and(|seq| seq <= highwater)
+        {
+            return None;
+        }
+        Some(Ok::<_, Infallible>(
             Event::default()
                 .event(value["type"].as_str().unwrap_or("event"))
                 .data(value.to_string()),
-        )
+        ))
     });
     Sse::new(first.chain(live))
         .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
@@ -353,6 +431,25 @@ struct Owner {
 }
 impl Owner {
     fn command(&mut self, command: Command) -> Result<Value> {
+        let (command, fence, metadata) = match command {
+            Command::Ingress {
+                turn,
+                text,
+                fence,
+                steering,
+                source,
+                timing,
+            } => (
+                if steering {
+                    Command::Steer { turn, text }
+                } else {
+                    Command::Voice { turn, text }
+                },
+                Some(fence),
+                json!({"source":source,"timing":timing}),
+            ),
+            command => (command, None, Value::Null),
+        };
         match &command {
             Command::Pause { turn, .. } | Command::Stop { turn, .. } => validate_turn(turn)?,
             _ => (),
@@ -364,6 +461,20 @@ impl Owner {
                 correlation,
                 payload,
             } => {
+                if kind == "world.observation" {
+                    if let Some(wire) = payload["wire_json"]
+                        .as_str()
+                        .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                    {
+                        let telemetry = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                        if wire["method"] == "mc.state"
+                            && (telemetry.selected.is_null()
+                                || wire["params"]["body"] != telemetry.selected)
+                        {
+                            return Ok(json!({"ignored":"nonselected observation"}));
+                        }
+                    }
+                }
                 self.seq += 1;
                 self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":source,"kind":kind,"seq":self.seq,"logical_time":self.seq,"correlation_id":correlation,"payload":payload})})
             }
@@ -418,8 +529,19 @@ impl Owner {
                     return Err("text must contain 1..4096 bytes".into());
                 }
                 let mut payload = payload;
+                if metadata.is_object() {
+                    payload["source"] = metadata["source"].clone();
+                    payload["timing"] = metadata["timing"].clone();
+                }
                 if matches!(kind, "user.request" | "user.steer") {
                     let mut t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                    if let Some(fence) = &fence {
+                        if self.admission.load(std::sync::atomic::Ordering::SeqCst)
+                            || t.ingress_fence()? != *fence
+                        {
+                            return Err("voice selection or turn changed; not admitted".into());
+                        }
+                    }
                     if kind == "user.request" {
                         if !t.product["active"].is_null() {
                             return Err("busy; use steering for the active turn".into());
@@ -500,22 +622,61 @@ fn validate_turn(turn: &str) -> Result<()> {
         Ok(())
     }
 }
-fn publish(events: &broadcast::Sender<Value>, result: &Result<Value>) {
-    let _ = events.send(
-        json!({"type":"event","data":match result {Ok(v)=>v.clone(),Err(e)=>json!({"error":e})}}),
+fn publish(
+    events: &broadcast::Sender<Value>,
+    telemetry: &crate::telemetry::Shared,
+    result: &Result<Value>,
+) {
+    let Ok(mut projection) = telemetry.lock() else {
+        return;
+    };
+    let mut emit = |kind: &str, data: Value| {
+        let _ = events.send(projection.retain(kind, data));
+    };
+    emit(
+        "event",
+        match result {
+            Ok(v) => v.clone(),
+            Err(e) => json!({"error":e}),
+        },
     );
     if let Ok(value) = result {
         let journal = &value["committed"]["journal"];
         if !journal.is_null() {
-            let _ = events
-                .send(json!({"type":"spend","data":{"usage":journal["usage"],"cost_usd":null}}));
+            emit("spend", json!({"usage":journal["usage"],"cost_usd":null}));
+            for event in journal["events"].as_array().into_iter().flatten() {
+                if event["source"] == crate::guests::USER
+                    && matches!(event["kind"].as_str(), Some("user.request" | "user.steer"))
+                {
+                    emit(
+                        "chat",
+                        json!({"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
+                    );
+                }
+            }
             for action in journal["actions"].as_array().into_iter().flatten() {
                 let kind = match action["capability"].as_str() {
                     Some("memory.command") => "memory",
                     Some("product.thought" | "product.report" | "minecraft.act") => "build-plan",
                     _ => "action",
                 };
-                let _ = events.send(json!({"type":kind,"data":action}));
+                let mut projection = action.clone();
+                if kind == "build-plan" {
+                    if let Some(args) = action["args"]["args_json"]
+                        .as_str()
+                        .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                        .filter(Value::is_object)
+                    {
+                        projection["args"]["parsed_args"] = args.clone();
+                        if args.get("plan").is_some()
+                            || args.get("voxels").is_some()
+                            || args.get("preview").is_some()
+                        {
+                            projection["args"]["plan"] = args.get("plan").cloned().unwrap_or(args);
+                        }
+                    }
+                }
+                emit(kind, projection);
             }
         }
     }
@@ -596,7 +757,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
                     }
                     Ok(v)
                 });
-                publish(&owner_events, &result);
+                publish(&owner_events, &owner_telemetry, &result);
                 let _ = work.reply.send(result);
             }
         })
@@ -606,6 +767,19 @@ pub fn run(args: &[OsString]) -> Result<()> {
         .map_err(|_| "owner failed during startup")??;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     let result=rt.block_on(async move {
+        let mut projection_events = events.subscribe();
+        let projection_telemetry = telemetry.clone();
+        tokio::spawn(async move {
+            loop {
+                match projection_events.recv().await {
+                    Ok(event) if event["type"] == "fabric.disconnected" => {
+                        if let Ok(mut telemetry) = projection_telemetry.lock() { telemetry.disconnected(); }
+                    },
+                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => (),
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
         let fabric=match std::env::var("CRAFTMAX_FABRIC_URL") {
             Ok(url)=> {
                 let file=std::env::var("ADAPTER_TOKEN_FILE").map_err(|_| "ADAPTER_TOKEN_FILE required")?;
@@ -620,6 +794,8 @@ pub fn run(args: &[OsString]) -> Result<()> {
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
+            .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
+            .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;

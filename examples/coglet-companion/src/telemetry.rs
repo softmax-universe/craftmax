@@ -20,6 +20,9 @@ pub(crate) struct Telemetry {
     pub selected: Value,
     states: std::collections::BTreeMap<String, Value>,
     pub selection_epoch: u64,
+    panels: Value,
+    sequence: u64,
+    voice_attempts: std::collections::BTreeSet<String>,
 }
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
@@ -40,6 +43,9 @@ impl Telemetry {
             selected: Value::Null,
             states: Default::default(),
             selection_epoch: 0,
+            panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[]}),
+            sequence: 0,
+            voice_attempts: Default::default(),
         })))
     }
     fn chat(&self, id: &str, role: &str, text: &str) -> Result<()> {
@@ -221,6 +227,38 @@ impl Telemetry {
             "owner":authority,"active":self.product["active"]["correlation"],"binding":self.binding}),
         )
     }
+    pub fn claim_voice(&mut self, turn: &str) -> Result<()> {
+        if self.voice_attempts.len() >= 4096 || !self.voice_attempts.insert(turn.into()) {
+            return Err(
+                "voice turn already attempted or process attempt limit reached; not retried".into(),
+            );
+        }
+        Ok(())
+    }
+    pub fn retain(&mut self, kind: &str, data: Value) -> Value {
+        self.sequence += 1;
+        let frame = json!({"type":kind,"data":data,"sequence":self.sequence});
+        let panel = if kind == "action" {
+            if frame["data"]["capability"] == "face.say" {
+                "chat"
+            } else {
+                "build-plan"
+            }
+        } else {
+            kind
+        };
+        if let Some(rows) = self.panels.get_mut(panel).and_then(Value::as_array_mut) {
+            rows.push(frame.clone());
+            if rows.len() > 128 {
+                rows.remove(0);
+            }
+        }
+        frame
+    }
+    pub fn snapshot(&self) -> Value {
+        json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
+            "sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
+    }
     pub fn trace(
         &mut self,
         phase: &str,
@@ -338,6 +376,40 @@ mod tests {
         assert!(telemetry.selected.is_null());
         assert!(telemetry.state.is_null());
         assert!(telemetry.states.is_empty());
+        telemetry.claim_voice("voice-turn").unwrap();
+        assert!(telemetry.claim_voice("voice-turn").is_err());
+    }
+
+    #[test]
+    fn retained_panels_are_process_bounded_and_share_sequence() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut telemetry = shared.lock().unwrap();
+        for index in 0..140 {
+            assert_eq!(
+                telemetry.retain("memory", json!({"index":index}))["sequence"],
+                index + 1
+            );
+        }
+        telemetry.retain(
+            "action",
+            json!({"capability":"face.say","args":{"text":"hello"}}),
+        );
+        telemetry.retain("build-plan", json!({"args":{"args_json":"{}"}}));
+        telemetry.retain("spend", json!({"cost_usd":null}));
+        let snapshot = telemetry.snapshot();
+        assert_eq!(snapshot["sequence"], 143);
+        assert_eq!(snapshot["panels"]["memory"].as_array().unwrap().len(), 128);
+        assert_eq!(snapshot["panels"]["memory"][0]["sequence"], 13);
+        assert_eq!(
+            snapshot["panels"]["chat"][0]["data"]["args"]["text"],
+            "hello"
+        );
+        assert!(snapshot["panels"]["spend"][0]["data"]["cost_usd"].is_null());
+        assert_eq!(
+            snapshot["retention"],
+            json!({"per_panel":128,"scope":"daemon_process"})
+        );
     }
 
     #[test]
