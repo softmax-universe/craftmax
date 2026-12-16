@@ -68,11 +68,17 @@ pub(super) async fn hud(
         Err(_) => return refusal(StatusCode::SERVICE_UNAVAILABLE, "inspection unavailable"),
     };
     if telemetry.ingress_fence().is_err() {
-        return refusal(StatusCode::SERVICE_UNAVAILABLE, "selected helper unavailable");
+        return refusal(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "selected helper unavailable",
+        );
     }
     let body = telemetry.selected.clone();
-    let frame = telemetry.retain("voice.hud", json!({"body":body,
-        "state":hud.state,"text":text,"turn":hud.turn,"scope":"daemon_ui"}));
+    let frame = telemetry.retain(
+        "voice.hud",
+        json!({"body":body,
+        "state":hud.state,"text":text,"turn":hud.turn,"scope":"daemon_ui"}),
+    );
     let _ = api.events.send(frame);
     Json(json!({"ok":true,"scope":"daemon_ui","in_game":false})).into_response()
 }
