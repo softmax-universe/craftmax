@@ -4,10 +4,10 @@ use coglet_runtime::{NativeEngine, cbor, digest};
 
 pub(super) const USER: &str =
     "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+pub(super) const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
+pub(super) const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 const NAMES: [&str; 6] = ["fast", "slow", "face", "memory", "coworld", "product"];
 pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
@@ -109,6 +109,10 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         );
     }
     let setup = json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef"}});
+    let mut setup = setup;
+    if name == "product" {
+        setup["contract_profile"] = json!("surface-0.2");
+    }
     Ok((setup, code))
 }
 fn execution_budgets(setup: &Value, name: &str, fresh: bool) -> Result<Value> {
@@ -128,7 +132,7 @@ fn execution_budgets(setup: &Value, name: &str, fresh: bool) -> Result<Value> {
 #[derive(Default)]
 pub(super) struct Host {
     engines: BTreeMap<String, (Value, NativeEngine)>,
-    runtimes: BTreeMap<String, RuntimeService>,
+    runtimes: BTreeMap<String, std::sync::Arc<std::sync::Mutex<RuntimeService>>>,
 }
 impl Host {
     fn step(&mut self, root: &Path, name: &str, event: Value, fresh: bool) -> Result<Value> {
@@ -168,14 +172,14 @@ fn step(
     fresh: bool,
     setup: &Value,
     engine: &mut NativeEngine,
-    runtimes: &mut BTreeMap<String, RuntimeService>,
+    runtimes: &mut BTreeMap<String, std::sync::Arc<std::sync::Mutex<RuntimeService>>>,
 ) -> Result<Value> {
     let path = root.join(format!("{name}.wal"));
     if !fresh && !path.is_file() {
         return Err("guest WAL missing; no implicit initialization".into());
     }
     if !runtimes.contains_key(name) {
-        let runtime = RuntimeService::open(&path, setup, 4).map_err(|error| {
+        let runtime = open_runtime(&path, name, setup).map_err(|error| {
             // The pinned runtime compares the original WAL setup, including the
             // manifest, Wasm and provenance, before admitting any new events.
             if name == "product"
@@ -201,9 +205,9 @@ fn step(
         );
         }
 
-        runtimes.insert(name.into(), runtime);
+        runtimes.insert(name.into(), std::sync::Arc::new(std::sync::Mutex::new(runtime)));
     }
-    let runtime = runtimes.get_mut(name).ok_or("guest runtime absent")?;
+    let mut runtime = runtimes.get(name).ok_or("guest runtime absent")?.lock().map_err(|_| "guest runtime poisoned")?;
     let now = event["logical_time"]
         .as_u64()
         .ok_or("logical_time required")?;
@@ -227,10 +231,34 @@ fn step(
         json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
+fn open_runtime(path: &Path, name: &str, setup: &Value) -> Result<RuntimeService> {
+    if name == "product" {
+        RuntimeService::open_with_catalog(path, setup, 64, crate::composition_catalog::catalog()?)
+    } else {
+        RuntimeService::open(path, setup, 4)
+    }
+}
+impl Host {
+    pub(super) fn product_runtime(&self) -> Result<std::sync::Arc<std::sync::Mutex<RuntimeService>>> {
+        self.runtimes.get("product").cloned().ok_or("product runtime absent".into())
+    }
+    pub(super) fn drain_product(&mut self, now: u64) -> Result<Option<Value>> {
+        let runtime = self.product_runtime()?;
+        let mut runtime = runtime.lock().map_err(|_| "product runtime poisoned")?;
+        if runtime.queued() == 0 { return Ok(None); }
+        let (setup, engine) = self.engines.get_mut("product").ok_or("product engine absent")?;
+        let context = json!({"trace_id":"0123456789abcdef0123456789abcdef","logical_time":now,"seed":7,"budgets":execution_budgets(setup,"product",false)?,"grants":setup["manifest"]["required_capabilities"],"boundary":[]});
+        let result = runtime.run_next(&context, &mut crate::guest_engine::GuestEngine(engine))?;
+        if result.as_ref().is_some_and(|record| record["journal"]["status"] != "committed") {
+            return Err(format!("product inbox step did not commit: {}", result.unwrap()));
+        }
+        Ok(result)
+    }
+}
 /// Recover the host-assigned sequence without replaying any external effect.
 pub(super) fn product_highwater(root: &Path) -> Result<u64> {
     let (setup, _) = setup("product")?;
-    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    let runtime = open_runtime(&root.join("guests/product.wal"), "product", &setup)?;
     if runtime.queued() != 0 {
         return Err("pending product events require explicit reconciliation".into());
     }
@@ -627,13 +655,13 @@ mod tests {
         host.step(root.path(), "product", product_bootstrap(), true)
             .unwrap();
         let mut elapsed = Vec::new();
-        let address = &host.runtimes["product"] as *const RuntimeService;
+        let address = std::sync::Arc::as_ptr(&host.runtimes["product"]);
         for seq in 1..=120 {
             let wire = json!({"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":seq,"y":70,"z":0}}}}).to_string();
             let start = std::time::Instant::now();
             host.step(root.path(), "product", json!({"source":WORLD,"kind":"world.observation","seq":seq,"logical_time":seq,"correlation_id":format!("{seq:032x}"),"payload":{"wire_json":wire}}), false).unwrap();
             elapsed.push(start.elapsed().as_secs_f64() * 1000.0);
-            assert_eq!(address, &host.runtimes["product"] as *const RuntimeService);
+            assert_eq!(address, std::sync::Arc::as_ptr(&host.runtimes["product"]));
         }
         let median = |v: &[f64]| {
             let mut v = v.to_vec();
@@ -662,7 +690,7 @@ mod tests {
             last < first * 3.0 + 5.0,
             "step cost grew with uptime: {first} -> {last}"
         );
-        assert_eq!(host.runtimes["product"].records().len(), 121);
+        assert_eq!(host.runtimes["product"].lock().unwrap().records().len(), 121);
     }
 
     #[test]

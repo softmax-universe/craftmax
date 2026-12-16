@@ -5,6 +5,14 @@ cd "$(dirname "$0")"
 revision=$(python3 ../../scripts/coglet_pin.py)
 source_dir="$PWD/.source/coglet"
 export RUSTUP_TOOLCHAIN=1.100.0
+if [[ -n "${COGLET_WORKTREE:-}" ]]; then
+  source_dir=$(realpath "$COGLET_WORKTREE")
+  mkdir -p .source .build
+  [[ ! -e .source/coglet || "$(realpath .source/coglet)" == "$source_dir" ]] || { echo 'local source path already occupied' >&2; exit 1; }
+  [[ -e .source/coglet ]] || ln -s "$source_dir" .source/coglet
+  python3 local_source.py "$source_dir" > .build/local-coglet.toml
+  export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+else
 if [[ ! -d "$source_dir/.git" ]]; then
   mkdir -p .source
   git clone --no-checkout "${COGLET_SOURCE:-https://github.com/softmax-universe/coglet.git}" "$source_dir" >&2
@@ -19,6 +27,14 @@ if [[ "$(git -C "$source_dir" rev-parse HEAD)" != "$revision" ]]; then
   git -C "$source_dir" checkout --detach "$revision" >&2
 fi
 [[ "$(git -C "$source_dir" rev-parse HEAD)" == "$revision" ]] || { printf '%s\n' 'wrong Coglet source revision' >&2; exit 1; }
+fi
+function cargo() {
+  if [[ -n "${COGLET_WORKTREE:-}" ]]; then
+    command cargo --config "$PWD/.build/local-coglet.toml" "$@"
+  else
+    command cargo "$@"
+  fi
+}
 # The embedded guest is always rebuilt from pinned source, never accepted from
 # stdin, an arbitrary Wasm path, or a previously installed cogletd binary.
 CARGO_TARGET_DIR="$PWD/target/factory" RUSTFLAGS='-C link-arg=--max-memory=16777216 -C strip=symbols' 
@@ -47,4 +63,9 @@ cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../cogl
 cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm
 python3 source_tree.py ../.. Cargo.toml Cargo.lock $(git -C ../.. ls-files coglets/minecraft-product) > .build/product-source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS CARGO_PROFILE_RELEASE_OPT_LEVEL
-CARGO_TARGET_DIR="$PWD/target" cargo build --locked "$@" >&2
+if [[ "${1:-}" == test ]]; then
+  shift
+  CARGO_TARGET_DIR="$PWD/target" cargo test "$@" >&2
+else
+  CARGO_TARGET_DIR="$PWD/target" cargo build --locked "$@" >&2
+fi
