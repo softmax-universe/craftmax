@@ -21,7 +21,7 @@ export async function openDeck(origin) {
 }
 
 export async function uiHygiene(page) {
-  for (const id of ['chat', 'memory', 'build-plan', 'spend', 'events'])
+  for (const id of ['chat', 'memory-canvas', 'build-canvas', 'build-plan', 'spend', 'events'])
     assert.ok(await page.locator('#' + id).isVisible(), id + ' is visible');
   assert.match(await page.locator('body').innerText(), /Acceptance is not completion/);
   assert.equal(await page.locator('#settings,#model-pickers,#memory-search').count(), 0);

@@ -1,6 +1,7 @@
 """Build-input policy: exercise the real git index, not an ignored-file mock."""
 import importlib.util
 import io
+import json
 import os
 import posixpath
 import re
@@ -101,11 +102,48 @@ class ContextTests(unittest.TestCase):
             assert package is not None
             self.assertIn('"type": "module"', package.read().decode())
 
+    def test_minecraft_catalog_dependency_closure_is_in_real_archive(self):
+        output = io.BytesIO()
+        with patch.object(context.sys, 'stdout', SimpleNamespace(buffer=output)):
+            context.main()
+        with tarfile.open(fileobj=io.BytesIO(output.getvalue()), mode='r:gz') as archive:
+            names = set(archive.getnames())
+            for name in ['driver/src/creative-build-job.mjs',
+                         'connector/data/recipes-1.21.8.json', 'minds/crafting/plan.js',
+                         'minds/design/index.js', 'minds/design/geometry.js']:
+                self.assertIn(name, names)
+                self.assertIn(name, context.EXACT)
+            # Walk the actual entrypoint's static relative imports/re-exports,
+            # including JSON imports, using only emitted bytes, never checkout.
+            pending = ['connector/capability-catalog.mjs']
+            visited = set()
+            while pending:
+                name = pending.pop()
+                if name in visited or not name.endswith(('.js', '.mjs')):
+                    continue
+                visited.add(name)
+                payload = archive.extractfile(name)
+                assert payload is not None, name
+                source = payload.read().decode()
+                for dependency in re.findall(
+                        r"^(?:import|export)\s+[^;]*?\bfrom\s*['\"](\.[^'\"]+)['\"]"
+                        r"|^import\s*['\"](\.[^'\"]+)['\"]", source, re.MULTILINE):
+                    relative = next(value for value in dependency if value)
+                    target = posixpath.normpath(posixpath.join(posixpath.dirname(name), relative))
+                    self.assertIn(target, names, (name, relative))
+                    pending.append(target)
+            self.assertIn('driver/src/creative-build-job.mjs', visited)
+            self.assertIn('minds/crafting/plan.js', visited)
+
     def test_only_allowlisted_indexed_regular_sources_enter_tar(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             subprocess.run(['git', 'init', '-q', tmp], check=True)
-            excluded = {'minds/core/untracked.json', 'adapter/private.json', '.env',
+            excluded = {'driver/src/secret.mjs', 'driver/src/creative-build-job.test.mjs',
+                        'connector/data/secret.json', 'connector/data/recipes-private.json',
+                        'minds/crafting/secret.js', 'minds/crafting/plan.test.js',
+                        'minds/design/secret.js', 'minds/design/index.test.js',
+                        'minds/core/untracked.json', 'adapter/private.json', '.env',
                         'minds/core/secret.txt', 'skills/cogent/tests/fixture.mjs',
                         'skills/cogent/test.js', 'skills/cogent/config.json',
                         'skills/cogent/config.example.json', 'skills/cogent/.env',
@@ -134,6 +172,28 @@ class ContextTests(unittest.TestCase):
             with patch.object(context, 'ROOT', root), patch.object(context.sys, 'stdout', SimpleNamespace(buffer=io.BytesIO())):
                 with self.assertRaisesRegex(RuntimeError, 'non-symlink'):
                     context.main()
+
+    def test_recipe_data_dependency_is_pinned_in_runtime_lock(self):
+        package = json.loads((HERE/'package.json').read_text())
+        lock = json.loads((HERE/'package-lock.json').read_text())
+        version = package['dependencies']['minecraft-data']
+        self.assertRegex(version, r'^\d+\.\d+\.\d+$')
+        self.assertEqual(lock['packages']['']['dependencies']['minecraft-data'], version)
+        data = lock['packages']['node_modules/minecraft-data']
+        self.assertEqual(data['version'], version)
+        self.assertTrue(data['integrity'].startswith('sha512-'))
+
+    def test_final_runtime_check_imports_catalog_without_checkout_mount(self):
+        check = (HERE/'check.sh').read_text()
+        command = check.split('--entrypoint node "$image"', 1)[1].split('\nimage_id=', 1)[0]
+        self.assertIn('await import("./connector/capability-catalog.mjs")', command)
+        self.assertIn('assert.equal(typeof catalog.toolName,"function")', command)
+        invocation = check.split('--entrypoint node "$image"', 1)[0].rsplit('"$engine" run', 1)[1]
+        for option in ['--network none', '--read-only', '--cap-drop ALL']:
+            self.assertIn(option, invocation)
+        self.assertNotIn('--volume', invocation)
+        self.assertNotRegex(invocation, r'\s-v\s')
+        self.assertNotIn('--mount', invocation)
 
     def test_missing_required_input_fails_before_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
