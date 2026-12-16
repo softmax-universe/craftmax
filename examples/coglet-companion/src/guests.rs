@@ -99,6 +99,12 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
             json!({"catalog_sha256":"7deaacd8a9e63758a25a1a4c8ff47ec994ea104b826d734bd4419e9c12bbe346","router_source":WORLD,"owner":FAST,"executor":SLOW,"llm_sender":PLANNER,"route":"disabled-local"}),
         )?;
     }
+    if name == "face" {
+        put(
+            "/code/face/room.json",
+            json!({"names":["Pip"],"bots":["Dot"],"radius":96}),
+        )?;
+    }
     if name == "coworld" {
         put("/code/memory/coworld.json", json!({"coworld":"craftmax"}))?;
     }

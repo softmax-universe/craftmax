@@ -18,6 +18,11 @@ struct Session {
     files: BTreeMap<String, Vec<u8>>,
     actions: Vec<Action>,
     requests: Vec<LlmRequest>,
+    timers: Vec<Value>,
+    now_us: u64,
+    #[cfg(test)]
+    injected_clock: bool,
+    started: Option<Instant>,
     step: u64,
     rows: u64,
     inbox_base: u64,
@@ -33,6 +38,12 @@ impl Host for Session {
                 Ok(r) => self.requests.push(r),
                 Err(_) => return 1,
             },
+            Operation::Timer => {
+                match coglet_types::decode_typed::<Value>("abi::timer-request", bytes) {
+                    Ok(timer) => self.timers.push(timer),
+                    Err(_) => return 1,
+                }
+            }
             _ => return 2,
         }
         0
@@ -64,8 +75,21 @@ impl Host for Session {
 impl Session {
     fn step(&mut self, event: Value) -> Result<Value, String> {
         self.step += 1;
+        let elapsed = self
+            .started
+            .get_or_insert_with(Instant::now)
+            .elapsed()
+            .as_micros();
+        #[cfg(not(test))]
+        let advance_clock = true;
+        #[cfg(test)]
+        let advance_clock = !self.injected_clock;
+        if advance_clock {
+            self.now_us = self.now_us.max(u64::try_from(elapsed).unwrap_or(u64::MAX));
+        }
         self.actions.clear();
         self.requests.clear();
+        self.timers.clear();
         let event: Event = serde_json::from_value(event).map_err(|e| e.to_string())?;
         // No reference-body reflexes: Minecraft owns deterministic Stop and effects.
         let router = Router(Config {
@@ -77,14 +101,15 @@ impl Session {
             body: coglet_fast_loop_reference::BODY.into(),
             skills: vec![],
             action_deadline_us: 1_000_000,
-            // Preserve single-call embedding semantics; no duplicate model requests.
-            fast_hedge_ms: 0,
+            fast_hedge_ms: 1500,
         });
         let n = self.step;
+        let now = self.now_us.max(n);
         router
-            .wake(&mut Context::new(self, n, n, 42), &[event])
+            .wake(&mut Context::new(self, n, now, 42), &[event])
             .map_err(|e| format!("{e:?}"))?;
-        let mut result = json!({"actions":self.actions,"requests":self.requests});
+        let mut result =
+            json!({"actions":self.actions,"requests":self.requests,"timers":self.timers});
         // Domain grounding belongs to this Minecraft embedding, not the generic
         // pinned router. Apply it to every model hop, including context lookup.
         for request in result["requests"].as_array_mut().unwrap() {
@@ -239,6 +264,28 @@ impl Flight {
                 self.pending.insert(target.into(), id.into());
                 Ok(result)
             }
+            "concierge_timer" | "concierge_barge_in" | "concierge_stop" => {
+                if self.pending.get(target).map(String::as_str) != Some(id) {
+                    return Err("concierge absent".into());
+                }
+                let (source, kind, payload) = match v["op"].as_str().unwrap() {
+                    "concierge_timer" => (
+                        COGLET,
+                        "runtime.timer",
+                        json!({"id":v["request"].as_str().ok_or("request required")?}),
+                    ),
+                    "concierge_barge_in" => (USER, "user.barge_in", json!({})),
+                    _ => (USER, "user.stop_gen", json!({})),
+                };
+                let session = self.sessions.get_mut(target).ok_or("concierge absent")?;
+                let result = session
+                    .step(json!({"source":source,"kind":kind,"seq":session.step+1,
+                    "logical_time":session.step+1,"correlation_id":id,"payload":payload}))?;
+                if kind != "runtime.timer" {
+                    self.pending.remove(target);
+                }
+                Ok(result)
+            }
             "concierge_reply" => {
                 if self.pending.get(target).map(String::as_str) != Some(id) {
                     return Err("concierge absent".into());
@@ -309,6 +356,131 @@ pub fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fast_tier_hedges_at_1500ms_and_first_valid_reply_wins() {
+        let mut s = Session {
+            injected_clock: true,
+            ..Session::default()
+        };
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let first = s.input(id, json!({"intent":"hello"})).unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        assert_eq!(first["timers"][0]["at"], 1_500_001);
+        s.now_us = 1_500_000;
+        let event = json!({"source":COGLET,"kind":"runtime.timer","seq":2,"logical_time":1_500_000,
+            "correlation_id":id,"payload":{"id":request}});
+        assert!(
+            s.step(event.clone()).unwrap()["requests"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        s.now_us = 1_500_001;
+        let hedge = s.step(event.clone()).unwrap();
+        let hedge_id = hedge["requests"][0]["id"].as_str().unwrap();
+        assert_ne!(hedge_id, request);
+        assert_eq!(hedge["requests"][0]["input"], first["requests"][0]["input"]);
+        let decision = json!({"face_reply":{"kind":"answer","text":"Hello!"}});
+        assert_eq!(
+            s.reply(id, hedge_id, &decision).unwrap()["actions"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            s.reply(id, request, &decision).unwrap()["actions"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            s.step(event).unwrap()["requests"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+    #[test]
+    fn voice_epoch_cancels_reply_without_stopping_body() {
+        let mut s = Session::default();
+        let id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        s.sync_busy(id, true).unwrap();
+        let before = s.files[coglet_fast_loop_reference::routing::STATE_PATH].clone();
+        let first = s.input(id, json!({"intent":"hello"})).unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        s.step(
+            json!({"source":USER,"kind":"user.barge_in","seq":3,"logical_time":3,
+            "correlation_id":id,"payload":{}}),
+        )
+        .unwrap();
+        let after: Value =
+            serde_json::from_slice(&s.files[coglet_fast_loop_reference::routing::STATE_PATH])
+                .unwrap();
+        let before: Value = serde_json::from_slice(&before).unwrap();
+        for field in ["mode", "lease", "cursor", "flight"] {
+            assert_eq!(after[field], before[field]);
+        }
+        assert!(
+            s.reply(
+                id,
+                request,
+                &json!({"face_reply":{"kind":"answer","text":"late"}})
+            )
+            .unwrap()["actions"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        s.step(
+            json!({"source":USER,"kind":"user.stop_gen","seq":4,"logical_time":4,
+            "correlation_id":id,"payload":{}}),
+        )
+        .unwrap();
+        let concierge: Value = serde_json::from_slice(&s.files["/data/concierge.json"]).unwrap();
+        assert_eq!(concierge["stop_gen"], 1);
+        // With no installed physical Stop reflex, upstream may ask the
+        // concierge to acknowledge Stop. The old generation is still fenced.
+        assert_eq!(concierge["pending"]["stop_gen"], 1);
+        assert!(
+            s.reply(
+                id,
+                request,
+                &json!({"face_reply":{"kind":"answer","text":"late"}})
+            )
+            .unwrap()["actions"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+    #[test]
+    fn command_cancel_releases_turn_and_rejects_stale_reply() {
+        for op in ["concierge_barge_in", "concierge_stop"] {
+            let mut flight = Flight::default();
+            let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            let first = flight
+                .command(&json!({"op":"concierge", "turn":turn,
+                "context":{"intent":"hello"}}))
+                .unwrap();
+            let request = first["requests"][0]["id"].as_str().unwrap();
+            flight.command(&json!({"op":op, "turn":turn})).unwrap();
+            assert!(
+                flight
+                    .command(&json!({"op":"concierge_reply", "turn":turn,
+                "request":request, "decision":{"face_reply":{"kind":"answer","text":"late"}}}))
+                    .is_err()
+            );
+            assert!(
+                flight
+                    .command(
+                        &json!({"op":"concierge", "turn":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "context":{"intent":"new turn"}})
+                    )
+                    .is_ok()
+            );
+        }
+    }
     #[test]
     fn core_routes_and_suppresses_clarification_handoff() {
         let mut s = Session::default();

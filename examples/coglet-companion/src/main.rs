@@ -302,7 +302,7 @@ impl Embedding {
                 let result = (|| {
                     if matches!(guest.as_str(), "face" | "memory" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
-                            ("face", Some("face.say"))
+                            ("face", Some("face.say" | "face.presence" | "face.human_turn"))
                             | ("memory" | "coworld", Some("memory.command")) => guests::USER,
                             _ => return Err("unbound guest inbox kind".into()),
                         };
