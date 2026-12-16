@@ -1,7 +1,5 @@
 # CraftMax worker notes
 
-- Offline tutorial setup, RCON checks, uploads and evidence limits: `evals/cogent-tutorial/README.md`.
-
 Owner: evals/owner/helper-ui.README.md.
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
