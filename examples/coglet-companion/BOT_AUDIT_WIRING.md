@@ -38,3 +38,20 @@ actual world/turn events, not duplicated here or represented by unused helpers.
 Suggested mechanism: establish the intended upstream interrupt feed contract,
 then connect the real product/daemon event producers and test their paths.
 This document is not an alternate acceptance checklist or a waiver.
+
+## Bounded verification
+
+At WIP source commit `1464030b56d1c27629aae9f3861e2578bf635a68`:
+
+- `bash examples/coglet-companion/build.sh --release`: exit 0, rebuilding all
+  pinned embedded guests and the native companion.
+- Pinned-toolchain release `cargo test --locked --release -p
+  craftmax-coglet-companion --bin craftmax-coglet-companion flight::tests --
+  --nocapture`: exit 0, 7 passed, 0 failed (17 filtered out). Includes
+  1500ms hedge boundary, first valid reply winning, barge-in/body preservation,
+  stop-generation fencing, and cancellation command admission/stale reply tests.
+- `python3 examples/coglet-companion/bot_audit_smoke.py`: exit 0, actual embedded
+  Face empty-room sleep, nearby-human wake, and slash-command blocking.
+
+These are local bounded tests, not CI, live Minecraft, acoustic, provider, or
+full Bot Audit completion evidence.
