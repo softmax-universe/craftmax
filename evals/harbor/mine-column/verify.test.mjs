@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { rewardFor, MAX_BYTES } from './verify.mjs';
+import { rewardFor, MAX_BYTES, main } from './verify.mjs';
 import { validateMineTask, scoreMine } from '../../jobs/mine-score.mjs';
 
 const trusted = { runId: 'offline-test-run', worldId: 'offline-test-world' };
@@ -120,6 +120,23 @@ test('bounded reads refuse directories, FIFO, symlinks and hardlinks', t => {
   const throughLink = { ...f, input: path.join(f.dir, 'linked-dir', 'evidence.json') };
   fs.writeFileSync(path.join(f.output, 'evidence.json'), JSON.stringify(good()));
   assert.equal(run(throughLink).status, 2);
+});
+test('publication creation failure remains a sanitized refusal', t => {
+  const f = fixture(t);
+  const original = fs.openSync;
+  const diagnostic = console.error;
+  const messages = [];
+  fs.openSync = (name, ...args) => {
+    if (String(name).includes('.mine-column-')) throw Object.assign(new Error('private path'), { code: 'ENOSPC' });
+    return original(name, ...args);
+  };
+  console.error = value => messages.push(value);
+  try {
+    assert.equal(main(['--evidence', f.input, '--output', f.reward,
+      '--run-id', trusted.runId, '--world-id', trusted.worldId]), 2);
+  } finally { fs.openSync = original; console.error = diagnostic; }
+  assert.deepEqual(messages, ['mine-column verifier: invalid evidence or unsafe output']);
+  assert.equal(fs.existsSync(f.reward), false);
 });
 test('safe output: rejects symlinks, hardlinks, directories, traversal, collisions and bad args', t => {
   const f = fixture(t); const sentinel = path.join(f.dir, 'sentinel'); fs.writeFileSync(sentinel, 'untouched');

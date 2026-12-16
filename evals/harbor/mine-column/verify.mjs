@@ -98,7 +98,9 @@ export function main(args = process.argv.slice(2)) {
     console.error('mine-column verifier: invalid evidence or unsafe output');
     return 2;
   } finally {
-    if (temporary) fs.unlinkSync(temporary);
+    // Creation may itself have failed. Cleanup must never replace the sanitized
+    // refusal with an uncaught path-bearing filesystem exception.
+    if (temporary) { try { fs.unlinkSync(temporary); } catch {} }
   }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
