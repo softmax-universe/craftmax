@@ -1,0 +1,18 @@
+version = "1.0"
+
+[metadata]
+name = "mine-column"
+description = "Verifier-only offline saved three-block dirt column exam; trusted host capture required"
+category = "minecraft"
+tags = ["craftmax", "mine", "offline", "verifier-only", "not-paper-qualified"]
+
+[verifier]
+timeout_sec = 10
+
+[agent]
+timeout_sec = 120
+
+[environment]
+cpus = 1
+memory_mb = 256
+storage_mb = 128
