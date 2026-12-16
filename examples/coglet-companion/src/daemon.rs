@@ -362,7 +362,7 @@ fn inspect(
         .telemetry
         .lock()
         .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| read(&t))
+        .and_then(|t| read(&*t))
     {
         Ok(v) => Json(v).into_response(),
         Err(e) => response(Err(e)),
