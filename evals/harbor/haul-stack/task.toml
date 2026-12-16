@@ -1,0 +1,14 @@
+# Verifier-only offline package; no bootable environment is provided.
+version = "1.0"
+
+[metadata]
+name = "haul-stack"
+description = "Saved full stone stack haul verifier (offline evidence only)"
+category = "minecraft"
+tags = ["craftmax", "haul", "saved-observation"]
+
+[verifier]
+timeout_sec = 30
+
+[agent]
+timeout_sec = 120
