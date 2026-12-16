@@ -778,9 +778,9 @@
   },
   "evals/build-quality/catalog/small.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2a08b277443103f15c991c50ade2055b1dcf1fd0c88fe506b2ec23995ca166fd",
-    "callsSignature": "980268f45fa4d2c830eb34a81aa832669801acb5f65f6ad21263620cc3e19d0b",
-    "callCount": 265,
+    "executableSignature": "c4fb088cdc33015406d1ccd3d56e597075b3998449d1e44569f6d0b51bb7c007",
+    "callsSignature": "eb16198b0a1a278da1282fe5d05747b2c1f0b361e7d2f9617650a64e5c23b430",
+    "callCount": 270,
     "sendSites": [],
     "imports": [
       {
