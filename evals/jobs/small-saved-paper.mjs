@@ -11,11 +11,12 @@ import { xyz, blockViews, handViews } from '../../driver/conformance/blocks-fixt
 import { requireDisposable } from './safety.mjs';
 import { validateSmallSavedTask } from './small-saved-score.mjs';
 // mc.state.claim is the adapter's actual configured claimBox, not a source pin.
-export function savedClaims(state,task){
+export function savedClaims(state,task,leased){
   const box=state?.claim;
   assert.ok(box&&['min','max'].every(c=>box[c]&&['x','y','z'].every(k=>Number.isSafeInteger(box[c][k])))&&
     ['x','y','z'].every(k=>box.min[k]<=box.max[k]),'saved small jobs require actual wire claim bounds');
   const claims=[structuredClone(box)];
+  if(leased)assert.deepEqual(leased,claims,'leased saved plot differs from actual wire claim');
   // Authored unchanged distractors and the fixed comparison footprint are fixture
   // scaffolding, not helper authority. Every expected job mutation must be owned.
   for(const p of task.expected.blocks){
@@ -41,7 +42,7 @@ export async function savedAgreement(f,expected,radius){
 }
 
 export class SavedHost extends SmallJobsFixtureHost {
-  constructor(f,task){super(f,f.claims??savedClaims(f.initialState,task));this.task=task;this.started=performance.now();this.attempts=[];this.modelRequests=0;this.followSamples=[];this.deadlines=0;this.next=1;this.tape=[];}
+  constructor(f,task){super(f,savedClaims(f.initialState,task,f.claims));this.task=task;this.started=performance.now();this.attempts=[];this.modelRequests=0;this.followSamples=[];this.deadlines=0;this.next=1;this.tape=[];}
   event(e){
     if(this.stopped)return;
     this.tail=this.tail.then(()=>{

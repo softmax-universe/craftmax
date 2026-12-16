@@ -146,6 +146,11 @@ test('saved host uses actual default/non-default wire bounds without enlarging a
       initialState:{claim:claims[0]},c:{hello:{limits:{deadline_s_max:10}},ws:{addEventListener(){},removeEventListener(){}}}};
     const host=new SavedHost(f,task);host.stopped=true;await host.tail;
     assert.deepEqual(host.memory.config.claim,claims);
+    f.claims=clone(claims);
+    const leased=new SavedHost(f,task);leased.stopped=true;await leased.tail;
+    assert.deepEqual(leased.memory.config.claim,claims);
+    f.claims[0].max.x--;assert.throws(()=>new SavedHost(f,task),/differs from actual wire claim/);
+    f.initialState={};assert.throws(()=>new SavedHost(f,task),/actual wire claim bounds/);
   }
 });
 test('missing, malformed and displaced claims fail closed before saved job setup',async()=>{
