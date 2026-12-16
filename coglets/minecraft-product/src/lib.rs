@@ -709,6 +709,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.last_done = previous.last_done;
                 }
             }
+            // Native ingress may acknowledge admission without waiting for Slow.
+            // This is not a completion claim; external Concierge replies were
+            // already spoken and must never be repeated here.
+            if job.concierge_reply.is_none() {
+                if let Some(value) = e.payload.get("admission_reply") {
+                    let reply = value.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+                    say(ctx, reply, &job.correlation)?;
+                    job.concierge_reply = Some(reply.to_owned());
+                }
+            }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);

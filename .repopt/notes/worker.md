@@ -17,6 +17,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Native daemon admits an unclaimed-completion acknowledgement in the product commit before the planner; `admission_reply` is separate from an already-spoken `concierge_reply`. Held-provider proof: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`; unit proof: `cargo test --locked -p craftmax-minecraft-product --test concierge`. Neither establishes live Fabric timing.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
