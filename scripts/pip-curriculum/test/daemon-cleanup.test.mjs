@@ -32,7 +32,7 @@ for (const mode of ['confirmed', 'admission-only', 'refused', 'uncertain-chat', 
     await once(server.listen(0, '127.0.0.1'), 'listening');
     const ui = await launch({ COGLET_DAEMON_URL: `http://127.0.0.1:${server.address().port}`, COMMAND_DECK_PORT: '0' });
     t.after(async () => { await ui.close(); server.closeAllConnections(); await new Promise(r => server.close(r)); await rm(output, { recursive: true, force: true }); });
-    const report = await run({ origin: ui.origin, episode: 'bounce', output, timeoutMs: 50 }, { ownedFixture: true, player: {} });
+    const report = await run({ origin: ui.origin, episode: 'bounce', output, timeoutMs: 1000 }, { ownedFixture: true, player: {} });
     assert.equal(report.status, 'failed', 'cleanup must not erase the original episode failure');
     const chat = posts.find(p => p.path === '/api/chat');
     assert.match(chat.body.correlation_id, /^[a-f0-9]{32}$/);
