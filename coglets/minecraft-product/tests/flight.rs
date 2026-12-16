@@ -25,7 +25,7 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     h.event(USER, "user.request", json!({"intent":"Fly away from me, then come back, then do 20 bounces up and down.","advertised_ops":["mc.goto"]}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let instruction = prompt["instruction"].as_str().unwrap();
-    for required in ["flying allay", "arbitrary 3D flight", "do not refuse or file request_capability", "five receipt-confirmed up/down pairs", "batch size is not a total request limit"] {
+    for required in ["flying allay", "arbitrary 3D flight", "do not refuse or file request_capability", "mc.goto(x,y+3,z)", "three-block rise", "five receipt-confirmed up/down pairs", "batch size is not a total request limit"] {
         assert!(instruction.contains(required), "missing guidance: {required}");
     }
     let mut points = vec![json!({"x":16,"y":72,"z":10}),json!({"x":10,"y":70,"z":10})];
