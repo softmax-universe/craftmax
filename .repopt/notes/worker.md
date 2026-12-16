@@ -5,6 +5,7 @@ Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 - Paper overlay: `docs/runbooks/provenance-overlay.md` (optional #126 subset; physical enabled/disabled acceptance).
 
+Overlay: `docs/runbooks/provenance-overlay.md`.
 
 Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
@@ -14,7 +15,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock + mirrors; CONTRIBUTING.md (Wasm before host). Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
 
-- Fast/Slow/settlement thinking; mood outranks HUD clear.
+- Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
