@@ -86,6 +86,10 @@ public final class TaskRunner {
         if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;
         }
+        if (SurvivalWork.HAZARDS.contains(a.op()) && survivalAction &&
+            (body.survival().hazards()==null || !body.survival().hazards().enabled(a.op()))) {
+            done.accept(Result.rejected("unsupported","hazard operation disabled")); return;
+        }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
         if (recipeAction) {
             task = newTask(a, done);

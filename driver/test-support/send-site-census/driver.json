@@ -1,4 +1,31 @@
 {
+  "driver/scripts/act-support.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "dd37348eb1e06dacd3b697cc8a27476fd0a52d52c87a8938517ef26454f422fa",
+    "callsSignature": "f8e942fc9d9dcb98820144f5aaa7f0ca332df1dc156d70e31f14fc766e1d2082",
+    "callCount": 141,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "ccddeca784224cf113a2fcbbe2e754e96279b34c6af05441fe983aa4d3365d6e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../test/fixtures/coworld-act-kinds.mjs",
+        "target": "driver/test/fixtures/coworld-act-kinds.mjs",
+        "signature": "053bfacede78c866873c1f3328a6e99cf51d21fa76aee002f99cbeb2a6e0f03d"
+      }
+    ]
+  },
   "driver/bench/jobs.mjs": {
     "classification": "fixture-only",
     "executableSignature": "c5c01eb56410f3c17c8842b2f7e52e419dd7f9f3aa4a648c5b2f01fdab25f668",
