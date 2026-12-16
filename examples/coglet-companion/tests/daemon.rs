@@ -164,9 +164,13 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     }
     for source in [
         include_str!("../src/daemon.rs"),
+        include_str!("../src/daemon/ingress.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),
         include_str!("../src/product_loop.rs"),
+        include_str!("../src/product_loop/follow.rs"),
+        include_str!("../src/product_loop/level.rs"),
+        include_str!("../src/product_loop/program.rs"),
         include_str!("../src/telemetry.rs"),
     ] {
         assert!(!source.contains("process::Command"));

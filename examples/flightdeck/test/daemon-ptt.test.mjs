@@ -74,7 +74,7 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     for (const socket of adapter.clients) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: state('h_dot') }));
     assert.equal((await client.roster()).state.body, 'h_pip');
     const hudResponse = await client.request('/api/voice/hud', { method: 'POST',
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'partial', text: 'Hello', turn: 'fixture' }) });
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'partial', text: 'Hello', turn: 'fixture', t_ptt_press: 1765871684123.456 }) });
     assert.equal(hudResponse.status, 200);
     assert.deepEqual(await hudResponse.json(), { ok: true, scope: 'daemon_ui', in_game: false });
     assert.equal(calls.some(frame => frame.method === 'mc.hud'), false, 'no invented adapter operation');
