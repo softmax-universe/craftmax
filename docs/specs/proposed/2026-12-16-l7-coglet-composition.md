@@ -19,7 +19,7 @@ Evidence at CraftMax c21a9d023827807d00d74881e1fe73b051a288e2:
 `examples/coglet-companion/src/daemon.rs:259-296,378-381` admits explicit commands;
 `src/guests.rs:213-227` returns a committed journal; `src/fabric.rs:61-65,102-105`
 discards hello state and broadcasts notifications without product ingestion.
-Coglet main 88e0f67e53aac9be1052a8646f0fe3a5ed2b0222 already provides a committed
+API baseline: Coglet main 7cf1a89e39712b570fde7ca690ab63c777e28797 provides a committed
 outbox driver (`coglet-llm/src/driver.rs`, `Gateway::bind_step`/`pump`) and managed
 surface dispatch. Reuse these, not a new JS scheduler or a homegrown send ledger.
 
@@ -105,10 +105,20 @@ Required ownership boundaries:
 - Keep the existing route/model policy. No newly paid route or credential delivery
   to Actions/third parties. Reuse approved local inference configuration.
 
-Implementation mapping to validate in review:
+Implementation mapping (independent review required before runtime changes):
 
-1. Inspect the product request/action schemas and upstream runtime driver APIs;
-   select their supported composition without changing frozen wire/ABI contracts.
+1. Use one bounded upstream local receiver adapter over the existing product
+   RuntimeService, not Device/Hub replacement ownership. Current receiver_admit,
+   receiver_apply and receiver_snapshot are crate-private (execution/receiver.rs);
+   the retention_tests.rs adapter proves storage behavior with synthetic authority,
+   not a public production adapter. Add a generic supported facade that reuses
+   those paths and exact retained inbox-line readback with a current host-supplied
+   authorization callback. The trusted local host is the existing authority; do
+   not add keys, another service, another runtime/WAL or an inbox/index ledger.
+   The callback checks current grant, Stop and binding generation before claim
+   and delivery, including after blocking I/O. Keep all RuntimeService mutations
+   on the existing owner thread. Provider I/O runs off that thread using existing
+   Gateway claim/reconcile operations; no concurrent runtime writer is permitted.
 2. Bind the full committed journal (not the daemon's truncated JSON wrapper) with
    `Gateway::bind_step(StepTarget, record, receiver)`. The gateway already retains
    immutable `driver_bindings` with request `id`, router, target, trace and step
@@ -118,19 +128,29 @@ Implementation mapping to validate in review:
    retains the turn correlation (`delivery.rs:73-77`). Do not substitute the turn
    ID for the model request ID. Use its ordinary durable receiver to retain the
    exact inbox line before confirmation, not a fabricated index or extra ledger.
-   Pump through the existing gateway receiver/provider interface. The product
-   bridge must map the retained `llm.reply` to `model.result`: same correlation,
-   payload `request_id` unchanged; successful provider output text becomes
-   `decision_json`; failure preserves error and retryable fields. Resolve success
-   text from the selected provider's actual structured output, never serialize
-   arbitrary telemetry as a planning decision. Before implementing this bridge,
-   identify whether the current product RuntimeService can durably receive the
-   original `llm.reply` and execute the mapped event without a second inbox. If
-   not, add only the generic receiver composition in Coglet, with a real replay
-   regression. No current public API compatibility is claimed by this proposal.
-3. Dispatch committed `minecraft.act` via existing runtime surface machinery and
-   the thin Fabric mapping, preserving the actual action and receipt IDs. Feed
-   terminal receipts back to the product; emit replies only from committed output.
+   Deliver through the existing gateway receiver interface. RuntimeService appends
+   the original `llm.reply` and queues `runtime.inbox` with index/id; it does NOT
+   deliver the enclosed event. Implement inbox decoding inside minecraft-product,
+   reading only its existing /data/inbox.jsonl. Commit its cursor with state and
+   effects. Validate runtime wake identity plus retained message sender/source,
+   target request ID and turn; convert PLANNER `llm.reply` locally to model.result.
+   Preserve request_id and correlation; output.text becomes decision_json, and
+   nested error.retryable is retained (missing/uncertain is not retryable). Never
+   append a second host-mapped event or rename the original retained message.
+3. Dispatch guest emissions via SurfaceSession::with_service / pump_dispatch and
+   RuntimeService::prepare_dispatch, not managed incoming receiver actions. Add a
+   trusted Minecraft extension catalog for minecraft.act {op,args_json}; the skill
+   catalog is not a runtime catalog. Negotiate current grants, bind one immutable
+   helper/server_session, parse args_json and convert native absolute deadlines to
+   bounded adapter deadline_s. Convert native action.outcome {id,...} to the
+   product's body.receipt {action_id,outcome_json} inside the same inbox handler,
+   only for BODY provenance. Handle face.say, product.report and product.thought
+   through explicit target sinks rather than leaving unhandled pending actions.
+   Native receipts remain original; projections never manufacture adapter success.
+   Surface recovery may return retained envelopes; Fabric uses process-local RPC
+   IDs and has no durable dedup. Therefore never redispatch retained actions after
+   disconnect/replacement/reopen. Retire/fence through existing runtime controls,
+   retain uncertainty, and require explicit fresh user work. Add no send ledger.
 4. Project the above native state and evidence. The curriculum observer consumes
    these facts and submits commands, never schedules runtime work itself.
 
