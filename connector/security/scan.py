@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 import subprocess
-import sys
 
 
 def summarize(raw):
@@ -47,27 +46,30 @@ def summarize(raw):
                 ids=sorted({v['VulnerabilityID'] for v in vulns}))
 
 
+def scan(target, *, image=False, secrets_only=False):
+    command = [os.environ.get('TRIVY', 'trivy'), 'image' if image else 'fs',
+               '--scanners', 'secret' if secrets_only else 'secret,vuln',
+               '--format', 'json', '--quiet']
+    command += ['--input', str(target)] if image else [str(target)]
+    run = subprocess.run(command, capture_output=True, timeout=600)
+    if run.returncode:
+        raise ValueError('security scanner failed (diagnostics suppressed)')
+    summary = summarize(run.stdout)
+    if summary['secrets']:
+        raise ValueError('credential material detected (value suppressed)')
+    return dict(target='image' if image else 'connector', **summary)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--image', help='docker-save archive; otherwise scan connector source')
     args = parser.parse_args()
-    command = [os.environ.get('TRIVY', 'trivy'), 'image' if args.image else 'fs',
-               '--scanners', 'secret,vuln', '--format', 'json', '--quiet']
-    command += ['--input', args.image] if args.image else ['connector']
     try:
-        run = subprocess.run(command, capture_output=True)
-        if run.returncode:
-            raise ValueError('scanner failed')
-        summary = summarize(run.stdout)
-    except (OSError, ValueError, RecursionError):
-        # Do not interpolate exceptions: JSON/Unicode errors can reflect bytes
-        # from scanner output, including credential matches or private paths.
-        sys.exit('security scanner failed (diagnostics suppressed to avoid credential reflection)')
-    print(json.dumps(dict(target='image' if args.image else 'connector', **summary)))
+        print(json.dumps(scan(args.image or 'connector', image=bool(args.image))))
+    except Exception:
+        parser.exit(1, 'security scanner failed (diagnostics suppressed to avoid credential reflection)\n')
     # All secret findings block. Image OS/fixture vulnerability inventory remains
     # visible, with disposition in ADR-001; dependency audits separately block.
-    if summary['secrets']:
-        sys.exit(1)
 
 
 if __name__ == '__main__':

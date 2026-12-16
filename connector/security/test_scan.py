@@ -88,7 +88,8 @@ class ScannerCLI(unittest.TestCase):
             {'Secrets': [{'RuleID': 'test-rule', 'Match': CANARY}]}]}).encode())
         self.assertNotEqual(run.returncode, 0)
         self.assertNotIn(CANARY, run.stdout + run.stderr)
-        self.assertEqual(json.loads(run.stdout)['secrets'], 1)
+        self.assertEqual(run.stdout, '')
+        self.assertEqual(run.stderr, ERROR)
 
     def test_failed_subprocess_suppresses_both_streams(self):
         run = self.run_scan(CANARY.encode(), code=1)
