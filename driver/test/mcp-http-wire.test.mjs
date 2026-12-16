@@ -37,9 +37,11 @@ test('HTTP uses real AgentSession final admission, one adapter writer and genera
   assert.deepEqual(await (await request(2,10)).json(),first);assert.equal(frames.length,1);
   assert.equal((await request(1,20)).status,409);assert.equal(frames.length,1);
   // Hold the real Connector pacer, replace the holder while its action is queued.
-  session.connector.pacer.lastConnection=performance.now()+150;
+  session.connector.pacer.lastConnection=performance.now()+10000;
   const queued=request(2,11);await until(()=>http.fence.holder.active.size===1);
   const replacement=request(3,20);
+  await until(()=>http.fence.generation===3);
+  session.connector.pacer.lastConnection=0;
   assert.match((await (await queued).json()).result.content[0].text,/operation_outcome_unknown/);
   assert.equal((await (await replacement).json()).result.structuredContent.code,'broken');
   assert.deepEqual(frames.map(m=>m.method),['mc.dig','mc.stop','mc.dig']);
