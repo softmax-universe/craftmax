@@ -1,9 +1,9 @@
 # Saved job exams (Part of #66)
 
-The default runs 29 fixed scenes: ten haul, five mine, six build, three clean
+The default runs 30 fixed scenes: ten haul, five mine, seven build, three clean
 collect/follow/mixed jobs and five killed-fault variants (one per family), against
 the reference Paper adapter and landed public reducers. Give is explicitly
-deferred by the #66 ruling until #180. All 29 scenes use parallel separate plots. No new skill implementation is hidden in
+deferred by the #66 ruling until #180. All 30 scenes use parallel separate plots. No new skill implementation is hidden in
 the grader. Existing `--only memory|haul|conservation|follow|collect|small-jobs`
 gates remain available; small-job selections run the separate real Paper exam
 from #53, not saved-suite scorecards. `--only give` fails explicitly while the required owner-transfer primitive #180
@@ -72,6 +72,22 @@ consent. Endpoint/config overrides are rejected before acquisition. It connects
 to a server; it does not provision one. Do not run any other conformance fixture,
 MCP, demo runtime or suite against this endpoint concurrently: a second adapter
 connector replaces the first.
+
+## Deterministic grading additions
+
+`build-tudor-distractors` uses the reusable `BUILDER_STOCK` chest: dark beams,
+pale walls and a stone ridge must be selected while cobblestone, bricks, stone
+bricks and glass remain untouched. The saved expectation independently checks
+all placements and remaining slots; geometry alone cannot pass material selection.
+`scoreBuild` also reports four-rotation, translation-normalized, material/state-aware
+voxel IoU and an absolute-coordinate ASCII layer diff (`!` means wrong block/state).
+These diagnostics do not weaken the exact-world, stock conservation or claim gates.
+
+`scoreTask` grades optional `observed.chat` records with `gradeChatHygiene`.
+Supply `{role:'agent',sender,text}` for helper output and a non-agent role for
+owner messages. Raw coordinates, internal identifiers/tool jargon, excessive
+verbosity and consecutive same-agent spam reduce the hygiene score and fail the
+combined result. Missing chat remains unmeasured for legacy recorded jobs.
 
 ## Saved collect/follow/mixed and faults
 
