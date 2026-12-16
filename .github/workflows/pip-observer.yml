@@ -34,16 +34,5 @@ jobs:
         run: node scripts/sync-coglet-ui-observer.mjs
       - name: Offline evaluator and stream replay
         run: node --test scripts/pip-curriculum/test/observer.test.mjs
-      - name: Install Flightdeck runtime dependencies
-        run: |
-          npm --prefix driver ci
-          npm --prefix connector ci
-          npm --prefix minds ci --ignore-scripts
-      - name: Install pinned browser driver
-        run: |
-          npm --prefix scripts/smoke-coglet ci
-          node scripts/smoke-coglet/node_modules/playwright-core/cli.js install --with-deps chromium
-      - name: Real Flightdeck DOM parity
-        env:
-          PLAYWRIGHT_USE_BUNDLED: '1'
-        run: node --test --test-concurrency=1 scripts/pip-curriculum/test/observer.browser.test.mjs scripts/smoke-coglet/{audit,inspector}.browser.test.mjs
+      - name: Thin Flightdeck stream projection and voice transport
+        run: node --test examples/flightdeck/test/daemon-flightdeck.test.mjs

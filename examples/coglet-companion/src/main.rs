@@ -21,9 +21,12 @@ mod guest_engine;
 mod guests;
 mod inbox;
 mod normalize;
+mod observation;
+mod product_loop;
 mod provision;
+mod telemetry;
 mod voice;
-const REVISION: &str = "84c2d2ba505f7c8eca10aa333ea5fcf1a63ea28f";
+const REVISION: &str = "83142345cccd6b5887812788216bbc9993b87dfe";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
