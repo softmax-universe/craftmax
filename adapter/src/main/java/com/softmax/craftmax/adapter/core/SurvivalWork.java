@@ -10,7 +10,8 @@ public final class SurvivalWork {
     /** Further host-ticked body acts: the port's commit is called every tick until it returns a result. */
     public static final Set<String> ACTS = Set.of("mc.attack", "mc.interact", "mc.ignite");
     public static final Set<String> HAZARDS = Set.of("mc.seal_liquid", "mc.escape_liquid", "mc.dig_down");
-    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op) || HAZARDS.contains(op); }
+    public static final Set<String> PILLARS = Set.of("mc.pillar");
+    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op) || HAZARDS.contains(op) || PILLARS.contains(op); }
     public interface Port {
         /** Must check active before reads/effects and again after every protection callback.
          * Null means not finished: the same action is committed again on the next tick. */
@@ -19,6 +20,7 @@ public final class SurvivalWork {
         boolean found(Action action, BooleanSupplier active);
         default Map<String,Object> evidence(Action action) { return Map.of(); }
         default HazardWork.Port hazards() { return null; }
+        default PillarWork.Port pillars() { return null; }
     }
     private final BodyPort body;
     private final Action action;
@@ -26,6 +28,7 @@ public final class SurvivalWork {
     private final long until;
     private FlightStepper flight;
     private HazardWork hazard;
+    private PillarWork pillar;
     public SurvivalWork(BodyPort body, Action action, long now) {
         this.body = body; this.action = action;
         origin = body.position();
@@ -45,6 +48,11 @@ public final class SurvivalWork {
             if(body.survival().hazards()==null) return Result.rejected("unsupported","hazard port unavailable");
             if(hazard==null) hazard=new HazardWork(body,action);
             return hazard.tick(now,active);
+        }
+        if(PILLARS.contains(action.op())) {
+            if(body.survival().pillars()==null) return Result.rejected("unsupported","pillar port unavailable");
+            if(pillar==null) pillar=new PillarWork(body,action);
+            return pillar.tick(now,active);
         }
         if(!action.op().equals("mc.explore")) return body.survival().commit(action, active);
         boolean search = action.args().containsKey("block") || action.args().containsKey("entity");
@@ -71,7 +79,7 @@ public final class SurvivalWork {
         body.stopNavigation();
         return new Result("done","explored","",Map.of("pos",TaskRunner.pos(body.position()),"found",found));
     }
-    public Map<String,Object> evidence() { return hazard==null ? body.survival().evidence(action) : hazard.evidence(); }
+    public Map<String,Object> evidence() { return pillar!=null ? pillar.evidence() : hazard==null ? body.survival().evidence(action) : hazard.evidence(); }
     public void resume() { flight = null; }
     public void cancel() { if(hazard!=null) hazard.cancel(); body.stopNavigation(); }
 }

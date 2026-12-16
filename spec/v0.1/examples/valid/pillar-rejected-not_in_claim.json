@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.pillar",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar-refusal",
+    "result": {
+      "status": "rejected",
+      "code": "not_in_claim",
+      "note": "pillar cell outside authorized area",
+      "evidence": {}
+    }
+  }
+}

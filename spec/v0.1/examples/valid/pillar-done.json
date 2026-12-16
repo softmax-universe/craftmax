@@ -1,0 +1,42 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.pillar",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar",
+    "result": {
+      "status": "done",
+      "code": "pillared",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 67,
+          "z": 2
+        },
+        "changed": [
+          {
+            "pos": {
+              "x": 1,
+              "y": 64,
+              "z": 2
+            },
+            "from": "minecraft:air",
+            "to": "minecraft:cobblestone"
+          },
+          {
+            "pos": {
+              "x": 1,
+              "y": 65,
+              "z": 2
+            },
+            "from": "minecraft:air",
+            "to": "minecraft:cobblestone"
+          }
+        ],
+        "height": 2
+      }
+    }
+  }
+}

@@ -90,6 +90,10 @@ public final class TaskRunner {
             (body.survival().hazards()==null || !body.survival().hazards().enabled(a.op()))) {
             done.accept(Result.rejected("unsupported","hazard operation disabled")); return;
         }
+        if (SurvivalWork.PILLARS.contains(a.op()) && survivalAction &&
+            (body.survival().pillars()==null || !body.survival().pillars().enabled(a.op()))) {
+            done.accept(Result.rejected("unsupported","pillar operation disabled")); return;
+        }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
         if (recipeAction) {
             task = newTask(a, done);

@@ -209,6 +209,11 @@
       "file": "ops/mc.dig_down.json",
       "kind": "task",
       "done_code": "descended"
+    },
+    "mc.pillar": {
+      "file": "ops/mc.pillar.json",
+      "kind": "task",
+      "done_code": "pillared"
     }
   },
   "events": {

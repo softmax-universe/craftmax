@@ -2230,6 +2230,101 @@ Kind: task. Done code: `picked_up`. Source: `spec/v0.1/ops/mc.pickup.json`.
 }
 ```
 
+### mc.pillar
+
+Optional, disabled by default. Bounded in-claim column from carried blocks: the body climbs one cell and places one block beneath itself, height times, in its own cell. Refuses cells outside the claim, occupied cells, and cells inside or under another owner's build before any effect. Confirmed placements only; Stop/deadline retain progress.
+
+Kind: task. Done code: `pillared`. Source: `spec/v0.1/ops/mc.pillar.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "pillared"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "height": {
+              "maximum": 16,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "changed",
+            "height"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.pillar.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional, disabled by default. Bounded in-claim column from carried blocks: the body climbs one cell and places one block beneath itself, height times, in its own cell. Refuses cells outside the claim, occupied cells, and cells inside or under another owner's build before any effect. Confirmed placements only; Stop/deadline retain progress.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "enum": [
+            "minecraft:dirt",
+            "minecraft:stone",
+            "minecraft:cobblestone"
+          ]
+        },
+        "height": {
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "height",
+        "block"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.pillar params",
+  "type": "object"
+}
+```
+
 ### mc.place
 
 Place a carried block at x,y,z; face optionally selects the placement face.
@@ -5277,6 +5372,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.ignite": "ignited",
     "mc.interact": "interacted",
     "mc.pickup": "picked_up",
+    "mc.pillar": "pillared",
     "mc.place": "placed",
     "mc.preview": "previewed",
     "mc.query": "queried",
@@ -5383,7 +5479,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "previewed",
       "sealed",
       "escaped",
-      "descended"
+      "descended",
+      "pillared"
     ],
     "failed": [
       "no_path",

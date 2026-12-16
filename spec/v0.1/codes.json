@@ -38,7 +38,8 @@
       "previewed",
       "sealed",
       "escaped",
-      "descended"
+      "descended",
+      "pillared"
     ],
     "rejected": [
       "bad_args",
@@ -139,7 +140,8 @@
     "mc.preview": "previewed",
     "mc.seal_liquid": "sealed",
     "mc.escape_liquid": "escaped",
-    "mc.dig_down": "descended"
+    "mc.dig_down": "descended",
+    "mc.pillar": "pillared"
   },
   "jsonrpc_errors": [
     {

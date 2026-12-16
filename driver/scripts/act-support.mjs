@@ -62,7 +62,7 @@ export const MAPPINGS = [
   row('look', 'client', [], 'No mc.look operation; villager.look is a different actor surface, not an alias.'),
   row('explore', 'allay', ['mc.explore'], 'Optional bounded ordinary-perception exploration, no hidden scans or scaffolding.'),
   row('fish', 'client', [], 'No canonical helper fishing operation.'),
-  row('pillar', 'unsupported', [], 'No pillar act op; blueprint pillar shape is not climb/scaffold parity.'),
+  row('pillar', 'allay', ['mc.pillar'], 'Optional bounded in-claim climb-and-place column from carried blocks; not general scaffolding or bridge parity.'),
   row('bridge', 'unsupported', [], 'No bridge traversal/scaffolding composite.'),
   row('harvest', 'allay', ['mc.harvest'], 'Optional ripe-crop subset; harvest and replant evidence stay distinct.'),
   row('breed', 'client', ['mc.breed'], 'Optional player animal profile; schema does not imply Paper helper implementation.'),

@@ -69,7 +69,7 @@ All results use [the canonical result envelope](../spec/v0.1/result.schema.json)
 | `look` | client | — | unknown | — | No mc.look operation; villager.look is a different actor surface, not an alias. |
 | `explore` | allay | `mc.explore` | mc.explore: optional | [mc.explore args](../spec/v0.1/ops/mc.explore.json#/properties/args) / [done](../spec/v0.1/ops/mc.explore.json#/$defs/done) | Optional bounded ordinary-perception exploration, no hidden scans or scaffolding. |
 | `fish` | client | — | unknown | — | No canonical helper fishing operation. |
-| `pillar` | unsupported | — | unknown | — | No pillar act op; blueprint pillar shape is not climb/scaffold parity. |
+| `pillar` | allay | `mc.pillar` | mc.pillar: unknown | [mc.pillar args](../spec/v0.1/ops/mc.pillar.json#/properties/args) / [done](../spec/v0.1/ops/mc.pillar.json#/$defs/done) | Optional bounded in-claim climb-and-place column from carried blocks; not general scaffolding or bridge parity. |
 | `bridge` | unsupported | — | unknown | — | No bridge traversal/scaffolding composite. |
 | `harvest` | allay | `mc.harvest` | mc.harvest: optional | [mc.harvest args](../spec/v0.1/ops/mc.harvest.json#/properties/args) / [done](../spec/v0.1/ops/mc.harvest.json#/$defs/done) | Optional ripe-crop subset; harvest and replant evidence stay distinct. |
 | `breed` | client | `mc.breed` | mc.breed: optional | [mc.breed args](../spec/v0.1/ops/mc.breed.json#/properties/args) / [done](../spec/v0.1/ops/mc.breed.json#/$defs/done) | Optional player animal profile; schema does not imply Paper helper implementation. |

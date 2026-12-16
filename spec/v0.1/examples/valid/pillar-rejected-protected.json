@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.pillar",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar-refusal",
+    "result": {
+      "status": "rejected",
+      "code": "protected",
+      "note": "pillar would enter another owner's build",
+      "evidence": {}
+    }
+  }
+}

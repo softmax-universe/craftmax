@@ -1,0 +1,17 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar",
+    "method": "mc.pillar",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "height": 3,
+        "block": "minecraft:cobblestone"
+      }
+    }
+  }
+}

@@ -150,6 +150,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.seal_liquid` | `liquid`, `radius` 1..4, `block` dirt/stone/cobblestone | Optional visible reachable sources then flow; carried blocks, safe dry support, never digs (`sealed`) | `pos`, `changed`, `descended` |
 | `mc.escape_liquid` | none | Optional nearest visible dry standable cell within 8; no digging (`escaped`) | `pos`, `changed`, `descended` |
 | `mc.dig_down` | `dist` 1..16 | Optional descent; refuses liquid neighbours and requires immediate safe support, stricter than drop <=3 (`descended`) | `pos`, `changed`, `descended` |
+| `mc.pillar` | `height` 1..16, `block` dirt/stone/cobblestone | Optional in-claim column from carried blocks: climb one cell, place beneath, repeat; refuses cells outside the claim, occupied cells and cells inside or under another owner's build before any effect (`pillared`) | `pos`, `changed`, `height` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |

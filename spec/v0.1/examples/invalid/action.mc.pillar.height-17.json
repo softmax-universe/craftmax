@@ -1,0 +1,19 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar-1",
+    "method": "mc.pillar",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 60,
+      "args": {
+        "height": 17,
+        "block": "minecraft:dirt"
+      }
+    }
+  },
+  "expect_code": "bad_args",
+  "why": "pillar height over 16"
+}

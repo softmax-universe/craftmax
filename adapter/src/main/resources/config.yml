@@ -64,6 +64,8 @@ optional-acts:
   seal_liquid: false
   escape_liquid: false
   dig_down: false
+  # Bounded climb-and-place column in the body's own cell: in-claim, carried blocks, never beside foreign builds.
+  pillar: false
   craft: false
   smelt: false
   # Stand and strike one hostile mob within 3 blocks, with the best carried weapon or a fist.

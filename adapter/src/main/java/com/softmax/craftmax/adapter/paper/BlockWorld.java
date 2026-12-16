@@ -613,6 +613,34 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             return refusal==null ? new Result("done","sealed","",Map.of()) : survivalRefusal(refusal);
         }
     }; }
+    public PillarWork.Port pillars() { return new PillarWork.Port() {
+        public boolean enabled(String op) { return plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+        private HazardWork.Cell here() { Location at=entity.getLocation(); return new HazardWork.Cell(at.getBlockX(),at.getBlockY(),at.getBlockZ()); }
+        public PillarWork.View observe(HazardWork.Cell c,BooleanSupplier active) {
+            Block b=survivalBlock(c.x(),c.y(),c.z(),active);
+            if(b==null || !active.getAsBoolean()) return null;
+            // Claimed but not perceivable reads as occupied: hidden identities are never disclosed.
+            if(!survivalVisible(b,24)) return new PillarWork.View(false,true,false);
+            Material m=b.getType();
+            return new PillarWork.View(m.isAir(),m.isSolid(),griefs(b));
+        }
+        public Result place(HazardWork.Cell c,String block,BooleanSupplier active) {
+            if(!enabled("mc.pillar")) return survivalRefusal("unsupported");
+            Block b=survivalBlock(c.x(),c.y(),c.z(),active); Material material=Material.matchMaterial(block);
+            if(b==null) return active.getAsBoolean() ? survivalRefusal("not_in_claim") : null;
+            if(!active.getAsBoolean()) return null;
+            if(!b.getType().isAir()) return survivalRefusal("occupied");
+            if(material==null || !Set.of(Material.DIRT,Material.COBBLESTONE,Material.STONE).contains(material)) return survivalRefusal("no_blocks");
+            ItemStack[] before=inventory.snapshot(),after=HelperInventory.cloneSlots(before);
+            if(HelperInventory.remove(after,new ItemStack(material),1)!=1) return survivalRefusal("no_blocks");
+            BoundingBox box=new BoundingBox(c.x(),c.y(),c.z(),c.x()+1,c.y()+1,c.z()+1);
+            if(entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).size()>0) return survivalRefusal("occupied");
+            String refusal=survivalChange(b,material.createBlockData(),new ItemStack(material),before,after,false,
+                ()->active.getAsBoolean() && here().y()>c.y()
+                    && entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).isEmpty());
+            return refusal==null ? new Result("done","placed","",Map.of()) : survivalRefusal(refusal);
+        }
+    }; }
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {

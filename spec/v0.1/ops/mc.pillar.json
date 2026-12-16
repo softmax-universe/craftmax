@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.pillar.json",
+  "title": "mc.pillar params",
+  "description": "Optional, disabled by default. Bounded in-claim column from carried blocks: the body climbs one cell and places one block beneath itself, height times, in its own cell. Refuses cells outside the claim, occupied cells, and cells inside or under another owner's build before any effect. Confirmed placements only; Stop/deadline retain progress.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "block": {
+          "enum": [
+            "minecraft:dirt",
+            "minecraft:stone",
+            "minecraft:cobblestone"
+          ]
+        }
+      },
+      "required": [
+        "height",
+        "block"
+      ]
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "pillared"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pos",
+            "changed",
+            "height"
+          ],
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            },
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            }
+          }
+        }
+      }
+    }
+  }
+}

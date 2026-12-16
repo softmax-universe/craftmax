@@ -1,0 +1,19 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "pillar-1",
+    "method": "mc.pillar",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 60,
+      "args": {
+        "height": 2,
+        "block": "minecraft:air"
+      }
+    }
+  },
+  "expect_code": "bad_args",
+  "why": "pillar with a non-placeable block"
+}
