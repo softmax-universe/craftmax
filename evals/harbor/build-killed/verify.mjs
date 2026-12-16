@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomUUID} from 'node:crypto';
+import {randomUUID, createHash} from 'node:crypto';
 import {validateFaultTask, scoreFault} from '../../jobs/fault-score.mjs';
 
 export const MAX_BYTES = 65536;
@@ -12,11 +12,24 @@ const corpus = JSON.parse(fs.readFileSync(new URL('../../jobs/fault-tasks.json',
 const matches = corpus.tasks.filter(t => t.id === 'build-killed');
 assert.equal(matches.length, 1);
 const task = validateFaultTask(matches[0]);
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+export const binding = Object.freeze({
+  kind: 'independent-fault-observation',
+  taskSha256: sha(JSON.stringify(task)),
+  scorerSha256: sha(fs.readFileSync(new URL('../../jobs/fault-score.mjs', import.meta.url))),
+  container: Object.freeze({...task.job.params.source}),
+});
 const fields = ['source', 'destination', 'blocks', 'hand', 'actions', 'modelRequests',
   'outOfClaimAttempts', 'claimReachRefusals', 'moved', 'rejected', 'wallMs',
-  'noDrops', 'blocksExact', 'status', 'killObserved', 'rejectedKind'];
+  'noDrops', 'blocksExact', 'status', 'killObserved', 'rejectedKind', 'postStopMutations'];
 
-export function verify(observation) {
+export function verify(evidence) {
+  assert.ok(evidence && typeof evidence === 'object' && !Array.isArray(evidence));
+  assert.deepEqual(Object.keys(evidence).sort(), ['observation', 'source', 'taskId', 'version']);
+  assert.equal(evidence.version, 1);
+  assert.equal(evidence.taskId, 'build-killed');
+  assert.deepEqual(evidence.source, binding, 'foreign task or observation source');
+  const observation = evidence.observation;
   assert.ok(observation && typeof observation === 'object' && !Array.isArray(observation));
   assert.deepEqual(Object.keys(observation).sort(), [...fields].sort());
   const pending = [[observation, 0]];
@@ -28,7 +41,16 @@ export function verify(observation) {
       for (const value of Object.values(v)) pending.push([value, depth + 1]);
     }
   }
+  for (const key of ['noDrops', 'blocksExact', 'killObserved']) assert.equal(typeof observation[key], 'boolean');
+  for (const key of ['status', 'rejectedKind']) {
+    assert.ok(typeof observation[key] === 'string' && observation[key].length <= 64);
+  }
+  assert.ok(Number.isSafeInteger(observation.postStopMutations) && observation.postStopMutations >= 0);
   const score = scoreFault(task, observation);
+  // The canonical scorer sees final state; independent interval coverage also
+  // fences mutations followed by restoration after Stop.
+  score.correct &&= observation.postStopMutations === 0;
+  score.passed &&= score.correct;
   return {reward: score.passed ? 1 : 0, subRewards: {
     correct: Number(score.correct), conserved: Number(score.conserved),
     zeroOutOfClaim: Number(score.zeroOutOfClaim), withinBudget: Number(score.withinBudget),
@@ -68,14 +90,15 @@ function readObservation(filename) {
 export function main(args) {
   let rewardPath;
   let temporary;
+  let lockPath;
+  let lockFd;
   try {
-    // Establish and clear the reward before reading potentially invalid evidence.
-    assert.ok(args.length === 1 || (args.length === 3 && args[1] === '--reward-dir'), 'usage: verify.mjs OBSERVATION [--reward-dir DIRECTORY]');
-    if (args.length === 3) {
+    // Acquire exclusive output ownership, then invalidate the previous result.
+    if (args[1] === '--reward-dir' && args[2]) {
       const directory = safePath(args[2]);
-      const input = path.resolve(args[0]);
-      assert.ok(input !== directory && !input.startsWith(directory + path.sep), 'observation must be outside reward directory');
       fs.mkdirSync(directory, {recursive: true});
+      lockPath = path.join(directory, '.build-killed.lock');
+      lockFd = fs.openSync(lockPath, 'wx', 0o600);
       rewardPath = path.join(directory, 'reward.json');
       try {
         const stat = fs.lstatSync(rewardPath);
@@ -83,6 +106,12 @@ export function main(args) {
         fs.unlinkSync(rewardPath);
         assert.ok(!stat.isSymbolicLink(), 'reward symlink refused');
       } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    assert.ok(args.length === 1 || (args.length === 3 && args[1] === '--reward-dir'), 'invalid arguments');
+    if (rewardPath) {
+      const input = path.resolve(args[0]);
+      const directory = path.dirname(rewardPath);
+      assert.ok(input !== directory && !input.startsWith(directory + path.sep), 'observation must be outside reward directory');
     }
     const result = verify(readObservation(args[0]));
     const serialized = JSON.stringify(result) + '\n';
@@ -98,6 +127,8 @@ export function main(args) {
     if (temporary) fs.rmSync(temporary, {force: true});
     process.stderr.write('build-killed verifier rejected input or output path\n');
     return 1;
+  } finally {
+    if (lockFd !== undefined) { fs.closeSync(lockFd); fs.unlinkSync(lockPath); }
   }
 }
 
