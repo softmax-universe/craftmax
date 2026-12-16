@@ -84,5 +84,6 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 
-- Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
+- Census: register offline modules too; full AST check required.
+- Spleef: README schema/pin; `node --test evals/colympics/spleef-score.test.mjs`. Offline≠Paper.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.

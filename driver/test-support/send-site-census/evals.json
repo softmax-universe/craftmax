@@ -1,4 +1,12 @@
 {
+  "evals/colympics/spleef-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ec939bc31ea3d9632cd25cb5090a4cb049accce63edd6e75b04aa44027b5dd58",
+    "callsSignature": "10336944c2ff19e0c84e123162179cf77e4d23710c458667ba89bd83a26833b1",
+    "callCount": 81,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/cogent-tutorial/artifacts.mjs": {
     "classification": "fixture-only",
     "executableSignature": "778a78768c1dc44ae1b899d0528a2729cbb6fd1b7b0c10719e9041593faa3a48",
