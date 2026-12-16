@@ -13,8 +13,7 @@ Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
 Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
-Demo owns daemon lifecycle; port25801 (fixture tests).
-- CraftMax.app Mini One (`daveey-mini-1`): `docs/runbooks/craftmax-app-mini-one.md`. Preserve PR #509.
+- App Mini One (`daveey-mini-1`): `docs/runbooks/craftmax-app-mini-one.md`; preserve PR #509.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
