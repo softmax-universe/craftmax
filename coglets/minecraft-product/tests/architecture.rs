@@ -240,5 +240,11 @@ fn failure_metadata_is_local_and_preserves_raw_outcome() {
     let mut row=json!({"op":"mc.place","args_json":r#"{"block":"minecraft:stone"}"#,"outcome":outcome});
     annotate_failure(&mut row,None); assert_eq!(row["knowledge"]["blocker"]["kind"],"observation_required"); assert_eq!(row["outcome"],outcome);
     annotate_failure(&mut row,Some(&FeasibilityInput::default())); assert!(row["knowledge"]["explainGap"].is_string()); assert!(row["knowledge"]["missing"].is_object()); assert_eq!(row["outcome"],outcome);
+
+    let spatial_outcome=json!({"source":"adapter","result":{"status":"rejected","code":"out_of_reach","evidence":{}}});
+    let mut spatial_row=json!({"op":"mc.place","args_json":r#"{"block":"minecraft:stone"}"#,"outcome":spatial_outcome});
+    annotate_failure(&mut spatial_row,Some(&FeasibilityInput::default()));
+    assert!(spatial_row.get("knowledge").is_none());
+    assert_eq!(spatial_row["outcome"],spatial_outcome);
 }
 

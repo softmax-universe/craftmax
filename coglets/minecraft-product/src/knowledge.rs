@@ -192,6 +192,25 @@ pub fn observation_input(raw:Option<&str>) -> Option<FeasibilityInput> {
 /// Inventory and sources must be supplied by the trusted current observation.
 pub fn annotate_failure(row:&mut Value, input:Option<&FeasibilityInput>) {
     if row["outcome"]["result"]["status"] == "done" { return; }
+    if matches!(
+        row["outcome"]["result"]["code"].as_str(),
+        Some(
+            "out_of_reach"
+                | "too_far"
+                | "occupied"
+                | "not_in_claim"
+                | "invalid_region"
+                | "claim_limit"
+                | "busy"
+                | "cancelled"
+                | "canceled"
+                | "timed_out"
+                | "timeout"
+                | "blocked"
+        )
+    ) {
+        return;
+    }
     let args:Value=row["args_json"].as_str().and_then(|s|serde_json::from_str(s).ok()).unwrap_or(Value::Null);
     let Some(item)=args["block"].as_str().or_else(||args["item"].as_str()) else {return;};
     let Some(input)=input else {
