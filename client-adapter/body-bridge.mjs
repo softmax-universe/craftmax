@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { createTaskPort, PortError } from './task-port.mjs';
 import { attachGuard } from './guard.mjs';
+import { createSecondView } from './second-view.mjs';
 import { installCancellableOpen } from './container-open.mjs';
 import { withContinuousFollow } from './composite-body.mjs';
 import { componentData, supportedComponents } from './components.mjs';
@@ -25,12 +26,13 @@ import { checkedSurvivalProfiles } from './survival-profiles.mjs';
 const kernels = new WeakMap();
 
 // Each bridge owns a fresh wire-session port/cache over one released player body.
-export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [], survivalProfiles = [] } = {}) {
+export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, secondView = null, survivalOps = [], survivalProfiles = [] } = {}) {
   if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt','mc.trade', 'mc.feed', 'mc.breed', 'mc.interact', 'mc.ignite'].includes(op))) throw new Error('unknown survival operation');
   survivalOps = [...new Set(survivalOps)];
   survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
   if (!bot.entity || !observationContext?.events) throw new Error('spawned bot and observation event log required');
   if (protection !== null && protection !== 'cogent-guard') throw new Error('unknown server protection integration');
+  const independent = secondView === null ? null : createSecondView(bot, secondView);
   let kernel = kernels.get(bot);
   if (kernel?.fenced) throw new PortError('cleanup_failed','unreconciled native click fenced this actor');
   if (kernel?.owned) throw new Error('player body is still owned or fenced');
@@ -84,7 +86,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if(survivalOps.some(op=>['mc.feed','mc.breed'].includes(op)))installLivestockFence(bot,kernel);
   if(survivalOps.some(op=>['mc.interact','mc.ignite'].includes(op)))installInteractFence(bot,kernel);
   const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt','mc.trade'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
-    subscribeRefusal: protection === 'cogent-guard' ? (callback, act) => attachGuard(bot, callback, act) : undefined,
+    subscribeRefusal: protection === 'cogent-guard' || independent ? (callback, act) => attachGuard(bot, callback, act) : undefined,
     validateAct(act, observation) {
     if (kernel.torchExecution) { try { kernel.torchExecution.check(); } catch { return false; } }
     if (kernel.exploreExecution) { try { kernel.exploreExecution.check(); } catch { return false; } }
@@ -112,7 +114,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   const ended = () => { connected = false; };
   bot.on('end', ended);
   return {
-    port, body, observe: frame,
+    port, body, observe: frame, secondView: independent,
     survivalOps: Object.freeze(survivalOps),
     survivalProfiles,
     runInteract(id,op,args,options) {

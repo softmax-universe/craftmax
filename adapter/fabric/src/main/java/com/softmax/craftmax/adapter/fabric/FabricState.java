@@ -15,11 +15,11 @@ import javax.crypto.spec.SecretKeySpec;
 final class FabricState {
     static final ObjectMapper JSON = new ObjectMapper();
     record Claim(String dimension, int x, int z) {
-        boolean contains(String world, double px, double pz) {
-            return dimension.equals(world) && px >= (long)x - 8 && px < (long)x + 8 && pz >= (long)z - 8 && pz < (long)z + 8;
+        boolean contains(String world, double px, double pz, int radius) {
+            return dimension.equals(world) && px >= (long)x - radius && px < (long)x + radius && pz >= (long)z - radius && pz < (long)z + radius;
         }
-        boolean overlaps(Claim other) {
-            return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 16 && Math.abs((long)z - other.z) < 16;
+        boolean overlaps(Claim other, int radius) {
+            return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 2L * radius && Math.abs((long)z - other.z) < 2L * radius;
         }
     }
     record Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind, int chunkX, int chunkZ) {
@@ -32,6 +32,7 @@ final class FabricState {
                     boolean globalKill, Set<String> killed, Map<UUID,Boolean> away) {}
     private final Path directory;
     private final boolean demoOverlappingClaims;
+    final int claimRadius;
     private final byte[] key;
     final List<String> approvedNames;
     final FabricContainerEvents.Memory containers;
@@ -41,13 +42,20 @@ final class FabricState {
     final Map<UUID, Boolean> away = new LinkedHashMap<>();
     KillSwitch kills = new KillSwitch(false, Set.of());
     StagedOpening opening;
-    FabricState(Path directory) throws IOException {
-        this.directory = directory;
-        Files.createDirectories(directory);
-        containers = new FabricContainerEvents.Memory(directory.resolve("containers.json"));
+    FabricState(Path directory) throws IOException { this(directory, loadConfig(directory)); }
+    private static Properties loadConfig(Path directory) throws IOException {
         Properties config = new Properties();
         Path properties = directory.resolve("adapter.properties");
         if (Files.exists(properties)) try (var in = Files.newInputStream(properties)) { config.load(in); }
+        return config;
+    }
+    FabricState(Path directory, Properties config) throws IOException {
+        this.directory = directory;
+        Files.createDirectories(directory);
+        containers = new FabricContainerEvents.Memory(directory.resolve("containers.json"));
+        // Radius is host policy, not saved claim authority: changing back to conformance
+        // immediately restores 16x16 bounds, including claims saved by a creative demo.
+        claimRadius = claimRadius(config);
         demoOverlappingClaims=Boolean.parseBoolean(config.getProperty("demo-overlapping-claims","false"));
         approvedNames = Arrays.stream(config.getProperty("names", "Pip,Dot,Zip").split(","))
             .map(String::strip).filter(n -> !n.isEmpty()).toList();
@@ -77,7 +85,7 @@ final class FabricState {
                     Claim c = e.getValue();
                     if (e.getKey() == null || c == null || c.dimension == null || c.dimension.isBlank()
                         || Math.abs((long)c.x) > 30_000_000 || Math.abs((long)c.z) > 30_000_000) throw new IllegalArgumentException();
-                    if (!demoOverlappingClaims && s.claims.entrySet().stream().anyMatch(other -> !other.getKey().equals(e.getKey()) && c.overlaps(other.getValue()))) throw new IllegalArgumentException();
+                    if (!demoOverlappingClaims && s.claims.entrySet().stream().anyMatch(other -> !other.getKey().equals(e.getKey()) && c.overlaps(other.getValue(), claimRadius))) throw new IllegalArgumentException();
                 }
                 for (var e : s.helpers.entrySet()) {
                     Helper h = e.getValue();
@@ -173,6 +181,14 @@ final class FabricState {
             return List.copyOf(out);
         }
     }
+    static int claimRadius(Properties config) throws IOException {
+        if (!config.getProperty("profile", "conformance").equals("creative-sandbox")) return 8;
+        try {
+            int radius = Integer.parseInt(config.getProperty("claim-radius", "64").strip());
+            if (radius < 8 || radius > 4096) throw new NumberFormatException();
+            return radius;
+        } catch (NumberFormatException e) { throw new IOException("claim-radius must be an integer from 8 to 4096", e); }
+    }
     static boolean validName(String name) { return name != null && name.matches("[A-Za-z][A-Za-z0-9_-]{0,23}"); }
     String approvedName(String requested) {
         return approvedNames.stream().filter(n -> requested == null || n.equalsIgnoreCase(requested)).findFirst().orElse(null);
@@ -185,7 +201,7 @@ final class FabricState {
         } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
     }
     boolean claimed(UUID owner, String dimension, double x, double z) {
-        Claim c = claims.get(owner); return c != null && c.contains(dimension, x, z);
+        Claim c = claims.get(owner); return c != null && c.contains(dimension, x, z, claimRadius);
     }
     void claim(UUID owner, Claim proposed) throws IOException {
         Objects.requireNonNull(owner, "owner"); Objects.requireNonNull(proposed, "claim");
@@ -195,7 +211,7 @@ final class FabricState {
         Claim existing = claims.get(owner);
         if (proposed.equals(existing)) return;
         if (existing != null) throw new IllegalArgumentException("claim already exists; existing claims cannot be moved");
-        if (!demoOverlappingClaims && claims.values().stream().anyMatch(proposed::overlaps)) throw new IllegalArgumentException("claim overlaps another owner");
+        if (!demoOverlappingClaims && claims.values().stream().anyMatch(c -> proposed.overlaps(c, claimRadius))) throw new IllegalArgumentException("claim overlaps another owner");
         claims.put(owner, proposed);
         try { save(); } catch (IOException e) { claims.remove(owner); throw e; }
     }

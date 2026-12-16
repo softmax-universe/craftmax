@@ -26,7 +26,7 @@ export async function createPlayerLifecycle(options, dependencies = {}) {
   return makePlayer(options, dependencies);
 }
 
-async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [], survivalProfiles = [], deathRecovery = null },
+async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', secondView = null, survivalOps = [], survivalProfiles = [], deathRecovery = null },
   { joinOwner = joinPlayer, createBridge = createBodyBridge, createSession = createWireSession } = {}, reset) {
   const linkedUuid = checkedUuid(ownerUuid);
   if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt','mc.trade', 'mc.feed', 'mc.breed', 'mc.interact', 'mc.ignite'].includes(op))) throw new Error('unknown survival operation');
@@ -116,7 +116,7 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
         const bridge = await createBridge(bot, upstream, {
           events, controls: { guiOpen: true },
           isOwnerUuid: uuid => typeof uuid === 'string' && uuid.toLowerCase() === linkedUuid,
-        }, { protection: 'cogent-guard', survivalOps, survivalProfiles });
+        }, { protection: 'cogent-guard', ...(secondView === null ? {} : { secondView }), survivalOps, survivalProfiles });
         let session;
         try {
           available(epoch);

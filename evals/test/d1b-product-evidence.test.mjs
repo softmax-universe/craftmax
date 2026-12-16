@@ -5,15 +5,15 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {checkStoryExecution} from '../replies/story-map.mjs';
+import {historicalSourceHashes} from '../test-support/historical-source-hashes.mjs';
 const root=new URL('../../',import.meta.url);
 test('D1b retains c689628 executions with their original full source identity',()=>{
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-c689628-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const hashes=new Map();
+ const hashes=historicalSourceHashes(fileURLToPath(root),'c6896285601cbdde9698013dff5139b88a77e649',rows.flatMap(r=>Object.keys(r.sourceSha256)));
  for(const r of rows){
   assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`c6896285601cbdde9698013dff5139b88a77e649:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
  }
@@ -21,11 +21,10 @@ test('D1b retains c689628 executions with their original full source identity',(
 test('D1b preserves a211774 integration executions with their original complete source identity',()=>{
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-a211774-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const hashes=new Map();
+ const hashes=historicalSourceHashes(fileURLToPath(root),'cc26a1dcf8281c9328d9b37fac26ea4806e044ad',rows.flatMap(r=>Object.keys(r.sourceSha256)));
  for(const r of rows){
   assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`cc26a1dcf8281c9328d9b37fac26ea4806e044ad:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
  }
@@ -33,11 +32,10 @@ test('D1b preserves a211774 integration executions with their original complete 
 test('D1b preserves pre-cleanup review executions without relabeling their source',()=>{
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-3094a35-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const hashes=new Map();
+ const hashes=historicalSourceHashes(fileURLToPath(root),'3094a3530c3cc382a721e4d8d2e8b6d80fb09f87',rows.flatMap(r=>Object.keys(r.sourceSha256)));
  for(const r of rows){
   assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`3094a3530c3cc382a721e4d8d2e8b6d80fb09f87:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
  }
@@ -45,11 +43,10 @@ test('D1b preserves pre-cleanup review executions without relabeling their sourc
 test('D1b preserves pre-merchant executions at their original exact source identity',()=>{
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-97b2d8f-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const hashes=new Map();
+ const hashes=historicalSourceHashes(fileURLToPath(root),'97b2d8f5453700d565cbdd55496a00118b777ab0',rows.flatMap(r=>Object.keys(r.sourceSha256)));
  for(const r of rows){
   assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`97b2d8f5453700d565cbdd55496a00118b777ab0:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
  }
@@ -141,12 +138,11 @@ for(const [label,sha,file] of retainedSources)test(`D1b preserves ${label} execu
  const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
+ const hashes=historicalSourceHashes(fileURLToPath(root),sha,manifest);
  for(const r of rows){
   assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
   assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
  }
@@ -206,13 +202,17 @@ for(const [original,artifact,artifactRef] of [
  // Preserve reflex integration qualification before perception's wire-schema changes.
  ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
  // Preserve perception integration before main's director provenance changes.
- ['518a9ae6','d1b-product-stories.jsonl','518a9ae6']
+ ['518a9ae6','d1b-product-stories.jsonl','518a9ae6'],
+ // Preserve the real prior capture before Flightdeck retirement/main integration.
+ ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
+ // Preserve retirement qualification before optional hazard source integration.
+ ['f599028b','d1b-product-stories.jsonl','f599028b']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
- const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
  const raw=artifactRef?execFileSync('git',['show',`${artifactRef}:${path}`],{cwd:fileURLToPath(root),encoding:'utf8'}):fs.readFileSync(new URL(path,root),'utf8');
  const rows=raw.trim().split('\n').map(JSON.parse);
+ const hashes=historicalSourceHashes(fileURLToPath(root),original,manifest);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
   const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);
@@ -221,7 +221,6 @@ for(const [original,artifact,artifactRef] of [
   for(const p of ['driver/src/agent-session.mjs','driver/src/roof-host.mjs','driver/src/small-jobs-host.mjs','minds/core/small-jobs.js','spec/v0.1/ops/mc.give.json','adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java'])assert.ok(r.sourceSha256[p],p);
   assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete reviewed source manifest');
   for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${original}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
    assert.equal(hashes.get(p),hash,p);
   }
   if(id==='US-OWN-05'){

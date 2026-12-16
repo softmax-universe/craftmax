@@ -39,6 +39,28 @@ read unopened inventories or bypass current protection, reach or visibility.
 Unit/native-port mock tests cover these observations; they are not physical-world
 acceptance evidence.
 
+## Verified installation cache
+
+Fresh fixture directories are seeded from `~/.cache/craftmax/fabric-downloads`
+(or `$XDG_CACHE_HOME/craftmax/fabric-downloads`). Minecraft 26.4 `server.jar`,
+`fabric-server-launch.jar`, and every Fabric loader library have source-controlled
+SHA-256 pins. A warm cache skips the installer and all installation network I/O;
+API and ViaProxy downloads also reuse their existing verified cache entries.
+The JDK and adapter builds must already be available for an entirely offline demo.
+This removes installation latency, not JVM/world-generation startup time.
+
+On a cold/incomplete cache, a shared lock serializes the pinned installer in a
+private staging directory. All output is verified before publication; only JARs
+are cached, never worlds, secrets or fixture configuration. The generated launcher
+has its ZIP metadata normalized to fixed timestamps/order before checking its pin
+(the installer embeds the current time). Fixtures receive independent file copies.
+A checksum mismatch fails closed without redownloading or starting the server.
+Inspect and remove only the exact corrupt cache file named in the error before
+retrying with network access. Updating Minecraft/loader requires updating the
+complete `FABRIC_FILES` graph, not trusting a generated checksum manifest.
+
+Offline regressions: `python3 demo/test_fabric_server.py InstallCacheTests`.
+
 ## Local demo
 
 The AIDE Harness V4 Deck loop was removed. Run the native Coglet demo with `scripts/demo-coglet.sh` (see the root README).

@@ -5,14 +5,17 @@ edition = "2024"
 publish = false
 
 [dependencies]
-coglet-gate = { workspace = true }
 coglet-proto = { workspace = true }
-coglet-trace = { workspace = true }
 coglet-fast-loop-reference = { workspace = true }
 coglet-guest-rust = { workspace = true }
 coglet-types = { workspace = true }
 iroh = { version = "=1.5.0", default-features = false, features = ["tls-ring"] }
-tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net", "macros"] }
+axum = "0.8"
+futures-util = "0.3"
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-tungstenite = "0.28"
+url = "2"
 coglet-hub = { workspace = true, features = ["optimizer-operator"] }
 coglet-runtime = { workspace = true, features = ["native-engine", "device"] }
 coglet-engine-wamr = { workspace = true }
@@ -26,3 +29,6 @@ wasmparser = "=0.245.1"
 wasm-encoder = { version = "=0.245.1", features = ["wasmparser"] }
 rusqlite = { version = "0.38", features = ["bundled"] }
 tempfile = "3"
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "stream", "rustls-tls"] }

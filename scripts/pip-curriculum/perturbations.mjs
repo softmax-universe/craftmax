@@ -203,6 +203,11 @@ export async function perturb(episode, ctx, before) {
       await ctx.observe();
     }
     add('perturbation', { hook: 'movement', waypoints: 3 });
+    // follow_owner is a standing Actor, not a finite task. Once every waypoint
+    // has been independently observed, explicitly end it before awaiting idle.
+    // Never resend the follow request, including after ambiguous Stop admission.
+    await ctx.observe();
+    await ctx.stop();
     return;
   }
   if (episode.perturb === 'steering') {

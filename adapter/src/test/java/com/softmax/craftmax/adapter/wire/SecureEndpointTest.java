@@ -172,6 +172,42 @@ class SecureEndpointTest {
             } finally { pongWriter.interrupt(); old.close(); pongWriter.join(1000); }
         } finally { endpoint.shutdown(); }
     }
+    @Test void maximumAreaReceiptsReachSdkOverTlsAndWebSocket() throws Exception {
+        // Conservative schema worst case: both resource IDs at their 128-character
+        // bound, signed extreme coordinates, full changed/skipped arrays and note.
+        String from = "fixture:" + "a".repeat(120), to = "fixture:" + "b".repeat(120);
+        var changed = new java.util.ArrayList<Object>();
+        var skipped = new java.util.ArrayList<Object>();
+        for (int i = 0; i < 2000; i++) {
+            var pos = java.util.Map.of("x", -30000000 + i, "y", -2048, "z", -30000000);
+            changed.add(java.util.Map.of("pos", pos, "from", from, "to", to));
+            skipped.add(java.util.Map.of("pos", pos, "code", "not_in_claim"));
+        }
+        ActionHandler handler = (a, done) -> done.accept(new com.softmax.craftmax.adapter.core.Result(
+            "done", "area_filled", "界".repeat(1000), java.util.Map.of(
+                "changed", a.id().equals("changed") ? changed : java.util.List.of(),
+                "skipped", a.id().equals("skipped") ? skipped : java.util.List.of(),
+                "completed", a.id().equals("changed") ? 2000 : 0)));
+        assertThrows(IllegalArgumentException.class, () -> EndpointConfig.of("127.0.0.1", 0,
+            "fixture-token", "secure-test").withLimits(40, 10, 65537, 20));
+        for (String scheme : new String[]{"tls", "ws", "wss"}) {
+            var endpoint = new Endpoint(EndpointConfig.of("127.0.0.1", 0, "fixture-token", "secure-test"),
+                Schemas.load(), Runnable::run, handler, Logger.getLogger("receipt-test"));
+            if (!scheme.equals("ws")) endpoint.secure(TlsConfig.load(fixture.resolve("server.p12"), fixture.resolve("password"),
+                fixture.resolve("trust.p12")), scheme.equals("tls"), false);
+            endpoint.start();
+            try {
+                long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (endpoint.getPort() == 0 && System.nanoTime() < until) Thread.sleep(10);
+                var node = new ProcessBuilder("node", root.resolve("driver/test-support/large-receipt.mjs").toString(),
+                    scheme + "://127.0.0.1:" + endpoint.getPort(), fixture.toString())
+                    .inheritIO().start();
+                if (!node.waitFor(30, TimeUnit.SECONDS)) { node.destroyForcibly(); fail("receipt SDK test timed out"); }
+                assertEquals(0, node.exitValue(), "maximum receipt delivery " + scheme);
+            } finally { endpoint.shutdown(); }
+        }
+    }
+
     @Test void tokenAndMutualTlsOverBothEncryptedTransports() throws Exception {
         for (boolean raw : new boolean[]{false, true}) for (boolean mutual : new boolean[]{false, true}) {
             var endpoint = new Endpoint(EndpointConfig.of("127.0.0.1", 0, "fixture-token", "secure-test"),
