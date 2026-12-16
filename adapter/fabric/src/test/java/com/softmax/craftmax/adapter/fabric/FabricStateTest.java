@@ -24,6 +24,39 @@ class FabricStateTest {
         assertThrows(IllegalArgumentException.class,()->s.claim(UUID.randomUUID(),new FabricState.Claim("minecraft:overworld",15,0)));
         s.claim(UUID.randomUUID(),new FabricState.Claim("minecraft:overworld",16,0));
     }
+    @Test void creativeBoundsCover50SquareAndRestoreStrictBoundsOnProfileChange() throws Exception {
+        Properties config=new Properties(); config.setProperty("profile","creative-sandbox");
+        FabricState s=new FabricState(dir,config); UUID owner=UUID.randomUUID();
+        s.claim(owner,new FabricState.Claim("minecraft:overworld",100,-100));
+        assertEquals(64,s.claimRadius);
+        for(int x=75;x<125;x++) for(int z=-125;z<-75;z++) assertTrue(s.claimed(owner,"minecraft:overworld",x,z));
+        assertTrue(s.claimed(owner,"minecraft:overworld",36,-164));
+        assertTrue(s.claimed(owner,"minecraft:overworld",163.999,-36.001));
+        assertFalse(s.claimed(owner,"minecraft:overworld",164,-100));
+        assertFalse(s.claimed(owner,"minecraft:overworld",100,-36));
+        assertFalse(s.claimed(owner,"minecraft:overworld",35.999,-100));
+        assertFalse(s.claimed(owner,"minecraft:the_nether",100,-100));
+        assertTrue(new FabricState(dir,config).claimed(owner,"minecraft:overworld",150,-100));
+        assertThrows(IllegalArgumentException.class,()->s.claim(UUID.randomUUID(),new FabricState.Claim("minecraft:overworld",227,-100)));
+        s.claim(UUID.randomUUID(),new FabricState.Claim("minecraft:overworld",228,-100));
+        config.setProperty("profile","conformance"); config.setProperty("claim-radius","256");
+        FabricState strict=new FabricState(dir,config);
+        assertEquals(8,strict.claimRadius);
+        assertTrue(strict.claimed(owner,"minecraft:overworld",92,-108));
+        assertFalse(strict.claimed(owner,"minecraft:overworld",108,-100));
+        assertFalse(strict.claimed(owner,"minecraft:overworld",100,-92));
+        assertFalse(strict.claimed(owner,"minecraft:overworld",150,-100));
+    }
+    @Test void onlyExplicitCreativeProfileAcceptsRadiusOverride() throws Exception {
+        Properties config=new Properties(); config.setProperty("claim-radius","128");
+        for(String profile:List.of("conformance","multiplayer","unknown")) {
+            config.setProperty("profile",profile); assertEquals(8,FabricState.claimRadius(config));
+        }
+        config.setProperty("profile","creative-sandbox"); assertEquals(128,FabricState.claimRadius(config));
+        for(String bad:List.of("0","7","4097","-1","x","1.5","2147483648")) {
+            config.setProperty("claim-radius",bad); assertThrows(java.io.IOException.class,()->new FabricState(dir,config));
+        }
+    }
     @Test void killLatchesAreIndependentAndPersistedBeforeRelease() throws Exception {
         FabricState s=new FabricState(dir); s.kill("h_test",true); s.kill("all",true); s.kill("all",false);
         FabricState restored=new FabricState(dir); assertTrue(restored.kills.killed("h_test")); assertFalse(restored.kills.killed("h_other"));
