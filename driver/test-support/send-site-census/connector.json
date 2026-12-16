@@ -2348,5 +2348,13 @@
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
+  },
+  "connector/test-support/job-retirement.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8637136ab12854479c7746408e429c7f8676cde3c6dc20f8279ff684d16defd7",
+    "callsSignature": "a21fe2efd086783872f8f00e6fcc30483400361e79e22a67bf5f59b4b3fc74d4",
+    "callCount": 59,
+    "sendSites": [],
+    "imports": []
   }
 }

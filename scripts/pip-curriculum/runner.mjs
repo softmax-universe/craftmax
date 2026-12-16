@@ -7,12 +7,25 @@ import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from 
 
 export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
   const end = Date.now() + timeoutMs;
+  let first = true;
+  const expired = () => Error('Observation timed out; action not retried');
   for (;;) {
     signal?.throwIfAborted();
-    const value = await fn();
+    // A zero budget permits one immediate observation, but never a retry.
+    if (!first && Date.now() >= end) throw expired();
+    first = false;
+    let value;
+    try { value = await fn(); } catch (error) {
+      signal?.throwIfAborted();
+      // Retry observation only, within the original deadline. Never replay an action.
+      if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT') throw error;
+    }
+    signal?.throwIfAborted();
+    if (timeoutMs > 0 && Date.now() >= end) throw expired();
     if (value) return value;
-    if (Date.now() >= end) throw Error('Observation timed out; action not retried');
-    await new Promise(r => setTimeout(r, 100));
+    const remaining = end - Date.now();
+    if (remaining <= 0) throw expired();
+    await new Promise(r => setTimeout(r, Math.min(100, remaining)));
   }
 }
 export function httpDeck(origin, signal) {
