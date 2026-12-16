@@ -20,6 +20,64 @@
       }
     ]
   },
+  "evals/harbor/haul-stack/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "de6ce012d4b9b12b3db82a7dab00012cf45e523146f2d9c18801453e5f20240b",
+    "callsSignature": "e65afc63c3362f8fe3ffa99e78146d9da74cf6a868591e8e849f4905d52d0aae",
+    "callCount": 95,
+    "sendSites": [
+      {
+        "context": "<module>/runCli",
+        "callee": "process.stdout.write",
+        "type": "CallExpression",
+        "signature": "6573c792d551f924ed2c4f29f83f1c12c08045ad41bf03c0afe280387ded6dd9"
+      },
+      {
+        "context": "<module>/runCli",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "8fa038b3f3a7f41411ca97ebe738af6b24d9a8a86baeca92dbf6d17a93bd461a"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/score.mjs",
+        "target": "evals/jobs/score.mjs",
+        "signature": "0d64f76b38dc7440409950c7ce029de04decb84678ee8cf3374d146c97d23647"
+      }
+    ]
+  },
   "evals/cogent-tutorial/artifacts.mjs": {
     "classification": "fixture-only",
     "executableSignature": "778a78768c1dc44ae1b899d0528a2729cbb6fd1b7b0c10719e9041593faa3a48",
