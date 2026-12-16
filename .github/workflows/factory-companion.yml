@@ -64,6 +64,12 @@ jobs:
         run: bash examples/coglet-companion/build.sh --release
       - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
         run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
+      - name: Resident product through thin proxy and loopback model/adapter
+        env:
+          COGLET_BIN: ${{ github.workspace }}/examples/coglet-companion/target/release/craftmax-coglet-companion
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          node --test examples/flightdeck/test/resident-product.test.mjs examples/flightdeck/test/daemon-ptt.test.mjs
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Minecraft product policy

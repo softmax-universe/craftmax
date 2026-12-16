@@ -65,6 +65,18 @@ uncertain-transfer no-replay. Synthetic fixture regressions:
 `node --test skills/cogent/tests/haul-endpoints.test.mjs skills/cogent/tests/partial-transfer.test.mjs`.
 This is not physical Paper acceptance or completion of the rest of #144.
 
+## Landmark-survey subset evidence
+
+`skills/cogent/landmark-survey.mjs` is a pure bounded material-signature survey
+of fresh app/owner/body/world/epoch-bound observed snapshots. It returns only
+sorted candidates and observation timestamps, rejects conflicting duplicate
+cells and malformed/oversized/foreign/stale inputs, and never treats unknown as
+air. It performs no movement, portal geometry, hidden-world inference, model
+calls, persistence or registry changes. `tests/landmark-survey.test.mjs` covers
+permutation invariance, literal observed-only matching and refusal cases;
+`npm --prefix skills/cogent test` is offline synthetic evidence, not Paper proof.
+The remainder of row32 and #144 is still open.
+
 ## Acceptance Criteria
 
 - [ ] Every row is either merged, shipped as a skill with a test under `skills/cogent/test/`, or listed as blocked with the missing act.
