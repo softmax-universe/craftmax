@@ -50,6 +50,18 @@ final class ServerEvidence implements Listener {
     public void placed(BlockPlaceEvent event) { markPlaced(event.getBlock()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broken(BlockBreakEvent event) { tables.remove(position(event.getBlock())); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void extended(BlockPistonExtendEvent event) { moved(event.getBlocks(), facing(event.getBlock())); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void retracted(BlockPistonRetractEvent event) { moved(event.getBlocks(), facing(event.getBlock()).getOppositeFace()); }
+    private org.bukkit.block.BlockFace facing(Block piston) {
+        return piston.getBlockData() instanceof org.bukkit.block.data.Directional d ? d.getFacing() : org.bukkit.block.BlockFace.UP;
+    }
+    private void moved(List<Block> blocks, org.bukkit.block.BlockFace direction) {
+        // Conservatively retire every touched cell, including destinations that were
+        // never player-placed. Neither moved blocks nor later replacements earn credit.
+        for (Block block : blocks) { markPlaced(block); markPlaced(block.getRelative(direction)); }
+    }
     void place(AuditEvents.Binding binding, Block block) {
         markPlaced(block);
         if (binding != null && block.getType() == Material.CRAFTING_TABLE) tables.put(position(block), binding);

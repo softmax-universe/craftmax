@@ -207,7 +207,9 @@ for(const [original,artifact,artifactRef] of [
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
  // Preserve actual Flightdeck-retirement executions before server-event integration.
- ['9b049890','d1b-product-stories.jsonl','af2284ce']
+ ['9b049890','d1b-product-stories.jsonl','af2284ce'],
+ // Preserve actual server-event executions before the piston provenance correction.
+ ['bd5d1590','d1b-product-stories.jsonl','bd5d1590']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

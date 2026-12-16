@@ -58,6 +58,41 @@ class ServerEvidenceTest {
         e.placed(foreign); e.craft(a, table, "minecraft:furnace", 1);
         assertEquals(false, rows.getLast().get("ownTable"));
     }
+    @Test void pistonExtensionAndRetractionRetireStoneAndTableCredit() {
+        for (var direction : List.of(org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST)) {
+            ServerEvidence e = evidence();
+            Block source = block(Material.STONE), destination = block(Material.STONE);
+            when(destination.getX()).thenReturn(2);
+            when(source.getRelative(direction)).thenReturn(destination);
+            Block piston = block(Material.PISTON);
+            var data = mock(org.bukkit.block.data.Directional.class);
+            when(piston.getBlockData()).thenReturn(data);
+            when(data.getFacing()).thenReturn(org.bukkit.block.BlockFace.EAST);
+            e.place(a, source);
+            if (direction == org.bukkit.block.BlockFace.EAST) {
+                var event = mock(org.bukkit.event.block.BlockPistonExtendEvent.class);
+                when(event.getBlocks()).thenReturn(List.of(source)); when(event.getBlock()).thenReturn(piston);
+                e.extended(event);
+            } else {
+                var event = mock(org.bukkit.event.block.BlockPistonRetractEvent.class);
+                when(event.getBlocks()).thenReturn(List.of(source)); when(event.getBlock()).thenReturn(piston);
+                e.retracted(event);
+            }
+            e.mined(a, destination, Material.STONE, 1);
+            assertEquals("unknown", rows.getLast().get("source"));
+            when(source.getType()).thenReturn(Material.CRAFTING_TABLE);
+            when(destination.getType()).thenReturn(Material.CRAFTING_TABLE);
+            e.place(a, source); e.place(a, destination);
+            when(data.getFacing()).thenReturn(direction);
+            var event = mock(org.bukkit.event.block.BlockPistonExtendEvent.class);
+            when(event.getBlocks()).thenReturn(List.of(source)); when(event.getBlock()).thenReturn(piston);
+            e.extended(event);
+            e.craft(a, source, "minecraft:furnace", 1);
+            assertEquals(false, rows.getLast().get("ownTable"));
+            e.craft(a, destination, "minecraft:furnace", 1);
+            assertEquals(false, rows.getLast().get("ownTable"));
+        }
+    }
     @Test void legacyHelloProducesNoGradeableEvents() {
         evidence().pickup(null, "minecraft:cobblestone", 11); assertTrue(rows.isEmpty());
         assertThrows(IllegalArgumentException.class, () -> new AuditEvents.Binding("h_a", "conn", ""));
