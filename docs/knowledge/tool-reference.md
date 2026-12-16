@@ -680,6 +680,17 @@ Kind: task. Done code: `broken`. Source: `spec/v0.1/ops/mc.dig.json`.
             },
             "held": {
               "$ref": "../defs.json#/$defs/held_or_null"
+            },
+            "provenance": {
+              "description": "Optional pre-break attribution, relative to this helper and owner; never a player identity.",
+              "enum": [
+                "self",
+                "helper",
+                "owner",
+                "human",
+                "unknown"
+              ],
+              "type": "string"
             }
           },
           "required": [
@@ -6258,6 +6269,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "preview": {
           "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
+        },
+        "provenance": {
+          "$ref": "ops/mc.dig.json#/$defs/done/properties/evidence/properties/provenance"
         },
         "replanted": {
           "maximum": 64,
