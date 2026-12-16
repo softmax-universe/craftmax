@@ -15,6 +15,36 @@ struct Status {
     bot: Option<Client>,
     spawned: bool,
     disconnected: bool,
+    /// Server- or transport-supplied text, kept only to tell a version refusal
+    /// from an ordinary disconnect. Bounded and control-free.
+    reason: Option<String>,
+}
+
+/// Bound untrusted server text before it reaches a log line or a JSON field.
+fn clean_reason(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_control())
+        .take(200)
+        .collect()
+}
+/// Paper words a protocol mismatch as "Outdated server!" / "Incompatible client!".
+/// This only labels a refusal the server already made; it never decides support.
+fn is_version_refusal(reason: &str) -> bool {
+    let r = reason.to_ascii_lowercase();
+    r.contains("outdated") || r.contains("incompatible") || r.contains("unsupported protocol")
+}
+fn disconnect_code(s: &Status) -> &'static str {
+    if s.reason.as_deref().is_some_and(is_version_refusal) {
+        "unsupported_version"
+    } else {
+        "disconnected"
+    }
+}
+fn failure_detail(code: &'static str, s: &Status) -> Value {
+    match (&s.reason, code) {
+        (Some(m), "disconnected" | "unsupported_version") => json!({"code":code,"message":m}),
+        _ => json!({"code":code}),
+    }
 }
 #[derive(Component, Clone, Default)]
 struct State {
@@ -32,8 +62,12 @@ async fn handle(bot: Client, event: Event, state: State) {
                     s.spawned = true;
                 });
             }
-            Event::Disconnect(_) => {
-                tx.send_modify(|s| s.disconnected = true);
+            Event::Disconnect(reason) => {
+                let reason = reason.map(|r| clean_reason(&r.to_string()));
+                tx.send_modify(|s| {
+                    s.disconnected = true;
+                    s.reason = s.reason.take().or(reason);
+                });
             }
             _ => {}
         }
@@ -67,7 +101,7 @@ async fn wait_spawn(rx: &mut watch::Receiver<Status>) -> Result<Client, &'static
     loop {
         let s = rx.borrow().clone();
         if s.disconnected {
-            return Err("disconnected");
+            return Err(disconnect_code(&s));
         }
         if s.spawned {
             return s.bot.ok_or("missing_client");
@@ -127,8 +161,12 @@ async fn execute(
                 .reconnect_after(None)
                 .start_with_opts(account, address.as_str(), opts)
                 .await;
-            if result.is_err() {
-                failure.send_modify(|s| s.disconnected = true);
+            if let Err(e) = result {
+                let reason = clean_reason(&e.to_string());
+                failure.send_modify(|s| {
+                    s.disconnected = true;
+                    s.reason = s.reason.take().or(Some(reason));
+                });
             }
         });
         let bot = wait_spawn(status).await?;
@@ -136,7 +174,7 @@ async fn execute(
     }
     let s = status.borrow().clone();
     if s.disconnected {
-        return Err("disconnected");
+        return Err(disconnect_code(&s));
     }
     if !s.spawned {
         return Err("not_spawned");
@@ -216,7 +254,7 @@ async fn main() {
             biased;
             item = input.recv() => item,
             why = terminated(&mut stop) => { reason = why; break; }
-            _ = disconnected(&mut status) => { reason = "disconnected"; break; }
+            _ = disconnected(&mut status) => { reason = disconnect_code(&status.borrow()); break; }
             _ = tokio::signal::ctrl_c() => { reason = "signal"; break; }
         };
         let Some((received, line)) = next else {
@@ -255,14 +293,15 @@ async fn main() {
         let result = tokio::select! {
             biased;
             why = terminated(&mut stop) => Err(why),
-            _ = disconnected(&mut disconnect_status) => Err("disconnected"),
+            _ = disconnected(&mut disconnect_status) => Err(disconnect_code(&disconnect_status.borrow())),
             _ = tokio::signal::ctrl_c() => Err("signal"),
             r = timeout_at(deadline, execute(&c, &mut status, &tx, &mut joined, deadline)) => r.unwrap_or(Err("deadline")),
         };
         match result {
             Ok(v) => reply(&c.id, "observation", v).await,
             Err(code) => {
-                reply(&c.id, "failed", json!({"code":code})).await;
+                let detail = failure_detail(code, &status.borrow());
+                reply(&c.id, "failed", detail).await;
                 if matches!(code, "not_spawned" | "join_already_attempted") {
                     continue;
                 }
@@ -290,6 +329,19 @@ mod tests {
         net::TcpListener,
         process::{Command as Process, Stdio},
     };
+
+    #[test]
+    fn version_refusal_is_labelled_without_guessing() {
+        let refused = |m: &str| Status { disconnected: true, reason: Some(m.into()), ..Default::default() };
+        assert_eq!(disconnect_code(&refused("Outdated server! I'm still on 1.21.8")), "unsupported_version");
+        assert_eq!(disconnect_code(&refused("Incompatible client! Please use 26.4")), "unsupported_version");
+        assert_eq!(disconnect_code(&refused("Kicked by an operator")), "disconnected");
+        assert_eq!(disconnect_code(&Status::default()), "disconnected");
+        assert_eq!(clean_reason("a\nb\u{7}c"), "abc");
+        assert_eq!(clean_reason(&"x".repeat(500)).len(), 200);
+        let d = failure_detail("disconnected", &refused("bye"));
+        assert_eq!(d["message"], "bye");
+    }
 
     #[tokio::test]
     async fn expired_dispatch_has_no_join_effect() {

@@ -40,6 +40,13 @@ impl Daemon {
             .arg("127.0.0.1:0")
             .env_remove("CRAFTMAX_FABRIC_URL")
             .env_remove("ADAPTER_TOKEN_FILE")
+            .env_remove("CRAFTMAX_MODEL_URL")
+            .env_remove("CRAFTMAX_MODEL")
+            .env_remove("CRAFTMAX_MODEL_KEY")
+            .env_remove("OPENAI_BASE_URL")
+            .env_remove("OPENAI_MODEL")
+            .env_remove("LLM_MODEL")
+            .env_remove("OPENAI_API_KEY")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         if let Some((url, file)) = fabric {
@@ -157,8 +164,14 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     }
     for source in [
         include_str!("../src/daemon.rs"),
+        include_str!("../src/daemon/ingress.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),
+        include_str!("../src/product_loop.rs"),
+        include_str!("../src/product_loop/follow.rs"),
+        include_str!("../src/product_loop/level.rs"),
+        include_str!("../src/product_loop/program.rs"),
+        include_str!("../src/telemetry.rs"),
     ] {
         assert!(!source.contains("process::Command"));
     }
