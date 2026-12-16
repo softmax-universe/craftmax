@@ -597,7 +597,7 @@
   },
   "skills/cogent/mine-iron.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0047c466c43a1a1c52ba633319e8ae1b446a465886be32b92bc590b4dc94cb10",
+    "executableSignature": "046827ee3bc799c90d75270dd7fd83dc0902d3b9b79e02a0af68d8e839f99b25",
     "callsSignature": "9af46ffce2cd9e61ec5696567b5889517968bb18b8a0baab090cba9e371222b5",
     "callCount": 12,
     "sendSites": [],
