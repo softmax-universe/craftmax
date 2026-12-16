@@ -70,7 +70,7 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         include_str!("../.build/source-tree.txt").trim()
     };
     let recipe: &[u8] = if name == "product" {
-        b"CraftMax product; pinned upstream library; locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
+        b"CraftMax product; pinned upstream library; locked wasm32-wasip1 release opt-level=3 lto=true codegen-units=1"
     } else {
         b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
     };

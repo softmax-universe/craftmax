@@ -43,7 +43,9 @@ done
 CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build --locked --release --target wasm32-wasip1 --features coworld --manifest-path "$source_dir/coglets/memory/Cargo.toml" >&2
 cp target/factory/wasm32-wasip1/release/coglet_memory_guest.wasm .build/coworld.wasm
 python3 source_tree.py "$source_dir" > .build/source-tree.txt
-cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
+# The resident product handles every observation. Optimize executed work rather
+# than binary size, as for coworld above; all runtime/test budgets stay unchanged.
+CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
 cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm
 python3 source_tree.py ../.. Cargo.toml Cargo.lock $(git -C ../.. ls-files coglets/minecraft-product) > .build/product-source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS CARGO_PROFILE_RELEASE_OPT_LEVEL
