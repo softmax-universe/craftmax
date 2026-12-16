@@ -9,6 +9,7 @@ on:
       - 'scripts/coglet_pin.py'
       - 'scripts/smoke-coglet*/**'
       - 'scripts/smoke-coglet-demo.mjs'
+      - 'scripts/smoke-coglet-boot.test.mjs'
       - 'scripts/scenarios/**'
       - 'scripts/demo-coglet*'
       - 'examples/flightdeck/**'
@@ -30,6 +31,19 @@ concurrency:
   group: smoke-coglet-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  boot-contract:
+    name: Daemon + Thin Flightdeck boot contract
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # No builds, npm install, Minecraft, browser or credentials. The launcher
+      # suite uses process fixtures; the CLI suite uses a loopback HTTP daemon.
+      - name: Boot, health/stream contract and owned shutdown (under 30s)
+        run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs
   smoke-deterministic:
     name: Native daemon release gate
     runs-on: blacksmith-4vcpu-ubuntu-2404

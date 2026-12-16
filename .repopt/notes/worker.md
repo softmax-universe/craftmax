@@ -5,6 +5,9 @@ Current commands/limits: `examples/flightdeck/README.md`. Demo owns daemon:25801
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
 - Actors: pinned companion source; the real pinned Rust daemon integration suite. Partial receipts escalate; superseded receipts are history.
+Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
+
+- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
