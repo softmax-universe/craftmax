@@ -4,7 +4,7 @@ import Ajv2020Module from 'ajv/dist/2020.js';
 import appeared from '../../spec/v0.1/events/body.appeared.json' with { type: 'json' };
 import defs from '../../spec/v0.1/defs.json' with { type: 'json' };
 import index from '../../spec/v0.1/index.json' with { type: 'json' };
-import { MAPPINGS } from '../scripts/act-support.mjs';
+import { MAPPINGS } from './act-mappings.mjs';
 
 const freeze = value => {
   if (value && typeof value === 'object') {
