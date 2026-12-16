@@ -21,6 +21,8 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     await once(adapter, 'listening');
     t.after(() => { for (const socket of adapter.clients) socket.terminate(); adapter.close(); });
     const calls = [];
+    let accepting = true;
+    adapter.on('connection', socket => { if (!accepting) socket.terminate(); });
     const state = body => ({ body, data: { hp: 20, owner: { player: 'p_owner', online: true }, capabilities: { ops: ['mc.hud', 'mc.stop'] } } });
     adapter.on('connection', socket => socket.on('message', raw => {
       const frame = JSON.parse(raw);
@@ -111,12 +113,16 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     assert.equal((await client.roster()).chat.filter(row => row.text === 'Hello from WAV').length, 1);
     const invalid = await fetch(ui.origin + '/api/voice/stt', { method: 'POST', headers: { origin: ui.origin, 'content-type': 'text/plain' }, body: 'bad' });
     assert.equal(invalid.status, 415);
+    // Refuse reconnects before terminating the current socket. The daemon
+    // legitimately reconnects to a still-listening adapter.
+    accepting = false;
     for (const socket of adapter.clients) socket.terminate();
     await until(async () => !(await client.roster()).status.connected);
     await assert.rejects(client.selectHelper('h_pip'));
     const hud = await fetch(ui.origin + '/api/voice/hud', { method: 'POST', headers: { origin: ui.origin, 'content-type': 'application/json' }, body: '{"state":"clear"}' });
     assert.equal(hud.status, 503);
     await ui.close(); child.kill(); await once(child, 'exit');
+    accepting = true;
     const unconfigured = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...process.env,
       CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
       CRAFTMAX_MODEL_KEY: '', OPENAI_API_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
