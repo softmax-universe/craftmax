@@ -66,6 +66,17 @@ execution. `tests/navigate-waypoints.test.mjs` and `npm --prefix skills/cogent t
 are offline synthetic proof only, not Paper qualification. #144 remains open for
 the other cards/catalog acceptance.
 
+## Haul endpoint subset evidence
+
+`skills/cogent/haul.js` rejects non-integer coordinates, identical endpoints,
+contradictory observed endpoint block identities and adjacent matching chest
+halves before dispatch. Adjacent endpoints require observed identities; barrels
+and separated chests remain distinct even when their item totals match. The
+runner retains destination-delta verification, final capability admission and
+uncertain-transfer no-replay. Synthetic fixture regressions:
+`node --test skills/cogent/tests/haul-endpoints.test.mjs skills/cogent/tests/partial-transfer.test.mjs`.
+This is not physical Paper acceptance or completion of the rest of #144.
+
 ## Acceptance Criteria
 
 - [ ] Every row is either merged, shipped as a skill with a test under `skills/cogent/test/`, or listed as blocked with the missing act.

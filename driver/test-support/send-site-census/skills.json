@@ -294,9 +294,9 @@
   },
   "skills/cogent/haul.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4a52db4158ef35dc8a14b3e839f270f2aa5b3624cc08d222a66527ee57040492",
-    "callsSignature": "fdedbaeef8961a8869fd2c416e7503221e04db726e5e6d31dd3385374ce9aaeb",
-    "callCount": 4,
+    "executableSignature": "40fce060ca85a1353bf1eaa8158b0c6cd41fd52916d27ad689d630da58bcf31a",
+    "callsSignature": "3e7efc58aa8d3cc146905d04183ff7c711b169a6578627465213170b0bf58034",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -820,9 +820,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "99c9d08b5e7ab1b0dc7bddcedf4e3d9921ae8ee12ddef1cf3f46a25658bda6aa",
-    "callsSignature": "a28f3a71a103a957a8696dbd4028b57b2307e8a96cef3e5fe565951929bbe2d1",
-    "callCount": 95,
+    "executableSignature": "1dc94557aab79e7841071178613a06db84c3a347fcd69b1557ecc225b9ab7b86",
+    "callsSignature": "f5fa1f9e02cea414eb38dd1f5b43f8624b06ca16bc3aed8de3bedf50869d022c",
+    "callCount": 91,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
