@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repo": "softmax-universe/coworld-minecraft",
+    "revision": "736906bc661d367a6406601f13cbae9d678f955e",
+    "catalog": "game-pack/colympics.json",
+    "timeLimit": "server/plugins/colympics/src/main/java/com/softmax/colympics/Match.java:15"
+  },
+  "prerequisites": {
+    "executors": {
+      "parkour": {
+        "missing": "CraftMax parkour event executor is not ported"
+      },
+      "blueprint": {
+        "missing": "CraftMax blueprint event executor is not ported"
+      },
+      "gauntlet": {
+        "missing": "CraftMax gauntlet event executor is not ported"
+      },
+      "deep_dive": {
+        "missing": "CraftMax deep_dive event executor is not ported"
+      },
+      "boat": {
+        "missing": "CraftMax boat event executor is not ported"
+      },
+      "kitchen": {
+        "missing": "CraftMax kitchen event executor is not ported"
+      },
+      "spleef": {
+        "missing": "CraftMax spleef event executor is not ported"
+      },
+      "cargo_hold": {
+        "missing": "CraftMax cargo_hold event executor is not ported"
+      },
+      "nightwatch": {
+        "missing": "CraftMax nightwatch event executor is not ported"
+      },
+      "maze": {
+        "missing": "CraftMax maze event executor is not ported"
+      },
+      "blind_vault": {
+        "missing": "CraftMax blind_vault event executor is not ported"
+      },
+      "wool": {
+        "missing": "CraftMax wool event executor is not ported"
+      }
+    },
+    "graders": {
+      "parkour": {
+        "missing": "Independent RCON-checked parkour result grader is not ported"
+      },
+      "blueprint": {
+        "missing": "Independent RCON-checked blueprint result grader is not ported"
+      },
+      "gauntlet": {
+        "missing": "Independent RCON-checked gauntlet result grader is not ported"
+      },
+      "deep_dive": {
+        "missing": "Independent RCON-checked deep_dive result grader is not ported"
+      },
+      "boat": {
+        "missing": "Independent RCON-checked boat result grader is not ported"
+      },
+      "kitchen": {
+        "missing": "Independent RCON-checked kitchen result grader is not ported"
+      },
+      "spleef": {
+        "missing": "Independent RCON-checked spleef result grader is not ported"
+      },
+      "cargo_hold": {
+        "missing": "Independent RCON-checked cargo_hold result grader is not ported"
+      },
+      "nightwatch": {
+        "missing": "Independent RCON-checked nightwatch result grader is not ported"
+      },
+      "maze": {
+        "missing": "Independent RCON-checked maze result grader is not ported"
+      },
+      "blind_vault": {
+        "missing": "Independent RCON-checked blind_vault result grader is not ported"
+      },
+      "wool": {
+        "missing": "Independent RCON-checked wool result grader is not ported"
+      }
+    },
+    "snapshots": {
+      "parkour": {
+        "missing": "Versioned parkour starting-world snapshot and reset verification are not ported"
+      },
+      "blueprint": {
+        "missing": "Versioned blueprint starting-world snapshot and reset verification are not ported"
+      },
+      "gauntlet": {
+        "missing": "Versioned gauntlet starting-world snapshot and reset verification are not ported"
+      },
+      "deep_dive": {
+        "missing": "Versioned deep_dive starting-world snapshot and reset verification are not ported"
+      },
+      "boat": {
+        "missing": "Versioned boat starting-world snapshot and reset verification are not ported"
+      },
+      "kitchen": {
+        "missing": "Versioned kitchen starting-world snapshot and reset verification are not ported"
+      },
+      "spleef": {
+        "missing": "Versioned spleef starting-world snapshot and reset verification are not ported"
+      },
+      "cargo_hold": {
+        "missing": "Versioned cargo_hold starting-world snapshot and reset verification are not ported"
+      },
+      "nightwatch": {
+        "missing": "Versioned nightwatch starting-world snapshot and reset verification are not ported"
+      },
+      "maze": {
+        "missing": "Versioned maze starting-world snapshot and reset verification are not ported"
+      },
+      "blind_vault": {
+        "missing": "Versioned blind_vault starting-world snapshot and reset verification are not ported"
+      },
+      "wool": {
+        "missing": "Versioned wool starting-world snapshot and reset verification are not ported"
+      }
+    },
+    "capabilities": {
+      "player_jump": {
+        "missing": "Controlled player jumping and checkpoint/fall semantics is not qualified for Colympics"
+      },
+      "private_plan": {
+        "missing": "Private plan visibility and turn-taking is not qualified for Colympics"
+      },
+      "revive": {
+        "missing": "Downed teammate revival and wave banking is not qualified for Colympics"
+      },
+      "probe_clues": {
+        "missing": "Limited probes and partner-local clue visibility is not qualified for Colympics"
+      },
+      "boat_control": {
+        "missing": "Mounting and steering ice boats is not qualified for Colympics"
+      },
+      "service_window": {
+        "missing": "Timed orders and cross-window ingredient transfer is not qualified for Colympics"
+      },
+      "snowball_refreeze": {
+        "missing": "Aimed snowballs and teammate tile refreezing is not qualified for Colympics"
+      },
+      "heavy_push": {
+        "missing": "Synchronized crate pushes, gates and sliding ice is not qualified for Colympics"
+      },
+      "campfire_defence": {
+        "missing": "Ember purchases and defence interception is not qualified for Colympics"
+      },
+      "relic_escape": {
+        "missing": "Relic collection, guard distraction and escape is not qualified for Colympics"
+      },
+      "private_lamps": {
+        "missing": "Role-private observations and restricted colour-lamp signaling is not qualified for Colympics"
+      },
+      "wool_monument": {
+        "missing": "Depth-specific wool return and monument attribution is not qualified for Colympics"
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "parkour",
+      "brief": "Jump the platforms in sequence. A fall ends the run unless you bought a restart.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Clean checkpoint landings",
+        "Glory": "Banked section pot, with a premium for ice jumps",
+        "Discovery": "First successful landing on each platform type",
+        "Connection": "A teammate holds the green switch while another crosses its bridge",
+        "Wealth": "Collected coins and purchased restarts actually used"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "player_jump"
+      ],
+      "executor": "parkour",
+      "grader": "parkour",
+      "snapshot": "parkour"
+    },
+    {
+      "id": "blueprint",
+      "brief": "Take turns inspecting the private plan and filling the glass cells with the assigned colours.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Correct cells and completion speed",
+        "Glory": "Perfect floors grow the pot; a wrong block wipes it",
+        "Discovery": "First completed layout",
+        "Connection": "Build from another reader\u2019s directions or extend another player\u2019s work",
+        "Wealth": "Unused block supplies and temporary scaffolds reused to place upper cells"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "private_plan"
+      ],
+      "executor": "blueprint",
+      "grader": "blueprint",
+      "snapshot": "blueprint"
+    },
+    {
+      "id": "gauntlet",
+      "brief": "Survive each wave of monsters. Revive a downed teammate and bank between waves.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Waves survived and monsters defeated",
+        "Glory": "Surviving waves grows the pot; two knockdowns in a wave forfeit it",
+        "Discovery": "New monsters and the champion\u2019s vulnerable rear",
+        "Connection": "Revives and flanks against a partner\u2019s target",
+        "Wealth": "Resupplies and unused arrows and apples at cash-in"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.attack",
+        "mc.eat",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "revive"
+      ],
+      "executor": "gauntlet",
+      "grader": "gauntlet",
+      "snapshot": "gauntlet"
+    },
+    {
+      "id": "deep_dive",
+      "brief": "Reveal safe tiles from adjacent-pit counts. Use limited probe sticks and exchange clues about the other half.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Safe tiles revealed",
+        "Glory": "Clear floors and bank before hitting a pit",
+        "Discovery": "New layouts cleared and corner relics found",
+        "Connection": "A safe step supported by a shared partner clue when the walker lacks an independent local deduction",
+        "Wealth": "Unused probes at floor clearance and recovered relics"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact",
+        "mc.reply"
+      ],
+      "requiredCapabilities": [
+        "probe_clues"
+      ],
+      "executor": "deep_dive",
+      "grader": "deep_dive",
+      "snapshot": "deep_dive"
+    },
+    {
+      "id": "boat",
+      "brief": "Race the boat east across the ice, clearing loose ice for following boats.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Distance and finish time",
+        "Glory": "Faster finishes grow the pot; timing out forfeits it",
+        "Discovery": "New tracks and outer lines explored",
+        "Connection": "Lead boat clears a tile subsequently crossed by a teammate",
+        "Wealth": "Take the off-line gold ring"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact",
+        "mc.dig"
+      ],
+      "requiredCapabilities": [
+        "boat_control"
+      ],
+      "executor": "boat",
+      "grader": "boat",
+      "snapshot": "boat"
+    },
+    {
+      "id": "kitchen",
+      "brief": "Prep and service work on opposite sides of the window. Serve the announced ingredient before it expires.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Correct dishes served",
+        "Glory": "Busy services survived; three missed orders end the run",
+        "Discovery": "Different recipes served",
+        "Connection": "Ingredient passed through the window and used by another player",
+        "Wealth": "Sale price of served dishes"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.take",
+        "mc.store",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "service_window"
+      ],
+      "executor": "kitchen",
+      "grader": "kitchen",
+      "snapshot": "kitchen"
+    },
+    {
+      "id": "spleef",
+      "brief": "Avoid the storm on the shrinking ice floor. Refreeze a threatened tile with a snowball.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Seconds survived",
+        "Glory": "Survive storm phases and bank at the bell",
+        "Discovery": "Storm patterns survived",
+        "Connection": "Refreeze the threatened tile beneath a teammate",
+        "Wealth": "Snowballs conserved at phase-set completion"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "snowball_refreeze"
+      ],
+      "executor": "spleef",
+      "grader": "spleef",
+      "snapshot": "spleef"
+    },
+    {
+      "id": "cargo_hold",
+      "brief": "Push a crate onto gold before the move budget expires. Coordinate heavy pushes, gates and sliding ice.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Puzzles solved and spare moves",
+        "Glory": "Solved puzzles increase the pot; exhausting moves forfeits it",
+        "Discovery": "New crate and sliding terrain mechanics used",
+        "Connection": "Synchronized heavy pushes and gates held for a teammate",
+        "Wealth": "Moves left at completion"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "heavy_push"
+      ],
+      "executor": "cargo_hold",
+      "grader": "cargo_hold",
+      "snapshot": "cargo_hold"
+    },
+    {
+      "id": "nightwatch",
+      "brief": "Defend the campfire from two entrances. Earn embers from kills and invest them in defences.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Nights survived and monsters defeated",
+        "Glory": "Bank at dawn before the campfire fails",
+        "Discovery": "Different monster types fought",
+        "Connection": "Hold distinct entrances and protect wounded teammates",
+        "Wealth": "Embers earned and defences that intercept a monster"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.attack",
+        "mc.place",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "campfire_defence"
+      ],
+      "executor": "nightwatch",
+      "grader": "nightwatch",
+      "snapshot": "nightwatch"
+    },
+    {
+      "id": "maze",
+      "brief": "Take relics from the maze and escape to the lodestone while the clock runs.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Exploration progress and successful escape",
+        "Glory": "Each relic increases the pot; leave with it or lose it",
+        "Discovery": "New sectors and caches",
+        "Connection": "Collect treasure while a teammate distracts a guard",
+        "Wealth": "Loot and time remaining on exit"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.pickup",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "relic_escape"
+      ],
+      "executor": "maze",
+      "grader": "maze",
+      "snapshot": "maze"
+    },
+    {
+      "id": "blind_vault",
+      "brief": "Guide the walkers past traps using a limited colour-lamp vocabulary. Swap guides each level.",
+      "family": "progressive",
+      "earning": {
+        "XP": "Vaults crossed",
+        "Glory": "Crossed vaults grow the pot; a trap forfeits it",
+        "Discovery": "First observed lamp and safe-lane combinations",
+        "Connection": "Cross using fewer signals than steps",
+        "Wealth": "Signals remaining at exit"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact"
+      ],
+      "requiredCapabilities": [
+        "private_lamps"
+      ],
+      "executor": "blind_vault",
+      "grader": "blind_vault",
+      "snapshot": "blind_vault"
+    },
+    {
+      "id": "wool",
+      "brief": "Recover coloured wool from progressively deeper areas and carry it home to the monument.",
+      "family": "builder_map",
+      "earning": {
+        "XP": "Depth reached and wool returned",
+        "Glory": "Deeper wool increases the pot; losing the run forfeits it",
+        "Discovery": "New sectors and hidden caches",
+        "Connection": "Collect wool while a teammate draws a monster away",
+        "Wealth": "Loot returned, food eaten when hungry, and arrows hitting active threats"
+      },
+      "timeLimitSeconds": 600,
+      "requiredActs": [
+        "mc.query",
+        "mc.goto",
+        "mc.attack",
+        "mc.pickup",
+        "mc.place",
+        "mc.eat"
+      ],
+      "requiredCapabilities": [
+        "wool_monument"
+      ],
+      "executor": "wool",
+      "grader": "wool",
+      "snapshot": "wool"
+    }
+  ]
+}

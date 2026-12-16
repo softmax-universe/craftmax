@@ -37,6 +37,6 @@ co-op.
 
 ## Acceptance Criteria
 
-- [ ] `node evals/colympics/run.mjs --list` prints all 12 events, each marked runnable or deferred with the missing act.
+- [x] Catalog slice: `node evals/colympics/run.mjs --list` prints all 12 events, each marked runnable or deferred with concrete missing executor, grader, snapshot and capability prerequisites. See `evals/colympics/README.md`; this does not implement event execution or qualify scores.
 - [ ] The paired runner refuses to report if the two arms' starting-world hashes differ.
 - [ ] At least 4 events run offline on the reference fixture with recorded replies.
