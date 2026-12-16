@@ -1,6 +1,6 @@
 import { evaluateEpisode as evaluateCogletEpisode, uniqueEvents, timestamp, MILESTONES } from './vendor/coglet/scorecard.mjs';
 import { checkCapture } from '../../evals/build-quality/checks.mjs';
-import { findViolations } from '../smoke-coglet/audit.mjs';
+import { findViolations } from './ui-audit.mjs';
 export { uniqueEvents };
 import { evaluateFactory } from './factory.mjs';
 
