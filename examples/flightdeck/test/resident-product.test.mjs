@@ -78,7 +78,7 @@ test('resident overview/chat/trace execute native product and recover committed 
   let d = await start();
   const initial = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.state?.data?.hp === 20 && v; });
   assert.equal(initial.server_session, 'fixture-session'); assert.equal(initial.status.connected, true);
-  assert.deepEqual(initial.state, state); assert.deepEqual(initial.bodies, [{ body: 'h_pip', data: { kind: 'allay' } }]);
+  assert.deepEqual(initial.state, state); assert.deepEqual(initial.bodies, [{ body: 'h_pip', data: { kind: 'allay', capabilities: { ops: ['mc.query', 'mc.stop'] } } }]);
   assert.equal(initial.memory.world.builds, null); assert.deepEqual(initial.native.factory.tasks, []);
   const admission = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Check inventory' }) })).json();
   assert.equal(admission.ok, true); assert.equal(admission.steering, false); assert.match(admission.correlation_id, /^[0-9a-f]{32}$/);
