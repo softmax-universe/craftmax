@@ -497,7 +497,11 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
-                        (turn, "user.request", json!({"intent":text}))
+                        (
+                            turn,
+                            "user.request",
+                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                        )
                     }
                     Command::Steer { turn, text } => (turn, "user.steer", json!({"text":text})),
                     Command::Pause { turn, .. } => {
@@ -577,14 +581,21 @@ impl Owner {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
                     if kind == "user.request" {
-                        if let Some(ops) = t
-                            .bodies
-                            .as_array()
-                            .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]))
+                        let body_entry = t.bodies.as_array().and_then(|bodies| {
+                            bodies.iter().find(|b| b["body"] == t.state["body"])
+                        });
+                        if let Some(ops) = body_entry
                             .and_then(|body| body.pointer("/data/capabilities/ops"))
                             .filter(|s| s.is_array())
                         {
                             payload["advertised_ops"] = ops.clone();
+                        }
+                        if body_entry
+                            .and_then(|body| body.pointer("/data/capabilities/creative"))
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                        {
+                            payload["play_profile"] = json!("creative-sandbox");
                         }
                     }
                 }

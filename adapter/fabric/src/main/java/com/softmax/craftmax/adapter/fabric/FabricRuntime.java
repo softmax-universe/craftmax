@@ -62,7 +62,7 @@ final class FabricRuntime implements ActionHandler {
         awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
-        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
+        areaMaxCells=AreaWork.cellLimit(Integer.parseInt(config.getProperty("area-max-cells",Integer.toString(AreaWork.DEFAULT_CELLS))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),

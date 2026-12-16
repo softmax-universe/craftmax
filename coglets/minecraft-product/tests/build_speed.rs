@@ -65,6 +65,16 @@ fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
     }
 }
 #[test]
+fn gaze_grounded_small_builds_skip_planning_before_first_action() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "do not select a planning skill first",
+        "dispatch an action", "Reserve planning skills for multi-object sites"] {
+        assert!(guidance.contains(rule), "missing latency guidance: {rule}");
+    }
+}
+#[test]
 fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     let mut h = MemoryHost::default();
     let corr = "8".repeat(32);
