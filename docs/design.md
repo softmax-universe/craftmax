@@ -1,5 +1,11 @@
 # Cogent helpers in Minecraft Paper: Softmax design
 
+The [offline cogent tutorial eval](../evals/cogent-tutorial/README.md) runs four
+recorded player tasks against an owned flat Paper fixture. Fresh RCON reads, not
+speech, decide success; results and a versioned command/observation recording
+are secret-filtered before disk and upload. Its loopback invite/stay stand-in
+is not the production AIDE owner link or live-model acceptance.
+
 Connector credential/egress/threat decisions are in [ADR-001](adr/001-connector-security.md): bounded hostile input, adapter-owned authority, private credential custody, redacted diagnostics and repeatable secret/dependency/image scans. This does not approve production hosting or live-model egress.
 
 Dec 4, 2026 · David Bloomin (Softmax)
