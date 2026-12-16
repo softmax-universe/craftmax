@@ -1,5 +1,6 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
+mod follow;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -167,6 +168,12 @@ pub(crate) async fn pump(
                     .ok()
                     .map(|t| t.binding["body"].clone())
                     .unwrap_or(Value::Null);
+                if op == "actor.assign_program" && args["program"] == "follow_owner" {
+                    let outcome = follow::run(&action, &args, &t, &p, f.as_ref()).await;
+                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                        json!({"action_id":action["id"],"outcome_json":outcome.to_string()})).await;
+                    return;
+                }
                 let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
                     if let Some(f) = f {
                         f.call(op.into(),json!({"body":body,"args":args,"deadline_s":10,"_product_action":action["id"]})).await
