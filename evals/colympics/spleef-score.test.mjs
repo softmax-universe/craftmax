@@ -67,6 +67,14 @@ for (const tick of [1, 59, 85, 119]) test(`reject bank outside window ${tick}`, 
 test('no advancement past gate into level two', () => {
   rejected(() => {}, 'unsupported-level-transition', fixture(320, 'banked'));
 });
+for (const [field, value] of [['lethalDamage', true], ['online', false], ['health', 0]])
+  test(`transition tick loss cannot bypass unsupported scope: ${field}`, () => {
+    const f = fixture(320, 'eliminated'), last = f.frames.at(-1);
+    last[field] = value; last.active = false; last.snowballs = 0;
+    last.events = [{ id: 'loss-1', kind: 'forfeited', amount: 2 },
+      { id: 'loss-2', kind: 'exit', amount: 0 }];
+    rejected(() => {}, 'unsupported-level-transition', f);
+  });
 for (const seed of [-999999999, -5, -1, 0, 5, 999999999]) test(`floor seed ${seed}`, () => {
   assert.equal(scoreSpleef(fixture(120, 'cleared', seed), authority).valid, true);
 });

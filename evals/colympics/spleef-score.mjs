@@ -47,6 +47,9 @@ export function scoreSpleef(input, authority) {
     if (KEYS.some(k => f[k] !== authority[k])) return reject('capture-binding-changed');
     if (f.origin !== authority.channel) return reject('untrusted-frame');
     if (f.tick !== tick || f.age !== Math.min(tick, 120)) return reject('noncontiguous-timestamp');
+    // The gate ends at 320 regardless of terminal callback/state. No level-two
+    // frame belongs to this level-one-only window, including loss evidence.
+    if (tick === MAX_TICK) return reject('unsupported-level-transition');
     if (![f.x, f.y, f.z, f.health].every(Number.isFinite)
         || Math.abs(f.x) > 30000000 || Math.abs(f.z) > 30000000
         || f.y < -64 || f.y > 320 || f.health < 0 || f.health > 20
@@ -115,9 +118,6 @@ export function scoreSpleef(input, authority) {
           if (tick !== 120 || !f.active) return reject('invalid-clear-terminal');
           terminal = 'cleared';
         } else if (f.end !== null || !f.active) return reject('missing-elimination-evidence');
-        // Level-one gate advances to level two at tick 320; this grader never
-        // accepts a same-level sample after that transition.
-        if (tick === MAX_TICK) return reject('unsupported-level-transition');
       }
     }
     if (f.floor.some((v, i) => v !== floor[i])) return reject('storm-world-mismatch');
