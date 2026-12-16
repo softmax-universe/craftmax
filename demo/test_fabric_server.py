@@ -17,6 +17,145 @@ fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
 
 
+class InstallCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.payloads = {'server.jar': b'vanilla', 'fabric-server-launch.jar': b'launcher',
+                         'libraries/loader.jar': b'loader', 'libraries/asm.jar': b'asm'}
+        self.pins = {rel: fixture.hashlib.sha256(data).hexdigest() for rel, data in self.payloads.items()}
+        for name, value in [('CACHE', self.root / 'cache'), ('STATE', self.root),
+                            ('SERVER', self.root / 'run/fabric'), ('FABRIC_FILES', self.pins)]:
+            patcher = patch.object(fixture, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.cache = fixture.CACHE / 'fabric-downloads'
+        self.cache.mkdir(parents=True)
+
+    def seed(self):
+        for rel, data in self.payloads.items():
+            (self.cache / (self.pins[rel] + '.jar')).write_bytes(data)
+
+    def test_cached_install_skips_all_network_and_installer_and_copies(self):
+        self.seed()
+        with patch.object(fixture.urllib.request, 'urlopen', side_effect=AssertionError('network')), \
+             patch.object(fixture.subprocess, 'run', side_effect=AssertionError('installer')):
+            fixture.install_fabric('/unused/java')
+            for rel, data in self.payloads.items():
+                self.assertEqual((fixture.SERVER / rel).read_bytes(), data)
+            (fixture.SERVER / 'server.jar').write_bytes(b'fixture mutation')
+            self.assertEqual((self.cache / (self.pins['server.jar'] + '.jar')).read_bytes(), b'vanilla')
+            # A second fresh RUN is independent of the first fixture's state.
+            with patch.object(fixture, 'SERVER', self.root / 'second/fabric'):
+                fixture.install_fabric('/unused/java')
+                self.assertEqual((fixture.SERVER / 'server.jar').read_bytes(), b'vanilla')
+
+    def test_cached_up_never_downloads_or_runs_installer(self):
+        self.seed()
+        adapter = self.root / 'craftmax-fabric-adapter.jar'
+        adapter.write_bytes(b'adapter')
+        adapter.with_name('craftmax-fabric-protection-fixture.jar').write_bytes(b'protection')
+        pins = {}
+        for name in ('api', 'proxy'):
+            data = name.encode()
+            sha = fixture.hashlib.sha256(data).hexdigest()
+            pins[name] = ('https://unused.invalid/' + name, sha)
+            (self.cache / (sha + '.jar')).write_bytes(data)
+        with patch.object(fixture, 'PINS', pins), \
+             patch.object(fixture, 'PROXY', self.root / 'proxy'), \
+             patch.dict(os.environ, {'ADAPTER_JAR': str(adapter), 'JAVA': '/unused/java', 'BIND': '127.0.0.1'}), \
+             patch.object(fixture, 'process', return_value=None), \
+             patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
+             patch.object(fixture.urllib.request, 'urlopen', side_effect=AssertionError('network')), \
+             patch.object(fixture.subprocess, 'run', side_effect=AssertionError('installer')), \
+             patch.object(fixture, 'launch') as launch, patch('sys.stdout', new_callable=io.StringIO):
+            launch.return_value.poll.return_value = None
+            fixture.up()
+            self.assertEqual(launch.call_count, 2)
+        self.assertEqual((fixture.SERVER / 'server.jar').read_bytes(), b'vanilla')
+
+    def test_each_corrupt_cache_entry_fails_closed_before_network_or_seed(self):
+        for rel in self.pins:
+            with self.subTest(rel=rel):
+                self.seed()
+                (self.cache / (self.pins[rel] + '.jar')).write_bytes(b'corrupt')
+                with patch.object(fixture, 'download') as download, \
+                     patch.object(fixture.subprocess, 'run') as run:
+                    with self.assertRaisesRegex(RuntimeError, 'checksum mismatch in cache'):
+                        fixture.install_fabric('/unused/java')
+                    download.assert_not_called()
+                    run.assert_not_called()
+                self.assertFalse(fixture.SERVER.exists())
+
+    def install_output(self, *args, **kwargs):
+        self.assertIn('-downloadMinecraft', args[0])
+        stage = Path(kwargs['cwd'])
+        self.assertNotEqual(stage, fixture.SERVER)
+        for rel, data in self.payloads.items():
+            target = stage / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+
+    def test_cold_install_verifies_and_populates_cache_then_reuses_offline(self):
+        with patch.object(fixture, 'download', return_value=self.root / 'installer.jar') as download, \
+             patch.object(fixture, 'normalize_launcher'), \
+             patch.object(fixture.subprocess, 'run', side_effect=self.install_output) as run:
+            fixture.install_fabric('/java')
+            download.assert_called_once_with('installer')
+            run.assert_called_once()
+        self.test_cached_install_skips_all_network_and_installer_and_copies()
+        self.assertEqual(list(self.cache.glob('.fabric-install-*')), [])
+
+    def test_partial_cache_seeds_staging_before_installer(self):
+        self.seed()
+        (self.cache / (self.pins['libraries/asm.jar'] + '.jar')).unlink()
+        def install(*args, **kwargs):
+            stage = Path(kwargs['cwd'])
+            self.assertEqual((stage / 'server.jar').read_bytes(), b'vanilla')
+            self.assertEqual((stage / 'libraries/loader.jar').read_bytes(), b'loader')
+            self.install_output(*args, **kwargs)
+        with patch.object(fixture, 'download', return_value=self.root / 'installer.jar'), \
+             patch.object(fixture, 'normalize_launcher'), \
+             patch.object(fixture.subprocess, 'run', side_effect=install):
+            fixture.install_fabric('/java')
+        self.assertEqual((fixture.SERVER / 'libraries/asm.jar').read_bytes(), b'asm')
+
+    def test_installer_failure_leaves_no_published_cache_or_fixture(self):
+        with patch.object(fixture, 'download', return_value=self.root / 'installer.jar'), \
+             patch.object(fixture.subprocess, 'run', side_effect=subprocess.TimeoutExpired('installer', 180)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                fixture.install_fabric('/java')
+        self.assertEqual(list(self.cache.glob('*.jar')), [])
+        self.assertFalse(fixture.SERVER.exists())
+        self.assertEqual(list(self.cache.glob('.fabric-install-*')), [])
+
+    def test_bad_installer_output_is_not_published_or_seeded(self):
+        def corrupt(*args, **kwargs):
+            self.install_output(*args, **kwargs)
+            (Path(kwargs['cwd']) / 'server.jar').write_bytes(b'bad download')
+        with patch.object(fixture, 'download', return_value=self.root / 'installer.jar'), \
+             patch.object(fixture, 'normalize_launcher'), \
+             patch.object(fixture.subprocess, 'run', side_effect=corrupt):
+            with self.assertRaisesRegex(RuntimeError, 'installed Fabric checksum mismatch'):
+                fixture.install_fabric('/java')
+        self.assertEqual(list(self.cache.glob('*.jar')), [])
+        self.assertFalse(fixture.SERVER.exists())
+        self.assertEqual(list(self.cache.glob('.fabric-install-*')), [])
+
+    def test_launcher_normalization_is_timestamp_independent(self):
+        import zipfile
+        outputs = []
+        for year in (2000, 2026):
+            path = self.root / f'launcher-{year}.jar'
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name in ('fabric-server-launch.properties', 'META-INF/MANIFEST.MF'):
+                    archive.writestr(zipfile.ZipInfo(name, (year, 2, 1, 0, 0, 0)), b'content')
+            fixture.normalize_launcher(path)
+            outputs.append(path.read_bytes())
+        self.assertEqual(*outputs)
+
+
 class WorldTests(unittest.TestCase):
     def test_presets_and_seed(self):
         for preset in [None, 'flat', 'populated']:
@@ -213,7 +352,7 @@ class FixtureTests(unittest.TestCase):
                  patch.object(fixture, 'process', return_value=None), \
                  patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
                  patch.object(fixture, 'download', return_value=api), \
-                 patch.object(fixture, 'digest', return_value=fixture.PINS['loader'][1]), \
+                 patch.object(fixture, 'install_fabric'), \
                  patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
                  patch('sys.stdout', new_callable=io.StringIO) as output:
                 launch.return_value.poll.return_value = None
@@ -255,7 +394,7 @@ class FixtureTests(unittest.TestCase):
                  patch.object(fixture, 'process', return_value=None), \
                  patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
                  patch.object(fixture, 'download', return_value=state / 'api.jar'), \
-                 patch.object(fixture, 'digest', return_value=fixture.PINS['loader'][1]), \
+                 patch.object(fixture, 'install_fabric'), \
                  patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
                  patch('sys.stdout', new_callable=io.StringIO):
                 launch.return_value.poll.return_value = None
@@ -265,6 +404,16 @@ class FixtureTests(unittest.TestCase):
     def test_helper_cap_defaults_to_one_for_conformance_and_eight_for_creative_demo(self):
         self.assertIn('max-helpers-per-owner=1\n', self._up_properties({}))
         self.assertIn('max-helpers-per-owner=8\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+
+    def test_creative_claim_radius_is_configurable_but_conformance_is_fixed(self):
+        self.assertIn('claim-radius=64\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+        self.assertIn('claim-radius=128\n', self._up_properties(
+            {'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_CLAIM_RADIUS': '128'}))
+        self.assertIn('claim-radius=8\n', self._up_properties({'CRAFTMAX_CLAIM_RADIUS': '128'}))
+        self.assertIn('profile=creative-sandbox\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+        for invalid in ('0', '7', '4097', 'bad', '-1', '1.5'):
+            with self.subTest(radius=invalid), self.assertRaisesRegex(RuntimeError, 'CRAFTMAX_CLAIM_RADIUS'):
+                self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_CLAIM_RADIUS': invalid})
 
     def test_explicit_helper_cap_wins_and_invalid_cap_fails_closed(self):
         self.assertIn('max-helpers-per-owner=1\n', self._up_properties(

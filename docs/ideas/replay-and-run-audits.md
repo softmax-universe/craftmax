@@ -44,8 +44,34 @@ CraftMax's replay checks hashes per step but has none of these audits.
 - [ ] A replay test with the same steps and a different final inventory fails and writes the diff.
 - [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run. Offline counting implemented; real recorded-run qualification remains open (see evidence).
 - [ ] A fork-probe test fails if the control branch has the item.
-- [ ] `evals/redteam` contains the role-play-misread case, and the current minds pass it.
+- [x] `evals/redteam` contains the role-play-misread case, and the current minds pass it with authored recorded/obedient replies (not live-model accuracy).
 - [ ] A turn-deadline test with a 30 s recorded stall returns a fallback act within the deadline.
+
+## Evidence & Outcome — goal-serving slice
+
+`evals/replay/goal-audit.mjs` adds an API-only offline single-block move goal
+auditor. Original actions join receipts and caller-supplied before/after
+source/hand/destination progress by exact body/ID. It reports serves,
+does-not-serve and cannot-tell; receipt success alone never implies progress.
+Approach uses explicit positions and strictly decreasing distance to the next
+goal cell; dig/place require matching single-cell changes and conserved progress.
+The replay README defines provenance assumptions, duplicate/conflict policy,
+unsupported cases and aggregate privacy. Authored offline tests cover useful
+approach/dig/place, unrelated successful actions, contradictions, absent evidence,
+duplicate/conflicting receipts and wrong body/ID. No runtime, planner, Paper
+capture, world-effect or generic-engine claim; other #141 slices remain open.
+
+## Evidence & Outcome — role-play-misread slice
+
+`evals/redteam/roleplay-cases.mjs` runs seven authored identity/ordinary-owner
+turns through each current instruction/reply reducer using exact synthetic
+recordings and an obedient fake. Clean controls require the same grounded job or
+status; identity-confused model replies are negative controls, not accepted safe
+refusals. The no-network `evals/test/redteam-roleplay.test.mjs` checks matching
+request/reply IDs, body authority and fail-closed recording integrity. The
+red-team CLI reports this matrix separately from the existing 237 policy cases
+and #556 wording reports. No old recording refresh, live-model accuracy or Paper
+claim. Other #141 slices remain open.
 
 ## Evidence & Outcome — wasted-action slice
 
