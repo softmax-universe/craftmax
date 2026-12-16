@@ -11,6 +11,64 @@ export function mountTelemetry({ document }) {
     const data = dataOf(value);
     return data?.args ?? data;
   };
+  // Read-only projection of native envelopes; never dispatch or infer geometry
+  // from architectural prose, dimensions, receipts or world observations.
+  function spatial(value) {
+    const cells = [];
+    let total = 0, found = false, budget = 2048;
+    const valid = cell => cell && ['x', 'y', 'z'].every(axis =>
+      Number.isInteger(cell[axis]) && Math.abs(cell[axis]) <= 30000000);
+    const air = cell => ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'].includes(cell.block);
+    function visit(item, depth = 0) {
+      if (--budget < 0 || depth > 12 || item == null) return;
+      if (typeof item === 'string') {
+        if (item.length > 262144) return;
+        try { visit(JSON.parse(item), depth + 1); } catch {}
+        return;
+      }
+      if (Array.isArray(item)) { for (const entry of item.slice(0, 512)) visit(entry, depth + 1); return; }
+      if (typeof item !== 'object') return;
+      if (Array.isArray(item.voxels)) {
+        found = true; total += item.voxels.length;
+        for (const cell of item.voxels.slice(0, 4096)) {
+          if (cells.length < 4096 && valid(cell) && !air(cell)) cells.push(cell);
+        }
+        return;
+      }
+      const op = item.op ?? item.skill ?? item.capability;
+      let args = item.args_json ?? item.args;
+      if (typeof args === 'string') {
+        try { args = args.length <= 262144 ? JSON.parse(args) : null; } catch { return; }
+      }
+      if (['mc.place', 'place', 'mc.fill_area', 'fill_area'].includes(op)) {
+        if (!valid(args) || air(args)) return;
+        const fill = op === 'mc.fill_area' || op === 'fill_area';
+        if (fill && (!valid({ x: args.x2, y: args.y2, z: args.z2 }) ||
+            (args.hollow != null && typeof args.hollow !== 'boolean'))) return;
+        found = true;
+        const low = ['x', 'y', 'z'].map(axis => Math.min(args[axis], fill ? args[axis + '2'] : args[axis]));
+        const high = ['x', 'y', 'z'].map(axis => Math.max(args[axis], fill ? args[axis + '2'] : args[axis]));
+        const size = high.map((n, i) => n - low[i] + 1);
+        total += size.reduce((a, b) => a * b, 1) - (args.hollow ? size.reduce((a, b) => a * Math.max(0, b - 2), 1) : 0);
+        // Skip hollow interiors rather than walking an arbitrarily large volume.
+        for (let x = low[0]; x <= high[0] && cells.length < 4096; x++) {
+          for (let y = low[1]; y <= high[1] && cells.length < 4096; y++) {
+            const interior = args.hollow && x > low[0] && x < high[0] && y > low[1] && y < high[1];
+            for (let z = low[2]; z <= high[2] && cells.length < 4096; z++) {
+              cells.push({ x, y, z, block: args.block });
+              if (interior && z === low[2] && high[2] > low[2]) z = high[2] - 1;
+            }
+          }
+        }
+        return;
+      }
+      for (const key of ['data', 'args', 'args_json', 'build_plan', 'plan', 'preview', 'actions', 'action', 'params', 'steps', 'placement_steps']) {
+        if (item[key] != null) visit(item[key], depth + 1);
+      }
+    }
+    visit(value);
+    return found ? { cells, total } : null;
+  }
   function drawBuild() {
     if (!context) return;
     const width = canvas.width, height = canvas.height;
@@ -69,13 +127,13 @@ export function mountTelemetry({ document }) {
     });
   }
   function update(key, value) {
-    if (key === 'build-plan') {
-      const data = payload(value), plan = data?.plan ?? data?.preview ?? data;
-      const source = Array.isArray(plan?.voxels) ? plan.voxels : [];
-      voxels = source.slice(0, 4096).filter(cell => cell && ['x','y','z'].every(axis => Number.isFinite(cell[axis]) && Math.abs(cell[axis]) <= 30000000)
-        && !['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'].includes(cell.block));
-      node('build-summary').textContent = source.length ? `Planned preview only · ${voxels.length}/${source.length} voxels displayed (cap 4096) · not world completion` : 'Unknown · no voxel projection received';
-      drawBuild();
+    if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
+      const projection = spatial(value);
+      if (projection) {
+        voxels = projection.cells;
+        node('build-summary').textContent = `Planned preview only · ${voxels.length}/${projection.total} voxels displayed (cap 4096) · not world completion`;
+        drawBuild();
+      }
     }
     if (key === 'memory') { memory.push(value); memory = memory.slice(-128); drawMemory(); }
     if (key === 'spend') {
@@ -113,7 +171,8 @@ export function mountTelemetry({ document }) {
   node('memory-reset')?.addEventListener('click', () => { Object.assign(memoryView, { zoom: 1, offset: 0 }); drawMemory(); });
   function reset() {
     memory = []; voxels = []; memoryView.offset = 0;
-    update('build-plan', null); update('spend', null); drawMemory();
+    node('build-summary').textContent = 'Unknown · no voxel projection received';
+    drawBuild(); update('spend', null); drawMemory();
   }
   reset();
   return { update, reset, view, memoryView };

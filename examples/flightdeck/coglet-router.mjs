@@ -108,7 +108,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
   const clear = () => {
     for (const key of Object.keys(panels)) { panels[key].length = 0; show(key); }
-    projection.reset();
+    projection.reset(); $('voice-subtitle').textContent = '';
   };
   const gap = message => { incomplete = true; $('connection').textContent = message; };
   const stream = new window.EventSource('/api/stream');
@@ -154,6 +154,9 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       }
       append('events', { type, data });
       if (['memory', 'build-plan', 'spend'].includes(type)) append(type, data);
+      if (type === 'voice.hud' && data.scope === 'daemon_ui' && typeof data.text === 'string') {
+        $('voice-subtitle').textContent = data.text;
+      }
       if (type === 'chat') append('chat', data?.text ?? data);
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
@@ -163,7 +166,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       }
     } catch { gap('Invalid daemon event · history incomplete'); }
   }
-  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
   window.addEventListener('pagehide', () => { stream.close(); voice.cancel(); });
@@ -176,7 +179,7 @@ export function daemonHTML(mountVoice) {
 <h1>CraftMax Flightdeck</h1><p id="connection">Connecting to resident Coglet daemon…</p><pre id="daemon"></pre>
 <p>Read-only telemetry. Commands go directly to the daemon. Acceptance is not completion. Unknown costs remain unknown.</p>
 <section><h2>Live chat</h2><pre id="chat"></pre><form id="chat-form"><select id="input-kind"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" aria-label="Message" required><button>Send</button></form><p id="admission"></p>
-<button id="ptt">Hold to talk</button><button id="duplex">Continuous voice</button><button id="voice-off">Voice off</button><p id="voice-status">Voice off · browser speech recognition, no Flightdeck model calls</p></section>
+<button id="ptt">Hold to talk</button><button id="duplex">Continuous voice</button><button id="voice-off">Voice off</button><p id="voice-subtitle" role="status"></p><p id="voice-status">Voice off · browser speech recognition, no Flightdeck model calls</p></section>
 <section><h2>Controls</h2><input id="body" placeholder="h_… (required for Fabric Stop)" aria-label="Helper body"><button id="pause">Pause</button><button id="stop">Stop</button><button id="resume">Resume admission</button><p>Pause/Stop cancel work. Resume permits new commands; it does not resume cancelled work.</p></section>
 <section><h2>Memory Timeline</h2><p id="memory-window"></p><canvas id="memory-canvas" width="900" height="120" style="width:100%;touch-action:none" aria-label="Retained memory timeline"></canvas><button id="memory-reset">Reset timeline</button><pre id="memory-detail"></pre><details><summary>Raw memory projections</summary><pre id="memory"></pre></details></section>
 <section><h2>Build Plan · 3D</h2><p id="build-summary"></p><p>Drag to rotate · wheel to zoom · planned preview is not placement evidence</p><canvas id="build-canvas" width="900" height="420" style="width:100%;touch-action:none" aria-label="Planned voxel preview"></canvas><button id="build-reset">Reset view</button><pre id="build-plan"></pre></section>

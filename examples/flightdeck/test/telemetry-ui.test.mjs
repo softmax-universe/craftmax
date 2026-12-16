@@ -151,3 +151,66 @@ test('interaction bounds, retention limits and malformed snapshots fail visibly 
   ui.event('stream.gap', {}, 152);
   assert.match(ui.node('connection').textContent, /gap.*incomplete/);
 });
+
+test('native action envelopes project spatial steps and preserve previews across prose reports', () => {
+  const ui = browser(), canvas = ui.node('build-canvas');
+  const place = { x: 4, y: 70, z: -2, block: 'minecraft:stone' };
+  const check = (type, data, count, sequence) => {
+    canvas.calls.length = 0;
+    ui.event(type, data, sequence);
+    assert.match(ui.node('build-summary').textContent, new RegExp(`${count}/${count}.*not world completion`));
+    assert.equal(canvas.calls.filter(([name]) => name === 'fill').length, count * 5);
+  };
+  check('action', { capability: 'minecraft.act', args: { op: 'mc.place', args_json: JSON.stringify(place) } }, 1, 1);
+  check('build-plan', { args: { build_plan: { placement_steps: [
+    { skill: 'place', args_json: JSON.stringify(place) },
+    { skill: 'fill_area', args_json: JSON.stringify({ ...place, x2: 5, y2: 70, z2: -2 }) }
+  ] } } }, 3, 2);
+  check('action', { capability: 'actor.assign_program', args: {
+    op: 'actor.assign_program', args_json: JSON.stringify({ program: 'build_plan', params: { steps: [
+      { op: 'mc.goto', args: place },
+      { op: 'mc.fill_area', args: { ...place, x: 6, x2: 4, y2: 72, z2: 0, hollow: true } }
+    ] } })
+  } }, 26, 3);
+  check('build-plan', { actions: [{ skill: 'place', args_json: JSON.stringify(place) },
+    { op: 'mc.place', args: { ...place, x: 5 } }] }, 2, 4);
+  const summary = ui.node('build-summary').textContent;
+  canvas.calls.length = 0;
+  for (const data of [
+    { args: { build_plan: { kind: 'build_brief', dimensions: { width: 9, height: 8, depth: 11 } } } },
+    { capability: 'product.report', args: { text: 'Done' } },
+    { op: 'mc.place', args_json: '{broken' },
+    { op: 'mc.fill_area', args: { ...place, x2: 1e100, y2: 70, z2: 0 } }
+  ]) ui.event('build-plan', data);
+  assert.equal(ui.node('build-summary').textContent, summary);
+  assert.equal(canvas.calls.length, 0);
+  assert.equal(ui.requests.length, 0);
+});
+
+test('large native solid and hollow fills expand only a bounded spatial projection', () => {
+  const ui = browser(), canvas = ui.node('build-canvas');
+  for (const hollow of [false, true]) {
+    canvas.calls.length = 0;
+    ui.event('action', { capability: 'minecraft.act', args: { op: 'mc.fill_area', args_json: JSON.stringify({
+      x: -100, y: 0, z: -100, x2: 100, y2: 200, z2: 100, hollow, block: 'minecraft:stone'
+    }) } });
+    const total = 201 ** 3 - (hollow ? 199 ** 3 : 0);
+    assert.match(ui.node('build-summary').textContent, new RegExp(`4096/${total}.*cap 4096.*not world completion`));
+    assert.equal(canvas.calls.filter(([name]) => name === 'fill').length, 4096 * 5);
+    assert.ok(canvas.calls.filter(([name]) => name === 'moveTo').every(([, x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+  }
+});
+
+test('daemon voice HUD displays a scoped subtitle without speech or commands', () => {
+  const ui = browser();
+  ui.event('voice.hud', { text: 'Build a tower', state: 'partial', body: 'h_pip', scope: 'daemon_ui' }, 1);
+  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tower');
+  ui.event('voice.hud', { text: 'Build a tall tower', state: 'final', body: 'h_pip', scope: 'daemon_ui' }, 2);
+  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
+  ui.event('voice.hud', { text: 'foreign', scope: 'other' }, 3);
+  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
+  assert.equal(ui.spoken.length, 0);
+  assert.equal(ui.requests.length, 0);
+  ui.snapshot(4);
+  assert.equal(ui.node('voice-subtitle').textContent, '');
+});
