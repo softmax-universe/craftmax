@@ -15,7 +15,9 @@ COPY sdk/js/package.json /app/node_modules/@softmax/craftmax-client/package.json
 COPY sdk/js/src/ /app/node_modules/@softmax/craftmax-client/src/
 COPY spec/ /app/node_modules/@softmax/craftmax-client/spec/
 COPY driver/src/schema.mjs driver/src/text-authority.mjs /app/driver/src/
+COPY driver/src/creative-build-job.mjs /app/driver/src/
 COPY connector/*.mjs /app/connector/
+COPY connector/data/recipes-1.21.8.json /app/connector/data/
 COPY connector/runtime/binding.py connector/runtime/runtime_transport.py connector/runtime/endpoint.mjs connector/runtime/upstream.json /app/connector/runtime/
 COPY connector/runtime/event_numbers.py connector/runtime/event-numbers.mjs /app/connector/runtime/
 COPY connector/runtime/vendor/ /app/connector/runtime/vendor/
