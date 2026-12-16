@@ -9,17 +9,25 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / '.github/workflows'
 
 
-def concurrency(workflow, event, ref):
+def concurrency(workflow, event, ref, run_id='100'):
     text = (WORKFLOWS / workflow).read_text()
     block = text.split('\nconcurrency:\n', 1)[1].split('\njobs:', 1)[0]
-    group = re.search(r'^  group: (.+)$', block, re.M).group(1)
+    group_match = re.search(r'^  group: (.+)$', block, re.M)
+    assert group_match
+    group = group_match.group(1)
     group = group.replace('${{ github.event_name }}', event).replace('${{ github.ref }}', ref)
-    expression = re.search(r'cancel-in-progress: \$\{\{ (.+) \}\}', block).group(1)
+    expression_match = re.search(r'cancel-in-progress: \$\{\{ (.+) \}\}', block)
+    assert expression_match
+    expression = expression_match.group(1)
     # Interpret only this deliberately small expression, not arbitrary YAML/code.
     expected = "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
     if expression != expected:
         raise AssertionError(f'Unexpected cancellation policy: {expression}')
     cancel = event == 'pull_request' or (event == 'push' and ref == 'refs/heads/main')
+    suffix = "${{ (" + expected + ") && 'superseding' || github.run_id }}"
+    if suffix not in group:
+        raise AssertionError('Non-superseding runs need unique identity, including pending runs')
+    group = group.replace(suffix, 'superseding' if cancel else run_id)
     return group, cancel
 
 
@@ -43,10 +51,13 @@ class WorkflowContract(unittest.TestCase):
                     self.assertNotIn('${{', group)
             for a, b in itertools.combinations(events, 2):
                 self.assertNotEqual(concurrency(workflow, *a[:2])[0], concurrency(workflow, *b[:2])[0])
-            # Successive heads of the same PR/main share a group and cancel.
-            for event, ref, expected in events[:3]:
-                self.assertEqual(concurrency(workflow, event, ref), concurrency(workflow, event, ref))
-                self.assertTrue(concurrency(workflow, event, ref)[1])
+            # GitHub also replaces pending runs when cancel-in-progress is false.
+            # Distinct dispatch/schedule/queue runs must never share their group.
+            for event, ref, expected in events:
+                first = concurrency(workflow, event, ref, '100')
+                second = concurrency(workflow, event, ref, '101')
+                self.assertEqual(first[0] == second[0], expected)
+                self.assertEqual(first[1], expected)
 
     def test_native_queue_coverage_and_summary(self):
         text = (WORKFLOWS / 'factory-companion.yml').read_text()

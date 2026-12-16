@@ -21,7 +21,7 @@ permissions:
 # behind or replaces a push run. Only superseded PR heads and superseded main
 # pushes are cancelled; merge_group refs are per queue entry and never cancelled.
 concurrency:
-  group: demo-${{ github.event_name }}-${{ github.ref }}
+  group: demo-${{ github.event_name }}-${{ github.ref }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'superseding' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 jobs:
