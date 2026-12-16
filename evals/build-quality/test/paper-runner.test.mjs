@@ -78,6 +78,27 @@ function physicalDouble(scenarios,log=[]) {
   };
 }
 const preview=f=>({type:'preview',preview:{id:'trusted-preview',expected:f.expected}});
+test('tick-enabled lifecycle passes inference/action hooks and restores before quiescence',async()=>{
+  const physical=physicalDouble({one:{}}),commands=[];
+  let gate;
+  physical.ownsDisposableServer=true;
+  physical.tickCommand=async({command})=>{commands.push(command);};
+  physical.configureTicks=async({tickGate})=>{gate=tickGate;};
+  const next=physical.nextEvent;
+  physical.nextEvent=async args=>{
+    await gate.inference(async()=>{assert.ok(['tick freeze','tick step stop'].includes(commands.at(-1)));});
+    return gate.action(()=>next(args));
+  };
+  const quiesce=physical.quiesce;
+  physical.quiesce=async args=>{
+    assert.deepEqual(commands.slice(-3),['tick sprint stop','tick unfreeze','tick rate 20']);
+    return quiesce(args);
+  };
+  const result=await runPaperRun({...config,scheduled:[{id:'one',caseId:'cow'}],physicalPort:physical,
+    port:recordedJudgePort(records),tickMode:'frozen-step',freezeDuringLlm:true});
+  assert.equal(result.results[0].completion,'done');
+  assert.ok(commands.includes('tick step 20'));
+});
 
 // One calibrated run exercises many independent slots; no expensive calibration
 // bypass or injected scoring implementation is needed for offline lifecycle tests.

@@ -46,8 +46,26 @@
     {
       "id": "clear_area",
       "version": 1,
-      "op": "mc.clear_area",
-      "description": "Clear an observed box top-down, at most 96 cells. args_json: {x,y,z,x2,y2,z2,blocks?,floor_y}; blocks is a list of 1..16 distinct namespaced block IDs. Set floor_y to confirmed support Y and start above it."
+      "op": "actor.assign_program",
+      "description": "Assign the entire observed clearing volume (up to 262144 cells) to this body Actor. It continuously sweeps top-down with adapter-safe parcels and auto-approach, with no planner calls between parcels. args_json: {x,y,z,x2,y2,z2,blocks?,floor_y}; blocks is a list of 1..16 distinct namespaced block IDs. Set floor_y to confirmed support Y and start above it. Use level_area instead when asked to level, flatten or make a flat spot; clear_area alone does not fill valleys."
+    },
+    {
+      "id": "level_area",
+      "version": 1,
+      "op": "actor.assign_program",
+      "description": "Assign a whole grounded hillside surface pad to the continuous Actor: clear above floor_y, descend each exposed column from floor_y through air/water to the first observed non-water solid or lower bound y, then fill observed gaps bottom-up. Never probe below intact solids; preserve caves beneath them. args_json: {x,y,z,x2,y2,z2,floor_y,fill_block?}; inclusive bounds <=262144 cells with floor_y inside and worst-case acts <=100000 (above-floor parcels plus per-cell drain and fill). y is the observed supported fill base, y2 the observed clearing ceiling. Default fill_block minecraft:dirt. Ground full extent first; never invent subsurface depth or permission. For \"pip clear 50 x 50 area, make a flat spot\" choose level_area once, not clear strips. Unqualified \"clear a 20x20 area\" uses clear_area once; no filling unless requested."
+    },
+    {
+      "id": "build_plan",
+      "version": 1,
+      "op": "actor.assign_program",
+      "description": "Assign a complete multi-part build to this body Actor. args_json: {steps:[{skill,args_json},...]}; 1..256 validated place/fill_area/blueprint/goto steps. Executes continuously without model pauses, with auto-approach. Ground all coordinates and stock first; each area/blueprint step remains adapter-bounded."
+    },
+    {
+      "id": "follow_owner",
+      "version": 1,
+      "op": "actor.assign_program",
+      "description": "Continuously follow the owner until explicitly interrupted or stopped, without planner renewals. args_json: {dist}; integer 2..8. Use for imperative \"follow me\"; do not renew bounded follow in planner rounds."
     },
     {
       "id": "blueprint",

@@ -273,8 +273,8 @@
   },
   "sdk/js/src/transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a4b087338ebaa838427a5c88c6a3de52f6f80c2ef3424a4cb4abe59cfadd1662",
-    "callsSignature": "e9b847a736fe3b9e475060aad28c6695b46307e7e63f34be8766749d3fba2dd0",
+    "executableSignature": "e38b34275b0c9026da5213739c89ff10a56a57900aaa9d509b725b20e3a03800",
+    "callsSignature": "1ed31c8bce323d886ad64e01a6b660e900089d6638235c3d427f1e9dda6c3735",
     "callCount": 69,
     "sendSites": [
       {
