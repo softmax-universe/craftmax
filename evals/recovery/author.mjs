@@ -4,6 +4,7 @@
 // exact request/reply recordings so replay needs no backend, provider or network.
 import {writeFile} from 'node:fs/promises';
 import {context,from,to} from '../programs/owner-fixtures.mjs';
+import {dialogue} from '../../minds/village-director/dialogue.js';
 import {landmarks} from '../../minds/village-director/index.js';
 import {captureBackend,makeHarness,replaySnapshot,scoreRecovery} from './first-error.mjs';
 
@@ -58,6 +59,47 @@ const cases=[
     continuation:[tick(12_000),tick(51_000)],replies:[{line:'bread'},{line:'books'}]},
 ];
 
+// Remaining first-error variants. Keep distinct faults even when the safe response
+// is identical: adapter code changes must not silently remove a recovery boundary.
+for(const code of ['no_item','no_owner_online'])cases.push({
+  ...cases.find(c=>c.id==='programs-execution-not-in-claim-refusal'),
+  id:`programs-execution-${code}`,firstError:{kind:'mc.result',correlation_id:'$inFlight',payload:rejected(code)},
+  continuation:[stopped,line('i2','move source to target')],
+  ...(code==='no_item'?{
+    prefix:[line('i1','move source to target'),arrived(from),
+      {kind:'mc.result',correlation_id:'$inFlight',payload:{status:'done',code:'broken',evidence:{changed:[{pos:from,from:'minecraft:stone',to:'minecraft:air'}]}}},arrived(to)],
+    tail:[arrived(from),{kind:'mc.result',correlation_id:'$inFlight',payload:{status:'done',code:'broken',evidence:{changed:[{pos:from,from:'minecraft:stone',to:'minecraft:air'}]}}},arrived(to)],
+    limits:{physical:3,modelCalls:2},
+  }:{}),
+});
+cases.push({
+  ...cases[0],id:'programs-stagnation-no-op-receipt',outcome:'fail-closed-then-replan',
+  firstError:{kind:'mc.result',correlation_id:'$inFlight',payload:{status:'done',code:'arrived',evidence:{pos:{x:0,y:78,z:0}}}},
+});
+cases.push({
+  ...cases.find(c=>c.id==='director-stagnation-blocked-routes'),
+  id:'director-execution-not-in-claim',errorClass:'execution',
+  firstError:tick(60_000,{'villager.move':rejected('not_in_claim')}),
+});
+cases.push({
+  ...cases.find(c=>c.id==='director-direction-off-menu-line'),
+  id:'director-stagnation-repeated-line',errorClass:'stagnation',
+  replies:[{line:'forge'},{line:'books'}],
+});
+cases.push({
+  ...dirBase,id:'director-stagnation-empty-encounters',errorClass:'stagnation',villagers:apart,
+  limits:{physical:2,modelCalls:1},outcome:'degrade-then-resume',requiredReports:[],prefix:[],prefixReplies:[],
+  firstError:tick(0),continuation:[tick(1),tick(6_000),tick(60_000),tick(60_001)],replies:[{line:'forge'}],
+});
+cases.push({
+  ...cases.find(c=>c.id==='director-execution-speech-window-closed'),
+  id:'director-execution-interrupted-speech',
+  // The host returns a late success after the audience has left and returned.
+  // The epoch fence must still discard it, not append gossip or advance the turn.
+  firstError:{...tick(6_000),interruptSpeech:true},
+  continuation:[tick(6_001),tick(12_000),tick(18_000)],replies:[{line:'bread'},{line:'books'},{line:'agree'}],
+});
+
 const rows=[];
 for(const c of cases) {
   // 1) drive the real machine to the boundary with scripted prefix replies.
@@ -75,6 +117,12 @@ for(const c of cases) {
   fixture.recordings=seen;
   // 3) freeze the trace observed from pure replay.
   fixture.expected=await replaySnapshot({...fixture,expected:undefined});
+  fixture.limits={...fixture.limits,actions:fixture.expected.actions.length};
+  fixture.recovery=c.system==='programs'?{banned:c.errorClass!=='direction'}
+    :c.id.includes('routes')||c.id==='director-execution-not-in-claim'?{routesAdvance:true}
+    :{gossip:c.id.includes('empty-encounters')?`Tavi: ${dialogue.forge}`
+      :c.id.includes('interrupted')?`Mira: ${dialogue.agree}`:`Tavi: ${dialogue.books}`};
+  if(c.id.includes('interrupted'))fixture.recovery.forbiddenGossip=`Mira: ${dialogue.bread}`;
   const score=scoreRecovery(fixture,fixture.expected);
   if(score.failures.some(f=>f!=='recovery-trace'))throw Error(`${c.id}: ${score.failures}`);
   rows.push(fixture);
