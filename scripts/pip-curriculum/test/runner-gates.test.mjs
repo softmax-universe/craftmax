@@ -23,5 +23,8 @@ test('runner enforces observed latency and spin gates, retains failed metrics an
   const events=(await readFile(report.events,'utf8')).trim().split('\n').map(JSON.parse);
   const gate=events.find(e=>e.type==='episode_gates');assert.equal(gate.passed,['pass','recall'].includes(mode),mode);
   assert.ok(Object.hasOwn(report.results[0],'latency'));
+  // Failed live gates must keep the measurements and defects (never gates:null).
+  if(mode==='slow'||mode==='spin'||mode==='missing-action'||mode==='zombie'){const g=report.results[0].gates;assert.ok(g&&g.passed===false&&g.defects.length>0,mode);assert.match(report.results[0].reason,/Live gates failed/);}
+  else assert.equal(report.results[0].gates.passed,true);
  }
 });
