@@ -50,7 +50,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -502,7 +501,7 @@ dependencies = [
 [[package]]
 name = "coglet-cli"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "anyhow",
  "clap",
@@ -528,16 +527,20 @@ dependencies = [
 [[package]]
 name = "coglet-common"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
+ "ed25519-dalek 2.2.0",
+ "reqwest 0.13.5",
  "rusqlite",
+ "rustls",
+ "rustls-platform-verifier",
  "sha2 0.10.9",
 ]
 
 [[package]]
 name = "coglet-db"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-common",
  "coglet-engine",
@@ -551,9 +554,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-decision-core"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
+
+[[package]]
 name = "coglet-engine"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "anyhow",
  "wasm-encoder 0.245.1",
@@ -563,7 +571,7 @@ dependencies = [
 [[package]]
 name = "coglet-engine-wamr"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "cmake",
  "coglet-engine",
@@ -573,7 +581,7 @@ dependencies = [
 [[package]]
 name = "coglet-factory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -586,7 +594,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-guest-rust",
  "coglet-types",
@@ -598,7 +606,7 @@ dependencies = [
 [[package]]
 name = "coglet-fast-loop-reference"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
@@ -610,7 +618,7 @@ dependencies = [
 [[package]]
 name = "coglet-fs"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "fs2",
  "serde_json",
@@ -621,7 +629,7 @@ dependencies = [
 [[package]]
 name = "coglet-guest-macros"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -630,8 +638,9 @@ dependencies = [
 [[package]]
 name = "coglet-guest-rust"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
+ "coglet-decision-core",
  "coglet-guest-macros",
  "coglet-types",
  "serde",
@@ -643,7 +652,7 @@ dependencies = [
 [[package]]
 name = "coglet-hub"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-common",
  "coglet-db",
@@ -678,7 +687,7 @@ dependencies = [
 [[package]]
 name = "coglet-llm"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-common",
  "coglet-proto",
@@ -697,7 +706,7 @@ dependencies = [
 [[package]]
 name = "coglet-memory"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "serde",
  "serde_json",
@@ -706,7 +715,7 @@ dependencies = [
 [[package]]
 name = "coglet-proto"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "ciborium",
  "coglet-common",
@@ -730,7 +739,7 @@ dependencies = [
 [[package]]
 name = "coglet-runtime"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "cc",
  "coglet-common",
@@ -753,7 +762,7 @@ dependencies = [
 [[package]]
 name = "coglet-transform"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "coglet-common",
  "coglet-engine",
@@ -770,7 +779,7 @@ dependencies = [
 [[package]]
 name = "coglet-types"
 version = "0.1.0"
-source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+source = "git+https://github.com/softmax-universe/coglet?rev=9c5c08929a0031dd0e3c7120837857c35c83e790#9c5c08929a0031dd0e3c7120837857c35c83e790"
 dependencies = [
  "ciborium",
  "regex",
@@ -4101,7 +4110,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

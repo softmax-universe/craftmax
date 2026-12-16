@@ -44,8 +44,8 @@ test('clickHelper and chooseMenu interfaces drive fake-backed helper UI',async()
 test('PlayerOwner real UI seam is explicit, injectable and tested against fake',async()=>{
   const {client,adapter}=owner(); await client.logOn();
   const unavailable=new PlayerOwner({port:1});
-  await assert.rejects(unavailable.clickHelper({helper:adapter.state('Owner').helper}),/unavailable/);
-  await assert.rejects(unavailable.chooseMenu({job:'build'}),/unavailable/);
+  await assert.rejects(unavailable.clickHelper({helper:adapter.state('Owner').helper}),/requires explicit helperUI configuration/);
+  await assert.rejects(unavailable.chooseMenu({job:'build'}),/requires explicit helperUI configuration/);
   const p=new PlayerOwner({port:1},{helperUI:{clickHelper:(_p,a,o)=>client.clickHelper(a,o),chooseMenu:(_p,a,o)=>client.chooseMenu(a,o)}});
   await p.clickHelper({helper:adapter.state('Owner').helper});
   client.adapter.act('Owner','menu.open',{jobs:['haul']}); await p.chooseMenu({job:'haul'});

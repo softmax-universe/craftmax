@@ -1,0 +1,23 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.escape_liquid",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hazard-escape_liquid",
+    "result": {
+      "status": "done",
+      "code": "escaped",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 64,
+          "z": 2
+        },
+        "changed": [],
+        "descended": 0
+      }
+    }
+  }
+}
