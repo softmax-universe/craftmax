@@ -171,9 +171,13 @@ pub(crate) async fn pump(
                     .unwrap_or(Value::Null);
                 if op == "actor.assign_program" {
                     let outcome = match args["program"].as_str() {
-                        Some("follow_owner") => follow::run(&action, &args, &t, &p, f.as_ref()).await,
+                        Some("follow_owner") => {
+                            follow::run(&action, &args, &t, &p, f.as_ref()).await
+                        }
                         Some(name) => program::run(name, &action, &args, &t, &p, f.as_ref()).await,
-                        None => program::actor_outcome("rejected", Some("missing_program"), json!({})),
+                        None => {
+                            program::actor_outcome("rejected", Some("missing_program"), json!({}))
+                        }
                     };
                     let _ = api
                         .product_event(
@@ -187,16 +191,8 @@ pub(crate) async fn pump(
                 }
                 let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
                     if let Some(f) = f {
-                        program::call_with_approach(
-                            &f,
-                            op,
-                            &body,
-                            &args,
-                            &action["id"],
-                            &t,
-                            &p,
-                        )
-                        .await
+                        program::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
+                            .await
                     } else {
                         Err("Fabric unavailable".into())
                     }

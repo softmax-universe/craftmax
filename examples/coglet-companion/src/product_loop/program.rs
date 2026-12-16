@@ -60,8 +60,12 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     }
     let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
     if status == Some("rejected") && reach_code(code) {
-        let no_changes = evidence.get("changed").is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
-        let no_completed = evidence.get("completed").is_none_or(|c| c.as_u64() == Some(0));
+        let no_changes = evidence
+            .get("changed")
+            .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
+        let no_completed = evidence
+            .get("completed")
+            .is_none_or(|c| c.as_u64() == Some(0));
         return no_changes && no_completed;
     }
     status == Some("failed")
@@ -71,13 +75,24 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
 }
 
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint") {
+    if !matches!(
+        op,
+        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+    ) {
         return None;
     }
-    let (x, y, z) = (args["x"].as_i64()?, args["y"].as_i64()?, args["z"].as_i64()?);
+    let (x, y, z) = (
+        args["x"].as_i64()?,
+        args["y"].as_i64()?,
+        args["z"].as_i64()?,
+    );
     let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
     let clamp_y = |v: i64| v.clamp(-64, 319);
-    let side_x = if x > -29_999_998 { clamp_xz(x - 2) } else { clamp_xz(x + 2) };
+    let side_x = if x > -29_999_998 {
+        clamp_xz(x - 2)
+    } else {
+        clamp_xz(x + 2)
+    };
     if op == "mc.place" {
         return Some(if y >= 318 {
             json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
@@ -113,7 +128,9 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
 }
 
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
-    let Ok(t) = telemetry.lock() else { return false };
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
     if t.product["active"]["play_profile"].as_str() == Some("creative-sandbox") {
         return true;
     }
@@ -189,7 +206,14 @@ fn incomplete_done_code(receipt: &Value, inner: &Value) -> Option<String> {
     })
 }
 
-fn step_failure_evidence(completed: usize, total: usize, idx: usize, op: &str, cells_changed: u64, inner: &Value) -> Value {
+fn step_failure_evidence(
+    completed: usize,
+    total: usize,
+    idx: usize,
+    op: &str,
+    cells_changed: u64,
+    inner: &Value,
+) -> Value {
     let mut out = json!({
         "completed_steps": completed,
         "total_steps": total,
@@ -234,7 +258,8 @@ async fn run_steps(
                 json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed}),
             );
         };
-        let result = call_with_approach(fabric, &op, &body, &args, &action["id"], telemetry, paused).await;
+        let result =
+            call_with_approach(fabric, &op, &body, &args, &action["id"], telemetry, paused).await;
         let Ok(receipt) = result else {
             return actor_outcome(
                 "uncertain",
@@ -281,7 +306,9 @@ async fn run_steps(
     )
 }
 
-pub(super) fn slice_clear_area_parcels(params: &Value) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+pub(super) fn slice_clear_area_parcels(
+    params: &Value,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
     const MAX_CELLS: i64 = 96;
     const MAX_PARCELS: usize = 4096;
     let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
@@ -296,7 +323,10 @@ pub(super) fn slice_clear_area_parcels(params: &Value) -> std::result::Result<Ve
     let min_z = z1.min(z2);
     let max_z = z1.max(z2);
     let blocks = params.get("blocks").cloned();
-    if blocks.as_ref().is_some_and(|v| !v.is_null() && !v.is_array()) {
+    if blocks
+        .as_ref()
+        .is_some_and(|v| !v.is_null() && !v.is_array())
+    {
         return Err("invalid_blocks");
     }
     if min_y > max_y {
@@ -305,7 +335,11 @@ pub(super) fn slice_clear_area_parcels(params: &Value) -> std::result::Result<Ve
     let span_x = max_x - min_x + 1;
     let span_y = max_y - min_y + 1;
     let span_z = max_z - min_z + 1;
-    if span_x <= 0 || span_y <= 0 || span_z <= 0 || span_x.saturating_mul(span_y).saturating_mul(span_z) > 262_144 {
+    if span_x <= 0
+        || span_y <= 0
+        || span_z <= 0
+        || span_x.saturating_mul(span_y).saturating_mul(span_z) > 262_144
+    {
         return Err("invalid_region");
     }
     let chunk_x = span_x.min(MAX_CELLS);
@@ -344,8 +378,15 @@ pub(super) async fn run(
 ) -> Value {
     match program_name {
         name if name == "build_plan" || name.starts_with("learned_") => {
-            let Some(raw_steps) = program["params"]["steps"].as_array().filter(|s| !s.is_empty()) else {
-                return actor_outcome("rejected", Some("invalid_steps"), json!({"completed_steps": 0}));
+            let Some(raw_steps) = program["params"]["steps"]
+                .as_array()
+                .filter(|s| !s.is_empty())
+            else {
+                return actor_outcome(
+                    "rejected",
+                    Some("invalid_steps"),
+                    json!({"completed_steps": 0}),
+                );
             };
             let mut steps = Vec::with_capacity(raw_steps.len());
             for step in raw_steps {
@@ -353,20 +394,38 @@ pub(super) async fn run(
                     step["op"].as_str().filter(|op| op.starts_with("mc.")),
                     step.get("args").filter(|a| a.is_object()),
                 ) else {
-                    return actor_outcome("rejected", Some("invalid_steps"), json!({"completed_steps": 0}));
+                    return actor_outcome(
+                        "rejected",
+                        Some("invalid_steps"),
+                        json!({"completed_steps": 0}),
+                    );
                 };
                 steps.push((op.to_string(), args.clone()));
             }
-            run_steps(steps, "build_plan_completed", action, telemetry, paused, fabric).await
+            run_steps(
+                steps,
+                "build_plan_completed",
+                action,
+                telemetry,
+                paused,
+                fabric,
+            )
+            .await
         }
         "clear_area" => match slice_clear_area_parcels(&program["params"]) {
-            Ok(steps) if steps.is_empty() => {
-                actor_outcome("done", Some("area_cleared"), json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}))
-            }
+            Ok(steps) if steps.is_empty() => actor_outcome(
+                "done",
+                Some("area_cleared"),
+                json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
+            ),
             Ok(steps) => run_steps(steps, "area_cleared", action, telemetry, paused, fabric).await,
             Err(code) => actor_outcome("rejected", Some(code), json!({"completed_steps": 0})),
         },
-        _ => actor_outcome("rejected", Some("unsupported_program"), json!({"program": program_name})),
+        _ => actor_outcome(
+            "rejected",
+            Some("unsupported_program"),
+            json!({"program": program_name}),
+        ),
     }
 }
 
@@ -378,7 +437,15 @@ mod tests {
 
     #[test]
     fn spatial_and_movement_ops_use_full_60s_deadline() {
-        for op in ["mc.fill_area", "mc.clear_area", "mc.blueprint", "mc.collect", "mc.goto", "mc.place", "mc.dig"] {
+        for op in [
+            "mc.fill_area",
+            "mc.clear_area",
+            "mc.blueprint",
+            "mc.collect",
+            "mc.goto",
+            "mc.place",
+            "mc.dig",
+        ] {
             assert_eq!(deadline_s(op), 60, "expected 60s deadline for {op}");
         }
         for op in ["mc.query", "mc.stop", "mc.follow"] {
@@ -390,7 +457,8 @@ mod tests {
     fn clear_area_parcels_sweep_top_down_within_96_cells() {
         let parcels = slice_clear_area_parcels(&json!({
             "x": 0, "y": 63, "z": 0, "x2": 15, "y2": 66, "z2": 15, "floor_y": 64
-        })).unwrap();
+        }))
+        .unwrap();
         // Only y=66 then y=65 are above floor_y=64; 16x16 = 256 cells -> 3 parcels per layer (16x6, 16x6, 16x4).
         assert_eq!(parcels.len(), 6);
         assert_eq!(parcels[0].1["y"], 66);
@@ -402,7 +470,13 @@ mod tests {
             let dz = (args["z2"].as_i64().unwrap() - args["z"].as_i64().unwrap()).abs() + 1;
             assert!(dx * dy * dz <= 96);
         }
-        assert!(slice_clear_area_parcels(&json!({"x": 0, "y": 64, "z": 0, "x2": 5, "y2": 64, "z2": 5, "floor_y": 64})).unwrap().is_empty());
+        assert!(
+            slice_clear_area_parcels(
+                &json!({"x": 0, "y": 64, "z": 0, "x2": 5, "y2": 64, "z2": 5, "floor_y": 64})
+            )
+            .unwrap()
+            .is_empty()
+        );
     }
 
     #[test]
@@ -615,7 +689,10 @@ mod tests {
             Some(json!({"x": -29_999_998, "y": 319, "z": 5, "r": 1}))
         );
         assert_eq!(
-            approach_target("mc.blueprint", &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})),
+            approach_target(
+                "mc.blueprint",
+                &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})
+            ),
             Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
         );
     }
@@ -625,9 +702,15 @@ mod tests {
         let benign = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "already_air"}, {"code": "filtered"}]}}});
         assert_eq!(incomplete_done_code(&benign, &benign["result"]), None);
         let claimed = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "not_in_claim"}]}}});
-        assert_eq!(incomplete_done_code(&claimed, &claimed["result"]).as_deref(), Some("not_in_claim"));
+        assert_eq!(
+            incomplete_done_code(&claimed, &claimed["result"]).as_deref(),
+            Some("not_in_claim")
+        );
         let trunc = json!({"truncated": true, "result": {"status": "done"}});
-        assert_eq!(incomplete_done_code(&trunc, &trunc["result"]).as_deref(), Some("truncated"));
+        assert_eq!(
+            incomplete_done_code(&trunc, &trunc["result"]).as_deref(),
+            Some("truncated")
+        );
 
         let huge = json!({
             "status": "timed_out",

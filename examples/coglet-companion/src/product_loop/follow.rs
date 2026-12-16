@@ -25,7 +25,9 @@ pub(super) async fn run(
     loop {
         // Recheck the original flight and owner binding before every new leg.
         // A receipt finishes a leg, never grants authority to renew after Stop.
-        let Some(body) = super::program::authorized_body(telemetry, paused, &action["id"], Some(&intent)) else {
+        let Some(body) =
+            super::program::authorized_body(telemetry, paused, &action["id"], Some(&intent))
+        else {
             return outcome("cancelled");
         };
         let result = fabric

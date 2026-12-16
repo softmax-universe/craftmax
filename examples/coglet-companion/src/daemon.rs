@@ -581,10 +581,9 @@ impl Owner {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
                     if kind == "user.request" {
-                        let body_entry = t
-                            .bodies
-                            .as_array()
-                            .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]));
+                        let body_entry = t.bodies.as_array().and_then(|bodies| {
+                            bodies.iter().find(|b| b["body"] == t.state["body"])
+                        });
                         if let Some(ops) = body_entry
                             .and_then(|body| body.pointer("/data/capabilities/ops"))
                             .filter(|s| s.is_array())
