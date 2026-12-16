@@ -120,8 +120,12 @@ export async function run(options, config = {}) {
       // The daemon turns a plain chat into steering while a turn is active and then
       // requires that turn's correlation; otherwise mint a fresh ID so cleanup can
       // address it even if the POST outcome is ambiguous.
-      turn = chatCorrelation(turn, steering, turn ? (await deck.overview()).status?.busy === true : false);
-      const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering ? { steering: true } : {}) });
+      const active = turn ? (await deck.overview()).status?.busy === true : false;
+      turn = chatCorrelation(turn, steering, active);
+      // Reusing an active turn must be explicit steering: if it settles before the
+      // POST lands, the daemon accepts steering against the settled correlation but
+      // rejects a plain chat reusing it as an already-admitted request.
+      const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering || active ? { steering: true } : {}) });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');
       return admission;

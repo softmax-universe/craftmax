@@ -51,3 +51,28 @@ test('plain chat during an active turn reuses its correlation; idle chat mints a
   assert.match(fresh, /^[a-f0-9]{32}$/); assert.notEqual(fresh, 'a'.repeat(32));
   assert.match(chatCorrelation(undefined, false, false), /^[a-f0-9]{32}$/);
 });
+
+test('interruption during an active turn is sent as steering on the active correlation', async t => {
+  const output = await mkdtemp(join(tmpdir(), 'curriculum-steer-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  const chats = []; let busy = false;
+  const deck = {
+    get: async () => ({ entries: [
+      ...(chats.length ? [{ seq: 1, kind: 'action', phase: 'dispatch-attempt', id: 'f1', op: 'mc.follow' }] : []),
+      ...(chats.length > 1 ? [{ seq: 2, kind: 'action', phase: 'result', id: 'f1', op: 'mc.follow', status: 'cancelled' },
+        { seq: 3, kind: 'action', phase: 'dispatch-attempt', id: 'b1', op: 'mc.place_block' }] : []),
+    ] }),
+    overview: async () => ({ server_session: 's', state: { body: 'h_pip' }, status: { connected: true, busy }, chat: [] }),
+    post: async (path, body) => {
+      if (path === '/api/command') return { ok: true, result: { guest: { committed: { journal: { status: 'committed' } } }, stop: { result: { status: 'done', code: 'stopped' } } } };
+      chats.push(body); busy = true; return { accepted: true, steering: body.steering === true };
+    },
+  };
+  const gaze = { x: 0, y: 64, z: 0 };
+  await run({ episode: 'follow-to-build', output, timeoutMs: 1500 }, { ownedFixture: true, deck, player: { gaze: async () => {}, close: async () => {} }, gaze });
+  assert.ok(chats.length >= 2, 'episode sends a request then an interruption');
+  assert.equal(chats[0].steering, undefined);
+  assert.match(chats[0].correlation_id, /^[a-f0-9]{32}$/);
+  assert.equal(chats[1].steering, true, 'interruption is explicit steering');
+  assert.equal(chats[1].correlation_id, chats[0].correlation_id);
+});
