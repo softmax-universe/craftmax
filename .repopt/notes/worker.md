@@ -1,9 +1,8 @@
 # CraftMax worker notes
 
-Demo owns daemon lifecycle; port25801. Server grading: evals/graders/README.md.
-Owner: evals/owner/helper-ui.README.md.
-Flightdeck JS orchestration deleted; historical Deck commands inactive.
-Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
+Server grading: evals/graders/README.md. Owner: evals/owner/helper-ui.README.md.
+Flightdeck JS orchestration deleted; historical commands inactive.
+Daemon lifecycle/port25801/limits: `examples/flightdeck/README.md`.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
 - Actors: pinned Rust daemon tests; partial receipts escalate, superseded receipts are history.
@@ -15,7 +14,6 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
-- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.

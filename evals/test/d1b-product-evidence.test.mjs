@@ -205,7 +205,9 @@ for(const [original,artifact,artifactRef] of [
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
  // Preserve the real prior capture before Flightdeck retirement/main integration.
- ['cd72173b','d1b-product-stories.jsonl','cd72173b']
+ ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
+ // Preserve actual Flightdeck-retirement executions before server-event integration.
+ ['9b049890','d1b-product-stories.jsonl','af2284ce']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
