@@ -521,6 +521,10 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           }
         }, 50);
       }
+      if (op === 'mc.dig' && bridge.secondView) {
+        record.secondView = bridge.secondView.begin({ ...pos(args), block: previous.replace(/^minecraft:/, '') });
+        if (!record.secondView) return result(op, 'failed', 'interrupted');
+      }
       let receipt = await bridge.port.run(request.id, op, upstreamArgs, { deadline_s: request.params.deadline_s, expiresAt: record.expiresAt });
       if (receipt?.code === 'cleanup_failed' || bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined');
       if (op === 'mc.goto' && receipt?.cleanup === 'released' && ['no_path','no_progress'].includes(receipt.code) && ['failed','rejected'].includes(receipt.status)) {
@@ -583,6 +587,20 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
             await new Promise(resolve=>setTimeout(resolve,20)); end=observe();
             if(!live(end)) return result(op,'cancelled','body_gone');
           }
+          if (record.secondView) {
+            const valid = () => {
+              if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+              const current = observe();
+              return !closed && !record.reason && performance.now() < record.expiresAt && live(current) && current.sessionId === before.sessionId;
+            };
+            const confirmed = await record.secondView.confirm({ expiresAt: record.expiresAt, valid });
+            cancelled = interrupted(op, record); if (cancelled) return cancelled;
+            if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+            const final = bridge.inspectBlock?.(args);
+            cancelled = interrupted(op, record); if (cancelled) return cancelled;
+            if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+            if (!confirmed || !valid() || !final || final.sessionId !== before.sessionId || !same(final.pos,args) || !air(resource(final.block)) || !record.secondView.current()) return result(op, 'failed', 'interrupted');
+          }
           return result(op, 'done', 'broken', { changed: [{ pos: pos(args), from: previous, to: resource(post.block) }], held: end.held ? stack(end.held) : null });
         }
       }
@@ -597,7 +615,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');
       if (error instanceof PortError && cancellations.has(error.code)) return result(op, 'cancelled', error.code);
       throw error; // In particular cleanup_failed must fence the endpoint.
-    } finally { clearInterval(record.progressTimer); if (active === record) active = null; }
+    } finally { record.secondView?.close(); clearInterval(record.progressTimer); if (active === record) active = null; }
   }
   return {
     get closed() { return closed; },

@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-director-evidence-isolation','862751fd','d1b-main-862751fd-product-stories.jsonl'],
  ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
  ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
  ['before-Factory-speech','94f78351','d1b-before-factory-speech-product-stories.jsonl'],
@@ -205,7 +206,9 @@ for(const [original,artifact,artifactRef] of [
  // Preserve the client-adapter schema capture before merged reflex requalification.
  ['7f39b067','d1b-product-stories.jsonl','c5430eaf'],
  // Preserve reflex integration capture before merged client-adapter requalification.
- ['dcf220bf','d1b-product-stories.jsonl','d405e1cc']
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
+ // Preserve the real prior capture before Flightdeck retirement/main integration.
+ ['cd72173b','d1b-product-stories.jsonl','cd72173b']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

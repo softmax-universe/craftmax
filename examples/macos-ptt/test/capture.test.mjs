@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {capturePCM} from '../capture.mjs';
-import {pcmVoiceRoute} from '../../flightdeck/voice-pcm.mjs';
+import {pcmVoiceRoute} from '../test-support/voice-pcm.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 async function fixture(t,options={}){
   const calls=[],partials=[];let appended=0;

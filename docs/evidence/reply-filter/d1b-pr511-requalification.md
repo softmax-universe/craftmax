@@ -39,5 +39,15 @@ byte-for-byte; no historical output was rehashed. Two failed setup attempts
 (missing minds dependency, then fill-area disabled at server startup) were
 retained separately and are not qualification evidence.
 
+## Conflict-only integration with main 6679c6de
+
+After retaining main's observer wiring and this PR's placement evidence, six
+fresh serial public CLI executions passed on the merged source with 794-file
+manifests unchanged throughout. Wall seconds (minor / adult): US-OWN-05
+166.307 / 164.694; US-OWN-07 12.722 / 12.504; US-OWN-20 2.413 / 2.423.
+All exited 0, with empty stderr; actual output was promoted byte-for-byte.
+The failed setup capture (numeric fill_area=1 instead of boolean true) is
+retained outside Git and excluded. The owned Paper/bridge were stopped.
+
 This is disposable reference Paper evidence for these three product stories,
 not physical client-adapter qualification, full product readiness, or launch proof.
