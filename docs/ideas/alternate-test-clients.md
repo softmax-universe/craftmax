@@ -9,7 +9,7 @@ created: 2026-12-09
 # Add Azalea as a third test client and Flying Squid as a fast CI server
 
 - **Subsystem:** driver, client-adapter, evals
-- **Depends on:** [client-adapter](client-adapter.md); [fabric-26-3-adapter spec](../specs/active/2026-12-07-fabric-26-3-adapter.md), which already mentions Azalea
+- **Depends on:** [client-adapter](client-adapter.md); [fabric-26-3-adapter spec](../specs/implemented/2026-12-07-fabric-26-3-adapter.md), which already mentions Azalea
 
 ## Problem / Motivation
 

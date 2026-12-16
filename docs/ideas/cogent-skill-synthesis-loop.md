@@ -1,5 +1,5 @@
 ---
-status: ready
+status: in-progress
 priority: high
 created: 2026-12-06
 source: docs/specs/active/2026-12-06-cogent-skill-synthesis-loop.md
@@ -33,3 +33,13 @@ No unverified JS execution, embedded inference, model/provider selection, duplic
 - [ ] The separately configured live Paper demo proves actual execution, hot-loaded skill effects and ticket/refresh behavior; retain real receipts, not an offline substitute.
 
 The active spec is the single source for interfaces, exact setup commands and decomposition. This documentation consolidation does not mark implementation acceptance complete.
+
+## Evidence & Outcome
+
+Reconciled 2026-12-16 against main `c3289483c`; `node --test skills/cogent/tests/synthesis.test.mjs` passes (43 tests). Offline proof only; no live-Paper or live-model claim, cost unknown.
+
+- **CG-1** shipped: `skills/cogent/{gap-classifier,synthesizer,skill-sandbox,library,simulation}.mjs` and `skills/cogent/tests/synthesis.test.mjs` (pack import PR #159; classifier fix PR #214).
+- **CM-1** partly shipped: shared file/webhook/GitHub sink `connector/ticket-sink.mjs` with `connector/test/ticket-sink.test.mjs` and `gap-ticket.test.mjs` (PR #37, dedupe hardening in `6b7a741a9`). The AIDE 2 hello-catalog refresh in `connector/aide2.mjs` was removed by PR #354; only ticket refresh (`refreshFactoryTickets`) survives.
+- **CG-2** shipped: `skills/cogent/policy.mjs` uses the shared sink with `craftmax:gap:` dedupe, pending-ticket resolution and durable Factory tickets (PR #268; `skills/cogent/tests/factory-policy.test.mjs`).
+- **CM-2** rejected as obsolete: `examples/cogent-e2e/` was removed by PR #354, so the three-path demo and live Paper proof no longer exist; `.github/workflows/cogent-e2e.yml` now runs only `skills/cogent/tests` and `npm --prefix connector test`.
+- **Residual:** rewrite the active spec's acceptance (sections 2.4, 2.5, 3) for the surviving pack/sink contract, then close it out.

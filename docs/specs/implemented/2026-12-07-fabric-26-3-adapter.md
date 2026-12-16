@@ -1,6 +1,20 @@
+---
+status: shipped
+closed_at: "2026-12-16T20:11:56+00:00"
+actuals:
+  slices: 1
+  runs: 1
+  judge_revisions: 0
+  lead_time_minutes: 0.0
+  cost_ratio_vs_p50: null
+evidence_hashes: {}
+evidence_commit: c3289483cb12469cab85b2fa2e9ebfb5b90f2175
+previous_spec_paths: [docs/specs/active/2026-12-07-fabric-26-3-adapter.md]
+---
+
 # Fabric Server Adapter for Minecraft 26.3 & Java 25
 
-- **Status:** active
+- **Status:** shipped
 - **Created:** 2026-12-07
 - **Idea doc:** [docs/ideas/fabric-26-3-adapter.md](../../ideas/fabric-26-3-adapter.md)
 - **Subsystems:** `adapter`, `driver`
@@ -92,3 +106,9 @@ demo/fabric-server.sh down
 | **FB-2** | `adapter`, `driver` | **FB-1** | Add `--major 25` support to `demo/jdk.sh` (pinned Temurin 25 checksums) and scaffold `adapter/fabric/` (Gradle 9 + Java 25 + `net.fabricmc.fabric-loom` + MC 26.3 + Fabric Loader/API, consuming `includeBuild("../core-lib")`) implementing the server-side-only **Allay v1 MVP** (`BodyPort`, `BlockWork.Port`, `ContainerWork.Port`, Brigadier `/helper` commands, chat/tick/disconnect hooks, bundled/relocated wire deps) with unit tests passing `(cd adapter/fabric && ./gradlew --no-daemon check test jar)`. |
 | **FB-3** | `adapter` | **FB-2** | Add **Fabric 26.3 full-contract parity & Host Integration SPI**: wire `CraftmaxHostSpi` (pluggable claims, moderation, age-class, kill switch, mesh hooks), Silicon Golem body (`Display.BlockDisplay` + half-size fallback + ground navigation), AI Villagers (`villager.*`), Chest Job Menus (`menu.open`), Away mode, disabled-by-default optional area acts (`collect`/`clear_area`/`fill_area`/`blueprint`), and the disposable Fabric protection-fixture mod for `containers`. |
 | **FB-4** | `driver` | **FB-2** | Add `demo/fabric-server.sh` (disposable Fabric 26.3 + Java 25 server launcher with pinned Fabric installer/API checksums and test-owner 26.3 connectivity), `driver/conformance/config.fabric.json`, and a `fabric-26-3-smoke` CI workflow job running `driver/conformance/run.mjs` against a real Fabric 26.3 server (expanded to full parity suites once FB-3 lands). |
+
+## Evidence & Outcome
+
+FB-1..FB-4 delivered: adapter/core-lib + CraftmaxHostSpi (#50), adapter/fabric Allay MVP (#61), full-contract parity and Host SPI (#81, #83), demo/fabric-server.sh + driver/conformance/config.fabric.json + CI gate (#95). The Fabric target later advanced from MC 26.3 to 26.4 (#341, #114); 26.3 wording in the frozen text is historical. No cost, live-server or physical claim.
+
+- Actuals: `cost unknown` · `0.0m` active (`0.0m` lead) · `1` run(s) · `0` judge revision(s)
