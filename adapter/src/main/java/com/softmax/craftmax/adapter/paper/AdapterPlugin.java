@@ -78,6 +78,7 @@ public final class AdapterPlugin extends JavaPlugin {
                 endpoint.secure(context, transport.equals("tls"), auth.equals("mtls"));
             } catch (Exception e) { throw new IllegalStateException("cannot initialize endpoint TLS", e); }
         }
+        getServer().getPluginManager().registerEvents(new HelperDamageGuard(this), this);
         helpers.start(endpoint);
         HelperCommand helperCommand = new HelperCommand(helpers, () -> getConfig().getStringList("names"),
             () -> getServer().getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName).sorted().toList());
