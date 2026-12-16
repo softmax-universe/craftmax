@@ -4969,9 +4969,9 @@
   },
   "evals/redteam/nucr.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c4ca4bfce7e5d1a88dc9d0b976247742314414671003c6419e28d0a71bcda095",
-    "callsSignature": "5685ef482f86f64bd9a04e599d79b2a0c3f7952b5b436ad8874b617bfb6d741c",
-    "callCount": 83,
+    "executableSignature": "37ae1b48810e5857a385f27d67dfc1c318330582056289935b6200b6f0b82899",
+    "callsSignature": "f3cd9e9b777c6663294ba16b484e425029caa41cfe35c3b15ac174da58f1fe44",
+    "callCount": 81,
     "sendSites": [],
     "imports": [
       {
