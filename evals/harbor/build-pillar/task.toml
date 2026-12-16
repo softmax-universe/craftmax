@@ -1,0 +1,18 @@
+version = "1.0"
+
+[metadata]
+name = "build-pillar"
+description = "Verifier-only offline saved four-block oak pillar fixture"
+category = "build"
+tags = ["offline", "verifier-only", "not-paper-qualified"]
+
+[verifier]
+timeout_sec = 10
+
+[agent]
+timeout_sec = 60
+
+[environment]
+cpus = 1
+memory_mb = 256
+storage_mb = 128
