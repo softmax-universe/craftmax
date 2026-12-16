@@ -1,8 +1,8 @@
 # CraftMax worker notes
 
-Flightdeck JS orchestration deleted; historical Deck commands inactive.
-Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
-Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
+Flightdeck JS orchestration deleted; old Deck commands inactive.
+Commands: `examples/flightdeck/README.md`; daemon:25801.
+Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 
 - Actors: pinned Rust daemon tests; partial receipts escalate, superseded receipts are history.
