@@ -77,6 +77,8 @@ impl Session {
             body: coglet_fast_loop_reference::BODY.into(),
             skills: vec![],
             action_deadline_us: 1_000_000,
+            // Preserve single-call embedding semantics; no duplicate model requests.
+            fast_hedge_ms: 0,
         });
         let n = self.step;
         router

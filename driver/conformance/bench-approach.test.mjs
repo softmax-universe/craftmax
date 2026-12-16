@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fixture, serverPos } from './fixture.mjs';
 import { blockViews, setBlock } from './blocks-fixture.mjs';
-import { actWithApproach } from '../../examples/flightdeck/native-approach.mjs';
+import { actWithApproach } from './test-support/bench-approach.mjs';
 
 test('creative bench placement recovers reach without occupying the seat cell', async t => {
   const f = await fixture(t);

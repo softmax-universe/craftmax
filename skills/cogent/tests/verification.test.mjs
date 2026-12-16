@@ -9,6 +9,7 @@ const acts = io => io.calls.filter(c => c.method === 'act');
 for (const offset of [0, 1]) test(`haul refuses aliased inventory endpoints at distance ${offset} before effects`, async () => {
   const io = new FixtureAide(), destination = { ...source, x: source.x + offset };
   io.chests.set(`${destination.x},${destination.y},${destination.z}`, io.chests.get('2,64,0'));
+  io.blocks.set(`${destination.x},${destination.y},${destination.z}`, 'minecraft:chest');
   const { result } = await finish('haul', { ...haul, destination }, io);
   assert.match(result.failed, /share one inventory/);
   assert.equal(result.evidence.outcome, 'failed');
