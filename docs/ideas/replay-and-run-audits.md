@@ -47,6 +47,14 @@ CraftMax's replay checks hashes per step but has none of these audits.
 - [x] `evals/redteam` contains the role-play-misread case, and the current minds pass it with authored recorded/obedient replies (not live-model accuracy).
 - [ ] A turn-deadline test with a 30 s recorded stall returns a fallback act within the deadline.
 
+## WireLog diagnostic subset (AS-1)
+
+The [implemented AS-1 spec](../specs/implemented/2026-12-10-recorded-action-stall-audit.md)
+records PR #216's separate local WireLog audit in `evals/audits/`. Its guarded
+API/CLI tests prove scoped rejected/failed counts and uncertainty handling on
+authored fixtures, not a real production stuck/normal run or physical no-op.
+This does not complete the acceptance boxes above or ship umbrella #141.
+
 ## Evidence & Outcome — goal-serving slice
 
 `evals/replay/goal-audit.mjs` adds an API-only offline single-block move goal
