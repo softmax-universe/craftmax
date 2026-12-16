@@ -1,4 +1,12 @@
 {
+  "evals/colympics/spleef-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "0ce50fa330956736ef86bf98b293530597bb7af814966f459643c0bd201c7d29",
+    "callsSignature": "b93079be8e78a8db8cc9508e3d642952796e4c5298fe13e2e0fc039f0ca2d165",
+    "callCount": 81,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/test-support/historical-source-hashes.mjs": {
     "classification": "fixture-only",
     "executableSignature": "856772c049f5716256c9c1b1d780a0e73f7361f7832ae97068528e29d242bcc1",
