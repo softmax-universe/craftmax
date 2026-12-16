@@ -4,6 +4,7 @@ import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import http from 'node:http';
+import {randomUUID} from 'node:crypto';
 import {runTutorial} from '../run.mjs';
 import {checkTask,arenaCommands,itemCount} from '../tasks.mjs';
 import {secretFilter,parseUploads,uploadArtifacts} from '../artifacts.mjs';
@@ -62,13 +63,14 @@ test('real HTTP uploads exclude planted log token, URLs and fixture secrets; res
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   t.after(()=>new Promise(ok=>server.close(ok)));
   const token='planted-tutorial-token-739210';
-  const urls=Object.fromEntries(['results.json','events.json','recording.jsonl'].map(n=>[n,`http://127.0.0.1:${server.address().port}/${n}?token=upload-secret-91237`]));
+  const uploadToken=randomUUID(); // Synthetic per-test upload credential, never a checked-in secret.
+  const urls=Object.fromEntries(['results.json','events.json','recording.jsonl'].map(n=>[n,`http://127.0.0.1:${server.address().port}/${n}?token=${uploadToken}`]));
   const env={COGENT_CREDENTIAL:token,RCON_PASSWORD:'rcon-secret-8377',EVAL_UPLOADS:JSON.stringify(urls)};
   const s=standIn(),factory=s.cogentFactory;
   s.cogentFactory=async options=>{options.record('log',{text:`bearer ${token} rcon-secret-8377 ${urls['results.json']}`});return factory(options);};
   await runTutorial({...s,env,outDir:await temp()});
   assert.deepEqual(received.map(r=>r.name),['recording.jsonl','events.json','results.json']);
-  for(const r of received) for(const secret of [token,'rcon-secret-8377','upload-secret-91237']) assert.equal(r.body.includes(secret),false);
+  for(const r of received) for(const secret of [token,'rcon-secret-8377',uploadToken]) assert.equal(r.body.includes(secret),false);
   assert.ok(received[0].body.includes('[secret]'));
 });
 test('filter runs again at upload boundary; only explicit artifacts allowed',async()=>{
