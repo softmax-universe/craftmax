@@ -1,4 +1,19 @@
 {
+  "connector/world-tape.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6a4e426c84885c2c8c084547dfd604e6bc438301d2b0be3eb7b1da362a0ab8fb",
+    "callsSignature": "5d33551d4711af786c304644d25a7c4178741c078e66759a30d7d9755b174cb8",
+    "callCount": 94,
+    "sendSites": [],
+    "imports": [
+      {"kind":"ImportDeclaration","specifier":"node:zlib","target":null,"signature":"d76bca8b4c0e6ff58feaf4f835676061b3f02b3e0baa6dcc40a6f35ac15d958f"},
+      {"kind":"ImportDeclaration","specifier":"node:fs","target":null,"signature":"990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"},
+      {"kind":"ImportDeclaration","specifier":"ajv/dist/2020.js","target":null,"signature":"a68332e63cdd0ed49d12fc4fc7478fbb73a675da074b4eb493348f4dc1a2365e"},
+      {"kind":"ImportDeclaration","specifier":"minecraft-data","target":null,"signature":"db2a758a00b7096f8c88dc5858ad1ef2e860fd5ef50068056cf72e0c63a6b746"},
+      {"kind":"ImportDeclaration","specifier":"./wire-log.mjs","target":"connector/wire-log.mjs","signature":"d68a783b9fe3b6d3b0546d7e184e0d1d79f02e0a99bce0fbba2c7b03879b7d9e"},
+      {"kind":"ImportDeclaration","specifier":"./world-tape-upload.mjs","target":"connector/world-tape-upload.mjs","signature":"46d56385680268769d721c2e61c39ef5cf1d4e3c9adf2442de9807b0ba1586be"}
+    ]
+  },
   "connector/world-tape-upload.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "2762c3e91e20e35867f99656867ce2a70391572173411080cf4bf3e63c9ee769",
