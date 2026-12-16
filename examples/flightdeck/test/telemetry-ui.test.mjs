@@ -67,6 +67,8 @@ test('full snapshot recovers all panels, fences sequences, resets process scope 
   assert.match(ui.node('connection').textContent, /incomplete.*metadata-only/);
   ui.snapshot(5, { memory: [{ type: 'memory', data: { fact: 'recovered' }, sequence: 3 }],
     'build-plan': [{ voxels: [{ x: 0, y: 0, z: 0 }] }], spend: [{ cost_usd: null }], chat: [{ text: '<b>retained</b>' }] });
+  assert.match(ui.node('daemon').textContent, /"revision":"fixture"/);
+  assert.doesNotMatch(ui.node('daemon').textContent, /"panels"\s*:/);
   assert.match(ui.node('connection').textContent, /recovered.*not durable history/);
   assert.doesNotMatch(ui.node('memory').textContent, /old/);
   assert.match(ui.node('memory-detail').textContent, /recovered/);

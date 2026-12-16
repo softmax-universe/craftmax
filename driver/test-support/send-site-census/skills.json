@@ -234,9 +234,9 @@
   },
   "skills/cogent/gather-wood.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d3c3ba99668d83c8512bc1da92673ea5830e48c826ab810d9289860a4fe7f282",
-    "callsSignature": "d0124ac7b8e9e6147f46cddeee5af0c5687637b456252fb6ea2c968e21e2a764",
-    "callCount": 12,
+    "executableSignature": "965f8d24af55234dcee0359bb277b703351f10050cb8818b33cdd70ba994f764",
+    "callsSignature": "80af84914ee10bdf0e8718a0ea5dd390c0819202f01277bc56098bb8a87d0724",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -244,6 +244,12 @@
         "specifier": "./_toolbox.js",
         "target": "skills/cogent/_toolbox.js",
         "signature": "cd02fc5ba35243cf6066f34de088064c5f93efdf26ab1151353fda59c85581ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       }
     ]
   },
