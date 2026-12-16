@@ -131,12 +131,12 @@ test('offline roleplay evals stay exact-inventoried and product-unreachable', ()
   }
 });
 
-test('offline action audit stays exact-inventoried and product-unreachable', () => {
-  const file = 'evals/replay/action-audit.mjs';
+for (const file of ['evals/replay/action-audit.mjs', 'evals/replay/goal-audit.mjs'])
+test(`offline audit stays exact-inventoried and product-unreachable: ${file}`, () => {
   assert.equal(census.modules.get(file)?.classification, 'fixture-only');
   assert(!census.reachable.has(file));
   assert(reviewed[file], `missing exact inventory: ${file}`);
-  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/action-audit\.mjs/);
+  rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls: evals\/replay\/(?:action|goal)-audit\.mjs/);
   const changed = mutate({[host]: `import '../../${file}';`});
   assert(audit(changed, snapshot(changed)).some(e => e === `product reaches fixture-only: ${host} -> ${file}`));
 });
@@ -201,14 +201,14 @@ test('vendored parser digest distinguishes original bytes with identical UTF-8 d
 test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
   const vendor = 'skills/cogent/vendor/acorn.mjs';
   for (const edge of [
-    'import "../../../examples/coglet-companion/product_smoke.mjs";',
-    'export * from "../../../examples/coglet-companion/product_smoke.mjs";',
-    'if (false) import("../../../examples/coglet-companion/product_smoke.mjs");',
-    'if (false) require("../../../examples/coglet-companion/product_smoke.mjs");',
+    'import "../../../examples/quickstart-sidecar.mjs";',
+    'export * from "../../../examples/quickstart-sidecar.mjs";',
+    'if (false) import("../../../examples/quickstart-sidecar.mjs");',
+    'if (false) require("../../../examples/quickstart-sidecar.mjs");',
   ]) {
     const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
     assert(changed.reachable.has(vendor));
-    assert(changed.reachable.has('examples/coglet-companion/product_smoke.mjs'));
+    assert(changed.reachable.has('examples/quickstart-sidecar.mjs'));
     assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
   }
 });
@@ -305,7 +305,7 @@ test('recorded Pi transport is fixture-only and cannot enter a product host',()=
 });
 
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
-  for(const name of ['native-deck','native-models','run','controls','helper-spawn','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','voice','voice-ui','voice-session','duplex-ui','outcome']) {
+  for(const name of ['run','duplex-ui']) {
     const file=`examples/flightdeck/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
@@ -345,41 +345,11 @@ test('native host and router remain inventoried while native smoke is product-un
     assert(reviewed[file], `missing native inventory: ${file}`);
     rejected(mutate({[file]: 'export const escapedNative = socket => socket.send("raw");'}), /unreviewed calls:/);
   }
-  const file = 'examples/coglet-companion/host_smoke.mjs';
-  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
-  assert(!census.reachable.has(file));
-  assert(reviewed[file], 'missing native smoke inventory');
-  const changed = mutate({[host]: `import '../../${file}';`});
-  assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
 });
 
-test('native product stays reviewed ingress and rejects fixture or dynamic capability routes after refresh', () => {
-  const file = 'examples/flightdeck/native-product.mjs';
-  assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
-  assert(census.reachable.has(file), 'native product must remain a product root');
-  assert(reviewed[file], 'missing exact native product inventory');
-  for (const dependency of ['examples/flightdeck/coglet-host.mjs', 'examples/flightdeck/fsf-body.mjs']) {
-    assert(census.reachable.has(dependency), `missing native product dependency: ${dependency}`);
-  }
-  rejected(mutate({[file]: 'export const escapedProduct = socket => socket.send("raw");'}),
-    /unreviewed calls: examples\/flightdeck\/native-product.mjs/);
-  const dynamic = mutate({[file]: 'export const escapedImport = moduleName => import(moduleName);'});
-  assert(audit(dynamic, snapshot(dynamic)).some(error => error.includes(`product unresolved dynamic import: ${file}:`)));
-  for (const fixture of ['examples/coglet-companion/product_smoke.mjs', 'driver/src/rcon.mjs']) {
-    const changed = mutate({[file]: `import '../../${fixture}';`});
-    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:') && error.includes(fixture)));
-  }
-});
-
-test('native product smoke is exactly inventoried as a fixture, not a directory-wide exemption', () => {
-  const file = 'examples/coglet-companion/product_smoke.mjs';
-  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
-  assert(!census.reachable.has(file), 'authored smoke must not become product ingress');
-  assert(reviewed[file], 'missing exact product smoke inventory');
-  assert.equal(classification('examples/coglet-companion/product.mjs'), 'reviewed-runtime');
-  assert.equal(classification('examples/coglet-companion/product_smoke_extra.mjs'), 'reviewed-runtime');
-  rejected(mutate({[file]: 'export const escapedSmoke = socket => socket.send("raw");'}),
-    /unreviewed calls: examples\/coglet-companion\/product_smoke.mjs/);
+test('retired JavaScript orchestration is absent from the product census', () => {
+  for (const name of ['native-product', 'native-deck', 'fsf-body', 'fast-concierge', 'sidecar'])
+    assert(!census.modules.has(`examples/flightdeck/${name}.mjs`));
 });
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
