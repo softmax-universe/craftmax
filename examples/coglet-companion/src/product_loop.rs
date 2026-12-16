@@ -170,8 +170,14 @@ pub(crate) async fn pump(
                     .unwrap_or(Value::Null);
                 if op == "actor.assign_program" && args["program"] == "follow_owner" {
                     let outcome = follow::run(&action, &args, &t, &p, f.as_ref()).await;
-                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":outcome.to_string()})).await;
+                    let _ = api
+                        .product_event(
+                            BODY,
+                            "body.receipt",
+                            action["correlation_id"].clone(),
+                            json!({"action_id":action["id"],"outcome_json":outcome.to_string()}),
+                        )
+                        .await;
                     return;
                 }
                 let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
