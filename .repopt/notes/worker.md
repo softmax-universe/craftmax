@@ -1,9 +1,5 @@
 # CraftMax worker notes
 
-- Actors: pinned companion; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded are history.
-Daemon UI/lifecycle: Deck README; `test/daemon-flightdeck.test.mjs` (port25801).
-Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
-
 Owner: evals/owner/helper-ui.README.md.
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
