@@ -175,6 +175,7 @@ jobs:
       - name: Source LOC ratchet and checker unit tests (no dependencies)
         run: |
           python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' -v
+          python3 -m unittest discover -s scripts -p 'test_ci_workflow_contract.py' -v
           python3 scripts/file_size_ratchet.py
       - name: Install gate dependencies (models remain recorded-only)
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund

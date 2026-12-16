@@ -1,5 +1,6 @@
 name: Native Factory companion
 on:
+  merge_group:
   pull_request:
     paths:
       - 'Cargo.toml'
