@@ -201,13 +201,17 @@ pub(crate) async fn observe(
 ) {
     while let Ok(event) = rx.recv().await {
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
-            let wire = event["data"].clone();
+            let state = match _t.lock() {
+                Ok(t) if t.state["body"] == event["data"]["params"]["body"] => t.state.clone(),
+                _ => continue,
+            };
+            let wire = crate::observation::wire(&state);
             let _ = api
                 .product_event(
                     WORLD,
                     "world.observation",
                     json!("00000000000000000000000000000000"),
-                    json!({"wire_json":wire.to_string()}),
+                    json!({"wire_json":wire}),
                 )
                 .await;
         }
