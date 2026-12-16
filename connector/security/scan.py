@@ -6,23 +6,43 @@ import argparse
 import json
 import os
 import subprocess
-import sys
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--image', help='docker-save archive; otherwise scan connector source')
-args = parser.parse_args()
-command = [os.environ.get('TRIVY', 'trivy'), 'image' if args.image else 'fs',
-           '--scanners', 'secret,vuln', '--format', 'json', '--quiet']
-command += ['--input', args.image] if args.image else ['connector']
-run = subprocess.run(command, capture_output=True)
-if run.returncode:
-    sys.exit('security scanner failed (diagnostics suppressed to avoid credential reflection)')
-report = json.loads(run.stdout)
-secrets = sum(len(r.get('Secrets', [])) for r in report.get('Results', []))
-vulns = [v for r in report.get('Results', []) for v in r.get('Vulnerabilities', [])]
-print(json.dumps(dict(target='image' if args.image else 'connector', secrets=secrets,
-    vulnerabilities=len(vulns), ids=sorted({v['VulnerabilityID'] for v in vulns}))))
-# All secret findings block. Image OS/fixture vulnerability inventory remains
-# visible, with disposition in ADR-001; dependency audits separately block.
-if secrets:
-    sys.exit(1)
+
+def scan(target, *, image=False, secrets_only=False):
+    command = [os.environ.get('TRIVY', 'trivy'), 'image' if image else 'fs',
+               '--scanners', 'secret' if secrets_only else 'secret,vuln',
+               '--format', 'json', '--quiet']
+    command += ['--input', str(target)] if image else [str(target)]
+    run = subprocess.run(command, capture_output=True, timeout=600)
+    if run.returncode:
+        raise ValueError('security scanner failed (diagnostics suppressed)')
+    report = json.loads(run.stdout)
+    # Missing/malformed scanner output is not a clean scan. Trivy can omit Results
+    # when it found no supported files, so callers require a typed report/version.
+    if not isinstance(report, dict) or type(report.get('SchemaVersion')) is not int:
+        raise ValueError('invalid security scanner report')
+    results = report.get('Results', [])
+    if not isinstance(results, list) or any(not isinstance(r, dict) for r in results):
+        raise ValueError('invalid security scanner results')
+    secrets = sum(len(r.get('Secrets', [])) for r in results)
+    vulns = [v for r in results for v in r.get('Vulnerabilities', [])]
+    if secrets:
+        raise ValueError('credential material detected (value suppressed)')
+    return dict(target='image' if image else 'connector', secrets=secrets,
+                vulnerabilities=len(vulns), ids=sorted({v['VulnerabilityID'] for v in vulns}))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--image', help='docker-save archive; otherwise scan connector source')
+    args = parser.parse_args()
+    try:
+        print(json.dumps(scan(args.image or 'connector', image=bool(args.image))))
+    except Exception:
+        parser.exit(1, 'security scanner failed (diagnostics suppressed to avoid credential reflection)\n')
+    # All secret findings block. Image OS/fixture vulnerability inventory remains
+    # visible, with disposition in ADR-001; dependency audits separately block.
+
+
+if __name__ == '__main__':
+    main()

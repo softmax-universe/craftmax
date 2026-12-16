@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: medium
 issue: 129
 source: coworld-minecraft-api evals/ (run.mjs, tasks.mjs, rcon.mjs, invite.mjs, recording.mjs, uploads.mjs, README.md); pomme-softmax pomme-softmax/src/invite.rs, bin/softmax-invite.rs
@@ -38,6 +38,16 @@ that covers the whole path from an owner's invite to finished work.
 
 ## Acceptance Criteria
 
-- [ ] `node evals/cogent-tutorial/run.mjs --offline` passes all 4 tasks with a recorded cogent.
-- [ ] A cogent that only *says* it crafted a table fails the craft task.
-- [ ] A test plants a token in a log line and checks that the uploaded artifacts don't contain it.
+- [x] `node evals/cogent-tutorial/run.mjs --offline` passes all 4 tasks with a recorded cogent.
+- [x] A cogent that only *says* it crafted a table fails the craft task.
+- [x] A test plants a token in a log line and checks that the uploaded artifacts don't contain it.
+
+## Evidence & Outcome
+
+The offline-only port is in `evals/cogent-tutorial/` with a disposable Paper
+fixture, recorded normal-player actions, fresh RCON checks, a loopback invite/stay
+stand-in, versioned recording and filtered PUT uploads. The production AIDE 2
+owner-link dependency is not implemented by this eval. See its README for the
+artifact contract, negative control and limits. Local Paper passed all four
+tasks; unit tests cover speech-only failure and a planted-token HTTP upload.
+CI runs both positive and speech-only Paper controls without models.
