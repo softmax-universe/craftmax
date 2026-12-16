@@ -197,14 +197,11 @@ pub(crate) async fn pump(
 pub(crate) async fn observe(
     api: crate::daemon::Api,
     mut rx: tokio::sync::broadcast::Receiver<Value>,
-    t: Shared,
+    _t: Shared,
 ) {
     while let Ok(event) = rx.recv().await {
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
             let wire = event["data"].clone();
-            if let Ok(mut t) = t.lock() {
-                t.wire(&wire);
-            }
             let _ = api
                 .product_event(
                     WORLD,

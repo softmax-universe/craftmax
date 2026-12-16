@@ -101,13 +101,25 @@ test('resident overview/chat/trace execute native product and recover committed 
     assert.equal((await fetch(d.origin + path, { headers: { origin: 'https://foreign.invalid' } })).status, 403);
   }
   assert.equal((await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(32769) })).status, 413);
+  for (const ws of adapter.clients) {
+    ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.appeared', params: { body: 'h_dot', data: { kind: 'golem' } } }));
+    ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.vanished', params: { body: 'h_dot' } }));
+  }
+  const roster = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.bodies?.length === 1 && v; });
+  assert.deepEqual(roster.bodies, initial.bodies);
+  assert.deepEqual(roster.state, state);
   for (const ws of adapter.clients) ws.terminate();
   const disconnected = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.status.connected === false && v; });
   assert.equal(disconnected.state, null); assert.equal(disconnected.server_session, null); assert.equal(disconnected.bodies, null);
   assert.deepEqual(disconnected.chat, done.chat);
   await d.close(); d.child.kill(); await once(d.child, 'exit');
   d = await start();
-  assert.deepEqual((await get(d.origin, '/api/overview')).chat, done.chat);
+  const recovered = await get(d.origin, '/api/overview');
+  assert.deepEqual(recovered.chat, done.chat);
+  assert.equal(recovered.status.busy, false, 'committed settled state survives restart');
+  assert.deepEqual(recovered.memory, done.memory);
+  const duplicate = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Repeat', steering: false, correlation_id: admission.correlation_id }) })).json();
+  assert.equal(duplicate.ok, false, 'recovered requests retain no-replay admission');
   assert.deepEqual(await get(d.origin, '/api/trace'), trace);
   assert.equal(models.length, 2); assert.equal(calls.length, 1, 'restart never replays work');
 });
