@@ -60,7 +60,14 @@ and at most one hand stack. Harbor verifier timeout is 10s, memory 256MiB.
 CLI is one-shot; a trusted writer must finish the file before invoking it.
 
 Output is staged in an exclusive sibling file, synced, closed and atomically
-renamed. Valid evidence produces binary `reward` (1 iff scorer.passed) and
+renamed. The default offline report contains both reward/subRewards and explicit
+provenance. `--harbor` (used by test.sh) first publishes that rich report as
+`reward.json.details.json`, then atomically publishes Harbor's numeric-only
+`reward.json`: reward plus the four flattened subreward names. Harbor's
+VerifierResult accepts only numeric reward dictionary values, not nested objects.
+The numeric reward is the final completion marker; callers must also retain the
+details artifact for provenance. These two files are not a cross-file transaction.
+Valid evidence produces binary `reward` (1 iff scorer.passed) and
 0/1 `subRewards` for correct/conserved/zeroOutOfClaim/withinBudget; no partial
 credit can masquerade as success. Malformed/missing input replaces any stale
 reward with zero, all-zero subRewards, validEvidence=false and invalid-evidence.

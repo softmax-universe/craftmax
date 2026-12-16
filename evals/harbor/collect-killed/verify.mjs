@@ -92,13 +92,20 @@ export async function writeReward(path, reward) {
 }
 
 export async function main(args) {
-  assert.ok(args.length === 2, 'usage: node verify.mjs TRUSTED_EVIDENCE.json REWARD.json');
-  const [input, output] = args.map(p => resolve(p));
+  assert.ok(args.length === 2 || (args.length === 3 && args[2] === '--harbor'),
+    'usage: node verify.mjs TRUSTED_EVIDENCE.json REWARD.json [--harbor]');
+  const harbor = args[2] === '--harbor';
+  const [input, output] = args.slice(0, 2).map(p => resolve(p));
   assert.notEqual(input, output, 'input and output must differ');
   let reward;
   try { reward = await verify(await readBoundedJSON(input)); }
   catch { reward = result(null, true); }
-  await writeReward(output, reward);
+  if (harbor) {
+    // Harbor consumes Dict[str, float], not the rich offline report. Publish
+    // details first; reward.json is the final atomic completion marker.
+    await writeReward(`${output}.details.json`, reward);
+    await writeReward(output, { reward: reward.reward, ...reward.subRewards });
+  } else await writeReward(output, reward);
   return reward.reward === 1 ? 0 : 1;
 }
 

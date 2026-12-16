@@ -6,4 +6,4 @@ if [[ ! -f "$here/verify.mjs" ]]; then
   here=/opt/craftmax/evals/harbor/collect-killed
 fi
 # This fixed path must be supplied by the trusted evaluator, not the helper.
-exec node "$here/verify.mjs" /logs/observed/collect-killed.json /logs/verifier/reward.json
+exec node "$here/verify.mjs" /logs/observed/collect-killed.json /logs/verifier/reward.json --harbor

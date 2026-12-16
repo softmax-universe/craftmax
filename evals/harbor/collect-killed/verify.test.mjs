@@ -117,6 +117,23 @@ test('bounded reader refuses directory, symlink and FIFO without hanging', async
   }
 });
 
+test('Harbor numeric consumer contract and rich offline details remain truthful', async t => {
+  const dir=await sandbox(t), input=join(dir,'evidence.json'), output=join(dir,'reward.json');
+  for (const valid of [true,false]) {
+    await writeFile(input,valid?JSON.stringify(baseline()):'{');
+    const child=spawnSync(process.execPath,[cli,input,output,'--harbor'],{timeout:5000});
+    assert.equal(child.status,valid?0:1);
+    const numeric=JSON.parse(await readFile(output));
+    // Harbor VerifierResult.rewards is dict[str, float]; nested values are invalid.
+    assert.ok(Object.values(numeric).every(v=>typeof v==='number' && Number.isFinite(v)));
+    assert.deepEqual(Object.keys(numeric),['reward','correct','conserved','zeroOutOfClaim','withinBudget']);
+    const details=JSON.parse(await readFile(`${output}.details.json`));
+    assert.deepEqual(numeric,{reward:details.reward,...details.subRewards});
+    assert.equal(details.validEvidence,valid);
+    assert.equal(details.provenance.mode,'offline-only');
+  }
+});
+
 test('CLI usage and output publication failures are nonzero', async t => {
   const dir=await sandbox(t), input=join(dir,'evidence.json');
   await writeFile(input,JSON.stringify(baseline()));
