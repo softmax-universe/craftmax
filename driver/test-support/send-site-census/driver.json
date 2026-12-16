@@ -1,9 +1,9 @@
 {
   "driver/scripts/act-support.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dd37348eb1e06dacd3b697cc8a27476fd0a52d52c87a8938517ef26454f422fa",
-    "callsSignature": "f8e942fc9d9dcb98820144f5aaa7f0ca332df1dc156d70e31f14fc766e1d2082",
-    "callCount": 141,
+    "executableSignature": "afeb51fe91c436c6cfa4262ee6eda25e1cfbf8f81b3282d03f4d594f1b7da558",
+    "callsSignature": "cfc3dc51902f21730e89251ccf8d89393c91f52bb9654d731e88ea190cea89a5",
+    "callCount": 79,
     "sendSites": [],
     "imports": [
       {
@@ -23,6 +23,12 @@
         "specifier": "../test/fixtures/coworld-act-kinds.mjs",
         "target": "driver/test/fixtures/coworld-act-kinds.mjs",
         "signature": "053bfacede78c866873c1f3328a6e99cf51d21fa76aee002f99cbeb2a6e0f03d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/act-mappings.mjs",
+        "target": "driver/src/act-mappings.mjs",
+        "signature": "666149dec0fec4539708176ed13d6242fe46dc4a668e91683e940b6e2e9c08c8"
       }
     ]
   },
@@ -5914,5 +5920,52 @@
     "callCount": 21,
     "sendSites": [],
     "imports": []
+  },
+  "driver/src/act-mappings.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "4c7826ceb0aacd3eb8dee6e238b93c1d3cc6418f9e0e47dad043180365bfe340",
+    "callsSignature": "18677d94b8c4218887b106be25984c33b992938c1a553f2503af46691de1aa00",
+    "callCount": 62,
+    "sendSites": [],
+    "imports": []
+  },
+  "driver/src/allay-skill-api.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0d6b447e7a211c6e4b0cc90b70e43aeb16b2dbe676ebef0ccf965a042fcd18f7",
+    "callsSignature": "0bedb5b5b074901ce39144f4b79be674b973023338a4486f9d2d47b41dbf539b",
+    "callCount": 45,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "ajv/dist/2020.js",
+        "target": null,
+        "signature": "c5fcb51c5ea9e7deca65bfc51970a1f47db0862b1281a56f6b17240ec1d29bed"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../spec/v0.1/events/body.appeared.json",
+        "target": null,
+        "signature": "cfc44888a208b87e0c7c6bd2fd9e79bb1495db3b593384530e4324b1a45697e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../spec/v0.1/defs.json",
+        "target": null,
+        "signature": "1c1c9f18b3b9d1e3ffa304400c2c879c13acb444c8f3eb536d52e3fbf986a55f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../spec/v0.1/index.json",
+        "target": null,
+        "signature": "acca8b19b689347c673a2c8e74fe0bd69db399c80544ab730877a590437f5eff"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./act-mappings.mjs",
+        "target": "driver/src/act-mappings.mjs",
+        "signature": "d05f193299df2d56dabd564f3b930855271d57cb0f4cde447328831056079f96"
+      }
+    ]
   }
 }

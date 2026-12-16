@@ -90,8 +90,8 @@ test('generation is stable regardless of row order and checked-in output is exac
 test('CLI --check is read-only, detects drift/missing output and rejects unknown flags offline', () => {
   const temp = mkdtempSync(join(tmpdir(), 'act-support-'));
   try {
-    for (const dir of ['driver/scripts', 'driver/test/fixtures', 'docs']) mkdirSync(join(temp, dir), { recursive: true });
-    for (const file of ['driver/scripts/act-support.mjs', 'driver/test/fixtures/coworld-act-kinds.mjs', 'docs/interface.md']) {
+    for (const dir of ['driver/scripts', 'driver/src', 'driver/test/fixtures', 'docs']) mkdirSync(join(temp, dir), { recursive: true });
+    for (const file of ['driver/scripts/act-support.mjs', 'driver/src/act-mappings.mjs', 'driver/test/fixtures/coworld-act-kinds.mjs', 'docs/interface.md']) {
       cpSync(fileURLToPath(new URL(file, root)), join(temp, file));
     }
     cpSync(fileURLToPath(new URL('spec', root)), join(temp, 'spec'), { recursive: true });
