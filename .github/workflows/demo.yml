@@ -301,6 +301,8 @@ jobs:
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
+      - name: Client adapter block-truth offline conformance
+        run: npm --prefix client-adapter test
       # Flightdeck tests run with the pinned companion in factory-companion.yml.
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs

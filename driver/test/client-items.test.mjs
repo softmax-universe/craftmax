@@ -41,7 +41,7 @@ test('capacity includes all36 storage slots, partial nonselected stacks, exclude
 });
 test('dig fullness is enforced across all36 slots before submission',async()=>{
  const f=fixture();f.o.inventory=Array.from({length:36},(_,i)=>({slot:i+9,name:'stone',count:64}));
- f.bridge.inspectBlock=()=>({pos:p,block:'dirt',sessionId:'s',sequence:++f.o.sequence,visible:true,distance:1.6});
+ f.bridge.inspectBlock=()=>({pos:p,block:'dirt',sessionId:'s',sequence:++f.o.sequence,visible:true,distance:1.6,eyeDistance:2});
  f.bridge.port.run=async()=>{throw new Error('must not mutate');};
  assert.equal((await f.s.act(req('mc.dig',{...p,expectedBlock:dirt}))).code,'inventory_full');
 });

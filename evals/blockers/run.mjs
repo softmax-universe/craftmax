@@ -18,6 +18,8 @@ export function request(c) {
   const operation=sensor.value.properties.bodies.items.properties.activity.properties.operation;
   operation.enum=operation.enum.filter(op=>!['mc.seal_liquid','mc.escape_liquid','mc.dig_down'].includes(op));
   delete sensor.value.properties.bodies.items.properties.play_profile;
+  // Placement evidence postdates this frozen corpus; omit it only in replay.
+  delete sensor.value.properties.bodies.items.properties.data.properties.evidence;
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
   delete entities.entity; delete entities.name;

@@ -203,10 +203,17 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Preserve the client-adapter schema capture before merged reflex requalification.
+ ['7f39b067','d1b-product-stories.jsonl','c5430eaf'],
+ // Preserve reflex integration capture before merged client-adapter requalification.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
  // Preserve retirement qualification before optional hazard source integration.
- ['f599028b','d1b-product-stories.jsonl','f599028b']
+ ['f599028b','d1b-product-stories.jsonl','f599028b'],
+ // Conflict integration retains both original manifests before fresh merged-source captures.
+ ['b10ec98a','d1b-product-stories.jsonl','b10ec98a'],
+ ['0dc628f6','d1b-product-stories.jsonl','0dc628f6']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
