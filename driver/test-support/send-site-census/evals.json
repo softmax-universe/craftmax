@@ -1,4 +1,62 @@
 {
+  "evals/harbor/build-killed/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "bb63d7ab4bebc6b5c8a7ea3454facaa7dc19e5ee775da1d4b77ede75ea110f7d",
+    "callsSignature": "cfc9a2abd9e4e3a91ba916b60301eb26581b0f879027b4721c8014d0e0bc2a04",
+    "callCount": 125,
+    "sendSites": [
+      {
+        "context": "<module>/main",
+        "callee": "process.stdout.write",
+        "type": "CallExpression",
+        "signature": "923fec44b1759240e0424729956ac31658185848f70717c26d4f1c0322cdea7b"
+      },
+      {
+        "context": "<module>/main",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "79dde1c796800fa676e7f91ac0b9821c2a38ec6cb077f046db133b3cb003a951"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "23c5d29a9c98e8c783bed9c328b634d12f66674f630384be531670d26b81294c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/fault-score.mjs",
+        "target": "evals/jobs/fault-score.mjs",
+        "signature": "c7c166a3a0bb3454125e27df243e0e98e8bae1731ea6c84a47c61e277d35ca98"
+      }
+    ]
+  },
   "evals/test-support/historical-source-hashes.mjs": {
     "classification": "fixture-only",
     "executableSignature": "856772c049f5716256c9c1b1d780a0e73f7361f7832ae97068528e29d242bcc1",
