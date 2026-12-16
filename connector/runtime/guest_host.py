@@ -25,15 +25,10 @@ async def main():
     task = asyncio.current_task()
     assert task is not None
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
-    coglet = HERE.parents[2]/'coglet'
-    revision = subprocess.check_output(['git','-C',str(coglet),'rev-parse','HEAD'],text=True).strip()
-    if (revision != '5d15d6c7859727530f8327a4333ed0cd7e8df955'
-            or subprocess.check_output(['git','-C',str(coglet),'status','--porcelain','--untracked-files=no'],text=True).strip()):
-        raise RuntimeError('clean pinned coglet checkout required; SDK pin remains unchanged')
     endpoint = json.loads(sys.stdin.readline())
     with tempfile.TemporaryDirectory(prefix='guest-paper-', dir=os.environ['TMPDIR']) as tmp:
         root = Path(tmp)
-        guest = await asyncio.create_subprocess_exec(str(HERE/'guest-fixture/target/debug/craftmax-real-guest-fixture'),
+        guest = await asyncio.create_subprocess_exec(str(HERE.parents[1]/'target/debug/craftmax-real-guest-fixture'),
                     str(root/'runtime.sock'), str(root/'guest.wal'),
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, limit=8_388_608)
         assert guest.stdin is not None

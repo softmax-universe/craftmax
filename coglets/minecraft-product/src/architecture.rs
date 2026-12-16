@@ -2,23 +2,37 @@
 use serde_json::{Value, json};
 use coglet_guest_rust::HostError;
 
+pub use crate::blueprint::*;
+pub use crate::geometry::{Facing, Pos};
+
 pub const SKILLS: [&str; 3] = ["expand_build_brief", "compose_site_plan", "refine_build_details"];
 pub const GUIDANCE: &str = concat!(
     "For a new building or composition, choose a cohesive design: include an inline build_brief summary with the first grounded actions batch, or select expand_build_brief (one building) or compose_site_plan (multi-object site) if more planning is useful. A separate planning round is optional. ",
-    "For simple edits, repairs or story extensions, reuse the observed existing design and proceed directly; do not force expand_build_brief. After a planning skill returns, immediately send up to 32 grounded, cohesive steps for a room, story or roof instead of tiny batches. Never batch steps that depend on unknown query results. ",
+    "Only for edits, repairs or story extensions (not new construction), reuse the observed existing design and proceed directly; do not force expand_build_brief. After a planning skill returns, immediately send up to 32 grounded, cohesive steps for a room, story or roof instead of tiny batches. Never batch steps that depend on unknown query results. ",
     "Use zone_names to name the landmark and secondary structures for the requested site, and dimensions to honor explicit sizes. Choose the scope semantically, not by keyword. Even 'build me a house' and 'make a park' deserve a cohesive plan, not a flat monochrome box. ",
     "Use memory/world remembered build materials and memory/profile preferences as advisory context, not proof of proximity or freshness; honor explicit style, dimensions, materials and no-roof restrictions over defaults. ",
     "Planning can precede ground queries: omit anchor until support is confirmed, then re-run the planning skill with observed x,z,floor_y and facing owner/road. Never invent confirmed floor_y. ",
     "Do not ask aesthetic questionnaires: choose compatible defaults. Brief coordinates are proposals, never visibility, stock or modification authority. Query missing grounding silently before effects. ",
     "Follow site order: site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. ",
     "After the primary shell has confirmed placement receipts, select refine_build_details with missing details assessed from observations and receipts before completion. ",
-    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly."
+    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly. ",
+    "For a fountain, ground the build at the exact authenticated owner gaze target, not a nearby convenient site. Use the first build layer above confirmed ground for a solid sealed stone basin floor beneath every water cell; terrain is not the basin floor. Raise a closed stone rim one layer above the floor, then a central stone pedestal and spout. Finish stone work before filling all basin interior cells around the pedestal with minecraft:water source blocks. Add the spout water and an unobstructed, face-connected spillway down into the basin; a decorative cap must not isolate the water. Include floor, rim, pedestal, basin water and spout in the complete build_plan, with water last. Confirm successful receipts and inspect the finished basin before claiming completion; interrupted or refused water placement is not done."
 );
 
-pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) }
+pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) || matches!(id,"blueprint_plan"|"knowledge_plan") }
 
 /// Normalize advisory input only; these skills never grant block-write authority.
 pub fn normalize(id: &str, args: &Value) -> Result<Value, HostError> {
+    if id == "blueprint_plan" {
+        let bp: Blueprint = serde_json::from_value(args.clone()).map_err(|_|HostError::InvalidArgument)?;
+        bp.compile().map_err(|_|HostError::InvalidArgument)?; return Ok(args.clone());
+    }
+    if id == "knowledge_plan" {
+        let m=args.as_object().ok_or(HostError::InvalidArgument)?;
+        if m.keys().any(|k| !["item","count"].contains(&k.as_str())) || !super::resource(m.get("item")) {return Err(HostError::InvalidArgument);}
+        if let Some(c)=m.get("count") {if !c.as_u64().is_some_and(|n|(1..=4096).contains(&n)) {return Err(HostError::InvalidArgument);}}
+        return Ok(args.clone());
+    }
     let mut m = args.as_object().cloned().ok_or(HostError::InvalidArgument)?;
     let allowed = if id == "refine_build_details" { &["missing_details"][..] }
         else { &["style", "palette", "anchor", "facing", "interior", "roof", "dimensions", "zone_names"][..] };
@@ -71,6 +85,7 @@ pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
 }
 
 pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, previous: Option<&Value>) -> Value {
+    if matches!(id,"blueprint_plan"|"knowledge_plan") {return deterministic_plan(id,args,observation);}
     let normalized = normalize(id, args).unwrap_or_else(|_| json!({}));
     let args = &normalized;
     let wire: Value = observation.and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
@@ -130,4 +145,35 @@ pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, pr
         brief["order"] = json!(["site/paths","primary landmark","secondary structures","finishing props"]);
     }
     brief
+}
+
+fn deterministic_plan(id:&str,args:&Value,observation:Option<&str>) -> Value {
+    if let Err(_) = normalize(id,args) {return json!({"kind":"invalid_plan","advisory":true});}
+    let input=crate::knowledge::observation_input(observation);
+    if id == "knowledge_plan" {
+        return match input {
+            Some(i) => json!({"kind":"knowledge_plan","advisory":true,"knowledge":crate::knowledge::vanilla().plan_for(args["item"].as_str().unwrap(),args["count"].as_u64().unwrap_or(1) as u32,&i)}),
+            None => json!({"kind":"knowledge_plan","advisory":true,"blocker":{"kind":"observation_required"},"explainGap":"Supply observed inventory; no stock inferred."}),
+        };
+    }
+    let bp:Blueprint=serde_json::from_value(args.clone()).unwrap();
+    let compiled=bp.compile().unwrap();
+    let mut world=BlueprintWorld::default();
+    world.solid_blocks=crate::knowledge::vanilla().blocks.iter().filter(|(_,b)|b.support).map(|(n,_)|n.clone()).collect();
+    let wire:Value=observation.and_then(|o|serde_json::from_str(o).ok()).unwrap_or(Value::Null);
+    for key in ["near","scan"] {
+        for row in wire["params"]["data"][key].as_array().into_iter().flatten() {
+            if let (Ok(pos),Some(block))=(serde_json::from_value::<Pos>(row["pos"].clone()),row["block"].as_str()) {
+                world.blocks.insert(pos,block.into());
+            }
+        }
+    }
+    // Observation of a block is never break permission. Protected mismatches
+    // stay out of dig suggestions until an authorized caller supplies mayBreak.
+    let order=compiled.placement_order(&world);
+    let inventory=input.map(|i|i.inventory).unwrap_or_default();
+    json!({"kind":"blueprint_plan","advisory":true,"verify":compiled.verify(&world),"repair":compiled.repair(&world),
+        "placement_steps":placement_steps(&order),"unsupported":order.unsupported,
+        "shopping_list":compiled.shopping_list(&world,&inventory,&crate::knowledge::vanilla().drops),
+        "rule":"Query unknown cells and support; reobserve after digs. Steps are proposals, never authority or completion."})
 }
