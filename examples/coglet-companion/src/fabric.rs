@@ -93,7 +93,6 @@ impl Fabric {
                         }
                     } => {
                         let Some((method, mut params, reply)) = call else { break };
-                        pending.retain(|_, reply: &mut oneshot::Sender<Result<Value>>| !reply.is_closed());
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
                             let valid=telemetry.lock().map(|t|t.action_authorized(&action)).unwrap_or(false);
@@ -126,12 +125,7 @@ impl Fabric {
                                 } else {
                                     if let Ok(mut t)=telemetry.lock(){
                                         t.wire(&v);
-                                        if v["method"]=="body.appeared" {
-                                            let mut bodies=t.bodies.as_array().cloned().unwrap_or_default();
-                                            bodies.retain(|b|b["body"]!=v["params"]["body"]);
-                                            bodies.push(v["params"].clone());t.bodies=json!(bodies);
-                                        }
-                                        if v["method"]=="body.vanished" {t.state=Value::Null;t.bodies=Value::Null;}
+
                                     }
                                     let _ = events.send(json!({"type":"fabric.event","data":v}));
                                 }
@@ -144,6 +138,7 @@ impl Fabric {
                 }
             }
             if let Ok(mut t) = telemetry.lock() {
+                t.binding = Value::Null;
                 t.connected = false;
                 t.session = Value::Null;
                 t.state = Value::Null;

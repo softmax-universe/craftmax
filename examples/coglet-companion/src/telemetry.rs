@@ -45,6 +45,26 @@ impl Telemetry {
             .map_err(|e| e.to_string())?;
         Ok(())
     }
+    // Rebuild inspection from verified native commits, including a commit whose
+    // projection was interrupted by process loss. Never feed recovered outboxes
+    // to the execution pump, and never restore a prior connection's binding.
+    pub fn recover(&mut self, records: &[Value]) -> Result<()> {
+        self.db
+            .execute_batch("BEGIN IMMEDIATE; DELETE FROM chat;")
+            .map_err(|e| e.to_string())?;
+        self.product = Value::Null;
+        let result = records
+            .iter()
+            .filter(|r| r["status"] == "committed")
+            .try_for_each(|r| self.committed(r));
+        match result {
+            Ok(()) => self.db.execute_batch("COMMIT").map_err(|e| e.to_string()),
+            Err(e) => {
+                let _ = self.db.execute_batch("ROLLBACK");
+                Err(e)
+            }
+        }
+    }
     pub fn committed(&mut self, journal: &Value) -> Result<()> {
         for event in journal["events"].as_array().into_iter().flatten() {
             if event["source"] == crate::guests::USER
@@ -85,9 +105,14 @@ impl Telemetry {
             && self.binding["turn"] == self.product["active"]["correlation"]
             && self.binding["body"].is_string()
             && self.binding["body"] == self.state["body"]
+            && self
+                .bodies
+                .as_array()
+                .is_some_and(|bodies| bodies.iter().any(|b| b["body"] == self.binding["body"]))
+            && self.session.is_string()
             && self.binding["session"] == self.session
             && self.product["active"]["flight"]["id"] == *action
-            && owner["online"] != false
+            && owner["online"] == true
             && ["player", "stop_epoch", "presence_epoch", "delegation_epoch"]
                 .iter()
                 .all(|k| owner[k] == self.binding["owner"][k])
@@ -96,6 +121,27 @@ impl Telemetry {
         if wire["method"] == "mc.state" {
             self.state = wire["params"].clone();
             // A state is authenticated by this connection, but cannot establish a roster.
+        }
+        if wire["method"] == "body.appeared" {
+            if let Some(bodies) = self.bodies.as_array_mut() {
+                bodies.retain(|b| b["body"] != wire["params"]["body"]);
+                bodies.push(wire["params"].clone());
+            } else {
+                // Appearance establishes only this body, not an exhaustive roster.
+                self.bodies = json!([wire["params"].clone()]);
+            }
+        }
+        if wire["method"] == "body.vanished" {
+            let body = &wire["params"]["body"];
+            if let Some(bodies) = self.bodies.as_array_mut() {
+                bodies.retain(|b| b["body"] != *body);
+            }
+            if self.state["body"] == *body {
+                self.state = Value::Null;
+            }
+            if self.binding["body"] == *body {
+                self.binding = Value::Null;
+            }
         }
     }
     pub fn trace(
@@ -180,5 +226,100 @@ impl Telemetry {
             "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
             "native":{"factory":{"tasks":self.factory_tasks()}}}),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restart_rebuilds_only_committed_history_without_restoring_authority() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let product = json!({"active":null,"settled":{"memory_context":{"world":{"builds":[{"name":"shed"}]}}},"requests":["turn"]});
+        let committed = json!({"status":"committed","events":[{"source":crate::guests::USER,"kind":"user.request","seq":7,"correlation_id":"turn","payload":{"intent":"Build a shed"}}],"actions":[{"id":"reply","capability":"face.say","args":{"text":"Built."}}],"output_files":{"/data/minecraft-product.json":hex::encode(product.to_string())}});
+        // Simulate a crash after native commit but before inspection projection,
+        // and discard inspection rows with no corresponding native commit.
+        t.chat("orphan", "cogent", "uncommitted").unwrap();
+        t.trace(
+            "dispatch-attempt",
+            &json!("wire"),
+            &json!("mc.query"),
+            Value::Null,
+            "daemon",
+            Value::Null,
+        )
+        .unwrap();
+        t.recover(&[committed.clone(), json!({"status":"failed","actions":[{"id":"bad","capability":"face.say","args":{"text":"bad"}}]})]).unwrap();
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["chat"].as_array().unwrap().len(), 2);
+        assert_eq!(overview["status"]["busy"], false);
+        assert_eq!(
+            overview["memory"]["world"]["builds"],
+            json!([{"name":"shed"}])
+        );
+        assert_eq!(t.product, product);
+        assert!(!t.action_authorized(&Value::Null));
+        t.recover(&[committed]).unwrap();
+        assert_eq!(t.overview().unwrap(), overview);
+        assert_eq!(t.traces().unwrap()["entries"][0]["seq"], 1);
+        drop(t);
+        drop(shared);
+        let reopened = Telemetry::open(root.path()).unwrap();
+        let mut t = reopened.lock().unwrap();
+        t.trace(
+            "result",
+            &json!("wire"),
+            &json!("mc.query"),
+            json!("done"),
+            "adapter",
+            json!({"result":{"status":"done"}}),
+        )
+        .unwrap();
+        assert_eq!(t.traces().unwrap()["entries"][1]["seq"], 2);
+    }
+
+    #[test]
+    fn writer_fences_missing_roster_owner_and_superseded_action() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.connected = true;
+        t.session = json!("session");
+        t.bodies = json!([{"body":"h_pip"}]);
+        t.state = json!({"body":"h_pip","data":{"owner":{"player":"owner","online":true}}});
+        t.product = json!({"active":{"correlation":"turn","flight":{"id":"action"}}});
+        t.binding = json!({"turn":"turn","body":"h_pip","session":"session","owner":{"player":"owner","online":true}});
+        assert!(t.action_authorized(&json!("action")));
+        assert!(!t.action_authorized(&json!("old-action")));
+        t.state["data"]["owner"]["online"] = Value::Null;
+        assert!(!t.action_authorized(&json!("action")));
+        t.state["data"]["owner"]["online"] = json!(true);
+        t.bodies = json!([]);
+        assert!(!t.action_authorized(&json!("action")));
+        t.bodies = json!([{"body":"h_pip"}]);
+        t.product["active"]["correlation"] = json!("replacement");
+        assert!(!t.action_authorized(&json!("action")));
+    }
+
+    #[test]
+    fn vanishing_sibling_preserves_selected_state_and_roster() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.connected = true;
+        t.bodies = json!([{"body":"h_pip"},{"body":"h_dot"}]);
+        t.state = json!({"body":"h_pip"});
+        t.binding = json!({"body":"h_pip"});
+        t.wire(&json!({"method":"body.vanished","params":{"body":"h_dot"}}));
+        assert_eq!(t.bodies, json!([{"body":"h_pip"}]));
+        assert_eq!(t.state["body"], "h_pip");
+        t.wire(&json!({"method":"body.vanished","params":{"body":"h_pip"}}));
+        assert_eq!(t.bodies, json!([]));
+        assert!(t.state.is_null());
+        assert!(t.binding.is_null());
+        assert!(t.overview().unwrap()["status"]["busy"].is_null());
     }
 }

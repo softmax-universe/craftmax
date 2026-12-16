@@ -431,9 +431,15 @@ impl Owner {
                             return Err("turn already admitted; no replay".into());
                         }
                         let selected = std::env::var("CRAFTMAX_BODY").ok();
+                        let roster_has_state = t.connected
+                            && t.bodies.as_array().is_some_and(|bodies| {
+                                bodies.iter().any(|b| b["body"] == t.state["body"])
+                            });
                         let single = t.bodies.as_array().is_some_and(|b| b.len() == 1);
-                        t.binding = if single
-                            || selected.as_deref() == t.state["body"].as_str() && selected.is_some()
+                        t.binding = if roster_has_state
+                            && (single
+                                || selected.as_deref() == t.state["body"].as_str()
+                                    && selected.is_some())
                         {
                             json!({"turn":turn,"body":t.state["body"],"owner":t.state["data"]["owner"],"session":t.session})
                         } else {
@@ -530,12 +536,6 @@ pub fn run(args: &[OsString]) -> Result<()> {
         return Err("daemon binds loopback only".into());
     }
     let telemetry = crate::telemetry::Telemetry::open(&root)?;
-    for journal in crate::guests::product_history(&root)? {
-        telemetry
-            .lock()
-            .map_err(|_| "inspection poisoned")?
-            .committed(&journal)?;
-    }
     let pump_root = root.clone();
     let owner_telemetry = telemetry.clone();
     let (effects_tx, effects_rx) = mpsc::unbounded_channel();
@@ -554,7 +554,14 @@ pub fn run(args: &[OsString]) -> Result<()> {
             let boot = crate::guests::product_highwater(&embedding.root).and_then(|seq| {
                 embedding
                     .handle(Request::Boot { _id: Value::Null })
-                    .map(|_| seq)
+                    .and_then(|_| {
+                        let history = crate::guests::product_history(&embedding.root)?;
+                        owner_telemetry
+                            .lock()
+                            .map_err(|_| "inspection poisoned")?
+                            .recover(&history)?;
+                        Ok(seq)
+                    })
             });
             let seq = match boot {
                 Ok(seq) => seq,
