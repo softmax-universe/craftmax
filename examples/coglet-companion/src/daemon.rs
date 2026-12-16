@@ -497,7 +497,7 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
-                        (turn, "user.request", json!({"intent":text}))
+                        (turn, "user.request", json!({"intent":text,"acknowledge":true}))
                     }
                     Command::Steer { turn, text } => (turn, "user.steer", json!({"text":text})),
                     Command::Pause { turn, .. } => {

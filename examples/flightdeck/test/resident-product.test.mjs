@@ -83,7 +83,11 @@ test('resident overview/chat/trace execute native product and recover committed 
   const admission = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Check inventory' }) })).json();
   assert.equal(admission.ok, true); assert.equal(admission.steering, false); assert.match(admission.correlation_id, /^[0-9a-f]{32}$/);
   await until(() => releaseModel);
-  assert.equal((await get(d.origin, '/api/overview')).status.busy, true);
+  const held = await get(d.origin, '/api/overview');
+  assert.equal(held.status.busy, true);
+  assert.deepEqual(held.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', 'On it.']], 'committed reply while provider is held');
+  assert.equal(models.length, 1);
+  assert.equal(calls.length, 0, 'acknowledgement is not a world action');
   releaseModel(); await until(() => releaseAction);
   assert.equal(calls[0].method, 'mc.query'); assert.equal(calls[0].params.body, 'h_pip');
   assert.equal((await get(d.origin, '/api/overview')).status.busy, true);
@@ -91,7 +95,7 @@ test('resident overview/chat/trace execute native product and recover committed 
   assert.deepEqual(steering, { ok: true, accepted: true, steering: true, correlation_id: admission.correlation_id });
   releaseAction();
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
-  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
+  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', 'On it.'], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
   const trace = await get(d.origin, '/api/trace');
   assert.deepEqual(trace.entries.map(e => e.phase), ['dispatch-attempt', 'result']);
   assert.deepEqual(trace.entries.map(e => e.seq), [1, 2]);
