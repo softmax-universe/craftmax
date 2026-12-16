@@ -17,6 +17,9 @@ pub(crate) struct Telemetry {
     pub product: Value,
     pub binding: Value,
     pub factory_path: Option<std::path::PathBuf>,
+    pub selected: Value,
+    states: std::collections::BTreeMap<String, Value>,
+    pub selection_epoch: u64,
 }
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
@@ -34,6 +37,9 @@ impl Telemetry {
             product: Value::Null,
             binding: Value::Null,
             factory_path: None,
+            selected: Value::Null,
+            states: Default::default(),
+            selection_epoch: 0,
         })))
     }
     fn chat(&self, id: &str, role: &str, text: &str) -> Result<()> {
@@ -119,7 +125,28 @@ impl Telemetry {
     }
     pub fn wire(&mut self, wire: &Value) {
         if wire["method"] == "mc.state" {
-            self.state = wire["params"].clone();
+            if let Some(body) = wire["params"]["body"].as_str() {
+                if !self.connected
+                    || !self
+                        .bodies
+                        .as_array()
+                        .is_some_and(|bodies| bodies.iter().any(|entry| entry["body"] == body))
+                {
+                    return;
+                }
+                self.states.insert(body.into(), wire["params"].clone());
+                if self.selected.is_null()
+                    && (std::env::var("CRAFTMAX_BODY").ok().as_deref() == Some(body) || self
+                        .bodies
+                        .as_array()
+                        .is_some_and(|b| b.len() == 1 && b[0]["body"] == body))
+                {
+                    self.selected = json!(body);
+                }
+                if self.selected == body {
+                    self.state = wire["params"].clone();
+                }
+            }
             // A state is authenticated by this connection, but cannot establish a roster.
         }
         if wire["method"] == "body.appeared" {
@@ -133,6 +160,13 @@ impl Telemetry {
         }
         if wire["method"] == "body.vanished" {
             let body = &wire["params"]["body"];
+            if let Some(body) = body.as_str() {
+                self.states.remove(body);
+            }
+            if self.selected == *body {
+                self.selected = Value::Null;
+                self.selection_epoch += 1;
+            }
             if let Some(bodies) = self.bodies.as_array_mut() {
                 bodies.retain(|b| b["body"] != *body);
             }
@@ -143,6 +177,48 @@ impl Telemetry {
                 self.binding = Value::Null;
             }
         }
+    }
+    pub fn select(&mut self, body: &str) -> Result<()> {
+        if !self.connected
+            || !self
+                .bodies
+                .as_array()
+                .is_some_and(|bodies| bodies.iter().any(|entry| entry["body"] == body))
+        {
+            return Err("helper is not in the connected roster".into());
+        }
+        self.selection_epoch += 1;
+        self.selected = json!(body);
+        self.state = self.states.get(body).cloned().unwrap_or(Value::Null);
+        self.binding = Value::Null;
+        Ok(())
+    }
+    pub fn disconnected(&mut self) {
+        self.selected = Value::Null;
+        self.states.clear();
+        self.state = Value::Null;
+        self.binding = Value::Null;
+        self.selection_epoch += 1;
+    }
+    pub fn ingress_fence(&self) -> Result<Value> {
+        if !self.connected
+            || self.selected.is_null()
+            || self.state["body"] != self.selected
+            || self.state["data"]["owner"]["online"] != true
+            || !self
+                .bodies
+                .as_array()
+                .is_some_and(|bodies| bodies.iter().any(|entry| entry["body"] == self.selected))
+        {
+            return Err("selected helper owner unavailable".into());
+        }
+        let owner = &self.state["data"]["owner"];
+        let authority = json!({"player":owner["player"],"online":owner["online"],"stop_epoch":owner["stop_epoch"],
+            "presence_epoch":owner["presence_epoch"],"delegation_epoch":owner["delegation_epoch"]});
+        Ok(
+            json!({"epoch":self.selection_epoch,"body":self.selected,"session":self.session,
+            "owner":authority,"active":self.product["active"]["correlation"],"binding":self.binding}),
+        )
     }
     pub fn trace(
         &mut self,
@@ -223,6 +299,7 @@ impl Telemetry {
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
+            "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
             "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
             "native":{"factory":{"tasks":self.factory_tasks()}}}),
         )
@@ -232,6 +309,35 @@ impl Telemetry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selection_owns_cached_state_and_invalidates_old_admission() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut telemetry = shared.lock().unwrap();
+        assert!(telemetry.select("h_pip").is_err());
+        telemetry.connected = true;
+        telemetry.session = json!("session");
+        telemetry.bodies = json!([{"body":"h_pip"},{"body":"h_dot"}]);
+        for body in ["h_pip", "h_dot"] {
+            telemetry.wire(&json!({"method":"mc.state","params":{"body":body,"data":{"owner":{"player":"owner","online":true}}}}));
+        }
+        assert!(telemetry.state.is_null());
+        telemetry.select("h_pip").unwrap();
+        let fence = telemetry.ingress_fence().unwrap();
+        telemetry.binding = json!({"body":"h_pip"});
+        telemetry.wire(&json!({"method":"mc.state","params":{"body":"h_dot","data":{"hp":7}}}));
+        assert_eq!(telemetry.state["body"], "h_pip");
+        telemetry.select("h_dot").unwrap();
+        assert!(telemetry.binding.is_null());
+        assert_eq!(telemetry.state["data"]["hp"], 7);
+        telemetry.select("h_pip").unwrap();
+        assert_ne!(telemetry.ingress_fence().unwrap(), fence);
+        telemetry.disconnected();
+        assert!(telemetry.selected.is_null());
+        assert!(telemetry.state.is_null());
+        assert!(telemetry.states.is_empty());
+    }
 
     #[test]
     fn restart_rebuilds_only_committed_history_without_restoring_authority() {
