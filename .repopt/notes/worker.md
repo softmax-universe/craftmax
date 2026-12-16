@@ -3,6 +3,10 @@
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
+- Paper overlay: `docs/runbooks/provenance-overlay.md` (optional #126 subset; physical enabled/disabled acceptance).
+
+
+Boot fixtures: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
 - Actors: pinned Rust daemon tests; partial receipts escalate, superseded receipts are history.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
