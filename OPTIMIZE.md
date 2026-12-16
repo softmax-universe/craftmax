@@ -57,9 +57,10 @@ The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
 comes from `/api/stream` and inputs forward to `/api/command`. It performs no
 model readiness probes, idle polling, receipt commits or runtime lifecycle work.
 The daemon's `/health` is forwarded unchanged; it is not the historical native
-Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
-stream gaps and reconnects remain visibly incomplete, and unknown spend stays
-unknown. See `examples/flightdeck/README.md` and
+Deck's readiness aggregation. Retained panel snapshots restore only the bounded
+current-daemon-process projection, never durable history or execution authority.
+Metadata-only snapshots and stream gaps remain visibly incomplete; unknown spend
+stays unknown. See `examples/flightdeck/README.md` and
 `test/daemon-flightdeck.test.mjs` for transport/UI acceptance. The legacy JS composition and launch fixtures are deleted.
 `node scripts/smoke-coglet-demo.mjs` verifies the real daemon and Chromium UI,
 not live inference, world completion or acoustic quality.

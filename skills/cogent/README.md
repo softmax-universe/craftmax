@@ -549,3 +549,36 @@ code across reload; synthesized checkpoint bindings include the source digest,
 so a restart cannot resume a checkpoint under changed code. A separately started
 process must explicitly reload its approved directory before dispatch. CG-2 owns
 policy startup/trigger/ticket/capability-refresh orchestration.
+
+## Read-only landmark snapshot survey (#144 subset)
+
+`surveyLandmarks(snapshot, context, signatures)` from `landmark-survey.mjs` is a
+pure, standalone host utility, not a registered action or Memory UI feature.
+The host supplies a fresh authoritative snapshot bound to app, owner, body,
+world, Stop epoch and presence epoch, and a matching context with `now` in integer
+milliseconds. `observedAt` must be no more than 5,000ms old and not in the future.
+`blocks` contains `{pos:{x,y,z}, name}` cells; names are exact `minecraft:*`
+material IDs or `null` (unknown). Missing/null observations never match air.
+
+Each explicit signature is `{id, cells:[{offset:{x,y,z}, name}]}` and must include
+an observed origin cell at offset zero. Matching uses only literal offsets and
+materials, with no rotation, structure classification, portal-frame geometry,
+visibility inference or hidden-world completion. For example, an origin
+`minecraft:gold_block` plus `minecraft:stone` at `{x:0,y:-1,z:0}` identifies only
+that observed two-material candidate, not a generated landmark type.
+
+Hard limits are 4,096 snapshot entries, 16 signatures, 64 cells/signature,
+absolute offsets <=32 and 256 candidates. World cells are safe integers with
+X/Z in +/-30,000,000 and Y in +/-2,048 (a bounded survey envelope, not a dimension
+height claim). Identical duplicate observations are idempotent; conflicting
+materials (including known/unknown conflicts), duplicate signature IDs/offsets,
+invalid coordinates, oversized inputs and foreign/stale contexts throw a
+`TypeError` with a `landmark_survey:*` reason. Candidate overflow rejects the whole
+survey rather than returning an order-dependent partial result.
+
+Output is `{observedAt, candidates:[{signature,pos,observedAt}]}`, sorted by ID
+then X/Y/Z, independent of input ordering. It grants no movement, reach, claim,
+stock or modification authority. There is no persistence, model, registry edit
+or runner wiring. `node --test skills/cogent/tests/landmark-survey.test.mjs` and
+`npm --prefix skills/cogent test` provide offline synthetic proof only, not Paper
+qualification or delivery of the remaining #144 strategies.
