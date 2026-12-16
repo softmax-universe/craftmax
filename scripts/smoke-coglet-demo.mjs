@@ -70,12 +70,15 @@ try {
   await page.locator('#spend').filter({ hasText: 'cost_usd' }).waitFor();
   assert.match(await page.locator('#spend').innerText(), /"cost_usd": null/);
   assert.match(await page.locator('#events').innerText(), /event/);
-  assert.match(await page.locator('#chat').innerText(), /Unknown/);
+  // The resident now settles unconfigured model requests with a committed
+  // unavailable reply rather than leaving a fabricated permanent planning turn.
+  await page.locator('#chat').filter({ hasText: 'Planning is temporarily unavailable' }).waitFor();
   assert.match(await page.locator('#memory').innerText(), /Unknown/);
-  const report = JSON.parse(await page.locator('#build-plan').innerText());
+  const reports = (await page.locator('#build-plan').innerText()).trim().split(/\n(?=\{)/).map(JSON.parse);
+  const report = reports.at(-1);
   assert.equal(report.capability, 'product.report');
-  assert.equal(report.args.status, 'planning');
-  assert.equal(report.args.receipts, 0, 'native planning telemetry is not execution evidence');
+  assert.equal(report.args.status, 'needs_help');
+  assert.equal(report.args.receipts, 0, 'unavailable model must not fabricate execution evidence');
   // The guest permits one active request. With model dispatch intentionally
   // absent, cancel it through the real controls before testing fresh voice.
   await control('pause');
