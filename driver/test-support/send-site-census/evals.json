@@ -1,4 +1,12 @@
 {
+  "evals/colympics/nightwatch-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "2232b238aefb39ccd8f4ac3c2b23dd6d0401b59786b086d847e8f65ea840723d",
+    "callsSignature": "7bd4f8288ff07ade5daea0d0124f8d66ec4f35774be1728d2b046e713c40538b",
+    "callCount": 72,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/test-support/historical-source-hashes.mjs": {
     "classification": "fixture-only",
     "executableSignature": "856772c049f5716256c9c1b1d780a0e73f7361f7832ae97068528e29d242bcc1",
