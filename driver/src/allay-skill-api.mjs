@@ -1,5 +1,6 @@
+// @ts-check
 // Description only: no transport, executor, upstream argument aliases or IO.
-import Ajv2020 from 'ajv/dist/2020.js';
+import Ajv2020Module from 'ajv/dist/2020.js';
 import appeared from '../../spec/v0.1/events/body.appeared.json' with { type: 'json' };
 import defs from '../../spec/v0.1/defs.json' with { type: 'json' };
 import index from '../../spec/v0.1/index.json' with { type: 'json' };
@@ -16,9 +17,10 @@ const freeze = value => {
 const mappings = freeze(MAPPINGS.map(({ act, support, ops, reason }) =>
   ({ act, support, ops: [...ops], reason })));
 const catalog = freeze(structuredClone(index));
+const Ajv2020 = /** @type {typeof import('ajv/dist/2020.js').Ajv2020} */ (Ajv2020Module.default ?? Ajv2020Module);
 const ajv = new Ajv2020({ strict: true });
 ajv.addSchema(defs);
-const validate = ajv.compile(appeared);
+const validate = /** @type {import('ajv').ValidateFunction<any>} */ (ajv.compile(appeared));
 
 // Accept bounded, decoded JSON data, not executable object properties. Copy first
 // so validation/projection neither mutates nor retains caller-owned objects.
