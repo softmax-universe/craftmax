@@ -67,7 +67,6 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
-- Hypotheses: `minds/memory/hypotheses.README.md` (advisory); owned physical exam: `CRAFTMAX_HYPOTHESIS_PAPER=1 node --test evals/jobs/hypothesis-paper.test.mjs` with disposable consent/lease. Five fresh wire queries, never RCON evidence; no planner/admission. Offline gating: `node --test evals/test/hypothesis-paper.test.mjs`.
 
 ## Physical, replay, operations and Deck acceptance
 
