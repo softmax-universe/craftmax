@@ -56,7 +56,7 @@ Face waits (startup too) are bounded; timeout preserves original Slow handoff. N
 
 ## Suggested commands
 
-CI isolation/shard guard: `python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py -v`. Native shards consume same-run built guest inputs; preserve all acceptance commands and fail-closed summary. Event+ref concurrency isolates PR/queue/dispatch from superseded main pushes.
+CI: `python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py`.
 
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
 
