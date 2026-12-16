@@ -1,4 +1,55 @@
 {
+  "evals/harbor/mine-full-hand/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "067e08fea708d703507289ac21aaf0d856f1f7162c7be5f73424e52784406296",
+    "callsSignature": "67e56cb65806c6c45a05c48f1946b4279c363cf4cabd240a264bef6308c619cf",
+    "callCount": 95,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "7b2286a646d0655730d4ddfef704a4487a4499f518860c574fc32e8350373e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "f24f7f4aceea2835dd812fde6c8d6805b8b64d3a3569ab7b1e8a350a20fdbbc4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "f9a0adb5bfcf1a8e8253750f31cb4ea192b9ced1672b2883a3f8e971adb24f9b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/mine-score.mjs",
+        "target": "evals/jobs/mine-score.mjs",
+        "signature": "6f2c56eded2ef1e4d3c08ad6d1059af3f8c37547f178a4188bdaabc32f4b656f"
+      }
+    ]
+  },
   "evals/cogent-tutorial/artifacts.mjs": {
     "classification": "fixture-only",
     "executableSignature": "778a78768c1dc44ae1b899d0528a2729cbb6fd1b7b0c10719e9041593faa3a48",
