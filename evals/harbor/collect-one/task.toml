@@ -1,0 +1,15 @@
+version = "1.0"
+
+[metadata]
+name = "craftmax-collect-one"
+description = "Host-attached saved collect-one verifier; not a standalone container environment"
+tags = ["minecraft", "host-attached", "saved-scene", "collect"]
+
+[verifier]
+timeout_sec = 300
+
+[agent]
+timeout_sec = 120
+
+# Deliberately no environment/Dockerfile: this package requires an operator-owned
+# disposable Paper + adapter host and is not runnable as an isolated Harbor image.
