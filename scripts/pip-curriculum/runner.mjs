@@ -56,6 +56,12 @@ export function transcript(directory, runId) {
     return row;
   } };
 }
+// Correlation for the next chat POST. An explicit steer or a plain chat sent while
+// the runner's turn is still active must carry that turn's ID (the daemon treats a
+// chat during an active turn as steering and rejects any other correlation).
+export const chatCorrelation = (turn, steering, active) =>
+  steering || (turn && active) ? turn : randomUUID().replaceAll('-', '');
+
 export async function run(options, config = {}) {
   const episodes = selectEpisodes(options);
   validateConfig(config, episodes);
@@ -111,7 +117,10 @@ export async function run(options, config = {}) {
       latency.submitAt ??= Date.now();
       // Set before the request: a failed/ambiguous POST may still have been admitted.
       admittedByRunner = true;
-      turn = steering ? turn : randomUUID().replaceAll('-', '');
+      // The daemon turns a plain chat into steering while a turn is active and then
+      // requires that turn's correlation; otherwise mint a fresh ID so cleanup can
+      // address it even if the POST outcome is ambiguous.
+      turn = chatCorrelation(turn, steering, turn ? (await deck.overview()).status?.busy === true : false);
       const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering ? { steering: true } : {}) });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');

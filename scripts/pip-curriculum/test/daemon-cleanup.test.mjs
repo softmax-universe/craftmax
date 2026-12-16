@@ -7,7 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch } from '../../../examples/flightdeck/run.mjs';
-import { run } from '../runner.mjs';
+import { run, chatCorrelation } from '../runner.mjs';
 
 for (const mode of ['confirmed', 'admission-only', 'refused', 'uncertain-chat', 'interrupted']) {
   test(`curriculum cleanup uses daemon Stop contract: ${mode}`, async t => {
@@ -43,3 +43,11 @@ for (const mode of ['confirmed', 'admission-only', 'refused', 'uncertain-chat', 
     assert.equal(events.some(e => e.type === 'cleanup_failed'), ['admission-only', 'refused'].includes(mode));
   });
 }
+
+test('plain chat during an active turn reuses its correlation; idle chat mints a fresh one', () => {
+  assert.equal(chatCorrelation('a'.repeat(32), false, true), 'a'.repeat(32), 'interruption carries the active correlation');
+  assert.equal(chatCorrelation('a'.repeat(32), true, false), 'a'.repeat(32), 'explicit steer keeps the turn');
+  const fresh = chatCorrelation('a'.repeat(32), false, false);
+  assert.match(fresh, /^[a-f0-9]{32}$/); assert.notEqual(fresh, 'a'.repeat(32));
+  assert.match(chatCorrelation(undefined, false, false), /^[a-f0-9]{32}$/);
+});
