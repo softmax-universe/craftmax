@@ -1,6 +1,9 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
+mod status;
+pub use status::intent_status;
+use status::completion_status;
 mod actor;
 mod fast_policy;
 use dispatch::dispatch_next;
@@ -23,7 +26,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, area, integer, resource};
-use receipts::{receipt_complete, receipt_done};
+use receipts::receipt_done;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -335,47 +338,6 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     }
     Ok(())
 }
-/// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
-/// terminal statuses (`done`, `failed`) are never followed by another report. Progress counts
-/// exact adapter receipts (`done`) against rounds requested; not proof of physical completion.
-pub fn intent_status(status: &str) -> (&'static str, &'static str) {
-    match status {
-        "planning" => ("working", "planning"),
-        "working" => ("working", "acting"),
-        "uncertain" => ("needs_help", "unconfirmed"),
-        "answered" => ("done", "answered"),
-        "needs_help" => ("needs_help", "needs help"),
-        _ => ("failed", "stopped"),
-    }
-}
-fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
-    let receipts = || {
-        job.receipts
-            .iter()
-            .map(|raw| serde_json::from_str::<Value>(raw).unwrap_or(Value::Null))
-    };
-    let done = match disposition {
-        Some(Disposition::NeedsHelp) => false,
-        // Done is always spoken (a silent reply is never a completion). A retried action
-        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
-        Some(Disposition::Done) => !reply.trim().is_empty() && {
-            let mut latest: Vec<(String, bool)> = Vec::new();
-            for row in receipts() {
-                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
-                let ok = receipt_complete(&row);
-                match latest.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = ok,
-                    None => latest.push((key, ok)),
-                }
-            }
-            latest.iter().all(|(_, ok)| *ok)
-        },
-        // Completion is a structured planner claim, never inferred from receipts.
-        None => false,
-    };
-    if done { "answered" } else { "needs_help" }
-}
-
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
     let intent: String = job.intent.chars().take(256).collect();

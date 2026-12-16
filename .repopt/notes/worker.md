@@ -14,6 +14,12 @@ Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mj
 
 Flightdeck JS orchestration deleted; old Deck commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
+Flightdeck JS orchestration deleted; old Deck commands inactive.
+Commands: `examples/flightdeck/README.md`; daemon:25801.
+Transport smoke≠model/world/acoustic/train-readiness proof.
+Overlay: `docs/runbooks/provenance-overlay.md`.
+- Product Fast guard/rollback: `coglets/minecraft-product/FAST_POLICY.md`.
+Owner: evals/owner/helper-ui.README.md.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
