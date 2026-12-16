@@ -222,15 +222,26 @@ pub(crate) async fn observe(
     mut rx: tokio::sync::broadcast::Receiver<Value>,
     _t: Shared,
 ) {
-    while let Ok(event) = rx.recv().await {
-        if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
+    const OBSERVE_INTERVAL: Duration = Duration::from_millis(500);
+    let mut last_sent: Option<tokio::time::Instant> = None;
+    loop {
+        let event = match rx.recv().await {
+            Ok(event) => event,
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+        };
+        if event["type"] == "fabric.event"
+            && event["data"]["method"] == "mc.state"
+            && last_sent.is_none_or(|t| t.elapsed() >= OBSERVE_INTERVAL)
+        {
             let state = match _t.lock() {
                 Ok(t) if t.state["body"] == event["data"]["params"]["body"] => t.state.clone(),
                 _ => continue,
             };
+            last_sent = Some(tokio::time::Instant::now());
             let wire = crate::observation::wire(&state);
             let _ = api
-                .product_event(
+                .try_product_event(
                     WORLD,
                     "world.observation",
                     json!("00000000000000000000000000000000"),
