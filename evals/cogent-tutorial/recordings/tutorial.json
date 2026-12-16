@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "provenance": "Authored deterministic decisions adapted from coworld-minecraft-api b173ffee3b444317715bbff6d31bcd2b12b3bd26 evals/dev/fake-invite.mjs; not a captured model conversation.",
+  "tasks": {
+    "join": [{"op":"join"},{"op":"say","text":"Hello Pilot."}],
+    "walk-to-marker": [{"op":"walk","x":5.5,"z":8.4,"stopAt":0.25}],
+    "gather-logs": [{"op":"gather"}],
+    "craft-table": [{"op":"craft"}]
+  }
+}
