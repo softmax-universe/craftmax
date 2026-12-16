@@ -31,6 +31,15 @@ fn observation(sequence: u64, speaker: Option<&str>) -> Observation {
         }),
     }
 }
+/// The guest Wasm built by check.py (package-local target dir) or by the workspace CI
+/// (`CRAFTMAX_VILLAGER_WASM`, workspace-root target dir).
+fn guest_wasm() -> std::path::PathBuf {
+    std::env::var_os("CRAFTMAX_VILLAGER_WASM")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            Path::new("../target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm").to_path_buf()
+        })
+}
 #[test]
 fn genuine_package_five_durable_native_guests_replay_and_terminal_shutdown() {
     let temp = tempfile::tempdir().unwrap();
@@ -46,7 +55,8 @@ fn genuine_package_five_durable_native_guests_replay_and_terminal_shutdown() {
         b"ABI 1.0; WAMR 2.4.3 cumulative fuel; local demo only; finite reviewed village dialogue",
     )
     .unwrap();
-    let wasm = Path::new("../target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm");
+    let wasm = guest_wasm();
+    let wasm = wasm.as_path();
     assert!(wasm.is_file(), "build the actual guest first");
     let mut guests = vec![];
     for n in 0..5 {

@@ -81,7 +81,7 @@ final class FabricCommands {
                         if(p==null) throw new IllegalArgumentException("player required");
                         r.state.claim(owner,new FabricState.Claim(p.level().dimension().identifier().toString(),p.blockPosition().getX(),p.blockPosition().getZ()));
                         r.clearSelection(owner);
-                        message="helper: claimed 16 x 16 plot, full world height. Existing claims cannot be moved.";
+                        message="helper: claimed "+(2*r.state.claimRadius)+" x "+(2*r.state.claimRadius)+" plot, full world height. Existing claims cannot be moved.";
                     }
                     case "spawn" -> {
                         if(p==null || a.length>2 || a.length==2 && !Set.of("allay","golem").contains(a[1])) throw new IllegalArgumentException("spawn [name] [allay|golem]");

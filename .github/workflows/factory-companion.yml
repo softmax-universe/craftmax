@@ -2,6 +2,9 @@ name: Native Factory companion
 on:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -19,6 +22,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
@@ -42,6 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@1.100.0
@@ -51,55 +58,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Bounded offline host and router
-        run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
+      - name: Thin Flightdeck HTTP and voice transport
+        run: node --test examples/flightdeck/test/*.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
-      - name: Product policy and bounded model bridge
-        run: |
-          npm --prefix minds ci --ignore-scripts
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-          node --test examples/flightdeck/test/factory-skills.test.mjs examples/flightdeck/test/native-product*.test.mjs examples/flightdeck/test/native-capability.test.mjs examples/flightdeck/test/native-stop-races.test.mjs
-          node --test examples/flightdeck/test/coworld-memory.test.mjs examples/flightdeck/test/native-coworld.test.mjs examples/flightdeck/test/native-coworld-stop.test.mjs
+      - name: Resident daemon HTTP, SSE and direct Fabric RPC integration
+        run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
-      - name: Full Flightdeck regressions against pinned core primitives
-        run: node --test --test-concurrency=4 examples/flightdeck/test/*.test.mjs
-      - name: Install Deck integration dependencies
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
-      - name: Real native Deck restart, Factory patches and multi-body work against a loopback adapter
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          node --test examples/flightdeck/test/native-restart.test.mjs examples/flightdeck/test/native-factory-patches.test.mjs examples/flightdeck/test/coworld-native.test.mjs examples/flightdeck/test/multi-body-cogent.test.mjs
-      - name: Build the Paper adapter
-        run: |
-          export JAVA_HOME="$(demo/jdk.sh home)"
-          cd adapter && ./gradlew --no-daemon jar -x test
-      - name: Start owned disposable Paper
-        run: |
-          export CRAFTMAX_STATE="$(mktemp -d "$RUNNER_TEMP/factory-companion-paper.XXXXXX")"
-          echo "CRAFTMAX_STATE=$CRAFTMAX_STATE" >> "$GITHUB_ENV"
-          demo/server.sh up
-      - name: Real native Deck against Paper
-        env:
-          CRAFTMAX_NATIVE_DECK_PAPER: '1'
-        run: |
-          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
-          test -x "$COGLET_BIN"
-          paper_env="$(demo/server.sh env)"
-          eval "$paper_env"
-          node --test connector/paper/native-command-deck.test.mjs
-      - name: Stop owned Paper
-        if: ${{ always() && env.CRAFTMAX_STATE != '' }}
-        run: demo/server.sh down
-      - name: Minecraft policy and real product Wasm composition
-        run: |
-          cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
-          # Each product case starts real Wasm guests; bound the full suite, not
-          # the first seven cases (~112s on the four-vCPU runner).
-          timeout 300 node --test examples/coglet-companion/product_smoke.mjs examples/coglet-companion/factory_smoke.mjs
+      - name: Minecraft product policy
+        run: cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
       - name: Format and locked native check
         working-directory: examples/coglet-companion
         run: |
@@ -112,7 +80,6 @@ jobs:
         working-directory: examples/coglet-companion
         run: |
           timeout 120 python3 guest_smoke.py
-          timeout 120 node --test host_smoke.mjs
       - name: Native authority, pending-inbox and module-lease fences
         working-directory: examples/coglet-companion
         run: timeout 300 cargo test --release --locked -- --test-threads=1

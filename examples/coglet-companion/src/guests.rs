@@ -227,6 +227,26 @@ fn step(
         json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
     )
 }
+/// Recover the host-assigned sequence without replaying any external effect.
+pub(super) fn product_highwater(root: &Path) -> Result<u64> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    if runtime.queued() != 0 {
+        return Err("pending product events require explicit reconciliation".into());
+    }
+    Ok(runtime
+        .records()
+        .iter()
+        .flat_map(|r| r["events"].as_array().into_iter().flatten())
+        .flat_map(|e| {
+            [
+                e["seq"].as_u64().unwrap_or(0),
+                e["logical_time"].as_u64().unwrap_or(0),
+            ]
+        })
+        .max()
+        .unwrap_or(0))
+}
 pub fn initialize(root: &Path) -> Result<()> {
     let root = root.join("guests");
     std::fs::create_dir(&root).map_err(|e| e.to_string())?;
