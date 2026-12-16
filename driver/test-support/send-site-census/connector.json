@@ -1,4 +1,62 @@
 {
+  "connector/test-support/softmax-stand-in.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "5502e7b23a7c92f1ab32c0a6f530c3ed14d96907533fc2088fcf4014e5e5b06b",
+    "callsSignature": "a05722255e12c032430c99d51af931d22517f138444042ce310acc2b473afab1",
+    "callCount": 153,
+    "sendSites": [
+      {
+        "context": "<module>/startSoftmaxStandIn/send",
+        "callee": "ws.send",
+        "type": "CallExpression",
+        "signature": "6fd84757f7e114470e14f74ae9ecdfc3b1ab261a1fa365b58e7a3bba955616c7"
+      },
+      {
+        "context": "<module>/startSoftmaxStandIn/result",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "e0022829fed343859628bd2ebea236a7000840c775b21850b32adc9db3ee1621"
+      },
+      {
+        "context": "<module>/startSoftmaxStandIn/failure",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "0d71e50aad74b13549fce5e024f6db87d64e49188a21846d7ededce18b354754"
+      },
+      {
+        "context": "<module>/startSoftmaxStandIn/notify",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "8d10c6a7da17f6d845fcaa4141294111bb4d0d258b21ae485e4215fd8840c59c"
+      },
+      {
+        "context": "<module>/startSoftmaxStandIn",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "c21a31efd48b91cda2909be0c4f8f61522005390c710f3a5f49e74d071c2afae"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:http",
+        "target": null,
+        "signature": "b31a6ab492d112ed9dd11c2ace31b772aa5ee46e1b5637e9cb137484f391b23d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "ws",
+        "target": null,
+        "signature": "5996221a50a002a9d441b5b7884c30633524e110459275912b388b04aa5d75b0"
+      }
+    ]
+  },
   "connector/world-tape-upload.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "2762c3e91e20e35867f99656867ce2a70391572173411080cf4bf3e63c9ee769",
