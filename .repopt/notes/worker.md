@@ -8,7 +8,7 @@ Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck 
 Owner: evals/owner/helper-ui.README.md.
 Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
-PTT: `daemon-ptt.test.mjs` verifies native transport, not acoustics; SSE recovery is process-local.
+PTT native transport: `daemon-ptt.test.mjs`; snapshots are process-local.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
@@ -96,7 +96,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 - Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
 
-- Deck: counts≠ACKs; visible Errors only. UI checks/pins: Deck README. Retire native context on owner transfer. Publish after selection with inspector scope.
+- Deck README: UI checks/pins; retire native context on owner transfer, publish after scoped selection.
 
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. 24kHz PCM≤100ms → `/api/voice/pcm` → server-only Realtime STT. Server VAD (no slicing), 4o-transcribe/en/build vocabulary; direct HUD partials bypass companion/debounce. Release flushes uncommitted tail, joins finals, admits once. Bounded same-turn WAV fallback on STT failure; no admission retry. Fence callbacks/focus/permission; no client keys. Compile/signals: macOS CI.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
@@ -115,4 +115,4 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
-- Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.
+- Resident: `test/resident-product.test.mjs`; WAL rebuilds chat/product, not authority or outbox replay. Writer fences live roster/owner. Fixture≠physical proof.
