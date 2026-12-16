@@ -26,7 +26,11 @@ and park-bench. --suite full-10x runs L0-L7, covering all 51 catalog builds plus
 coordination episodes; the campaign name is not a claim of 10x measured coverage.
 --level L0..L7 selects one level, overriding suite membership; --episode selects
 an ID (within --level when supplied), also overriding suite membership. Invalid
-suite values still fail. The runner stops at the first failed episode.
+suite values still fail. The runner stops at the first failed episode. Each submitted turn has a locally
+allocated correlation_id, retained even if admission is uncertain. Cleanup uses
+POST /api/command with op:stop, that turn and the bound body; confirmation requires
+both the guest cancellation journal commit and adapter done/stopped receipt.
+Never retry uncertain chat/Stop, and never count cleanup as episode success.
 
     node scripts/pip-curriculum/run.mjs --dry-run --suite full-10x
     node scripts/pip-curriculum/run.mjs --dry-run --level L6

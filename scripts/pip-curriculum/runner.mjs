@@ -70,7 +70,7 @@ export async function run(options, config = {}) {
   let player, active = false, traceSeq = null, body, serverSession;
   // True once this runner has submitted a chat turn. Until then any running work
   // belongs to the owner, so cleanup must never send Stop.
-  let admittedByRunner = false;
+  let admittedByRunner = false, turn;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
   // Per-episode latency from first submission to first observation (conservative
   // upper bounds including polling/HTTP delay; not fabricated server timestamps).
@@ -111,7 +111,8 @@ export async function run(options, config = {}) {
       latency.submitAt ??= Date.now();
       // Set before the request: a failed/ambiguous POST may still have been admitted.
       admittedByRunner = true;
-      const admission = await deck.post('/api/chat', { text });
+      turn = steering ? turn : randomUUID().replaceAll('-', '');
+      const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering ? { steering: true } : {}) });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');
       return admission;
@@ -193,8 +194,12 @@ export async function run(options, config = {}) {
       if (body && admittedByRunner) {
         const current = await cleanupDeck.overview();
         if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Cleanup binding changed');
-        const stop = await cleanupDeck.post('/api/cancel', { body });
-        if (stop.accepted !== true || stop.paused !== true) throw Error('Stop unconfirmed');
+        const stop = await cleanupDeck.post('/api/command', { op: 'stop', turn, body });
+        // Admission alone is not Stop: require the guest cancellation commit AND
+        // the adapter's terminal receipt. Never retry an uncertain Stop.
+        if (stop.ok !== true || stop.result?.guest?.committed?.journal?.status !== 'committed' ||
+            stop.result?.stop?.result?.status !== 'done' || stop.result?.stop?.result?.code !== 'stopped')
+          throw Error('Stop unconfirmed');
       }
     }
     catch { status = 'failed'; add('cleanup_failed', { reason: 'Stop unconfirmed; inspect Flightdeck before another run' }); }
