@@ -201,6 +201,9 @@ impl Telemetry {
         Ok(())
     }
     pub fn disconnected(&mut self) {
+        self.connected = false;
+        self.session = Value::Null;
+        self.bodies = Value::Null;
         self.selected = Value::Null;
         self.states.clear();
         self.state = Value::Null;
@@ -481,6 +484,22 @@ mod tests {
         t.bodies = json!([{"body":"h_pip"}]);
         t.product["active"]["correlation"] = json!("replacement");
         assert!(!t.action_authorized(&json!("action")));
+    }
+
+    #[test]
+    fn disconnect_clears_transport_identity_and_roster() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.connected = true;
+        t.session = json!("session");
+        t.bodies = json!([{"body":"h_pip"}]);
+        t.disconnected();
+        assert!(!t.connected);
+        assert!(t.session.is_null());
+        assert!(t.bodies.is_null());
+        assert!(t.state.is_null());
+        assert!(t.binding.is_null());
     }
 
     #[test]
