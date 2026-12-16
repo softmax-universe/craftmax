@@ -65,11 +65,21 @@
             "rewritten"
           ]
         },
-        "bounds": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"},
-        "block_count": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"},
-        "truncated": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"},
-        "materials": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/materials"},
-        "roof_y": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/roof_y"},
+        "bounds": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"
+        },
+        "block_count": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"
+        },
+        "truncated": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"
+        },
+        "materials": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/materials"
+        },
+        "roof_y": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/roof_y"
+        },
         "what": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/what"
         },
@@ -109,8 +119,12 @@
         },
         "skipped": {
           "anyOf": [
-            {"$ref": "defs.json#/$defs/skipped"},
-            {"$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"}
+            {
+              "$ref": "defs.json#/$defs/skipped"
+            },
+            {
+              "$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"
+            }
           ]
         },
         "completed": {
@@ -200,6 +214,11 @@
         },
         "after": {
           "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
+        },
+        "descended": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
         }
       }
     }
@@ -245,7 +264,10 @@
             "traded",
             "interacted",
             "ignited",
-            "previewed"
+            "previewed",
+            "sealed",
+            "escaped",
+            "descended"
           ]
         }
       }
@@ -290,7 +312,11 @@
             "not_night",
             "hostile_near",
             "already_satisfied",
-            "authority_revoked"
+            "authority_revoked",
+            "no_blocks",
+            "unsafe",
+            "no_exit",
+            "hazard"
           ]
         }
       }

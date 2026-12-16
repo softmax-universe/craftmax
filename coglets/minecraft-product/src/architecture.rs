@@ -15,7 +15,8 @@ pub const GUIDANCE: &str = concat!(
     "Do not ask aesthetic questionnaires: choose compatible defaults. Brief coordinates are proposals, never visibility, stock or modification authority. Query missing grounding silently before effects. ",
     "Follow site order: site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. ",
     "After the primary shell has confirmed placement receipts, select refine_build_details with missing details assessed from observations and receipts before completion. ",
-    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly."
+    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly. ",
+    "For a fountain, ground the build at the exact authenticated owner gaze target, not a nearby convenient site. Use the first build layer above confirmed ground for a solid sealed stone basin floor beneath every water cell; terrain is not the basin floor. Raise a closed stone rim one layer above the floor, then a central stone pedestal and spout. Finish stone work before filling all basin interior cells around the pedestal with minecraft:water source blocks. Add the spout water and an unobstructed, face-connected spillway down into the basin; a decorative cap must not isolate the water. Include floor, rim, pedestal, basin water and spout in the complete build_plan, with water last. Confirm successful receipts and inspect the finished basin before claiming completion; interrupted or refused water placement is not done."
 );
 
 pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) || matches!(id,"blueprint_plan"|"knowledge_plan") }

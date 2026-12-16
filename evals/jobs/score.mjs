@@ -1,5 +1,7 @@
 // Pure validation/scoring. Saved expectations never come from the tested reducer.
 import assert from 'node:assert/strict';
+import {gradeChatHygiene} from './chat-hygiene.mjs';
+export {gradeChatHygiene} from './chat-hygiene.mjs';
 import { validateFaultTask, scoreFault } from './fault-score.mjs';
 import { validateSmallSavedTask, scoreSmallSaved } from './small-saved-score.mjs';
 import { validateMineTask, scoreMine } from './mine-score.mjs';
@@ -37,6 +39,12 @@ export function totals(s) {
 const equal=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
 const sorted=a=>[...a].sort((a,b)=>a.slot-b.slot);
 export function scoreTask(task,observed) {
+  const result=scoreTaskWorld(task,observed);
+  if(observed.chat===undefined)return result;
+  const chatHygiene=gradeChatHygiene(observed.chat);
+  return {...result,chatHygiene,passed:result.passed&&chatHygiene.passed};
+}
+function scoreTaskWorld(task,observed) {
   if(task.category==='fault')return scoreFault(task,observed);
   if(['collect','follow','mixed'].includes(task.category))return scoreSmallSaved(task,observed);
   if(task.category==='mine')return scoreMine(task,observed);
