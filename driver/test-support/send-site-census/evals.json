@@ -1,4 +1,12 @@
 {
+  "evals/arenas/graders.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "3928535b65fe2ea2b43063ab716e5705d70a87e41547073a8bb727c00b690741",
+    "callsSignature": "3d679d09ae9e3b925858942ab89e7579cc535bc5f190d15a1ce501d8dfe2cea9",
+    "callCount": 46,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",
