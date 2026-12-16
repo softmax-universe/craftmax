@@ -1,145 +1,188 @@
-import { CogletHost } from './coglet-host.mjs';
+import { pipeline } from 'node:stream/promises';
+import { mountTelemetry } from './ui/telemetry.mjs';
 
-const user = 'hub:' + 'e'.repeat(64);
-const fast = 'coglet:' + 'c'.repeat(64);
-const slow = 'coglet:' + 'b'.repeat(64);
-const controls = new Set(['slow.start', 'slow.step', 'slow.release', 'slow.resume', 'slow.cancel']);
-const object = value => value && typeof value === 'object' && !Array.isArray(value);
-const bounded = value => typeof value === 'string' && Buffer.byteLength(value) > 0 &&
-  Buffer.byteLength(value) <= 128 && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
-const exact = (value, keys) => object(value) && Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
-
-// This is a typed planner boundary, not a text router or a Minecraft skill
-// installer. Catalog entries MUST describe the code installed in the guest.
-export function validateMission(value, catalog) {
-  const keys = ['request', 'reconciliation', 'mission', 'intent', 'total', 'unit', 'phase', 'evidence', 'tasks'];
-  if (!exact(value, keys) || !['extend', 'preempt_pause', 'replace', 'query'].includes(value.reconciliation) ||
-      !['request', 'mission', 'intent', 'unit', 'phase', 'evidence'].every(k => bounded(value[k])) ||
-      !Number.isSafeInteger(value.total) || value.total < 0 || !Array.isArray(value.tasks) || value.tasks.length > 32) {
-    throw Error('invalid planner mission');
-  }
-  const ids = new Set();
-  for (const task of value.tasks) {
-    if (!object(task) || Object.keys(task).some(k => !['id', 'skill', 'version', 'state'].includes(k)) ||
-        !bounded(task.id) || !bounded(task.skill) || ids.has(task.id) ||
-        !Number.isSafeInteger(task.version ?? 1) || (task.version ?? 1) < 1 ||
-        (task.state !== undefined && task.state !== 'pending') || catalog.get(task.skill) !== (task.version ?? 1)) {
-      throw Error('invalid or uninstalled planner task');
+// Same-origin, byte-preserving HTTP facade. No event reducer, receipt writer,
+// planner, model port or scheduler belongs on the server side of Flightdeck.
+export function daemonHandler(client, { origin, html }) {
+  return async (req, res) => {
+    let url;
+    try { url = new URL(req.url, origin); }
+    catch { res.writeHead(400); res.end(); return; }
+    if (req.headers.host !== new URL(origin).host ||
+        (req.headers.origin && req.headers.origin !== origin)) {
+      res.writeHead(403); res.end(); return;
     }
-    ids.add(task.id);
-  }
-  return structuredClone(value);
+    if (req.method === 'GET' && url.pathname === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'",
+        'cache-control': 'no-store' });
+      res.end(html); return;
+    }
+    const path = url.pathname;
+    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
+          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/chat'].includes(path)))) {
+      res.writeHead(404); res.end(); return;
+    }
+    const abort = new AbortController();
+    const cancel = () => abort.abort();
+    res.once('close', cancel);
+    try {
+      let body;
+      const headers = {};
+      for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {
+        if (typeof req.headers[name] === 'string') headers[name] = req.headers[name];
+      }
+      if (req.method === 'POST') {
+        const media = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
+        if (media !== (path === '/api/voice/stt' ? 'audio/wav' : 'application/json')) {
+          res.writeHead(415); res.end(); return;
+        }
+        const chunks = []; let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
+          chunks.push(chunk);
+        }
+        body = Buffer.concat(chunks);
+      }
+      // Never forward browser Origin/Host, cookies, credentials or Last-Event-ID.
+      // Each SSE connection is a fresh daemon subscription, not a replay request.
+      const upstream = await client.request(path, { method: req.method, headers, body, signal: abort.signal });
+      res.writeHead(upstream.statusCode, { 'content-type': upstream.headers['content-type'] ?? 'application/json',
+        'cache-control': 'no-store', ...(path === '/api/stream' ? { 'x-accel-buffering': 'no' } : {}) });
+      await pipeline(upstream, res);
+    } catch {
+      if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
+      if (!res.destroyed) res.end(JSON.stringify({ ok: false, error: 'Daemon unavailable; command outcome may be unknown. Never replay automatically.' }));
+    } finally { res.off('close', cancel); }
+  };
 }
 
-// One ingress owns the pump until native effects and typed planning settle.
-// Never reenter CogletHost.onOutput, retry, reset a guest or invent a receipt.
-// The caller must explicitly supply a planner and installed catalog. This
-// module alone neither replaces the launcher nor dispatches Minecraft actions.
-export class CogletRouter {
-  constructor({ planner, catalog, onOutput = () => {}, maxSteps = 32, plannerTimeoutMs = 5000,
-    createHost = options => new CogletHost(options), ...hostOptions }) {
-    if (typeof planner !== 'function' || typeof onOutput !== 'function' || !(catalog instanceof Map) ||
-        catalog.size < 1 || catalog.size > 32 || [...catalog].some(([k, v]) => !bounded(k) || !Number.isSafeInteger(v) || v < 1) ||
-        !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 128 ||
-        !Number.isInteger(plannerTimeoutMs) || plannerTimeoutMs < 1 || plannerTimeoutMs > 30000) throw Error('invalid native router configuration');
-    this.planner = planner;
-    this.catalog = new Map(catalog);
-    this.onOutput = onOutput;
-    this.maxSteps = maxSteps;
-    this.plannerTimeoutMs = plannerTimeoutMs;
-    this.queue = [];
-    this.closed = false;
-    this.busy = false;
-    this.clock = 0;
-    this.seq = 0;
-    // Connector ingress and native control exchanges have distinct cursors.
-    // Preserve the ingress high-water mark for replay rejection; assign every
-    // accepted native wake an identity from the single host-owned sequence.
-    this.ingressSeq = 0;
-    this.ingressClock = 0;
-    this.host = createHost({ ...hostOptions, onOutput: output => {
-      if (this.closed || !this.busy || this.queue.length >= 128) throw Error('native output outside bounded pump');
-      this.queue.push(structuredClone(output));
-    } });
+// Serialized into the daemon-only page. Every panel changes only on SSE ingress.
+export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry }) {
+  const $ = id => document.getElementById(id);
+  const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
+  const projection = telemetry({ document });
+  const show = key => { $(key).textContent = panels[key].length ? panels[key].join('\n') : 'Unknown · no daemon events received'; };
+  const append = (key, value) => { panels[key].push(typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+    if (panels[key].length > 128) panels[key].shift(); show(key); projection.update(key, value); };
+  const turn = () => window.crypto.randomUUID().replaceAll('-', '');
+  let activeTurn = turn();
+  let submitted = 0, admitted = 0;
+  async function command(value) {
+    const response = await fetch('/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw Error(result.error ?? 'Command refused');
+    $('admission').textContent = 'Daemon accepted command · not evidence of completion';
+    return result;
   }
-  async boot() { return this.host.boot(); }
-  close() {
-    this.closed = true;
-    this.abort?.abort();
-    this.queue.length = 0;
-    this.host.close();
-  }
-  check() { if (this.closed) throw Error('native router closed'); }
-  async plan(output) {
-    const abort = this.abort = new AbortController();
-    let timer;
+  async function submit(op, text) {
+    const candidate = op === 'steer' ? activeTurn : turn();
+    const order = ++submitted;
     try {
-      const cancelled = new Promise((_, reject) => {
-        abort.signal.addEventListener('abort', () => reject(Error('native planner cancelled')), { once: true });
-        timer = setTimeout(() => abort.abort(), this.plannerTimeoutMs);
-      });
-      const pending = Promise.resolve().then(() => {
-        this.check();
-        return this.planner(structuredClone(output.action.args), { signal: abort.signal, catalog: new Map(this.catalog) });
-      });
-      const result = await Promise.race([pending, cancelled]);
-      this.check();
-      return validateMission(result, this.catalog);
-    } finally {
-      clearTimeout(timer);
-      if (this.abort === abort) this.abort = undefined;
-    }
+      await command({ op, turn: candidate, text });
+      if (op !== 'steer' && order > admitted) { activeTurn = candidate; admitted = order; }
+    } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   }
-  event(source, kind, payload, correlation_id) {
-    if (!Number.isSafeInteger(this.seq + 1) || !Number.isSafeInteger(this.clock + 1) || !/^[a-f0-9]{32}$/.test(correlation_id)) {
-      throw Error('native routing identity exhausted or malformed');
-    }
-    return { source, kind, payload, correlation_id, seq: ++this.seq, logical_time: ++this.clock };
-  }
-  async deliver(event) {
-    this.check();
-    if (this.busy) throw Error('native router busy');
-    const input = structuredClone(event);
-    if (!Number.isSafeInteger(input?.seq) || input.seq <= this.ingressSeq ||
-        !Number.isSafeInteger(input.logical_time) || input.logical_time < this.ingressClock) throw Error('native ingress must advance ingress cursor');
-    this.busy = true;
+  $('chat-form').addEventListener('submit', event => {
+    event.preventDefault(); const text = $('input').value;
+    if (text.trim()) void submit($('input-kind').value, text);
+  });
+  for (const op of ['pause', 'stop', 'resume']) $(op).addEventListener('click', async () => {
+    try { await command({ op, turn: activeTurn, ...(op !== 'resume' && $('body').value ? { body: $('body').value } : {}) }); }
+    catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+  });
+  const voice = mountVoice({ window, display: text => { $('voice-status').textContent = text; },
+    onTranscript: text => submit('voice', text) });
+  $('ptt').addEventListener('pointerdown', event => {
+    $('ptt').setPointerCapture(event.pointerId);
+    voice.start();
+  });
+  $('ptt').addEventListener('pointerup', () => voice.stop());
+  $('ptt').addEventListener('lostpointercapture', () => voice.stop());
+  $('ptt').addEventListener('pointercancel', () => voice.cancel());
+  $('duplex').addEventListener('click', () => voice.start(true));
+  $('voice-off').addEventListener('click', () => voice.cancel());
+  let incomplete = false;
+  let sequence = -1, pid;
+  const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
+  const clear = () => {
+    for (const key of Object.keys(panels)) { panels[key].length = 0; show(key); }
+    projection.reset(); $('voice-subtitle').textContent = '';
+  };
+  const gap = message => { incomplete = true; $('connection').textContent = message; };
+  const stream = new window.EventSource('/api/stream');
+  stream.addEventListener('open', () => { $('connection').textContent = incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'; });
+  stream.addEventListener('error', () => { incomplete = true; $('connection').textContent = 'Disconnected · history may be incomplete'; });
+  stream.addEventListener('snapshot', event => {
     try {
-      this.seq = Math.max(this.seq, input.seq - 1);
-      this.clock = Math.max(this.clock, input.logical_time - 1);
-      const identity = this.event(input.source, input.kind, input.payload, input.correlation_id);
-      const wake = { ...input, seq: identity.seq, logical_time: identity.logical_time };
-      this.ingressSeq = input.seq;
-      this.ingressClock = input.logical_time;
-      await this.host.deliver(wake);
-      let steps = 1;
-      while (this.queue.length) {
-        this.check();
-        const output = this.queue.shift();
-        let target, source, kind, payload;
-        if (output.type === 'slow.route') {
-          if (output.guest !== 'fast') throw Error('invalid native route emitter');
-          target = 'slow'; source = user; kind = 'slow.intent'; payload = await this.plan(output);
-        } else if (controls.has(output.type)) {
-          if (output.guest !== 'slow') throw Error('invalid native Slow emitter');
-          target = 'fast'; source = slow; kind = output.type; payload = output.action.args;
-        } else if (output.type === 'slow.control') {
-          if (output.guest !== 'fast') throw Error('invalid native Fast emitter');
-          target = 'slow'; source = fast; kind = output.type; payload = output.action.args;
-        } else {
-          await this.onOutput(structuredClone(output));
-          this.check();
-          continue;
-        }
-        if (++steps > this.maxSteps) throw Error('native routing step bound exceeded');
-        this.check();
-        await this.host.event(target, this.event(source, kind, payload, output.action.correlation_id));
+      const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
+      $('daemon').textContent = JSON.stringify(snapshot);
+      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
+      pid = snapshot.pid ?? pid;
+      const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
+        Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
+        snapshot.retention?.scope === 'daemon_process' && snapshot.retention.per_panel === 128 &&
+        panelKeys.every(key => Array.isArray(snapshot.panels?.[key]) && snapshot.panels[key].length <= 128);
+      if (!complete) {
+        gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
-      return this.host.trace();
-    } catch (error) {
-      this.close();
-      throw error;
-    } finally {
-      this.busy = false;
-    }
+      if (snapshot.sequence < sequence) return;
+      clear();
+      for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
+        const data = entry?.data ?? entry;
+        append(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data);
+      }
+      sequence = snapshot.sequence; incomplete = false;
+      $('connection').textContent = 'Connected · retained panels recovered (up to 128 each, daemon process only); not durable history';
+    } catch { gap('Invalid daemon snapshot · history incomplete'); }
+  });
+  stream.addEventListener('stream.gap', () => {
+    incomplete = true;
+    $('connection').textContent = 'Stream gap · displayed history incomplete; no replay available';
+  });
+  function receive(type, event) {
+    try {
+      const envelope = JSON.parse(event.data), data = envelope.data ?? envelope;
+      type = envelope.type ?? type;
+      if (type === 'stream.gap') gap('Stream gap · displayed history incomplete; waiting for retained snapshot');
+      if (envelope.sequence != null) {
+        if (!Number.isSafeInteger(envelope.sequence) || envelope.sequence < 0) throw Error('Invalid sequence');
+        if (envelope.sequence <= sequence) return;
+        if (sequence >= 0 && envelope.sequence > sequence + 1) gap('Stream gap · history incomplete; waiting for retained snapshot');
+        sequence = envelope.sequence;
+      }
+      append('events', { type, data });
+      if (['memory', 'build-plan', 'spend'].includes(type)) append(type, data);
+      if (type === 'voice.hud' && data.scope === 'daemon_ui' && typeof data.text === 'string') {
+        $('voice-subtitle').textContent = data.text;
+      }
+      if (type === 'chat') append('chat', data?.text ?? data);
+      // Only explicit speech actions are chat. LLM requests and build reports
+      // are not replies and never trigger JS orchestration or fabricated receipts.
+      if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
+        const text = data.args?.text;
+        if (typeof text === 'string') { append('chat', text); voice.reply({ text }); }
+      }
+    } catch { gap('Invalid daemon event · history incomplete'); }
   }
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
+    stream.addEventListener(type, event => receive(type, event));
+  for (const key of Object.keys(panels)) show(key);
+  window.addEventListener('pagehide', () => { stream.close(); voice.cancel(); });
+  return { stream, panels, projection };
+}
+
+export function daemonHTML(mountVoice) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>CraftMax Flightdeck</title><style>body{background:#10151c;color:#e7edf3;font:16px system-ui;max-width:1200px;margin:2rem auto;padding:1rem}section{border:1px solid #526173;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}input,button,select{font:inherit;margin:.3rem;padding:.5rem}input{max-width:90%}#input{width:70%}</style>
+<h1>CraftMax Flightdeck</h1><p id="connection">Connecting to resident Coglet daemon…</p><pre id="daemon"></pre>
+<p>Read-only telemetry. Commands go directly to the daemon. Acceptance is not completion. Unknown costs remain unknown.</p>
+<section><h2>Live chat</h2><pre id="chat"></pre><form id="chat-form"><select id="input-kind"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" aria-label="Message" required><button>Send</button></form><p id="admission"></p>
+<button id="ptt">Hold to talk</button><button id="duplex">Continuous voice</button><button id="voice-off">Voice off</button><p id="voice-subtitle" role="status"></p><p id="voice-status">Voice off · browser speech recognition, no Flightdeck model calls</p></section>
+<section><h2>Controls</h2><input id="body" placeholder="h_… (required for Fabric Stop)" aria-label="Helper body"><button id="pause">Pause</button><button id="stop">Stop</button><button id="resume">Resume admission</button><p>Pause/Stop cancel work. Resume permits new commands; it does not resume cancelled work.</p></section>
+<section><h2>Memory Timeline</h2><p id="memory-window"></p><canvas id="memory-canvas" width="900" height="120" style="width:100%;touch-action:none" aria-label="Retained memory timeline"></canvas><button id="memory-reset">Reset timeline</button><pre id="memory-detail"></pre><details><summary>Raw memory projections</summary><pre id="memory"></pre></details></section>
+<section><h2>Build Plan · 3D</h2><p id="build-summary"></p><p>Drag to rotate · wheel to zoom · planned preview is not placement evidence</p><canvas id="build-canvas" width="900" height="420" style="width:100%;touch-action:none" aria-label="Planned voxel preview"></canvas><button id="build-reset">Reset view</button><pre id="build-plan"></pre></section>
+<section><h2>Spend $</h2><p id="spend-total">Spend $ unknown</p><pre id="spend"></pre></section><section><h2>Daemon events</h2><pre id="events"></pre></section>
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()})});</script></html>`;
 }

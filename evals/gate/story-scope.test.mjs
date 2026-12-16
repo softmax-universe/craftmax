@@ -73,9 +73,17 @@ test('PR full-story artifact command validates exact head and complete membershi
   rmSync(file);r=run();assert.equal(r.status,1);assert.match(r.stderr,/stories.execution/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
-test('workflow explicitly selects PR smoke, retaining default full for other events',()=>{
+test('workflow selects smoke only for PR, retaining full for merge queue and main events',()=>{
  const yaml=readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
- assert.match(yaml,/if \[ "\$\{\{ github.event_name \}\}" = "pull_request" \]; then\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full --story-scope pr-smoke\s+else\s+CRAFTMAX_STORY_RESULTS=evals\/out\/sharded\/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full\s+fi/);
+ const gate=yaml.split('- name: Gate recorded scores (PR smoke, full on main/dispatch)')[1].split('- name: Stop owned Paper')[0];
+ const script=gate.split('run: |')[1].replace('eval "$(demo/server.sh env)"','')
+  .replace('CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke','printf smoke')
+  .replace('CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full','printf full');
+ for(const event of ['pull_request','merge_group','push','schedule','workflow_dispatch']){
+  const r=spawnSync('bash',['-eu','-c',script.replaceAll('${{ github.event_name }}',event)],{encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr);
+  assert.equal(r.stdout,event==='pull_request'?'smoke':'full',event);
+ }
  const run=readFileSync(new URL('./run.mjs',import.meta.url),'utf8');
  assert.match(run,/card\.fullReadiness=false/);assert.match(run,/card\.unmeasuredStoryIds=scope\.omitted/);
  assert.ok(run.indexOf('const integrity=compare')<run.indexOf('scopedBaseline(baseline,scope)'));
