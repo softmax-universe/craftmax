@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'craftmax'
 STATE = Path(os.environ.get('CRAFTMAX_STATE', str(CACHE / 'fabric-server'))).resolve()
 SERVER = STATE / 'fabric'
+TERM_WAIT, KILL_WAIT = 45, 10  # seconds to wait after SIGTERM / SIGKILL
 PROXY = STATE / 'proxy'
 PINS = {
     'installer': ('https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar',
@@ -200,7 +201,7 @@ def stop_darwin(name, pid):
                 return False
             raise RuntimeError(f'{name} PID custody lost; retaining record')
         return True
-    for sig, budget in [(signal.SIGTERM, 45), (signal.SIGKILL, 10)]:
+    for sig, budget in [(signal.SIGTERM, TERM_WAIT), (signal.SIGKILL, KILL_WAIT)]:
         if not owned():
             return
         try:
@@ -241,12 +242,12 @@ def stop():
                             signal.pidfd_send_signal(fd, signal.SIGTERM)
                         except ProcessLookupError:
                             pass
-                        if not exited(45):
+                        if not exited(TERM_WAIT):
                             try:
                                 signal.pidfd_send_signal(fd, signal.SIGKILL)
                             except ProcessLookupError:
                                 pass
-                            if not exited(10):
+                            if not exited(KILL_WAIT):
                                 raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
                 finally:
                     os.close(fd)
