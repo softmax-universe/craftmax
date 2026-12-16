@@ -495,6 +495,30 @@ mod tests {
     }
 
     #[test]
+    fn disconnect_clears_connection_identity_and_roster() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.connected = true;
+        t.session = json!("session");
+        t.bodies = json!([{"body":"h_pip"}]);
+        t.selected = json!("h_pip");
+        t.state = json!({"body":"h_pip"});
+        t.binding = json!({"body":"h_pip"});
+        let epoch = t.selection_epoch;
+        t.disconnected();
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["status"]["connected"], false);
+        assert!(overview["server_session"].is_null());
+        assert!(overview["bodies"].is_null());
+        assert!(overview["state"].is_null());
+        assert!(t.selected.is_null());
+        assert!(t.binding.is_null());
+        assert!(t.selection_epoch > epoch);
+        assert!(t.ingress_fence().is_err());
+    }
+
+    #[test]
     fn vanishing_sibling_preserves_selected_state_and_roster() {
         let root = tempfile::tempdir().unwrap();
         let shared = Telemetry::open(root.path()).unwrap();

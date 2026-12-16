@@ -83,7 +83,16 @@ test('resident overview/chat/trace execute native product and recover committed 
   const admission = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Check inventory' }) })).json();
   assert.equal(admission.ok, true); assert.equal(admission.steering, false); assert.match(admission.correlation_id, /^[0-9a-f]{32}$/);
   await until(() => releaseModel);
-  assert.equal((await get(d.origin, '/api/overview')).status.busy, true);
+  const waiting = await until(async () => {
+    const v = await get(d.origin, '/api/overview');
+    return v.chat?.some(c => c.role === 'cogent' && c.text === "I'm checking that now.") && v;
+  });
+  assert.equal(waiting.status.busy, true);
+  assert.equal(calls.length, 0, 'acknowledgement does not dispatch or claim a world effect');
+  assert.equal(models.length, 1, 'reply arrives while the first planner completion is held');
+  const prompt = JSON.parse(models[0].messages.find(m => m.role === 'user').content);
+  assert.equal(prompt.concierge_acked, true);
+  assert.equal(prompt.concierge_reply, "I'm checking that now.");
   releaseModel(); await until(() => releaseAction);
   assert.equal(calls[0].method, 'mc.query'); assert.equal(calls[0].params.body, 'h_pip');
   assert.equal((await get(d.origin, '/api/overview')).status.busy, true);
@@ -91,7 +100,7 @@ test('resident overview/chat/trace execute native product and recover committed 
   assert.deepEqual(steering, { ok: true, accepted: true, steering: true, correlation_id: admission.correlation_id });
   releaseAction();
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
-  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
+  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', "I'm checking that now."], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
   const trace = await get(d.origin, '/api/trace');
   assert.deepEqual(trace.entries.map(e => e.phase), ['dispatch-attempt', 'result']);
   assert.deepEqual(trace.entries.map(e => e.seq), [1, 2]);
