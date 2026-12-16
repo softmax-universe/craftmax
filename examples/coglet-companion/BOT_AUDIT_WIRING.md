@@ -39,6 +39,33 @@ Suggested mechanism: establish the intended upstream interrupt feed contract,
 then connect the real product/daemon event producers and test their paths.
 This document is not an alternate acceptance checklist or a waiver.
 
+### Proposed scope correction (not yet authorized)
+
+The prerequisite's completion metadata explicitly says "no Coglet runtime
+contract changes". Its repository retargeting was authorized by automated
+comment 100263, not by a new Coglet implementation. Rechecking upstream main
+`9c5c08929a0031dd0e3c7120837857c35c83e790` finds no `sinceSeq`, `since_seq`, or
+`wait_for_task_or_interrupt` Rust API; both inbox files above are unchanged
+from the CraftMax pin. Updating the pin alone cannot resolve this mismatch.
+
+Required invariant: preserve lossless event delivery and urgent interruption
+without installing a second generic engine or silently dropping acceptance.
+
+Suggested mechanism for the owning session: revise item 3's "lossless sinceSeq
+interrupt cursor" to "use Coglet's existing append-only indexed inbox and prove
+that real CraftMax interrupt events survive delayed/coalesced wakes and restart
+without skipping unacknowledged rows". This uses the existing native contract
+rather than importing Coworld HTTP semantics. Keep every other requirement,
+including real producers, unchanged. A focused integration test must establish
+those semantics; this wording is not a claim that the current WIP does so.
+
+If literal sinceSeq/task-wait semantics are required instead, the Coglet owner
+must first define and ship the missing native contract. That is cross-repository
+runtime design, not a thin CraftMax wiring change. Do not add a disconnected
+cursor helper, retarget this CraftMax card to Coworld, or open a partial PR under
+the original all-primitives acceptance. Resume only after the owning session
+records which contract item 3 means.
+
 ## Bounded verification
 
 At WIP source commit `1464030b56d1c27629aae9f3861e2578bf635a68`:
