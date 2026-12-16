@@ -195,6 +195,9 @@ impl Telemetry {
         Ok(())
     }
     pub fn disconnected(&mut self) {
+        self.connected = false;
+        self.session = Value::Null;
+        self.bodies = Value::Null;
         self.selected = Value::Null;
         self.states.clear();
         self.state = Value::Null;
@@ -334,7 +337,15 @@ mod tests {
         assert_eq!(telemetry.state["data"]["hp"], 7);
         telemetry.select("h_pip").unwrap();
         assert_ne!(telemetry.ingress_fence().unwrap(), fence);
+        telemetry
+            .chat("reply", "cogent", "Committed reply")
+            .unwrap();
         telemetry.disconnected();
+        let overview = telemetry.overview().unwrap();
+        assert_eq!(overview["status"]["connected"], false);
+        assert!(overview["server_session"].is_null());
+        assert!(overview["bodies"].is_null());
+        assert_eq!(overview["chat"][0]["text"], "Committed reply");
         assert!(telemetry.selected.is_null());
         assert!(telemetry.state.is_null());
         assert!(telemetry.states.is_empty());
