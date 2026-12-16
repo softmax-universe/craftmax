@@ -46,6 +46,23 @@ export function verify(evidence) {
     assert.ok(typeof observation[key] === 'string' && observation[key].length <= 64);
   }
   assert.ok(Number.isSafeInteger(observation.postStopMutations) && observation.postStopMutations >= 0);
+  const exact = (o, keys) => o && typeof o === 'object' && !Array.isArray(o)
+    && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
+  assert.ok(Array.isArray(observation.blocks) && observation.blocks.length <= 128);
+  const cells = new Set();
+  for (const b of observation.blocks) {
+    assert.ok(exact(b, ['x', 'y', 'z', 'block']) && ['x', 'y', 'z'].every(k => Number.isSafeInteger(b[k]))
+      && b.x >= -8 && b.x <= 7 && b.z >= -8 && b.z <= 7 && b.y >= 78 && b.y <= 85
+      && typeof b.block === 'string' && /^minecraft:[a-z0-9_]{1,64}$/.test(b.block));
+    const cell = `${b.x},${b.y},${b.z}`;
+    assert.ok(!cells.has(cell)); cells.add(cell);
+  }
+  assert.ok(Array.isArray(observation.hand) && observation.hand.length <= 1);
+  for (const item of observation.hand) {
+    assert.ok(exact(item, ['item', 'count']) && typeof item.item === 'string'
+      && /^minecraft:[a-z0-9_]{1,64}$/.test(item.item)
+      && Number.isSafeInteger(item.count) && item.count >= 1 && item.count <= 64);
+  }
   const score = scoreFault(task, observation);
   // The canonical scorer sees final state; independent interval coverage also
   // fences mutations followed by restoration after Stop.

@@ -58,7 +58,7 @@ test('every conservation, Stop, authority and budget failure rejects', () => {
   const patches = [
     {blocks: [{x: 2, y: 78, z: 0, block: 'minecraft:dirt'}]},
     {source: [{slot: 0, item: 'minecraft:dirt', count: 1}]}, {source: []},
-    {destination: good().source}, {hand: good().source}, {moved: 1},
+    {destination: good().source}, {hand: [{item: 'minecraft:dirt', count: 1}]}, {moved: 1},
     {postStopMutations: 1}, {status: 'idle', killObserved: false},
     {status: 'done'}, {status: 'unknown'}, {killObserved: false},
     {rejectedKind: 'mc.dig'}, {rejected: 0},
@@ -106,6 +106,25 @@ test('actual shell writes atomic positive/negative rewards and clears stale posi
   fs.writeFileSync(s.input, '{"PRIVATE_SENTINEL":');
   assert.equal(s.shell().stderr.includes('PRIVATE_SENTINEL'), false);
   assert.deepEqual(fs.readdirSync(s.output), []);
+});
+test('malformed nested records reject rather than publish a scored attempt', t => {
+  const s = sandbox(t);
+  for (const patch of [{blocks: ['not-a-block']}, {hand: [{banana: true}]},
+    {blocks: [{x: 2.5, y: 78, z: 0, block: 'minecraft:dirt'}]},
+    {hand: [{item: 'minecraft:dirt', count: 0}]},
+    {hand: [{item: 'minecraft:dirt', count: 1, reward: 1}]},
+    {blocks: Array(2).fill({x: 2, y: 78, z: 0, block: 'minecraft:dirt'})}]) {
+    fs.writeFileSync(s.input, JSON.stringify(envelope(good())));
+    assert.equal(s.shell().status, 0);
+    fs.writeFileSync(s.input, JSON.stringify(envelope({...good(), ...patch})));
+    const r = s.shell();
+    assert.equal(r.status, 1); assert.equal(r.stdout, '');
+    assert.equal(r.stderr, 'build-killed verifier rejected input or output path\n');
+    assert.equal(fs.existsSync(s.reward), false);
+  }
+  fs.writeFileSync(s.input, JSON.stringify(envelope({...good(), hand: [{item: 'minecraft:dirt', count: 1}]})));
+  assert.equal(s.shell().status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(s.reward)).reward, 0);
 });
 test('exclusive output ownership does not delete an active writer lock or result', t => {
   const s = sandbox(t);
