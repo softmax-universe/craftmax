@@ -125,6 +125,27 @@ for(const variant of ['digest','capture','judge-binding','sample-case','counts',
   const result=run(input);assert.notEqual(result.status,0);assert.equal(existsSync(path('report.html')),false);
 });
 
+test('ungraded or status-less rubric payloads are unknown, never displayed as graded reasons',t=>{
+  const {run,path}=setup(t);
+  for(const status of ['ungraded',undefined]) {
+    const input=fixture(),rubric=input.results[0].judges[0].rubric;
+    if(status===undefined)delete rubric.status;else rubric.status=status;
+    delete rubric.binding;rubric.scores.detail.reason='UNBOUND STALE REASON';
+    assert.equal(run(input).status,0);
+    const html=readFileSync(path('report.html'),'utf8');assert.doesNotMatch(html,/UNBOUND STALE REASON/);
+    rmSync(path('report.html'));
+  }
+});
+
+test('attached status cannot contradict known per-case graded quality',t=>{
+  const {run,path}=setup(t),input=fixture({rows:2});
+  input.results[1].status='errored';
+  const scheduled=input.report.samples.map(({id,caseId})=>({id,caseId}));
+  input.report=summarize({runId:'candidate',cohort,scheduled,results:input.results,calibration:{valid:true,cohort}});
+  [input.results[0].status,input.results[1].status]=[input.results[1].status,input.results[0].status];
+  assert.notEqual(run(input).status,0);assert.equal(existsSync(path('report.html')),false);
+});
+
 test('CLI rejects invalid JSON, oversized regular files and invalid flags',t=>{
   const {path}=setup(t);
   const invoke=args=>spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:10000});

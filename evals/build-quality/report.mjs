@@ -77,6 +77,9 @@ function validateEnvelope(input) {
       ||(row.caseId!==undefined&&row.caseId!==s.caseId)
       ||(row.imageDigest!==undefined&&row.imageDigest!==s.imageDigest)
       ||(row.capture?.imageDigest!==undefined&&row.capture.imageDigest!==s.imageDigest))fail('result/sample binding mismatch');
+    const caseSummary=r.cases[s.caseId];
+    if((caseSummary?.quality!==null&&caseSummary?.quality!==undefined&&row.status!=='graded')
+      ||(caseSummary?.passed===true&&(row.status!=='graded'||row.passed!==true)))fail('detail status contradicts case summary');
     for(const judge of row.judges??[])for(const layer of ['recognition','rubric']) {
       const reply=judge[layer];
       if(reply?.status==='graded'&&(!reply.binding||reply.binding.modelId!==judge.modelId
@@ -120,7 +123,7 @@ function detailHTML(row) {
   let reasons=0;
   for(const judge of row.judges??[]) {
     html+=`<h4>Judge ${value(judge.modelId)}</h4>`;
-    for(const [dimension,score] of Object.entries(judge.rubric?.scores??{})) {
+    for(const [dimension,score] of Object.entries(judge.rubric?.status==='graded'?judge.rubric.scores??{}:{})) {
       html+=`<p>${esc(dimension)}: ${value(score.score)} — ${value(score.reason)}</p>`;reasons++;
     }
   }
