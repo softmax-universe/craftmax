@@ -4,7 +4,7 @@ Flightdeck JS orchestration is deleted; historical Deck notes below are not acti
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
-Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy JS fixtures deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
 
