@@ -64,3 +64,61 @@ fn clear_area_blocks_reject_duplicates_without_hashset() {
     let src = include_str!("../src/actor.rs");
     assert!(!src.contains("std::collections::HashSet"), "HashSet pulls WASI random_get into the product guest");
 }
+#[test]
+fn messy_voice_actor_contract_routes_one_assignment() {
+    for (intent, name, args) in [
+        ("pip clear 50 x 50 area, make a flat spot", "level_area", json!({"x":0,"y":60,"z":0,"x2":49,"y2":80,"z2":49,"floor_y":64})),
+        ("clear a 20x20 area", "clear_area", json!({"x":0,"y":65,"z":0,"x2":19,"y2":80,"z2":19,"floor_y":64})),
+        ("follow me", "follow_owner", json!({"dist":2})),
+    ] {
+        let mut h=MemoryHost::default(); let corr="1".repeat(32);
+        h.event(USER,"user.request",json!({"intent":intent,"advertised_ops":["mc.clear_area","mc.fill_area","mc.follow"]}),&corr).unwrap();
+        let prompt:Value=serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["active_request"],intent);
+        assert!(prompt["instruction"].as_str().unwrap().contains("never 10-strip"));
+        let catalog=prompt["catalog"]["skills"].as_array().unwrap();
+        assert!(catalog.iter().any(|s|s["id"]==name&&s["op"]=="actor.assign_program"));
+        // Authored model decision tests the live prompt/schema dispatch contract;
+        // it is not evidence that a live model selected the correct program.
+        let req=h.models[0].id.clone(); h.plan(&req,json!({"skill":name,"args_json":args.to_string()}));
+        let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
+        let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+        assert_eq!(wire["program"],name); assert_eq!(wire["params"],args);
+        assert_eq!(h.models.len(),1);
+        assert!(!h.actions.iter().any(|a|a.capability=="minecraft.act"));
+    }
+}
+#[test]
+fn level_area_requires_both_primitives_and_valid_fill_bounds() {
+    let args=json!({"x":0,"y":60,"z":0,"x2":19,"y2":80,"z2":19,"floor_y":64});
+    for extra in [json!({"floor_y":90}),json!({"y":-2048}),json!({"fill_block":"minecraft:water"}),json!({"blocks":["minecraft:stone"]}),json!({"x2":30000000})] {
+        let mut invalid=args.clone(); invalid.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        assert!(skill(&Step{skill:"level_area".into(),args_json:invalid.to_string()}).is_err());
+    }
+    let mut h=MemoryHost::default();let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"level this pad","advertised_ops":["mc.clear_area"]}),&corr).unwrap();
+    let prompt:Value=serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert!(!prompt["catalog"]["skills"].as_array().unwrap().iter().any(|s|s["id"]=="level_area"));
+    let req=h.models[0].id.clone();h.plan(&req,json!({"skill":"level_area","args_json":args.to_string()}));
+    assert!(!h.actions.iter().any(|a|a.capability=="actor.assign_program"));
+}
+#[test]
+fn level_admission_counts_drain_and_fill_before_effects() {
+    let step = |z2| Step{skill:"level_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":0,"y2":2,"z2":z2,"floor_y":2}).to_string()};
+    assert!(skill(&step(50000)).is_err());
+    assert!(skill(&step(25000)).is_err());
+    assert!(skill(&step(24999)).is_ok());
+    let mixed = |y2| Step{skill:"level_area".into(),args_json:json!({"x":1,"y":y2,"z":9999,"x2":0,"y2":1,"z2":0,"floor_y":2}).to_string()};
+    assert!(skill(&mixed(6)).is_ok());
+    assert!(skill(&mixed(7)).is_err());
+}
+#[test]
+fn blueprint_dispatch_uses_actor_build_program() {
+    let mut h=MemoryHost::default();let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"build a pillar","advertised_ops":["mc.blueprint"]}),&corr).unwrap();
+    let req=h.models[0].id.clone();let args=json!({"x":0,"y":65,"z":0,"shape":"pillar","block":"minecraft:stone","size":{"x":1,"y":3,"z":1}});
+    h.plan(&req,json!({"skill":"blueprint","args_json":args.to_string()}));
+    let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
+    let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+    assert_eq!(wire,json!({"program":"build_plan","params":{"steps":[{"op":"mc.blueprint","args":args}]}}));
+}
