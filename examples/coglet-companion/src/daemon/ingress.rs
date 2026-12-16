@@ -41,6 +41,7 @@ pub(super) struct Hud {
     state: String,
     text: Option<String>,
     turn: Option<String>,
+    t_ptt_press: Option<f64>,
 }
 
 pub(super) async fn hud(
@@ -58,6 +59,7 @@ pub(super) async fn hud(
     ) || text.len() > 4096
         || text.chars().any(char::is_control)
         || hud.turn.as_ref().is_some_and(|turn| turn.len() > 128)
+        || hud.t_ptt_press.is_some_and(|t| !t.is_finite() || t < 0.0)
     {
         return refusal(StatusCode::BAD_REQUEST, "invalid HUD subtitle");
     }
@@ -179,8 +181,10 @@ pub(super) async fn stt(State(api): State<Api>, headers: HeaderMap, wav: Bytes) 
             fence,
             steering: false,
             source: Some("voice".into()),
-            timing: Some(json!({"t_ptt_press":headers.get("x-craftmax-ptt-press").and_then(|v|v.to_str().ok()).and_then(|v|v.parse::<u64>().ok()),
-                "t_ptt_release":headers.get("x-craftmax-ptt-release").and_then(|v|v.to_str().ok()).and_then(|v|v.parse::<u64>().ok())})),
+            timing: Some(json!({
+                "t_ptt_press": headers.get("x-craftmax-ptt-press").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round() as u64),
+                "t_ptt_release": headers.get("x-craftmax-ptt-release").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round() as u64),
+            })),
         })
         .await
     {
