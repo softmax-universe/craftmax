@@ -74,8 +74,11 @@ Suggested fixture mechanism:
    owns bounded JSON I/O, path handling and single-writer exclusion. Store-only
    save/load cannot preserve the bridge's body scope and measurement baseline.
 
-The wrapper forwards accepted episodes to the unchanged store: three declining
-nonpositive stock/goal intervals revise only to a supplied alternative; absent
+The wrapper forwards accepted episodes to the unchanged store. Positive stock or
+goal progress retains exact evidence/cursor but clears the advisory stasis window
+through the store's validated snapshot/restore API. Thus declining +2,+1,0 cannot
+revise after only one stagnant interval. Three declining nonpositive stock/goal
+intervals revise only to a supplied alternative; absent
 an alternative the store retires. Healthy resource or goal progress does not
 revise. `recommend()` remains advisory and rechecks fresh body/owner authority.
 A revised/retired bridge can reopen for inspection; it does not automatically

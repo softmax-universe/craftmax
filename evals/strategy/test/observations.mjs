@@ -106,6 +106,14 @@ export class TrustedMilestones {
       || a.resources.size !== b.resources.size
       || [...a.resources].some(([k, n]) => b.resources.get(k) !== n)) return {status:'unknown'};
     const outcome = this.#store.observe(result.episode, context);
+    // Measured positive progress must not support a later stasis window. Keep
+    // its exact evidence/cursor, but start the next window after this interval.
+    if (outcome.status === 'observed'
+      && (result.episode.resourceDelta > 0 || result.episode.goalDelta > 0)) {
+      const healthy = this.#store.snapshot();
+      healthy.window = [];
+      this.#store = DecisionPrinciples.restore(healthy, healthy.scope);
+    }
     if (['observed', 'revised', 'retired'].includes(outcome.status)) this.#baseline = structuredClone(after);
     return {...outcome, episode:result.episode};
   }

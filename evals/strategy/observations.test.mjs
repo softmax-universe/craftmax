@@ -80,6 +80,26 @@ test('healthy resource or goal progress never revises', () => {
   }
 });
 
+test('declining positive progress breaks the window before flat intervals', () => {
+  for (const mode of ['resource', 'goal']) {
+    const bridge = setup();
+    let before = snap(1), value = 0;
+    for (const [index, delta] of [2, 1, 0, 0, 0].entries()) {
+      value += delta;
+      const after = snap(index + 2, 100 + (mode === 'resource' ? value : 0),
+        mode === 'goal' ? value : 0);
+      const result = bridge.observe(before, after, context(index + 2));
+      assert.equal(result.status, index === 4 ? 'revised' : 'observed');
+      if (index < 2) {
+        assert.equal(bridge.snapshot().store.window.length, 0);
+        assert.equal(bridge.snapshot().store.principles[0].evidence.at(-1)[
+          mode === 'resource' ? 'resourceDelta' : 'goalDelta'], delta);
+      }
+      before = after;
+    }
+  }
+});
+
 test('duplicates, backward, skipped and conflicting milestones never update', () => {
   const bridge = setup();
   assert.equal(bridge.observe(snap(1), snap(2, 99), context(2)).status, 'observed');
