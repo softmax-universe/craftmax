@@ -75,7 +75,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 - Scan: rank air with stone; retain support at cap256.
 
-PTT native routes: `daemon-ptt.test.mjs`; panel snapshots are bounded process-local UI only.
+PTT native routes: `daemon-ptt.test.mjs`; panel snapshots are bounded process-local UI only. Fabric disconnect must clear connected/session/roster as well as selected state; `Telemetry::disconnected` is the shared invalidation path (unit + native resident/PTT tests).
 
 ## Deck voice
 
