@@ -5,7 +5,7 @@ Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
-- Actors: pinned Rust tests; partial escalates, superseded=history. Product admission≠terrain/model proof; legacy JS stays deleted.
+- Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
