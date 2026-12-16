@@ -5,7 +5,6 @@ commands. Required current commands and capability limits: `examples/flightdeck/
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
-- Leveling is a surface pad: descend exposed single columns from floor to first observed solid, then fill gaps bottom-up; preserve covered caves. Admission counts above-floor parcels plus worst-case per-cell drain/fill, capped at the unchanged 100000 Actor acts.
 
 - Companion daemon is opt-in (`--daemon STATE_ROOT 127.0.0.1:PORT`); Flightdeck JSONL remains compatible. HTTP/SSE/Fabric transport is target embedding, not a new policy or automatic LLM scheduler. See companion README.
 
