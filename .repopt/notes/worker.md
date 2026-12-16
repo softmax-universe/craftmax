@@ -5,6 +5,10 @@ Flightdeck JS orchestration deleted; historical Deck commands inactive.
 Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. Historical Deck commands inactive. Smoke≠model/world/acoustic/train-readiness proof.
+Owner: evals/owner/helper-ui.README.md.
+Flightdeck JS orchestration deleted; historical Deck commands inactive.
+Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
+Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
