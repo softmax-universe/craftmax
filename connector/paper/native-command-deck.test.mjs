@@ -6,8 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fixture, until, serverPos, agree } from '../../driver/conformance/fixture.mjs';
 import { endpointConfig } from '../../driver/src/client.mjs';
-// This retained embedded-Wasm acceptance uses the historical host, not the daemon-only UI.
-import { launch } from '../../examples/flightdeck/test-support/legacy-launch.mjs';
+import { launch } from '../../examples/flightdeck/run.mjs';
 
 test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and head bubble',
   { skip: process.env.CRAFTMAX_NATIVE_DECK_PAPER !== '1', timeout: 120000 }, async t => {
