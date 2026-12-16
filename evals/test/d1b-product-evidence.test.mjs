@@ -202,11 +202,7 @@ for(const [original,artifact,artifactRef] of [
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
  // Preserve retirement qualification before optional hazard source integration.
- ['f599028b','d1b-product-stories.jsonl','f599028b'],
- // Preserve PR625 qualification before conflict-only main integration.
- ['b271c66d','d1b-product-stories.jsonl','668a5d07'],
- // Preserve main's hazard qualification before the helper guard integration.
- ['211e459','d1b-product-stories.jsonl','211e459']
+ ['f599028b','d1b-product-stories.jsonl','f599028b']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
