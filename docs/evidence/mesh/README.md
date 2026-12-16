@@ -68,6 +68,17 @@ The corrected real Paper capture above was rerun with these semantics.
 Gradle declares Node integration sources as inputs, so JS-only changes cannot
 reuse a cached prior Java/Node integration result.
 
+## Identity-bound qualification
+
+`ops/image/qualify_secrets.py` consumes a retained actual saved image plus its
+approved manifest pin/image ID, a fresh complete owned Paper mesh capture plus
+its receipt pin, and the external private generated OLD/NEW bearer files used
+by that capture. See [operator commands](../../../ops/image/README.md#read-only-image-and-mesh-log-secrecy-qualification-45).
+Only digest/count metadata is publishable. The read-only qualifier never builds,
+loads, enrolls, deploys or reconnects a runtime. Seeded unit fixtures establish
+failure behavior, not an image or Paper pass. CI's actual retained-image/owned-
+Paper qualification must pass before the final #45 box can be marked accepted.
+
 ## Remaining contract
 
 The log canary check reads both actual OLD and NEW generated bearer values in the
