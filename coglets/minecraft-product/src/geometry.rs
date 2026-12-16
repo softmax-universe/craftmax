@@ -24,10 +24,6 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
             "mc.fill_area",
             &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
         ),
-        "clear_area" => (
-            "mc.clear_area",
-            &["x", "y", "z", "x2", "y2", "z2", "blocks", "floor_y"],
-        ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
         "take" => ("mc.take", &["x", "y", "z", "item", "count"]),

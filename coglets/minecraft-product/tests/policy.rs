@@ -444,8 +444,13 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
         h.event(USER, "user.request", json!({"intent":"Help me","advertised_ops":[op]}), &"1".repeat(32)).unwrap();
         let req = h.models[0].id.clone();
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
-        let capability = if name == "clear_area" { "actor.assign_program" } else { "minecraft.act" };
+        let capability = if matches!(name, "clear_area" | "blueprint") { "actor.assign_program" } else { "minecraft.act" };
         let action = h.actions.iter().find(|a| a.capability == capability).unwrap();
+        if name == "blueprint" {
+            let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
+            assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[{"op":op,"args":args}]}}));
+            continue;
+        }
         if name == "clear_area" {
             let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
             assert_eq!(wire, json!({"program":"clear_area","params":args}));
