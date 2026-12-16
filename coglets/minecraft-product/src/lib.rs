@@ -709,6 +709,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.last_done = previous.last_done;
                 }
             }
+            // Native interactive callers request an immediate, committed admission
+            // acknowledgement. This is not a claim of world completion. Legacy
+            // callers that already spoke concierge_reply must not speak twice.
+            if job.concierge_reply.is_none() && matches!(e.payload.get("acknowledge"), Some(Cbor::Bool(true))) {
+                say(ctx, "On it.", &job.correlation)?;
+                job.concierge_reply = Some("On it.".into());
+            }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
