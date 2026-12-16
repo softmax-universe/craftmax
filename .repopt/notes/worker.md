@@ -84,8 +84,16 @@ PTT native routes: `daemon-ptt.test.mjs`; panel snapshots are bounded process-lo
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
+- BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground/roof infill. `evals/build-quality/test/capture.test.mjs`.
+
+- Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
+
+- Homestead: `skills/cogent/README.md`; offline only.
+- Deck: retain drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
+- Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+- Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
