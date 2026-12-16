@@ -11,9 +11,9 @@ import { openIsolatedPaper } from '../jobs/isolated-paper.mjs';
 test('full family entrypoint is exactly the single isolated connector host',()=>{
  assert.equal(openFamilyPaper,openIsolatedPaper);
 });
-test('all 29 authored tasks relocate reversibly without changing scores or foreign markers',async()=>{
+test('all 30 authored tasks relocate reversibly without changing scores or foreign markers',async()=>{
  const tasks=(await Promise.all(['tasks','mine-tasks','build-tasks','small-saved-tasks','fault-tasks'].map(async name=>JSON.parse(await readFile(new URL(`../jobs/${name}.json`,import.meta.url))).tasks))).flat();
- validateCorpus({version:1,tasks});assert.equal(tasks.length,29);assert.equal(new Set(tasks.map(t=>t.id)).size,29);
+ validateCorpus({version:1,tasks});assert.equal(tasks.length,30);assert.equal(new Set(tasks.map(t=>t.id)).size,30);
  for(let slot=0;slot<4;slot++)for(const task of tasks){
   const p=plot(slot),before=structuredClone(task),moved=relocate(task,p);
   assert.deepEqual(relocate(moved,p,-1),task);assert.deepEqual(task,before);
