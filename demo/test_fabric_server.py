@@ -495,13 +495,13 @@ class FixtureTests(unittest.TestCase):
                 shutdown = ('import importlib.util; from pathlib import Path; '
                             f's=importlib.util.spec_from_file_location("fixture", {str(root / "demo/fabric-server.py")!r}); '
                             'm=importlib.util.module_from_spec(s); s.loader.exec_module(m); '
-                            f'm.STATE=Path({tmp!r}); m.stop()')
+                            f'm.STATE=Path({tmp!r}); m.TERM_WAIT=1; m.stop()')
                 config = {'worker': {'file': 'node', 'args': ['-e', 'process.exit(0)']},
                           'shutdown': {'file': sys.executable, 'args': ['-c', shutdown]}, 'grace': 10}
                 program = (f'import {{supervise}} from {json.dumps((root / "demo/verify-supervisor.mjs").as_uri())}; '
                            f'await supervise({json.dumps(config)});')
                 result = subprocess.run(['node', '--input-type=module', '-e', program],
-                                        capture_output=True, text=True, timeout=125)
+                                        capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for child in children:
                     child.wait(timeout=5)

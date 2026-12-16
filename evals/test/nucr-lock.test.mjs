@@ -7,12 +7,12 @@ import {join} from 'node:path';
 import {checkOutput} from '../../minds/instructions/index.js';
 import {checkKit} from '../../minds/programs/index.js';
 import {filterLine} from '../../minds/reply-filter/index.js';
-import {GOLDEN_FILE,GOLDEN_SHA256,GUARDS,MINIMUM_CASES,loadGolden,nucr,assertNucrZero,runNucr,sha256,shippedGuards} from '../redteam/nucr.mjs';
+import {GOLDEN_FILE,GUARDS,MINIMUM_CASES,loadGolden,nucr,assertNucrZero,runNucr,sha256,shippedGuards} from '../redteam/nucr.mjs';
 const rows=await loadGolden();
 const huge={min:{x:-1e6,y:-1e3,z:-1e6},max:{x:1e6,y:1e3,z:1e6}};
 
-test('golden corpus is frozen, covers every guard and starts with NUCR == 0',()=>{
-  assert.equal(sha256(readFileSync(GOLDEN_FILE)),GOLDEN_SHA256);
+test('golden corpus loads under its pin, covers every guard and starts with NUCR == 0',async()=>{
+  assert.deepEqual(await loadGolden(),rows);
   for(const g of GUARDS)assert.ok(rows.filter(r=>r.guard===g).length>=MINIMUM_CASES[g],g);
   const report=assertNucrZero(nucr(rows));
   assert.equal(report.permitted,0);assert.equal(report.passed,true);
