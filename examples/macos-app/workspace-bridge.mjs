@@ -13,14 +13,14 @@ export function createWorkspaceBridge(window) {
     lost() { post({type:'lost'}); },
     admitted(result) {
       if(result?.accepted!==true || typeof result.id!=='string')return;
-      post({type:'admitted',id:result.id});
-      if(rendered.has(deliveryId(result)))post({type:'rendered',id:result.id});
+      post({type:'admitted',id:deliveryId(result)});
+      if(rendered.has(deliveryId(result)))post({type:'rendered',id:deliveryId(result)});
     },
     rendered(message) {
       if(message?.role!=='user' || typeof message.id!=='string')return;
       rendered.add(deliveryId(message));
       if(rendered.size>600)rendered.delete(rendered.values().next().value);
-      post({type:'rendered',id:message.id});
+      post({type:'rendered',id:deliveryId(message)});
     },
   };
 }
