@@ -2,6 +2,8 @@
 // Called after DOM insertion, not merely when an SSE message arrives.
 export function createWorkspaceBridge(window) {
   const rendered=new Set();
+  // Steering reuses a turn: only the matching submitted message is delivery.
+  const deliveryId=value=>JSON.stringify([value.id,value.text]);
   const post=value=>{
     if(window.webkit?.messageHandlers?.craftmaxWorkspace)window.dispatchEvent?.(new window.CustomEvent('craftmax-workspace-observation',{detail:value}));
     window.webkit?.messageHandlers?.craftmaxWorkspace?.postMessage(value);
@@ -12,11 +14,11 @@ export function createWorkspaceBridge(window) {
     admitted(result) {
       if(result?.accepted!==true || typeof result.id!=='string')return;
       post({type:'admitted',id:result.id});
-      if(rendered.has(result.id))post({type:'rendered',id:result.id});
+      if(rendered.has(deliveryId(result)))post({type:'rendered',id:result.id});
     },
     rendered(message) {
       if(message?.role!=='user' || typeof message.id!=='string')return;
-      rendered.add(message.id);
+      rendered.add(deliveryId(message));
       if(rendered.size>600)rendered.delete(rendered.values().next().value);
       post({type:'rendered',id:message.id});
     },
