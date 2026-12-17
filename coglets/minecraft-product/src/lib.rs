@@ -911,7 +911,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            let actor_done = verified && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
             job.receipts.push(row.to_string());

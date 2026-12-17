@@ -71,12 +71,14 @@ impl Guard {
 
     pub(super) fn verify(&mut self, predictions: &[Prediction], before: &Value, after: &Value) -> Result<bool, HostError> {
         let mut verified = true;
+        let forbidden_outcome = self.policy.current().and_then(|p|
+            p.not_expected.iter().find(|predicate| predicate.verify(before, after))).cloned();
         for prediction in predictions {
-            if after["result"]["status"] != "done" || !prediction.expected.verify(before, after) {
+            if forbidden_outcome.is_some() || after["result"]["status"] != "done" || !prediction.expected.verify(before, after) {
                 self.last_surprise = Some(Surprise {
                     action: Some(PredictedAction { kind: prediction.op.clone(), rule: prediction.op.clone(),
                         args: serde_json::from_str(&prediction.args_json).map_err(|_| bad())?, expected: prediction.expected.clone() }),
-                    not_expected: None,
+                    not_expected: forbidden_outcome.clone(),
                     observed: after.clone(), tick: self.surprises.saturating_add(1),
                 });
                 verified = false;
