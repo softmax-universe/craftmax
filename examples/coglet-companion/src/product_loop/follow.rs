@@ -40,6 +40,9 @@ pub(super) async fn run(
             .await;
         let receipt = match result {
             Ok(v) => v,
+            Err(ref err) if super::is_superseded_dispatch(err) => {
+                return outcome("cancelled");
+            }
             Err(_) => return outcome("uncertain"),
         };
         match super::program::receipt_status(&receipt) {

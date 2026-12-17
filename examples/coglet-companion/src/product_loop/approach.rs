@@ -206,15 +206,19 @@ pub(super) async fn call_with_approach(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let Ok(moved) = fabric
+        let moved = match fabric
             .call(
                 "mc.goto".to_string(),
                 json!({"body": body, "args": approach, "deadline_s": 15, "_product_action": action_id}),
             )
             .await
-        else {
-            // Unknown movement outcome: do not queue another flight behind it.
-            break;
+        {
+            Ok(v) => v,
+            Err(err) if super::is_superseded_dispatch(&err) => return Err(err),
+            Err(_) => {
+                // Unknown movement outcome: do not queue another flight behind it.
+                break;
+            }
         };
         if receipt_status(&moved) == Some("timed_out") {
             // A spent approach deadline is the end of this recovery attempt, not
