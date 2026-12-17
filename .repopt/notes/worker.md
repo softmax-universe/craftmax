@@ -1,9 +1,9 @@
 # CraftMax worker notes
-- App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
+- App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP/native QUIC helper fixtures≠acoustics/Paper.
 
-Flightdeck JS orchestration deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness.
+Flightdeck JS deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
@@ -18,11 +18,10 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Flight exhaustion: failed/no_path (TaskRunnerTest/movement conformance); stuck collectors use golems.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
-- Strict `Decision`: action object, only args_json encoded. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity≠live latency.
+- `docs/runbooks/native-model-resilience.md`: strict `Decision` action object; args_json encoded. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity≠live latency.
 - `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
 - `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. Foliage may occlude elevated stances; native-check lower cardinal stances. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs`: geometry≠live curriculum.
