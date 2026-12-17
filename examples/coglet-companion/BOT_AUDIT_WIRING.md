@@ -6,10 +6,13 @@ This work is partial, not product acceptance. The pinned Coglet revision is
 Available wiring in this branch:
 
 - The process-local concierge enables the upstream 1500ms hedge and returns
-  timer requests. `concierge_timer` forwards a caller-delivered timer; it does
-  not schedule one or dispatch inference by itself.
+  timer requests. The resident daemon now waits on the router's retained hedge
+  deadline and delivers `concierge_timer` without a caller timer. It does not
+  dispatch provider inference by itself; standalone `--flight-primitives` still
+  requires caller-delivered timers.
 - `concierge_barge_in` and `concierge_stop` forward distinct upstream generation
-  events. These are not connected to audio capture or a physical body Stop.
+  events. Daemon Pause/Stop fences matching pending concierge turns before
+  product cancellation. Audio capture is not connected to barge-in.
 - The Face profile enables upstream room policy for Pip, excluding Dot as a
   human. Trusted local callers can submit presence and human-turn events.
   A live Minecraft presence producer is not installed by this change.
@@ -139,3 +142,46 @@ Suggested next mechanism: connect actual product producers and durable session
 custody using the existing native runtime, then exercise crash/reopen and the
 remaining acceptance paths. Do not keep blocking solely on a missing `sinceSeq`
 symbol or change Coglet's generic policy to implement this target adapter.
+
+## Resident integration verification and remaining boundary
+
+The bounded native acceptance pass rebuilt all embedded guests and the release
+companion against the exact pin, then executed the locked release tests:
+
+- `cargo +1.100.0 test --locked --release -p craftmax-coglet-companion --test daemon -- --nocapture --test-threads=1`: 8 passed, 0 failed.
+- `cargo +1.100.0 test --locked --release -p craftmax-coglet-companion --bin craftmax-coglet-companion flight::tests -- --nocapture`: 13 passed, 0 failed, 17 filtered.
+- `python3 examples/coglet-companion/bot_audit_smoke.py`: passed actual Face
+  sleep, near-human wake, bot exclusion, leading slash refusal, human-turn reset
+  and newline slash escaping.
+- `python3 test_build_source.py` from the companion directory: 5 passed.
+
+The new daemon regression kills the actual process with a pending concierge
+hedge, reopens retained native state, refuses the old reply, and admits a fresh
+turn. This proves fail-closed process-local generation loss, NOT durable replay
+of the Flight interrupt queue. The existing daemon hedge regression observes an
+actual host-timed second request over SSE; no provider inference is performed.
+
+Required invariant: every advertised primitive must be connected to its actual
+producer and retain original end-to-end acceptance. This pass does not complete
+that invariant. The concrete remaining wiring gaps are local composition, not a
+missing indexed inbox API:
+
+- `src/daemon.rs:264-301` sends Chat/Voice directly to the product guest;
+  it does not pass those inputs through the concierge or Face room gate.
+- `src/fabric.rs:99-105` publishes notifications to SSE only. There is no
+  authenticated world/presence fan-out to Face or live-state board evaluation.
+- `src/daemon.rs:378` creates a fresh `Flight::default()` at each reopen;
+  `src/flight.rs:16-29` stores the interrupt queue and acknowledged cursor in
+  memory. Native guest WAL persistence is not Flight queue persistence.
+- `src/voice.rs` conditions/transcribes text only; it has no capture-start
+  producer that calls the distinct concierge barge-in primitive.
+- The product policy has no TaskBoard/OutcomeTracker/session-rotation assembly.
+  The pinned TaskBoard is a public pure policy, not an automatically installed
+  product scheduler. Calling unused helpers would not satisfy acceptance.
+
+Suggested mechanism: wire these paths through the existing native composition
+and pinned policy, coordinating the daemon/provider ownership hotspot. Retain
+uncertain-effect/no-replay rules and the existing no-partial-PR restriction.
+No acoustic, live Minecraft, autonomous inference, CI, review, merge or full
+Bot Audit completion is claimed. Do not rerun missing-symbol triage or describe
+this passing restart refusal test as lossless crash replay.

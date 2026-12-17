@@ -151,6 +151,32 @@ fn physical_stop_fences_matching_concierge_reply() {
     assert_eq!(late["error"], "concierge absent");
 }
 #[test]
+fn restart_does_not_replay_or_accept_a_pre_restart_concierge_reply() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("state");
+    let d = Daemon::start(&root, None);
+    let old_turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":old_turn,"context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let old_request = first["result"]["requests"][0]["id"].clone();
+    // Terminate the actual process with its hedge still pending, then reopen
+    // the retained native WAL. Process-local Flight state must not authorize
+    // stale replies or silently replay the interrupted inference request.
+    drop(d);
+    let d = Daemon::open(&root, None);
+    let late = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":old_turn,"request":old_request,
+        "decision":{"face_reply":{"kind":"answer","text":"stale"}}}}));
+    assert_eq!(late["ok"], false, "{late}");
+    assert_eq!(late["error"], "concierge absent");
+    let fresh = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "context":{"intent":"fresh hello"}}}));
+    assert_eq!(fresh["ok"], true, "{fresh}");
+    assert_eq!(fresh["result"]["requests"].as_array().unwrap().len(), 1);
+}
+#[test]
 fn resident_native_owner_streams_and_preserves_flight_state() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);
