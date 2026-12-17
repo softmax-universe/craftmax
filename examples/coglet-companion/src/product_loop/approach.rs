@@ -1,0 +1,473 @@
+//! Bounded creative-sandbox approach retry for out-of-reach and self-overlap rejections.
+use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
+use super::*;
+
+fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
+    if receipt["truncated"] == true {
+        return false;
+    }
+    let inner = receipt_result(receipt);
+    let status = inner["status"].as_str();
+    let code = inner["code"].as_str();
+    let note = inner["note"].as_str();
+    let evidence = &inner["evidence"];
+    if evidence["truncated"] == true {
+        return false;
+    }
+    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
+    let no_changes = evidence
+        .get("changed")
+        .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
+    let no_completed = evidence
+        .get("completed")
+        .is_none_or(|c| c.as_u64() == Some(0));
+    let no_skips = evidence
+        .get("skipped")
+        .is_none_or(|s| s.as_array().is_some_and(|a| a.is_empty()));
+    if status == Some("rejected") && reach_code(code) {
+        return no_changes && no_completed && no_skips;
+    }
+    status == Some("failed")
+        && (reach_code(code) || (code == Some("interrupted") && reach_code(note)))
+        && evidence["changed"].as_array().is_some_and(|a| a.is_empty())
+        && evidence["completed"].as_u64() == Some(0)
+        && no_skips
+}
+
+fn approach_target(op: &str, args: &Value) -> Option<Value> {
+    if !matches!(
+        op,
+        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+    ) {
+        return None;
+    }
+    let (x, y, z) = (
+        args["x"].as_i64()?,
+        args["y"].as_i64()?,
+        args["z"].as_i64()?,
+    );
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let clamp_y = |v: i64| v.clamp(-64, 319);
+    let side_x = if x > -29_999_998 {
+        clamp_xz(x - 2)
+    } else {
+        clamp_xz(x + 2)
+    };
+    if op == "mc.place" {
+        return Some(if y >= 318 {
+            json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
+        } else {
+            json!({"x": clamp_xz(x), "y": clamp_y(y + 2), "z": clamp_xz(z), "r": 1})
+        });
+    }
+    if op == "mc.blueprint" {
+        let (sx, sy, sz) = (
+            args.pointer("/size/x").and_then(Value::as_i64).unwrap_or(1),
+            args.pointer("/size/y").and_then(Value::as_i64).unwrap_or(1),
+            args.pointer("/size/z").and_then(Value::as_i64).unwrap_or(1),
+        );
+        let top_y = y.saturating_add(sy).saturating_add(1);
+        return Some(if top_y > 319 {
+            json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
+        } else {
+            json!({
+                "x": clamp_xz(x + (sx - 1) / 2),
+                "y": clamp_y(top_y),
+                "z": clamp_xz(z + (sz - 1) / 2),
+                "r": 1
+            })
+        });
+    }
+    let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
+    let x2 = args["x2"].as_i64().unwrap_or(x);
+    let top_y = y.max(args["y2"].as_i64().unwrap_or(y)).saturating_add(2);
+    let min_x = x.min(x2);
+    let max_x = x.max(x2);
+    let area_side_x = if min_x > -29_999_998 {
+        clamp_xz(min_x - 2)
+    } else {
+        clamp_xz(max_x.saturating_add(2))
+    };
+    let mid_x = clamp_xz(mid(x, args["x2"].as_i64()));
+    let mid_z = clamp_xz(mid(z, args["z2"].as_i64()));
+    Some(if top_y > 319 {
+        json!({"x": area_side_x, "y": clamp_y(y.max(args["y2"].as_i64().unwrap_or(y))), "z": mid_z, "r": 1})
+    } else {
+        json!({"x": mid_x, "y": clamp_y(top_y), "z": mid_z, "r": 1})
+    })
+}
+
+fn is_creative_sandbox(telemetry: &Shared) -> bool {
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
+    if t.product["active"]["play_profile"].as_str() == Some("creative-sandbox") {
+        return true;
+    }
+    let Some(body_id) = t.binding["body"].as_str() else {
+        return false;
+    };
+    t.bodies
+        .as_array()
+        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
+        .and_then(|body| body.pointer("/data/capabilities/creative"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
+fn extract_pos(pos: &Value) -> Option<(f64, f64, f64)> {
+    Some((pos["x"].as_f64()?, pos["y"].as_f64()?, pos["z"].as_f64()?))
+}
+
+fn current_self_pos(telemetry: &Shared) -> Option<(f64, f64, f64)> {
+    telemetry
+        .lock()
+        .ok()
+        .and_then(|t| extract_pos(&t.state["data"]["pos"]))
+}
+
+fn overlaps_cell((px, py, pz): (f64, f64, f64), args: &Value) -> bool {
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_f64(), args["y"].as_f64(), args["z"].as_f64())
+    else {
+        return false;
+    };
+    (x - 1.0..=x + 1.5).contains(&px)
+        && (y - 2.0..y + 1.0).contains(&py)
+        && (z - 1.0..=z + 1.5).contains(&pz)
+}
+
+fn is_self_overlap_occupied(
+    op: &str,
+    args: &Value,
+    receipt: &Value,
+    pos: Option<(f64, f64, f64)>,
+) -> bool {
+    let inner = receipt_result(receipt);
+    op == "mc.place"
+        && inner["status"] == "rejected"
+        && inner["code"] == "occupied"
+        && pos.is_some_and(|p| overlaps_cell(p, args))
+}
+
+fn place_fallback_targets(args: &Value) -> Vec<Value> {
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let fy = y.saturating_add(2).clamp(-64, 319);
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
+        let tx = clamp_xz(x.saturating_add(dx));
+        let tz = clamp_xz(z.saturating_add(dz));
+        if seen.contains(&(tx, fy, tz)) {
+            continue;
+        }
+        seen.push((tx, fy, tz));
+        out.push(json!({"x": tx, "y": fy, "z": tz, "r": 1}));
+    }
+    out
+}
+
+pub(super) async fn call_with_approach(
+    fabric: &Fabric,
+    op: &str,
+    body: &Value,
+    args: &Value,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+) -> Result<Value> {
+    let first = fabric
+        .call(
+            op.to_string(),
+            json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
+        )
+        .await;
+    let Ok(ref receipt) = first else { return first };
+    if !is_creative_sandbox(telemetry) {
+        return first;
+    }
+    let mut self_pos = current_self_pos(telemetry);
+    let reach = is_zero_change_reach_refusal(receipt);
+    let self_overlap = is_self_overlap_occupied(op, args, receipt, self_pos);
+    if !reach && !self_overlap {
+        return first;
+    }
+    let mut candidates = Vec::new();
+    if reach {
+        let Some(target) = approach_target(op, args) else {
+            return first;
+        };
+        candidates.push(target);
+    }
+    if op == "mc.place" {
+        for t in place_fallback_targets(args) {
+            if !candidates.contains(&t) {
+                candidates.push(t);
+            }
+        }
+    }
+    let mut latest = first;
+    for approach in candidates {
+        let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+            break;
+        };
+        let Ok(moved) = fabric
+            .call(
+                "mc.goto".to_string(),
+                json!({"body": body, "args": approach, "deadline_s": 15, "_product_action": action_id}),
+            )
+            .await
+        else {
+            continue;
+        };
+        if receipt_status(&moved) != Some("done") {
+            continue;
+        }
+        if let Some(pos) = extract_pos(&receipt_result(&moved)["evidence"]["pos"])
+            .or_else(|| current_self_pos(telemetry))
+        {
+            self_pos = Some(pos);
+        }
+        let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+            break;
+        };
+        match fabric
+            .call(
+                op.to_string(),
+                json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
+            )
+            .await
+        {
+            Ok(receipt)
+                if is_zero_change_reach_refusal(&receipt)
+                    || is_self_overlap_occupied(op, args, &receipt, self_pos) =>
+            {
+                latest = Ok(receipt);
+            }
+            other => return other,
+        }
+    }
+    latest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::telemetry::Telemetry;
+    use futures_util::{SinkExt, StreamExt};
+
+    fn rej(code: &str) -> Value {
+        json!({"status": "rejected", "code": code, "note": "block rule refused", "evidence": {}})
+    }
+
+    fn run_creative_place_case(
+        pos: Value,
+        args: Value,
+        responses: Vec<Value>,
+    ) -> (Value, Vec<Value>) {
+        tokio::runtime::Runtime::new().unwrap().block_on(async move {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}", listener.local_addr().unwrap());
+            let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                let _ = ws.next().await.unwrap().unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": "hello",
+                    "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
+                }).to_string().into())).await.unwrap();
+                let mut idx = 0usize;
+                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                    let req: Value = serde_json::from_str(&txt).unwrap();
+                    let id = req["id"].clone();
+                    tx_calls.send(req).unwrap();
+                    let result = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
+                    idx += 1;
+                    ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                        "jsonrpc": "2.0", "id": id, "result": result
+                    }).to_string().into())).await.unwrap();
+                }
+            });
+            let tmp = tempfile::tempdir().unwrap();
+            let telemetry = Telemetry::open(tmp.path()).unwrap();
+            let paused = Arc::new(AtomicBool::new(false));
+            let (events_tx, _) = tokio::sync::broadcast::channel(16);
+            let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+            {
+                let owner = json!({"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"});
+                let mut t = telemetry.lock().unwrap();
+                t.connected = true;
+                t.session = json!("sess_1");
+                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+                t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
+                t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
+            }
+            let outcome = call_with_approach(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused).await.unwrap();
+            let mut calls = Vec::new();
+            while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
+            drop(fabric);
+            server.abort();
+            (outcome, calls)
+        })
+    }
+
+    #[test]
+    fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {
+        let args = json!({"x": 248, "y": 77, "z": 8, "block": "minecraft:oak_log"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let placed = json!({"status": "done", "code": "placed", "evidence": {"completed": 1}});
+        let (out, calls) = run_creative_place_case(
+            Value::Null,
+            args.clone(),
+            vec![rej("out_of_reach"), arrived, placed],
+        );
+        assert_eq!(out["result"]["status"], "done");
+        assert_eq!(calls.len(), 3);
+        assert_eq!(
+            (
+                &calls[0]["method"],
+                &calls[1]["method"],
+                &calls[2]["method"]
+            ),
+            (&json!("mc.place"), &json!("mc.goto"), &json!("mc.place"))
+        );
+        assert_eq!(
+            calls[1]["params"]["args"],
+            json!({"x": 248, "y": 79, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[1]["params"]["deadline_s"], 15);
+        assert_eq!(calls[2]["params"]["args"], args);
+    }
+
+    #[test]
+    fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach() {
+        let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let placed = json!({"status": "done", "code": "placed", "evidence": {"completed": 1}});
+        let (out, calls) = run_creative_place_case(
+            Value::Null,
+            args,
+            vec![
+                rej("out_of_reach"),
+                arrived.clone(),
+                rej("out_of_reach"),
+                arrived,
+                placed,
+            ],
+        );
+        assert_eq!(out["result"]["status"], "done");
+        assert_eq!(calls.len(), 5);
+        assert_eq!(
+            calls[1]["params"]["args"],
+            json!({"x": 343, "y": 80, "z": 8, "r": 1})
+        );
+        assert_eq!(
+            calls[3]["params"]["args"],
+            json!({"x": 345, "y": 80, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[3]["params"]["deadline_s"], 15);
+    }
+
+    #[test]
+    fn creative_sandbox_place_steps_aside_on_self_overlap_occupied() {
+        let args = json!({"x": 344, "y": 80, "z": 8, "block": "minecraft:spruce_log"});
+        let arrived = json!({"status": "done", "code": "arrived", "evidence": {"pos": {"x": 346.5, "y": 82.0, "z": 8.5}}});
+        let placed = json!({"status": "done", "code": "placed", "evidence": {"completed": 1}});
+        for pos in [
+            json!({"x": 344, "y": 80, "z": 8}),
+            json!({"x": 343, "y": 78, "z": 7}),
+        ] {
+            let (out, calls) = run_creative_place_case(
+                pos,
+                args.clone(),
+                vec![rej("occupied"), arrived.clone(), placed.clone()],
+            );
+            assert_eq!(out["result"]["status"], "done");
+            assert_eq!(calls.len(), 3);
+            assert_eq!(calls[1]["method"], "mc.goto");
+            assert_eq!(
+                calls[1]["params"]["args"],
+                json!({"x": 346, "y": 82, "z": 8, "r": 1})
+            );
+            assert_eq!(calls[1]["params"]["deadline_s"], 15);
+        }
+    }
+
+    #[test]
+    fn creative_sandbox_place_does_not_retry_occupied_when_not_self_overlapping() {
+        let args = json!({"x": 344, "y": 80, "z": 8, "block": "minecraft:spruce_log"});
+        for pos in [
+            json!({"x": 346, "y": 80, "z": 8}),
+            json!({"x": 344, "y": 81, "z": 8}),
+        ] {
+            let (out, calls) = run_creative_place_case(pos, args.clone(), vec![rej("occupied")]);
+            assert_eq!(
+                (&out["result"]["status"], &out["result"]["code"]),
+                (&json!("rejected"), &json!("occupied"))
+            );
+            assert_eq!(calls.len(), 1);
+        }
+        let arrived = json!({"status": "done", "code": "arrived", "evidence": {"pos": {"x": 346.5, "y": 82.0, "z": 8.5}}});
+        let (out, calls) = run_creative_place_case(
+            json!({"x": 344, "y": 80, "z": 8}),
+            args,
+            vec![rej("occupied"), arrived, rej("occupied")],
+        );
+        assert_eq!(out["result"]["status"], "rejected");
+        assert_eq!(calls.len(), 3);
+    }
+
+    #[test]
+    fn approach_target_respects_ceiling_and_world_border() {
+        assert_eq!(
+            approach_target("mc.place", &json!({"x": 10, "y": 318, "z": 5})),
+            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
+        );
+        assert_eq!(
+            approach_target("mc.place", &json!({"x": -30_000_000, "y": 319, "z": 5})),
+            Some(json!({"x": -29_999_998, "y": 319, "z": 5, "r": 1}))
+        );
+        assert_eq!(
+            approach_target(
+                "mc.blueprint",
+                &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})
+            ),
+            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
+        );
+        assert_eq!(
+            approach_target(
+                "mc.fill_area",
+                &json!({"x": 341, "y": 78, "z": 5, "x2": 347, "y2": 80, "z2": 11})
+            ),
+            Some(json!({"x": 344, "y": 82, "z": 8, "r": 1}))
+        );
+        assert_eq!(
+            approach_target(
+                "mc.fill_area",
+                &json!({"x": 15, "y": 318, "z": 5, "x2": 10, "y2": 319, "z2": 9})
+            ),
+            Some(json!({"x": 8, "y": 319, "z": 7, "r": 1}))
+        );
+        assert!(!is_zero_change_reach_refusal(&json!({
+            "result": {
+                "status": "failed",
+                "code": "interrupted",
+                "note": "out_of_reach",
+                "evidence": {"changed": [], "completed": 0, "skipped": [{"code": "occupied", "pos": {"x": 341, "y": 78, "z": 5}}]}
+            }
+        })));
+        assert!(is_zero_change_reach_refusal(&json!({
+            "result": {
+                "status": "failed",
+                "code": "interrupted",
+                "note": "out_of_reach",
+                "evidence": {"changed": [], "completed": 0, "skipped": []}
+            }
+        })));
+    }
+}

@@ -162,6 +162,7 @@ export async function run(options, config = {}) {
       latency = { submitAt: null, firstReplyAt: null, firstActionAt: null };
       episodeActions = [];
       add('episode_started', { definition: episode });
+      let gates = null;
       try {
         if (stopped) {
           await ctx.observe();
@@ -190,7 +191,7 @@ export async function run(options, config = {}) {
         if (episode.check === 'memory-world' && !outcome.overview.memory?.world?.builds?.length) throw Error('memory/world missing builds');
         // A diagnostic run can complete without a rubric verdict. Never label
         // reply/idle, a reference blueprint, or memory metadata a world pass.
-        const gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
+        gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
           forbidFollowAfterBuild: episode.perturb === 'follow-to-build-preempt' });
         add('episode_gates', gates);
         if (!gates.passed) throw Error(`Live gates failed: ${gates.defects.map(d => d.code).join(', ')}`);
@@ -201,7 +202,7 @@ export async function run(options, config = {}) {
         add('episode_latency', latencyMs());
         add('episode_completed', { outcome: results.at(-1), replies: outcome.replies });
       } catch (error) {
-        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message, latency: latencyMs() });
+        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message, latency: latencyMs(), gates });
         add('episode_failed', { reason: error.message });
         status = 'failed'; break;
       }

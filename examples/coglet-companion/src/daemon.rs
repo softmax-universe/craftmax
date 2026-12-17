@@ -117,6 +117,33 @@ impl Api {
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
 
+    pub(crate) async fn try_product_event(
+        &self,
+        source: &str,
+        kind: &str,
+        correlation: Value,
+        payload: Value,
+    ) -> Result<Value> {
+        // Reserve capacity for user commands, Stop, model results, and receipts.
+        if self.tx.capacity() < 16 {
+            return Err("observation dropped; daemon queue busy".into());
+        }
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .try_send(Work {
+                command: Command::ProductEvent {
+                    source: source.into(),
+                    kind: kind.into(),
+                    correlation,
+                    payload,
+                },
+                reply,
+            })
+            .map_err(|_| "daemon busy or unavailable")?;
+        rx.await
+            .map_err(|_| "daemon owner exited; effects uncertain")?
+    }
+
     async fn submit(&self, command: Command) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
         self.tx
@@ -430,6 +457,69 @@ struct Owner {
     telemetry: crate::telemetry::Shared,
 }
 impl Owner {
+    fn reopen_if_latched(&mut self) -> Result<()> {
+        if self.embedding.companion.is_none() {
+            self.embedding
+                .handle(Request::Reopen { _id: Value::Null })?;
+        }
+        Ok(())
+    }
+
+    fn dispatch_product_event(
+        &mut self,
+        source: &str,
+        kind: &str,
+        correlation: &Value,
+        payload: &Value,
+    ) -> Result<Value> {
+        self.seq += 1;
+        let seq = self.seq;
+        self.embedding.handle(Request::Event {
+            _id: Value::Null,
+            guest: "product".into(),
+            event: json!({
+                "source": source,
+                "kind": kind,
+                "seq": seq,
+                "logical_time": seq,
+                "correlation_id": correlation,
+                "payload": payload,
+            }),
+        })
+    }
+
+    fn send_product_event_recoverable(
+        &mut self,
+        source: &str,
+        kind: &str,
+        correlation: &Value,
+        payload: &Value,
+        reset_on_error: bool,
+        reset_on_pending: bool,
+    ) -> Result<Value> {
+        self.reopen_if_latched()?;
+        match self.dispatch_product_event(source, kind, correlation, payload) {
+            Ok(v) => Ok(v),
+            Err(err)
+                if reset_on_error
+                    || (reset_on_pending
+                        && err
+                            .contains("pending guest events require explicit reconciliation")) =>
+            {
+                self.reopen_if_latched()?;
+                self.embedding
+                    .handle(Request::ResetProduct { _id: Value::Null })?;
+                self.dispatch_product_event(source, kind, correlation, payload)
+            }
+            Err(err) => {
+                if kind == "world.observation" {
+                    let _ = self.reopen_if_latched();
+                }
+                Err(err)
+            }
+        }
+    }
+
     fn command(&mut self, command: Command) -> Result<Value> {
         let (command, fence, metadata) = match command {
             Command::Ingress {
@@ -475,8 +565,13 @@ impl Owner {
                         }
                     }
                 }
-                self.seq += 1;
-                self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":source,"kind":kind,"seq":self.seq,"logical_time":self.seq,"correlation_id":correlation,"payload":payload})})
+                let result = self.reopen_if_latched().and_then(|()| {
+                    self.dispatch_product_event(&source, &kind, &correlation, &payload)
+                });
+                if result.is_err() && kind == "world.observation" {
+                    let _ = self.reopen_if_latched();
+                }
+                result
             }
             Command::Health => {
                 if self.embedding.companion.is_none() {
@@ -581,14 +676,21 @@ impl Owner {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
                     if kind == "user.request" {
-                        if let Some(ops) = t
-                            .bodies
-                            .as_array()
-                            .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]))
+                        let body_entry = t.bodies.as_array().and_then(|bodies| {
+                            bodies.iter().find(|b| b["body"] == t.state["body"])
+                        });
+                        if let Some(ops) = body_entry
                             .and_then(|body| body.pointer("/data/capabilities/ops"))
                             .filter(|s| s.is_array())
                         {
                             payload["advertised_ops"] = ops.clone();
+                        }
+                        if body_entry
+                            .and_then(|body| body.pointer("/data/capabilities/creative"))
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                        {
+                            payload["play_profile"] = json!("creative-sandbox");
                         }
                     }
                 }
@@ -600,17 +702,24 @@ impl Owner {
                         .state
                         .clone();
                     if !state.is_null() {
-                        self.seq += 1;
-                        self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":"surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","kind":"world.observation","seq":self.seq,"logical_time":self.seq,"correlation_id":turn,"payload":{"wire_json":crate::observation::wire(&state)}})})?;
+                        self.send_product_event_recoverable(
+                            crate::guests::WORLD,
+                            "world.observation",
+                            &json!(turn),
+                            &json!({"wire_json":crate::observation::wire(&state)}),
+                            false,
+                            true,
+                        )?;
                     }
                 }
-                self.seq += 1;
-                self.embedding.handle(Request::Event {
-                    _id: Value::Null,
-                    guest: "product".into(),
-                    event: json!({"source":crate::guests::USER,"kind":kind,"seq":self.seq,
-                        "logical_time":self.seq,"correlation_id":turn,"payload":payload}),
-                })
+                self.send_product_event_recoverable(
+                    crate::guests::USER,
+                    kind,
+                    &json!(turn),
+                    &payload,
+                    kind == "host.cancel",
+                    matches!(kind, "host.cancel" | "user.request"),
+                )
             }
         }
     }
