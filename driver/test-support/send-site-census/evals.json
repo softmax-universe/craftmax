@@ -11736,5 +11736,75 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "evals/replay/turn-deadline.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "02b6a7b4b632c6f6c02050b41c86a6dd5e0f58e34061d8a45037a8c75c942d98",
+    "callsSignature": "64d50acde1749a48dd721ebda73ccce5c6c309d800c9b1c96acdf8425cadbcc3",
+    "callCount": 51,
+    "sendSites": [
+      {
+        "context": "<module>/turnDeadlineAudit/out",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "615669cf54d2fa559c125552fb8545b6e7baffe019a7fdce148c19de4e238e04"
+      },
+      {
+        "context": "<module>/turnDeadlineAudit/pending",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "a704c60c6897b031bf45084619171fa3130adfed621c915660f076220f98a9e2"
+      },
+      {
+        "context": "<module>/turnDeadlineAudit/pending",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "a746dec83c9370bd5d3036d71f4b3a4c61328fd1b229661287c8c4e449e8261c"
+      },
+      {
+        "context": "<module>/turnDeadlineAudit",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "65fad84312a72a5bc64d4ba6efb7488c873ba43fb100ef908000965f845ea3e3"
+      },
+      {
+        "context": "<module>/turnDeadlineAudit/staleActions",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "721e44118fedc6cafdc731c7fdd9f5c3959812b5b7975a9e87d238c7a8b3bfac"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "495020ddcf979ba18572840968aa421e781b4c2b55f793dcb3f3fad8e17a1b72"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/instructions/index.js",
+        "target": "minds/instructions/index.js",
+        "signature": "2f136753f483a37a0bc4e6734516780a6cd56eb3c431730f3b8f146c249289b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/replies/index.js",
+        "target": "minds/replies/index.js",
+        "signature": "5c385540983fe12e83aa5bab97d468a4e1e7b984c0493c599b8ece3732bb203f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/test-support/stream-clock.js",
+        "target": "minds/test-support/stream-clock.js",
+        "signature": "7fc7c5353fe9b5f61c3ef2edc50175641efa1d380f406b2c291bfbd8b77aebb0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../instructions/cases.mjs",
+        "target": "evals/instructions/cases.mjs",
+        "signature": "396d818c3430754bc9f04cb5a69be358e3279021ffff9b165820fa95139f979f"
+      }
+    ]
   }
 }
