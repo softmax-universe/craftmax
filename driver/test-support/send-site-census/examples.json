@@ -98,9 +98,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f49b0265a306d0374543a14ea9e176c0dddfba8fa65748bc04e85098fdff0930",
-    "callsSignature": "31eaab5193f4316e1e8b64532d6172b9425487509ec32c8440cde830c2538ed3",
-    "callCount": 193,
+    "executableSignature": "13d86141d2304b81a8ffd0fea43ee700c34ec3240e847534b446ab1b655e2044",
+    "callsSignature": "9ec4d7abc5342f9a0d3fac66cfdb6e029140350fcedc4415c1c45990a42d457a",
+    "callCount": 211,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
@@ -157,6 +157,12 @@
         "specifier": "./ui/styles.mjs",
         "target": "examples/flightdeck/ui/styles.mjs",
         "signature": "1dd4537e6316e91a7aaadb5bd95742dfeda0e783b34badbc088ff9a9bc2c288b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../macos-app/workspace-bridge.mjs",
+        "target": "examples/macos-app/workspace-bridge.mjs",
+        "signature": "9906508f11b5d09663b84ab0c52e6c4ba429415e9269a739ac8b0119ee83b030"
       }
     ]
   },
