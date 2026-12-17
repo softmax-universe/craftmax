@@ -1,10 +1,10 @@
 # CraftMax worker notes
-- Bench #917: `cargo test --locked -p craftmax-minecraft-product --test bench_layers` checks dispatched planner context, not live inference. Compare full-footprint observations to all layers.
+- Bench #917: `bench_layers`≠live inference; verify every layer.
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP/native QUIC fixtures≠acoustics/Paper.
 
-Flightdeck JS orchestration deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness.
+Flightdeck: `examples/flightdeck/README.md`, daemon:25801. JS orchestration deleted; transport smoke≠world/acoustic/readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
