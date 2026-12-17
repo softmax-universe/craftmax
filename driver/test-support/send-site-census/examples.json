@@ -98,10 +98,28 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ca86809ad5d286e3664cbe2355efc3bdaaa925ae809e84f1f5ec9a8baae67758",
-    "callsSignature": "bee1fc7ef37872bbe4e1ae743948dd2de411eaa6f7e584d7f4260219f1b3e65e",
-    "callCount": 185,
+    "executableSignature": "1fef8205023338cd468d7c320cca826aa5e9d9b1d757f14b8051dfa01fd240bd",
+    "callsSignature": "d19ad7a0b4f0283a6fa79097d29b612ecfbdc9ae8ff9028bd10cb9c626eb264c",
+    "callCount": 258,
     "sendSites": [
+      {
+        "context": "<module>/daemonHandler/upstream",
+        "callee": "client.request",
+        "type": "CallExpression",
+        "signature": "25ddd8f81465c55a7c38521fce398c27ba0526e0101bd32ba1d8f6d2516b0cf5"
+      },
+      {
+        "context": "<module>/daemonHandler/emit",
+        "callee": "res.write",
+        "type": "CallExpression",
+        "signature": "140c3dcc0284d0c3de656e1498f2c4b736f2fe714e676718f696ef6f4e131825"
+      },
+      {
+        "context": "<module>/daemonHandler",
+        "callee": "decoder.write",
+        "type": "CallExpression",
+        "signature": "d4fde9611bc0195a33d747854567c6fa7355b10f7fe842fc5c4120a7694ddd0c"
+      },
       {
         "context": "<module>/daemonHandler/upstream",
         "callee": "client.request",
@@ -127,6 +145,18 @@
         "specifier": "node:stream/promises",
         "target": null,
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:string_decoder",
+        "target": null,
+        "signature": "5a53c7a4a3e80ac480df43543fe72931ffd8d2f115b59acaa612a704d2003cb4"
       },
       {
         "kind": "ImportDeclaration",
