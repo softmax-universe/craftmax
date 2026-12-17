@@ -28,7 +28,11 @@ RUN ADAPTER_JAR=/jars/craftmax-adapter.jar CRAFTMAX_STATE=/warm-mesh demo/server
 FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 LABEL org.craftmax.qualification.base="sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070"
 # Runtime has --network none and copied JDK/Paper/Velocity caches; curl is build-only.
-RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates iproute2 && rm -rf /var/lib/apt/lists/*
+# Apply available distro security fixes inherited from the pinned base too.
+# Installing fixture packages alone leaves already-installed libc/util-linux stale.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends python3 ca-certificates iproute2 && \
+    rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.cache/craftmax /root/.cache/craftmax
 COPY --from=build /jars /fixture/jars
 COPY --from=build /jars/craftmax-protection-fixture.jar /fixture/adapter/build/libs/craftmax-protection-fixture.jar
