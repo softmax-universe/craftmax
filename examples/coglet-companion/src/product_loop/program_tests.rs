@@ -68,7 +68,7 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
                 tx_calls.send(req).unwrap();
                 ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                     "jsonrpc": "2.0", "id": id,
-                    "result": {"status": "done", "code": "placed", "evidence": {"completed": 4}}
+                    "result": {"status": "done", "code": "placed", "evidence": {"completed": 4, "changed": [{"pos":{"x":1,"y":77,"z":1},"from":"minecraft:air","to":"minecraft:oak_log"}]}}
                 }).to_string().into())).await.unwrap();
             }
         });
@@ -96,6 +96,9 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
         assert_eq!(outcome["result"]["status"], "done");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 2);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 8);
+        let changed = outcome["result"]["evidence"]["changed"].as_array().unwrap();
+        assert_eq!(changed.len(), 2);
+        assert_eq!(changed[0]["to"], "minecraft:oak_log");
         let c1 = rx_calls.recv().await.unwrap();
         let c2 = rx_calls.recv().await.unwrap();
         assert_eq!(c1["method"], "mc.place");
@@ -136,7 +139,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
                 tx_calls.send(req).unwrap();
                 n += 1;
                 let result = if n == 1 {
-                    json!({"status": "done", "code": "placed", "evidence": {"completed": 2}})
+                    json!({"status": "done", "code": "placed", "evidence": {"completed": 2, "changed": [{"pos":{"x":1,"y":77,"z":1},"to":"minecraft:oak_log"}]}})
                 } else {
                     json!({"status": "timed_out", "code": "deadline", "evidence": {"completed": 0}})
                 };
@@ -173,6 +176,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 2);
+        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:oak_log");
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.try_recv().is_err(), "step 3 must not dispatch after step 2 fails");
