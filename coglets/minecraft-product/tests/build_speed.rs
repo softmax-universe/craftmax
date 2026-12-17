@@ -89,6 +89,10 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     for rule in ["requires fresh construction", "not recognition, reuse or decoration",
         "command_owner_snapshot.looking_at.x,z", "fresh spruce_log trunk", "tiered spruce_leaves",
         "visible decorations plus a topper", "Existing blocks or remembered builds do not satisfy",
+        "at least three distinct foliage widths", "7x7, 5x5, 3x3",
+        "one-block-high horizontal tiers at distinct increasing y levels",
+        "exclude the occupied trunk cell", "inspect the finished foliage from bottom to top",
+        "rejected or unreachable upper tier is unfinished",
         "receipt-confirmed new placements", "For gaze-dependent requests such as build here",
         "Honor explicit target coordinates over gaze", "for an open-location request choose an observed suitable spot"] {
         assert!(p["instruction"].as_str().unwrap().contains(rule), "missing rule: {rule}");
