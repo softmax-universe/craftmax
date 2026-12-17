@@ -149,27 +149,6 @@ fn is_self_overlap_occupied(
         && pos.is_some_and(|p| overlaps_cell(p, args))
 }
 
-fn place_fallback_targets(args: &Value) -> Vec<Value> {
-    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
-    else {
-        return Vec::new();
-    };
-    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
-    let fy = y.saturating_add(2).clamp(-64, 319);
-    let mut out = Vec::new();
-    let mut seen = Vec::new();
-    for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
-        let tx = clamp_xz(x.saturating_add(dx));
-        let tz = clamp_xz(z.saturating_add(dz));
-        if seen.contains(&(tx, fy, tz)) {
-            continue;
-        }
-        seen.push((tx, fy, tz));
-        out.push(json!({"x": tx, "y": fy, "z": tz, "r": 1}));
-    }
-    out
-}
-
 pub(super) async fn call_with_approach(
     fabric: &Fabric,
     op: &str,
@@ -202,10 +181,18 @@ pub(super) async fn call_with_approach(
         };
         candidates.push(target);
     }
-    if op == "mc.place" {
-        for t in place_fallback_targets(args) {
-            if !candidates.contains(&t) {
-                candidates.push(t);
+    if op == "mc.place"
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    {
+        for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
+            let target = json!({
+                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                "y": y.saturating_add(2).clamp(-64, 319),
+                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
             }
         }
     }
@@ -371,6 +358,17 @@ mod tests {
             json!({"x": 345, "y": 80, "z": 8, "r": 1})
         );
         assert_eq!(calls[3]["params"]["deadline_s"], 15);
+    }
+
+    #[test]
+    fn creative_sandbox_place_never_revisits_clamped_targets() {
+        for code in ["out_of_reach", "occupied"] {
+            let args = json!({"x": -30_000_000, "y": 319, "z": -30_000_000});
+            let (_, calls) = run_creative_place_case(args.clone(), args, vec![rej(code)]);
+            let targets: Vec<_> = calls.iter().skip(1).map(|c| &c["params"]["args"]).collect();
+            assert_eq!(targets.len(), 3);
+            assert!(targets.iter().enumerate().all(|(i, t)| !targets[..i].contains(t)));
+        }
     }
 
     #[test]
