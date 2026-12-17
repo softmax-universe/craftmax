@@ -214,6 +214,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
+        "spawn_entity" => ("mc.spawn_entity", &["entity", "count", "x", "y", "z"]),
         "give" => ("mc.give", &["count"]),
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
@@ -250,6 +251,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         }
     }
     match step.skill.as_str() {
+        "spawn_entity" => geometry::spawn_entity(m)?,
         "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
         "follow" => {
             integer(m, "dist", 2, 8)?;
