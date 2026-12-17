@@ -19,6 +19,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Approach tests below (not curriculum proof).
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests). Planner prompt examples must deserialize as strict `Decision`: action is an object; only args_json is an encoded JSON string. `cargo test -p craftmax-minecraft-product --test output_contract` checks example-to-dispatch parity; it is not live latency proof.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
@@ -96,7 +97,7 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
-PR #509 evidence requalification: `docs/evidence/reply-filter/d1b-pr509-requalification.md` records six actual current-source CLI captures. Preserve native real-game acceptance; Paper product evidence is not native workspace acceptance.
+PR #509: `docs/evidence/reply-filter/d1b-pr509-requalification.md`; six real CLI captures ≠ native acceptance.
 
 ## Team
 
