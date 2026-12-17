@@ -1,7 +1,7 @@
 # CraftMax worker notes
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
-- Product Fast guard tests/rollback: `coglets/minecraft-product/FAST_POLICY.md`; SDK comes from the root workspace pin.
+Fast: `coglets/minecraft-product/FAST_POLICY.md`.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
