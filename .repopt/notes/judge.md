@@ -1,4 +1,5 @@
 # CraftMax judge notes
+- CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
@@ -43,6 +44,9 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 ## Contract and partner boundaries
 
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
+
+
+- Fork probe: `evals/replay/README.md` defines the offline-only slot binding. Publish only `report`, never private state/diffs. Fixtures do not qualify real mind/world replay; unsupported bindings must reject.
 
 ## Packaging and replay
 

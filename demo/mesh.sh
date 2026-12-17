@@ -17,9 +17,10 @@ BASE=$((10#$BASE))
 PROXY=$((BASE + 200))
 REGISTRY="$DIR/registry.json"; PLAYER_KEY="$DIR/player.key"
 CACHE="$(mkdir -p "$CACHE_ROOT/cache" && cd "$CACHE_ROOT/cache" && pwd)"
-# Pin from https://fill.papermc.io/v3/projects/velocity/versions/3.5.1/builds/615
-VELOCITY_NAME=velocity-3.5.1-615.jar
-VELOCITY_SHA=b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3
+# Pin from https://fill.papermc.io/v3/projects/velocity/versions/4.4.1/builds/1
+# Upstream artifact bundles netty-handler 4.2.22.Final (CVE-2026-75595 fixed).
+VELOCITY_NAME=velocity-4.4.1-1.jar
+VELOCITY_SHA=b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78
 VELOCITY_JAR="${VELOCITY_JAR:-$CACHE/$VELOCITY_NAME}"
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
