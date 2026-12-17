@@ -238,5 +238,10 @@ test('streaming /api/voice/pcm emits live partials via proxy, steers active work
     releaseFirstPlan?.();
     await new Promise(r => setTimeout(r, 80));
     assert.ok(rconCmds.some(c => c.includes('helper hud h_pip --mood listening') && c.includes('Steer now')));
+    assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood working 🎙 Steer now'), `missing final HUD: ${rconCmds}`);
+    assert.ok(!rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'), `cleared prematurely: ${rconCmds}`);
+    for (let i = 0; i < 45 && !rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'); i++) {
+      await new Promise(r => setTimeout(r, 100));
+    }
     assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'));
   });
