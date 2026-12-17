@@ -222,16 +222,13 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let Ok(moved) = fabric
+        let moved = tokio::time::timeout_at(recovery_end, fabric
             .call(
                 "mc.goto".to_string(),
                 json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-            )
+            ))
             .await
-        else {
-            // Unknown movement outcome: do not queue another flight behind it.
-            break;
-        };
+            .map_err(|_| "Approach recovery deadline; effects uncertain (not retried)")??;
         if receipt_status(&moved) == Some("timed_out") {
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
@@ -252,12 +249,13 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        match fabric
+        match tokio::time::timeout_at(recovery_end, fabric
             .call(
                 op.to_string(),
                 json!({"body": body, "args": args, "deadline_s": retry_seconds, "_product_action": action_id}),
-            )
+            ))
             .await
+            .map_err(|_| "Approach recovery deadline; effects uncertain (not retried)")?
         {
             Ok(receipt)
                 if is_zero_change_reach_refusal(&receipt)
@@ -293,7 +291,7 @@ mod tests {
         pos: Value, args: Value, responses: Vec<Value>,
         budget: std::time::Duration, movement_delay: std::time::Duration,
     ) -> (Value, Vec<Value>) {
-        tokio::runtime::Runtime::new().unwrap().block_on(async move {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("ws://{}", listener.local_addr().unwrap());
             let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
@@ -311,9 +309,17 @@ mod tests {
                     let id = req["id"].clone();
                     let moving = req["method"] == "mc.goto";
                     tx_calls.send(req).unwrap();
-                    if moving { tokio::time::sleep(movement_delay).await; }
+                    if moving && !movement_delay.is_zero() {
+                        // Advance virtual time only after the request is observed;
+                        // real sockets remain on a running clock during handshake.
+                        tokio::time::pause();
+                        tokio::time::advance(movement_delay).await;
+                        tokio::time::resume();
+                    }
                     let result = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
                     idx += 1;
+                    // Null models an adapter that never sends a receipt.
+                    if result.is_null() { continue; }
                     ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                         "jsonrpc": "2.0", "id": id, "result": result
                     }).to_string().into())).await.unwrap();
@@ -334,7 +340,7 @@ mod tests {
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
             }
-            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap();
+            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
             drop(fabric);
@@ -439,20 +445,33 @@ mod tests {
     }
 
     #[test]
+    fn cottage_recovery_missing_receipt_surfaces_uncertainty_without_replay() {
+        let (out, calls) = run_creative_place_case_with_budget(
+            Value::Null,
+            json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
+            vec![rej("out_of_reach"), Value::Null],
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(2),
+        );
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[1]["method"], "mc.goto");
+        assert_eq!(out["error"], "Approach recovery deadline; effects uncertain (not retried)");
+    }
+
+    #[test]
     fn cottage_recovery_does_not_renew_budget_after_late_arrival() {
-        // A confirmed arrival may consume the entire shared recovery allowance.
-        // Do not replay placement or begin another stance with a fresh deadline.
+        // A missing/late arrival must not consume Fabric's separate 65s wait.
+        // Surface uncertain effects; never replay placement or start a new stance.
         let (out, calls) = run_creative_place_case_with_budget(
             Value::Null,
             json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
             vec![rej("out_of_reach"), json!({"status": "done", "code": "arrived"})],
-            std::time::Duration::from_millis(20),
-            std::time::Duration::from_millis(40),
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(2),
         );
         assert_eq!(calls.len(), 2, "spent recovery budget must return to the planner");
         assert_eq!(calls[1]["method"], "mc.goto");
-        assert_eq!(out["result"]["status"], "rejected");
-        assert_eq!(out["result"]["code"], "out_of_reach");
+        assert!(out["error"].as_str().unwrap().contains("effects uncertain"));
     }
 
     #[test]

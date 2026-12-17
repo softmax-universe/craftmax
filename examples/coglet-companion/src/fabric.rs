@@ -93,6 +93,9 @@ impl Fabric {
                         }
                     } => {
                         let Some((method, mut params, reply)) = call else { break };
+                        // A caller whose absolute deadline expired must not leave
+                        // queued work that dispatches later with fresh authority.
+                        if reply.is_closed() { continue; }
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                         let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
