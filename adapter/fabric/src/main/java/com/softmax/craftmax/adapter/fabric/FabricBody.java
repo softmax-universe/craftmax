@@ -188,10 +188,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     ServerPlayer actor() {refreshOwner();return owner()!=null?owner():!runtime.requireOwnerOnline || away.runningRefusal()==null?protectionActor:null;}
     boolean claimed(BlockPos pos) {
-        return runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ())) && level().isInWorldBounds(pos)
-            && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
+        return level().isInWorldBounds(pos) && level().getWorldBorder().isWithinBounds(pos) && level().hasChunkAt(pos)
+            && runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ()));
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
+    @Override public boolean clearAir(Action a) {
+        if (workRefusal() != null) return false;
+        BlockPos p = at(a);
+        if (!claimed(p) || !nativeInteraction(p)) return false;
+        return level().getBlockState(p).isAir();
+    }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
     @Override public boolean fastTravel() { return runtime.creativeHelper && !runtime.enforceClaims; }
     @Override public void prepareTravel(Vec3 target) {
