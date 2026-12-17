@@ -11694,5 +11694,13 @@
       }
     ],
     "imports": []
+  },
+  "evals/colympics/blind-vault-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "2dd8c40e557476fde09108b768bed94f3a8fe29ea5fadf70f3d4e8a6db47955b",
+    "callsSignature": "ca1054be89dcae2b3116b8aa38c84fa01305f9626f28cb4ff4465c983df3f6f1",
+    "callCount": 114,
+    "sendSites": [],
+    "imports": []
   }
 }
