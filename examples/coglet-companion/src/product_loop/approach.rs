@@ -222,13 +222,13 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let moved = tokio::time::timeout_at(recovery_end, fabric
-            .call(
+        let moved = fabric
+            .call_until(
                 "mc.goto".to_string(),
                 json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-            ))
-            .await
-            .map_err(|_| "Approach recovery deadline; effects uncertain (not retried)")??;
+                recovery_end,
+            )
+            .await?;
         if receipt_status(&moved) == Some("timed_out") {
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
@@ -249,13 +249,13 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        match tokio::time::timeout_at(recovery_end, fabric
-            .call(
+        match fabric
+            .call_until(
                 op.to_string(),
                 json!({"body": body, "args": args, "deadline_s": retry_seconds, "_product_action": action_id}),
-            ))
+                recovery_end,
+            )
             .await
-            .map_err(|_| "Approach recovery deadline; effects uncertain (not retried)")?
         {
             Ok(receipt)
                 if is_zero_change_reach_refusal(&receipt)
@@ -312,9 +312,7 @@ mod tests {
                     if moving && !movement_delay.is_zero() {
                         // Advance virtual time only after the request is observed;
                         // real sockets remain on a running clock during handshake.
-                        tokio::time::pause();
                         tokio::time::advance(movement_delay).await;
-                        tokio::time::resume();
                     }
                     let result = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
                     idx += 1;
@@ -340,9 +338,15 @@ mod tests {
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
             }
+            // Keep virtual time frozen across dispatch and socket processing.
+            // A runnable task prevents Tokio auto-advance while waiting for I/O.
+            tokio::time::pause();
+            let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
             let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
+            clock_guard.abort();
+            tokio::time::resume();
             drop(fabric);
             server.abort();
             (outcome, calls)
@@ -455,7 +459,7 @@ mod tests {
         );
         assert_eq!(calls.len(), 2);
         assert_eq!(calls[1]["method"], "mc.goto");
-        assert_eq!(out["error"], "Approach recovery deadline; effects uncertain (not retried)");
+        assert_eq!(out["error"], "Fabric deadline; effects uncertain (not retried)");
     }
 
     #[test]
