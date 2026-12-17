@@ -6,17 +6,17 @@ Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mj
 Flightdeck JS deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Smoke≠model/world/acoustic/train-readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
-- Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
+- Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
+- Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof.
 - Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
-- Azalea: azalea-owner README.
+- Azalea: azalea-owner README. Mood outranks HUD clear.
 
-- Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
-- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Never overwrite existing worlds.
 - Creative place: above cell, west Y>=318; area unchanged. `bench-approach.test.mjs` offline; `driver/conformance/bench-approach.test.mjs` Fabric≠curriculum.
 - Retries: `docs/runbooks/native-model-resilience.md` (offline). Strict `Decision`: action object, args_json string. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity≠live latency.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
