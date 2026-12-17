@@ -34,6 +34,12 @@ final class ProvenanceLedger implements Listener {
     private final Function<UUID, String> playerId;
     private final Provenance ledger;
     private int synthetic;
+    private java.util.function.Consumer<Provenance.Change> changed = change -> {};
+
+    void onChange(java.util.function.Consumer<Provenance.Change> consumer) { changed = consumer; }
+    java.util.Map<Cell, String> entries(Chunk chunk) {
+        return ledger.entries(chunk.getWorld().getUID().toString(), chunk.getX(), chunk.getZ());
+    }
 
     ProvenanceLedger(Plugin plugin, Function<UUID, String> playerId) {
         this.key = new NamespacedKey(plugin, "provenance");
@@ -49,12 +55,12 @@ final class ProvenanceLedger implements Listener {
                 if (encoded == null) c.getPersistentDataContainer().remove(key);
                 else c.getPersistentDataContainer().set(key, PersistentDataType.STRING, encoded);
             }
-        });
+        }, change -> changed.accept(change));
     }
 
     private static Chunk chunk(String world, int cx, int cz) {
         World w = Bukkit.getWorld(UUID.fromString(world));
-        return w == null ? null : w.getChunkAt(cx, cz);
+        return w == null || !w.isChunkLoaded(cx, cz) ? null : w.getChunkAt(cx, cz);
     }
 
     static Cell cell(Block b) {

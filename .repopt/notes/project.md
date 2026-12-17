@@ -1,12 +1,15 @@
 # CraftMax project notes
 
+Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
+
 Flightdeck JS orchestration is deleted; historical Deck notes below are not active
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
-Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Companion daemon is opt-in (`--daemon STATE_ROOT 127.0.0.1:PORT`); Flightdeck JSONL remains compatible. HTTP/SSE/Fabric transport is target embedding, not a new policy or automatic LLM scheduler. See companion README.
+- Azalea is an explicit scripted-owner subset via `driver/test-support/scripted-owner.mjs`, not a helper engine or full conformance replacement. Direct wire supports pinned 1.21.8 only, not current 26.4; #125 remains partial. Setup/evidence: `driver/test-clients/azalea-owner/README.md`.
 
 - Model routing/spend: `examples/flightdeck/session-spend.md`; OpenRouter Slow/Factory default to Sol. Priority routing is request-scoped to Fast/Face even on shared ports; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
@@ -43,7 +46,7 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 ## Suggested commands
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid opt-in path smoke (`driver/flying-squid`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
 ## Runtime, recovery and product contracts
 
 - Slow confirmations keep the original goal; new goal/Stop retires it.
@@ -59,3 +62,4 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 - Flightdeck owner/world shares Concierge, profile/requests, timeline, world registry and native Coworld/Factory/Face. Per-body WALs/FSF leases isolate work. A verified retained body can provision missing owner services and merge legacy advisory history once. Fresh Decks require `CRAFTMAX_INIT=1`; bundled product revisions retain the fresh-root rule.
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 - Factory is target-configured upstream; CraftMax owns only Minecraft profile/state, metadata registration and adapter binding. Code stays host-side; guest metadata carries digest/schema. Keep native TryPrediction installation promotion and legacy static recipes.
+- Resident inspection endpoints project native product commits and current Fabric observations; model/action pumping is Minecraft transport wiring over the pinned guest and coglet-llm gateway. Unknown memory stays null; inspection never resumes retained effects.

@@ -25,7 +25,7 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     h.event(USER, "user.request", json!({"intent":"Fly away from me, then come back, then do 20 bounces up and down.","advertised_ops":["mc.goto"]}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let instruction = prompt["instruction"].as_str().unwrap();
-    for required in ["flying allay", "arbitrary 3D flight", "do not refuse or file request_capability", "five receipt-confirmed up/down pairs", "batch size is not a total request limit"] {
+    for required in ["flying allay", "arbitrary 3D flight", "do not refuse or file request_capability", "mc.goto(x,y+3,z)", "three-block rise", "five receipt-confirmed up/down pairs", "batch size is not a total request limit"] {
         assert!(instruction.contains(required), "missing guidance: {required}");
     }
     let mut points = vec![json!({"x":16,"y":72,"z":10}),json!({"x":10,"y":70,"z":10})];
@@ -48,4 +48,56 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
+}
+
+#[test]
+fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
+    let mut h = MemoryHost::default();
+    let corr = "2".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("Count both [summary] and full done/arrived receipts toward completed steps"));
+    assert!(instruction.contains("Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done"));
+    let steps = [(-10, 78, 9), (-14, 78, 9), (-10, 78, 9), (-14, 78, 9), (-10, 78, 9), (-14, 78, 9), (-12, 78, 9)];
+    let actions: Vec<_> = steps.iter().map(|(x, y, z)| json!({"skill":"goto","args_json":json!({"x":x,"y":y,"z":z}).to_string()})).collect();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    for (x, y, z) in steps {
+        let action = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().clone();
+        h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived","evidence":{"pos":{"x":x-1,"y":y,"z":z}}}}).to_string()}), &corr).unwrap();
+    }
+    let prompt2: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let receipts = prompt2["adapter_receipts_json"].as_array().unwrap();
+    assert_eq!(receipts.len(), 7);
+    assert!(receipts[..4].iter().all(|r| r.as_str().is_some_and(|s| s.starts_with("[summary]"))));
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\"}"}), &corr).unwrap();
+    let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["status"].as_text(), Some("answered"));
+}
+
+fn state(x: f64, z: f64) -> Value {
+    json!({"wire_json": json!({"method":"mc.state","params":{"body":"h_pip","data":{"kind":"allay","pos":{"x":x,"y":78,"z":z}}}}).to_string()})
+}
+
+#[test]
+fn dance_origin_is_pinned_at_admission_and_survives_helper_drift_across_rounds() {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let corr = "3".repeat(32);
+    h.event(WORLD, "world.observation", state(-5.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let first: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(first["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
+    assert!(first["instruction"].as_str().unwrap().contains("helper_start_position is that fixed origin"));
+    let req = h.models.last().unwrap().id.clone();
+    let actions = json!([{"skill":"goto","args_json":"{\"x\":-4,\"y\":78,\"z\":-2,\"r\":1}"}]);
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    h.event(WORLD, "world.observation", state(-3.5, -1.5), &corr).unwrap();
+    let action = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &corr).unwrap();
+    let second: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    // Live state drifted, but the planner still sees the original origin.
+    assert_eq!(second["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
 }
