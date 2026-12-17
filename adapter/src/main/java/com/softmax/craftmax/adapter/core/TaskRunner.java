@@ -29,6 +29,7 @@ public final class TaskRunner {
         Vec3 leg, legGoal;
         FlightStepper flight;
         BlockWork blocks;
+        StepClear stepClear;
         AreaWork area;
         SurvivalWork survival;
         RecipeWork recipe;
@@ -112,6 +113,13 @@ public final class TaskRunner {
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
+            if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
+                Task pending = new Task(a, done, clock.getAsLong());
+                task = pending;
+                StepClear clear = new StepClear(body,a);
+                if(task==pending)pending.stepClear=clear;
+                return;
+            }
             if (gate != null) { done.accept(Result.rejected(gate, "block rule refused")); return; }
             BlockWork work = new BlockWork(body.blocks(), a, clock.getAsLong());
             String code = work.check();
@@ -226,6 +234,15 @@ public final class TaskRunner {
                 else { task = null; owner++; t.done.accept(result); }
             }
             return;
+        }
+        if (t.stepClear != null) {
+            Result clear = t.stepClear.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (clear == null || task != t) return;
+            if (!clear.status().equals("done")) {task=null;t.done.accept(clear);return;}
+            String gate=body.blocks().check(t.action,null);
+            if(task!=t || !permitted(t) || timeExpired(t,clock.getAsLong()))return;
+            if(gate!=null) {task=null;t.done.accept(new Result("failed","interrupted",gate,Map.of()));return;}
+            t.stepClear=null; t.blocks=new BlockWork(body.blocks(),t.action,now);
         }
         if (t.blocks != null) {
             Result result = t.blocks.tick(now - t.paused, active);
