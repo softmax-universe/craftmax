@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+
 Flightdeck JS orchestration deleted; old Deck commands inactive.
 Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.
@@ -18,9 +20,8 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Exhausted flights end failed/no_path. Native stuck collectors use golems; flight coverage: TaskRunnerTest/movement conformance.
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests). Planner prompt examples must deserialize as strict `Decision`: action is an object; only args_json is an encoded JSON string. `cargo test -p craftmax-minecraft-product --test output_contract` checks example-to-dispatch parity; it is not live latency proof.
+- Retries: `docs/runbooks/native-model-resilience.md` (offline). Strict `Decision`: action object, only args_json encoded JSON. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity, not live latency.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.

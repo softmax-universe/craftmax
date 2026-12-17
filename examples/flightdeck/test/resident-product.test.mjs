@@ -80,7 +80,9 @@ test('resident overview/chat/trace execute native product and recover committed 
   assert.equal(initial.server_session, 'fixture-session'); assert.equal(initial.status.connected, true);
   assert.deepEqual(initial.state, state); assert.deepEqual(initial.bodies, [{ body: 'h_pip', data: { kind: 'allay', capabilities: { ops: ['mc.query', 'mc.stop'] } } }]);
   assert.equal(initial.memory.world.builds, null); assert.deepEqual(initial.native.factory.tasks, []);
-  const admission = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Check inventory' }) })).json();
+  const softmax = await fetch(d.origin + '/api/stream?turn_id=resident-softmax');
+  const spoken = softmax.text();
+  const admission = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Check inventory', turn_id: 'resident-softmax', source: 'text' }) })).json();
   assert.equal(admission.ok, true); assert.equal(admission.steering, false); assert.match(admission.correlation_id, /^[0-9a-f]{32}$/);
   await until(() => releaseModel);
   const waiting = await until(async () => {
@@ -101,6 +103,11 @@ test('resident overview/chat/trace execute native product and recover committed 
   releaseAction();
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
   assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', "I'm checking that now."], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
+  const speech = (await spoken).trim().split('\n\n').map(line => JSON.parse(line.slice(6)));
+  assert.deepEqual(speech, [
+    {type:'speech_reply',turn_id:'resident-softmax',text:"I'm checking that now.",chunk:0,final_chunk:false},
+    {type:'speech_reply',turn_id:'resident-softmax',text:'Inventory checked.',chunk:1,final_chunk:true}
+  ]);
   const trace = await get(d.origin, '/api/trace');
   assert.deepEqual(trace.entries.map(e => e.phase), ['dispatch-attempt', 'result']);
   assert.deepEqual(trace.entries.map(e => e.seq), [1, 2]);
