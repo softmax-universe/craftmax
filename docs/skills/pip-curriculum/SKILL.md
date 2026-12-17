@@ -89,6 +89,15 @@ Keep worlds, credentials and transcripts private. Headless owner/RCON resources
 are closed on failure; admitted work receives Stop on exit. An unconfirmed Stop
 is a failure requiring inspection, never an automatic action retry.
 
+The follow-me episode is intentionally a standing Actor: after all three
+player.move calls independently observe helper convergence, the runner sends a
+correlated daemon Stop before waiting for idle. Stop requires both the native
+guest cancellation commit and the adapter done/stopped receipt; admission alone
+is insufficient. A completed Stop is not repeated in cleanup, and the runner
+requires the daemon Resume result paused:false before admitting the next episode. A timeout or
+uncertain Stop fails without replaying either chat or Stop. Offline lifecycle
+regressions: test/follow-lifecycle.test.mjs (not Fabric/model acceptance).
+
 ## Advanced L3 interrupts and live gates
 
 L3 also selects follow-to-build, multi-steer, stop-and-pivot, multi-sabotage,

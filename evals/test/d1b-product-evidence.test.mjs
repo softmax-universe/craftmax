@@ -199,13 +199,22 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Preserve actual spawn-schema executions before integrating newer main sources.
+ ['258f511e','d1b-product-stories.jsonl','258f511e'],
+ // Preserve main's reflex integration qualification before the combined-source capture.
+ ['d405e1cc','d1b-product-stories.jsonl','d405e1cc'],
+ ['29b55458','d1b-product-stories.jsonl','29b55458'],
+ ['be72f383','d1b-product-stories.jsonl','be72f383'],
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
  // Preserve retirement qualification before optional hazard source integration.
  ['f599028b','d1b-product-stories.jsonl','f599028b'],
- // Preserve both real captures before provenance/hazard conflict integration.
+ // Preserve real prior captures at their original source identities.
  ['437c08f7','d1b-product-stories.jsonl','437c08f7'],
- ['d2a01b65','d1b-product-stories.jsonl','d2a01b65']
+ ['d2a01b65','d1b-product-stories.jsonl','d2a01b65'],
+ ['211e4598','d1b-product-stories.jsonl','211e4598'],
+ ['7467d495','d1b-product-stories.jsonl','7467d495'],
+ ['defc55f7','d1b-product-stories.jsonl','defc55f7']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

@@ -8,7 +8,7 @@ Two sides: the **adapter** (inside the server mod, serves the endpoint) and the 
 
 ## Connection
 
-- `ws://` or `wss://`: one JSON object per text frame. `tls://`: one JSON object per LF-terminated UTF-8 line. Maximum frame/line size is 65,536 bytes, excluding the LF. No unterminated final line is processed; over-limit records close with 1009 and malformed UTF-8 with 1007. Fragmentation and coalescing do not change message boundaries.
+- `ws://` or `wss://`: one JSON object per text frame. `tls://`: one JSON object per LF-terminated UTF-8 line. Limits are asymmetric: runtime → adapter requests are at most 65,536 bytes; adapter → runtime receipt frames/lines are at most 1,048,576 bytes (1 MiB), sufficient for 2,000-cell composites. Sizes exclude the LF. State retains its negotiated `state_bytes_max` limit of at most 65,536 bytes. No unterminated final line is processed; over-limit records close with 1009 and malformed UTF-8 with 1007. Fragmentation and coalescing do not change message boundaries.
 - Encrypted endpoints verify the server certificate chain and hostname. Authentication is configured by the operator: a bearer token in `hello`, or mutual TLS on `wss`/`tls`. Mutual TLS requires a client certificate chained to the configured client CA and completes before application reads; it does not require a bearer token. `ws` is only the disposable fixture's plaintext transport, never mutual TLS.
 - Messages are framed as [JSON-RPC 2.0](https://www.jsonrpc.org/specification): requests, responses and notifications. Batches are not used.
 - The runtime's first request is `hello`. The adapter answers with its version and limits. Authentication and version errors close the connection. An invalid params error leaves it open for another hello.
@@ -154,6 +154,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
+| `mc.spawn_entity` | Instant; Fabric creative-sandbox only: passive `entity`, `count` 1..8, integer `x,y,z`, grounded inside claim and sandbox radius | Animals admitted (`spawned`) | `spawned`: entity IDs, kind, centered positions |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
 | `mc.interact` | `x,y,z`, optional `action`: toggle (default), pulse, ignite; or legacy `open` boolean (never both) | Stationary advertised block interaction (`interacted`); legacy player fence-gate state set retained | Modern: `pos`, `action`, `before`, `after`, `changed` (0 or 1); legacy: `pos`, `open`, `changed` |
@@ -226,7 +227,7 @@ The v0.1 observation payloads are concrete, strict objects:
 - `inventory` is an array of `{item, count}` stacks (empty when carrying nothing). Capacity is declared by `body.appeared.capabilities.inventory_stacks`; the reference allay still has one stack. The same multi-stack shape is accepted in `mc.query` inventory results.
 - `body.appeared.kind` accepts `allay` and `player`. Capabilities describe `moves` (`fly` or `walk`), `inventory_stacks`, supported `ops`, `handoff` and `data_class`. Optional `bare_hand_drops` distinguishes the reference fixture's `block` drops from tool-dependent `vanilla` drops; legacy reference allays may omit it. The conformance rig requires an explicit drop rule for a player. Walking arrival targets are on the ground rather than in open air.
 - `owner` is `{online, away_work: "on"|"off", pos?}`; `pos` is included only when the owner is visible. For owner-bound allay actions, the adapter checks that `player` is this helper's owner; the schema only checks the pseudonymous ID shape.
-- `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the connection's 64 KB frame cap.
+- `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the negotiated state byte cap (at most 64 KiB).
 - `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. The visibility-bounded scan (or the owning player's explicit context) determines the read-only answer; no separate event cursor is returned.
 - `nearest_blocks` accepts optional boolean `include_state`. Omitted or false returns `{pos, block}` rows. With true, Paper can add a canonical `state` string for visible blocks with properties. Other query kinds reject the argument. Fabric and the client adapter return plain rows and reject `mc.place` with `state` as `unsupported`.
 - `mc.dig` and `mc.place` result evidence retains `held` (`{item,count}` or `null`) beside `changed`; the full post-action inventory arrives in `mc.state`.
@@ -289,10 +290,10 @@ another task. Owner delivery uses the required `mc.give` primitive, not chest de
 
 Collect uses one ordinary visibility-bounded `nearest_blocks` query snapshot,
 filters the requested block, deduplicates positions, sorts descending y then x,z,
-and considers at most 96 candidates. It stops after `count` confirmed breaks or
+and considers at most the configured `area-max-cells` candidates (default 96, maximum 2000). It stops after `count` confirmed breaks or
 snapshot exhaustion; a shortfall note states the actual blocks removed. Count is
 blocks, not item drops; the normal dig receipt/hand proves drops deposited. There
-is no navigation, hidden search, storage or collection of unrelated dropped stacks.
+is bounded flying or walking auto-approach to observed candidates, but no hidden search, storage or collection of unrelated dropped stacks.
 A changed target or other primitive refusal stops the composite with confirmed
 progress. Foreign candidates skip before any direct target read and report
 `not_in_claim`. New IDs take a fresh snapshot; old IDs replay only. The driver
@@ -302,11 +303,11 @@ reader. Observation and receipt latency share its absolute monotonic deadline.
 ### Area planning
 
 Boxes are inclusive, corners normalize independently, and the enclosing volume
-(not just selected boundary cells) must be at most 96. Clear visits descending y
+(not just selected boundary cells) must fit `area-max-cells` (default 96, clamped to 1–2000). Clear visits descending y
 then ascending x,z. Fill visits ascending y,x,z; `hollow:true` selects the six
 boundary faces, including floor and roof. Blueprint grows positively from its
 corner: `floor` requires size.y=1; `wall` size.z=1; `pillar` size.x=size.z=1;
-`hut` is the hollow enclosing box. Every size is positive and the same 96-cell
+`hut` is the hollow enclosing box. Every size is positive and the same configured cell
 envelope/coordinate bounds apply. Invalid envelope/dimensions is `invalid_region`
 before any world change.
 
@@ -432,7 +433,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `sealed`, `escaped`, `descended` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
@@ -448,7 +449,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `busy` | Another task is running |
 | `rejected` | `rate_limited` | Rolling-second connection or body budget exhausted; positive `evidence.retry_after_ms` tells when capacity can next open |
 | `rejected` | `not_in_claim` | The position is outside the owner's claim |
-| `rejected` | `invalid_region` | Composite envelope exceeds 96 cells or named-shape dimensions are inconsistent |
+| `rejected` | `invalid_region` | Composite envelope exceeds configured area-max-cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
 | `rejected` | `no_blocks`, `unsafe`, `no_exit`, `hazard`, `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |

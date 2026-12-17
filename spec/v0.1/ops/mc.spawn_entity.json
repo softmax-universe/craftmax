@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.spawn_entity.json",
+  "title": "mc.spawn_entity params",
+  "description": "Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "count",
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "sheep",
+            "cow",
+            "pig",
+            "chicken",
+            "rabbit",
+            "horse",
+            "donkey",
+            "turtle",
+            "fox",
+            "cat",
+            "wolf",
+            "parrot",
+            "bee",
+            "axolotl",
+            "goat",
+            "camel",
+            "llama",
+            "dolphin",
+            "frog"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "spawned"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spawned"
+          ],
+          "properties": {
+            "spawned": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity",
+                  "kind",
+                  "pos"
+                ],
+                "properties": {
+                  "entity": {
+                    "$ref": "../defs.json#/$defs/entity_id"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "sheep",
+                      "cow",
+                      "pig",
+                      "chicken",
+                      "rabbit",
+                      "horse",
+                      "donkey",
+                      "turtle",
+                      "fox",
+                      "cat",
+                      "wolf",
+                      "parrot",
+                      "bee",
+                      "axolotl",
+                      "goat",
+                      "camel",
+                      "llama",
+                      "dolphin",
+                      "frog"
+                    ]
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/precise_pos"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
