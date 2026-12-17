@@ -21,3 +21,21 @@ The capture script reported six invocations and zero validation failures;
 its complete fresh JSONL was promoted unchanged to `d1b-product-stories.jsonl`.
 These are selected three-story/both-class scripted product captures, not full
 product readiness, live-model accuracy, or launch qualification.
+
+## Repaired-main integration refresh
+
+Integrated main `650b1658739821e00fe116dbd33786be061e1060` at `9f096ad30`.
+Main's prior provenance capture remains unchanged at that main Git identity;
+the historical test verifies its original source manifest. The combined optional
+wire fields require a new capture; no historical hashes or output were relabeled.
+
+Six actual public CLI executions ran serially on the integrated tree with Node
+22.24.0, Java 25, freshly built Paper adapter and owned disposable Paper 26.4
+(loopback bridge/native/RCON/adapter ports 27665/27666/27675/27680,
+claim radius 16, fill_area enabled). The existing watchdog capture retained the
+same complete 814-path manifest before and after every invocation. All six
+exited 0 with empty stderr and passed checkStoryExecution. Wall seconds
+(minor/adult): OWN05 168.014/163.556, OWN07 12.590/12.576,
+OWN20 2.580/2.961. The complete validated fresh JSONL was promoted unchanged.
+The owned Paper stopped and all four ports reported closed afterward.
+This remains scripted three-story/both-class execution, not live-model proof.
