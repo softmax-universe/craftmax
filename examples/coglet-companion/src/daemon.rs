@@ -554,7 +554,11 @@ impl Owner {
                             json!({"intent":text,"admission_reply":"I'm checking that now."}),
                         )
                     }
-                    Command::Steer { turn, text } => (turn, "user.steer", json!({"text":text})),
+                    Command::Steer { turn, text } => {
+                        // Resident steering replaces the current goal, including
+                        // any native composite still dispatching under its flight.
+                        (turn, "user.steer", json!({"text":text,"supersede":true}))
+                    }
                     Command::Pause { turn, .. } => {
                         self.paused = true;
                         (turn, "host.cancel", json!({}))

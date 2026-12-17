@@ -80,7 +80,7 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 - Scan: rank air with stone; retain support at cap256.
 
-PTT: `daemon-ptt.test.mjs`; panels are process-local. `Telemetry::disconnected` clears connection/session/roster and selection; unit + resident/PTT tests cover it.
+PTT: `daemon-ptt.test.mjs`; panels are process-local. Native HUD snapshots retain only latest envelope, including clear; resident steering sets the guest supersede fence (`resident-steering.test.mjs`, loopback not Fabric proof). `Telemetry::disconnected` clears connection/session/roster and selection; unit + resident/PTT tests cover it.
 
 ## Deck voice
 
