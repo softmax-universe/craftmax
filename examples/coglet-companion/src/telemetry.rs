@@ -11,6 +11,7 @@ pub(crate) type Shared = Arc<Mutex<Telemetry>>;
 pub(crate) struct Telemetry {
     db: Connection,
     pub session: Value,
+    pub workspace: Value,
     pub connected: bool,
     pub bodies: Value,
     pub state: Value,
@@ -34,6 +35,7 @@ impl Telemetry {
         Ok(Arc::new(Mutex::new(Self {
             db,
             session: Value::Null,
+            workspace: Value::Null,
             connected: false,
             bodies: Value::Null,
             state: Value::Null,
@@ -202,6 +204,7 @@ impl Telemetry {
     }
     pub fn disconnected(&mut self) {
         self.connected = false;
+        self.workspace = Value::Null;
         self.session = Value::Null;
         self.bodies = Value::Null;
         self.selected = Value::Null;
@@ -268,9 +271,18 @@ impl Telemetry {
         }
         frame
     }
+    pub fn workspace(&self) -> Value {
+        let mut value = self.workspace.clone();
+        if !value.is_object() { return Value::Null; }
+        let world = &self.state["data"]["world_id"];
+        value["owner"] = self.state["data"]["owner"]["player"].clone();
+        value["world"] = world.clone();
+        value["observed"] = json!({"world":world,"version":value["version"],"session":self.session});
+        value
+    }
     pub fn snapshot(&self) -> Value {
         json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
-            "sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
+            "sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"},"overview":self.overview().ok()})
     }
     pub fn trace(
         &mut self,
@@ -347,7 +359,9 @@ impl Telemetry {
             .get("memory_context")
             .or_else(|| self.product["settled"].get("memory_context"));
         Ok(
-            json!({"server_session":self.session,"status":{"connected":self.connected,
+            json!({"workspace":self.workspace(),"server_session":self.session,"status":{"connected":self.connected,
+            "body":self.selected,"mode":"coglet",
+            "runtime_ready":!self.product.is_null(),
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,

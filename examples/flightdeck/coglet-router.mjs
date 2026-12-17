@@ -6,6 +6,7 @@ import { mountTelemetry } from './ui/telemetry.mjs';
 import { mountViews } from './ui/views.mjs';
 import { BUILD_PALETTE, CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
+import { createWorkspaceBridge } from '../macos-app/workspace-bridge.mjs';
 
 // Same-origin HTTP facade with opt-in Softmax speech presentation. No policy reducer, receipt writer,
 // planner, model port or scheduler belongs on the server side of Flightdeck.
@@ -160,7 +161,8 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, kb = mountKb, kbData = [], palette = {} }) {
+export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, kb = mountKb, kbData = [], palette = {}, workspace = createWorkspaceBridge }) {
+  const bridge = workspace(window);
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
@@ -252,6 +254,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     const response = await fetch('/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.error ?? 'Command refused');
+    if (['chat', 'voice', 'steer'].includes(value.op)) bridge.admitted({ accepted: true, id: value.turn });
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
@@ -300,10 +303,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     el.textContent = msg;
     el.title = msg;
   };
-  const gap = message => { incomplete = true; setConn(message); };
+  const gap = message => { bridge.lost(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { bridge.lost(); incomplete = true; setConn('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
@@ -329,12 +332,26 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       projection.flush({ sync: true, force: true });
       viewDeck.flushAll();
       sequence = snapshot.sequence; incomplete = false;
+<<<<<<< HEAD
       setConn('Connected · retained panels recovered (up to 128 each, daemon process only); not durable history');
+=======
+      for (const entry of snapshot.panels.chat) bridge.rendered(entry?.data ?? entry);
+      if (snapshot.overview) bridge.health(snapshot.overview);
+      $('connection').textContent = 'Connected · retained panels recovered (up to 128 each, daemon process only); not durable history';
+>>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
     } catch { gap('Invalid daemon snapshot · history incomplete'); }
   });
+  stream.addEventListener('workspace.health', event => {
+    try { if (!incomplete) bridge.health(JSON.parse(event.data)); } catch { gap('Invalid workspace health'); }
+  });
   stream.addEventListener('stream.gap', () => {
+<<<<<<< HEAD
     incomplete = true;
     setConn('Stream gap · displayed history incomplete; no replay available');
+=======
+    bridge.lost(); incomplete = true;
+    $('connection').textContent = 'Stream gap · displayed history incomplete; no replay available';
+>>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
   });
   function receive(type, event) {
     try {
@@ -354,7 +371,16 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       if (type === 'voice.hud' && data.scope === 'daemon_ui' && typeof data.text === 'string') {
         $('voice-subtitle').textContent = data.text;
       }
+<<<<<<< HEAD
       if (type === 'chat') ingest('chat', data?.text ?? data);
+=======
+      if (type === 'fabric.disconnected') bridge.lost();
+      if (type === 'chat') {
+        bridge.admitted({ accepted: data?.role === 'user', id: data?.id });
+        append('chat', data?.text ?? data);
+        bridge.rendered(data);
+      }
+>>>>>>> b2d9681f (fix(macos-app): port workspace health and render receipts to resident daemon)
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
       if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
@@ -441,9 +467,17 @@ export function daemonHTML(mountVoice) {
 <details open><summary>Trace Summary</summary><pre id="trace-summary"></pre></details>
 </div>
 </div>
+<<<<<<< HEAD
 </div>
+<<<<<<< HEAD
 </section>
 </div>
 </div>
 <script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
+=======
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb}});</script></html>`;
+=======
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),workspace:(${createWorkspaceBridge.toString()})});</script></html>`;
+>>>>>>> b2d9681f (fix(macos-app): port workspace health and render receipts to resident daemon)
+>>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
 }

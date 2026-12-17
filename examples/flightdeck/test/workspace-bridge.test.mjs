@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mountDaemonDeck } from '../coglet-router.mjs';
+
+test('resident UI acknowledges real DOM insertion, late admission and reconnect without resending', async () => {
+  const nodes = new Map(), listeners = {}, receipts = [], posts = [];
+  const node = id => {
+    if (!nodes.has(id)) nodes.set(id, {value:'', textContent:'', handlers:{}, addEventListener(k,f){this.handlers[k]=f;}});
+    return nodes.get(id);
+  };
+  let admit;
+  const window = {crypto:{randomUUID}, addEventListener(){},
+    EventSource:class {addEventListener(k,f){listeners[k]=f;} close(){}},
+    webkit:{messageHandlers:{craftmaxWorkspace:{postMessage(v){receipts.push(v);}}}}};
+  mountDaemonDeck({window,document:{getElementById:node},mountVoice:()=>({cancel(){},reply(){}}),
+    fetch:(_,options)=>{posts.push(JSON.parse(options.body));return new Promise(resolve=>{admit=()=>resolve({ok:true,json:async()=>({ok:true})});});}});
+  node('input-kind').value='chat'; node('input').value='hello';
+  node('chat-form').handlers.submit({preventDefault(){}});
+  const id=posts[0].turn;
+  listeners.chat({data:JSON.stringify({type:'chat',data:{id,role:'user',text:'hello'},sequence:1})});
+  assert.equal(node('chat').textContent,'hello');
+  assert.deepEqual(receipts.slice(-2),[{type:'admitted',id},{type:'rendered',id}]);
+  admit(); await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(receipts.slice(-2),[{type:'admitted',id},{type:'rendered',id}], 'late HTTP admission remains rendered');
+  listeners.error(); assert.equal(receipts.at(-1).type,'lost');
+  const snapshot={pid:123,sequence:1,retention:{scope:'daemon_process',per_panel:128},panels:{memory:[],spend:[],'build-plan':[],chat:[{data:{id,role:'user',text:'hello'}}]}};
+  listeners.snapshot({data:JSON.stringify(snapshot)});
+  assert.equal(posts.length,1,'snapshot hydrates DOM, never replays the command');
+  assert.equal(node('chat').textContent,'hello');
+  listeners['workspace.health']({data:JSON.stringify({status:{connected:false}})});
+  assert.equal(receipts.at(-1).type,'health');
+  listeners['fabric.disconnected']({data:JSON.stringify({type:'fabric.disconnected',data:{}})});
+  assert.equal(receipts.at(-1).type,'lost');
+});

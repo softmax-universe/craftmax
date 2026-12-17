@@ -44,7 +44,7 @@ impl Fabric {
         socket
             .send(Message::Text(
                 json!({"jsonrpc":"2.0","id":"hello","method":"hello",
-            "params":{"version":"0.1","token":token,"extensions":["owner_snapshot_v1"]}})
+            "params":{"version":"0.1","token":token,"extensions":["owner_snapshot_v1","world_identity_v1"]}})
                 .to_string()
                 .into(),
             ))
@@ -67,6 +67,7 @@ impl Fabric {
                         {
                             let mut t = telemetry.lock().map_err(|_| "inspection poisoned")?;
                             t.connected = true;
+                            t.workspace = json!({"adapterUrl":url,"tokenFingerprint":coglet_runtime::digest(token.as_bytes()),"version":v["result"]["version"]});
                             t.session = v["result"]["session"].clone();
                             t.bodies = v["result"]["bodies"].clone();
                         }
