@@ -190,12 +190,6 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ()));
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
-    @Override public boolean clearAir(Action a) {
-        if (workRefusal() != null) return false;
-        BlockPos p = at(a);
-        if (!claimed(p) || !nativeInteraction(p)) return false;
-        return level().getBlockState(p).isAir();
-    }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
     @Override public boolean fastTravel() { return runtime.creativeHelper && !runtime.enforceClaims; }
     @Override public void prepareTravel(Vec3 target) {
@@ -318,6 +312,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if (claimed(s) && level().getBlockState(s).isFaceSturdy(level(), s, d.getOpposite())) return s;
         }
         return null;
+    }
+    @Override public boolean clearAir(Action a) {
+        BlockPos p = at(a);
+        // A clear no-op is not a remote block-identity observation or dig.
+        // Keep policy, loadedness and native protection ahead of the read;
+        // non-air still takes the ordinary reach/LOS and guarded writer path.
+        if (workRefusal() != null || !claimed(p) || !nativeInteraction(p)) return false;
+        var chunk = level().getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+        return chunk != null && chunk.getBlockState(p).isAir();
     }
     @Override public String observeCheck(Action a) { return access(at(a)); }
     @Override public String observeCheckFrom(Action a, Vec3 feet) {
