@@ -12,6 +12,7 @@ pub mod architecture;
 mod blueprint;
 pub mod knowledge;
 mod receipts;
+mod world_memory;
 mod validation;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
@@ -55,6 +56,8 @@ struct State {
     goal_snapshot: Option<Value>,
     #[serde(default)]
     goal_receipts: Vec<String>,
+    #[serde(default)]
+    builds: Vec<Value>,
     /// Rolling window of the most recent owner turns, oldest first.
     #[serde(default)]
     recent_requests: Vec<String>,
@@ -599,6 +602,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
+            world_memory::merge(&mut job.memory_context, &s.builds);
             if continuing {
                 if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
                     job.intent = previous.intent;
@@ -789,6 +793,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
+            world_memory::remember(&mut s.builds, &flight.op, &receipt);
+            world_memory::merge(&mut job.memory_context, &s.builds);
             let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
