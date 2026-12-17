@@ -44,7 +44,17 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
     if let Some(code) = code {
         result["code"] = json!(code);
     }
-    json!({"source": "actor", "result": result})
+    let mut outcome = json!({"source": "actor", "result": result});
+    // Preserve the existing outcome budget; samples are optional historical evidence.
+    while outcome.to_string().len() >= 1024 {
+        let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
+            break;
+        };
+        if changed.pop().is_none() {
+            break;
+        }
+    }
+    outcome
 }
 
 fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
