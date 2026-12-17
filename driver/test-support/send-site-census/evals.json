@@ -414,8 +414,8 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6e05175076774030aadaed981883e00e9575b74c8b57b32334f1e117aac63d92",
-    "callsSignature": "54fde6d278131257654ca4435bf9f723c1e841acd680dc71c3fe5e782be817fa",
+    "executableSignature": "f4b488ce2e73cc622957b8f78b0701a83419333ab9232b22d5c83e9b49db2b39",
+    "callsSignature": "a64c17e155e3181017a12dab5734cfc83023d40079c0be9e75464d94679bebe9",
     "callCount": 26,
     "sendSites": [
       {
