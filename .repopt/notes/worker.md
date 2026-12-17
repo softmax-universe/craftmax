@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- Bench #917: `cargo test --locked -p craftmax-minecraft-product --test bench_layers` checks dispatched planner context, not live inference. Compare full-footprint observations to all layers.
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
