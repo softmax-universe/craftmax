@@ -43,7 +43,7 @@ impl Telemetry {
             selected: Value::Null,
             states: Default::default(),
             selection_epoch: 0,
-            panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[]}),
+            panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[],"voice.hud":[]}),
             sequence: 0,
             voice_attempts: Default::default(),
         })))
@@ -256,6 +256,11 @@ impl Telemetry {
             kind
         };
         if let Some(rows) = self.panels.get_mut(panel).and_then(Value::as_array_mut) {
+            // HUD is current presentation, not a transcript. Retain clears too,
+            // so reconnect cannot resurrect a superseded partial/final subtitle.
+            if panel == "voice.hud" {
+                rows.clear();
+            }
             rows.push(frame.clone());
             if rows.len() > 128 {
                 rows.remove(0);
@@ -426,6 +431,31 @@ mod tests {
             snapshot["retention"],
             json!({"per_panel":128,"scope":"daemon_process"})
         );
+    }
+
+    #[test]
+    fn hud_snapshot_retains_only_latest_envelope_including_clear() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
+        for state in ["partial", "final", "clear"] {
+            let frame = t.retain(
+                "voice.hud",
+                json!({"body":"h_pip","state":state,
+                "text":if state == "clear" {""} else {"build here"},
+                "turn":"voice-turn","scope":"daemon_ui"}),
+            );
+            assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([frame]));
+        }
+        assert_eq!(t.snapshot()["sequence"], 3);
+        drop(t);
+        drop(shared);
+        // Presentation is process-local, never a durable transcript or admission.
+        let reopened = Telemetry::open(root.path()).unwrap();
+        let t = reopened.lock().unwrap();
+        assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
+        assert_eq!(t.snapshot()["sequence"], 0);
     }
 
     #[test]

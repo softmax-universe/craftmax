@@ -69,6 +69,18 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
   const synthetic=await replay([event(0,true,1),event(0,false,1.1),
     event(0,true,1.3),event(0,false,1.4)]);
   assert.equal(synthetic[1].time,1.1);assert.equal(synthetic[3].cycle,true);
+  // Base64 of 0xff bytes consists of '/' characters; JSON output must not double them via '\\/'.
+  {
+    const child=spawn(path,['--check-pipe'],{stdio:['pipe','pipe','pipe']});
+    let output='',errors='';
+    child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>errors+=chunk);
+    const closed=once(child,'close');
+    child.stdin.end(JSON.stringify({type:'pcm',id:1,audio:Buffer.alloc(4800,0xff).toString('base64')})+'\n');
+    assert.equal((await closed)[0],0,errors);
+    const line=output.trimEnd();
+    assert.ok(line.length<=8192,`expected unescaped base64 PCM frame <= 8192 bytes, got ${line.length}`);
+    assert.ok(!line.includes('\\/'));
+  }
   for(const signal of ['SIGTERM','SIGINT']) {
     const child=spawn(path,['--signal-check'],{stdio:['pipe','pipe','pipe']});
     t.after(()=>child.kill('SIGKILL'));

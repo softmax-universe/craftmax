@@ -101,3 +101,55 @@ test('DeckClient.capture falls back once to /api/voice/stt WAV on 404 /api/voice
     }
   }
 });
+test('repeated server stream error lines over keep-alive HTTP reject without uncaught socket errors',async t=>{
+  const srv=createServer(async(req,res)=>{
+    for await(const _ of req){}
+    res.writeHead(200,{'content-type':'application/x-ndjson'});
+    res.end(JSON.stringify({type:'error',error:'Empty PCM capture'})+'\n');
+  });
+  srv.listen(0,'127.0.0.1');await once(srv,'listening');t.after(()=>{srv.closeAllConnections();srv.close();});
+  for(let i=0;i<5;i++){
+    const c=capturePCM(`http://127.0.0.1:${srv.address().port}`,{turn:`err-${i}`,onPartial(){}});
+    await assert.rejects(c.finish({t_ptt_press:10,t_ptt_release:20}),/Empty PCM capture/);
+  }
+});
+test('early 404 before append buffers for STT fallback and cancel/abort on ended response avoids socket errors',async t=>{
+  const {DeckClient}=await import('../client.mjs');
+  let wav;
+  const srv=createServer((req,res)=>{
+    if(req.url==='/api/voice/pcm'){
+      res.writeHead(404);res.end();return;
+    }
+    const chunks=[];
+    req.on('data',c=>chunks.push(c));
+    req.on('end',()=>{
+      wav=Buffer.concat(chunks);
+      res.setHeader('content-type','application/json');
+      res.end(JSON.stringify({accepted:true,text:'early 404 ok'}));
+    });
+  });
+  srv.listen(0,'127.0.0.1');await once(srv,'listening');t.after(()=>{srv.closeAllConnections();srv.close();});
+  const client=new DeckClient({origin:`http://127.0.0.1:${srv.address().port}`});
+  const cap=client.capture({signal:new AbortController().signal,turn:'t-early-404',onPartial(){}});
+  await new Promise(r=>setTimeout(r,20));
+  const frame=Buffer.alloc(2400,9);
+  cap.append(frame.toString('base64'));
+  assert.equal((await cap.finish({t_ptt_press:10,t_ptt_release:20})).text,'early 404 ok');
+  assert.deepEqual(wav.subarray(44),frame);
+
+  const partialSrv=createServer((req,res)=>{
+    res.writeHead(200,{'content-type':'application/x-ndjson'});
+    res.end(JSON.stringify({type:'partial',text:'hi'})+'\n');
+  });
+  partialSrv.listen(0,'127.0.0.1');await once(partialSrv,'listening');t.after(()=>{partialSrv.closeAllConnections();partialSrv.close();});
+  for(const mode of ['cancel','abort']){
+    const ac=new AbortController();
+    let cap2;
+    cap2=capturePCM(`http://127.0.0.1:${partialSrv.address().port}`,{
+      signal:ac.signal,turn:`t-${mode}`,
+      onPartial(){if(mode==='cancel')cap2.cancel();else ac.abort();},
+    });
+    await new Promise(r=>setTimeout(r,20));
+    await assert.rejects(cap2.finish({t_ptt_press:10,t_ptt_release:20}));
+  }
+});

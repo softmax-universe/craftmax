@@ -219,7 +219,10 @@ for(const [original,artifact,artifactRef] of [
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
  ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
  ['5b50ece7','d1b-product-stories.jsonl','5b50ece7'],
- ['4a4aeeeb','d1b-product-stories.jsonl','4a4aeeeb583de85df79d11ee378d340d64ad93c1']
+ ['4a4aeeeb','d1b-product-stories.jsonl','4a4aeeeb583de85df79d11ee378d340d64ad93c1'],
+ // Preserve both actual captures before the combined-source integration.
+ ['6db009f3','d1b-product-stories.jsonl','6db009f3'],
+ ['53d26b5b','d1b-product-stories.jsonl','53d26b5b']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
