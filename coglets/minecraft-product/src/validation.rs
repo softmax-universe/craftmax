@@ -93,6 +93,15 @@ fn calls(
             }
             building |= build_op(call.0);
             if call.0 == "mc.query" {
+                if call.1["what"] == "structure"
+                    && let (Some(sy), Some(fy)) = (
+                        call.1.pointer("/seed/y").and_then(Value::as_i64),
+                        call.1.get("floor_y").and_then(Value::as_i64),
+                    )
+                    && fy >= sy
+                {
+                    return Err("structure_floor_above_seed: mc.query structure requires floor_y strictly below seed.y (omit floor_y above terrain or confirm ground Y below the building)".into());
+                }
                 if fresh_queries.contains(&call.1) {
                     return Err("duplicate_fresh_query: use the successful query receipt for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
                 }

@@ -247,4 +247,13 @@ class OwnerSnapshotLoadedOnlyTest {
         var target=(Map<?,?>)capture().get("looking_at");
         assertEquals("minecraft:stone",target.get("block"));assertEquals(5.0,target.get("distance"));assertEquals("west",target.get("face"));
     }
+    @Test void lookingAtDetectsLavaSurfaceWithoutRawFluidLookup() {
+        when(f.level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
+        doReturn(Blocks.AIR.defaultBlockState()).when(f.level).getBlockState(any());
+        var lava=new BlockPos(17,65,0);when(f.level.getBlockState(lava)).thenReturn(Blocks.LAVA.defaultBlockState());
+        var stoneBelow=new BlockPos(18,65,0);when(f.level.getBlockState(stoneBelow)).thenReturn(Blocks.STONE.defaultBlockState());
+        var target=(Map<?,?>)capture().get("looking_at");
+        assertEquals("minecraft:lava",target.get("block"));assertEquals(17,target.get("x"));
+        verify(f.level,never()).getFluidState(any());
+    }
 }

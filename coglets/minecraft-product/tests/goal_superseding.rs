@@ -176,3 +176,34 @@ fn report_uses_latest_segment_across_steer_replace() {
     assert_eq!(report.args["intent"].as_text(), Some("Build a stone bench"));
     assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
 }
+#[test]
+fn replacement_steer_prunes_prior_done_receipts_and_refreshes_helper_start_pos() {
+    let mut h = MemoryHost::default();
+    let world = craftmax_minecraft_product::WORLD;
+    let obs1 = json!({"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":-25,"y":107,"z":45},"owner":{"player":"p_1","online":true}}}});
+    h.event(world, "world.observation", json!({"wire_json": obs1.to_string()}), CORR).unwrap();
+    h.event(USER,"user.request",json!({"intent":"Build a statue."}),CORR).unwrap();
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":-26,\"y\":108,\"z\":50,\"block\":\"minecraft:pink_wool\"}"}}));
+    receipt(&mut h,"done");
+    let obs2 = json!({"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":55,"y":102,"z":18},"owner":{"player":"p_1","online":true}}}});
+    h.event(world, "world.observation", json!({"wire_json": obs2.to_string()}), CORR).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Expand that and Build a house in the center.","supersede":true,"owner_snapshot_json":json!({"looking_at":{"block":"minecraft:lava","x":62,"y":85,"z":8}}).to_string()}),CORR).unwrap();
+    let p = prompt(&h);
+    assert_eq!(p["adapter_receipts_json"], json!([]), "completed receipts from replaced prior build must not hijack deictic steer targets");
+    assert_eq!(p["helper_start_position"], json!({"x":55,"y":102,"z":18}));
+    assert_eq!(p["command_owner_snapshot"]["looking_at"]["block"], "minecraft:lava");
+}
+#[test]
+fn steered_destroy_goal_survives_you_are_not_done_and_records_recent_history() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"to red wool.","advertised_ops":["mc.clear_area","mc.fill_area","mc.query"]}),CORR).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Destroy this house.","supersede":true}),CORR).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"action":{"skill":"clear_area","args_json":"{\"x\":-64,\"y\":89,\"z\":1,\"x2\":-61,\"y2\":100,\"z2\":5,\"floor_y\":89}"}}).to_string()}),CORR).unwrap();
+    let act_id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":act_id,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_steps":1,"total_steps":1,"completed_cells":48}}}).to_string()}),CORR).unwrap();
+    h.event(USER,"user.request",json!({"intent":"You're not done.","advertised_ops":["mc.clear_area","mc.fill_area","mc.query"]}),&"2".repeat(32)).unwrap();
+    let p = prompt(&h);
+    assert_eq!(p["active_request"], "Destroy this house.");
+    assert_eq!(p["recent_user_requests"], json!(["to red wool.", "Destroy this house."]));
+}

@@ -159,3 +159,25 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
     assert!(!reason.contains("exceeds byte limit"), "{reason}");
 }
+#[test]
+fn empty_clear_area_and_bad_structure_floor_replan_instead_of_false_success() {
+    let mut h=MemoryHost::default(); let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"Destroy this house","advertised_ops":["mc.clear_area","mc.query"]}),&corr).unwrap();
+    let req=h.models[0].id.clone();
+    h.plan(&req,json!({"skill":"query","args_json":"{\"what\":\"structure\",\"seed\":{\"x\":-63,\"y\":98,\"z\":4},\"floor_y\":98}"}));
+    let err:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(err["plan_validation_errors"].to_string().contains("structure_floor_above_seed"));
+    let req2=h.models.last().unwrap().id.clone();
+    h.plan(&req2,json!({"skill":"clear_area","args_json":"{\"x\":-65,\"y\":99,\"z\":2,\"x2\":-62,\"y2\":102,\"z2\":7,\"floor_y\":98}"}));
+    let id=h.actions.iter().rfind(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_steps":4,"total_steps":4,"completed_cells":0}}}).to_string()}),&corr).unwrap();
+    assert_eq!(h.models.len(),3,"zero-cell clear_area must return to Slow instead of closing as done");
+    let mut h2=MemoryHost::default();
+    h2.event(USER,"user.request",json!({"intent":"Place blocks","advertised_ops":["mc.place"]}),&corr).unwrap();
+    let req3=h2.models[0].id.clone();
+    let bp=json!({"steps":[{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}]});
+    h2.plan(&req3,json!({"skill":"build_plan","args_json":bp.to_string()}));
+    let id2=h2.actions.iter().rfind(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    h2.event(BODY,"body.receipt",json!({"action_id":id2,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":1,"total_steps":1,"completed_cells":0}}}).to_string()}),&corr).unwrap();
+    assert_eq!(h2.models.len(),1,"place-only build_plan with completed_cells=0 still closes without replanning");
+}

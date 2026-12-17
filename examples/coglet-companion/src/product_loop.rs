@@ -410,6 +410,22 @@ pub(crate) async fn observe(
             Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
         };
+        if event["type"] == "fabric.event" && event["data"]["method"] == "mc.heard" {
+            if let (Some(body), Some(text)) = (
+                event["data"]["params"]["body"].as_str(),
+                event["data"]["params"]["data"]["text"].as_str(),
+            ) {
+                let owner_snapshot = event["data"]["params"]["data"]
+                    .get("owner_snapshot")
+                    .filter(|v| v.is_object())
+                    .cloned();
+                let (api, body, text) = (api.clone(), body.to_owned(), text.to_owned());
+                tokio::spawn(async move {
+                    api.admit_heard(&body, &text, owner_snapshot).await;
+                });
+            }
+            continue;
+        }
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
             let (state, key) = match _t.lock() {
                 Ok(t) => {
@@ -476,5 +492,59 @@ mod tests {
             normalized_observation_key(1, &a),
             normalized_observation_key(2, &b)
         );
+    }
+    #[tokio::test]
+    async fn observe_forwards_selected_body_mc_heard_chat_and_ignores_other_bodies() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = crate::telemetry::Telemetry::open(root.path()).unwrap();
+        {
+            let mut t = shared.lock().unwrap();
+            t.connected = true;
+            t.session = json!("session");
+            t.bodies = json!([{"body":"h_pip"},{"body":"h_dot"}]);
+            t.wire(&json!({"method":"mc.state","params":{"body":"h_pip","data":{"owner":{"player":"daveeyb","online":true}}}}));
+            t.select("h_pip").unwrap();
+        }
+        let (api, events, rx) = crate::daemon::Api::test_harness(shared.clone());
+        let handle = tokio::spawn(observe(api, events.subscribe(), shared));
+        tokio::task::yield_now().await;
+
+        let _ = events.send(json!({
+            "type": "fabric.event",
+            "data": { "method": "mc.heard", "params": { "body": "h_dot", "data": { "text": "dot come here" } } }
+        }));
+        let _ = events.send(json!({
+            "type": "fabric.event",
+            "data": { "method": "mc.heard", "params": { "body": "h_pip", "data": { "text": "  pip come here  ", "owner_snapshot": { "looking_at": { "block": "minecraft:lava", "x": 62, "y": 85, "z": 8 } } } } }
+        }));
+
+        let mut rx = rx;
+        let work = tokio::task::spawn_blocking(move || rx.blocking_recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match work.command {
+            crate::daemon::Command::Ingress {
+                text,
+                source,
+                allow_new,
+                allow_steer,
+                owner_snapshot,
+                ..
+            } => {
+                assert_eq!(text, "pip come here");
+                assert_eq!(source.as_deref(), Some("chat"));
+                assert!(allow_new && allow_steer);
+                assert_eq!(
+                    owner_snapshot
+                        .as_ref()
+                        .and_then(|s| s.pointer("/looking_at/block")),
+                    Some(&json!("minecraft:lava"))
+                );
+            }
+            _ => panic!("expected Command::Ingress for mc.heard"),
+        }
+        let _ = work.reply.send(Ok(json!({})));
+        handle.abort();
     }
 }

@@ -102,6 +102,11 @@ pub(super) fn apply_steer<H: Host>(
         job.last_done = None;
         job.build_plan = None;
         job.finishing_plan = None;
+        job.start_pos = Some(receipts::body_observation(&s.observation)["pos"].clone())
+            .filter(|p| p.is_object())
+            .or(job.start_pos);
+        job.recent_user_requests = s.recent_requests.clone();
+        record_recent(&mut s.recent_requests, adjustment);
     } else {
         let prefix = if additive {
             STEER_ADDITIVE
@@ -124,6 +129,11 @@ pub(super) fn apply_steer<H: Host>(
             job.last_done = None;
             job.build_plan = None;
             job.finishing_plan = None;
+            job.start_pos = Some(receipts::body_observation(&s.observation)["pos"].clone())
+                .filter(|p| p.is_object())
+                .or(job.start_pos);
+            job.recent_user_requests = s.recent_requests.clone();
+            record_recent(&mut s.recent_requests, adjustment);
         }
         if job.intent.len() + adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);

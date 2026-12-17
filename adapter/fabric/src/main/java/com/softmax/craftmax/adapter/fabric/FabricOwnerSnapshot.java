@@ -60,11 +60,17 @@ final class FabricOwnerSnapshot {
         double limit=BlockGetter.traverseBlocks(eye,end,blocks,
             (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->MAX_RAY);
         var knownEnd=eye.add(look.scale(limit));
-        var context=new ClipContext(eye,knownEnd,blockMode,ClipContext.Fluid.NONE,collisionContext);
+        var context=new ClipContext(eye,knownEnd,blockMode,ClipContext.Fluid.ANY,collisionContext);
         return limit==0?new Ray(null,0):BlockGetter.traverseBlocks(eye,knownEnd,context,(c,p)->{
             try {
                 var state=blocks.getBlockState(p);
-                var hit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
+                var fluid=state.getFluidState();
+                var blockHit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
+                BlockHitResult fluidHit=fluid!=null && !fluid.isEmpty()
+                    ? c.getFluidShape(fluid,blocks,p).clip(eye,knownEnd,p)
+                    : null;
+                BlockHitResult hit=fluidHit==null ? blockHit
+                    : (blockHit==null || eye.distanceToSqr(fluidHit.getLocation())<eye.distanceToSqr(blockHit.getLocation()) ? fluidHit : blockHit);
                 return hit==null?null:new Ray(hit,eye.distanceTo(hit.getLocation()));
             } catch(UnknownCell unknown) {
                 // Shape implementations may consult adjacent cells. Guard those reads too;

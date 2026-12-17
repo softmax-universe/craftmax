@@ -22,7 +22,7 @@ mod pcm;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-enum Command {
+pub(crate) enum Command {
     #[serde(skip)]
     Ingress {
         turn: String,
@@ -33,6 +33,7 @@ enum Command {
         fence: Value,
         source: Option<String>,
         timing: Option<Value>,
+        owner_snapshot: Option<Value>,
     },
     #[serde(skip)]
     ProductEvent {
@@ -85,9 +86,9 @@ enum Command {
         deadline_s: u64,
     },
 }
-struct Work {
-    command: Command,
-    reply: oneshot::Sender<Result<Value>>,
+pub(crate) struct Work {
+    pub(crate) command: Command,
+    pub(crate) reply: oneshot::Sender<Result<Value>>,
 }
 #[derive(Clone)]
 pub(crate) struct Api {
@@ -471,6 +472,7 @@ impl Owner {
                 fence,
                 source,
                 timing,
+                owner_snapshot,
             } => {
                 let resolved = {
                     let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
@@ -495,7 +497,7 @@ impl Owner {
                 (
                     resolved,
                     Some(fence),
-                    json!({"source":source,"timing":timing}),
+                    json!({"source":source,"timing":timing,"owner_snapshot":owner_snapshot}),
                 )
             }
             command => (command, None, Value::Null),
@@ -654,10 +656,14 @@ impl Owner {
                     {
                         payload["admission_reply"] = json!("On it now.");
                     }
-                    if let Some(snapshot) = t
-                        .state
-                        .pointer("/data/owner/snapshot")
-                        .filter(|s| s.is_object())
+                    if let Some(snapshot) = metadata
+                        .get("owner_snapshot")
+                        .filter(|s| s.is_object() && s.to_string().len() <= 4096)
+                        .or_else(|| {
+                            t.state
+                                .pointer("/data/owner/snapshot")
+                                .filter(|s| s.is_object())
+                        })
                     {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
