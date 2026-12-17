@@ -14,6 +14,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README.
 
+- Planner goto requires an explicit target; come keeps the owner default. `cargo test --locked -p craftmax-minecraft-product --test flight` covers targetless bounce rejection before batch dispatch (offline policy evidence, not physical motion).
 - Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.

@@ -235,7 +235,8 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     if matches!(step.skill.as_str(), "goto" | "follow") {
         let selectors = ["entity", "player"].iter().filter(|k| m.contains_key(**k)).count();
         let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
-        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3) {
+        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3)
+            || (step.skill == "goto" && selectors == 0 && coordinates == 0) {
             return Err(bad());
         }
         for key in ["entity", "player"] {
