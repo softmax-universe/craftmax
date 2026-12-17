@@ -4,6 +4,14 @@ Flightdeck: `examples/flightdeck/README.md`; :25801. JS/old Deck inactive; smoke
 - Actors: Rust tests; partial→escalate, superseded=history; admission≠terrain/model.
 Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP vs native QUIC/helper fixtures≠acoustics/Paper.
 Overlay: `docs/runbooks/provenance-overlay.md`.
+- App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
+
+Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+
+Flightdeck JS orchestration deleted; old Deck commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness proof.
+Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
+
+- Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 Daemon UI: `test/daemon-flightdeck.test.mjs`.
 Actor fixtures: `node --test examples/flightdeck/test/actor-*.test.mjs`.
@@ -35,6 +43,35 @@ Azalea: azalea-owner README.
 - Paper/native: owned physical execution; Node/mock/replay/smoke/ACKs≠world/acoustics. Keep failed prefixes/IDs/both classes.
 ## Refs
 Required: [reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. Active.
+- Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
+- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
+- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests). Planner prompt examples must deserialize as strict `Decision`: action is an object; only args_json is an encoded JSON string. `cargo test -p craftmax-minecraft-product --test output_contract` checks example-to-dispatch parity; it is not live latency proof.
+- Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
+- Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
+- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
+- Creative approach geometry: `product_loop/approach.rs`; preserve unique clamped targets and bounded zero-change retries. Completed foliage can occlude all elevated stances: lower cardinal stances remain native-checked. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs` proves geometry, not live curriculum completion.
+
+- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
+- Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
+
+- Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
+- Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
+
+- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
+- Co-builders: confirm Stop before region release; unknown fences. Walkers: nearby parcels. Fabric creative clears block entities; hardness/protection intact. Registry state follows neighbor defaults; skills: geometry.rs.
+
+## Required invariants
+
+- Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.
+- Protocol changes update schemas/examples/codes together in `spec/v0.1/`. Credentials stay out of argv/logs/Git (`docs/adr/001-connector-security.md`). Trusted textSafety and final owner/session/body/epoch admission remain mandatory, including after reentrant callbacks.
+- Never retry uncertain POSTs, transfers or text. Stop/custody loss fences producers before replacement; retain uncertainty and durable IDs until fresh-state reconciliation. Owner-offline stops every family; explicit resume required.
+- Model behavior fixes belong in traces/prompts/schemas/grounding/evals, not regex routers or weakened safety. Source ratchet: <=1000 physical lines, <=500 in minds; existing ceilings shrink only.
+- Paper/native claims require actual owned physical execution. Node, mock, replay, smoke and admission ACKs are not world completion or acoustic evidence. Preserve failed prefixes, exact IDs and both replay classes.
+
+## References
+
+Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
+
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/craft/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/voice: READMEs above; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
@@ -87,3 +124,5 @@ Merge group: full scope/`complete-story-baseline`, `changes.full_suite=true` for
 - Factory: companion README; pin/tests; sandbox≠Paper.
 - Resident: `examples/coglet-companion/README.md`, `test/resident-product.test.mjs`. WAL rebuilds verified chat/product≠authority/outbox; durable trace. Writers fence roster/online owner; vanished binding clears. Fixture≠physical.
 - Census: membership≠AST; resolve no-refresh scope, retain guards. `session-gotchas.md`.
+- Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
+- Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.

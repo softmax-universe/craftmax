@@ -1,5 +1,126 @@
 //! Bounded Minecraft geometry and resource argument validation.
-use super::{HostError, Map, Value, bad};
+use super::{HostError, Map, Value, bad, Step, MAX_ARGS_BYTES, architecture, factory, geometry, actor};
+
+/// Finite installed code, not arbitrary model-selected capability names. The
+/// Connector and Paper still enforce capability, owner, claim, stock and reach.
+pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
+    if step.args_json.len() > MAX_ARGS_BYTES {
+        return Err(bad());
+    }
+    let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
+    let m = args.as_object().ok_or_else(bad)?;
+    if let Some(program) = actor::skill(step, &args)? { return Ok(("actor.assign_program", program)); }
+    if architecture::is_planning(&step.skill) {
+        return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
+    }
+    let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
+        "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
+        "come" => ("mc.goto", &[]),
+        "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
+        "query" => ("mc.query", &["what", "seed", "floor_y"]),
+        "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
+        "place" => ("mc.place", &["x", "y", "z", "block", "face", "state"]),
+        "fill_area" => (
+            "mc.fill_area",
+            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
+        ),
+        "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
+        "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
+        "spawn_entity" => ("mc.spawn_entity", &["entity", "count", "x", "y", "z"]),
+        "take" => ("mc.take", &["x", "y", "z", "item", "count"]),
+        "store" => ("mc.store", &["x", "y", "z", "item", "count"]),
+        "view_container" => ("mc.view_container", &["x", "y", "z"]),
+        "pickup" => ("mc.pickup", &[]),
+        "stop" => ("mc.stop", &[]),
+        "kb_search" => ("kb.search", &["q", "category", "k"]),
+        "kb_read" => ("kb.read", &["id"]),
+        _ => return Err(bad()),
+    };
+    if op == "factory.request" {
+        factory::validate(m)?;
+    }
+    if m.keys().any(|k| !allowed.contains(&k.as_str())) {
+        return Err(bad());
+    }
+    if matches!(step.skill.as_str(), "dig" | "place" | "take" | "store" | "view_container") || (step.skill == "goto" && m.contains_key("x")) {
+        for (key, low, high) in AXES {
+            integer(m, key, low, high)?;
+        }
+    }
+    if matches!(step.skill.as_str(), "goto" | "follow") {
+        let selectors = ["entity", "player"].iter().filter(|k| m.contains_key(**k)).count();
+        let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
+        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3) {
+            return Err(bad());
+        }
+        for key in ["entity", "player"] {
+            if let Some(v) = m.get(key) {
+                let id = v.as_str().ok_or_else(bad)?;
+                let prefix_ok = if key == "player" { id.starts_with("p_") }
+                    else { id.starts_with("e_") || id.starts_with("h_") };
+                if !prefix_ok || id.len() < 3 || id.len() > 72
+                    || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+                    return Err(bad());
+                }
+            }
+        }
+    }
+    match step.skill.as_str() {
+        "spawn_entity" => geometry::spawn_entity(m)?,
+        "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
+        "query" | "take" | "store" | "place" => geometry::extras(&step.skill, m)?,
+        "follow" => {
+            integer(m, "dist", 2, 8)?;
+            integer(m, "seconds", 1, 60)?;
+        }
+        _ => {}
+    }
+    let short = |key: &str, max: usize| {
+        m.get(key).is_none_or(|v| {
+            v.as_str()
+                .is_some_and(|t| t.len() <= max && !t.chars().any(char::is_control))
+        })
+    };
+    if (step.skill == "kb_search"
+        && (!short("q", 200)
+            || !short("category", 24)
+            || (!m.contains_key("q") && !m.contains_key("category"))
+            || m.get("k")
+                .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=10).contains(&n)))))
+        || (step.skill == "kb_read"
+            && (!m.get("id").is_some_and(|v| v.is_string()) || !short("id", 120)))
+    {
+        return Err(bad());
+    }
+    if m.get("r")
+        .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=8).contains(&n)))
+        || (step.skill == "query"
+            && ![
+                "inventory",
+                "nearest_blocks",
+                "entities",
+                "clear_path",
+                "ground",
+                "owner",
+                "structure",
+            ]
+            .contains(&m.get("what").and_then(Value::as_str).unwrap_or("")))
+        || (matches!(step.skill.as_str(), "take" | "store")
+            && !m
+                .get("count")
+                .and_then(Value::as_u64)
+                .is_some_and(|n| (1..=64).contains(&n)))
+        || (step.skill == "place" && !resource(m.get("block")))
+        || (m.contains_key("expectedBlock") && !resource(m.get("expectedBlock")))
+        || m.get("face").is_some_and(|v| {
+            !["top", "bottom", "north", "south", "east", "west", "side"]
+                .contains(&v.as_str().unwrap_or(""))
+        })
+    {
+        return Err(bad());
+    }
+    Ok((op, args))
+}
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
@@ -42,6 +163,31 @@ pub(super) fn resource(v: Option<&Value>) -> bool {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_./-".contains(&b))
     })
+}
+/// Extra wire arguments remain data; the adapter validates native properties and authority.
+pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostError> {
+    match skill {
+        "take" | "store" if !resource(m.get("item")) => return Err(bad()),
+        "place" => {
+            if m.get("state").is_some_and(|v| !v.as_str().is_some_and(|s|
+                !s.is_empty() && s.len() <= 512 && !s.chars().any(char::is_control))) {
+                return Err(bad());
+            }
+        }
+        "query" => {
+            if m.get("what").and_then(Value::as_str) != Some("structure") {
+                if m.contains_key("seed") || m.contains_key("floor_y") { return Err(bad()); }
+            } else {
+                if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
+                if let Some(seed) = m.get("seed") {
+                    let seed = seed.as_object().filter(|s| s.len() == 3).ok_or_else(bad)?;
+                    for (key, low, high) in AXES { integer(seed, key, low, high)?; }
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 pub(super) fn spawn_entity(args: &Map<String, Value>) -> Result<(), HostError> {
     const ANIMALS: &[&str] = &["sheep", "cow", "pig", "chicken", "rabbit", "horse", "donkey", "turtle", "fox", "cat", "wolf", "parrot", "bee", "axolotl", "goat", "camel", "llama", "dolphin", "frog"];
@@ -117,7 +263,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
             resource(args.get("block"))
                 && match args.get("shape").and_then(Value::as_str) {
                     Some("floor") => extents[1] == 1,
-                    Some("wall") => extents[2] == 1,
+                    Some("wall") => extents[0] == 1 || extents[2] == 1,
                     Some("pillar") => extents[0] == 1 && extents[2] == 1,
                     Some("hut") => true,
                     _ => false,
@@ -127,4 +273,3 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     };
     valid.then_some(()).ok_or_else(bad)
 }
-
