@@ -199,6 +199,25 @@ fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
         assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
     }
 }
+// #928: presents were missing after reach refusals under the finished canopy.
+// Exercise the actual planner request; this is not live-model/world evidence.
+#[test]
+fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "Place at least two separate blue_wool presents at the trunk base",
+        "same height as the lowest trunk block",
+        "before building the overhanging foliage",
+        "reserve their cells outside the trunk and leaf fills",
+        "Query the presents as well as the foliage, both ornament colors and the glowstone topper",
+        "A refused placement or timed-out approach leaves that part unfinished",
+        "do not claim the tree is complete while any requested part is missing or unverified",
+    ] {
+        assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
+    }
+}
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
     for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
