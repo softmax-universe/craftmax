@@ -30,7 +30,8 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 
 // Only the opt-in host can receive a group of independently validated area calls.
 // Move, query, hollow and overlapping calls retain their sequential receipt barriers.
-pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
+pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, guard: &fast_policy::Guard) -> Result<bool, HostError> {
+    job.guard_blocked = false;
     while !job.queue.is_empty() {
         let mut next = job.queue.remove(0);
         // Even a single validated blueprint is a Body program. The host Actor
@@ -47,17 +48,33 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
         {
             continue;
         }
+        let Some(prediction) = guard.predict(&next.op, &next.args_json)? else {
+            job.guard_blocked = true;
+            job.queue.clear();
+            job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+            return Ok(false);
+        };
+        let mut predictions = vec![prediction];
         let mut args = json!({"op":next.op,"args_json":next.args_json});
         if job.parcel_workers {
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
+                for parcel in &parcels {
+                    let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
+                        job.guard_blocked = true;
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+                        return Ok(false);
+                    };
+                    predictions.push(prediction);
+                }
                 args["parcels"] = json!(parcels);
             }
         }
         report(ctx, job, "working")?;
         let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
-        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
+        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false, predictions });
         return Ok(true);
     }
     Ok(false)

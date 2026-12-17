@@ -1,7 +1,11 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
+mod status;
+pub use status::intent_status;
+use status::completion_status;
 mod actor;
+mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -23,7 +27,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, integer, resource};
-use receipts::{receipt_complete, receipt_done};
+use receipts::receipt_done;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -36,6 +40,8 @@ pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
+    #[serde(default)]
+    fast_policy: fast_policy::Guard,
     seen: BTreeMap<String, u64>,
     requests: Vec<String>,
     observation: Option<String>,
@@ -65,6 +71,10 @@ struct State {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Job {
+    #[serde(default)]
+    before_receipt: Value,
+    #[serde(default)]
+    guard_blocked: bool,
     correlation: String,
     intent: String,
     /// The standing goal this turn serves: `intent` itself, or the preceding
@@ -120,6 +130,8 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)]
+    predictions: Vec<fast_policy::Prediction>,
     id: String,
     op: String,
     args_json: String,
@@ -218,55 +230,6 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     }
     Ok(())
 }
-/// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
-/// terminal statuses (`done`, `failed`) are never followed by another report. Progress counts
-/// exact adapter receipts (`done`) against rounds requested; not proof of physical completion.
-pub fn intent_status(status: &str) -> (&'static str, &'static str) {
-    match status {
-        "planning" => ("working", "planning"),
-        "steering" => ("working", "steering"),
-        "working" => ("working", "acting"),
-        "uncertain" => ("needs_help", "unconfirmed"),
-        "answered" => ("done", "answered"),
-        "needs_help" => ("needs_help", "needs help"),
-        _ => ("failed", "stopped"),
-    }
-}
-fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
-    let receipts = || {
-        job.receipts
-            .iter()
-            .map(|raw| serde_json::from_str::<Value>(raw).unwrap_or(Value::Null))
-    };
-    let done = match disposition {
-        Some(Disposition::NeedsHelp) => false,
-        // Done is always spoken (a silent reply is never a completion). A retried action
-        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
-        Some(Disposition::Done) => !reply.trim().is_empty() && {
-            let mut latest: Vec<(String, bool)> = Vec::new();
-            for row in receipts() {
-                if row["superseded"] == true {
-                    continue;
-                }
-                let args_key = row["args_hash"]
-                    .as_str()
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| receipts::fnv1a_hex(row["args_json"].as_str().unwrap_or("")));
-                let key = format!("{}\u{0}{args_key}", row["op"]);
-                let ok = receipt_complete(&row);
-                match latest.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = ok,
-                    None => latest.push((key, ok)),
-                }
-            }
-            latest.iter().all(|(_, ok)| *ok)
-        },
-        // Completion is a structured planner claim, never inferred from receipts.
-        None => false,
-    };
-    if done { "answered" } else { "needs_help" }
-}
-
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
     let intent: String = job
@@ -414,7 +377,8 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit"
+            | "fast_policy.install" | "fast_policy.rollback" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -448,6 +412,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.learned.push(recipe);
             }
             ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
+        "fast_policy.install" | "fast_policy.rollback" => {
+            if s.active.is_some() { return Err(HostError::Conflict); }
+            s.fast_policy.control(e)?;
         }
         "factory.patch" => {
             if s.active.is_some() {
@@ -575,6 +543,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.recent_requests
                 .push(clip_chars(intent, RECENT_REQUEST_CHARS));
             let mut job = Job {
+                before_receipt: Value::Null,
+                guard_blocked: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
@@ -642,6 +612,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
+                s.fast_policy.offline();
                 job.model_errors += 1;
                 // Hosts can mark permanent errors or their own exhausted retry
                 // budget. Legacy hosts still receive two bounded policy retries.
@@ -707,7 +678,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue = call.into_iter()
                 .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
                 .collect();
-            if dispatch_next(ctx, &mut job)? {
+            if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+                s.active = Some(job);
+            } else if job.guard_blocked {
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
                 report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
@@ -769,7 +743,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "uncertain");
             }
-            if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
+            let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
+            if flight.op == "factory.request" && verified && receipt["result"]["status"] == "done" {
                 let evidence = &receipt["result"]["evidence"];
                 let _ticket = evidence["ticket_id"]
                     .as_str()
@@ -795,16 +770,22 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             world_memory::remember(&mut s.builds, &flight.op, &receipt);
             world_memory::merge(&mut job.memory_context, &s.builds);
-            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
-            job.last_done = (receipt["result"]["status"] == "done")
+            if !verified {
+                job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
+            }
+            job.before_receipt = receipt.clone();
+            job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
+            let actor_done = verified && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
+            row["verified"] = json!(verified);
+            job.receipts.push(row.to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
-            if receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job)? {
+            if verified && receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 s.active = Some(job);
                 return Ok(());
             }
