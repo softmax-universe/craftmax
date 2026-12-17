@@ -256,7 +256,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     const response = await fetch('/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.error ?? 'Command refused');
-    if (['chat', 'voice', 'steer'].includes(value.op)) bridge.admitted({ accepted: true, id: value.turn });
+    if (['chat', 'voice', 'steer'].includes(value.op)) bridge.admitted({ accepted: true, id: value.turn, text: value.text });
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
@@ -375,7 +375,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       }
       if (type === 'fabric.disconnected') bridge.lost();
       if (type === 'chat') {
-        bridge.admitted({ accepted: data?.role === 'user', id: data?.id });
+        bridge.admitted({ accepted: data?.role === 'user', id: data?.id, text: data?.text });
         pendingRendered.push(data);
         ingest('chat', data?.text ?? data);
       }
