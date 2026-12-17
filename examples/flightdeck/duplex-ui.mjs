@@ -1,6 +1,6 @@
 // Daemon Flightdeck voice I/O. Browser ASR supplies final text; no model sessions,
 // prewarm, tool calls, intent routing or task cancellation on speech barge-in.
-export function mountDaemonVoice({ window, display, onTranscript }) {
+export function mountDaemonVoice({ window, display, onTranscript, onCapture = () => {} }) {
   let current, epoch = 0, enabled = false;
   const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   function cancel() {
@@ -22,10 +22,14 @@ export function mountDaemonVoice({ window, display, onTranscript }) {
         else display('Listening: ' + text);
       }
     };
-    recognition.onspeechstart = () => window.speechSynthesis?.cancel();
+    recognition.onspeechstart = () => {
+      if (ticket !== epoch || current !== recognition) return;
+      window.speechSynthesis?.cancel();
+      void onCapture();
+    };
     recognition.onerror = () => { if (ticket === epoch) { current = undefined; display('Voice failed; no automatic restart or replay.'); } };
     recognition.onend = () => { if (ticket === epoch) { current = undefined; display('Voice ended'); } };
-    try { recognition.start(); display(continuous ? 'Continuous voice listening' : 'Listening · release to finish'); }
+    try { recognition.start(); void onCapture(); display(continuous ? 'Continuous voice listening' : 'Listening · release to finish'); }
     catch { current = undefined; display('Microphone unavailable'); }
   }
   return { start, cancel, stop() { current?.stop(); }, reply(message) {
