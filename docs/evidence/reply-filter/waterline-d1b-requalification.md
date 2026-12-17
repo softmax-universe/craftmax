@@ -75,3 +75,18 @@ before and after. All six exited 0 with empty stderr. Wall seconds (minor/adult)
 US-OWN-05 165.03/163.17, US-OWN-07 12.82/12.44, US-OWN-20 2.16/2.19.
 Actual stdout was promoted unchanged; no hash-only or synthetic refresh.
 These are reference Paper product-story executions, not live-model island proof.
+
+## Requalification after integration at 197778d8
+
+Main's later source changes invalidated the active capture. Six new serial
+public CLI executions ran against the frozen integration tree `197778d8`,
+using owned loopback Paper 26.4-53, fill_area=true, claim radius 16 and max
+helpers 2 on ports 28665/28666/28675/28680. The capture script checked all
+825 selected source files unchanged before and after each execution. All six
+exited zero, with empty stderr and no validation failures. Wall seconds
+(minor/adult): US-OWN-05 165.879/163.722; US-OWN-07 13.063/12.406;
+US-OWN-20 2.468/2.275. Actual output was promoted byte-for-byte. Previous
+captures remain in Git and historical exact-source assertions are retained.
+Fabric targeted tests, Rust water_grounding, full adapter test+jar, generated
+types, note limits and all 166 doctor checks passed. These reference product
+stories do not claim live-model waterline behavior or island completion.
