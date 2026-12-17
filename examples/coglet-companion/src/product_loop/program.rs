@@ -206,10 +206,22 @@ const MAX_PARCEL_CELLS: i64 = 96;
 const MAX_AREA_PARCELS: usize = 100_000;
 const MAX_BUILD_PARCELS: usize = 25_000;
 
-fn best_parcel_dims(span_x: i64, span_z: i64) -> (i64, i64) {
+pub(super) fn max_clear_parcel_cells() -> i64 {
+    std::env::var("CRAFTMAX_AREA_MAX_CELLS")
+        .ok()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .map(|n| n.clamp(1, 2000))
+        .unwrap_or(MAX_PARCEL_CELLS)
+}
+
+pub(super) fn max_fill_parcel_cells() -> i64 {
+    max_clear_parcel_cells().min(MAX_PARCEL_CELLS)
+}
+
+fn best_parcel_dims(span_x: i64, span_z: i64, max_cells: i64) -> (i64, i64) {
     let (mut chunk_x, mut chunk_z, mut best_parcels) = (1, 1, i64::MAX);
-    for cx in 1..=span_x.min(MAX_PARCEL_CELLS) {
-        let cz = (MAX_PARCEL_CELLS / cx).min(span_z).max(1);
+    for cx in 1..=span_x.min(max_cells) {
+        let cz = (max_cells / cx).min(span_z).max(1);
         let parcels_per_layer = ((span_x + cx - 1) / cx) * ((span_z + cz - 1) / cz);
         if parcels_per_layer <= best_parcels {
             best_parcels = parcels_per_layer;
@@ -234,7 +246,11 @@ fn push_solid_fill_box(
     if min_x > max_x || min_y > max_y || min_z > max_z {
         return Ok(());
     }
-    let (chunk_x, chunk_z) = best_parcel_dims(max_x - min_x + 1, max_z - min_z + 1);
+    let (chunk_x, chunk_z) = best_parcel_dims(
+        max_x - min_x + 1,
+        max_z - min_z + 1,
+        max_fill_parcel_cells(),
+    );
     for y in min_y..=max_y {
         let mut cx = min_x;
         while cx <= max_x {
@@ -297,7 +313,7 @@ pub(super) fn slice_fill_area_parcels(
     if volume <= 0 || volume > 262_144 {
         return Err("invalid_region");
     }
-    if volume <= MAX_PARCEL_CELLS {
+    if volume <= max_fill_parcel_cells() {
         return Ok(vec![("mc.fill_area".to_string(), params.clone())]);
     }
     let mut parcels = Vec::new();
@@ -402,6 +418,13 @@ pub(super) fn slice_fill_area_parcels(
 pub(super) fn slice_clear_area_parcels(
     params: &Value,
 ) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+    slice_clear_area_parcels_with_cap(params, max_clear_parcel_cells())
+}
+
+fn slice_clear_area_parcels_with_cap(
+    params: &Value,
+    parcel_cap: i64,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
     let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
     let (x1, x2) = (coord("x")?, coord("x2")?);
     let (y1, y2) = (coord("y")?, coord("y2")?);
@@ -444,7 +467,7 @@ pub(super) fn slice_clear_area_parcels(
     {
         return Err("invalid_region");
     }
-    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z);
+    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
     let mut parcels = Vec::new();
     for y in (min_y..=max_y).rev() {
         let mut cx = min_x;
@@ -956,5 +979,22 @@ mod tests {
             drop(fabric);
             server.abort();
         });
+    }
+
+    #[test]
+    fn clear_area_2000_cell_cap_reduces_50x50_layer_to_two_parcels() {
+        let parcels = slice_clear_area_parcels_with_cap(
+            &json!({"x": 0, "y": 86, "z": 0, "x2": 49, "y2": 87, "z2": 49, "floor_y": 86}),
+            2000,
+        )
+        .unwrap();
+        assert_eq!(parcels.len(), 2);
+        for (_, args) in &parcels {
+            let dx = (args["x2"].as_i64().unwrap() - args["x"].as_i64().unwrap()).abs() + 1;
+            let dz = (args["z2"].as_i64().unwrap() - args["z"].as_i64().unwrap()).abs() + 1;
+            assert!(dx * dz <= 2000, "parcel cells={} > 2000", dx * dz);
+        }
+        let (fill_x, fill_z) = best_parcel_dims(50, 50, MAX_PARCEL_CELLS);
+        assert!(fill_x * fill_z <= MAX_PARCEL_CELLS);
     }
 }

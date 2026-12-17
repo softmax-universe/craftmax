@@ -49,6 +49,7 @@ export CRAFTMAX_CLAIM_RADIUS="${CRAFTMAX_CLAIM_RADIUS:-64}"
 # Several helpers per player by default (Pip, Dot, ...); an explicit CRAFTMAX_MAX_HELPERS_PER_OWNER wins (e.g. =1).
 export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-8}"
 export CRAFTMAX_CREATIVE_HELPER=true CRAFTMAX_FILL_AREA=true CRAFTMAX_CLEAR_AREA=true
+export CRAFTMAX_AREA_MAX_CELLS="${CRAFTMAX_AREA_MAX_CELLS:-2000}"
 export CRAFTMAX_AWAY_WORK="${CRAFTMAX_AWAY_WORK:-on}"
 export JAVA_HOME="$(demo/jdk.sh --major "$MAJOR" home)"
 export JAVA="$JAVA_HOME/bin/java"
