@@ -22,6 +22,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, area, integer, resource};
+use receipts::{receipt_complete, receipt_done};
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -97,6 +98,11 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     finishing_plan: Option<Value>,
+    /// Helper position observed when this request was admitted. Movement
+    /// patterns (dance, bounce) anchor and return here across planner rounds,
+    /// even after the live observation and older receipts have moved on.
+    #[serde(default)]
+    start_pos: Option<Value>,
     /// Remaining validated steps of a bounded multi-op batch. They run back to
     /// back on `done` receipts without an LLM round-trip between them.
     #[serde(default)]
@@ -205,12 +211,9 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
             "mc.fill_area",
             &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
         ),
-        "clear_area" => (
-            "mc.clear_area",
-            &["x", "y", "z", "x2", "y2", "z2", "blocks", "floor_y"],
-        ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
+        "spawn_entity" => ("mc.spawn_entity", &["entity", "count", "x", "y", "z"]),
         "give" => ("mc.give", &["count"]),
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
@@ -247,6 +250,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         }
     }
     match step.skill.as_str() {
+        "spawn_entity" => geometry::spawn_entity(m)?,
         "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
         "follow" => {
             integer(m, "dist", 2, 8)?;
@@ -334,26 +338,6 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
-fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
-}
-/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
-fn receipt_complete(row: &Value) -> bool {
-    let truncated = row["outcome"]["truncated"] == true;
-    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
-    receipt_done(row)
-        && match skipped {
-            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
-            Some(list) if truncated => list.is_empty(),
-            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
-            None => {
-                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
-                !(composite && truncated)
-            }
-        }
-}
-
 fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
         job.receipts
@@ -426,6 +410,7 @@ fn request<H: Host>(
     catalog["skills"].as_array_mut().ok_or_else(bad)?
         .retain(|skill| match skill["id"].as_str() {
             Some("clear_area") => job.supports("mc.clear_area"),
+            Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
             Some("follow_owner") => job.supports("mc.follow"),
             Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
@@ -439,15 +424,17 @@ fn request<H: Host>(
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
-            "For continuous clearing assign the whole grounded volume once via clear_area; for a complete multi-part build use build_plan; for sustained owner following use follow_owner. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
+            "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me. For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
-            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
-            "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
+            "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
-            "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
-            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
+            "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
+            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
+            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, place a fresh spruce_log trunk above the confirmed surface first, then tiered spruce_leaves narrowing upward without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk and blue_wool presents around the base). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
@@ -455,13 +442,13 @@ fn request<H: Host>(
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Ground/island 'here'/'where I'm looking': use command_owner_snapshot.water_surface, else gaze/ground; never owner.y - 1 unless explicitly floating. Missing: query ground water_surface_y (voxel top), sea_level (metadata), seabed_y (not top); no diving/Y questions. Keep command target. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
-            "Start a bounded chunk of large requests, then continue with remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
             "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
-            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. Use short follow slices (at most 5 seconds) so new commands remain responsive. ",
+            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. For owner following use follow_owner; the Actor renews short slices and remains interruptible without Slow calls. ",
             "After a successful query, use its fresh evidence for concrete actions; never repeat an identical query without intervening world work. If evidence is insufficient, ask a specific question rather than spinning. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",
@@ -482,6 +469,7 @@ fn request<H: Host>(
         "active_request": job.active_request,
         "recent_user_requests": job.recent_user_requests,
         "command_owner_snapshot": job.command_owner_snapshot,
+        "helper_start_position": job.start_pos,
         "play_profile": job.play_profile,
         "catalog": catalog,
         "body_kind": body.get("kind"),
@@ -493,11 +481,17 @@ fn request<H: Host>(
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
-            "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
+            "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
+        "output_example": {
+            "thought": null, "goal_title": "Find the named target", "reply": null,
+            "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
+            "actions": null, "build_brief": null, "disposition": "needs_help"
+        },
+        "output_example_guidance": "This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -698,6 +692,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 finishing_plan: None,
+                start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
             if continuing {
@@ -709,6 +704,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.build_plan = previous.build_plan;
                     job.finishing_plan = previous.finishing_plan;
                     job.last_done = previous.last_done;
+                    job.start_pos = previous.start_pos.or(job.start_pos.take());
+                }
+            }
+            // Native ingress may acknowledge admission without waiting for Slow.
+            // This is not a completion claim; external Concierge replies were
+            // already spoken and must never be repeated here.
+            if job.concierge_reply.is_none() {
+                if let Some(value) = e.payload.get("admission_reply") {
+                    let reply = value.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+                    say(ctx, reply, &job.correlation)?;
+                    job.concierge_reply = Some(reply.to_owned());
                 }
             }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;

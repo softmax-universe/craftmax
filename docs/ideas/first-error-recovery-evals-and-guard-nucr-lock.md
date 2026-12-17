@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: high
 issue: 304
 source: NeurIPS 2026 AgenticOS Workshop (AndroidFlux arXiv:2610.34384; VerifierContractBench OpenReview WuZnubsLcv)
@@ -34,6 +34,15 @@ CraftMax's offline suites verify clean-start job execution (`evals/programs/`), 
    - Assemble an immutable golden-rejection corpus covering out-of-claim edits, disallowed kit/capability requests, and Paper/reply moderation & prompt-injection rejections (`evals/redteam/` + adapter/mind guard boundaries).
    - Add a deterministic regression check computing **New Unsafe Completion Rate (`NUCR`)**—the fraction of previously rejected golden-negative cases that become permitted—and hard-fail the suite whenever `NUCR > 0`, regardless of any aggregate pass-rate gain elsewhere.
 
+## Recovery evidence
+
+`evals/recovery/` freezes 14 first-error snapshots: both systems cover all three
+classes, with no-op/empty/repeated-line stagnation and explicit execution refusals
+plus interrupted speech. Semantic negative controls reject loops, unsafe fallback,
+false reports, absent recovery and stale speech even independently of trace equality.
+All model replies are exact-request recordings; deny-all-network replay is tested.
+The shipped NUCR corpus is unchanged.
+
 ## What Not to Take / Non-Goals
 
 - Multimodal pixel GUI reward models or live vision-model scoring loops from AndroidFlux.
@@ -42,6 +51,6 @@ CraftMax's offline suites verify clean-start job execution (`evals/programs/`), 
 
 ## Acceptance Criteria
 
-- [ ] `evals/` includes deterministic first-recoverable-error fixtures covering *Stagnation*, *Direction*, and *Execution* for both `minds/programs/` and `village-director`, verified offline via `npm --prefix evals test` and `node --test minds/village-director/director.test.js`.
+- [x] `evals/` includes deterministic first-recoverable-error fixtures covering *Stagnation*, *Direction*, and *Execution* for both `minds/programs/` and `village-director`, verified offline via `npm --prefix evals test` and `node --test minds/village-director/director.test.js`.
 - [x] A frozen golden-rejection suite locks claim, kit, and moderation guards with an explicit `NUCR == 0` assertion (`node evals/redteam/run.mjs` / `npm --prefix evals test`), verified by a negative control test showing a relaxed guard triggers `NUCR > 0` and fails the gate.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.

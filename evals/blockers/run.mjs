@@ -13,6 +13,10 @@ export function request(c) {
   // independent public-bridge tests; do not re-key authored recordings.
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'').replace(followGuide,historicalFollowGuide);
   const sensor=app.sensors.find(s=>s.name==='mc_state');
+  // The frozen corpus predates the opt-in hazard operations. Keep its exact
+  // historical activity vocabulary without changing production registration.
+  const operation=sensor.value.properties.bodies.items.properties.activity.properties.operation;
+  operation.enum=operation.enum.filter(op=>!['mc.spawn_entity','mc.seal_liquid','mc.escape_liquid','mc.dig_down'].includes(op));
   delete sensor.value.properties.bodies.items.properties.play_profile;
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;

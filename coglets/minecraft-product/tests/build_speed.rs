@@ -27,12 +27,138 @@ fn edits_repairs_and_story_extensions_need_no_planning_round() {
         assert!(!guidance.contains("round 1 must"));
         let instruction = p["instruction"].as_str().unwrap();
         for rule in ["up to 32", "NEVER emit manual mc.goto before mc.fill_area or mc.place",
-            "auto-approach handles positioning", "serpentine order", "finish one contiguous zone"] {
+            "auto-approach handles positioning", "for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first",
+            "serpentine order", "finish one contiguous zone"] {
             assert!(instruction.contains(rule), "missing build guidance: {rule}");
         }
         decide(&mut h, &corr, json!({"action":place()}));
         assert_eq!(acts(&h), 1);
         assert_eq!(h.models.len(), 1);
+    }
+}
+#[test]
+fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
+    let mut h = MemoryHost::default();
+    let snapshot = json!({"pos":{"x":244.5,"y":77,"z":8.5},
+        "looking_at":{"x":248,"y":76,"z":8,"block":"minecraft:stone","face":"up"}});
+    h.event(USER, "user.request", json!({
+        "intent":"Build a wooden park bench with four log legs, a plank seat and a raised backrest.",
+        "play_profile":"creative-sandbox", "owner_snapshot_json":snapshot.to_string()
+    }), &"6".repeat(32)).unwrap();
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(p["command_owner_snapshot"], snapshot);
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in ["looking_at.y is the hit block", "confirmed top surface", "surface_y + 1", "surface_y + 2",
+        "surface_y + 3", "Do not bury supports", "Query missing support and clearance",
+        "gaze alone does not establish the whole footprint"] {
+        assert!(instruction.contains(rule), "missing surface-height guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["exact authenticated owner gaze target", "solid sealed stone basin floor",
+        "closed stone rim", "central stone pedestal and spout", "water source blocks",
+        "water last", "interrupted or refused water placement is not done"] {
+        assert!(guidance.contains(rule), "missing fountain guidance: {rule}");
+    }
+}
+// #854: the former high spout spilled over the 5x5 rim and outside the audit
+// region. Assert the containment policy reaches the actual planner request,
+// rather than testing only an unused prompt constant. This is prompt-contract
+// coverage, not a fluid simulation or live-model/world completion claim.
+#[test]
+fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "7x7 outer rim with a 5x5 basin interior",
+        "3x3 water interior around the central pedestal inside a 5x5 outer rim",
+        "Keep the spout low (1 block above the narrow central pedestal)",
+        "Finish stone work before filling",
+        "unobstructed, face-connected spillway down into the basin",
+        "water never overflows outside the rim into surrounding air",
+        "a decorative cap must not isolate the water",
+        "inspect the finished basin before claiming completion",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_guidance_preserves_minimum_basin_capacity() {
+    // Issue #851: a pinched 5x5 round rim left only four water cells.
+    // Exercise the actual planner prompt, not just the guidance constant.
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at least 8 water blocks at basin floor+1",
+        "7x7 outer rim with a 5x5 basin interior", "3x3 water interior",
+        "never pinching interior water corners down to 4 cells", "spout low", "water never overflows"] {
+        assert!(guidance.contains(rule), "missing basin sizing guidance: {rule}");
+    }
+}
+#[test]
+fn gaze_grounded_small_builds_skip_planning_before_first_action() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "do not select a planning skill first",
+        "dispatch an action", "Reserve planning skills for multi-object sites"] {
+        assert!(guidance.contains(rule), "missing latency guidance: {rule}");
+    }
+}
+#[test]
+fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
+    let mut h = MemoryHost::default();
+    let corr = "8".repeat(32);
+    let snapshot = json!({"looking_at":{"x":344,"y":76,"z":8,"block":"minecraft:stone","face":"up"}});
+    h.event(USER, "user.request", json!({
+        "intent":"Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.",
+        "play_profile":"creative-sandbox", "owner_snapshot_json":snapshot.to_string()
+    }), &corr).unwrap();
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(p["command_owner_snapshot"], snapshot);
+    for rule in ["requires fresh construction", "not recognition, reuse or decoration",
+        "command_owner_snapshot.looking_at.x,z", "fresh spruce_log trunk", "tiered spruce_leaves",
+        "visible decorations plus a topper", "Existing blocks or remembered builds do not satisfy",
+        "receipt-confirmed new placements", "For gaze-dependent requests such as build here",
+        "Honor explicit target coordinates over gaze", "for an open-location request choose an observed suitable spot"] {
+        assert!(p["instruction"].as_str().unwrap().contains(rule), "missing rule: {rule}");
+    }
+    // Authored model response tests dispatch and receipt continuation, not live inference quality.
+    let blocks = [(344,77,8,"spruce_log"), (344,78,8,"spruce_log"),
+        (343,78,8,"spruce_leaves"), (345,78,8,"spruce_leaves"),
+        (344,79,8,"spruce_leaves"), (344,80,8,"glowstone"),
+        (343,79,8,"red_wool")];
+    let steps: Vec<_> = blocks.iter().map(|(x,y,z,b)| json!({"skill":"place",
+        "args_json":json!({"x":x,"y":y,"z":z,"block":format!("minecraft:{b}")}).to_string()})).collect();
+    decide(&mut h, &corr, json!({"actions":steps}));
+    for (i, (x,y,z,b)) in blocks.iter().enumerate() {
+        assert_eq!(acts(&h), i+1);
+        let a = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap();
+        let wire: Value = serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+        assert_eq!(a.args["op"].as_text(), Some("mc.place"));
+        assert_eq!(wire, json!({"x":x,"y":y,"z":z,"block":format!("minecraft:{b}")}));
+        let id = a.id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,
+            "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
+    }
+    assert_eq!(h.models.len(), 2);
+}
+#[test]
+fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
+    for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
+        "Build a Christmas tree somewhere suitable near me; figure out the location."] {
+        let (h, _) = start(intent);
+        let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+        let instruction = p["instruction"].as_str().unwrap();
+        assert!(instruction.contains("For gaze-dependent requests such as build here"));
+        assert!(instruction.contains("Honor explicit target coordinates over gaze"));
+        assert!(instruction.contains("for an open-location request choose an observed suitable spot"));
+        assert!(instruction.contains("If the owner left the location open or said figure it out"));
     }
 }
 #[test]

@@ -8,7 +8,7 @@ This file defines the standard contract for autonomous workers, reviewers, and h
 - **What to build next:** [docs/roadmap.md](docs/roadmap.md) lists every work item by milestone with its dependencies; [docs/stories.md](docs/stories.md) and [docs/tests.md](docs/tests.md) are the acceptance layer. Pick the earliest unclaimed item whose dependencies are shipped.
 - **Loop manifest & specs:** Machine-readable subsystem boundaries (`core_design`, `partner_proposal`, `ideas_and_specs`, `spec`, `adapter`, `driver`, `connector`, `client_adapter`, `minds`, `packs`, `evals`, `stories`, `ops`), role tiers, concurrency caps, and probes live in [`.repopt/repo-loop.yaml`](.repopt/repo-loop.yaml). Unbuilt 1-page design candidates live in [`docs/ideas/`](docs/ideas/README.md) paired with GitHub Issues labeled `idea` (`gh issue list -R softmax-universe/craftmax --label idea`). Multi-slice executable specs live in `docs/specs/{proposed,active,implemented}/` (see [`.repopt/SPEC_GUIDE.md`](.repopt/SPEC_GUIDE.md)).
 - **Telemetry & burndown:** Run `repopt doctor . --run-probes --quiz` to validate loop hygiene, partner-boundary probes, and pop-quiz rubrics; run `repopt loops --view craftmax --unified` or `repopt viz --serve` (or `--out tracker.html`) to view burnup/burndown, transitive `rootBlockers`, critical-path DAG, and `rolesAndRoi` telemetry.
-- **Landing path:** Open a PR against `main`, verify `repopt doctor . --run-probes --quiz` plus affected subsystem `fast_check`s, obtain an independent unsteered cold review on the exact final HEAD SHA (`pipeline.review`), wait for required CI (`regression-gate`, `regression-gate-physical`, `demo`, `repopt-hygiene`, `villager-pack`, `require-job-timeouts`), and merge (`gh pr merge --squash`).
+- **Landing path:** Open a PR against `main`, verify `repopt doctor . --run-probes --quiz` plus affected subsystem `fast_check`s, obtain an independent unsteered cold review on the exact final HEAD SHA (`pipeline.review`), wait for required CI (`regression-gate`, `regression-gate-physical`, `demo`, `repopt-hygiene`, `villager-pack`, `require-job-timeouts`), and enqueue (`gh pr merge <PR> --merge --match-head-commit <reviewed-HEAD>`). GitHub's `main-merge-queue` ruleset controls the squash strategy and merge-group checks; park queued PRs on structured `merge_queue` waits with a >=3h backstop (§4), not on post-merge `main` push workflows.
 
 The always-on `regression-gate` job runs `bash scripts/check.sh fast` against the
 exact PR base baseline, including docs-only PRs. It names dropped metrics and
@@ -34,10 +34,10 @@ Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-re
 
 ## Required Invariant: Mac Capacity Is Discovered Fresh, Never Hardcoded
 
-- `daveey-mini-0` is **intentionally unavailable** (owner ruling: "Mac Mini 0 is down for now. We should have removed it from our fleet"). It is excluded from every active fleet, runner, dispatch and native-acceptance target selection until the owner explicitly restores it. Its absence is not a transient SSH failure: do not retry it, auto-repair it, or power it on, and do not delete its credentials or data (exclusion is a registry state, not a destructive removal).
-- No card, spec, runbook, workflow or note may name a specific Mac host as the required target. Work that needs a Mac (native Swift/AppKit builds, `CraftMax.app`, `examples/macos-ptt`, real Minecraft/Fabric acceptance) MUST discover eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers` capabilities `macos`/`swift`, `status=online`, not retired/draining/held, plus a live read-only probe such as `swiftc --version`). A host seen online in an earlier run, or listed as a candidate (e.g. `daveey-mini-1`), is not verified until the probe passes in the current run.
+- No card, spec, runbook, workflow or note may name a specific Mac host as the required target. Work that needs a Mac (native Swift/AppKit builds, `CraftMax.app`, `examples/macos-ptt`, real Minecraft/Fabric acceptance) MUST discover eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers` capabilities `macos`/`swift`, `status=online`, not retired/draining/held, plus a live read-only probe such as `swiftc --version`). A host seen online in an earlier run, or listed as a candidate (e.g. `daveey-mini-0`, `daveey-mini-1`), is not verified until the probe passes in the current run.
+- `daveey-mini-0` was restored to the active fleet by the owner on 2026-12-16 (Aurora CP `GET /v1/workers` `status=online`, `host_type=mac-mini`, `max_slots=1`, `draining=false`). It is now a normal discoverable Mac candidate — never hardcode it or any other Mac host as a static target; always discover live capacity through `/v1/workers`.
 - Never move heavy builds or native acceptance onto David's MacBook Pro (`mbp`/`macbook`) as a fallback. If no eligible Mac passes discovery, park on a typed capability wait; do not substitute Node/mock/replay evidence for real native acceptance.
-- Waits, holds and handoff notes that name only an excluded host are obsolete: replace them with a capability-based wait or alternate-capacity work, and preserve unrelated holds and the real native acceptance, world-identity and authentication gates.
+- Waits, holds and handoff notes that name only a single retired or offline host are obsolete: replace them with a capability-based wait or alternate-capacity work, and preserve unrelated holds and the real native acceptance, world-identity and authentication gates.
 - Fleet registry changes (retire, disable, restore) belong to the Aurora/hermes-hub fleet owner, not this repository; route them there and cite the registry readback.
 
 Suggested mechanism: `docs/specs/active/2026-12-14-mac-capacity-discovery.md` and its guard `python3 scripts/check_mac_capacity_contract.py` (also run in the `repopt` CI workflow). The guard is a static drift check, not proof of fleet state; take registry readbacks from the live control plane.
@@ -53,15 +53,17 @@ Generic adapter errors are never evidence of provider credential rejection.
 Diagnostics must not contain endpoints, credentials, or provider error bodies,
 and health remains advisory rather than task admission authority.
 
-Suggested mechanism: `/health` returns 200 when ready, 503 when degraded. Startup
-and once-per-minute idle polling authenticate selected active routes with a cheap
-completion, independently of one-second UI refresh. Explicit `/health` requests
-cache both success and failure for strictly less than five seconds, and
-invalidates on model changes or known provider failures. Credentials are fixed
-for the process lifetime; restart after credential/config changes. Terminal
-metadata is visible in the Flightdeck status and exported trace, even without
-an action receipt. Offline regression coverage lives in
-`examples/flightdeck/test/native-{launch,health}.test.mjs`.
+The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
+comes from `/api/stream` and inputs forward to `/api/command`. It performs no
+model readiness probes, idle polling, receipt commits or runtime lifecycle work.
+The daemon's `/health` is forwarded unchanged; it is not the historical native
+Deck's readiness aggregation. Retained panel snapshots restore only the bounded
+current-daemon-process projection, never durable history or execution authority.
+Metadata-only snapshots and stream gaps remain visibly incomplete; unknown spend
+stays unknown. See `examples/flightdeck/README.md` and
+`test/daemon-flightdeck.test.mjs` for transport/UI acceptance. The legacy JS composition and launch fixtures are deleted.
+`node scripts/smoke-coglet-demo.mjs` verifies the real daemon and Chromium UI,
+not live inference, world completion or acoustic quality.
 
 ## 2. How Agents Record New Ideas
 

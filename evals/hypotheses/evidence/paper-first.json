@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "runId": "paper-4801d05d-b333-4311-a7b0-4e62001f0ca8",
+  "kind": "owned-disposable-Paper",
+  "outcome": "failed",
+  "steps": [
+    {
+      "kind": "adapter",
+      "id": "fixture-1",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "what": "clear_path",
+          "clear": true
+        }
+      },
+      "error": null
+    }
+  ],
+  "cleanup": "wall_removed",
+  "failure": "observation did not converge"
+}

@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "runId": "paper-9bd25d04-fd9a-4b54-9f2e-d746491c0024",
+  "kind": "owned-disposable-Paper",
+  "outcome": "passed",
+  "steps": [
+    {
+      "kind": "adapter",
+      "id": "fixture-1",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": true,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-2",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": true,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-3",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": true,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "ledger",
+      "rows": [
+        {
+          "id": "old-route",
+          "precondition": "fixture_owner_line",
+          "action": "inspect",
+          "predicted_outcome": "clear",
+          "status": "verified",
+          "evidence": [
+            {
+              "id": "fixture-1",
+              "episode": "before-a",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            },
+            {
+              "id": "fixture-3",
+              "episode": "before-b",
+              "coordinate": {
+                "x": 4,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "counterexamples": [],
+          "evidence_count": 2,
+          "advisory": true
+        }
+      ]
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-4",
+      "op": "mc.dig",
+      "result": {
+        "status": "rejected",
+        "code": "not_in_claim",
+        "note": "block rule refused",
+        "evidence": {}
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-5",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": true,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-6",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": false,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "retired",
+      "rows": [
+        {
+          "id": "old-route",
+          "precondition": "fixture_owner_line",
+          "action": "inspect",
+          "predicted_outcome": "clear",
+          "status": "retired",
+          "evidence": [
+            {
+              "id": "fixture-1",
+              "episode": "before-a",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            },
+            {
+              "id": "fixture-3",
+              "episode": "before-b",
+              "coordinate": {
+                "x": 4,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "counterexamples": [
+            {
+              "id": "fixture-6",
+              "episode": "after-edit",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "evidence_count": 2,
+          "advisory": true
+        }
+      ]
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-7",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": false,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-8",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": false,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-9",
+      "op": "mc.query",
+      "result": {
+        "status": "done",
+        "code": "queried",
+        "note": "",
+        "evidence": {
+          "clear": false,
+          "what": "clear_path"
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "adapter",
+      "id": "fixture-10",
+      "op": "mc.stop",
+      "result": {
+        "status": "done",
+        "code": "stopped",
+        "note": "",
+        "evidence": {
+          "cancelled": null
+        }
+      },
+      "error": null
+    },
+    {
+      "kind": "final",
+      "rows": [
+        {
+          "id": "old-route",
+          "precondition": "fixture_owner_line",
+          "action": "inspect",
+          "predicted_outcome": "clear",
+          "status": "retired",
+          "evidence": [
+            {
+              "id": "fixture-1",
+              "episode": "before-a",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            },
+            {
+              "id": "fixture-3",
+              "episode": "before-b",
+              "coordinate": {
+                "x": 4,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "counterexamples": [
+            {
+              "id": "fixture-6",
+              "episode": "after-edit",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "evidence_count": 2,
+          "advisory": true
+        },
+        {
+          "id": "updated-route",
+          "precondition": "fixture_owner_line",
+          "action": "inspect",
+          "predicted_outcome": "blocked",
+          "status": "verified",
+          "evidence": [
+            {
+              "id": "fixture-7",
+              "episode": "replacement-a",
+              "coordinate": {
+                "x": 3,
+                "y": 78,
+                "z": 0
+              }
+            },
+            {
+              "id": "fixture-8",
+              "episode": "replacement-b",
+              "coordinate": {
+                "x": 4,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "counterexamples": [],
+          "evidence_count": 2,
+          "advisory": true
+        }
+      ],
+      "actions": 10
+    }
+  ],
+  "cleanup": "wall_removed",
+  "provenance": {
+    "base": "36ffde20a55fa0a7099f369d295e226fce744669",
+    "paperScript": "e820fdfea5232b780009f3b8c1be40df69eab39fae3d1ce205927985ac16c906",
+    "admission": "4dc3be794df509fefb773d424e2437abf56d75e3f67b3b24af30c7bd0a61716a",
+    "lifecycle": "972378d5c36faa9a2b757de4741664f73c15f90690c08fe7a02fc355059bd4a7",
+    "acquisition": "1ffe4bfdc0f22094e4dcf7d742af6f4d478b7c80cd032f362f568edf908a7d50",
+    "installedAdapter": "89536760fec51ed3a01d73e0753a955a7b50c293dd3ed921284a8363075f7790"
+  }
+}
