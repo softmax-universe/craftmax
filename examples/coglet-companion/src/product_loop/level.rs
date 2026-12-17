@@ -218,6 +218,8 @@ pub(super) async fn run(
         }
     }
 
+    let clear_cap = super::program::max_clear_parcel_cells() as usize;
+    let fill_cap = super::program::max_fill_parcel_cells() as usize;
     let width = (spec.max_x - spec.min_x + 1) as usize;
     let depth = (spec.max_z - spec.min_z + 1) as usize;
     let mut active = vec![true; width * depth];
@@ -226,7 +228,7 @@ pub(super) async fn run(
         if !active.iter().any(|&a| a) {
             break;
         }
-        let rects = slice_layer_rects(&active, width, depth, spec.min_x, spec.min_z, 96);
+        let rects = slice_layer_rects(&active, width, depth, spec.min_x, spec.min_z, clear_cap);
         total_steps += rects.len();
         let mut layer_gaps = vec![false; width * depth];
         for (rx1, rz1, rx2, rz2) in rects {
@@ -285,7 +287,7 @@ pub(super) async fn run(
 
     for (y, layer_gaps) in gap_layers.into_iter().rev() {
         let mut pending_rects =
-            slice_layer_rects(&layer_gaps, width, depth, spec.min_x, spec.min_z, 96);
+            slice_layer_rects(&layer_gaps, width, depth, spec.min_x, spec.min_z, fill_cap);
         let mut retries = 0u8;
         while !pending_rects.is_empty() {
             total_steps += pending_rects.len();
@@ -340,8 +342,14 @@ pub(super) async fn run(
                 );
             }
             retries += 1;
-            let drain_rects =
-                slice_layer_rects(&refilled_mask, width, depth, spec.min_x, spec.min_z, 96);
+            let drain_rects = slice_layer_rects(
+                &refilled_mask,
+                width,
+                depth,
+                spec.min_x,
+                spec.min_z,
+                clear_cap,
+            );
             total_steps += drain_rects.len();
             let mut drained_mask = vec![false; width * depth];
             for (rx1, rz1, rx2, rz2) in drain_rects {
@@ -399,8 +407,14 @@ pub(super) async fn run(
                     }
                 }
             }
-            pending_rects =
-                slice_layer_rects(&drained_mask, width, depth, spec.min_x, spec.min_z, 96);
+            pending_rects = slice_layer_rects(
+                &drained_mask,
+                width,
+                depth,
+                spec.min_x,
+                spec.min_z,
+                fill_cap,
+            );
         }
     }
 

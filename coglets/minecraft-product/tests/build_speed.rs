@@ -82,9 +82,25 @@ fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
         "unobstructed, face-connected spillway down into the basin",
         "water never overflows outside the rim into surrounding air",
         "a decorative cap must not isolate the water",
-        "inspect the finished basin before claiming completion",
+        "inspect both the basin water and the elevated water spout before claiming completion",
     ] {
         assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
+    }
+}
+// #897: recovered world evidence showed water escaping through an incomplete rim.
+// Prompt-contract coverage only; not live-model or fluid-simulation proof.
+#[test]
+fn fountain_requires_verified_containment_before_any_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "one-cell-wide perimeter only, not solid strips across the basin",
+        "receipt-confirmed closed rim before placing any water",
+        "a submitted plan or partial fill receipt does not prove containment",
+        "If any rim segment failed or is unobserved, repair and reobserve it first",
+    ] {
+        assert!(guidance.contains(rule), "missing pre-water containment rule: {rule}");
     }
 }
 #[test]
@@ -98,6 +114,19 @@ fn fountain_guidance_preserves_minimum_basin_capacity() {
         "7x7 outer rim with a 5x5 basin interior", "3x3 water interior",
         "never pinching interior water corners down to 4 cells", "spout low", "water never overflows"] {
         assert!(guidance.contains(rule), "missing basin sizing guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_spout_is_water_above_the_pedestal_not_a_stone_cap() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    // #882's physical scan had basin water at 78, stone at 78/79, then a
+    // stone_brick_wall at 80: a decorative finial, not a flowing fountain.
+    for rule in ["basin water level B", "stone at B and B+1", "minecraft:water at B+2",
+        "not a stone wall, slab or decorative finial", "leave the spout cell empty until water placement",
+        "inspect both the basin water and the elevated water spout"] {
+        assert!(guidance.contains(rule), "missing spout guidance: {rule}");
     }
 }
 #[test]
@@ -147,6 +176,28 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
             "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
     }
     assert_eq!(h.models.len(), 2);
+}
+// #906: "tiered leaves" alone allowed sparse/one-sided foliage despite done
+// receipts. This checks the planner contract, not live inference or world quality.
+#[test]
+fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "at least four vertically contiguous spruce_log blocks",
+        "at least three distinct foliage heights",
+        "each foliage layer must extend in all four cardinal directions",
+        "face-connected to the trunk",
+        "lowest foliage radius at least two blocks",
+        "uppermost foliage radius smaller than the lowest",
+        "exclude the occupied central log from every leaf fill",
+        "Query the completed foliage layers before claiming completion",
+        "repair missing sides or heights",
+        "both red and yellow ornaments at least two blocks above the trunk base",
+    ] {
+        assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
+    }
 }
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {

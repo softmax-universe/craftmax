@@ -101,6 +101,17 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## Events
 
+Request optional server telemetry with `hello.params.capabilities: ["server.health"]`.
+A supporting adapter echoes it in `hello.result.capabilities` and sends events
+only for that session. Omit the request for legacy peers.
+`server.health` shares the connection's contiguous `seq` and epoch-ms `at`, but has
+no `body` or `data`: params are `{seq, at, tps, mspt}`. TPS is the one-minute
+average (0..20); MSPT is average tick execution time in milliseconds (>=0).
+Paper samples on the first server tick at or after each five-second elapsed-time
+deadline. The event timestamp is epoch time.
+Absence is unknown, never a zero/healthy measurement. Other adapters may omit it.
+
+
 | Method | `params.data` | Sent when |
 | --- | --- | --- |
 | `body.appeared` | `kind`, `name`, `owner` (`player`, `data_class`, `online`, `away_work`), `pos`, `capabilities` | The helper is created or released from a kill, and after every `hello` |
@@ -113,6 +124,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 | `mc.heard` | `player`, `data_class`, `text`, `owner_pos`, `looking_at`, optional `region` | The owner addresses the helper by name in chat, or whispers to it |
 | `menu.chosen` | `player`, `data_class`, `job`, `params`, `owner_pos`, `looking_at`, optional `region` | The owner selects a job from the current chest menu; no event for close or Stop |
 | `villager.clicked` | `player`, `data_class`, `villager`, `quest_state`, `click` | A player right-clicks a villager; one unique session-bound token per click, no owner position or ray |
+| `server.health` | Top-level `tps`, `mspt`, `at` (no helper body/data) | Optional server-wide tick health; advertised in hello capabilities |
 | `mc.stuck` | `task`, `pos`, `reason` (`blocked`, `no_progress`) | A running task has made no progress for 3 s. The task keeps running until it ends or its deadline |
 
 `mc.state` carries the helper's position and health (`pos`, `hp`), what it carries (`inventory`), owner availability and visible position (`owner`), reachable blocks (`near`), visible points of interest (`scan`), visible players and mobs with player data classes (`entities`), and its current task. `mc.query` returns the requested observation in its result; it does not emit a separate scene event.

@@ -23,7 +23,7 @@
       "id": "query",
       "version": 1,
       "op": "mc.query",
-      "description": "Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, or owner."
+      "description": "Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, owner, or structure. For structure optional seed:{x,y,z}, floor_y; confirm floor_y to exclude terrain. Bounds may be truncated; observation never grants mutation authority."
     },
     {
       "id": "dig",
@@ -35,7 +35,7 @@
       "id": "place",
       "version": 1,
       "op": "mc.place",
-      "description": "Place one block on support within reach. Use carried stock or the enabled creative palette. args_json: {x,y,z,block,face?}; face top,bottom,north,south,east,west,side. Never invent stock."
+      "description": "Place one block on support within reach. Use carried stock or the enabled creative palette. args_json: {x,y,z,block,face?,state?}; state is a block property string such as [facing=north,half=top] or minecraft:oak_stairs[facing=north]. Valid native properties only; single-cell placement (door halves/bed parts separately). face top,bottom,north,south,east,west,side. Never invent stock."
     },
     {
       "id": "fill_area",
@@ -59,7 +59,7 @@
       "id": "build_plan",
       "version": 1,
       "op": "actor.assign_program",
-      "description": "Assign a complete multi-part build to this body Actor. args_json: {steps:[{skill,args_json},...]}; 1..256 validated place/fill_area/blueprint/goto steps. Executes continuously without model pauses, with auto-approach. Ground all coordinates and stock first; each area/blueprint step remains adapter-bounded."
+      "description": "Assign a complete multi-part build to this body Actor (always invoke skill id build_plan, never actor.assign_program). args_json: {steps:[{skill,args_json},...]}; 1..256 validated clear_area/place/fill_area/blueprint/goto steps (clear_area and fill_area inside build_plan accept boxes up to 262144 cells and are sliced natively; keep fill_area boxes disjoint and never pass minecraft:air to fill_area—use clear_area to clear obstacles). Executes continuously without model pauses, with auto-approach."
     },
     {
       "id": "follow_owner",
@@ -71,7 +71,7 @@
       "id": "blueprint",
       "version": 1,
       "op": "mc.blueprint",
-      "description": "Build a bounded shape from its minimum corner. args_json: {x,y,z,shape,block,size:{x,y,z}}. Shape floor needs size.y=1, wall size.z=1, pillar size.x=size.z=1, and hut includes roof and floor. Dimensions are positive integers with product <=96."
+      "description": "Build a bounded shape from its minimum corner. args_json: {x,y,z,shape,block,size:{x,y,z}}. Shape floor needs size.y=1, wall size.x=1 or size.z=1, pillar size.x=size.z=1, and hut includes roof and floor. Dimensions are positive integers with product <=96."
     },
     {
       "id": "spawn_entity",
@@ -84,12 +84,6 @@
       "version": 1,
       "op": "mc.follow",
       "description": "Follow any observed helper, mob, animal or player. args_json: {entity?,player?,dist,seconds}; choose entity ID from state/query entities (custom name identifies e.g. [AI] Dot), or player ID, never both. Omit both for body owner. dist integer 2..8; seconds integer 1..60."
-    },
-    {
-      "id": "give",
-      "version": 1,
-      "op": "mc.give",
-      "description": "Give held items to the implicit owner. args_json: {count}; integer 1..64."
     },
     {
       "id": "stop",
@@ -615,6 +609,30 @@
       "op": "local.plan",
       "category": "knowledge",
       "description": "Zero-LLM deterministic Minecraft 1.21.8 recipe/tool/ore/smelt feasibility. args_json: {item:namespaced ID,count?:1..4096}. Uses supplied observed inventory/known sources only. Returns blocker, missing, chain and explain_gap. Advisory, no actions, no stock or visibility inferred."
+    },
+    {
+      "id": "take",
+      "version": 1,
+      "op": "mc.take",
+      "description": "Take carried stock from an observed authorized container within reach. args_json: {x,y,z,item,count}; namespaced item, integer count 1..64. Receipt reports actual moved count."
+    },
+    {
+      "id": "store",
+      "version": 1,
+      "op": "mc.store",
+      "description": "Store carried stock in an observed authorized container within reach. args_json: {x,y,z,item,count}; namespaced item, integer count 1..64. Receipt reports actual moved count."
+    },
+    {
+      "id": "view_container",
+      "version": 1,
+      "op": "mc.view_container",
+      "description": "Read an observed authorized container within reach. args_json: {x,y,z}. Does not transfer items."
+    },
+    {
+      "id": "pickup",
+      "version": 1,
+      "op": "mc.pickup",
+      "description": "Pick up visible authorized dropped items within eight blocks when cargo fits. args_json must be {}. Receipt reports actual moved count."
     }
   ]
 }
