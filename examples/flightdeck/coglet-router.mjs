@@ -1,3 +1,4 @@
+import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { mountTelemetry } from './ui/telemetry.mjs';
 import { mountViews } from './ui/views.mjs';
@@ -23,7 +24,7 @@ export function daemonHandler(client, { origin, html }) {
     }
     const path = url.pathname;
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
-          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/chat'].includes(path)))) {
+          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -37,26 +38,50 @@ export function daemonHandler(client, { origin, html }) {
       }
       if (req.method === 'POST') {
         const media = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
-        if (media !== (path === '/api/voice/stt' ? 'audio/wav' : 'application/json')) {
+        const expected = path === '/api/voice/stt' ? 'audio/wav' : path === '/api/voice/pcm' ? 'application/x-ndjson' : 'application/json';
+        if (media !== expected) {
           res.writeHead(415); res.end(); return;
         }
-        const chunks = []; let size = 0;
-        for await (const chunk of req) {
-          size += chunk.length;
-          if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
-          chunks.push(chunk);
+        if (path === '/api/voice/pcm') {
+          let size = 0;
+          const cap = new Transform({
+            transform(chunk, _enc, cb) {
+              size += chunk.length;
+              if (size > 24_000_000) {
+                const err = Error('Voice stream too large');
+                err.status = 413;
+                cb(err);
+                return;
+              }
+              cb(null, chunk);
+            },
+          });
+          req.on('error', err => cap.destroy(err));
+          body = req.pipe(cap);
+        } else {
+          const chunks = []; let size = 0;
+          for await (const chunk of req) {
+            size += chunk.length;
+            if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
+            chunks.push(chunk);
+          }
+          body = Buffer.concat(chunks);
         }
-        body = Buffer.concat(chunks);
       }
       // Never forward browser Origin/Host, cookies, credentials or Last-Event-ID.
       // Each SSE connection is a fresh daemon subscription, not a replay request.
       const upstream = await client.request(path, { method: req.method, headers, body, signal: abort.signal });
       res.writeHead(upstream.statusCode, { 'content-type': upstream.headers['content-type'] ?? 'application/json',
-        'cache-control': 'no-store', ...(path === '/api/stream' ? { 'x-accel-buffering': 'no' } : {}) });
+        'cache-control': 'no-store', ...(path === '/api/stream' || path === '/api/voice/pcm' ? { 'x-accel-buffering': 'no' } : {}) });
       await pipeline(upstream, res);
-    } catch {
-      if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
-      if (!res.destroyed) res.end(JSON.stringify({ ok: false, error: 'Daemon unavailable; command outcome may be unknown. Never replay automatically.' }));
+    } catch (error) {
+      if (!res.headersSent) {
+        const status = error?.status === 413 ? 413 : 502;
+        res.writeHead(status, { 'content-type': 'application/json' });
+        if (!res.destroyed) res.end(status === 413 ? '' : JSON.stringify({ ok: false, error: 'Daemon unavailable; command outcome may be unknown. Never replay automatically.' }));
+      } else if (!res.destroyed) {
+        res.destroy();
+      }
     } finally { res.off('close', cancel); }
   };
 }

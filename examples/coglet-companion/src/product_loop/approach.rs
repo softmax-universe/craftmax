@@ -367,7 +367,12 @@ mod tests {
             let (_, calls) = run_creative_place_case(args.clone(), args, vec![rej(code)]);
             let targets: Vec<_> = calls.iter().skip(1).map(|c| &c["params"]["args"]).collect();
             assert_eq!(targets.len(), 3);
-            assert!(targets.iter().enumerate().all(|(i, t)| !targets[..i].contains(t)));
+            assert!(
+                targets
+                    .iter()
+                    .enumerate()
+                    .all(|(i, t)| !targets[..i].contains(t))
+            );
         }
     }
 
