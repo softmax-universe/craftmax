@@ -1,0 +1,8 @@
+{
+  "id": "craftmax-reconnect",
+  "name": "CraftMaxReconnect",
+  "version": "0.0.0",
+  "main": "com.craftmax.demo.ReconnectPlugin",
+  "authors": ["craftmax"],
+  "description": "Disposable Paper parking reconnect for the opt-in restart fixture; not a production restart plan."
+}

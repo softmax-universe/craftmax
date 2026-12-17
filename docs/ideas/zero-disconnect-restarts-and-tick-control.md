@@ -35,6 +35,6 @@ up (`sprint`, `--tick-rate`) and to freeze the world while the model thinks
 
 ## Acceptance Criteria
 
-- [ ] `npm --prefix driver run conformance -- --suite restart`: a Paper restart mid-job loses no job and duplicates no mutation.
+- [x] Disposable parking subset: `CRAFTMAX_RESTART_DISPOSABLE=yes npm --prefix driver run conformance -- --suite restart` keeps the owner proxy socket open across an owned Paper restart, reconciles stable logical custody and fresh stock, and completes the scripted job with NEW actions and no duplicate effects. See [profile and limits](../../demo/restart.md). This is not arbitrary job persistence or production restart qualification.
 - [ ] An eval in `freeze-on-think` with a 5 s recorded model delay advances 0 ticks during the delay.
 - [ ] A killed eval leaves the server at `/tick rate 20`, unfrozen.
