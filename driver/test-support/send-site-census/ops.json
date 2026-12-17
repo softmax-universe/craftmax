@@ -357,9 +357,9 @@
   },
   "ops/metrics/metrics.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a94ed78919c0c42593f3c819435b1a7638a670818641228693ba001c22a3a33a",
-    "callsSignature": "afad6814b76407d6bafbba0e42e90a3d0e910284f31a6177c68b454039d3dfed",
-    "callCount": 214,
+    "executableSignature": "fe57560405adf17b815f0fcd5bc81782b6405fb5103ae884a3cb46fa424e2a38",
+    "callsSignature": "19679fef2a7e8a7e5d43b7f74c25b014a1bd26cbcdc776330f9df5c545724138",
+    "callCount": 216,
     "sendSites": [
       {
         "context": "<module>/observeConnector/result",
