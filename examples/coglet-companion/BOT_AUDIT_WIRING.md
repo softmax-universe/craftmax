@@ -3,6 +3,16 @@
 This work is partial, not product acceptance. The pinned Coglet revision is
 `83142345cccd6b5887812788216bbc9993b87dfe`.
 
+## Current scope disposition
+
+The owning session authorized PR #880 for the verified thin-host slice on
+2026-12-17. That disposition supersedes the historical no-partial-PR restrictions
+below; those sections retain earlier investigation and test provenance, not the
+current landing contract. This PR does not claim the remaining live presence,
+TaskBoard/OutcomeTracker/session-rotation assembly or literal sinceSeq API.
+Historical test counts below belong to their named commits, not automatically
+to the current merged head; exact-head CI and review govern landing.
+
 Available wiring in this branch:
 
 - The process-local concierge enables the upstream 1500ms hedge and returns
