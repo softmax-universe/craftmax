@@ -329,8 +329,8 @@ final class Driver: NSObject {
                     }
                 }
             }
-            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
             try attachAndStartCapture(audioEngine, id: id)
+            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
