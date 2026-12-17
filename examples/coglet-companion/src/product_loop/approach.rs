@@ -425,7 +425,10 @@ mod tests {
         let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
         assert_eq!(out["result"]["code"], "placed");
         assert_eq!(calls.len(), 13);
-        assert_eq!(calls[11]["params"]["args"], json!({"x": 5, "y": 79, "z": 0, "r": 1}));
+        assert_eq!(
+            calls[11]["params"]["args"],
+            json!({"x": 5, "y": 79, "z": 0, "r": 1})
+        );
         assert_eq!(calls[12]["params"]["args"], args);
     }
 
