@@ -1,5 +1,6 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
+mod approach;
 mod follow;
 mod level;
 mod program;
@@ -192,7 +193,7 @@ pub(crate) async fn pump(
                 }
                 let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
                     if let Some(f) = f {
-                        program::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
+                        approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
                             .await
                     } else {
                         Err("Fabric unavailable".into())
