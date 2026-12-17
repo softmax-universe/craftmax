@@ -1,0 +1,176 @@
+{
+  "worldId": "file:///home/ubuntu/.craftmax-train/live-runs/2026-12-17T17-56-25.542Z/server",
+  "episode": "park-bench",
+  "runId": "cf06a8da-dbb9-4632-9d63-5c79dd58f1e8",
+  "body": "h_c20b2756af814e1ca4af0aff1569a69a",
+  "serverSession": "305f7003-0d18-4fa9-8302-4a209b8ee22b",
+  "episodeTraceSeq": 96,
+  "samples": [
+    {
+      "at": 1797530253088,
+      "helper": {
+        "x": 10,
+        "y": 80,
+        "z": -4
+      },
+      "owner": {
+        "x": 244.5,
+        "y": 77,
+        "z": 8.5
+      }
+    },
+    {
+      "at": 1797530253585,
+      "helper": {
+        "x": 10,
+        "y": 80,
+        "z": -4
+      },
+      "owner": {
+        "x": 244.5,
+        "y": 77,
+        "z": 8.5
+      }
+    },
+    {
+      "at": 1797530261724,
+      "helper": {
+        "x": 248,
+        "y": 80,
+        "z": 8
+      },
+      "owner": {
+        "x": 244,
+        "y": 77,
+        "z": 8
+      }
+    }
+  ],
+  "moments": [],
+  "stopped": true,
+  "sceneId": "live-park-bench-geometry",
+  "identity": {
+    "worldId": "file:///home/ubuntu/.craftmax-train/live-runs/2026-12-17T17-56-25.542Z/server",
+    "episode": "park-bench",
+    "runId": "cf06a8da-dbb9-4632-9d63-5c79dd58f1e8",
+    "body": "h_c20b2756af814e1ca4af0aff1569a69a",
+    "serverSession": "305f7003-0d18-4fa9-8302-4a209b8ee22b",
+    "sceneId": "live-park-bench-geometry"
+  },
+  "at": 1797530261724,
+  "scans": [
+    {
+      "at": 1797530253582,
+      "nonAir": []
+    },
+    {
+      "at": 1797530261722,
+      "nonAir": [
+        {
+          "pos": {
+            "x": 247,
+            "y": 77,
+            "z": 7
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 247,
+            "y": 77,
+            "z": 9
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 247,
+            "y": 78,
+            "z": 7
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 247,
+            "y": 78,
+            "z": 8
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 247,
+            "y": 79,
+            "z": 9
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 248,
+            "y": 78,
+            "z": 7
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 248,
+            "y": 78,
+            "z": 8
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 248,
+            "y": 79,
+            "z": 9
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 249,
+            "y": 77,
+            "z": 7
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 249,
+            "y": 77,
+            "z": 9
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 249,
+            "y": 78,
+            "z": 7
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 249,
+            "y": 78,
+            "z": 8
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 249,
+            "y": 79,
+            "z": 9
+          },
+          "block": "minecraft:oak_planks"
+        }
+      ]
+    }
+  ]
+}
