@@ -1,10 +1,10 @@
 //! Bounded Minecraft geometry and resource argument validation.
-use super::{HostError, Map, Value, bad, Step, MAX_ARGS_BYTES, architecture, factory, geometry, actor};
+use super::{HostError, Map, Value, bad, Step, architecture, factory, geometry, actor};
 
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
-    if step.args_json.len() > MAX_ARGS_BYTES {
+    if step.args_json.len() > super::max_args_bytes(&step.skill) {
         return Err(bad());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;

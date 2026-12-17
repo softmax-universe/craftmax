@@ -644,6 +644,15 @@ impl Owner {
                         && t.product["settled"]["correlation"] != turn
                     {
                         return Err("steering correlation is not active or settled".into());
+                    } else if !self.paused
+                        && t.product["active"]["correlation"] == turn
+                        && t.product["active"]["flight"]["op"]
+                            .as_str()
+                            .is_some_and(|op| {
+                                !matches!(op, "mc.query" | "mc.stop" | "factory.request")
+                            })
+                    {
+                        payload["admission_reply"] = json!("On it now.");
                     }
                     if let Some(snapshot) = t
                         .state

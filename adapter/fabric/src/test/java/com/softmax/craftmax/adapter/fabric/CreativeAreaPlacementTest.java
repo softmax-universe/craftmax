@@ -96,6 +96,63 @@ class CreativeAreaPlacementTest {
         assertEquals("done",result.status(),result.toString());
         assertFalse(cells.get(first).getValue(east));assertTrue(cells.get(first).getValue(west));
     }
+    @Test void basinFillNormalizesFlowingWaterAndPreservesPedestal() {
+        var active=new AtomicBoolean(true);
+        var cells=world(active,false);
+        var flowing=Blocks.WATER.defaultBlockState().setValue(
+            net.minecraft.world.level.block.LiquidBlock.LEVEL, 4);
+        var first=new BlockPos(1,64,0);var pedestal=first.east();var last=pedestal.east();
+        cells.put(first,flowing);
+        cells.put(pedestal,Blocks.STONE_BRICKS.defaultBlockState());
+        cells.put(last,Blocks.WATER.defaultBlockState());
+        var args=new LinkedHashMap<String,Object>(area("mc.fill_area").args());
+        args.put("block","minecraft:water");args.put("x2",3);
+        var work=new AreaWork(f.body,new Action("basin","mc.fill_area",f.body.helper.id(),30,args));
+        Result result=null;
+        for(int tick=0;tick<20 && result==null;tick++) result=work.tick(tick*50,active::get);
+        assertNotNull(result);assertEquals("done",result.status(),result.toString());
+        assertEquals(Blocks.WATER.defaultBlockState(),cells.get(first));
+        assertEquals(Blocks.WATER.defaultBlockState(),cells.get(last));
+        assertEquals(Blocks.STONE_BRICKS.defaultBlockState(),cells.get(pedestal));
+        assertEquals(1,result.evidence().get("completed"));
+        assertEquals(List.of(Map.of("pos",Map.of("x",2,"y",64,"z",0),"code","occupied")),result.evidence().get("skipped"));
+        verify(f.level,never()).setBlock(eq(last),any(),anyInt());
+        assertTrue(f.hand.get().isEmpty());
+    }
+    @Test void ownerInsideBasinDoesNotBlockCreativeWaterButStillBlocksStone() {
+        var active=new AtomicBoolean(true);
+        var cells=world(active,false);
+        var owner=f.body.owner();
+        when(f.level.getEntities(eq(f.entity),any(net.minecraft.world.phys.AABB.class)))
+            .thenReturn(List.of(owner));
+        var args=new LinkedHashMap<String,Object>(area("mc.fill_area").args());
+        args.put("x2",1);args.put("block","minecraft:water");
+        var water=new AreaWork(f.body,new Action("water","mc.fill_area",f.body.helper.id(),30,args))
+            .tick(0,active::get);
+        assertNotNull(water);assertEquals("done",water.status(),water.toString());
+        assertEquals(Blocks.WATER.defaultBlockState(),cells.get(new BlockPos(1,64,0)));
+        cells.clear();args.put("block","minecraft:stone_bricks");
+        var stone=new AreaWork(f.body,new Action("stone","mc.fill_area",f.body.helper.id(),30,args))
+            .tick(0,active::get);
+        assertNotNull(stone);assertEquals("failed",stone.status());assertEquals("occupied",stone.note());
+        assertTrue(cells.isEmpty());
+    }
+    @Test void waterFillStillHonorsNativeProtectionAndClaim() {
+        var active=new AtomicBoolean(true);
+        var cells=world(active,false);
+        var args=new LinkedHashMap<String,Object>(area("mc.fill_area").args());
+        args.put("x2",1);args.put("block","minecraft:water");
+        var action=new Action("protected-water","mc.fill_area",f.body.helper.id(),30,args);
+        f.allowed(false);
+        var denied=new AreaWork(f.body,action).tick(0,active::get);
+        assertEquals("failed",denied.status());assertEquals("protected",denied.note());
+        assertTrue(cells.isEmpty());
+        f.allowed(true);
+        when(f.level.mayInteract(any(),any())).thenReturn(false);
+        var unclaimed=new AreaWork(f.body,action).tick(0,active::get);
+        assertEquals("failed",unclaimed.status());assertEquals("not_in_claim",unclaimed.note());
+        assertTrue(cells.isEmpty());
+    }
     @Test void survivalPortDoesNotOptIn(){
         assertTrue(f.body.creativeAreaPlace());
         assertFalse(new BlockWork.Port(){

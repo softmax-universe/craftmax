@@ -26,7 +26,10 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
     let mut engine = NativeEngine::new(
         code.clone(),
         &setup["manifest"]["budgets"],
-        8_388_608,
+        // The product includes SDK policy/receipt verification. WAMR charges
+        // module metadata and two code buffers separately from linear memory;
+        // keep a bounded 32 MiB pool, matching ordinary product execution.
+        33_554_432,
         65_536,
     )?;
     for (step, kind, payload) in [
@@ -42,7 +45,9 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
             "previous":runtime.records().last().map(|r|r["record_hash"].clone()).unwrap_or(Value::Null),
             "logical_time":step,"seed":7,"engine":"native","budgets":setup["manifest"]["budgets"],
             "grants":setup["manifest"]["required_capabilities"],"events":[event],"boundary":[]});
-        let result = runtime.step(&inputs, &mut engine)?;
+        let result = runtime
+            .step(&inputs, &mut engine)
+            .map_err(|error| format!("product admission recording ({kind}): {error}"))?;
         if result["journal"]["status"] != "committed" {
             return Ok(json!({"approved":false,"reason":"GuestFailure"}));
         }
@@ -55,7 +60,9 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
         // Installation metadata is replayed, not qualified as world behavior.
         world: None,
     }])?;
-    let evidence = gate.rehearse(&code, &prediction)?;
+    let evidence = gate
+        .rehearse(&code, &prediction)
+        .map_err(|error| format!("product admission rehearsal: {error}"))?;
     Ok(
         match gate.admit_candidate(Candidate {
             wasm: &code,
