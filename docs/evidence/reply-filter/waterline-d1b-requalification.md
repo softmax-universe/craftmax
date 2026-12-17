@@ -47,3 +47,19 @@ The fresh artifact was promoted byte-for-byte, and the current-source test
 passed. Paper and the owner bridge were stopped afterward. Fresh Fabric
 mock tests passed 38/38 and Rust water_grounding passed 2/2; these do not
 claim live-model island completion.
+
+## Requalification after merging main 7c359247
+
+The prior worker's resolved integration was recovered and published unchanged
+at `1f48d23f7`. Its canonical captures were stale, so six new serial public CLI
+executions ran against that frozen executable tree on the owned Paper 26.4-53
+fixture, using fill_area=true, claim radius 16 and max helpers 2. Every execution
+checked the complete 815-path source manifest unchanged before and after running.
+All six exited 0 with empty stderr and zero story failures. Wall seconds
+(minor/adult): US-OWN-05 165.60/163.88, US-OWN-07 12.44/12.24,
+US-OWN-20 2.16/2.24. Original output rows were published at `fd4130de`;
+Paper and its owner bridge were stopped afterward. An initial attempt with the
+server's default fill_area=false refused US-OWN-05 and was not promoted.
+These are reference product-story executions, not live-model island proof.
+Fresh Fabric mock tests pass 38/38, Rust water_grounding passes 2/2, the full
+Minecraft product Rust suite passes, and the fast gate passes 135 metrics.
