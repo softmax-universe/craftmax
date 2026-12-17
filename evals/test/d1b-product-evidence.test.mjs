@@ -224,7 +224,16 @@ for(const [original,artifact,artifactRef] of [
  // Preserve provenance-overlay qualification before the world-tape schema addition.
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
  // Preserve perception qualification before the world-tape schema integration.
- ['62985f6b','d1b-product-stories.jsonl','3db5c334']
+ ['62985f6b','d1b-product-stories.jsonl','3db5c334'],
+ ['1da9ac59','d1b-product-stories.jsonl','1da9ac59'],
+ // Preserve pre-Fabric-parity qualification; #565 changed the placement schema.
+ ['70d71708','d1b-product-stories.jsonl','70d71708'],
+ // Preserve #909's qualification before #512 added the server-health source/schema.
+ ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
+ // Preserve approved fountain qualification before clearAir batching integration.
+ ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
+ // Preserve #926 main capture before perception/container-memory integration.
+ ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

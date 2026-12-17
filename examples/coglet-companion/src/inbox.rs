@@ -2,7 +2,7 @@
 //! reserved-event injection: DeviceHandler owns inbox append/wake and step custody.
 use super::*;
 use coglet_proto::{
-    authority::{Authority, Grant, Scope},
+    authority::{Authority, Grant, RetainedGrant, RetainedScope, Scope},
     signing,
     transport::{OperationHandler, RequestContext},
 };
@@ -57,8 +57,138 @@ fn signed(key: &SecretKey, purpose: &str, statement: Value) -> Result<Value> {
     );
     Ok(json!({"statement":statement,"signer":key.public().to_string(),"signature":signature}))
 }
+// The retained journal is append-only. Index each record once, including on
+// reopen, so old duplicate inbox receipts still resolve without rescanning it.
+#[derive(Default)]
+struct JournalIndex {
+    cursor: usize,
+    steps: BTreeMap<u64, usize>,
+}
+impl JournalIndex {
+    fn find<'a>(&mut self, records: &'a [Value], step: u64) -> Result<&'a Value> {
+        if records.len() < self.cursor {
+            return Err("guest journal moved backwards".into());
+        }
+        for (offset, record) in records.iter().enumerate().skip(self.cursor) {
+            let id = record["step"].as_u64().ok_or("journal step absent")?;
+            self.steps.entry(id).or_insert(offset);
+        }
+        self.cursor = records.len();
+        self.steps
+            .get(&step)
+            .and_then(|i| records.get(*i))
+            .ok_or_else(|| "committed step missing".into())
+    }
+}
+
+const GRANT_TTL: u64 = 86_400;
+const RENEW_BEFORE: u64 = 3_600;
+
+// This in-process host is the local operator for these exact three methods.
+// Renew all intersecting rows in one SQLite transaction; never reset the WAL,
+// enroll a missing peer, broaden a scope, or resurrect an explicit revocation.
+fn renew_authority(
+    path: &Path,
+    hub: iroh::EndpointId,
+    device: iroh::EndpointId,
+    target: &str,
+    guest_key: &SecretKey,
+    unix: u64,
+) -> Result<(u64, u64, u64)> {
+    use rusqlite::params;
+    let mut db = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
+    db.busy_timeout(Duration::from_secs(5))
+        .map_err(|e| e.to_string())?;
+    let mut tx = db
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    let read = || -> rusqlite::Result<(String, bool)> {
+        tx.query_row("SELECT signed,active FROM proto_delegations WHERE hub=?1 AND device=?2 AND coglet=?3 AND purpose='delegation'",
+                     params![hub.to_string(),device.to_string(),target], |r| Ok((r.get(0)?,r.get(1)?)))
+    };
+    let (proof, active) = read().map_err(|e| e.to_string())?;
+    if !active {
+        return Err("local delegation revoked".into());
+    }
+    let proof: Value = serde_json::from_str(&proof).map_err(|e| e.to_string())?;
+    let methods =
+        signing::delegation_methods(&proof, &target[7..], None).map_err(|e| e.to_string())?;
+    if methods != METHODS
+        || proof["statement"]["hub"] != hub.to_string()
+        || proof["statement"]["device"] != device.to_string()
+        || proof["statement"]["coglet"] != target
+    {
+        return Err("local delegation binding changed".into());
+    }
+    let dg = proof["statement"]["generation"]
+        .as_u64()
+        .ok_or("delegation generation")?;
+    let mut expiry = proof["statement"]["expires"]
+        .as_u64()
+        .ok_or("delegation expiry")?;
+    let mut gg = None;
+    let mut rows = Vec::new();
+    for method in METHODS {
+        let row: (String,String,String,String) = tx.query_row(
+            "SELECT g.generation,g.expires,s.generation,s.expires FROM proto_grants g JOIN proto_peers p ON p.peer=g.peer JOIN proto_scopes s ON s.peer=g.peer AND s.method=g.method AND s.target=g.target WHERE g.peer=?1 AND g.target=?2 AND g.method=?3 AND s.actor=?4 AND s.ticket=''",
+            params![hub.to_string(),target,method,guests::USER], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|e| e.to_string())?;
+        let generation = row.0.parse::<u64>().map_err(|e| e.to_string())?;
+        let ge = row.1.parse::<u64>().map_err(|e| e.to_string())?;
+        let se = row.3.parse::<u64>().map_err(|e| e.to_string())?;
+        if ge == 0 || se == 0 || row.0 != row.2 || gg.is_some_and(|n| n != generation) {
+            return Err("local grants revoked or generations differ".into());
+        }
+        gg = Some(generation);
+        expiry = expiry.min(ge).min(se);
+        rows.push(RetainedGrant {
+            grant: Grant {
+                method: method.into(),
+                target: Some(target.into()),
+                generation,
+                expires: ge,
+            },
+            scopes: vec![RetainedScope {
+                scope: Scope {
+                    actor: guests::USER.into(),
+                    ticket: None,
+                },
+                generation: row.2.parse::<u64>().map_err(|e| e.to_string())?,
+                expires: se,
+            }],
+        });
+    }
+    let gg = gg.ok_or("local grants absent")?;
+    if expiry > unix.saturating_add(RENEW_BEFORE) {
+        return Ok((gg, dg, expiry));
+    }
+    let next_gg = gg.checked_add(1).ok_or("grant generation overflow")?;
+    let next_dg = dg.checked_add(1).ok_or("delegation generation overflow")?;
+    let expires = unix.checked_add(GRANT_TTL).ok_or("time overflow")?;
+    let delegation = signed(
+        guest_key,
+        "delegation",
+        json!({"purpose":"delegation","hub":hub.to_string(),"device":device.to_string(),"coglet":target,"generation":next_dg,"expires":expires,"methods":METHODS}),
+    )?;
+    Authority::renew_retained_receiver_in(
+        &mut tx,
+        hub,
+        device,
+        hub,
+        target,
+        &proof,
+        &delegation,
+        &rows,
+        || Some(unix),
+    )
+    .map_err(|e| format!("local receiver renewal refused: {e}"))?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok((next_gg, next_dg, expires))
+}
+
 struct Receiver {
     handler: DeviceHandler,
+    renew_at: u64,
+    journal: JournalIndex,
     target: String,
     hub: iroh::EndpointId,
     device: iroh::EndpointId,
@@ -66,6 +196,7 @@ struct Receiver {
 pub struct Host {
     runtime: tokio::runtime::Runtime,
     receivers: BTreeMap<String, Receiver>,
+    clock: Arc<dyn Fn() -> Option<u64> + Send + Sync>,
 }
 // A reopened coworld guest replays its retained voxel/skill state on the first step; this
 // must outlast that cold step on a loaded runner. The Node host still bounds the whole event.
@@ -80,12 +211,17 @@ impl Host {
                 .build()
                 .map_err(|e| e.to_string())?,
             receivers: BTreeMap::new(),
+            clock: Arc::new(now),
         })
     }
     pub fn provision(&mut self, root: &Path, name: &str, fresh: bool) -> Result<()> {
-        if self.receivers.contains_key(name) {
+        let unix = (self.clock)().ok_or("trusted time absent")?;
+        if self.receivers.get(name).is_some_and(|r| unix < r.renew_at) {
             return Ok(());
         }
+        // Drop the old handler before replacing generation pins. Host requests
+        // are serialized; no guest execution is in flight here.
+        self.receivers.remove(name);
         let root = root.join(format!("{name}-receiver"));
         if fresh {
             private_dir(&root)?;
@@ -136,10 +272,7 @@ impl Host {
         }
         let authority = Authority::open(&authority_path).map_err(|e| e.to_string())?;
         if fresh {
-            let expires = now()
-                .ok_or("trusted time absent")?
-                .checked_add(86400)
-                .ok_or("time overflow")?;
+            let expires = unix.checked_add(GRANT_TTL).ok_or("time overflow")?;
             let method_grants: Vec<_> = METHODS
                 .iter()
                 .map(|m| Grant {
@@ -176,7 +309,7 @@ impl Host {
                 json!({"purpose":"delegation","hub":hub.to_string(),"device":device.to_string(),"coglet":target,"generation":1,"expires":expires,"methods":METHODS}),
             )?;
             authority
-                .accept_delegation(hub, device, &target, &delegation, now)
+                .accept_delegation(hub, device, &target, &delegation, || Some(unix))
                 .map_err(|e| e.to_string())?;
             private_dir(wal.parent().ok_or("WAL parent")?)?;
             let files: BTreeMap<String, String> = setup["initial_files"]
@@ -227,7 +360,9 @@ impl Host {
                 return Err("recovered pending inbox needs explicit reconciliation".into());
             }
         }
-        let pin: TargetPin = serde_json::from_value(json!({"grant_generation":1,"delegation_generation":1,"native_schedule":{"trace_id":"0123456789abcdef0123456789abcdef","seed":7,"runtime_bytes":33554432,"stack_bytes":65536}})).map_err(|e| e.to_string())?;
+        let (grant_generation, delegation_generation, expires) =
+            renew_authority(&authority_path, hub, device, &target, &guest_key, unix)?;
+        let pin: TargetPin = serde_json::from_value(json!({"grant_generation":grant_generation,"delegation_generation":delegation_generation,"native_schedule":{"trace_id":"0123456789abcdef0123456789abcdef","seed":7,"runtime_bytes":33554432,"stack_bytes":65536}})).map_err(|e| e.to_string())?;
         let _guard = self.runtime.enter();
         let handler = DeviceHandler::new(
             DeviceConfig {
@@ -244,12 +379,14 @@ impl Host {
             },
             authority,
             root.join("unused-validator"),
-            Arc::new(now),
+            self.clock.clone(),
         )?;
         self.receivers.insert(
             name.into(),
             Receiver {
                 handler,
+                renew_at: expires.saturating_sub(RENEW_BEFORE),
+                journal: JournalIndex::default(),
                 target,
                 hub,
                 device,
@@ -259,7 +396,7 @@ impl Host {
     }
     pub fn event(&mut self, root: &Path, name: &str, event: Value) -> Result<Value> {
         self.provision(root, name, false)?;
-        let receiver = self.receivers.get(name).ok_or("receiver missing")?;
+        let receiver = self.receivers.get_mut(name).ok_or("receiver missing")?;
         let identity = digest(&coglet_runtime::cbor(&event)?);
         let request = |method: &str, params: Value| {
             let mut request = json!({"method":method,"target":receiver.target,"correlation_id":&digest(format!("{method}:{identity}").as_bytes())[..32],"timeout_ms":EVENT_DEADLINE_MS,"params":params});
@@ -331,11 +468,7 @@ impl Host {
             .ok_or("guest service absent")?;
         let locked = service.lock().map_err(|_| "guest service poisoned")?;
         let step = result["step"].as_u64().ok_or("guest step absent")?;
-        let journal = locked
-            .records()
-            .iter()
-            .find(|r| r["step"] == step)
-            .ok_or("committed step missing")?;
+        let journal = receiver.journal.find(locked.records(), step)?;
         if journal["status"] != "committed" {
             return Err("guest journal not committed".into());
         }
@@ -368,27 +501,158 @@ mod tests {
         json!({"source":guests::USER,"kind":"face.say","seq":seq,"logical_time":seq,"correlation_id":format!("{seq:032x}"),"payload":{"text":"native inbox test"}})
     }
     #[test]
+    fn journal_cursor_visits_only_new_records_and_resolves_old_receipts() {
+        let mut index = JournalIndex::default();
+        let mut records: Vec<Value> = (0..120)
+            .map(|step| json!({"step":step,"status":"committed"}))
+            .collect();
+        assert_eq!(index.find(&records, 119).unwrap()["step"], 119);
+        assert_eq!(index.cursor, 120);
+        // A historical row is deliberately unreadable: a full rescan fails.
+        records[0] = Value::Null;
+        records.push(json!({"step":120}));
+        assert_eq!(index.find(&records, 120).unwrap()["step"], 120);
+        assert_eq!(index.find(&records, 1).unwrap()["step"], 1);
+        assert_eq!(index.cursor, 121);
+        assert!(index.find(&records[..100], 1).is_err());
+    }
+
+    #[test]
+    fn expired_receivers_renew_on_open_and_live_refresh_without_losing_state() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let clock = Arc::new(AtomicU64::new(now().unwrap()));
+        let root = tempfile::tempdir().unwrap();
+        for name in ["face", "memory", "coworld"] {
+            let mut host = Host::new().unwrap();
+            let c = clock.clone();
+            host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+            host.provision(root.path(), name, true).unwrap();
+            let target = host.receivers[name].target.clone();
+            if name == "face" {
+                host.event(root.path(), name, event(1)).unwrap();
+            }
+            // Force expiry while the process remains open.
+            clock.fetch_add(GRANT_TTL + 1, Ordering::SeqCst);
+            host.provision(root.path(), name, false).unwrap();
+            assert_eq!(
+                host.receivers[name].handler.config().targets[&target].grant_generation,
+                2
+            );
+            if name == "face" {
+                host.event(root.path(), name, event(2)).unwrap();
+            }
+            drop(host);
+            // Reopen another day later, recovering the exact same installation.
+            clock.fetch_add(GRANT_TTL + 1, Ordering::SeqCst);
+            let mut host = Host::new().unwrap();
+            let c = clock.clone();
+            host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+            host.provision(root.path(), name, false).unwrap();
+            assert_eq!(host.receivers[name].target, target);
+            assert_eq!(
+                host.receivers[name].handler.config().targets[&target].grant_generation,
+                3
+            );
+            if name == "face" {
+                host.event(root.path(), name, event(3)).unwrap();
+            }
+            let db = root
+                .path()
+                .join(format!("{name}-receiver/authority.sqlite"));
+            let authority = Authority::open(&db).unwrap();
+            authority
+                .revoke_delegation(host.receivers[name].hub, &target)
+                .unwrap();
+            clock.fetch_add(GRANT_TTL + 1, Ordering::SeqCst);
+            assert!(
+                host.provision(root.path(), name, false)
+                    .unwrap_err()
+                    .contains("revoked")
+            );
+        }
+    }
+
+    #[test]
+    fn renewal_refuses_revoked_grants_and_missing_clock_without_partial_writes() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let clock = Arc::new(AtomicU64::new(now().unwrap()));
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::new().unwrap();
+        let c = clock.clone();
+        host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+        host.provision(root.path(), "face", true).unwrap();
+        let receiver = &host.receivers["face"];
+        let target = receiver.target.clone();
+        let hub = receiver.hub;
+        let db = root.path().join("face-receiver/authority.sqlite");
+        // Refuse unavailable time even while the live handler is cached.
+        host.clock = Arc::new(|| None);
+        assert!(
+            host.provision(root.path(), "face", false)
+                .unwrap_err()
+                .contains("trusted time")
+        );
+        let c = clock.clone();
+        host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+        // Revoke the last selected method: earlier rows must not be renewed.
+        let mut db = rusqlite::Connection::open(db).unwrap();
+        let tx = db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .unwrap();
+        Authority::revoke_grant_in(&tx, hub, "manage.step", Some(&target), 2).unwrap();
+        tx.commit().unwrap();
+        let snapshot = |db: &rusqlite::Connection| -> Vec<(String, String, String)> {
+            db.prepare("SELECT method,expires,generation FROM proto_grants ORDER BY method")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let before = snapshot(&db);
+        let delegation: String = db
+            .query_row("SELECT signed FROM proto_delegations", [], |r| r.get(0))
+            .unwrap();
+        clock.fetch_add(GRANT_TTL + 1, Ordering::SeqCst);
+        assert!(host.provision(root.path(), "face", false).is_err());
+        assert_eq!(snapshot(&db), before);
+        assert_eq!(
+            db.query_row::<String, _, _>("SELECT signed FROM proto_delegations", [], |r| r.get(0))
+                .unwrap(),
+            delegation
+        );
+        assert!(!host.receivers.contains_key("face"));
+    }
+
+    #[test]
     fn authenticated_face_repeats_reopen_and_kill_fence() {
         let root = tempfile::tempdir().unwrap();
         {
             let mut host = Host::new().unwrap();
             host.provision(root.path(), "face", true).unwrap();
-            let first = host.event(root.path(), "face", event(1)).unwrap();
+            // The configured shared-room Face sleeps until a trusted presence
+            // update establishes a nearby human. Keep speech/replay assertions
+            // on subsequent events rather than bypassing that room policy.
+            let mut presence = event(1);
+            presence["kind"] = json!("face.presence");
+            presence["payload"] = json!({"near":[{"name":"Steve","dist":8}]});
+            host.event(root.path(), "face", presence).unwrap();
+            let first = host.event(root.path(), "face", event(2)).unwrap();
             assert_eq!(
                 first["committed"]["journal"]["actions"][0]["capability"],
                 "speech.speak_chunk"
             );
             assert_eq!(
-                host.event(root.path(), "face", event(1)).unwrap()["replayed"],
+                host.event(root.path(), "face", event(2)).unwrap()["replayed"],
                 true
             );
             assert_eq!(
-                host.event(root.path(), "face", event(2)).unwrap()["replayed"],
+                host.event(root.path(), "face", event(3)).unwrap()["replayed"],
                 false
             );
         }
         let mut host = Host::new().unwrap();
-        let replay = host.event(root.path(), "face", event(1)).unwrap();
+        let replay = host.event(root.path(), "face", event(2)).unwrap();
         assert_eq!(replay["replayed"], true);
         assert_eq!(replay["committed"]["journal"]["actions"], json!([]));
         std::fs::write(
@@ -396,7 +660,7 @@ mod tests {
             br#"{"latched":true}"#,
         )
         .unwrap();
-        assert!(host.event(root.path(), "face", event(3)).is_err());
+        assert!(host.event(root.path(), "face", event(4)).is_err());
     }
     #[test]
     fn admitted_unexecuted_inbox_is_not_rebound_after_restart() {
