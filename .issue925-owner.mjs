@@ -1,0 +1,13 @@
+import { joinOwner } from './driver/src/owner.mjs';
+import { Rcon } from './driver/src/rcon.mjs';
+import { setupDemo, onJoinDemo } from './scripts/demo-coglet-setup.mjs';
+await setupDemo();
+const owner = await joinOwner({host:'127.0.0.1',port:Number(process.env.MC_PORT),username:process.env.CRAFTMAX_PLAYER,endClientTicks:true});
+console.log(await onJoinDemo());
+const rcon=await Rcon.connect({host:'127.0.0.1',port:Number(process.env.RCON_PORT),password:process.env.RCON_PASSWORD});
+for(const c of [`tp ${process.env.CRAFTMAX_PLAYER} 0.5 77 0.5`,'setblock 4 76 0 minecraft:stone']) console.log(c,await rcon.run(c));
+rcon.close();
+const close=()=>{owner.quit();process.exit(0)};
+process.on('SIGINT',close);process.on('SIGTERM',close);
+const Vec3=owner.bot.entity.position.constructor;
+setInterval(()=>{ owner.bot.lookAt(new Vec3(4.5,76.99,.5),true).catch(()=>{}); },100);
