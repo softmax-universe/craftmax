@@ -32,7 +32,7 @@ func readCommands(_ receive: ([String: Any]) -> Void) throws {
 // Hard capture cap; each outbound frame is at most 100 ms of 24 kHz mono PCM.
 let maxTurnSeconds: TimeInterval = 120
 func emit(_ value: [String: Any]) {
-    if let data = try? JSONSerialization.data(withJSONObject: value) {
+    if let data = try? JSONSerialization.data(withJSONObject: value, options: .withoutEscapingSlashes) {
         FileHandle.standardOutput.write(data + Data([10]))
     }
 }
@@ -235,9 +235,9 @@ final class Driver: NSObject {
             gestureTimer = Timer.scheduledTimer(withTimeInterval: OptionGesture.tapSeconds, repeats: false) { [weak self] _ in
                 guard let self = self, self.held, self.active else { return }
                 // Release HID time decides tap vs hold even if this timer ran first.
-                self.start(pressedAt: Date().timeIntervalSince1970 * 1000)
+                self.start(pressedAt: Int64((Date().timeIntervalSince1970 * 1000).rounded()))
             }
-        } else { start(pressedAt: Date().timeIntervalSince1970 * 1000) }
+        } else { start(pressedAt: Int64((Date().timeIntervalSince1970 * 1000).rounded())) }
     }
     // A generation fences queued microphone callbacks on blur/new press.
     var capturing: Int?
@@ -292,7 +292,7 @@ final class Driver: NSObject {
         audioEngine.prepare()
         try audioEngine.start()
     }
-    func start(pressedAt: Double) {
+    func start(pressedAt: Int64) {
         guard allowedFrontmost() else { return }
         fencePlayback()
         finish(send: false)
@@ -351,7 +351,7 @@ final class Driver: NSObject {
         }
         guard !ending else { return }
         ending = true
-        let releasedAt = Date().timeIntervalSince1970 * 1000
+        let releasedAt = Int64((Date().timeIntervalSince1970 * 1000).rounded())
         if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
         // Already queued chunks precede commit. No recognition/final timer on key-up.
         DispatchQueue.main.async { [weak self] in
