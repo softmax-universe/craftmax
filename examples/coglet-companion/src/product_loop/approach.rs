@@ -483,7 +483,11 @@ mod tests {
         let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
             if req["method"] == "mc.goto" {
                 let t = req["params"]["args"].clone();
-                let (x, y, z) = (t["x"].as_i64().unwrap(), t["y"].as_i64().unwrap(), t["z"].as_i64().unwrap());
+                let (x, y, z) = (
+                    t["x"].as_i64().unwrap(),
+                    t["y"].as_i64().unwrap(),
+                    t["z"].as_i64().unwrap(),
+                );
                 let in_wall = (x - 388).abs() == 2 || (z - 8).abs() == 2;
                 if y >= 80 || in_wall {
                     return json!({"status": "failed", "code": "unreachable"});
@@ -500,7 +504,11 @@ mod tests {
         assert_eq!(out["result"]["code"], "placed", "{calls:?}");
         let last = calls.last().unwrap();
         assert_eq!(last["params"]["args"], args);
-        assert!(calls.iter().any(|c| c["params"]["args"] == json!({"x": 388, "y": 79, "z": 8, "r": 1})));
+        assert!(
+            calls
+                .iter()
+                .any(|c| c["params"]["args"] == json!({"x": 388, "y": 79, "z": 8, "r": 1}))
+        );
     }
 
     #[test]
