@@ -36,8 +36,9 @@ export class MinecraftRunner {
     return OPTIONAL_OPERATIONS.includes(op) ? validateOptionalReceipt(raw, op, payload) : validateReceipt(raw, op, payload);
   }
   async app() { return registration(await this.io.registry(this.config.app), this.config); }
-  async observe() {
-    const app = await this.app();
+  async observe(authorization = null, app = null) {
+    app ??= await this.app();
+    if (authorization) capability(app, 'act', authorization.name, authorization.payload);
     const stateArgs = { body: this.config.body };
     capability(app, 'pull', this.config.state, stateArgs);
     const state = await this.io.pull(this.config.state, stateArgs, this.config.app);
@@ -65,12 +66,18 @@ export class MinecraftRunner {
     }
     return obs;
   }
-  async observeRoute(obs = null) {
+  async observeRoute(obs = null, authorization = null) {
     obs ??= await this.observe();
     // The host world read can yield to Stop, presence or movement. Never bind
     // its result to a state whose custody changed while that read was pending.
     const world = await this.io.observeWorld?.(structuredClone(obs));
-    const current = await this.observe();
+    const app = await this.app();
+    // At dispatch, recheck world after the last registry await, then reuse
+    // registration for the custody pull rather than opening another registry gap.
+    if (authorization && await this.io.observeWorld?.(structuredClone(obs)) !== world) {
+      throw new Error('custody_changed: world changed during registration refresh');
+    }
+    const current = await this.observe(authorization, app);
     for (const key of ['owner', 'claim', 'bodyTask']) {
       if (JSON.stringify(current[key]) !== JSON.stringify(obs[key])) throw new Error('custody_changed: observation changed during world read');
     }
@@ -94,7 +101,7 @@ export class MinecraftRunner {
       }
       let obs = await this.observe(); // Always a fresh pull after an act; no buffered pre-act state.
       if (obs.bodyTask !== null) throw new Error('body busy: do not adopt another running action');
-      const routeSkill = ['mark-worksite', 'return-route'].includes(this.task.skill);
+      const routeSkill = ['mark-worksite', 'return-route', 'navigate-waypoints'].includes(this.task.skill);
       if (routeSkill) {
         // Optional trusted host observation seam: canonical mc.state has no world ID.
         // No config/task/model string is accepted as an observed world.
@@ -122,13 +129,16 @@ export class MinecraftRunner {
         try {
           // Persistence yields to other owners. Re-read authorization after it,
           // not only before it; a revoked route cannot acquire an act meanwhile.
+          capability(await this.app(), 'act', name, payload);
           if (routeSkill) {
-            const current = await this.observeRoute();
+            const current = await this.observeRoute(null, { name, payload });
             if (current.bodyTask !== null) throw new Error('body busy');
-            const guard = this.definition.policy(current, structuredClone(this.state.mem));
+            const guard = this.definition.admit
+              ? this.definition.admit(current, this.state.mem)
+              : this.definition.policy(current, structuredClone(this.state.mem));
             if (guard.failed) throw new Error(guard.failed);
           }
-          capability(await this.app(), 'act', name, payload);
+          // No asynchronous registration read after the final custody guard.
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {

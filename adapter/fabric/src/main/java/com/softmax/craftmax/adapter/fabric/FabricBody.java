@@ -99,11 +99,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
-        // This host cannot apply Paper block-data strings. Refuse before admission
-        // (and retain the check/commit fence for callers using the world port).
         if(action.op().equals("mc.place") && action.args().containsKey("state")) {
-            done.accept(Result.rejected("unsupported", "explicit placement state unavailable on Fabric"));
-            return;
+            try { FabricPlacementState.apply(requested(action).defaultBlockState(), action.args().get("state")); }
+            catch (IllegalArgumentException e) { done.accept(Result.rejected("bad_args", "invalid placement state")); return; }
         }
         if(action.op().equals("mc.stop")) {
             presence.clear();
@@ -188,8 +186,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     ServerPlayer actor() {refreshOwner();return owner()!=null?owner():!runtime.requireOwnerOnline || away.runningRefusal()==null?protectionActor:null;}
     boolean claimed(BlockPos pos) {
-        return runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ())) && level().isInWorldBounds(pos)
-            && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
+        return level().isInWorldBounds(pos) && level().getWorldBorder().isWithinBounds(pos) && level().hasChunkAt(pos)
+            && runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ()));
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
@@ -315,6 +313,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         return null;
     }
+    @Override public boolean clearAir(Action a) {
+        BlockPos p = at(a);
+        // A clear no-op is not a remote block-identity observation or dig.
+        // Keep policy, loadedness and native protection ahead of the read;
+        // non-air still takes the ordinary reach/LOS and guarded writer path.
+        if (workRefusal() != null || !claimed(p) || !nativeInteraction(p)) return false;
+        var chunk = level().getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+        return chunk != null && chunk.getBlockState(p).isAir();
+    }
     @Override public String observeCheck(Action a) { return access(at(a)); }
     @Override public String observeCheckFrom(Action a, Vec3 feet) {
         return accessFrom(at(a),new net.minecraft.world.phys.Vec3(feet.x(),feet.y(),feet.z()));
@@ -322,14 +329,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
-        if (a.op().equals("mc.place") && a.args().containsKey("state")) return "unsupported";
+        if (a.op().equals("mc.place")) {
+            try { FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")); }
+            catch (IllegalArgumentException e) { return "bad_args"; }
+        }
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
             if (runtime.creativeHelper) {
-                if(current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
+                if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {
                 if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
                 ItemStack item = new ItemStack(current.getBlock());
@@ -339,7 +349,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            // Water has no solid placement collision: an owner standing in the
+            // basin must not interrupt its creative fill. Keep the occupied-block
+            // gate and every authorization/protection check; only exempt water
+            // from entity overlap, not arbitrary non-solid or survival blocks.
+            boolean water = runtime.creativeHelper && b == Blocks.WATER;
+            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
+                || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+                    || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
@@ -383,8 +400,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState()
-            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        BlockState after = Blocks.AIR.defaultBlockState();
+        if (!dig) {
+            BlockState base = requested(a).defaultBlockState();
+            BlockState connected = Block.updateFromNeighbourShapes(base, level(), p);
+            // In creative single-cell work an absent door half/support may resolve
+            // defaults to air. Do not parse the requested properties against air.
+            if (runtime.creativeHelper && connected.isAir()) connected = base;
+            after = FabricPlacementState.apply(connected, a.args().get("state"));
+        }
         if (!dig && !after.isAir() && before.equals(after)) {
             Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
             return new Result("done", "placed", "", evidence);
@@ -400,15 +424,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     static Result interrupted(String why) { return new Result("failed","interrupted",why,Map.of()); }
     List<Map<String,Object>> scan(int radius, int max) {
-        List<Map<String,Object>> out = new ArrayList<>(); BlockPos origin = entity.blockPosition();
-        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-radius,-radius,-radius), origin.offset(radius,radius,radius))) {
-            // Observation is bounded by loaded chunks and actual sight, not mutation claims.
-            if (!level().isInWorldBounds(p) || !level().hasChunkAt(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
-            BlockState s = level().getBlockState(p);
-            if (!s.isAir() && visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,radius)) out.add(Map.of("pos",pos(p),"block",blockId(s)));
-            if (out.size() == max) break;
-        }
-        return out;
+        return BlockScan.scan(position(),radius,max,c -> {
+            BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+            // Never load chunks for observation.
+            if(!level().isInWorldBounds(p) || !level().hasChunkAt(p)) return null;
+            BlockState s=level().getBlockState(p);
+            return s.isAir()?null:Map.of("pos",pos(p),"block",blockId(s));
+        },c -> {
+            BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+            return visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,Math.min(radius,BlockScan.QUERY_RADIUS));
+        });
     }
     List<Map<String,Object>> entities() {
         return level().getEntities(entity, entity.getBoundingBox().inflate(16), e -> visible(e.getEyePosition(), null,16))
@@ -475,7 +500,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
         owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);owner.put("stop_epoch",stopEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
-        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
+        // One bounded visibility pass serves both state views. Do not raycast
+        // the near region again, or build a huge snapshot only to truncate it.
+        List<Map<String,Object>> observed=online?scan(BlockScan.RADIUS,BlockScan.MAX_BLOCKS):List.of();
+        Vec3 at=position();
+        List<Map<String,Object>> near=observed.stream().filter(row -> {
+            @SuppressWarnings("unchecked") var p=(Map<String,Object>)row.get("pos");
+            return new BlockScan.Cell(((Number)p.get("x")).intValue(),((Number)p.get("y")).intValue(),
+                ((Number)p.get("z")).intValue()).distanceSquared(at)<=16;
+        }).toList();
+        result.put("owner",owner); result.put("near",near); result.put("scan",observed); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {
         BlockEntity be = level().getBlockEntity(p);

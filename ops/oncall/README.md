@@ -29,14 +29,15 @@ Models and launch numbers remain David's decisions. No SLA is set here.
 ## Alert index
 
 Generated rules still link the stable metrics README anchors; each of those
-anchors links here. Include the exporter-failure alert as well as the eight in
-#79. For every row, execute checks 1–3 in order; do containment first for safety.
+anchors links here. For every row, execute checks 1–3 in order. Do containment
+first for safety.
 
 | Alert | Runbook |
 | --- | --- |
 | CraftmaxConnectionDown | [Connection down](#connection-down) |
 | CraftmaxRejectSpike | [Reject spike](#reject-spike) |
 | CraftmaxStuckRate | [Stuck rate](#stuck-rate) |
+| CraftmaxServerLagging | [Server lagging](#server-lagging) |
 | CraftmaxReplyLatency | [Reply latency](#reply-latency) |
 | CraftmaxVillagerFallback | [Villager fallback](#villager-fallback) |
 | CraftmaxModelErrors | [Model errors](#model-errors) |
@@ -95,6 +96,19 @@ it is not a count of all grounding requests or every unfinished job.
 Contain: stop affected jobs or ask owners for help, pause expansion. Tell service
 responder, server lead for world/claim issues. Recovery needs independently
 confirmed completion/progress for every expected canary, not just idle or routed.
+
+## Server lagging
+
+Meaning: average tick execution exceeds 50 ms for two minutes with fresh samples.
+Helper reply latency alerts are held for the affected server while lag is fresh.
+
+1. Check `craftmax_server_mspt`, `craftmax_server_tps` and the sample timestamp.
+2. Inspect Paper tick workload and recent plugin or world activity changes.
+3. Confirm that fresh samples have recovered to 50 ms or below and check reply
+   latency again once suppression clears.
+
+Contain: pause new load on the affected server. Tell the server lead and notify
+the service responder if players or helper jobs are affected.
 
 ## Reply latency
 
