@@ -227,6 +227,28 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && op == "mc.place"
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A roofed shell puts the overhead stance (y + 2) inside or above the
+        // ceiling, so furnishing its interior stays out of reach. Stand one
+        // block above the cell, then in the adjacent interior cells, after
+        // the lateral fallbacks (which land in or outside the walls of a 3x3 room).
+        // Feet at y + 1 never overlap the target cell.
+        for (dx, dz) in [(0i64, 0i64), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let target = json!({
+                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                "y": (y + 1).clamp(-64, 319),
+                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -447,6 +469,38 @@ mod tests {
         );
         assert_eq!(calls[1]["params"]["deadline_s"], 15);
         assert_eq!(calls[2]["params"]["args"], args);
+    }
+
+    #[test]
+    fn creative_sandbox_place_furnishes_roofed_interior_from_inside_stance() {
+        // Loopback geometry fixture for the enclosed cottage (#947): floor y=77,
+        // roof y=81, walls at x/z +-2 around the 3x3 interior centred on
+        // (388, 8). The overhead stance (y+2) sits inside the roof and the
+        // lateral stances sit in the walls; only a stance inside the room, one
+        // block above the furniture cell, has an unobstructed ray.
+        let args = json!({"x": 388, "y": 78, "z": 8, "block": "minecraft:red_bed"});
+        let mut feet = json!({"x": 392, "y": 77, "z": 8});
+        let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
+            if req["method"] == "mc.goto" {
+                let t = req["params"]["args"].clone();
+                let (x, y, z) = (t["x"].as_i64().unwrap(), t["y"].as_i64().unwrap(), t["z"].as_i64().unwrap());
+                let in_wall = (x - 388).abs() == 2 || (z - 8).abs() == 2;
+                if y >= 80 || in_wall {
+                    return json!({"status": "failed", "code": "unreachable"});
+                }
+                feet = t.clone();
+                return json!({"status": "done", "code": "arrived", "evidence": {"pos": feet}});
+            }
+            if feet["y"] == 79 && (feet["x"].as_i64().unwrap() - 388).abs() <= 1 {
+                json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+            } else {
+                rej("out_of_reach")
+            }
+        });
+        assert_eq!(out["result"]["code"], "placed", "{calls:?}");
+        let last = calls.last().unwrap();
+        assert_eq!(last["params"]["args"], args);
+        assert!(calls.iter().any(|c| c["params"]["args"] == json!({"x": 388, "y": 79, "z": 8, "r": 1})));
     }
 
     #[test]
