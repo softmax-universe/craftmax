@@ -82,6 +82,7 @@ impl Fabric {
         tokio::spawn(async move {
             let mut n = 0u64;
             let mut pending = std::collections::BTreeMap::new();
+            let mut captures = std::collections::BTreeMap::new();
             let mut operations = std::collections::BTreeMap::<String, String>::new();
             loop {
                 tokio::select! {
@@ -94,6 +95,23 @@ impl Fabric {
                     } => {
                         let Some((method, mut params, reply)) = call else { break };
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                        let restore = params.as_object_mut().and_then(|p|p.remove("_restore_fence"));
+                        if let Some(expected) = &restore {
+                            if !paused.load(std::sync::atomic::Ordering::SeqCst) || !telemetry.lock().map(|t|crate::creative_undo::fenced(&t,expected)).unwrap_or(false) {
+                                let _=reply.send(Err("restore dispatch fenced".into())); continue;
+                            }
+                        }
+                        let part = params.as_object_mut().and_then(|p|p.remove("_undo_part"));
+                        let capture = if restore.is_none() && matches!(method.as_str(),"mc.place"|"mc.dig"|"mc.fill_area"|"mc.clear_area"|"mc.blueprint") {
+                            telemetry.lock().ok().and_then(|t| {
+                                let body=&params["body"];
+                                let action=&params["_product_action"];
+                                if !crate::creative_undo::creative(&t,body) || action.is_null() {return None;}
+                                Some(crate::creative_undo::Capture::new(crate::creative_undo::scope(&t,body),
+                                    json!({"job":t.product["active"]["correlation"],"task":action,"part":part.unwrap_or_else(||json!(format!("{}:{}",method,params["args"])))}),
+                                    &t.state["data"]["scan"]))
+                            })
+                        } else {None};
                         let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
                             let valid=telemetry.lock().map(|t| t.action_authorized(&action)
@@ -108,6 +126,7 @@ impl Fabric {
                         // Sync the dispatch attempt before crossing the adapter boundary.
                         let recorded=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("dispatch-attempt",&json!(id),&json!(method),Value::Null,"daemon",Value::Null));
                         if recorded.is_err() {let _=reply.send(Err("trace unavailable; not dispatched".into()));continue;}
+                        if let Some(capture)=capture { captures.insert(id.clone(),capture); }
                         operations.insert(id.clone(),method);
                         if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                             let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
@@ -121,6 +140,9 @@ impl Fabric {
                                 if v["jsonrpc"] != "2.0" { break; }
                                 if let Some(id) = v["id"].as_str() {
                                     if let Some(reply) = pending.remove(id) {
+                                        if let Some(capture)=captures.remove(id) {
+                                            if let Ok(mut t)=telemetry.lock() {t.undo.record(capture,&v);}
+                                        }
                                         let op=operations.remove(id).unwrap_or_default();
                                         let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
                                         let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("result",&json!(id),&json!(op),status,"adapter",v.clone()));
