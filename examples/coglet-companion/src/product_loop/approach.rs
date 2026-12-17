@@ -208,8 +208,15 @@ pub(super) async fn call_with_approach(
             )
             .await
         else {
-            continue;
+            // Unknown movement outcome: do not queue another flight behind it.
+            break;
         };
+        if receipt_status(&moved) == Some("timed_out") {
+            // A spent approach deadline is the end of this recovery attempt, not
+            // a fresh 15s allowance for every cardinal fallback. Return the actual
+            // work refusal so Slow can replan without consuming the observer budget.
+            break;
+        }
         if receipt_status(&moved) != Some("done") {
             continue;
         }
@@ -358,6 +365,24 @@ mod tests {
             json!({"x": 345, "y": 80, "z": 8, "r": 1})
         );
         assert_eq!(calls[3]["params"]["deadline_s"], 15);
+    }
+
+    #[test]
+    fn christmas_tree_approach_deadline_does_not_start_four_more_flights() {
+        let deadline = json!({"status": "timed_out", "code": "deadline", "evidence": {"pos": {"x": 340.5, "y": 77, "z": 8.5}}});
+        let (out, calls) = run_creative_place_case(
+            Value::Null,
+            json!({"x": 344, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"}),
+            vec![rej("out_of_reach"), deadline],
+        );
+        assert_eq!(
+            calls.len(),
+            2,
+            "an exhausted flight must return to the planner, not renew its deadline at every fallback"
+        );
+        // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
+        assert_eq!(out["result"]["status"], "rejected");
+        assert_eq!(out["result"]["code"], "out_of_reach");
     }
 
     #[test]
