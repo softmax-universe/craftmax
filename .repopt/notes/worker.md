@@ -1,14 +1,10 @@
 # CraftMax worker notes
-- App Mini One (`daveey-mini-1`): `docs/runbooks/craftmax-app-mini-one.md`; preserve PR #509.
+- App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
-Flightdeck JS orchestration deleted; old Deck commands inactive.
-Commands: `examples/flightdeck/README.md`; daemon:25801.
-Transport smoke≠model/world/acoustic/train-readiness proof.
-Overlay: `docs/runbooks/provenance-overlay.md`.
-Owner: evals/owner/helper-ui.README.md.
-Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; historical Deck commands inactive. Transport smoke≠model/world/acoustic/train-readiness proof.
+Flightdeck JS orchestration deleted; old Deck commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness proof.
+Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
