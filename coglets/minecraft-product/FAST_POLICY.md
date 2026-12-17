@@ -26,8 +26,13 @@ USER-source fast_policy.rollback needs no payload and calls SDK rollback()
 offline. It consumes the previous policy, never oscillates back into the bad
 version, and preserves the version high-water mark and surprised-action bans.
 Three consecutive surprises followed by a model error also attempt rollback.
-PolicyState construction uses its serde representation only on the trusted
-installation path because the SDK AcceptedPolicy constructor is driver-private.
+Policy installation, admission, Surprise/nonrepeat decisions and automatic rollback
+run through SDK GuardedLoop::wake. The product Host bridge maps SDK private files
+to persisted policy/surface fields and presents only owner-admitted controls. SDK
+effect proposals never emit a second world action or invoke a second model: the
+existing product dispatcher and Slow request path remain the only writers.
+Fractional receipt numbers are projected as decimal text for the integer-only SDK
+ABI; original Minecraft receipts and planner evidence retain their numbers.
 
 Verification:
 

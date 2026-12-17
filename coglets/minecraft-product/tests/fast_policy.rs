@@ -36,7 +36,7 @@ fn missing_expected_result_surprises_and_cannot_repeat_or_claim_done() {
     h.request(); plan(&mut h,json!([query("inventory"),query("ground")]));
     receipt(&mut h,json!({}));
     assert_eq!(acts(&h),1); assert_eq!(h.models.len(),2);
-    assert_eq!(state(&h)["fast_policy"]["last_surprise"]["action"]["kind"],"mc.query");
+    assert_eq!(state(&h)["fast_policy"]["surface"]["last_surprise"]["action"]["kind"],"mc.query");
     plan(&mut h,json!([query("inventory")]));
     assert_eq!(acts(&h),1,"Slow cannot blindly repeat the failed operation");
     let id = h.models.last().unwrap().id.clone();

@@ -19,7 +19,7 @@ fn forbidden_outcome_escalates_and_blocks_repeat() {
     assert_eq!(h.models.len(),2);
     assert_eq!(h.actions.iter().filter(|a|a.capability=="minecraft.act").count(),1);
     let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    assert!(!state["fast_policy"]["last_surprise"]["not_expected"].is_null());
+    assert!(!state["fast_policy"]["surface"]["last_surprise"]["not_expected"].is_null());
     let req=h.models[1].id.clone(); h.plan(&req,json!({"skill":"query","args_json":"{\"what\":\"inventory\"}"}));
     assert_eq!(h.actions.iter().filter(|a|a.capability=="minecraft.act").count(),1);
 }
@@ -46,7 +46,7 @@ fn factory_success_must_verify_before_settlement_and_cannot_repeat() {
     h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"factory","result":{"status":"done","evidence":{"ticket_id":"11111111111111111111111111111111","requested_capability":"dance"}}}).to_string()}),CORR).unwrap();
     assert_eq!(h.models.len(),2,"unverified Factory success must escalate to Slow");
     let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    assert_eq!(state["fast_policy"]["last_surprise"]["action"]["kind"],"factory.request");
+    assert_eq!(state["fast_policy"]["surface"]["last_surprise"]["action"]["kind"],"factory.request");
     assert!(!state["active"].is_null());
     assert!(!h.actions.iter().any(|a|a.capability=="product.report" && a.args["status"].as_text()==Some("waiting_for_factory")));
     let req=h.models[1].id.clone(); h.plan(&req,action);
