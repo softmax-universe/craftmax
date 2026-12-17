@@ -1,9 +1,4 @@
 # CraftMax worker notes
-- App: `docs/runbooks/craftmax-app-mini-one.md`.
-
-Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP/native QUIC helper fixtures≠acoustics/Paper.
-
-Flightdeck JS deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness.
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
@@ -24,13 +19,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Azalea: azalea-owner README.
 
 - Mood outranks HUD clear.
-- Flight exhaustion: failed/no_path (TaskRunnerTest/movement conformance); stuck collectors use golems.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
-- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
-- `docs/runbooks/native-model-resilience.md`: strict `Decision` action object; args_json encoded. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity≠live latency.
 - Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline). Strict `Decision`: action object; only args_json encoded JSON. `cargo test -p craftmax-minecraft-product --test output_contract`: dispatch parity≠live latency.
 - `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
