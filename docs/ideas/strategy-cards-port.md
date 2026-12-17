@@ -54,6 +54,18 @@ owner/presence/Stop isolation, current claim/observation precedence, missing got
 failed goto and unknown-receipt no replay. Run `npm --prefix skills/cogent test`.
 The rest of #144 remains open.
 
+## Explicit navigate-waypoints subset evidence
+
+`skills/cogent/navigate-waypoints.js` freezes 1..32 explicit destinations in an
+expected world. It dispatches only `mc.goto`, requiring correlated success and a
+fresh post-dispatch arrival observation before each advance and final completion.
+Stop/presence/owner/world/claim/target changes and uncertain receipts terminate
+without replay. It does not discover paths or write worksite memory/registries.
+The authoritative host `observeWorld` seam is required, so the shipped CLI refuses
+execution. `tests/navigate-waypoints.test.mjs` and `npm --prefix skills/cogent test`
+are offline synthetic proof only, not Paper qualification. #144 remains open for
+the other cards/catalog acceptance.
+
 ## Haul endpoint subset evidence
 
 `skills/cogent/haul.js` rejects non-integer coordinates, identical endpoints,

@@ -186,8 +186,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     ServerPlayer actor() {refreshOwner();return owner()!=null?owner():!runtime.requireOwnerOnline || away.runningRefusal()==null?protectionActor:null;}
     boolean claimed(BlockPos pos) {
-        return runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ())) && level().isInWorldBounds(pos)
-            && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
+        return level().isInWorldBounds(pos) && level().getWorldBorder().isWithinBounds(pos) && level().hasChunkAt(pos)
+            && runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ()));
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
@@ -313,6 +313,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         return null;
     }
+    @Override public boolean clearAir(Action a) {
+        BlockPos p = at(a);
+        // A clear no-op is not a remote block-identity observation or dig.
+        // Keep policy, loadedness and native protection ahead of the read;
+        // non-air still takes the ordinary reach/LOS and guarded writer path.
+        if (workRefusal() != null || !claimed(p) || !nativeInteraction(p)) return false;
+        var chunk = level().getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+        return chunk != null && chunk.getBlockState(p).isAir();
+    }
     @Override public String observeCheck(Action a) { return access(at(a)); }
     @Override public String observeCheckFrom(Action a, Vec3 feet) {
         return accessFrom(at(a),new net.minecraft.world.phys.Vec3(feet.x(),feet.y(),feet.z()));
@@ -340,7 +349,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            // Water has no solid placement collision: an owner standing in the
+            // basin must not interrupt its creative fill. Keep the occupied-block
+            // gate and every authorization/protection check; only exempt water
+            // from entity overlap, not arbitrary non-solid or survival blocks.
+            boolean water = runtime.creativeHelper && b == Blocks.WATER;
+            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
+                || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+                    || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";

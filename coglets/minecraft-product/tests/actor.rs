@@ -122,3 +122,40 @@ fn blueprint_dispatch_uses_actor_build_program() {
     let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
     assert_eq!(wire,json!({"program":"build_plan","params":{"steps":[{"op":"mc.blueprint","args":args}]}}));
 }
+#[test]
+fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating() {
+    let clear = json!({"x":-4,"y":65,"z":10,"x2":12,"y2":76,"z2":22,"floor_y":64});
+    let slab = json!({"x":-3,"y":65,"z":11,"x2":11,"y2":65,"z2":21,"block":"minecraft:stone_bricks"});
+    let steps = json!([
+        {"skill":"clear_area","args_json":clear.to_string()},
+        {"skill":"fill_area","args_json":slab.to_string()}
+    ]);
+    let (op, wire) = skill(&Step{skill:"build_plan".into(),args_json:json!({"steps":steps}).to_string()}).unwrap();
+    assert_eq!(op, "actor.assign_program");
+    assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[
+        {"op":"mc.clear_area","args":clear},
+        {"op":"mc.fill_area","args":slab}
+    ]}}));
+
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"Build a farmhouse","advertised_ops":["mc.fill_area","mc.place"]}),&corr).unwrap();
+    let req = h.models[0].id.clone();
+    h.plan(&req, json!({"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}));
+    assert!(!h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+    let prompt_err: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt_err["plan_validation_errors"].to_string().contains("unadvertised"));
+
+    // A 4097..=8192-byte build_plan surfaces the real schema error rather than a false byte-limit error.
+    let invalid_steps: Vec<Value> = (0..64).map(|i| json!({"skill":"place","args_json":json!({"x":i,"y":65,"z":0,"block":"minecraft:stone"}).to_string()}))
+        .chain(std::iter::once(json!({"skill":"stop","args_json":"{}"})))
+        .collect();
+    let invalid_payload = json!({"steps":invalid_steps}).to_string();
+    assert!(invalid_payload.len() > 4096 && invalid_payload.len() <= 8192);
+    let mut h2 = MemoryHost::default();
+    h2.event(USER,"user.request",json!({"intent":"Build","advertised_ops":["mc.place","mc.stop"]}),&corr).unwrap();
+    let req2 = h2.models[0].id.clone();
+    h2.plan(&req2, json!({"skill":"build_plan","args_json":invalid_payload}));
+    let prompt_err2: Value = serde_json::from_str(h2.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
+    assert!(!reason.contains("exceeds byte limit"), "{reason}");
+}

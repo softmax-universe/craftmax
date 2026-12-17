@@ -1,5 +1,29 @@
 # Editable Minecraft strategy skills
 
+## Explicit waypoint navigation (bounded subset of #144)
+
+`navigate-waypoints` accepts only a structured task, for example:
+
+```json
+{"id":"visit-1","skill":"navigate-waypoints","params":{"world":"observed-world-id","waypoints":[{"x":12,"y":64,"z":0},{"x":16,"y":64,"z":0}]}}
+```
+
+Required invariant: freeze 1..32 complete integer destinations in the explicit
+world and visit them in order using only `mc.goto` (radius 1, deadline 60s).
+Advance only on the correlated single-use `done/arrived` receipt AND a fresh
+post-dispatch state sequence/position within radius 1, including final arrival.
+Owner/app/body/world, Stop/presence epochs and claim must stay unchanged; every
+endpoint must remain inside the current claim. Missing/late/duplicate/failed
+receipts, stale state, changed targets, occupancy or lost custody terminate
+without replay. In-flight restart remains outcome-unknown.
+
+Like the worksite subset below, this requires the authoritative `observeWorld`
+host seam; the shipped CLI cannot execute it. The task's world string is only
+an expected identity, never an observation. There is no prose parsing, discovery,
+registry edit, route memory write, traversal witness or generic engine here.
+`node --test skills/cogent/tests/navigate-waypoints.test.mjs` exercises synthetic
+offline IO, not Paper/path proof; terminal evidence remains `unverified`.
+
 ## Observed worksites (endpoint-only subset of #144)
 
 `mark-worksite` (`mark worksite [name]`, `remember worksite [name]`,
