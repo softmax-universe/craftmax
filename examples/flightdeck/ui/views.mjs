@@ -10,6 +10,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   let selectedY = null;
   let busFilter = 'all';
   let activeTab = 'build';
+  let chatInitialized = false;
   const filters = { ops: true, tools: true, thoughts: true, hud: false };
 
   const readStore = key => {
@@ -151,13 +152,14 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     if (!pill) return;
     const id = activeBodyId();
     const st = id ? bodyStates.get(id) : null;
-    if (!st) { pill.textContent = id ? `Helper ${id}` : 'No helper telemetry'; return; }
-    const label = st.name ? `${st.name} (${id})` : id;
+    if (!st) { pill.textContent = id ? `Helper ${id}` : 'No helper telemetry'; pill.title = ''; return; }
+    const label = st.name || id;
     const pos = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z)
       ? `(${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})`
       : 'xyz ?';
     const hp = Number.isFinite(st.hp) ? `hp ${Math.round(st.hp)}` : '';
     pill.textContent = [label, pos, hp].filter(Boolean).join(' · ');
+    pill.title = `${st.name ? `${st.name} (${id})` : id}${pos ? ` · ${pos}` : ''}${hp ? ` · ${hp}` : ''}`;
   }
 
   function syncBodyList() {
@@ -179,10 +181,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute?.('aria-pressed', String(id === active));
-      const label = st.name ? `${st.name} · ${id}` : id;
+      const label = st.name || String(id).slice(0, 12);
       btn.textContent = label;
       const finite = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z);
-      btn.title = finite ? `${label} @ (${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})` : label;
+      btn.title = `${st.name ? `${st.name} (${id})` : id}${finite ? ` @ (${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})` : ''}`;
       btn.addEventListener('click', async () => {
         if (node('body')) node('body').value = id;
         renderHelperPill(); renderRosterChips(); renderFloorplan();
@@ -223,19 +225,37 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     }
   }
 
+  function formatActArgs(args) {
+    const p = args?.parsed_args && typeof args.parsed_args === 'object' ? args.parsed_args
+      : args?.args && typeof args.args === 'object' ? args.args : args;
+    if (!p || typeof p !== 'object') return '';
+    if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)) {
+      const tail = Number.isFinite(p.x2) && Number.isFinite(p.y2) && Number.isFinite(p.z2) ? ` → (${p.x2},${p.y2},${p.z2})` : '';
+      return [p.block?.replace?.(/^minecraft:/, ''), `(${p.x},${p.y},${p.z})${tail}`].filter(Boolean).join(' ');
+    }
+    const keys = Object.entries(p).filter(([k]) => !['args_json', 'parsed_args', 'op'].includes(k))
+      .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`);
+    return keys.join(' ').slice(0, 140);
+  }
+
+  function activeHelperName() {
+    const id = activeBodyId();
+    return (id && bodyStates.get(id)?.name) || 'Helper';
+  }
+
   function toFeedEntry(type, data, sequence) {
     const cap = data?.capability;
     const args = data?.args ?? {};
     if (type === 'chat' && (typeof data?.text === 'string' || typeof data === 'string')) {
       return { seq: sequence, layer: 'chat', tone: data?.role === 'user' ? 'user' : 'reply',
-        label: data?.role === 'user' ? 'You' : 'Helper', text: typeof data === 'string' ? data : data.text };
+        label: data?.role === 'user' ? 'You' : activeHelperName(), text: typeof data === 'string' ? data : data.text };
     }
     if (type === 'voice.hud' && typeof data?.text === 'string') {
       return { seq: sequence, layer: 'hud', tone: 'listening', label: 'HUD', text: data.text };
     }
     if (type === 'action') {
       if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
-        return { seq: sequence, layer: 'chat', tone: 'reply', label: cap, text: args.text };
+        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
       }
       if (cap === 'product.report') {
         return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
@@ -247,7 +267,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
       if (cap) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: cap,
-          text: String(args.op ?? args.program ?? JSON.stringify(args).slice(0, 140)) };
+          text: formatActArgs(args) || String(args.op ?? args.program ?? JSON.stringify(args).slice(0, 140)) };
       }
     }
     if (type === 'build-plan') {
@@ -261,7 +281,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
       if (cap === 'minecraft.act' || args.op || args.skill) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: args.op ?? args.skill ?? 'minecraft.act',
-          text: JSON.stringify(args.args ?? args).slice(0, 140) };
+          text: formatActArgs(args) };
       }
     }
     return null;
@@ -270,6 +290,8 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   function renderChatFeed() {
     const feed = node('chat-feed');
     if (!canBuildDom || typeof feed?.replaceChildren !== 'function') return;
+    const hasScroll = Number.isFinite(feed.scrollHeight) && Number.isFinite(feed.clientHeight);
+    const atBottom = !chatInitialized || !hasScroll || (feed.scrollHeight - (feed.scrollTop ?? 0) - feed.clientHeight) <= 36;
     const visible = chatEntries.filter(e =>
       e.layer === 'chat' ||
       (e.layer === 'ops' && filters.ops) ||
@@ -322,6 +344,8 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       return;
     }
     feed.replaceChildren(...items);
+    chatInitialized = true;
+    if (atBottom && Number.isFinite(feed.scrollHeight)) feed.scrollTop = feed.scrollHeight;
   }
 
   function renderMaterials() {
@@ -372,6 +396,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const ptsX = slice.map(c => c.x), ptsZ = slice.map(c => c.z);
     const finitePos = st?.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.z);
     if (finitePos) { ptsX.push(Math.floor(st.pos.x)); ptsZ.push(Math.floor(st.pos.z)); }
+    const look = st?.owner?.snapshot?.looking_at ?? st?.owner?.looking_at;
+    const finiteLook = look && Number.isFinite(look.x) && Number.isFinite(look.z)
+      && (!finitePos || Math.hypot(look.x - st.pos.x, look.z - st.pos.z) <= 24);
+    if (finiteLook) { ptsX.push(Math.floor(look.x)); ptsZ.push(Math.floor(look.z)); }
     if (!ptsX.length) return;
     const pad = finitePos ? 4 : 1;
     const minX = Math.min(...ptsX) - pad, maxX = Math.max(...ptsX) + pad;
@@ -383,7 +411,6 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       ctx.fillStyle = blockColor(c.block);
       ctx.fillRect(ox + (c.x - minX) * cell + 1, oz + (c.z - minZ) * cell + 1, Math.max(2, cell - 2), Math.max(2, cell - 2));
     }
-    const look = st?.owner?.snapshot?.looking_at ?? st?.owner?.looking_at;
     if (finitePos) {
       const hx = ox + (st.pos.x - minX + 0.5) * cell;
       const hz = oz + (st.pos.z - minZ + 0.5) * cell;
@@ -604,6 +631,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
 
   return {
     reset() {
+      chatInitialized = false;
       chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
       currentVoxels = []; bodyStates.clear();
       if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
