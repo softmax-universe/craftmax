@@ -5,7 +5,6 @@ Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 Owner: evals/owner/helper-ui.README.md.
-Thin Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; historical Deck commands inactive. Transport smoke≠model/world/acoustic/train-readiness proof.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
