@@ -15,6 +15,21 @@
       {"kind": "ImportDeclaration", "specifier": "../../jobs/small-saved-score.mjs", "target": "evals/jobs/small-saved-score.mjs", "signature": "259f79c3e25c37d5fac9a2b9c5bc0bf8289a4c162bd4148dd85b058b3514c045"}
     ]
   },
+  "evals/colympics/maze-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e09de5b14f0d39db6b0f6a71a3b6acac68f2e4c1544b1a78c566a4f44a668064",
+    "callsSignature": "6a9775beab8a674e24258f398d01b01102b582bfd9f2fc82e935e298f47dc415",
+    "callCount": 93,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/replay/fork-probe.mjs": {
     "classification": "fixture-only",
     "executableSignature": "ea4d6a31e3007757412bed25d32edd3e03cf1df4298958f3059a6b22a6ac0d05",

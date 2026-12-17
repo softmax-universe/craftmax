@@ -560,4 +560,16 @@ mod tests {
         );
         assert!(!segs.all_done());
     }
+
+    #[test]
+    fn normalize_timing_rounds_float_timestamps_to_profile_integers() {
+        let normalized = ingress::normalize_timing(json!({
+            "t_ptt_press": 1797500700123.6,
+            "t_ptt_release": 1797500701456.2,
+            "ok_int": 42
+        }));
+        assert_eq!(normalized["t_ptt_press"].as_u64(), Some(1797500700124));
+        assert_eq!(normalized["t_ptt_release"].as_u64(), Some(1797500701456));
+        assert_eq!(normalized["ok_int"].as_u64(), Some(42));
+    }
 }
