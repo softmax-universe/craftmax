@@ -60,8 +60,6 @@ Face waits (startup too) are bounded; timeout preserves original Slow handoff. N
 
 ## Suggested commands
 
-CI: `python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py`.
-
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
 
 - Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
