@@ -1,10 +1,10 @@
 ---
-status: active
+status: shipped
 proposal_id: recorded-action-stall-audit
 origin: "critic:craftmax-saturation"
 created: 2026-12-10
 subsystems: [evals]
-touched_paths: [evals/audits/, evals/test/, evals/package.json, docs/specs/active/2026-12-10-recorded-action-stall-audit.md]
+touched_paths: [evals/audits/, evals/test/, evals/package.json, docs/specs/implemented/2026-12-10-recorded-action-stall-audit.md]
 critic_verdict: auto_approved
 requires_human_choice: false
 patch_kind: capability
@@ -80,6 +80,41 @@ Non-goals: parent #141's fork probe, prompt-wording experiment, model deadline f
 
 | Slice | Work | Depends on | Completion |
 | --- | --- | --- | --- |
-| AS-1 | One PR: pure scoped action-stall audit, local CLI, negative/privacy tests and short usage README | Existing main contracts only | Exact-head independent cold review; required CI and repository acceptance green; squash-merge and read back MERGED. Preserve this routed spec in that PR. Part of #141, never Closes #141. |
+| AS-1 (delivered, PR #216) | Historical frozen scope — one PR: pure scoped action-stall audit, local CLI, negative/privacy tests and short usage README | Existing main contracts only | Exact-head independent cold review; required CI and repository acceptance green; squash-merge and read back MERGED. Preserve this routed spec in that PR. Part of #141, never Closes #141. |
 
-Promotion does not imply implementation or publication. The promoter's attached routed document is the durable input; the independent builder owns code, tests, review, CI and landing. Do not make the nonblocking saturation card a delivery prerequisite.
+Promotion alone did not imply implementation or publication. AS-1 is now delivered
+by PR #216; retain the frozen contract above as acceptance provenance, not new
+builder supply. The nonblocking saturation card was not a delivery prerequisite.
+
+## Delivery reconciliation (2026-12-14)
+
+Audited on main `f7175f96` (not a new implementation request). Delivery cost,
+worker runs and active minutes were not recovered; estimates above remain
+forecasts, not actuals. No physical/Paper, live-model or production metric claim.
+
+AS-1 is complete: [PR #216](https://github.com/softmax-universe/craftmax/pull/216)
+merged 2026-12-10T10:44:08Z as
+`885571cb9bf522aea80afdbdce693e8a475aa0b8`, verified ancestor of audited main.
+[Independent exact-head approval](https://github.com/softmax-universe/craftmax/pull/216#issuecomment-7583104423)
+references final head `a61f73772efa18dd4c2bdd0d6bad151154800013`.
+`gh pr checks 216 --required` reports all six required checks pass
+(regression-gate, regression-gate-physical, demo, repopt-hygiene, villager-pack,
+require-job-timeouts). These are original delivery checks, not this docs PR's CI.
+
+| Contract / acceptance | Source and exercised proof | Outcome |
+| --- | --- | --- |
+| Bounded regular non-symlink local input; malformed/truncated/causal/session gaps fail safe (case 4) | `evals/audits/run.mjs:9-30`; `action-stalls.mjs:52-62`; `evals/test/action-stalls.test.mjs:191-215` | Pass |
+| Scoped dispatch/receipt joins, excluded operations, uncertain denominator and unmatched receipts (case 2) | `action-stalls.mjs:59-108`; tests `:84-152` | Pass |
+| Exact 6/10 rejected/failed split, >0.5 threshold, half/normal/empty controls and incomplete semantics (case 1) | `action-stalls.mjs:25-30,109-127`; tests `:61-82,107-139` | Pass |
+| Scoped integer coordinate targets, unknown/redacted controls, null no-op (case 3) | `action-stalls.mjs:16-20,32-42,104-127`; tests `:74-78,84-104,154-169` | Pass |
+| Deterministic aggregate-only CLI, no private canaries/path/coordinates/new files; immutable input on success/failure; actual guarded CLI networking refusal (cases 4-5) | `run.mjs:33-45`; tests `:49-82,171-220` | Pass |
+| Reuse projected-result/session validation, no report/connector product edits, no gate/authority grant; short usage docs | Imports in `action-stalls.mjs:1-4`; `evals/audits/README.md`; PR #216 diff and passing report/WireLog suites | Pass |
+
+Executed the exact guarded section 3 focused command: 12/12 pass, including
+actual child CLI executions (not API-only). Existing report: 16/16 pass; existing
+WireLog: 31/31 pass. Repository-wide evals/fast/doctor results are recorded below.
+No AS-1 clause remains unknown or failed. Counts are authored-fixture diagnostic
+coverage, not an observed production stall measurement or physical no-effect proof.
+Parent #141 stays open/unshipped: fork probe, prompt experiments, deadline fallback,
+role-play red-team, goal-serving classification and other umbrella work remain
+outside this subset; no no-op inference or final-world replay claim is added.

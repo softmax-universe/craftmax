@@ -304,7 +304,12 @@ public final class Endpoint extends WebSocketServer {
 	}
 
 	private void send(Conn c, com.fasterxml.jackson.databind.JsonNode msg) {
-		c.out.send(codec.text(msg));
+		String text = codec.text(msg);
+        if (text.getBytes(StandardCharsets.UTF_8).length > EndpointConfig.MAX_RECEIPT_FRAME_BYTES) {
+            c.out.close(1009, "outbound frame too large");
+            return;
+        }
+        c.out.send(text);
 	}
 
     /** Publish from the server thread, after hello's result and before subsequent events. */
