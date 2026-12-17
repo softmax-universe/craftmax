@@ -358,6 +358,14 @@ async fn stream(State(api): State<Api>, headers: HeaderMap) -> Response {
         Err(_) => return response(Err("inspection poisoned".into())),
     };
     let highwater = snapshot["sequence"].as_u64().unwrap_or(0);
+    let health_api = api.clone();
+    let health = tokio_stream::wrappers::IntervalStream::new(tokio::time::interval(Duration::from_secs(3)))
+        .then(move |_| { let api = health_api.clone(); async move {
+            let ready = api.submit(Command::Health).await.is_ok();
+            let mut overview = api.telemetry.lock().ok().and_then(|t| t.overview().ok()).unwrap_or(Value::Null);
+            overview["status"]["runtime_ready"] = json!(ready);
+            Ok::<_, Infallible>(Event::default().event("workspace.health").data(overview.to_string()))
+        }});
     let first = futures_util::stream::once(async move {
         Ok::<_, Infallible>(
             Event::default()
@@ -379,7 +387,7 @@ async fn stream(State(api): State<Api>, headers: HeaderMap) -> Response {
                 .data(value.to_string()),
         ))
     });
-    Sse::new(first.chain(live))
+    Sse::new(first.chain(futures_util::stream::select(live, health)))
         .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
         .into_response()
 }
@@ -734,7 +742,7 @@ fn publish(
                 {
                     emit(
                         "chat",
-                        json!({"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
+                        json!({"id":event["correlation_id"],"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
                     );
                 }
             }

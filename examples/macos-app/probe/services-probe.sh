@@ -15,12 +15,13 @@ try fm.createDirectory(atPath: root + "/examples/flightdeck", withIntermediateDi
 try put(root + "/world/level.dat", "existing-world-marker")
 try put(root + "/examples/flightdeck/run.mjs", "fixture")
 try put(root + "/server.jar", "fixture")
+try put(root + "/runtime.wal", "fixture")
 try put(root + "/server.properties", "level-name=world\nserver-ip=127.0.0.1\nserver-port=25981\n")
 // Executable fixtures record real console shutdown and a real SIGTERM handler.
 try put(root + "/java", "#!/bin/bash\nwhile IFS= read -r line; do printf '%s\\n' \"$line\" >> console; [[ $line != stop ]] || exit 0; done\n")
 try put(root + "/node", "#!/bin/bash\ntrap 'printf stopped > deck-stopped; exit 0' TERM\nwhile true; do sleep 0.1; done\n")
 for executable in ["java", "node"] { try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root + "/" + executable) }
-let config = WorkspaceServicesConfig(serverDirectory: root, worldDirectory: root + "/world", javaExecutable: root + "/java", serverJar: root + "/server.jar", serverPort: 25981, adapterPort: 25982, repository: root, nodeExecutable: root + "/node")
+let config = WorkspaceServicesConfig(serverDirectory: root, worldDirectory: root + "/world", javaExecutable: root + "/java", serverJar: root + "/server.jar", serverPort: 25981, adapterPort: 25982, repository: root, nodeExecutable: root + "/node", daemonExecutable: root + "/node", daemonStateDirectory: root, daemonPort: 25984)
 try WorkspaceServices.validate(config)
 try put(root + "/server.properties", "level-name=wrong-world\nserver-ip=127.0.0.1\nserver-port=25981\n")
 do { try WorkspaceServices.validate(config); fatalError("wrong world accepted") } catch { }
@@ -61,6 +62,14 @@ try services.start(config, origin: URL(string:"http://127.0.0.1:25983")!)
 let first = services.server!.processIdentifier
 try services.start(config, origin: URL(string:"http://127.0.0.1:25983")!)
 precondition(services.server!.processIdentifier == first)
+// Port availability schedules the single runtime launch; it is never Ready.
+address.sin_port = UInt16(25982).bigEndian
+let adapter = socket(AF_INET, SOCK_STREAM, 0)
+let adapterBound = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(adapter, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+precondition(adapterBound == 0 && listen(adapter, 2) == 0)
+try services.advanceStartup()
+try services.advanceStartup()
+close(adapter)
 // Let the fixture install its signal handler before graceful shutdown.
 Thread.sleep(forTimeInterval: 0.3)
 services.shutdown {

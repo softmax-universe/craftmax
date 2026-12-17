@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - run: npm --prefix connector ci --ignore-scripts
-      - run: node --test examples/macos-app/test/*.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
+      - run: node --test examples/macos-app/test/*.test.mjs examples/flightdeck/test/daemon-flightdeck.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
       - name: Native package and device-free check (no TCC access)
         run: bash examples/macos-app/build.sh
       - name: Native ownership and identity guards
