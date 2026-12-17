@@ -1,0 +1,19 @@
+{
+  "status": "diagnostic-only-not-a-product-reproduction",
+  "source": "http://100.93.192.73:8790/api/runs/2026-12-17T19-24-33.192Z",
+  "runId": "2026-12-17T19-24-33.192Z",
+  "craftmaxHead": "6a00fdd4681fe84787b612d3fb8b4c933b0b6f39",
+  "trainHead": "624f9f05ffb3b0b8b64cc2910c0ea80dd1dcc730",
+  "episode": "stone-fountain",
+  "latency": {
+    "submit_to_first_reply_ms": 177,
+    "submit_to_first_action_ms": 20392
+  },
+  "events": [
+    {"seq": 155, "at": 1797535664879, "type": "prompt_sent"},
+    {"seq": 156, "at": 1797535665052, "type": "chat_admission"},
+    {"seq": 351, "at": 1797535685271, "type": "action_request", "op": "mc.fill_area"}
+  ],
+  "missing": ["raw deck_trace rows", "native model request/response timing and decisions"],
+  "caveat": "Condensed events do not identify the work between admission and dispatch. Sequence gaps are not counts of model rounds. Runner latencies are observation-time upper bounds, not native dispatch timestamps."
+}

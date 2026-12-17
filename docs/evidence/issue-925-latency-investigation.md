@@ -66,3 +66,36 @@ covering timestamps `1797535664879` through `1797535685271`. This is an internal
 artifact/access dependency, not a request to buy inference or change security
 architecture. Once available, correlate model rounds, query receipts and dispatch
 before selecting a regression test. The product assignment remains unfinished.
+
+## Third-run alternate diagnostic path
+
+Re-read the dashboard run record and GitHub issue comments (none), and checked
+card attachments (none). The dashboard still reports 177 ms to first reply and
+20,392 ms to first action. The relevant projection is preserved in
+`issue-925-dashboard-summary.json`; no raw model trace is represented by it.
+Cross-session discovery could not reach an owning session because no Desktop
+courier was available. No shared process or access policy was modified.
+
+Source inspection establishes an important measurement limit:
+`scripts/pip-curriculum/runner.mjs:75-98` explicitly measures conservative
+observation-time upper bounds. It assigns `Date.now()` when an action's
+`dispatch-attempt` row is observed, not the native dispatch timestamp. Therefore
+20,392 ms is the failed gate's measurement, not proof that native dispatch itself
+occurred after 20,000 ms. This does not justify changing the gate or calling the
+run green. Raw timestamps are needed to distinguish observation delay from
+inference, planning or dispatch delay. The sequence gap 156..351 cannot be used
+to count model rounds: dashboard lines 23 and 149 discard `body_state` and
+`deck_trace` rows.
+
+The native model path at
+`examples/coglet-companion/src/product_loop.rs:104-135` opens a per-request
+`model-{id}.sqlite` gateway journal under the daemon root; lines 195-219 dispatch
+model work and submit its result. If the episode event log lacks provider timing,
+an authorized read-only export of those retained journals plus the corresponding
+request/result timestamps may provide a second diagnostic source. This is an
+artifact request, not permission to read secrets or mutate a live database.
+
+Verification: `node --test scripts/pip-curriculum/test/latency-gates.test.mjs`
+passed all six existing tests. These confirm equality/over-budget/missing-data
+semantics, not the cause of this episode. No product regression test or fix has
+been added; no CI, review, PR or landing is claimed.
