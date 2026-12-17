@@ -386,6 +386,24 @@ mod tests {
     }
 
     #[test]
+    fn fountain_pedestal_recovers_below_completed_stone_bowl() {
+        let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let mut replies = vec![rej("out_of_reach")];
+        // The owned Fabric fountain-approach test proves these elevated rays
+        // are blocked by the completed bowl, while the lower side remains open.
+        for _ in 0..5 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 13);
+        assert_eq!(calls[11]["params"]["args"], json!({"x": 5, "y": 79, "z": 0, "r": 1}));
+        assert_eq!(calls[12]["params"]["args"], args);
+    }
+
+    #[test]
     fn creative_sandbox_place_never_revisits_clamped_targets() {
         for code in ["out_of_reach", "occupied"] {
             let args = json!({"x": -30_000_000, "y": 319, "z": -30_000_000});
