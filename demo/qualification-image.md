@@ -355,3 +355,47 @@ reported fix, which is necessary but not sufficient justification for exceptions
 Private build/scan/secrets evidence remains on the authorized host under
 `/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run59-*`. No raw layers were uploaded.
 No approved classified baseline, full qualification or landing is claimed.
+
+### Fresh scan after source-pin repair (2026-12-17, still UNQUALIFIED)
+
+PR #883 landed as `b90898e0d4ffa1bb0fb0f9a411bdb6e2331c46ec`. Main was
+merged into this branch, and the real image was rebuilt at source head
+`ddd1985478d885920954374ce177e7dfa3922028`. The build used the same pinned
+base and the repaired Velocity 4.4.1 build 1 / uuid 11.1.1 source pins. No
+Dockerfile, scanner, budget, or exceptions were changed for this measurement.
+
+`demo/kit.sh --selftest` built the image and passed 21 seeded budget tests and
+all-layer secret scanning (15 layers, 21462 files, one config, zero leaks).
+The classified gate then returned 1: 541 vulnerability occurrences, comprising
+483 Debian and 58 jar occurrences; 56 have reported fixes. The fresh inventory
+contains neither CVE-2026-75595 nor CVE-2026-41907. This verifies disappearance
+of those findings in this built image, not overall qualification.
+
+Retained gate provenance:
+
+- image config: `sha256:7d2b591656a84e03a2ee0a727a38829bd0157abe393a290681d6cbfee6b1626c`
+- archive: `sha256:00da37f47996e8df027d4c05398ebef0907486076c4027dd95823aa35429a7b0`
+- canonical report: `sha256:4351e3ee17d8493d39ebc21afbbbe631268d623393623e693c6a88d613bd849b`
+- scanned `2026-12-17T13:43:57.415546+00:00`, Trivy 0.77.0
+- VulnerabilityDB v2: updated `2026-12-17T07:10:57.883525801Z`, downloaded
+  `2026-12-17T13:43:40.82041299Z`, next `2026-12-18T07:10:57.883525561Z`
+- JavaDB v1: updated `2026-12-17T00:59:36.466956448Z`, downloaded
+  `2026-12-17T13:43:55.942468312Z`, next `2026-12-20T00:59:36.466955707Z`
+
+A separate actual archive inventory located Jackson core/databind 2.18.3 in
+`fixture/jars/craftmax-adapter.jar` and `fixture/jars/version-check-disabled.jar`
+(e.g. CVE-2026-68494 / CVE-2026-91776, with reported patched releases).
+These are transitive dependencies of the schema-validator declaration in
+`adapter/build.gradle:19`, outside this card's authorized paths. Other fixed
+findings remain in the checksum-pinned Paper/Velocity assets (including
+SnakeYAML 1.26 in Velocity and commons-compress 1.5 in Paper). Substituting
+libraries or hiding metadata in the qualification Dockerfile is not source
+remediation. No reachability or fix-unavailable exception is asserted.
+
+`repopt doctor . --run-probes --quiz` passed 166 checks after locked dependency
+installs and fetching the current main reference on the build checkout. The
+initial doctor attempt had three baseline-dependent probe failures because
+that reference was missing; it is not reported as a pass. Private evidence is
+retained under `/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run61-*` on the
+authorized host. The selftest stopped before reference/mutant execution at
+the unchanged security gate. Full acceptance and landing remain outstanding.
