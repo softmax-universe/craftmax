@@ -96,6 +96,8 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
+PR #509 evidence requalification: `docs/evidence/reply-filter/d1b-pr509-requalification.md` records six actual current-source CLI captures. Preserve native real-game acceptance; Paper product evidence is not native workspace acceptance.
+
 ## Team
 
 - Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
