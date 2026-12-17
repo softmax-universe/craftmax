@@ -5,7 +5,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   const context = canvas?.getContext?.('2d'), memoryContext = timeline?.getContext?.('2d');
   const view = { yaw: Math.PI / 4, pitch: Math.PI / 6, zoom: 1 };
   const memoryView = { zoom: 1, offset: 0 };
-  let voxels = [], memory = [], memoryLines = [], drag;
+  let voxels = [], memory = [], drag;
   let pendingBuild = null, dirtyBuild = false, dirtyMemory = false, dirtySpend = false, pendingSpend;
   let rafId = null, epoch = 0;
 
@@ -182,7 +182,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     const start = Math.max(0, end - shown);
     const visible = memory.slice(start, end);
     node('memory-window').textContent = `Memory Timeline · ${visible.length}/${memory.length} retained events · ${memoryView.zoom.toFixed(1)}× · wheel zoom, drag to pan`;
-    node('memory-detail').textContent = memoryLines.slice(start, end).join('\n') || 'Unknown · no retained memory';
+    node('memory-detail').textContent = visible.map(v => typeof v === 'string' ? v : JSON.stringify(v)).join('\n') || 'Unknown · no retained memory';
     if (!memoryContext) return;
     const width = timeline.width, height = timeline.height;
     memoryContext.clearRect(0, 0, width, height);
@@ -231,8 +231,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     }
     if (key === 'memory') {
       memory.push(value);
-      memoryLines.push(typeof value === 'string' ? value : JSON.stringify(value));
-      if (memory.length > 128) { memory.shift(); memoryLines.shift(); }
+      if (memory.length > 128) memory.shift();
       dirtyMemory = true;
     }
     if (key === 'spend') { pendingSpend = value; dirtySpend = true; }
@@ -282,10 +281,10 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
 
   function reset({ paint = true } = {}) {
     epoch++; cancelFrame();
-    memory = []; memoryLines = []; voxels = []; pendingBuild = null;
+    memory = []; voxels = []; pendingBuild = null;
     dirtyBuild = false; dirtyMemory = false; dirtySpend = false; pendingSpend = null;
     memoryView.offset = 0;
-    node('build-summary').textContent = 'Unknown · no voxel projection received';
+    node('build-summary').textContent = 'No voxel projection received';
     onVoxels?.(voxels);
     applySpend(null);
     if (paint) { drawBuild(); drawMemory(); }

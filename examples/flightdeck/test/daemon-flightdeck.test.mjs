@@ -4,10 +4,11 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { launch } from '../run.mjs';
 import { CogletDaemon } from '../coglet-host.mjs';
 import { mountDaemonVoice } from '../duplex-ui.mjs';
-import { daemonHandler, mountDaemonDeck } from '../coglet-router.mjs';
+import { daemonHandler, daemonHTML, mountDaemonDeck } from '../coglet-router.mjs';
 
 async function fixture(t) {
   const requests = [], streams = new Set();
@@ -189,4 +190,41 @@ test('reordered admissions cannot replace the latest accepted steering turn', as
   node('input-kind').value = 'steer'; submit('adjust B');
   assert.equal(posts[2].turn, posts[1].turn);
   pending[2](); stream.close();
+});
+
+test('every literal DOM ID referenced across router and UI modules exists in daemonHTML', () => {
+  const html = daemonHTML(mountDaemonVoice);
+  const declared = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  for (const rel of ['../coglet-router.mjs', '../ui/telemetry.mjs', '../ui/views.mjs', '../ui/coglets.mjs']) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/(?:\$|node)\('([a-z0-9-]+)'\)/g)) {
+      assert.ok(declared.has(m[1]), `missing id="${m[1]}" in daemonHTML (referenced in ${rel})`);
+    }
+  }
+});
+
+test('live daemon busy correlation auto-routes default chat composer submissions to steer and clears on completion', async t => {
+  const f = await fixture(t);
+  const h = browser(await (await fetch(f.origin)).text(), f.origin, t.signal);
+  t.after(() => h.dispose());
+  await until(() => h.node('daemon').textContent.includes('resident'));
+  const liveTurn = 'abcdef0123456789abcdef0123456789';
+  f.emit('coglet.state', {
+    coglets: [{ name: 'product', health: 'healthy', available: true, errors: 0 }],
+    deck: { paused: false, pip_state: { busy: true, active_correlation: liveTurn, goal: 'Fly around me' }, intentions: [], errors: [] },
+  });
+  await until(() => h.node('hud-goal').textContent.includes('Fly around me'));
+  h.node('input-kind').value = 'chat';
+  h.node('input').value = 'make the circle wider';
+  h.node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => h.posts.length === 1);
+  assert.equal(h.posts[0].op, 'steer');
+  assert.equal(h.posts[0].turn, liveTurn);
+  f.emit('build-plan', { capability: 'product.report', args: { mission: liveTurn, status: 'done', progress: { done: 4, total: 4, phase: 'done' } } });
+  await until(() => h.node('hud-phase').textContent === 'done');
+  h.node('input').value = 'now build a bench';
+  h.node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => h.posts.length === 2);
+  assert.equal(h.posts[1].op, 'chat');
+  assert.notEqual(h.posts[1].turn, liveTurn);
 });

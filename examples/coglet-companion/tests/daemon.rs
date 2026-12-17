@@ -179,6 +179,8 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
         include_str!("../src/product_loop/level.rs"),
         include_str!("../src/product_loop/program.rs"),
         include_str!("../src/telemetry.rs"),
+        include_str!("../src/telemetry/coglets.rs"),
+        include_str!("../src/telemetry/intentions.rs"),
     ] {
         assert!(!source.contains("process::Command"));
     }

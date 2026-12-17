@@ -245,5 +245,14 @@ test('snapshot batches 128 build-plan and memory items into one flush and compac
   assert.doesNotMatch(ui.node('events').textContent, /deadbeef|grass_block|oak_log/);
   assert.match(ui.node('events').textContent, /"scan_count":400/);
   assert.match(ui.node('events').textContent, /"type":"event"/);
+  ui.event('coglet.state', {
+    coglets: [{ name: 'product', health: 'healthy', available: true, errors: 0, detail: { goal: 'Build cabin' } }],
+    deck: { paused: true, pip_state: { busy: false, paused: true, goal: 'Build cabin' }, intentions: [{ goal: 'Build cabin', status: 'paused' }], errors: [{ title: 'Test notice', detail: 'check' }] },
+  }, 23);
+  assert.doesNotMatch(ui.node('events').textContent, /Build cabin/);
+  assert.match(ui.node('events').textContent, /"type":"coglet\.state"/);
+  assert.equal(ui.node('hud-phase').textContent, 'paused');
+  assert.equal(ui.node('badge-intentions').textContent, '1');
+  assert.equal(ui.node('badge-errors').textContent, '1');
   assert.equal(ui.requests.length, 0);
 });

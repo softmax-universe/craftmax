@@ -69,6 +69,8 @@ impl Fabric {
                             t.connected = true;
                             t.session = v["result"]["session"].clone();
                             t.bodies = v["result"]["bodies"].clone();
+                            let state = t.coglet_state_frame();
+                            let _ = events.send(t.retain("coglet.state", state));
                         }
                         return Ok::<_, String>(());
                     }
@@ -127,9 +129,18 @@ impl Fabric {
                                         let _ = reply.send(saved.map(|_|v));
                                     }
                                 } else {
-                                    if let Ok(mut t)=telemetry.lock(){
+                                    if let Ok(mut t) = telemetry.lock() {
+                                        let was_unselected = t.selected.is_null();
                                         t.wire(&v);
-
+                                        let method = v["method"].as_str().unwrap_or_default();
+                                        if matches!(
+                                            method,
+                                            "body.appeared" | "body.gone" | "body.vanished"
+                                        ) || (was_unselected && !t.selected.is_null())
+                                        {
+                                            let state = t.coglet_state_frame();
+                                            let _ = events.send(t.retain("coglet.state", state));
+                                        }
                                     }
                                     let _ = events.send(json!({"type":"fabric.event","data":v}));
                                 }
@@ -143,6 +154,8 @@ impl Fabric {
             }
             if let Ok(mut t) = telemetry.lock() {
                 t.disconnected();
+                let state = t.coglet_state_frame();
+                let _ = events.send(t.retain("coglet.state", state));
             }
             for (_, reply) in pending {
                 let _ = reply.send(Err("Fabric disconnected; effects uncertain".into()));

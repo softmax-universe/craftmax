@@ -40,11 +40,19 @@ if (liveOriginArg) {
     await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
     await uiHygiene(page);
     for (const op of ['pause', 'resume', 'stop', 'resume']) {
+      if (op === 'pause') {
+        await page.locator('#tab-coglets').click();
+        await page.locator('#raw-details').evaluate(d => { d.open = true; });
+      }
       const response = page.waitForResponse(
         r => r.request().method() === 'POST' && r.url().endsWith('/api/command') && JSON.parse(r.request().postData()).op === op,
       );
       await page.locator('#' + op).click();
       assert.equal((await (await response).json()).ok, true, `${op} accepted by live daemon`);
+      if (op === 'pause') {
+        await page.locator('#raw-details').evaluate(d => { d.open = false; });
+        await page.locator('#tab-transcript').click();
+      }
     }
     const postHealth = await (await fetch(`${liveOriginArg}/health`)).json();
     assert.equal(postHealth.result?.paused, false, 'live smoke leaves daemon unpaused');
@@ -111,9 +119,17 @@ try {
   deck = await openDeck(ui.origin);
   const { page } = deck;
   async function control(op) {
+    if (op === 'pause') {
+      await page.locator('#tab-coglets').click();
+      await page.locator('#raw-details').evaluate(d => { d.open = true; });
+    }
     const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/command') && JSON.parse(r.request().postData()).op === op);
     await page.locator('#' + op).click();
     assert.equal((await (await response).json()).ok, true, op + ' accepted by daemon');
+    if (op === 'pause') {
+      await page.locator('#raw-details').evaluate(d => { d.open = false; });
+      await page.locator('#tab-transcript').click();
+    }
   }
   const traffic = [];
   page.on('request', request => traffic.push({ url: request.url(), method: request.method(), body: request.postData() }));
@@ -124,7 +140,9 @@ try {
   await page.locator('#input').fill('Check my inventory');
   await page.locator('#chat-form button').click();
   await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor();
-  await page.locator('#tab-diagnostics').click();
+  await page.locator('#tab-coglets').click();
+  await page.locator('#coglet-tab-product').click();
+  await page.locator('#raw-details').evaluate(d => { d.open = true; });
   await page.locator('#spend').filter({ hasText: 'cost_usd' }).waitFor();
   assert.match(await page.locator('#spend').innerText(), /"cost_usd": null/);
   assert.match(await page.locator('#events').innerText(), /event/);
@@ -136,7 +154,8 @@ try {
   assert.equal(await page.locator('#build-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
   assert.equal(await page.locator('#memory-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
   const reports = (await page.locator('#build-plan').innerText()).trim().split(/\n(?=\{)/).map(JSON.parse);
-  await page.locator('#tab-build').click();
+  await page.locator('#raw-details').evaluate(d => { d.open = false; });
+  await page.locator('#tab-transcript').click();
   const report = reports.at(-1);
   assert.equal(report.capability, 'product.report');
   assert.equal(report.args.status, 'needs_help');
@@ -164,7 +183,10 @@ try {
   });
   await page.reload();
   await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
+  await page.locator('#tab-coglets').click();
+  await page.locator('#coglet-tab-face').click();
   await page.locator('#duplex').click();
+  await page.locator('#tab-transcript').click();
   await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor().catch(async error => {
     console.error(await page.locator('body').innerText(), traffic);
     throw error;
@@ -190,12 +212,14 @@ try {
   assert.equal((await (await fetch(ui.origin + '/health')).json()).result.pid, pid);
   deck = await openDeck(ui.origin);
   await deck.page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
-  await deck.page.locator('#tab-diagnostics').click();
+  await deck.page.locator('#tab-coglets').click();
+  await deck.page.locator('#raw-details').evaluate(d => { d.open = true; });
   assert.match(await deck.page.locator('#chat').innerText(), /Planning is temporarily unavailable/);
   assert.match(await deck.page.locator('#spend').innerText(), /cost_usd/);
   assert.match(await deck.page.locator('#spend-total').innerText(), /unknown/);
   assert.deepEqual(deck.pageErrors, []);
-  await deck.page.locator('#tab-build').click();
+  await deck.page.locator('#raw-details').evaluate(d => { d.open = false; });
+  await deck.page.locator('#tab-transcript').click();
   await uiHygiene(deck.page);
   if (process.env.CRAFTMAX_SMOKE_SCREENSHOT) await deck.page.screenshot({ path: process.env.CRAFTMAX_SMOKE_SCREENSHOT, fullPage: true });
   await deck.close(); deck = undefined; await ui.close(); ui = undefined;

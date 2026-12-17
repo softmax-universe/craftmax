@@ -304,6 +304,10 @@ async fn command(
                 )
                 .await;
             let _ = api.events.send(json!({"type":"fabric.receipt","data":match &result {Ok(v)=>v.clone(),Err(e)=>json!({"error":e})}}));
+            if let Ok(mut t) = api.telemetry.lock() {
+                let state = t.coglet_state_frame();
+                let _ = api.events.send(t.retain("coglet.state", state));
+            }
             result
         } else {
             Err("Fabric is not configured".into())
@@ -567,6 +571,8 @@ impl Owner {
                     Command::Resume { turn } => {
                         validate_turn(&turn)?;
                         self.paused = false;
+                        self.admission
+                            .store(false, std::sync::atomic::Ordering::SeqCst);
                         return Ok(json!({"paused":false}));
                     }
                     _ => unreachable!(),
@@ -711,6 +717,7 @@ fn publish(
     events: &broadcast::Sender<Value>,
     telemetry: &crate::telemetry::Shared,
     result: &Result<Value>,
+    emit_coglet_state: bool,
 ) {
     let Ok(mut projection) = telemetry.lock() else {
         return;
@@ -735,7 +742,13 @@ fn publish(
                 {
                     emit(
                         "chat",
-                        json!({"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
+                        json!({
+                            "role":"user",
+                            "text":event["payload"].get("intent").or_else(||event["payload"].get("text")),
+                            "correlation_id":event["correlation_id"],
+                            "kind":event["kind"],
+                            "source":event["payload"].get("source"),
+                        }),
                     );
                 }
             }
@@ -745,25 +758,30 @@ fn publish(
                     Some("product.thought" | "product.report" | "minecraft.act") => "build-plan",
                     _ => "action",
                 };
-                let mut projection = action.clone();
+                let mut projection_act = action.clone();
                 if kind == "build-plan" {
                     if let Some(args) = action["args"]["args_json"]
                         .as_str()
                         .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
                         .filter(Value::is_object)
                     {
-                        projection["args"]["parsed_args"] = args.clone();
+                        projection_act["args"]["parsed_args"] = args.clone();
                         if args.get("plan").is_some()
                             || args.get("voxels").is_some()
                             || args.get("preview").is_some()
                         {
-                            projection["args"]["plan"] = args.get("plan").cloned().unwrap_or(args);
+                            projection_act["args"]["plan"] =
+                                args.get("plan").cloned().unwrap_or(args);
                         }
                     }
                 }
-                emit(kind, projection);
+                emit(kind, projection_act);
             }
         }
+    }
+    if emit_coglet_state {
+        let state = projection.coglet_state_frame();
+        let _ = events.send(projection.retain("coglet.state", state));
     }
 }
 
@@ -789,6 +807,9 @@ pub fn run(args: &[OsString]) -> Result<()> {
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
     let owner_events = events.clone();
     let paused = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    if let Ok(mut t) = telemetry.lock() {
+        t.paused = paused.clone();
+    }
     let admission = paused.clone();
     // NativeEngine is thread-affine. Construct, use and drop all runtime state on
     // this thread; only bounded typed messages cross into the HTTP runtime.
@@ -801,10 +822,12 @@ pub fn run(args: &[OsString]) -> Result<()> {
                     .handle(Request::Boot { _id: Value::Null })
                     .and_then(|_| {
                         let history = crate::guests::product_history(&embedding.root)?;
-                        owner_telemetry
+                        let mut t = owner_telemetry
                             .lock()
-                            .map_err(|_| "inspection poisoned")?
-                            .recover(&history)?;
+                            .map_err(|_| "inspection poisoned".to_string())?;
+                        t.factory_path =
+                            embedding.companion.as_ref().map(|c| c.db.path().to_owned());
+                        t.recover(&history)?;
                         Ok(seq)
                     })
             });
@@ -815,11 +838,6 @@ pub fn run(args: &[OsString]) -> Result<()> {
                     return;
                 }
             };
-            if let Some(companion) = &embedding.companion {
-                if let Ok(mut t) = owner_telemetry.lock() {
-                    t.factory_path = Some(companion.db.path().to_owned());
-                }
-            }
             let _ = ready_tx.send(Ok::<_, String>(()));
             let mut owner = Owner {
                 embedding,
@@ -830,19 +848,61 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 telemetry: owner_telemetry.clone(),
             };
             while let Some(work) = rx.blocking_recv() {
+                let silent_probe =
+                    matches!(&work.command, Command::Health | Command::Flight { .. });
+                let control_cmd = matches!(
+                    &work.command,
+                    Command::Pause { .. } | Command::Stop { .. } | Command::Resume { .. }
+                );
+                let guest_cmd = matches!(&work.command, Command::Guest { .. });
                 let result = owner.command(work.command);
+                let mut obs_only = false;
                 let result = result.and_then(|v| {
                     let journal = &v["committed"]["journal"];
                     if v["guest"] == "product" && !journal.is_null() {
-                        owner_telemetry
+                        let evs = journal["events"].as_array();
+                        let acts = journal["actions"].as_array();
+                        obs_only = evs.is_some_and(|a| {
+                            !a.is_empty() && a.iter().all(|e| e["kind"] == "world.observation")
+                        }) && acts.is_none_or(Vec::is_empty);
+                        let mut t = owner_telemetry
                             .lock()
-                            .map_err(|_| "inspection poisoned")?
-                            .committed(journal)?;
+                            .map_err(|_| "inspection poisoned".to_string())?;
+                        t.committed(journal)?;
+                        if !obs_only {
+                            t.refresh_caches();
+                        }
+                        drop(t);
                         let _ = effects_tx.send(journal.clone());
+                    } else if guest_cmd {
+                        let history = if v.get("coworld") == Some(&Value::Bool(true)) {
+                            crate::guests::product_history(&owner.embedding.root).ok()
+                        } else {
+                            None
+                        };
+                        if let Ok(mut t) = owner_telemetry.lock() {
+                            t.factory_path = owner
+                                .embedding
+                                .companion
+                                .as_ref()
+                                .map(|c| c.db.path().to_owned());
+                            if let Some(ref records) = history {
+                                let _ = t.recover(records);
+                            } else {
+                                t.refresh_caches();
+                            }
+                        }
                     }
                     Ok(v)
                 });
-                publish(&owner_events, &owner_telemetry, &result);
+                if let Err(ref err) = result
+                    && !silent_probe
+                    && let Ok(mut t) = owner_telemetry.lock()
+                {
+                    t.record_command_error(err, owner.embedding.companion.is_none());
+                }
+                let emit_coglet_state = control_cmd || (!silent_probe && !obs_only);
+                publish(&owner_events, &owner_telemetry, &result, emit_coglet_state);
                 let _ = work.reply.send(result);
             }
         })
@@ -876,6 +936,9 @@ pub fn run(args: &[OsString]) -> Result<()> {
             Err(_)=>None,
         };
         let rcon = crate::rcon::RconHud::from_env();
+        if let Ok(mut t) = telemetry.lock() {
+            t.rcon_enabled = rcon.is_some();
+        }
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
         let api=Api { tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };

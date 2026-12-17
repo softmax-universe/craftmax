@@ -64,6 +64,10 @@ export async function observeLive({url, durationMs=60000, intervalMs=5000, signa
         if (episode.initial) episode.observerErrors.push('second stream snapshot: possible coverage gap');
         session=data.server_session ?? '';attachSnapshot(episode,data);
       }
+      else if (type==='coglet.state') {
+        const payload = data?.data ?? data;
+        for (const c of payload?.coglets ?? []) episode.events.push({type:'coglet.status',data:c,server_session:session});
+      }
       else {
         const envelope = typeof data?.type === 'string' ? data : {type,data};
         episode.events.push({...envelope,server_session:session});

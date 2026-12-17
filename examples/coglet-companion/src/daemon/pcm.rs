@@ -248,6 +248,23 @@ async fn handle_stream(
     let mut raw_bytes: usize = 0;
     let mut commit_timing: Option<Value> = None;
     let mut last_partial = String::new();
+    struct HudAbortGuard<'a> {
+        api: &'a Api,
+        turn: String,
+        armed: bool,
+    }
+    impl Drop for HudAbortGuard<'_> {
+        fn drop(&mut self) {
+            if self.armed {
+                ingress::abort_hud(self.api, Some(&self.turn));
+            }
+        }
+    }
+    let mut hud_guard = HudAbortGuard {
+        api: &api,
+        turn: voice_turn.clone(),
+        armed: false,
+    };
 
     loop {
         tokio::select! {
@@ -274,6 +291,7 @@ async fn handle_stream(
                             && let Some(p) = apply_rt_event(&e, &mut segs, &mut ws_dead)
                         {
                             emit_partial(&api, &tx, &mut last_partial, &voice_turn, p).await;
+                            hud_guard.armed = !last_partial.is_empty();
                         }
                     }
                     Some(Ok(Message::Close(_))) | Some(Err(_)) | None => ws_dead = true,
@@ -398,6 +416,7 @@ async fn handle_stream(
                         && let Some(p) = apply_rt_event(&e, &mut segs, &mut ws_dead)
                     {
                         emit_partial(&api, &tx, &mut last_partial, &voice_turn, p).await;
+                        hud_guard.armed = !last_partial.is_empty();
                     }
                 }
                 _ => break,
@@ -427,9 +446,20 @@ async fn handle_stream(
         };
     }
 
-    match ingress::admit_voice_transcript(&api, voice_turn, start_fence, transcript, Some(timing)).await {
-        Ok(res) => emit_line(&tx, json!({"type":"result","ok":true,"accepted":true,"text":res.text,"correlation_id":res.correlation_id,"steering":res.steering})).await,
-        Err((_, e)) => emit_line(&tx, json!({"type":"error","ok":false,"accepted":false,"error":e})).await,
+    match ingress::admit_voice_transcript(&api, voice_turn, start_fence, transcript, Some(timing))
+        .await
+    {
+        Ok(res) => {
+            hud_guard.armed = false;
+            emit_line(&tx, json!({"type":"result","ok":true,"accepted":true,"text":res.text,"correlation_id":res.correlation_id,"steering":res.steering})).await;
+        }
+        Err((_, e)) => {
+            emit_line(
+                &tx,
+                json!({"type":"error","ok":false,"accepted":false,"error":e}),
+            )
+            .await
+        }
     }
 }
 

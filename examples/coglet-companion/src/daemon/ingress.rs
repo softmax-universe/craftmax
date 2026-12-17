@@ -32,13 +32,30 @@ pub(super) async fn helper(
         return StatusCode::FORBIDDEN.into_response();
     }
     let mut old_body = None;
+    let mut old_turn = None;
     let result = api
         .telemetry
         .lock()
         .map_err(|_| "inspection poisoned".to_string())
         .and_then(|mut telemetry| {
             old_body = telemetry.selected.as_str().map(str::to_owned);
-            telemetry.select(&selection.body)
+            old_turn = telemetry.active_hud["turn"].as_str().map(str::to_owned);
+            telemetry.select(&selection.body)?;
+            if old_body.as_deref() != Some(selection.body.as_str()) {
+                let norm = crate::rcon::normalize_turn(old_turn.as_deref());
+                telemetry.mark_hud_turn_cleared(norm.as_deref());
+                telemetry.active_hud = Value::Null;
+                if let Some(ref prev) = old_body {
+                    let clear_frame = telemetry.retain(
+                        "voice.hud",
+                        json!({"body":prev,"state":"clear","text":"","turn":old_turn,"scope":"daemon_ui"}),
+                    );
+                    let _ = api.events.send(clear_frame);
+                }
+            }
+            let state = telemetry.coglet_state_frame();
+            let _ = api.events.send(telemetry.retain("coglet.state", state));
+            Ok(())
         });
     match result {
         Ok(()) => {
@@ -47,12 +64,35 @@ pub(super) async fn helper(
                     *guard = None;
                 }
                 if let (Some(old), Some(rcon)) = (old_body, &api.rcon) {
-                    rcon.clear_turn(&old, None);
+                    rcon.clear_turn(&old, old_turn.as_deref());
                 }
             }
             Json(json!({"ok":true,"body":selection.body})).into_response()
         }
         Err(error) => refusal(StatusCode::CONFLICT, error),
+    }
+}
+
+pub(super) fn abort_hud(api: &Api, turn: Option<&str>) {
+    let mut body_for_rcon = None;
+    if let Ok(mut telemetry) = api.telemetry.lock() {
+        let norm = crate::rcon::normalize_turn(turn);
+        telemetry.mark_hud_turn_cleared(norm.as_deref());
+        telemetry.active_hud = Value::Null;
+        if let Some(body) = telemetry.selected.as_str().map(str::to_owned) {
+            let frame = telemetry.retain(
+                "voice.hud",
+                json!({"body":body,"state":"clear","text":"","turn":turn,"scope":"daemon_ui"}),
+            );
+            let _ = api.events.send(frame);
+            body_for_rcon = Some(body);
+        }
+    }
+    if let Ok(mut guard) = api.last_hud_partial.lock() {
+        *guard = None;
+    }
+    if let (Some(body), Some(rcon)) = (body_for_rcon, &api.rcon) {
+        rcon.clear_turn(&body, turn);
     }
 }
 
@@ -114,12 +154,38 @@ pub(super) fn publish_hud_internal(
             *guard = None;
         }
     }
-    let frame = telemetry.retain(
-        "voice.hud",
-        json!({"body":body,"state":state,"text":text,"turn":turn,"scope":"daemon_ui"}),
-    );
+    let norm = crate::rcon::normalize_turn(turn);
+    if state == "clear" {
+        telemetry.mark_hud_turn_cleared(norm.as_deref());
+        telemetry.active_hud = Value::Null;
+        let frame = telemetry.retain(
+            "voice.hud",
+            json!({"body":body,"state":state,"text":text,"turn":turn,"scope":"daemon_ui"}),
+        );
+        let _ = api.events.send(frame);
+    } else if state != "listening" && telemetry.is_hud_turn_cleared(norm.as_deref()) {
+        // Post-admission duplicate final/partial HUD frames are fenced from SSE.
+    } else {
+        telemetry.active_hud = json!({"body":body,"state":state,"text":text,"turn":turn});
+        let frame = telemetry.retain(
+            "voice.hud",
+            json!({"body":body,"state":state,"text":text,"turn":turn,"scope":"daemon_ui"}),
+        );
+        let _ = api.events.send(frame);
+        if state == "final" {
+            telemetry.mark_hud_turn_cleared(norm.as_deref());
+            if telemetry.recent_voice_turns.len() >= 16 {
+                telemetry.recent_voice_turns.pop_front();
+            }
+            telemetry.recent_voice_turns.push_back(json!({
+                "body": body,
+                "turn": turn,
+                "text": text,
+                "in_game": api.rcon.is_some(),
+            }));
+        }
+    }
     drop(telemetry);
-    let _ = api.events.send(frame);
     let in_game = if let Some(rcon) = &api.rcon {
         rcon.update(&body, state, text, turn);
         true

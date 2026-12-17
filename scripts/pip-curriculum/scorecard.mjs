@@ -106,11 +106,12 @@ export function evaluateEpisode(episode) {
     const values=[...turnRows.values()].map(t=>t[key]).filter(finite);
     return [key,{samples:values.length,p50:quantile(values,.5),p95:quantile(values,.95)}];
   }));
-  // Native telemetry has 9 guests/ports and 5 read-only memory projections.
+  // Resident daemon exposes 7 canonical Coglets; legacy 14-node fixtures have 9 guests/ports + 5 memory projections.
   const {healthy,total,errors:cogletErrors,unhealthy} = cogletHealth;
-  const health = {healthy,total,target:14,errors:cogletErrors,unhealthy};
+  const target = (episode.initial?.mode === 'resident' || episode.mode === 'resident') ? 7 : 14;
+  const health = {healthy,total,target,errors:cogletErrors,unhealthy};
   if (!total) missing.push('coglet health');
-  else defect('coglet-health', healthy!==14 || total!==14 || cogletErrors>0 ? 1:0,health);
+  else defect('coglet-health', healthy!==target || total!==target || cogletErrors>0 ? 1:0,health);
   defect('plan-validation-abort',planValidationAborts); defect('owner-text-gate-rewrite',ownerTextGateRewrites);
   defect('uncertain-receipt-hard-stop',uncertainReceiptHardStops); defect('duplicate-chat-bubble',duplicateChatBubbles);
   defect('error',errors); defect('failed-bus-hop',failedHops);

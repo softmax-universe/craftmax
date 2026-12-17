@@ -1,28 +1,46 @@
 //! Minecraft inspection projection. Durable history is never execution authority.
+mod coglets;
+mod intentions;
+
 use crate::Result;
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use std::{
-    path::Path,
-    sync::{Arc, Mutex},
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, atomic::AtomicBool},
 };
 
 pub(crate) type Shared = Arc<Mutex<Telemetry>>;
 pub(crate) struct Telemetry {
     db: Connection,
+    pub root: PathBuf,
+    pub paused: Arc<AtomicBool>,
+    pub rcon_enabled: bool,
     pub session: Value,
     pub connected: bool,
     pub bodies: Value,
     pub state: Value,
     pub product: Value,
     pub binding: Value,
-    pub factory_path: Option<std::path::PathBuf>,
+    pub factory_path: Option<PathBuf>,
     pub selected: Value,
-    states: std::collections::BTreeMap<String, Value>,
+    states: BTreeMap<String, Value>,
     pub selection_epoch: u64,
-    panels: Value,
+    pub(crate) panels: Value,
     sequence: u64,
-    voice_attempts: std::collections::BTreeSet<String>,
+    pub(crate) voice_attempts: BTreeSet<String>,
+    pub(crate) wal_meta: intentions::WalMeta,
+    pub(crate) factory_tasks_cache: Value,
+    pub(crate) product_stats: intentions::GuestStats,
+    pub(crate) intentions: VecDeque<intentions::IntentionEntry>,
+    pub(crate) committed_errors: VecDeque<Value>,
+    pub(crate) runtime_errors: VecDeque<Value>,
+    pub(crate) guest_fault_count: u64,
+    pub(crate) recent_traces: VecDeque<Value>,
+    pub(crate) active_hud: Value,
+    pub(crate) recent_voice_turns: VecDeque<Value>,
+    pub(crate) cleared_hud_turns: VecDeque<String>,
 }
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
@@ -31,8 +49,12 @@ impl Telemetry {
             CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS trace(seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL);")
             .map_err(|e| e.to_string())?;
+        let wal_meta = intentions::read_wal_meta(root);
         Ok(Arc::new(Mutex::new(Self {
             db,
+            root: root.to_path_buf(),
+            paused: Arc::new(AtomicBool::new(false)),
+            rcon_enabled: false,
             session: Value::Null,
             connected: false,
             bodies: Value::Null,
@@ -46,7 +68,60 @@ impl Telemetry {
             panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[]}),
             sequence: 0,
             voice_attempts: Default::default(),
+            wal_meta,
+            factory_tasks_cache: Value::Null,
+            product_stats: Default::default(),
+            intentions: Default::default(),
+            committed_errors: Default::default(),
+            runtime_errors: Default::default(),
+            guest_fault_count: 0,
+            recent_traces: Default::default(),
+            active_hud: Value::Null,
+            recent_voice_turns: Default::default(),
+            cleared_hud_turns: Default::default(),
         })))
+    }
+    pub fn refresh_caches(&mut self) {
+        self.wal_meta = intentions::read_wal_meta(&self.root);
+        self.factory_tasks_cache = self.factory_tasks();
+    }
+    pub fn record_command_error(&mut self, error: &str, guest_fault: bool) {
+        if guest_fault {
+            self.guest_fault_count += 1;
+        }
+        if self.runtime_errors.len() >= 32 {
+            self.runtime_errors.pop_front();
+        }
+        self.runtime_errors.push_back(json!({
+            "source": if guest_fault { "product" } else { "daemon" },
+            "severity": if guest_fault { "error" } else { "warning" },
+            "title": if guest_fault { "Guest runtime fault" } else { "Command refused" },
+            "detail": intentions::sanitize_s8(error),
+            "correlation_id": Value::Null,
+        }));
+    }
+    pub fn mark_hud_turn_cleared(&mut self, norm_turn: Option<&str>) {
+        let Some(norm_turn) = norm_turn.filter(|s| !s.is_empty()) else {
+            return;
+        };
+        if self.cleared_hud_turns.iter().any(|t| t == norm_turn) {
+            return;
+        }
+        if self.cleared_hud_turns.len() >= 256 {
+            self.cleared_hud_turns.pop_front();
+        }
+        self.cleared_hud_turns.push_back(norm_turn.to_owned());
+    }
+    pub fn is_hud_turn_cleared(&self, norm_turn: Option<&str>) -> bool {
+        norm_turn
+            .filter(|s| !s.is_empty())
+            .is_some_and(|norm| self.cleared_hud_turns.iter().any(|t| t == norm))
+    }
+    pub fn coglet_state_frame(&self) -> Value {
+        json!({
+            "coglets": coglets::coglets_array(self, &self.factory_tasks_cache),
+            "deck": intentions::deck_meta(self, &self.factory_tasks_cache),
+        })
     }
     fn chat(&self, id: &str, role: &str, text: &str) -> Result<()> {
         self.db
@@ -65,6 +140,11 @@ impl Telemetry {
             .execute_batch("BEGIN IMMEDIATE; DELETE FROM chat;")
             .map_err(|e| e.to_string())?;
         self.product = Value::Null;
+        self.product_stats = Default::default();
+        self.intentions.clear();
+        self.committed_errors.clear();
+        self.guest_fault_count = 0;
+        self.refresh_caches();
         let result = records
             .iter()
             .filter(|r| r["status"] == "committed")
@@ -78,6 +158,7 @@ impl Telemetry {
         }
     }
     pub fn committed(&mut self, journal: &Value) -> Result<()> {
+        let prev = intentions::PrevSnapshot::capture(&self.product);
         for event in journal["events"].as_array().into_iter().flatten() {
             if event["source"] == crate::guests::USER
                 && matches!(event["kind"].as_str(), Some("user.request" | "user.steer"))
@@ -109,6 +190,7 @@ impl Telemetry {
             self.product = serde_json::from_slice(&hex::decode(raw).map_err(|e| e.to_string())?)
                 .map_err(|e| e.to_string())?;
         }
+        intentions::ingest_committed_journal(self, journal, &prev);
         Ok(())
     }
     pub fn action_authorized(&self, action: &Value) -> bool {
@@ -264,8 +346,17 @@ impl Telemetry {
         frame
     }
     pub fn snapshot(&self) -> Value {
-        json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
-            "sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
+        json!({
+            "revision":crate::REVISION,
+            "pid":std::process::id(),
+            "mode":"resident",
+            "server_session":if self.connected {self.session.clone()}else{Value::Null},
+            "sequence":self.sequence,
+            "panels":self.panels,
+            "retention":{"per_panel":128,"scope":"daemon_process"},
+            "coglets":coglets::coglets_array(self, &self.factory_tasks_cache),
+            "deck":intentions::deck_meta(self, &self.factory_tasks_cache),
+        })
     }
     pub fn trace(
         &mut self,
@@ -280,6 +371,51 @@ impl Telemetry {
         self.db
             .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
             .map_err(|e| e.to_string())?;
+        let op_str = op.as_str().unwrap_or("action");
+        let status_str = status.as_str();
+        let code = receipt
+            .pointer("/result/result/code")
+            .or_else(|| receipt.pointer("/result/code"))
+            .and_then(Value::as_str)
+            .map(intentions::sanitize_s8);
+        let pos = receipt
+            .pointer("/result/result/evidence/pos")
+            .or_else(|| receipt.pointer("/result/evidence/pos"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        if self.recent_traces.len() >= 32 {
+            self.recent_traces.pop_front();
+        }
+        self.recent_traces.push_back(json!({
+            "id": id,
+            "phase": phase,
+            "op": op_str,
+            "status": status_str.map(intentions::sanitize_s8),
+            "code": code,
+            "pos": pos,
+            "source": source,
+        }));
+        if phase == "result"
+            && (matches!(status_str, Some("failed" | "uncertain"))
+                || receipt.get("error").is_some())
+        {
+            let err_note = receipt
+                .pointer("/error/message")
+                .or_else(|| receipt.pointer("/result/result/note"))
+                .or_else(|| receipt.pointer("/result/note"))
+                .and_then(Value::as_str)
+                .unwrap_or("Adapter operation failed");
+            if self.runtime_errors.len() >= 32 {
+                self.runtime_errors.pop_front();
+            }
+            self.runtime_errors.push_back(json!({
+                "source": "coworld",
+                "severity": "error",
+                "title": format!("{} {}", op_str, status_str.unwrap_or("error")),
+                "detail": intentions::sanitize_s8(err_note),
+                "correlation_id": Value::Null,
+            }));
+        }
         Ok(())
     }
     pub fn traces(&self) -> Result<Value> {
@@ -341,14 +477,17 @@ impl Telemetry {
         let memory = active
             .get("memory_context")
             .or_else(|| self.product["settled"].get("memory_context"));
+        let tasks = self.factory_tasks();
         Ok(
-            json!({"server_session":self.session,"status":{"connected":self.connected,
+            json!({"mode":"resident","server_session":self.session,"status":{"connected":self.connected,
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
             "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
-            "native":{"factory":{"tasks":self.factory_tasks()}}}),
+            "native":{"factory":{"tasks":tasks}},
+            "coglets":coglets::coglets_array(self, &tasks),
+            "deck":intentions::deck_meta(self, &tasks)}),
         )
     }
 }
@@ -540,5 +679,97 @@ mod tests {
         assert!(t.state.is_null());
         assert!(t.binding.is_null());
         assert!(t.overview().unwrap()["status"]["busy"].is_null());
+    }
+
+    #[test]
+    fn coglets_array_and_intentions_track_steering_trouble_and_s8_hygiene() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let corr = "11111111111111111111111111111111";
+        let p1 = json!({
+            "goal": "Build a birch cabin",
+            "active": {
+                "correlation": corr,
+                "intent": "Build a birch cabin",
+                "active_request": "Build a birch cabin",
+                "rounds": 1,
+                "model_errors": 0,
+                "validation_errors": [{"code":"invalid_plan","reason":"Decision: unknown field `foo`"}],
+                "flight": {"id":"f1","op":"mc.place","args_json":"{\"x\":10,\"y\":64,\"z\":5,\"block\":\"minecraft:birch_planks\"}"},
+                "queue": [{"op":"mc.goto","args_json":"{\"x\":12,\"y\":64,\"z\":5}"}],
+                "receipts": ["{\"op\":\"mc.fill_area\",\"args_json\":\"{\\\"block\\\":\\\"minecraft:birch_planks\\\"}\",\"prompt_summary\":\"[summary] mc.fill_area -> done/filled completed=18 changed=18\",\"outcome\":{\"result\":{\"status\":\"done\"}}}"],
+                "build_plan": {"kind":"blueprint_plan","verify":{"total":40,"correct":18,"done":false,"missing":[],"wrong":[],"unknown":[{"x":1,"y":2,"z":3}]}},
+            },
+            "settled": null,
+            "surprises": ["block_changed:unknown cell"],
+            "learned": [{"id":"arch","title":"Birch Arch","steps":[1,2]}],
+            "recent_requests": ["Build a birch cabin"],
+        });
+        let j1 = json!({
+            "status":"committed",
+            "record_hash":"abc123",
+            "usage":{"compute":50000,"wall_time_us":12000,"host_bytes":4096},
+            "events":[{"source":crate::guests::USER,"kind":"user.request","seq":1,"correlation_id":corr,"payload":{"intent":"Build a birch cabin"}}],
+            "actions":[
+                {"capability":"product.thought","correlation_id":corr,"args":{"goal_title":"Build a 5x5 birch cabin","text":"Framing walls; 18/40 blocks verified"}},
+                {"capability":"product.report","correlation_id":corr,"args":{"mission":corr,"intent":"Build a birch cabin","status":"working","rounds":1,"receipts":1,"progress":{"done":2,"total":6,"unit":"steps","phase":"building"}}}
+            ],
+            "output_files":{"/data/minecraft-product.json":hex::encode(p1.to_string())},
+        });
+        t.committed(&j1).unwrap();
+        let snap = t.snapshot();
+        let cogs = snap["coglets"].as_array().unwrap();
+        assert_eq!(cogs.len(), 7);
+        for c in cogs {
+            let h = c["health"].as_str().unwrap();
+            assert!(h == "healthy" || (h == "projected" && c["available"] == true));
+            assert_eq!(c["errors"], 0);
+        }
+        let pip = &snap["deck"]["pip_state"];
+        assert_eq!(pip["busy"], true);
+        assert_eq!(pip["goal"], "Build a 5x5 birch cabin");
+        assert_eq!(pip["progress"]["blocks_verified"], 18);
+        assert_eq!(pip["progress"]["blocks_total"], 40);
+        assert_eq!(pip["trouble"]["level"], "retrying");
+        assert!(!snap["deck"].to_string().to_lowercase().contains("unknown"));
+        assert!(
+            !snap["coglets"]
+                .to_string()
+                .to_lowercase()
+                .contains("unknown")
+        );
+
+        // Steer transition
+        let p2 = json!({
+            "goal": "Build a birch cabin\nAlso do this (keep all earlier unfinished work): add a porch",
+            "active": {
+                "correlation": corr,
+                "intent": "Build a birch cabin\nAlso do this (keep all earlier unfinished work): add a porch",
+                "active_request": "Build a birch cabin\nAlso do this (keep all earlier unfinished work): add a porch",
+                "rounds": 2,
+                "model_errors": 0,
+                "validation_errors": [],
+                "flight": null,
+                "queue": [],
+                "receipts": [],
+            },
+            "settled": null,
+        });
+        let j2 = json!({
+            "status":"committed",
+            "events":[{"source":crate::guests::USER,"kind":"user.steer","seq":2,"correlation_id":corr,"payload":{"text":"also add a porch"}}],
+            "actions":[],
+            "output_files":{"/data/minecraft-product.json":hex::encode(p2.to_string())},
+        });
+        t.committed(&j2).unwrap();
+        let deck = &t.overview().unwrap()["deck"];
+        assert!(
+            deck["pip_state"]["why"]
+                .as_str()
+                .unwrap()
+                .contains("Refined active goal")
+        );
+        assert_eq!(deck["intentions"].as_array().unwrap().len(), 1);
     }
 }

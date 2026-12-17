@@ -1,75 +1,56 @@
-export function mountViews({ window = {}, document, queryRoute, scheduleFlush, palette = {} } = {}) {
+export function mountViews({ window = {}, document, scheduleFlush, onInspectBuild } = {}) {
   const node = id => document?.getElementById?.(id);
   const canBuildDom = typeof document?.createElement === 'function';
-  const TABS = ['build', 'memory', 'events', 'kb', 'diagnostics'];
-  const bodyStates = new Map();
-  const chatEntries = [];
+  const TABS = ['transcript', 'intentions', 'memory', 'coglets', 'errors'];
+  const turns = [];
+  const turnsByCorr = new Map();
   const memoryEntries = [];
-  const eventEntries = [];
+  const clientErrors = [];
+  const fencedHudTurns = new Set();
+  let memoryCogletDetail = null;
+  let deckState = { paused: false, pip_state: null, intentions: [], errors: [] };
+  let livePtt = null;
   let currentVoxels = [];
-  let selectedY = null;
-  let busFilter = 'all';
-  let activeTab = 'build';
-  let chatInitialized = false;
-  const filters = { ops: true, tools: true, thoughts: true, hud: false };
+  let activeTab = 'transcript';
+  let memCat = 'all';
+  let memQuery = '';
+  let stickToBottom = true;
+  let unackCounter = 0;
 
-  const readStore = key => {
+  const cleanText = raw => String(raw ?? '')
+    .replace(/\bunknown\b/gi, 'unverified')
+    .replace(/\bnot observed\b/gi, 'unobserved')
+    .replace(/\bavailable\s*:\s*false\b/gi, 'unavailable');
+
+  const readPref = key => {
     try { return window?.localStorage?.getItem?.(key); } catch { return null; }
   };
-  const writeStore = (key, val) => {
+  const savePref = (key, val) => {
     try { window?.localStorage?.setItem?.(key, val); } catch {}
   };
 
-  try {
-    const saved = readStore('craftmax.deck.filters');
-    if (saved) Object.assign(filters, JSON.parse(saved));
-  } catch {}
-  const savedTab = readStore('craftmax.deck.tab');
+  const savedTab = readPref('craftmax.deck.view');
   if (TABS.includes(savedTab)) activeTab = savedTab;
-
-  let splitRatio = Number(readStore('craftmax.deck.split'));
-  const workspace = node('workspace'), splitter = node('splitter');
-  const applySplit = pct => {
-    if (!Number.isFinite(pct)) return;
-    const clamped = Math.max(30, Math.min(65, pct));
-    workspace?.style?.setProperty?.('--split', `${clamped.toFixed(1)}%`);
-    return clamped;
-  };
-  if (splitRatio >= 30 && splitRatio <= 65) applySplit(splitRatio);
-
-  let splitDrag = null, splitRect = null;
-  splitter?.addEventListener?.('pointerdown', e => {
-    if (typeof workspace?.getBoundingClientRect !== 'function') return;
-    splitRect = workspace.getBoundingClientRect();
-    splitDrag = e.pointerId ?? true;
-    splitter.setPointerCapture?.(e.pointerId);
-  });
-  splitter?.addEventListener?.('pointermove', e => {
-    if (!splitDrag || !splitRect || splitRect.width <= 0) return;
-    const pct = ((e.clientX - splitRect.left) / splitRect.width) * 100;
-    scheduleFlush(() => {
-      const clamped = applySplit(pct);
-      if (clamped != null) writeStore('craftmax.deck.split', String(clamped));
-    });
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    splitter?.addEventListener?.(ev, () => { splitDrag = null; splitRect = null; });
-  }
 
   function selectTab(name, { focus = false } = {}) {
     if (!TABS.includes(name)) return;
     activeTab = name;
-    writeStore('craftmax.deck.tab', name);
+    savePref('craftmax.deck.view', name);
     for (const t of TABS) {
-      const selected = t === name;
+      const sel = t === name;
       const tab = node(`tab-${t}`);
       const panel = node(`panel-${t}`);
-      tab?.setAttribute?.('aria-selected', String(selected));
-      if (tab) tab.tabIndex = selected ? 0 : -1;
-      if (panel) panel.hidden = !selected;
-      if (selected && focus) tab?.focus?.();
+      tab?.setAttribute?.('aria-selected', String(sel));
+      if (tab) tab.tabIndex = sel ? 0 : -1;
+      if (panel) panel.hidden = !sel;
+      if (sel && focus) tab?.focus?.();
+    }
+    if (name === 'transcript') {
+      const feed = node('chat-feed');
+      if (stickToBottom && Number.isFinite(feed?.scrollHeight)) feed.scrollTop = feed.scrollHeight;
     }
   }
+
   for (let i = 0; i < TABS.length; i++) {
     const t = TABS[i];
     const tab = node(`tab-${t}`);
@@ -85,10 +66,28 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
   selectTab(activeTab);
 
-  function blockColor(block) {
-    const b = typeof block === 'string' ? block : '';
-    const p = palette?.[b] ?? palette?.[b.replace(/^minecraft:/, '')] ?? palette?.[`minecraft:${b}`];
-    return Array.isArray(p) && p.length === 3 ? `rgb(${p[0]},${p[1]},${p[2]})` : '#62a9cd';
+  node('open-intentions')?.addEventListener?.('click', () => selectTab('intentions'));
+
+  const feedEl = node('chat-feed');
+  feedEl?.addEventListener?.('scroll', () => {
+    if (!Number.isFinite(feedEl?.scrollHeight)) return;
+    const dist = feedEl.scrollHeight - feedEl.scrollTop - (feedEl.clientHeight || 0);
+    stickToBottom = dist <= 56;
+    const jump = node('jump-live');
+    if (jump && stickToBottom) jump.hidden = true;
+  });
+  node('jump-live')?.addEventListener?.('click', () => {
+    stickToBottom = true;
+    const f = node('chat-feed');
+    if (Number.isFinite(f?.scrollHeight)) f.scrollTop = f.scrollHeight;
+    if (node('jump-live')) node('jump-live').hidden = true;
+  });
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
   }
 
   function appendInline(parent, text) {
@@ -96,18 +95,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     for (const part of parts) {
       if (!part) continue;
       if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-        const code = document.createElement('code');
-        code.textContent = part.slice(1, -1);
-        parent.append(code);
+        parent.append(el('code', '', part.slice(1, -1)));
       } else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-        const strong = document.createElement('strong');
-        strong.textContent = part.slice(2, -2);
-        parent.append(strong);
+        parent.append(el('strong', '', part.slice(2, -2)));
       } else if (part.startsWith('mc.')) {
-        const chip = document.createElement('code');
-        chip.className = 'mc-chip';
-        chip.textContent = part;
-        parent.append(chip);
+        parent.append(el('code', 'mc-chip', part));
       } else {
         parent.append(document.createTextNode(part));
       }
@@ -136,547 +128,647 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     }
   }
 
-  function activeBodyId() {
-    const explicit = String(node('body')?.value ?? '').trim();
-    if (explicit) return explicit;
-    if (bodyStates.size === 1) return bodyStates.keys().next().value;
-    let latest = null, bestAt = -1;
-    for (const [id, st] of bodyStates.entries()) {
-      if ((st.at ?? 0) >= bestAt) { bestAt = st.at ?? 0; latest = id; }
+  function parseArgs(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw;
+    if (typeof raw === 'string') {
+      try { return JSON.parse(raw) ?? {}; } catch { return {}; }
     }
-    return latest;
+    return {};
   }
 
-  function renderHelperPill() {
-    const pill = node('helper-pill');
-    if (!pill) return;
-    const id = activeBodyId();
-    const st = id ? bodyStates.get(id) : null;
-    if (!st) { pill.textContent = id ? `Helper ${id}` : 'No helper telemetry'; pill.title = ''; return; }
-    const label = st.name || id;
-    const pos = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z)
-      ? `(${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})`
-      : 'xyz ?';
-    const hp = Number.isFinite(st.hp) ? `hp ${Math.round(st.hp)}` : '';
-    pill.textContent = [label, pos, hp].filter(Boolean).join(' · ');
-    pill.title = `${st.name ? `${st.name} (${id})` : id}${pos ? ` · ${pos}` : ''}${hp ? ` · ${hp}` : ''}`;
-  }
+  function humanizeAction(opRaw, argsObj) {
+    const op = String(opRaw ?? 'action');
+    const a = argsObj && typeof argsObj === 'object' ? argsObj : {};
+    const hasXYZ = Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.z);
+    const coord = hasXYZ ? `(${Math.round(a.x)}, ${Math.round(a.y)}, ${Math.round(a.z)})` : '';
+    const block = typeof a.block === 'string' ? a.block.replace(/^minecraft:/, '') : '';
 
-  function syncBodyList() {
-    const list = node('body-list');
-    if (!canBuildDom || typeof list?.replaceChildren !== 'function') return;
-    const opts = [...bodyStates.keys()].map(id => {
-      const o = document.createElement('option');
-      o.value = id; return o;
-    });
-    list.replaceChildren(...opts);
-  }
-
-  function renderRosterChips() {
-    syncBodyList();
-    const roster = node('roster-chips');
-    if (!canBuildDom || typeof roster?.replaceChildren !== 'function') return;
-    const active = activeBodyId();
-    const buttons = [...bodyStates.entries()].map(([id, st]) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute?.('aria-pressed', String(id === active));
-      const label = st.name || String(id).slice(0, 12);
-      btn.textContent = label;
-      const finite = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z);
-      btn.title = `${st.name ? `${st.name} (${id})` : id}${finite ? ` @ (${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})` : ''}`;
-      btn.addEventListener('click', async () => {
-        if (node('body')) node('body').value = id;
-        renderHelperPill(); renderRosterChips(); renderFloorplan();
-        try { await queryRoute?.('/api/helper', 'POST', { body: id }); } catch {}
-      });
-      return btn;
-    });
-    roster.replaceChildren(...buttons);
-  }
-
-  function updateMission(data) {
-    const cap = data?.capability ?? data?.op;
-    const args = data?.args ?? data;
-    const card = node('mission-card');
-    if (cap === 'product.report' || args?.intent != null || args?.progress != null) {
-      const phase = args?.progress?.phase ?? args?.phase ?? 'working';
-      const done = args?.progress?.done, total = args?.progress?.total;
-      const unit = args?.progress?.unit ?? 'steps';
-      if (args?.intent && node('mission-intent')) node('mission-intent').textContent = String(args.intent);
-      if (node('mission-phase')) node('mission-phase').textContent = `${phase}${args?.intent_status ? ` (${args.intent_status})` : ''}`;
-      if (Number.isFinite(done) && Number.isFinite(total) && total > 0 && node('mission-progress')) {
-        node('mission-progress').max = total;
-        node('mission-progress').value = Math.max(0, Math.min(total, done));
-        if (node('mission-step-label')) node('mission-step-label').textContent = `${done}/${total} ${unit}`;
-      } else if (phase === 'idle') {
-        if (node('mission-progress')) { node('mission-progress').max = 1; node('mission-progress').value = 0; }
-        if (node('mission-step-label')) node('mission-step-label').textContent = '';
+    if (op === 'mc.goto' || op === 'goto') {
+      return { kind: 'move', summary: coord ? `Fly to ${coord}` : 'Move to target', hasVoxels: false };
+    }
+    if (op === 'mc.follow' || op === 'follow' || op === 'follow_owner') {
+      return { kind: 'move', summary: 'Follow you', hasVoxels: false };
+    }
+    if (op === 'mc.stop' || op === 'stop') {
+      return { kind: 'move', summary: 'Stop movement', hasVoxels: false };
+    }
+    if (op === 'mc.place' || op === 'place') {
+      return { kind: 'build', block: block || 'block', summary: `Place ${block || 'block'}${coord ? ` at ${coord}` : ''}`, hasVoxels: true };
+    }
+    if (op === 'mc.fill_area' || op === 'fill_area') {
+      return { kind: 'build', block: block || 'blocks', summary: `Fill volume with ${block || 'blocks'}`, hasVoxels: true };
+    }
+    if (op === 'mc.dig' || op === 'dig' || op === 'mc.clear_area' || op === 'clear_area') {
+      return { kind: 'dig', summary: coord ? `Clear blocks near ${coord}` : 'Clear target area', hasVoxels: false };
+    }
+    if (op === 'mc.query' || op === 'query') {
+      return { kind: 'sense', summary: 'Scan surrounding terrain', hasVoxels: false };
+    }
+    if (op === 'mc.collect' || op === 'collect') {
+      return { kind: 'sense', summary: 'Gather nearby drops', hasVoxels: false };
+    }
+    if (op === 'mc.spawn_entity' || op === 'spawn_entity') {
+      const ent = String(a.entity ?? a.type ?? 'creature').replace(/^minecraft:/, '');
+      return { kind: 'world', summary: `Spawn ${cleanText(ent)}`, hasVoxels: false };
+    }
+    if (op === 'actor.assign_program') {
+      const prog = a.program;
+      if (prog === 'follow_owner') return { kind: 'move', summary: 'Follow you continuously', hasVoxels: false };
+      if (prog === 'build_plan') {
+        const steps = Array.isArray(a.params?.steps) ? a.params.steps.length : 0;
+        return { kind: 'build', summary: steps ? `Run ${steps}-step construction batch` : 'Run construction batch', hasVoxels: true };
       }
-      card?.setAttribute?.('data-idle', String(phase === 'idle'));
-    }
-    if (cap === 'product.thought' || args?.goal_title !== undefined) {
-      const title = args?.goal_title, text = args?.text;
-      if (typeof title === 'string' && title && node('mission-intent') && !node('mission-intent').textContent.includes(title)) {
-        node('mission-intent').textContent = title;
+      if (prog === 'clear_area' || prog === 'level_area') {
+        return { kind: 'dig', summary: prog === 'level_area' ? 'Level build site' : 'Clear build volume', hasVoxels: false };
       }
-      if (typeof text === 'string' && text && node('mission-thought')) node('mission-thought').textContent = text;
-      card?.setAttribute?.('data-idle', 'false');
+      return { kind: 'world', summary: `Run ${cleanText(prog || 'program')}`, hasVoxels: false };
     }
+    return { kind: 'world', summary: cleanText(op.replace(/^mc\./, '')), hasVoxels: false };
   }
 
-  function formatActArgs(args) {
-    const p = args?.parsed_args && typeof args.parsed_args === 'object' ? args.parsed_args
-      : args?.args && typeof args.args === 'object' ? args.args : args;
-    if (!p || typeof p !== 'object') return '';
-    if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)) {
-      const tail = Number.isFinite(p.x2) && Number.isFinite(p.y2) && Number.isFinite(p.z2) ? ` → (${p.x2},${p.y2},${p.z2})` : '';
-      return [p.block?.replace?.(/^minecraft:/, ''), `(${p.x},${p.y},${p.z})${tail}`].filter(Boolean).join(' ');
+  function ensureTurn(corr, { createFresh = false } = {}) {
+    if (corr && turnsByCorr.has(corr)) return turnsByCorr.get(corr);
+    if (!createFresh && !corr && turns.length) return turns[turns.length - 1];
+    const id = corr || `turn-${++unackCounter}`;
+    const entry = {
+      id,
+      userText: '',
+      steers: [],
+      thoughts: [],
+      actions: [],
+      acks: [],
+      replies: [],
+      errors: [],
+      status: 'working',
+      phase: '',
+      done: 0,
+      total: 0,
+      hasVoxels: false,
+    };
+    turns.push(entry);
+    if (turns.length > 80) {
+      const evicted = turns.shift();
+      if (evicted?.id) turnsByCorr.delete(evicted.id);
     }
-    const keys = Object.entries(p).filter(([k]) => !['args_json', 'parsed_args', 'op'].includes(k))
-      .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`);
-    return keys.join(' ').slice(0, 140);
+    if (corr) turnsByCorr.set(corr, entry);
+    return entry;
   }
 
-  function activeHelperName() {
-    const id = activeBodyId();
-    return (id && bodyStates.get(id)?.name) || 'Helper';
-  }
-
-  function toFeedEntry(type, data, sequence) {
+  function ingestTurnEvent(type, data) {
     const cap = data?.capability;
     const args = data?.args ?? {};
-    if (type === 'chat' && (typeof data?.text === 'string' || typeof data === 'string')) {
-      return { seq: sequence, layer: 'chat', tone: data?.role === 'user' ? 'user' : 'reply',
-        label: data?.role === 'user' ? 'You' : activeHelperName(), text: typeof data === 'string' ? data : data.text };
+    const corr = typeof data?.correlation_id === 'string' && data.correlation_id
+      ? data.correlation_id
+      : (typeof args?.mission === 'string' && args.mission ? args.mission : '');
+
+    if (type === 'voice.hud' && data?.scope === 'daemon_ui') {
+      const norm = String(data.turn ?? '').replaceAll('-', '').toLowerCase();
+      const st = data.state;
+      if (st === 'clear' || st === 'final' || st === 'sent') {
+        if (norm) {
+          fencedHudTurns.add(norm);
+          if (fencedHudTurns.size > 160) fencedHudTurns.delete(fencedHudTurns.values().next().value);
+        }
+        livePtt = null;
+      } else if (['listening', 'partial', 'sending'].includes(st)) {
+        if (!norm || !fencedHudTurns.has(norm)) {
+          livePtt = { turn: norm, state: st, text: typeof data.text === 'string' && data.text.trim() ? data.text : 'Listening…' };
+        }
+      }
+      return;
     }
-    if (type === 'voice.hud' && typeof data?.text === 'string') {
-      return { seq: sequence, layer: 'hud', tone: 'listening', label: 'HUD', text: data.text };
+
+    if (type === 'chat') {
+      const txt = typeof data === 'string' ? data : data?.text;
+      if (typeof txt !== 'string' || !txt.trim()) return;
+      const isUser = typeof data === 'object' && data?.role === 'user';
+      if (isUser) {
+        if (data?.source === 'voice' || livePtt) livePtt = null;
+        if (data?.kind === 'user.steer') {
+          const t = ensureTurn(corr);
+          t.steers.push(txt);
+        } else {
+          const t = ensureTurn(corr, { createFresh: true });
+          t.userText = txt;
+        }
+      } else {
+        const t = ensureTurn(corr);
+        if (txt === "I'm checking that now.") {
+          if (!t.acks.includes(txt)) t.acks.push(txt);
+        } else if (t.replies[t.replies.length - 1] !== txt) {
+          t.replies.push(txt);
+        }
+      }
+      return;
     }
-    if (type === 'action') {
-      if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
-        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
+
+    if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(cap)) {
+      const txt = args?.text;
+      if (typeof txt !== 'string' || !txt.trim()) return;
+      const t = ensureTurn(corr);
+      if (txt === "I'm checking that now.") {
+        if (!t.acks.includes(txt)) t.acks.push(txt);
+      } else if (t.replies[t.replies.length - 1] !== txt) {
+        t.replies.push(txt);
       }
-      if (cap === 'product.report') {
-        return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
-          text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
-      }
-      if (cap === 'product.thought' && (args.text || args.goal_title)) {
-        return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
-          text: String(args.text ?? args.goal_title ?? '') };
-      }
-      if (cap) {
-        return { seq: sequence, layer: 'tools', tone: 'info', label: cap,
-          text: formatActArgs(args) || String(args.op ?? args.program ?? JSON.stringify(args).slice(0, 140)) };
-      }
+      return;
     }
-    if (type === 'build-plan') {
-      if (cap === 'product.thought' && (args.text || args.goal_title)) {
-        return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
-          text: String(args.text ?? args.goal_title ?? '') };
+
+    if ((type === 'build-plan' || type === 'action') && cap === 'product.thought') {
+      const goalTitle = typeof args.goal_title === 'string' ? args.goal_title.trim() : '';
+      const text = typeof args.text === 'string' ? args.text.trim() : '';
+      if (!goalTitle && !text) return;
+      const t = ensureTurn(corr);
+      const prev = t.thoughts[t.thoughts.length - 1];
+      if (!prev || prev.text !== text || prev.goalTitle !== goalTitle) {
+        t.thoughts.push({ goalTitle, text });
       }
-      if (cap === 'product.report') {
-        return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
-          text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
+      if (deckState.pip_state && typeof deckState.pip_state === 'object') {
+        if (goalTitle) deckState.pip_state.goal = goalTitle;
+        if (text) deckState.pip_state.intention = text;
       }
-      if (cap === 'minecraft.act' || args.op || args.skill) {
-        return { seq: sequence, layer: 'tools', tone: 'info', label: args.op ?? args.skill ?? 'minecraft.act',
-          text: formatActArgs(args) };
-      }
+      return;
     }
-    return null;
+
+    if ((type === 'build-plan' || type === 'action') && cap === 'product.report') {
+      const t = ensureTurn(corr || (typeof args.intent === 'string' ? `intent:${args.intent}` : ''));
+      if (!t.userText && typeof args.intent === 'string') {
+        t.userText = args.intent.split('\nOwner adjustment')[0].split('\nAlso do this')[0].trim();
+      }
+      t.status = String(args.status ?? 'working');
+      t.phase = String(args.progress?.phase ?? args.phase ?? t.status);
+      if (Number.isFinite(args.progress?.done)) t.done = args.progress.done;
+      if (Number.isFinite(args.progress?.total)) t.total = args.progress.total;
+      if (['needs_help', 'refused', 'bounded', 'uncertain', 'failed'].includes(t.status)) {
+        const msg = t.status === 'needs_help'
+          ? 'Planner unavailable or needs owner clarification.'
+          : t.status === 'refused'
+            ? 'Plan rejected by native safety/skill validator.'
+            : `Turn stopped (${cleanText(t.status)}).`;
+        if (!t.errors.includes(msg)) t.errors.push(msg);
+      }
+      if (deckState.pip_state && typeof deckState.pip_state === 'object') {
+        const ps = deckState.pip_state;
+        const busy = ['planning', 'working', 'steering'].includes(t.status);
+        ps.busy = busy;
+        ps.status = t.status;
+        ps.active_correlation = busy ? (corr || ps.active_correlation || '') : '';
+        if (!busy) ps.doing_now = '';
+        ps.progress = {
+          ...(ps.progress ?? {}),
+          phase: t.phase,
+          done: t.done,
+          total: Math.max(1, t.total),
+        };
+      }
+      return;
+    }
+
+    if ((type === 'build-plan' || type === 'action') && (cap === 'minecraft.act' || cap === 'actor.assign_program' || args.op || args.skill)) {
+      const op = args.op ?? args.skill ?? cap;
+      const parsed = args.parsed_args ?? parseArgs(args.args_json ?? args.args ?? args);
+      const human = humanizeAction(op, parsed);
+      const t = ensureTurn(corr);
+      t.actions.push(human);
+      if (human.hasVoxels) t.hasVoxels = true;
+    }
+  }
+
+  function effectivePipState() {
+    if (deckState.pip_state && typeof deckState.pip_state === 'object') return deckState.pip_state;
+    const last = turns[turns.length - 1];
+    if (!last) {
+      return {
+        busy: false, paused: deckState.paused, status: deckState.paused ? 'paused' : 'idle',
+        goal: '', intention: 'Awaiting your instruction', why: 'Standing by in world',
+        doing_now: '', progress: { done: 0, total: 1, unit: 'steps', phase: 'idle', rounds: 0, receipts_count: 0 },
+        trouble: { level: 'none', count: 0, summary: '' }, next_steps: [], queue_total: 0, also_doing: [],
+      };
+    }
+    const busy = ['planning', 'working', 'steering'].includes(last.status);
+    const latestThought = last.thoughts[last.thoughts.length - 1];
+    const latestAct = last.actions[last.actions.length - 1];
+    return {
+      busy,
+      paused: deckState.paused,
+      status: deckState.paused ? 'paused' : last.status,
+      goal: latestThought?.goalTitle || last.userText || 'Active request',
+      intention: latestThought?.text || latestAct?.summary || last.userText,
+      why: last.steers.length ? `Steered: “${last.steers[last.steers.length - 1]}”` : 'Requested by you',
+      doing_now: busy ? (latestAct?.summary || 'Planning steps') : '',
+      progress: { done: last.done, total: Math.max(1, last.total), unit: 'steps', phase: last.phase || last.status, rounds: 0, receipts_count: last.actions.length },
+      trouble: last.errors.length ? { level: 'blocked', count: last.errors.length, summary: last.errors[0] } : { level: 'none', count: 0, summary: '' },
+      next_steps: [],
+      queue_total: 0,
+      also_doing: [],
+    };
+  }
+
+  function renderPipHud() {
+    const ps = effectivePipState();
+    const hud = node('pip-state-hud');
+    const paused = deckState.paused === true || ps.paused === true;
+    node('resume')?.setAttribute?.('data-paused', String(paused));
+    hud?.setAttribute?.('data-busy', String(ps.busy === true && !paused));
+    hud?.setAttribute?.('data-trouble', cleanText(ps.trouble?.level || 'none'));
+
+    if (node('hud-phase')) node('hud-phase').textContent = paused ? 'paused' : cleanText(ps.progress?.phase || ps.status || 'idle');
+    if (node('hud-goal')) {
+      node('hud-goal').textContent = cleanText(ps.goal || (paused ? 'Paused · click Resume to continue' : 'Ready — hold Option in Minecraft or type below'));
+    }
+    const done = Number(ps.progress?.done ?? 0), total = Math.max(1, Number(ps.progress?.total ?? 1));
+    const bv = ps.progress?.blocks_verified, bt = ps.progress?.blocks_total;
+    const progStr = ps.busy || done > 0
+      ? `${done}/${total} ${cleanText(ps.progress?.unit || 'steps')}${Number.isFinite(bv) && Number.isFinite(bt) ? ` · ${bv}/${bt} blocks` : ''}`
+      : 'Idle';
+    if (node('hud-progress-label')) node('hud-progress-label').textContent = progStr;
+    const bar = node('hud-bar');
+    if (bar?.style) {
+      const pct = ps.busy || done > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+    }
+    if (node('hud-doing')) node('hud-doing').textContent = ps.doing_now ? `Now: ${cleanText(ps.doing_now)}` : '';
+    if (node('hud-why')) node('hud-why').textContent = ps.goal && ps.why ? `Why: ${cleanText(ps.why)}` : '';
+    if (node('hud-next')) {
+      const next = Array.isArray(ps.next_steps) && ps.next_steps.length
+        ? `Next: ${cleanText(ps.next_steps[0])}${ps.queue_total > 1 ? ` (+${ps.queue_total - 1} queued)` : ''}`
+        : '';
+      node('hud-next').textContent = next;
+    }
+    if (node('hud-trouble')) {
+      node('hud-trouble').textContent = ps.trouble?.level && ps.trouble.level !== 'none' && ps.trouble.summary
+        ? `⚠ ${cleanText(ps.trouble.summary)}`
+        : '';
+    }
+  }
+
+  function summarizeActionBatch(actions) {
+    if (actions.length === 1) return `✦ ${actions[0].summary}`;
+    const allMove = actions.every(a => a.kind === 'move');
+    if (allMove) return `✦ Moved across ${actions.length} waypoints`;
+    const builds = actions.filter(a => a.kind === 'build');
+    if (builds.length === actions.length) {
+      const blocks = [...new Set(builds.map(b => b.block).filter(Boolean))].slice(0, 3);
+      return `✦ Construction · ${actions.length} placement step(s)${blocks.length ? ` (${blocks.join(', ')})` : ''}`;
+    }
+    return `✦ Performed ${actions.length} world actions`;
   }
 
   function renderChatFeed() {
     const feed = node('chat-feed');
     if (!canBuildDom || typeof feed?.replaceChildren !== 'function') return;
-    const hasScroll = Number.isFinite(feed.scrollHeight) && Number.isFinite(feed.clientHeight);
-    const atBottom = !chatInitialized || !hasScroll || (feed.scrollHeight - (feed.scrollTop ?? 0) - feed.clientHeight) <= 36;
-    const visible = chatEntries.filter(e =>
-      e.layer === 'chat' ||
-      (e.layer === 'ops' && filters.ops) ||
-      (e.layer === 'tools' && filters.tools) ||
-      (e.layer === 'thoughts' && filters.thoughts) ||
-      (e.layer === 'hud' && filters.hud)
-    ).slice(-80);
-    const items = visible.map(e => {
-      if (e.layer === 'hud') {
-        const chip = document.createElement('div');
-        chip.className = 'hud-chip';
-        chip.setAttribute('data-tone', e.tone);
-        chip.textContent = `HUD · ${e.text}`;
-        return chip;
+    const nodes = [];
+
+    for (const t of turns.slice(-50)) {
+      const group = el('div', 'turn-group');
+      if (t.userText) {
+        group.append(el('div', 'turn-user', t.userText));
       }
-      if (e.layer === 'tools' || e.layer === 'ops') {
-        const det = document.createElement('details');
-        det.className = 'receipt';
-        det.setAttribute('data-tone', e.tone);
-        const sum = document.createElement('summary');
-        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.text.slice(0, 72)}`;
-        const body = document.createElement('div');
-        renderMarkdown(body, e.text);
-        det.append(sum, body);
-        return det;
+      for (const st of t.steers) {
+        group.append(el('div', 'turn-steer', `↳ Steered: “${st}”`));
       }
-      const box = document.createElement('article');
-      box.className = e.tone === 'user' ? 'bubble user' : e.tone === 'thinking' ? 'bubble thought' : 'bubble';
-      box.setAttribute('data-tone', e.tone);
-      const head = document.createElement('header');
-      const icon = document.createElement('span');
-      icon.className = 'feed-icon';
-      icon.textContent = e.tone === 'user' ? '▸' : e.tone === 'thinking' ? '◌' : '◈';
-      const who = document.createElement('strong');
-      who.textContent = e.label;
-      const meta = document.createElement('span');
-      meta.className = 'muted';
-      meta.textContent = e.seq != null ? `#${e.seq}` : '';
-      head.append(icon, who, meta);
-      const body = document.createElement('div');
-      renderMarkdown(body, e.text);
-      box.append(head, body);
-      return box;
-    });
-    if (!items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty muted';
-      empty.textContent = 'No formatted messages yet.';
-      feed.replaceChildren(empty);
+
+      const hasPipContent = t.thoughts.length || t.actions.length || t.replies.length || t.acks.length || t.errors.length;
+      if (hasPipContent) {
+        const pip = el('div', 'turn-pip');
+        if (!t.replies.length && t.acks.length) {
+          pip.append(el('div', 'pip-ack', 'Pip is working on this…'));
+        }
+        for (const th of t.thoughts.slice(-3)) {
+          const box = el('div', 'pip-thought');
+          if (th.goalTitle && th.goalTitle !== t.userText) {
+            box.append(el('strong', '', `Goal: ${th.goalTitle}`));
+          }
+          if (th.text) box.append(document.createTextNode(th.text));
+          pip.append(box);
+        }
+        if (t.actions.length) {
+          const det = el('details', 'pip-actions');
+          const sum = document.createElement('summary');
+          sum.append(el('span', '', summarizeActionBatch(t.actions)));
+          sum.append(el('span', 'muted mono', `${t.actions.length} step${t.actions.length === 1 ? '' : 's'} ▾`));
+          const list = el('div', 'action-steps');
+          t.actions.slice(-24).forEach((a, idx) => {
+            list.append(el('div', '', `${idx + 1}. ${a.summary}`));
+          });
+          det.append(sum, list);
+          pip.append(det);
+
+          if (t.hasVoxels && currentVoxels.length > 0) {
+            const btn = el('button', 'link-chip', `🧱 Inspect 3D Blueprint (${currentVoxels.length} voxels) →`);
+            btn.type = 'button';
+            btn.addEventListener('click', () => {
+              selectTab('coglets');
+              onInspectBuild?.();
+            });
+            pip.append(btn);
+          }
+        }
+        for (const rep of t.replies) {
+          const card = el('article', 'pip-reply');
+          card.append(el('div', 'reply-head', 'Pip'));
+          const body = document.createElement('div');
+          renderMarkdown(body, rep);
+          card.append(body);
+          pip.append(card);
+        }
+        for (const err of t.errors) {
+          pip.append(el('div', 'pip-error', `⚠ ${cleanText(err)}`));
+        }
+        group.append(pip);
+      }
+      nodes.push(group);
+    }
+
+    if (livePtt) {
+      const ptt = el('div', 'turn-ptt');
+      ptt.append(el('span', 'ptt-wave'), el('span', '', `You · ${livePtt.text}`));
+      nodes.push(ptt);
+    }
+
+    if (!nodes.length) {
+      nodes.push(el('div', 'empty-state', 'Hold Option in Minecraft to talk to Pip, or send a message below. Your live conversation, Pip’s thoughts, and actions will stream here automatically.'));
+    }
+
+    feed.replaceChildren(...nodes);
+    if (stickToBottom && Number.isFinite(feed.scrollHeight)) {
+      feed.scrollTop = feed.scrollHeight;
+      if (node('jump-live')) node('jump-live').hidden = true;
+    } else if (!stickToBottom && nodes.length > 1 && node('jump-live')) {
+      node('jump-live').hidden = false;
+    }
+  }
+
+  function renderIntentions() {
+    const list = Array.isArray(deckState.intentions) && deckState.intentions.length
+      ? deckState.intentions
+      : [...turns].reverse().map(t => ({
+          correlation_id: t.id,
+          status: t.status,
+          goal: t.thoughts[t.thoughts.length - 1]?.goalTitle || t.userText || 'Request',
+          intention: t.thoughts[t.thoughts.length - 1]?.text || t.actions[t.actions.length - 1]?.summary || t.userText,
+          why: t.steers.length ? `Steered: “${t.steers[t.steers.length - 1]}”` : 'Requested by you',
+          transitions: t.steers.map(s => ({ label: 'Steered', detail: s })),
+          progress: { done: t.done, total: Math.max(1, t.total), unit: 'steps', phase: t.phase || t.status, rounds: 0, receipts_count: t.actions.length },
+          trouble: t.errors.length ? { level: 'blocked', count: t.errors.length, summary: t.errors[0] } : { level: 'none', count: 0, summary: '' },
+          outcome: t.replies[t.replies.length - 1] || '',
+        }));
+
+    if (node('badge-intentions')) node('badge-intentions').textContent = list.length ? String(list.length) : '';
+    const mindBox = node('mind-summary');
+    const logBox = node('intentions-log');
+    if (!canBuildDom || typeof mindBox?.replaceChildren !== 'function' || typeof logBox?.replaceChildren !== 'function') return;
+
+    const ps = effectivePipState();
+    const grid = el('div', 'mind-grid');
+    const tile = (title, main, sub) => {
+      const t = el('div', 'stat-tile');
+      t.append(el('h3', '', title), el('div', 'stat-val', cleanText(main)), el('span', 'muted', cleanText(sub)));
+      return t;
+    };
+
+    grid.append(
+      tile('1 · Trying To Do & Goal', ps.goal || 'Standing by', ps.doing_now ? `Doing now: ${ps.doing_now}` : (ps.intention || 'Idle')),
+      tile('2 · Why & Goal Reasoning', ps.why || 'Awaiting owner request', ps.previous_goal ? `Previous goal: ${ps.previous_goal}` : 'No prior goal superseded'),
+      tile('3 · Progress Against Goal',
+        `${ps.progress?.done ?? 0} / ${Math.max(1, ps.progress?.total ?? 1)} ${ps.progress?.unit || 'steps'} (${ps.progress?.phase || ps.status || 'idle'})`,
+        Number.isFinite(ps.progress?.blocks_verified)
+          ? `${ps.progress.blocks_verified}/${ps.progress.blocks_total} blueprint blocks verified · ${ps.progress?.receipts_count ?? 0} receipts`
+          : `Round ${ps.progress?.rounds ?? 0} · ${ps.progress?.receipts_count ?? 0} confirmed receipts`),
+      tile('4 · Is Pip Having Trouble?',
+        ps.trouble?.level === 'blocked' ? `Blocked (${ps.trouble.count})` : ps.trouble?.level === 'retrying' ? `Adjusting (${ps.trouble.count})` : 'Clear — no friction',
+        ps.trouble?.summary || 'All recent checks and movements clean'),
+      tile('5 · Next Up & Concurrent Work',
+        Array.isArray(ps.next_steps) && ps.next_steps.length
+          ? `${ps.next_steps[0]}${ps.queue_total > 1 ? ` (+${ps.queue_total - 1} more)` : ''}`
+          : (ps.finishing_summary || 'No queued follow-up steps'),
+        Array.isArray(ps.also_doing) && ps.also_doing.length ? ps.also_doing.join(' · ') : 'No background Factory trials active'),
+    );
+    mindBox.replaceChildren(grid);
+
+    if (!list.length) {
+      logBox.replaceChildren(el('div', 'empty-state', 'No intentions recorded yet. Ask Pip to do something and every goal, pivot reason, and progress milestone will log here.'));
       return;
     }
-    feed.replaceChildren(...items);
-    chatInitialized = true;
-    if (atBottom && Number.isFinite(feed.scrollHeight)) feed.scrollTop = feed.scrollHeight;
-  }
 
-  function renderMaterials() {
-    const list = node('material-list');
-    if (!canBuildDom || typeof list?.replaceChildren !== 'function') return;
-    if (!currentVoxels.length) {
-      const p = document.createElement('span');
-      p.className = 'muted';
-      p.textContent = 'No blocks in active projection.';
-      list.replaceChildren(p);
-      return;
-    }
-    const counts = new Map();
-    for (const c of currentVoxels) {
-      const raw = String(c.block ?? 'block');
-      const prev = counts.get(raw) ?? { n: 0, block: raw };
-      prev.n += 1;
-      counts.set(raw, prev);
-    }
-    const chips = [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 18).map(({ block, n }) => {
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      const sw = document.createElement('span');
-      sw.className = 'swatch';
-      sw.style.background = blockColor(block);
-      chip.append(sw, document.createTextNode(`${block.replace(/^minecraft:/, '')} ×${n}`));
-      return chip;
-    });
-    list.replaceChildren(...chips);
-  }
+    const cards = list.map(item => {
+      const card = el('article', 'intent-card');
+      card.setAttribute('data-status', cleanText(item.status || 'done'));
+      const top = el('div', 'between');
+      top.append(el('h2', '', cleanText(item.goal || 'Mission')), el('span', 'phase-pill', cleanText(item.status || 'working')));
+      card.append(top);
 
-  function autoY(st) {
-    if (st?.pos && Number.isFinite(st.pos.y)) return Math.floor(st.pos.y);
-    const ys = currentVoxels.map(c => c.y).filter(Number.isFinite).sort((a, b) => a - b);
-    return ys.length ? ys[Math.floor(ys.length / 2)] : 0;
-  }
-
-  function renderFloorplan() {
-    const canvas = node('build-floor');
-    const ctx = canvas?.getContext?.('2d');
-    if (!ctx) return;
-    const w = canvas.width || 360, h = canvas.height || 240;
-    ctx.clearRect(0, 0, w, h);
-    const id = activeBodyId(), st = id ? bodyStates.get(id) : null;
-    const targetY = selectedY ?? autoY(st);
-    if (node('floor-y-label')) node('floor-y-label').textContent = `Y=${targetY}${selectedY == null ? ' (auto)' : ''}`;
-    const slice = currentVoxels.filter(c => c.y === targetY);
-    const ptsX = slice.map(c => c.x), ptsZ = slice.map(c => c.z);
-    const finitePos = st?.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.z);
-    if (finitePos) { ptsX.push(Math.floor(st.pos.x)); ptsZ.push(Math.floor(st.pos.z)); }
-    const look = st?.owner?.snapshot?.looking_at ?? st?.owner?.looking_at;
-    const finiteLook = look && Number.isFinite(look.x) && Number.isFinite(look.z)
-      && (!finitePos || Math.hypot(look.x - st.pos.x, look.z - st.pos.z) <= 24);
-    if (finiteLook) { ptsX.push(Math.floor(look.x)); ptsZ.push(Math.floor(look.z)); }
-    if (!ptsX.length) return;
-    const pad = finitePos ? 4 : 1;
-    const minX = Math.min(...ptsX) - pad, maxX = Math.max(...ptsX) + pad;
-    const minZ = Math.min(...ptsZ) - pad, maxZ = Math.max(...ptsZ) + pad;
-    const cell = Math.max(4, Math.min(20, Math.floor(Math.min((w - 20) / (maxX - minX + 1), (h - 20) / (maxZ - minZ + 1)))));
-    const ox = Math.floor((w - (maxX - minX + 1) * cell) / 2);
-    const oz = Math.floor((h - (maxZ - minZ + 1) * cell) / 2);
-    for (const c of slice) {
-      ctx.fillStyle = blockColor(c.block);
-      ctx.fillRect(ox + (c.x - minX) * cell + 1, oz + (c.z - minZ) * cell + 1, Math.max(2, cell - 2), Math.max(2, cell - 2));
-    }
-    if (finitePos) {
-      const hx = ox + (st.pos.x - minX + 0.5) * cell;
-      const hz = oz + (st.pos.z - minZ + 0.5) * cell;
-      ctx.strokeStyle = 'rgba(133, 223, 203, 0.35)';
-      ctx.beginPath();
-      ctx.arc(hx, hz, 4 * cell, 0, Math.PI * 2);
-      ctx.stroke();
-      if (look && Number.isFinite(look.x) && Number.isFinite(look.z)) {
-        const lx = ox + (look.x - minX + 0.5) * cell;
-        const lz = oz + (look.z - minZ + 0.5) * cell;
-        ctx.strokeStyle = '#e8bc71';
-        ctx.beginPath();
-        ctx.moveTo(hx, hz);
-        ctx.lineTo(lx, lz);
-        ctx.stroke();
-        ctx.strokeRect(ox + (Math.floor(look.x) - minX) * cell, oz + (Math.floor(look.z) - minZ) * cell, cell, cell);
+      if (item.intention && item.intention !== item.goal) {
+        card.append(el('div', '', `Intention: ${cleanText(item.intention)}`));
       }
-      ctx.fillStyle = '#85dfcb';
-      ctx.beginPath();
-      ctx.arc(hx, hz, Math.max(3, cell * 0.32), 0, Math.PI * 2);
-      ctx.fill();
-    } else if (look && Number.isFinite(look.x) && Number.isFinite(look.z)) {
-      ctx.strokeStyle = '#e8bc71';
-      ctx.strokeRect(ox + (Math.floor(look.x) - minX) * cell, oz + (Math.floor(look.z) - minZ) * cell, cell, cell);
+      card.append(el('div', 'muted', `Why: ${cleanText(item.why || 'Requested by you')}`));
+
+      const p = item.progress ?? {};
+      const done = Number(p.done ?? 0), total = Math.max(1, Number(p.total ?? 1));
+      const bar = el('div', 'gauge-bar');
+      const fill = el('div', 'gauge-fill');
+      fill.style.width = `${Math.min(100, Math.round((done / total) * 100))}%`;
+      bar.append(fill);
+      card.append(bar, el('div', 'muted mono',
+        `Progress: ${done}/${total} ${cleanText(p.unit || 'steps')} · Round ${p.rounds ?? 0} · ${p.receipts_count ?? 0} receipts${Number.isFinite(p.blocks_verified) ? ` · ${p.blocks_verified}/${p.blocks_total} blocks` : ''}`));
+
+      if (item.trouble?.level && item.trouble.level !== 'none' && item.trouble.summary) {
+        card.append(el('div', 'pip-error', `Trouble (${cleanText(item.trouble.level)}): ${cleanText(item.trouble.summary)}`));
+      }
+      if (Array.isArray(item.transitions) && item.transitions.length > 0) {
+        const trail = el('div', 'trail-list');
+        for (const tr of item.transitions) {
+          trail.append(el('span', 'trail-chip', `${cleanText(tr.label)}: ${cleanText(tr.detail)}`));
+        }
+        card.append(trail);
+      }
+      if (item.outcome) {
+        card.append(el('div', 'muted', `Outcome: “${cleanText(item.outcome)}”`));
+      }
+      return card;
+    });
+    logBox.replaceChildren(...cards);
+  }
+
+  function renderMemories() {
+    const d = memoryCogletDetail ?? {};
+    const items = [];
+    if (d.goal) items.push({ cat: 'goals', tag: 'Standing Goal', text: cleanText(d.goal) });
+    for (const r of (d.recent_requests ?? []).slice().reverse()) {
+      items.push({ cat: 'goals', tag: 'Owner Request', text: cleanText(r) });
     }
-  }
+    for (const sk of d.learned_recipes ?? []) {
+      items.push({ cat: 'skills', tag: 'Learned Skill', text: `${cleanText(sk.title)} (${sk.steps_count ?? 0} steps)` });
+    }
+    if (Array.isArray(d.world_builds)) {
+      for (const b of d.world_builds) {
+        items.push({ cat: 'world', tag: 'World Build', text: cleanText(b?.name || b?.title || JSON.stringify(b)) });
+      }
+    }
+    for (const rec of (d.goal_receipts ?? []).slice().reverse()) {
+      items.push({
+        cat: 'world',
+        tag: `Receipt · ${cleanText(rec.status)}`,
+        text: `${cleanText(rec.args_summary)}${rec.changed_count ? ` (${rec.changed_count} blocks)` : ''}`,
+      });
+    }
+    for (const s of d.surprises ?? []) {
+      items.push({ cat: 'stream', tag: 'World Surprise', text: cleanText(s) });
+    }
+    for (const m of memoryEntries.slice(-40).reverse()) {
+      const args = m?.args ?? m?.data?.args ?? m?.data ?? m ?? {};
+      const txt = args?.fact ?? args?.summary ?? args?.command?.text ?? args?.query ?? (typeof m === 'string' ? m : JSON.stringify(args));
+      items.push({ cat: 'stream', tag: cleanText(args?.category || 'Memory Event'), text: cleanText(txt) });
+    }
 
-  function memoryNarration(entry) {
-    const args = entry?.args ?? entry?.data?.args ?? entry?.data ?? entry ?? {};
-    const cmd = entry?.command ?? args?.command;
-    const rawCat = String(args?.category ?? cmd?.op ?? entry?.method ?? entry?.capability ?? 'timeline').toLowerCase();
-    const mem = rawCat.includes('skill') ? 'skills' : rawCat.includes('world') || rawCat.includes('place') ? 'world'
-      : rawCat.includes('profile') || rawCat.includes('owner') ? 'profile'
-      : rawCat.includes('update') || rawCat.includes('fact') ? 'updates' : 'timeline';
-    const text = args?.fact ?? args?.summary ?? cmd?.text ?? args?.query ?? entry?.query
-      ?? (typeof entry === 'string' ? entry : `${rawCat}: ${Object.keys(args).slice(0, 4).join(', ') || 'event'}`);
-    const at = entry?.at ?? args?.at ?? args?.timestamp ?? '';
-    return { mem, label: String(args?.category ?? cmd?.op ?? entry?.capability ?? mem), text: String(text), at: String(at).slice(0, 24) };
-  }
-
-  function renderMemoryFeed() {
-    const badge = node('badge-memory');
-    if (badge) badge.textContent = memoryEntries.length ? String(memoryEntries.length) : '';
-    const buildBadge = node('badge-build');
-    if (buildBadge) buildBadge.textContent = currentVoxels.length ? String(currentVoxels.length) : '';
+    if (node('badge-memory')) node('badge-memory').textContent = items.length ? String(items.length) : '';
     const feed = node('memory-feed');
     if (!canBuildDom || typeof feed?.replaceChildren !== 'function') return;
-    const recent = memoryEntries.slice(-30).reverse();
-    const nodes = recent.map(entry => {
-      const n = memoryNarration(entry);
-      const box = document.createElement('div');
-      box.className = 'mem-card';
-      box.setAttribute('data-mem', n.mem);
-      const head = document.createElement('div');
-      head.className = 'mem-head';
-      const b = document.createElement('strong');
-      b.textContent = n.label;
-      const meta = document.createElement('span');
-      meta.textContent = n.at || n.mem;
-      head.append(b, meta);
-      const body = document.createElement('div');
-      renderMarkdown(body, n.text);
-      box.append(head, body);
-      return box;
-    });
-    if (!nodes.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty muted';
-      empty.textContent = 'No narrated memory entries yet.';
-      feed.replaceChildren(empty);
+
+    const q = memQuery.trim().toLowerCase();
+    const filtered = items.filter(it =>
+      (memCat === 'all' || it.cat === memCat) &&
+      (!q || it.tag.toLowerCase().includes(q) || it.text.toLowerCase().includes(q))
+    );
+
+    if (!filtered.length) {
+      feed.replaceChildren(el('div', 'empty-state', items.length ? 'No memories match this filter.' : 'No memories stored yet in this session.'));
       return;
     }
-    feed.replaceChildren(...nodes);
+    const cards = filtered.slice(0, 60).map(it => {
+      const c = el('div', 'mem-card');
+      c.append(el('h3', '', it.tag), el('div', '', it.text));
+      return c;
+    });
+    feed.replaceChildren(...cards);
   }
 
-  function renderEventFeed() {
-    const badge = node('badge-events');
-    if (badge) badge.textContent = eventEntries.length ? String(eventEntries.length) : '';
-    const feed = node('event-feed');
+  for (const cat of ['all', 'goals', 'world', 'skills', 'stream']) {
+    const btn = node(`mem-cat-${cat}`);
+    btn?.addEventListener?.('click', () => {
+      memCat = cat;
+      for (const other of ['all', 'goals', 'world', 'skills', 'stream']) {
+        node(`mem-cat-${other}`)?.setAttribute?.('aria-pressed', String(other === cat));
+      }
+      scheduleFlush(renderMemories);
+    });
+  }
+  node('memories-filter')?.addEventListener?.('input', e => {
+    memQuery = String(e?.target?.value ?? node('memories-filter')?.value ?? '');
+    scheduleFlush(renderMemories);
+  });
+
+  function renderErrors() {
+    const all = [
+      ...clientErrors.slice().reverse(),
+      ...(Array.isArray(deckState.errors) ? deckState.errors : []),
+    ].slice(0, 50);
+
+    if (node('badge-errors')) node('badge-errors').textContent = all.length ? String(all.length) : '';
+    const feed = node('errors-feed');
     if (!canBuildDom || typeof feed?.replaceChildren !== 'function') return;
-    const filtered = eventEntries.filter(e => busFilter === 'all' || e.cat === busFilter);
-    const grouped = [];
-    for (const e of filtered) {
-      const prev = grouped[grouped.length - 1];
-      if (prev && prev.groupKey === e.groupKey) { prev.count += 1; prev.summary = e.summary; }
-      else grouped.push({ ...e, count: 1 });
-    }
-    const rows = grouped.slice(-35).reverse().map(e => {
-      const row = document.createElement('div');
-      row.className = 'bus-row';
-      row.setAttribute('data-cat', e.cat);
-      const tag = document.createElement('strong');
-      tag.textContent = e.type;
-      const msg = document.createElement('span');
-      msg.className = 'bus-msg';
-      msg.textContent = e.summary;
-      row.append(tag, msg);
-      if (e.count > 1) {
-        const rep = document.createElement('span');
-        rep.className = 'repeat-pill';
-        rep.textContent = `×${e.count}`;
-        row.append(rep);
-      }
-      return row;
-    });
-    if (!rows.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty muted';
-      empty.textContent = 'No daemon events in this filter.';
-      feed.replaceChildren(empty);
+
+    if (!all.length) {
+      feed.replaceChildren(el('div', 'empty-state', 'No errors, exceptions, or stream gaps recorded.'));
       return;
     }
-    feed.replaceChildren(...rows);
-  }
-
-  for (const key of ['ops', 'tools', 'thoughts', 'hud']) {
-    const btn = node(`filter-${key}`);
-    btn?.setAttribute?.('aria-pressed', String(filters[key]));
-    btn?.addEventListener?.('click', () => {
-      filters[key] = !filters[key];
-      btn.setAttribute?.('aria-pressed', String(filters[key]));
-      writeStore('craftmax.deck.filters', JSON.stringify(filters));
-      scheduleFlush(renderChatFeed);
+    const cards = all.map(err => {
+      const c = el('div', 'err-card');
+      const sev = cleanText(err.severity || 'error');
+      c.setAttribute('data-sev', sev);
+      const head = el('div', 'between');
+      head.append(el('strong', '', cleanText(err.title || 'Exception')), el('span', 'phase-pill', cleanText(err.source || 'daemon')));
+      c.append(head, el('div', 'muted', cleanText(err.detail || '')));
+      return c;
     });
-  }
-  for (const cat of ['all', 'actions', 'plans', 'errors', 'state']) {
-    const btn = node(`bus-${cat}`);
-    btn?.addEventListener?.('click', () => {
-      busFilter = cat;
-      for (const other of ['all', 'actions', 'plans', 'errors', 'state']) {
-        node(`bus-${other}`)?.setAttribute?.('aria-pressed', String(other === cat));
-      }
-      scheduleFlush(renderEventFeed);
-    });
-  }
-  const currentFloorY = () => {
-    const id = activeBodyId();
-    return selectedY ?? autoY(id ? bodyStates.get(id) : null);
-  };
-  node('floor-down')?.addEventListener?.('click', () => {
-    selectedY = currentFloorY() - 1; scheduleFlush(renderFloorplan);
-  });
-  node('floor-up')?.addEventListener?.('click', () => {
-    selectedY = currentFloorY() + 1; scheduleFlush(renderFloorplan);
-  });
-  node('floor-auto')?.addEventListener?.('click', () => {
-    selectedY = null; scheduleFlush(renderFloorplan);
-  });
-  node('body')?.addEventListener?.('input', () => scheduleFlush(() => { renderHelperPill(); renderRosterChips(); renderFloorplan(); }));
-
-  node('load-diagnostics')?.addEventListener?.('click', async () => {
-    if (typeof queryRoute !== 'function') return;
-    try {
-      const [overview, trace] = await Promise.all([queryRoute('/api/overview'), queryRoute('/api/trace')]);
-      const mergeBody = (entry, fallbackId) => {
-        const id = entry?.body ?? fallbackId;
-        if (!id) return;
-        const d = entry?.data ?? entry ?? {};
-        const prev = bodyStates.get(id) ?? {};
-        bodyStates.set(id, {
-          ...prev,
-          name: d.name ?? prev.name,
-          pos: d.pos ?? prev.pos,
-          hp: d.hp ?? prev.hp,
-          owner: d.owner ?? prev.owner,
-          at: entry?.at ?? prev.at ?? Date.now(),
-        });
-      };
-      if (Array.isArray(overview?.bodies)) for (const b of overview.bodies) mergeBody(b);
-      if (overview?.state && typeof overview.state === 'object') mergeBody(overview.state, overview.selected_body);
-      if (overview?.selected_body && node('body') && !String(node('body').value ?? '').trim()) {
-        node('body').value = overview.selected_body;
-      }
-      renderHelperPill(); renderRosterChips(); renderFloorplan();
-      const entries = Array.isArray(trace?.entries) ? trace.entries : [];
-      if (node('trace-summary')) {
-        node('trace-summary').textContent = entries.length
-          ? entries.slice(-12).map(e => `#${e.seq ?? '?'} ${e.op ?? e.kind ?? ''} ${e.phase ?? ''} ${e.status ?? ''}`).join('\n')
-          : 'No trace entries returned.';
-      }
-    } catch (err) {
-      if (node('trace-summary')) node('trace-summary').textContent = `Diagnostics unavailable: ${err?.message ?? err}`;
-    }
-  });
-
-  function ingestFabric(data) {
-    const method = data?.method;
-    const body = data?.params?.body;
-    if ((method === 'mc.state' || method === 'body.appeared') && body) {
-      const d = data?.params?.data ?? data?.params ?? {};
-      const prev = bodyStates.get(body);
-      bodyStates.set(body, {
-        at: data?.params?.at ?? Date.now(),
-        name: d.name ?? prev?.name,
-        pos: d.pos ?? prev?.pos,
-        hp: d.hp ?? prev?.hp,
-        owner: d.owner ?? prev?.owner,
-      });
-      syncBodyList();
-    } else if ((method === 'body.vanished' || method === 'body.gone') && body) {
-      bodyStates.delete(body);
-      syncBodyList();
-    }
+    feed.replaceChildren(...cards);
   }
 
-  function summarizeBus(type, data, summaryObj) {
-    if (summaryObj?.method === 'mc.state') {
-      const p = summaryObj.pos ? `(${Math.round(summaryObj.pos.x)},${Math.round(summaryObj.pos.y)},${Math.round(summaryObj.pos.z)})` : '';
-      return {
-        groupKey: `mc.state:${summaryObj.body ?? ''}`,
-        summary: `${summaryObj.body ?? 'helper'} ${p} hp:${summaryObj.hp ?? '?'} near:${summaryObj.near_count ?? 0}`,
-      };
-    }
-    const text = summaryObj?.action_caps?.join(', ') || summaryObj?.event_kinds?.join(', ') || data?.capability || data?.op || JSON.stringify(summaryObj);
-    const cleaned = String(text ?? type).slice(0, 140);
-    return { groupKey: `${type}:${cleaned}`, summary: cleaned };
+  function recordClientError(source, title, detail, severity = 'warning') {
+    const cleanDetail = cleanText(detail);
+    const prev = clientErrors[clientErrors.length - 1];
+    if (prev && prev.title === title && prev.detail === cleanDetail) return;
+    clientErrors.push({ source, severity, title: cleanText(title), detail: cleanDetail });
+    if (clientErrors.length > 24) clientErrors.shift();
   }
 
   return {
+    selectTab,
+    recordClientError,
     reset() {
-      chatInitialized = false;
-      chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
-      currentVoxels = []; bodyStates.clear();
-      if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
-      if (node('mission-phase')) node('mission-phase').textContent = 'idle';
-      if (node('mission-step-label')) node('mission-step-label').textContent = '';
-      if (node('mission-thought')) node('mission-thought').textContent = '';
-      if (node('mission-progress')) { node('mission-progress').max = 1; node('mission-progress').value = 0; }
-      node('mission-card')?.setAttribute?.('data-idle', 'true');
-      renderHelperPill(); renderRosterChips();
-      renderChatFeed(); renderMaterials(); renderFloorplan(); renderMemoryFeed(); renderEventFeed();
+      turns.length = 0;
+      turnsByCorr.clear();
+      memoryEntries.length = 0;
+      clientErrors.length = 0;
+      fencedHudTurns.clear();
+      memoryCogletDetail = null;
+      deckState = { paused: false, pip_state: null, intentions: [], errors: [] };
+      livePtt = null;
+      currentVoxels = [];
+      stickToBottom = true;
+      renderPipHud();
+      renderChatFeed();
+      renderIntentions();
+      renderMemories();
+      renderErrors();
     },
-    ingestEvent(type, data, sequence, summaryObj) {
-      if (type === 'fabric.event') ingestFabric(data);
-      if (type === 'fabric.disconnected') bodyStates.clear();
-      if (type === 'build-plan' || type === 'action') updateMission(data);
-      if (type === 'memory') { memoryEntries.push(data); if (memoryEntries.length > 128) memoryEntries.shift(); }
-      const chat = toFeedEntry(type, data, sequence);
-      if (chat) { chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift(); }
-      const cat = type === 'build-plan' ? 'plans' : type === 'action' ? 'actions'
-        : (type === 'stream.gap' || data?.status === 'failed' || data?.error) ? 'errors' : 'state';
-      const bus = summarizeBus(type, data, summaryObj);
-      eventEntries.push({ type, cat, ...bus });
-      if (eventEntries.length > 128) eventEntries.shift();
+    ingestCoglets(coglets, deck) {
+      if (Array.isArray(coglets)) {
+        const mem = coglets.find(c => c?.name === 'memory');
+        if (mem?.detail) memoryCogletDetail = mem.detail;
+      }
+      if (deck && typeof deck === 'object') {
+        deckState = {
+          paused: deck.paused === true,
+          pip_state: deck.pip_state ?? deckState.pip_state,
+          intentions: Array.isArray(deck.intentions) ? deck.intentions : deckState.intentions,
+          errors: Array.isArray(deck.errors) ? deck.errors : deckState.errors,
+        };
+      }
     },
-    ingestSnapshot(panels) {
-      chatEntries.length = 0; memoryEntries.length = 0;
-      for (const entry of panels.memory ?? []) memoryEntries.push(entry?.data ?? entry);
+    ingestSnapshot(panels, coglets, deck) {
+      turns.length = 0;
+      turnsByCorr.clear();
+      memoryEntries.length = 0;
+      livePtt = null;
+      stickToBottom = true;
+      for (const entry of panels?.memory ?? []) memoryEntries.push(entry?.data ?? entry);
       const merged = [];
-      for (const entry of panels.chat ?? []) {
-        const d = entry?.data ?? entry;
-        const item = toFeedEntry(entry?.type ?? 'chat', d, entry?.sequence);
-        if (item) merged.push(item);
+      for (const entry of panels?.chat ?? []) {
+        merged.push({ seq: entry?.sequence ?? 0, type: entry?.type ?? 'chat', data: entry?.data ?? entry });
       }
-      for (const entry of panels['build-plan'] ?? []) {
-        const d = entry?.data ?? entry;
-        updateMission(d);
-        const item = toFeedEntry(entry?.type ?? 'build-plan', d, entry?.sequence);
-        if (item) merged.push(item);
+      for (const entry of panels?.['build-plan'] ?? []) {
+        merged.push({ seq: entry?.sequence ?? 0, type: entry?.type ?? 'build-plan', data: entry?.data ?? entry });
       }
-      merged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-      chatEntries.push(...merged.slice(-128));
+      merged.sort((a, b) => a.seq - b.seq);
+      for (const item of merged) ingestTurnEvent(item.type, item.data);
+      this.ingestCoglets(coglets, deck);
+    },
+    ingestEvent(type, data) {
+      if (type === 'memory') {
+        memoryEntries.push(data);
+        if (memoryEntries.length > 128) memoryEntries.shift();
+      }
+      if (type === 'coglet.state') {
+        this.ingestCoglets(data?.coglets, data?.deck);
+      } else if (type === 'stream.gap') {
+        recordClientError('stream', 'SSE coverage gap', 'Live stream missed frames; waiting for retained snapshot.');
+      } else if (type === 'fabric.disconnected') {
+        recordClientError('coworld', 'Minecraft adapter disconnected', 'Helper body link dropped; effects uncertain.', 'error');
+      } else if (type === 'event' && data?.error) {
+        recordClientError('daemon', 'Daemon event error', String(data.error), 'error');
+      } else {
+        ingestTurnEvent(type, data);
+      }
     },
     setVoxels(cells) { currentVoxels = Array.isArray(cells) ? cells : []; },
     flushAll() {
-      renderHelperPill(); renderRosterChips(); renderChatFeed(); renderMaterials(); renderFloorplan(); renderMemoryFeed(); renderEventFeed();
+      renderPipHud();
+      renderChatFeed();
+      renderIntentions();
+      renderMemories();
+      renderErrors();
     },
   };
 }
