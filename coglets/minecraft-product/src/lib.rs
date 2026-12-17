@@ -25,7 +25,7 @@ pub const PLANNER: &str = "hub:ddddddddddddddddddddddddddddddddddddddddddddddddd
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 mod factory;
 mod geometry;
-use geometry::{AXES, area, integer, resource};
+use geometry::{AXES, integer, resource};
 use receipts::receipt_done;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
