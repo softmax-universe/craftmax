@@ -36,7 +36,10 @@
       "interacted",
       "ignited",
       "previewed",
-      "spawned"
+      "spawned",
+      "sealed",
+      "escaped",
+      "descended"
     ],
     "rejected": [
       "bad_args",
@@ -71,7 +74,11 @@
       "not_night",
       "hostile_near",
       "already_satisfied",
-      "authority_revoked"
+      "authority_revoked",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "hazard"
     ],
     "failed": [
       "no_path",
@@ -131,7 +138,10 @@
     "mc.interact": "interacted",
     "mc.ignite": "ignited",
     "mc.preview": "previewed",
-    "mc.spawn_entity": "spawned"
+    "mc.spawn_entity": "spawned",
+    "mc.seal_liquid": "sealed",
+    "mc.escape_liquid": "escaped",
+    "mc.dig_down": "descended"
   },
   "jsonrpc_errors": [
     {

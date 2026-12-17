@@ -57,12 +57,12 @@ final class FabricRuntime implements ActionHandler {
         catch(NumberFormatException e) { throw new IOException("max-helpers-per-owner must be a positive integer",e); }
         if(maxHelpersPerOwner<1) throw new IOException("max-helpers-per-owner must be positive");
         flightdeckSpawn=Boolean.parseBoolean(config.getProperty("flightdeck-spawn","false"));
-        state=new FabricState(dir);
+        state=new FabricState(dir,config);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
         awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
-        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
+        areaMaxCells=AreaWork.cellLimit(Integer.parseInt(config.getProperty("area-max-cells",Integer.toString(AreaWork.DEFAULT_CELLS))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
@@ -401,7 +401,7 @@ final class FabricRuntime implements ActionHandler {
             var c=state.claims.get(player.getUUID()); if(c==null)return false;
             var point=new RegionSelection.Point(pos.getX(),pos.getY(),pos.getZ());
             if(b.corner==null) {b.region=null;b.corner=point;player.sendSystemMessage(Component.literal("helper: first corner selected"));}
-            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY(),c.z()+7)));b.corner=null;
+            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-state.claimRadius,b.level().getMinY(),c.z()-state.claimRadius),new RegionSelection.Point(c.x()+state.claimRadius-1,b.level().getMaxY(),c.z()+state.claimRadius-1)));b.corner=null;
                 player.sendSystemMessage(Component.literal(b.region==null?"helper: region empty or exceeds 96 blocks":"helper: region selected"));}
             return true;
         }

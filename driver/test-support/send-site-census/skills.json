@@ -234,9 +234,9 @@
   },
   "skills/cogent/gather-wood.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d3c3ba99668d83c8512bc1da92673ea5830e48c826ab810d9289860a4fe7f282",
-    "callsSignature": "d0124ac7b8e9e6147f46cddeee5af0c5687637b456252fb6ea2c968e21e2a764",
-    "callCount": 12,
+    "executableSignature": "965f8d24af55234dcee0359bb277b703351f10050cb8818b33cdd70ba994f764",
+    "callsSignature": "80af84914ee10bdf0e8718a0ea5dd390c0819202f01277bc56098bb8a87d0724",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -244,6 +244,12 @@
         "specifier": "./_toolbox.js",
         "target": "skills/cogent/_toolbox.js",
         "signature": "cd02fc5ba35243cf6066f34de088064c5f93efdf26ab1151353fda59c85581ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       }
     ]
   },
@@ -294,9 +300,9 @@
   },
   "skills/cogent/haul.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4a52db4158ef35dc8a14b3e839f270f2aa5b3624cc08d222a66527ee57040492",
-    "callsSignature": "fdedbaeef8961a8869fd2c416e7503221e04db726e5e6d31dd3385374ce9aaeb",
-    "callCount": 4,
+    "executableSignature": "40fce060ca85a1353bf1eaa8158b0c6cd41fd52916d27ad689d630da58bcf31a",
+    "callsSignature": "3e7efc58aa8d3cc146905d04183ff7c711b169a6578627465213170b0bf58034",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -793,9 +799,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d609caf3fa7d96c9a7c72a4b7dd6274f8679498bb6290d09af0acf2e5a4c6f2d",
-    "callsSignature": "f5c44226910581a449fac66a95cce3911ea3d109698db6b069eebc1f9422be3b",
-    "callCount": 89,
+    "executableSignature": "a8f096b6b93ec9c7f4f9ba0ef2e363f6a0cd2d1cb10be1d0c8da95671c951cf5",
+    "callsSignature": "98bbdeac20c9071dcb05f885f3f6bbfe5faf3b1e57870b0352fdd7ab4cb89461",
+    "callCount": 85,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
