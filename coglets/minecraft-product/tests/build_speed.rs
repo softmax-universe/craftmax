@@ -65,6 +65,41 @@ fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
         assert!(guidance.contains(rule), "missing fountain guidance: {rule}");
     }
 }
+// #854: the former high spout spilled over the 5x5 rim and outside the audit
+// region. Assert the containment policy reaches the actual planner request,
+// rather than testing only an unused prompt constant. This is prompt-contract
+// coverage, not a fluid simulation or live-model/world completion claim.
+#[test]
+fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "7x7 outer rim with a 5x5 basin interior",
+        "3x3 water interior around the central pedestal inside a 5x5 outer rim",
+        "Keep the spout low (1 block above the narrow central pedestal)",
+        "Finish stone work before filling",
+        "unobstructed, face-connected spillway down into the basin",
+        "water never overflows outside the rim into surrounding air",
+        "a decorative cap must not isolate the water",
+        "inspect the finished basin before claiming completion",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_guidance_preserves_minimum_basin_capacity() {
+    // Issue #851: a pinched 5x5 round rim left only four water cells.
+    // Exercise the actual planner prompt, not just the guidance constant.
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at least 8 water blocks at basin floor+1",
+        "7x7 outer rim with a 5x5 basin interior", "3x3 water interior",
+        "never pinching interior water corners down to 4 cells", "spout low", "water never overflows"] {
+        assert!(guidance.contains(rule), "missing basin sizing guidance: {rule}");
+    }
+}
 #[test]
 fn gaze_grounded_small_builds_skip_planning_before_first_action() {
     let (h, _) = start("Build a small stone fountain here.");
