@@ -158,13 +158,28 @@ pub(super) async fn call_with_approach(
     telemetry: &Shared,
     paused: &AtomicBool,
 ) -> Result<Value> {
-    call_with_approach_budget(fabric, op, body, args, action_id, telemetry, paused,
-        std::time::Duration::from_secs(15)).await
+    call_with_approach_budget(
+        fabric,
+        op,
+        body,
+        args,
+        action_id,
+        telemetry,
+        paused,
+        std::time::Duration::from_secs(15),
+    )
+    .await
 }
 
 async fn call_with_approach_budget(
-    fabric: &Fabric, op: &str, body: &Value, args: &Value, action_id: &Value,
-    telemetry: &Shared, paused: &AtomicBool, budget: std::time::Duration,
+    fabric: &Fabric,
+    op: &str,
+    body: &Value,
+    args: &Value,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    budget: std::time::Duration,
 ) -> Result<Value> {
     let first = fabric
         .call(
@@ -217,7 +232,9 @@ async fn call_with_approach_budget(
     for approach in candidates {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let flight_seconds = remaining.as_secs_f64().ceil().min(15.0) as u64;
-        if flight_seconds == 0 { break; }
+        if flight_seconds == 0 {
+            break;
+        }
 
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
@@ -245,7 +262,9 @@ async fn call_with_approach_budget(
         }
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let retry_seconds = remaining.as_secs_f64().ceil().min(deadline_s(op) as f64) as u64;
-        if retry_seconds == 0 { break; }
+        if retry_seconds == 0 {
+            break;
+        }
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
@@ -284,12 +303,21 @@ mod tests {
         args: Value,
         responses: Vec<Value>,
     ) -> (Value, Vec<Value>) {
-        run_creative_place_case_with_budget(pos, args, responses, std::time::Duration::from_secs(15), std::time::Duration::ZERO)
+        run_creative_place_case_with_budget(
+            pos,
+            args,
+            responses,
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
     }
 
     fn run_creative_place_case_with_budget(
-        pos: Value, args: Value, responses: Vec<Value>,
-        budget: std::time::Duration, movement_delay: std::time::Duration,
+        pos: Value,
+        args: Value,
+        responses: Vec<Value>,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
     ) -> (Value, Vec<Value>) {
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -436,9 +464,13 @@ mod tests {
         let (_, calls) = run_creative_place_case_with_budget(
             Value::Null,
             json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
-            vec![rej("out_of_reach"), json!({"status": "done", "code": "arrived"}),
-                 rej("out_of_reach"), json!({"status": "done", "code": "arrived"}),
-                 json!({"status": "done", "code": "placed"})],
+            vec![
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+                json!({"status": "done", "code": "placed"}),
+            ],
             std::time::Duration::from_millis(1900),
             std::time::Duration::from_millis(1000),
         );
@@ -459,7 +491,10 @@ mod tests {
         );
         assert_eq!(calls.len(), 2);
         assert_eq!(calls[1]["method"], "mc.goto");
-        assert_eq!(out["error"], "Fabric deadline; effects uncertain (not retried)");
+        assert_eq!(
+            out["error"],
+            "Fabric deadline; effects uncertain (not retried)"
+        );
     }
 
     #[test]
@@ -469,11 +504,18 @@ mod tests {
         let (out, calls) = run_creative_place_case_with_budget(
             Value::Null,
             json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
-            vec![rej("out_of_reach"), json!({"status": "done", "code": "arrived"})],
+            vec![
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+            ],
             std::time::Duration::from_secs(1),
             std::time::Duration::from_secs(2),
         );
-        assert_eq!(calls.len(), 2, "spent recovery budget must return to the planner");
+        assert_eq!(
+            calls.len(),
+            2,
+            "spent recovery budget must return to the planner"
+        );
         assert_eq!(calls[1]["method"], "mc.goto");
         assert!(out["error"].as_str().unwrap().contains("effects uncertain"));
     }

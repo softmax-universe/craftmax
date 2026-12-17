@@ -6,7 +6,12 @@ use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_tungstenite::tungstenite::{Message, protocol::WebSocketConfig};
 
-type Call = (String, Value, oneshot::Sender<Result<Value>>, tokio::time::Instant);
+type Call = (
+    String,
+    Value,
+    oneshot::Sender<Result<Value>>,
+    tokio::time::Instant,
+);
 #[derive(Clone)]
 pub(crate) struct Fabric {
     tx: mpsc::Sender<Call>,
@@ -157,9 +162,19 @@ impl Fabric {
         Ok(Self { tx, controls })
     }
     pub async fn call(&self, method: String, params: Value) -> Result<Value> {
-        self.call_until(method, params, tokio::time::Instant::now() + Duration::from_secs(65)).await
+        self.call_until(
+            method,
+            params,
+            tokio::time::Instant::now() + Duration::from_secs(65),
+        )
+        .await
     }
-    pub async fn call_until(&self, method: String, params: Value, deadline: tokio::time::Instant) -> Result<Value> {
+    pub async fn call_until(
+        &self,
+        method: String,
+        params: Value,
+        deadline: tokio::time::Instant,
+    ) -> Result<Value> {
         let (tx, rx) = oneshot::channel();
         let queue = if method == "mc.stop" {
             &self.controls
