@@ -98,8 +98,8 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "13d86141d2304b81a8ffd0fea43ee700c34ec3240e847534b446ab1b655e2044",
-    "callsSignature": "9ec4d7abc5342f9a0d3fac66cfdb6e029140350fcedc4415c1c45990a42d457a",
+    "executableSignature": "a3c00fd0b7349eb5efc9b82f23a1342fd1e00630c0cdc7397e26f415a4f86218",
+    "callsSignature": "b1e86c3f48b460166d32c9e015e4b11ded5c590438e33c7a4bf2b73b12fcd95c",
     "callCount": 211,
     "sendSites": [
       {
@@ -1291,15 +1291,45 @@
   },
   "examples/macos-app/workspace-bridge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "287455a8d3f13bf89cf70c4ac4b548429a24b0c19594ff68a6bf6d1bf1321d58",
-    "callsSignature": "26d1c41fccf6f37e65e5caa4186d582223766732c7c6d7ac07eb693049fe7d51",
-    "callCount": 14,
+    "executableSignature": "6b154a737c8dbbc84af1085b8dfd4efc5fd1ef617691bfb3a3558eaf37f73cb8",
+    "callsSignature": "8524a981a04f66d2b8974a29b484d41ca92522fc3e29d8c318806b406ede0c36",
+    "callCount": 20,
     "sendSites": [
       {
         "context": "<module>/createWorkspaceBridge/post",
         "callee": "window.dispatchEvent",
         "type": "CallExpression",
         "signature": "fccc73a17b547943be6a74a26a7da6fa19af6d38ee1609d08bf833155aa3ac14"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
       }
     ],
     "imports": []

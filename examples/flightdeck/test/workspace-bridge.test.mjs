@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mountDaemonDeck } from '../coglet-router.mjs';
+import { createWorkspaceBridge } from '../../macos-app/workspace-bridge.mjs';
 
 test('resident UI acknowledges real DOM insertion, late admission and reconnect without resending', async () => {
   const nodes = new Map(), listeners = {}, receipts = [], posts = [];
@@ -18,8 +19,9 @@ test('resident UI acknowledges real DOM insertion, late admission and reconnect 
     fetch:(_,options)=>{posts.push(JSON.parse(options.body));return new Promise(resolve=>{admit=()=>resolve({ok:true,json:async()=>({ok:true})});});}});
   node('input-kind').value='chat'; node('input').value='hello';
   node('chat-form').handlers.submit({preventDefault(){}});
-  const id=posts[0].turn;
-  listeners.chat({data:JSON.stringify({type:'chat',data:{id,role:'user',text:'hello'},sequence:1})});
+  const turn=posts[0].turn;
+  const id=JSON.stringify([turn,'hello']), steering=JSON.stringify([turn,'go left']);
+  listeners.chat({data:JSON.stringify({type:'chat',data:{id:turn,role:'user',text:'hello'},sequence:1})});
   assert.notEqual(node('chat').textContent,'hello');
   assert.equal(receipts.at(-1).type,'admitted','SSE receipt is not DOM delivery before animation frame');
   frame();
@@ -29,15 +31,21 @@ test('resident UI acknowledges real DOM insertion, late admission and reconnect 
   assert.deepEqual(receipts.slice(-2),[{type:'admitted',id},{type:'rendered',id}], 'late HTTP admission remains rendered');
   node('input-kind').value='steer'; node('input').value='go left';
   node('chat-form').handlers.submit({preventDefault(){}});
-  assert.equal(posts[1].turn,id,'steering intentionally reuses the active turn');
+  assert.equal(posts[1].turn,turn,'steering intentionally reuses the active turn');
   admit(); await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(receipts.at(-1),{type:'admitted',id},'original chat render cannot acknowledge steering');
-  listeners.chat({data:JSON.stringify({type:'chat',data:{id,role:'user',text:'go left'},sequence:2})});
-  assert.deepEqual(receipts.at(-1),{type:'admitted',id},'steer SSE still waits for DOM insertion');
+  assert.deepEqual(receipts.at(-1),{type:'admitted',id:steering},'original chat render cannot acknowledge steering');
+  listeners.chat({data:JSON.stringify({type:'chat',data:{id:turn,role:'user',text:'go left'},sequence:2})});
+  assert.deepEqual(receipts.at(-1),{type:'admitted',id:steering},'steer SSE still waits for DOM insertion');
   frame();
-  assert.deepEqual(receipts.at(-1),{type:'rendered',id});
+  assert.deepEqual(receipts.at(-1),{type:'rendered',id:steering});
+  // Native pending commands must not be cleared by an old snapshot on this turn.
+  const pending=new Set([steering]);
+  createWorkspaceBridge({webkit:{messageHandlers:{craftmaxWorkspace:{postMessage(v){
+    if(v.type==='rendered')pending.delete(v.id);
+  }}}}}).rendered({id:turn,role:'user',text:'hello'});
+  assert.equal(pending.has(steering),true,'old original render cannot clear pending steering');
   listeners.error(); assert.equal(receipts.at(-1).type,'lost');
-  const snapshot={pid:123,sequence:2,retention:{scope:'daemon_process',per_panel:128},panels:{memory:[],spend:[],'build-plan':[],chat:[{data:{id,role:'user',text:'hello'}}]}};
+  const snapshot={pid:123,sequence:2,retention:{scope:'daemon_process',per_panel:128},panels:{memory:[],spend:[],'build-plan':[],chat:[{data:{id:turn,role:'user',text:'hello'}}]}};
   listeners.snapshot({data:JSON.stringify(snapshot)});
   assert.equal(posts.length,2,'snapshot hydrates DOM, never replays the command');
   assert.equal(node('chat').textContent,'hello');
