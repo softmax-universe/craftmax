@@ -101,3 +101,15 @@ test('DeckClient.capture falls back once to /api/voice/stt WAV on 404 /api/voice
     }
   }
 });
+test('repeated server stream error lines over keep-alive HTTP reject without uncaught socket errors',async t=>{
+  const srv=createServer(async(req,res)=>{
+    for await(const _ of req){}
+    res.writeHead(200,{'content-type':'application/x-ndjson'});
+    res.end(JSON.stringify({type:'error',error:'Empty PCM capture'})+'\n');
+  });
+  srv.listen(0,'127.0.0.1');await once(srv,'listening');t.after(()=>{srv.closeAllConnections();srv.close();});
+  for(let i=0;i<5;i++){
+    const c=capturePCM(`http://127.0.0.1:${srv.address().port}`,{turn:`err-${i}`,onPartial(){}});
+    await assert.rejects(c.finish({t_ptt_press:10,t_ptt_release:20}),/Voice failed/);
+  }
+});

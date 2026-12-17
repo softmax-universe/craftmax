@@ -35,15 +35,15 @@ export function capturePCM(origin,{signal,turn,onPartial,fallback}) {
         if(e.type==='partial')onPartial(e.text);
         else if(e.type==='result')result=e;
         else throw Error(typeof e.error==='string' && e.error ? e.error : 'Voice failed');}
-    }catch(e){req.destroy(e);reject(e);}});
+    }catch(e){res.destroy();req.destroy();reject(e);}});
     res.on('error',reject);res.on('end',()=>{if(tail || !result || result.accepted!==true)reject(Error('Uncertain voice admission'));else resolve(result);});
   });
   req.flushHeaders();
   req.on('error',err=>{if(!unsupported)reject(err);});
-  req.setTimeout(150000,()=>req.destroy(Error('Voice deadline')));
+  req.setTimeout(150000,()=>{req.destroy();reject(Error('Voice deadline'));});
   return {
     append(audio){
-      if(ended || typeof audio!=='string' || audio.length>6400)throw Error('Invalid PCM frame');
+      if(ended || cancelled || req.destroyed || typeof audio!=='string' || audio.length>6400)throw Error('Invalid PCM frame');
       const chunk=Buffer.from(audio,'base64');
       bytes+=chunk.length;if(bytes>5760000 || (!unsupported && req.writableLength>256000))throw Error('PCM backpressure');
       if(unsupported)buffered.push(chunk);

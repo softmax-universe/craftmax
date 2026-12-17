@@ -242,6 +242,56 @@ final class Driver: NSObject {
     // A generation fences queued microphone callbacks on blur/new press.
     var capturing: Int?
     var ending = false
+    var configObserver: NSObjectProtocol?
+    var configRestarts = 0
+    var configGeneration = 0
+    func clearConfigObserver() {
+        configGeneration += 1
+        if let obs = configObserver {
+            NotificationCenter.default.removeObserver(obs)
+            configObserver = nil
+        }
+    }
+    func attachAndStartCapture(_ audioEngine: AVAudioEngine, id: Int) throws {
+        let input = audioEngine.inputNode
+        let source = input.outputFormat(forBus: 0)
+        guard source.sampleRate > 0, source.channelCount > 0,
+              let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24000, channels: 1, interleaved: true),
+              let converter = AVAudioConverter(from: source, to: target) else {
+            throw NSError(domain: "Microphone format unavailable", code: 1)
+        }
+        // Bound main-loop delivery rather than accumulating an utterance.
+        let slots = DispatchSemaphore(value: 8)
+        input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
+            guard slots.wait(timeout: .now()) == .success else {
+                DispatchQueue.main.async { if self?.capturing == id { self?.finish(send: false) } }
+                return
+            }
+            let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 24000 / source.sampleRate) + 32)
+            guard let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { slots.signal(); return }
+            var supplied = false
+            var error: NSError?
+            converter.convert(to: converted, error: &error) { _, status in
+                if supplied { status.pointee = .noDataNow; return nil }
+                supplied = true; status.pointee = .haveData; return buffer
+            }
+            let data: Data
+            if error == nil, let samples = converted.int16ChannelData {
+                data = Data(bytes: samples[0], count: Int(converted.frameLength) * 2)
+            } else { data = Data() }
+            DispatchQueue.main.async {
+                defer { slots.signal() }
+                guard let self = self, self.capturing == id, allowedFrontmost() else { return }
+                if error != nil { self.finish(send: false); return }
+                // <=100 ms PCM16 frames; no WAV encoding or whole-turn base64.
+                for offset in stride(from: 0, to: data.count, by: 4800) {
+                    emit(["type": "pcm", "id": id, "audio": data.subdata(in: offset..<min(offset + 4800, data.count)).base64EncodedString()])
+                }
+            }
+        }
+        audioEngine.prepare()
+        try audioEngine.start()
+    }
     func start(pressedAt: Double) {
         guard allowedFrontmost() else { return }
         fencePlayback()
@@ -250,46 +300,37 @@ final class Driver: NSObject {
         let id = sequence
         do {
             let audioEngine = AVAudioEngine()
-            let input = audioEngine.inputNode
-            let source = input.outputFormat(forBus: 0)
-            guard source.sampleRate > 0, source.channelCount > 0,
-                  let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24000, channels: 1, interleaved: true),
-                  let converter = AVAudioConverter(from: source, to: target) else {
-                throw NSError(domain: "Microphone format unavailable", code: 1)
-            }
-            capturing = id; ending = false; engine = audioEngine
-            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
-            // Bound main-loop delivery rather than accumulating an utterance.
-            let slots = DispatchSemaphore(value: 8)
-            input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
-                guard slots.wait(timeout: .now()) == .success else {
-                    DispatchQueue.main.async { if self?.capturing == id { self?.finish(send: false) } }
+            capturing = id; ending = false; engine = audioEngine; configRestarts = 0
+            clearConfigObserver()
+            configObserver = NotificationCenter.default.addObserver(
+                forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main
+            ) { [weak self, weak audioEngine] _ in
+                guard let self = self, let audioEngine = audioEngine,
+                      self.capturing == id, !self.ending, self.engine === audioEngine, allowedFrontmost() else { return }
+                guard self.configRestarts < 5 else {
+                    diagnostic("Microphone reconfigured repeatedly; turn discarded.")
+                    self.finish(send: false)
                     return
                 }
-                let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 24000 / source.sampleRate) + 32)
-                guard let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { slots.signal(); return }
-                var supplied = false
-                var error: NSError?
-                converter.convert(to: converted, error: &error) { _, status in
-                    if supplied { status.pointee = .noDataNow; return nil }
-                    supplied = true; status.pointee = .haveData; return buffer
-                }
-                let data: Data
-                if error == nil, let samples = converted.int16ChannelData {
-                    data = Data(bytes: samples[0], count: Int(converted.frameLength) * 2)
-                } else { data = Data() }
-                DispatchQueue.main.async {
-                    defer { slots.signal() }
-                    guard let self = self, self.capturing == id, allowedFrontmost() else { return }
-                    if error != nil { self.finish(send: false); return }
-                    // <=100 ms PCM16 frames; no WAV encoding or whole-turn base64.
-                    for offset in stride(from: 0, to: data.count, by: 4800) {
-                        emit(["type": "pcm", "id": id, "audio": data.subdata(in: offset..<min(offset + 4800, data.count)).base64EncodedString()])
+                self.configRestarts += 1
+                self.configGeneration += 1
+                let gen = self.configGeneration
+                audioEngine.stop()
+                audioEngine.inputNode.removeTap(onBus: 0)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self, weak audioEngine] in
+                    guard let self = self, let audioEngine = audioEngine,
+                          self.capturing == id, !self.ending, self.engine === audioEngine,
+                          self.configGeneration == gen, allowedFrontmost() else { return }
+                    do {
+                        try self.attachAndStartCapture(audioEngine, id: id)
+                    } catch {
+                        diagnostic("Microphone reconfiguration failed; turn discarded.")
+                        self.finish(send: false)
                     }
                 }
             }
-            audioEngine.prepare()
-            try audioEngine.start()
+            emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
+            try attachAndStartCapture(audioEngine, id: id)
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
@@ -301,6 +342,7 @@ final class Driver: NSObject {
     }
     func finish(send: Bool) {
         timer?.invalidate(); timer = nil
+        clearConfigObserver()
         guard let id = capturing else { return }
         if !send || !allowedFrontmost() {
             capturing = nil; ending = false
