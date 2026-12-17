@@ -185,14 +185,19 @@ pub(super) async fn call_with_approach(
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
-        for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
-            let target = json!({
-                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
-                "y": y.saturating_add(2).clamp(-64, 319),
-                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
-            });
-            if !candidates.contains(&target) {
-                candidates.push(target);
+        // Completed upper tiers can occlude every elevated placement ray.
+        // Try below the target's side as well, without removing existing blocks
+        // or bypassing native movement, collision, reach and custody checks.
+        for stance_y in [y.saturating_add(2), y.saturating_sub(1)] {
+            for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
+                let target = json!({
+                    "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                    "y": stance_y.clamp(-64, 319),
+                    "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+                });
+                if !candidates.contains(&target) {
+                    candidates.push(target);
+                }
             }
         }
     }
@@ -368,6 +373,27 @@ mod tests {
     }
 
     #[test]
+    fn layered_foliage_retries_below_an_occluding_upper_tier() {
+        let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let mut replies = vec![rej("out_of_reach")];
+        // Real Fabric tree-approach.test.mjs proves that all five elevated
+        // stances are occluded by a completed upper tier, but a low side is not.
+        for _ in 0..5 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 13);
+        assert_eq!(
+            calls[11]["params"]["args"],
+            json!({"x": 345, "y": 77, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[12]["params"]["args"], args);
+    }
+
+    #[test]
     fn christmas_tree_approach_deadline_does_not_start_four_more_flights() {
         let deadline = json!({"status": "timed_out", "code": "deadline", "evidence": {"pos": {"x": 340.5, "y": 77, "z": 8.5}}});
         let (out, calls) = run_creative_place_case(
@@ -391,7 +417,7 @@ mod tests {
             let args = json!({"x": -30_000_000, "y": 319, "z": -30_000_000});
             let (_, calls) = run_creative_place_case(args.clone(), args, vec![rej(code)]);
             let targets: Vec<_> = calls.iter().skip(1).map(|c| &c["params"]["args"]).collect();
-            assert_eq!(targets.len(), 3);
+            assert_eq!(targets.len(), 6);
             assert!(
                 targets
                     .iter()
