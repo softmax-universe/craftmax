@@ -62,7 +62,8 @@ const observationTools = [
       wait_s: { type: 'number', minimum: 0, maximum: 60 } } } },
 ];
 
-export function createMcpServer(session) {
+/** @param {any} session @param {{action?: (request: any) => Promise<any>}} [options] */
+export function createMcpServer(session, { action } = {}) {
   const generated = actionTools();
   const mapping = new Map(opNames().map((op, i) => [generated[i].name, op]));
   if (mapping.size !== generated.length) throw new Error('MCP tool name collision');
@@ -93,7 +94,7 @@ export function createMcpServer(session) {
     } else throw new McpError(-32002, 'Resource not found');
     return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(result) }] };
   });
-  server.setRequestHandler(CallToolRequestSchema, async request => {
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: input = {} } = request.params;
     const validate = validators.get(name);
     if (!validate) return failure(`unknown tool ${name}`);
@@ -111,7 +112,8 @@ export function createMcpServer(session) {
       else if (name === 'events') result = await session.events(input);
       else {
         const { body, deadline_s = 10, ...args } = input;
-        result = await session.act(mapping.get(name), body, args, deadline_s);
+        result = action ? await action({ op:mapping.get(name), body, args, deadline_s, input, request, extra })
+          : await session.act(mapping.get(name), body, args, deadline_s);
       }
       // Refusals are successful tool exchanges: inspect the adapter's status/code.
       return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };

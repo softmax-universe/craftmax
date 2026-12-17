@@ -40,6 +40,13 @@ impl Daemon {
             .arg("127.0.0.1:0")
             .env_remove("CRAFTMAX_FABRIC_URL")
             .env_remove("ADAPTER_TOKEN_FILE")
+            .env_remove("CRAFTMAX_MODEL_URL")
+            .env_remove("CRAFTMAX_MODEL")
+            .env_remove("CRAFTMAX_MODEL_KEY")
+            .env_remove("OPENAI_BASE_URL")
+            .env_remove("OPENAI_MODEL")
+            .env_remove("LLM_MODEL")
+            .env_remove("OPENAI_API_KEY")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         if let Some((url, file)) = fabric {
@@ -157,8 +164,15 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     }
     for source in [
         include_str!("../src/daemon.rs"),
+        include_str!("../src/daemon/ingress.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),
+        include_str!("../src/product_loop.rs"),
+        include_str!("../src/product_loop/approach.rs"),
+        include_str!("../src/product_loop/follow.rs"),
+        include_str!("../src/product_loop/level.rs"),
+        include_str!("../src/product_loop/program.rs"),
+        include_str!("../src/telemetry.rs"),
     ] {
         assert!(!source.contains("process::Command"));
     }
@@ -348,4 +362,155 @@ fn refuses_fabric_url_userinfo_before_network_dispatch() {
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("loopback"));
+}
+
+#[test]
+fn stop_and_chat_recover_after_guest_latch() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    assert_eq!(
+        d.post(json!({"op":"chat","turn":"11111111111111111111111111111111","text":"Check my inventory"}))["ok"],
+        true
+    );
+    // Simulate a failed guest event latching Embedding::companion = None.
+    assert_eq!(
+        d.post(json!({
+            "op": "guest",
+            "request": {
+                "op": "event",
+                "guest": "fast",
+                "event": {
+                    "source": "hub:0000000000000000000000000000000000000000000000000000000000000000",
+                    "kind": "world.observation",
+                    "seq": 1,
+                    "logical_time": 1,
+                    "correlation_id": "00000000000000000000000000000000",
+                    "payload": {}
+                }
+            }
+        }))["ok"],
+        false
+    );
+    assert_eq!(
+        d.post(json!({"op":"stop","turn":"11111111111111111111111111111111"}))["ok"],
+        true
+    );
+    assert_eq!(
+        d.post(json!({"op":"resume","turn":"22222222222222222222222222222222"}))["ok"],
+        true
+    );
+    assert_eq!(
+        d.post(json!({"op":"chat","turn":"33333333333333333333333333333333","text":"Check my inventory"}))["ok"],
+        true
+    );
+}
+
+#[test]
+fn state_flood_does_not_starve_stop() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let listener = rt
+        .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
+        .unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let (bodies_tx, bodies_rx) = std::sync::mpsc::channel();
+    let task = rt.spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        let _ = ws.next().await.unwrap().unwrap();
+        ws.send(tokio_tungstenite::tungstenite::Message::Text(
+            json!({
+                "jsonrpc": "2.0",
+                "id": "hello",
+                "result": {
+                    "session": "s_test",
+                    "bodies": [{
+                        "body": "h_test",
+                        "data": {
+                            "capabilities": {"creative": true, "ops": ["mc.query", "mc.stop"]},
+                            "position": {"x": 0, "y": 64, "z": 0}
+                        }
+                    }]
+                }
+            })
+            .to_string()
+            .into(),
+        ))
+        .await
+        .unwrap();
+        bodies_tx.send(()).unwrap();
+        for i in 0..100 {
+            let _ = ws
+                .send(tokio_tungstenite::tungstenite::Message::Text(
+                    json!({
+                        "jsonrpc": "2.0",
+                        "method": "mc.state",
+                        "params": {
+                            "body": "h_test",
+                            "data": {
+                                "owner": {
+                                    "player": "tester",
+                                    "online": true,
+                                    "stop_epoch": 0,
+                                    "presence_epoch": 0,
+                                    "delegation_epoch": 0
+                                },
+                                "position": {"x": i, "y": 64, "z": 0},
+                                "inventory": [],
+                                "near": []
+                            }
+                        }
+                    })
+                    .to_string()
+                    .into(),
+                ))
+                .await;
+        }
+        while let Some(Ok(msg)) = ws.next().await {
+            if let Ok(text) = msg.to_text() {
+                if let Ok(v) = serde_json::from_str::<Value>(text) {
+                    if let Some(id) = v.get("id") {
+                        let _ = ws
+                            .send(tokio_tungstenite::tungstenite::Message::Text(
+                                json!({"jsonrpc":"2.0","id":id,"result":{"status":"done"}})
+                                    .to_string()
+                                    .into(),
+                            ))
+                            .await;
+                        if v["method"] == "mc.stop" {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    let tmp = tempfile::tempdir().unwrap();
+    let token = tmp.path().join("token");
+    std::fs::write(&token, "test-token").unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), Some((&url, &token)));
+    bodies_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let overview: Value = d
+            .client
+            .get(format!("{}/api/overview", d.url))
+            .send()
+            .unwrap()
+            .json()
+            .unwrap();
+        if overview["selected_body"] == "h_test" && overview["state"]["data"]["position"]["x"] == 99
+        {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "overview never selected h_test: {overview}"
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert_eq!(
+        d.post(json!({"op":"stop","body":"h_test","turn":"11111111111111111111111111111111"}))["ok"],
+        true
+    );
+    rt.block_on(task).unwrap();
 }
