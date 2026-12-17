@@ -99,3 +99,20 @@ Verification: `node --test scripts/pip-curriculum/test/latency-gates.test.mjs`
 passed all six existing tests. These confirm equality/over-budget/missing-data
 semantics, not the cause of this episode. No product regression test or fix has
 been added; no CI, review, PR or landing is claimed.
+
+## Sixth-run bounded handoff check
+
+Recovered the prior worker checkout at commit `38837b79`. Repeated the recorded
+Flightdeck overview request once with a three-second timeout: connection refused
+on `127.0.0.1:25800`. The recovered checkout has no executable companion, no
+Java on PATH, and no retained reproduction output in the prior worker's `tmp`
+directory. The earlier server/build processes are not available in this worker.
+The six existing latency-gate tests pass again; they do not establish a cause or
+constitute a new product regression test. No product code or gate was changed.
+
+Required invariant: obtain causal timing evidence before claiming a fix. To avoid
+another identical environment-rebuild cycle, escalate internally for an authorized
+export of the original event/native timing trace described above, or a durable
+owned reproduction environment with retained output. This is a non-human
+artifact/capability dependency, not a request to weaken the gate. The card remains
+unfinished; no fix, independent review, green PR CI, or landing is claimed.
