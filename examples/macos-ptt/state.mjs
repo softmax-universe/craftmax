@@ -11,7 +11,7 @@ export class Session {
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;clearTimeout(this.confirmTimer);if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
+  cancel(clearHud=true){const hadActive=this.recording!==null || Boolean(this.upload) || Boolean(this.confirmTimer);if(clearHud && hadActive)this.hud.update('clear');this.latestText='';this.epoch++;clearTimeout(this.confirmTimer);this.confirmTimer=undefined;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
   device(event) {
     if(this.closed)return;
     if(event.type==='focus'){this.gate=event.gate??this.gate;this.active=event.active===true;if(!this.active)this.cancel();return;}
@@ -75,7 +75,7 @@ export class Session {
         this.hud.update(text?'final':'clear',text);
         this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
       }
-    }).catch(()=>{if(epoch===this.epoch){this.hud.update('clear');this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');}})
+    }).catch(err=>{if(epoch===this.epoch){this.hud.update('clear');this.log(`Voice send failed (${displayText(String(err?.message ?? 'unknown'))}); do not replay an uncertain admission. Check the deck.`);}})
       .finally(()=>{if(this.upload===controller)this.upload=null;});
   }
   async cycleHelper() {

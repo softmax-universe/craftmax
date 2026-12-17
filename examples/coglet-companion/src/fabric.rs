@@ -94,8 +94,12 @@ impl Fabric {
                     } => {
                         let Some((method, mut params, reply)) = call else { break };
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                        let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
-                            let valid=telemetry.lock().map(|t|t.action_authorized(&action)).unwrap_or(false);
+                            let valid=telemetry.lock().map(|t| t.action_authorized(&action)
+                                && follow_intent.as_ref().is_none_or(|intent|
+                                    t.product["active"]["intent"] == *intent
+                                    && t.product["active"]["flight"]["superseded"] != true)).unwrap_or(false);
                             if !valid || paused.load(std::sync::atomic::Ordering::SeqCst) {let _=reply.send(Err("product dispatch fenced".into()));continue;}
                         }
                         n += 1;

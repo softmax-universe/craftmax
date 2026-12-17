@@ -38,7 +38,7 @@ jobs:
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
           python3 ops/capacity.py --help
-      - name: Mac capacity contract guard (no hardcoded Mac targets; mini-0 excluded)
+      - name: Mac capacity contract guard (no hardcoded Mac targets)
         run: |
           python3 -m unittest discover -s scripts -p test_check_mac_capacity_contract.py
           python3 scripts/check_mac_capacity_contract.py

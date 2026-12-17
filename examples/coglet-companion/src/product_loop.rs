@@ -1,5 +1,9 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
+mod approach;
+mod follow;
+mod level;
+mod program;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -32,19 +36,40 @@ fn current(t: &Shared, paused: &AtomicBool, request: &Value, model: bool) -> Res
     }
     Ok(())
 }
+fn nonempty_env(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+}
 fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let endpoint = std::env::var("CRAFTMAX_MODEL_URL").unwrap_or_else(|_| {
-        format!(
-            "{}/chat/completions",
-            std::env::var("OPENAI_BASE_URL")
-                .unwrap_or_else(|_| "https://api.openai.com/v1".into())
-                .trim_end_matches('/')
-        )
+    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
+        .or_else(|| nonempty_env("LLM_MODEL"))
+        .or_else(|| nonempty_env("OPENAI_MODEL"));
+    let has_openai_or_custom =
+        nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
+    let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
+    let use_openrouter = nonempty_env("CRAFTMAX_MODEL_URL").is_none()
+        && nonempty_env("OPENAI_BASE_URL").is_none()
+        && has_openrouter
+        && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
+    let model = match explicit_model {
+        Some(m) => m,
+        None if use_openrouter => "openai/gpt-6.2-sol".into(),
+        None => return Err("model unavailable".into()),
+    };
+    let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
+        if use_openrouter {
+            "https://openrouter.ai/api/v1/chat/completions".into()
+        } else {
+            format!(
+                "{}/chat/completions",
+                nonempty_env("OPENAI_BASE_URL")
+                    .unwrap_or_else(|| "https://api.openai.com/v1".into())
+                    .trim_end_matches('/')
+            )
+        }
     });
-    let model = std::env::var("CRAFTMAX_MODEL")
-        .or_else(|_| std::env::var("LLM_MODEL"))
-        .or_else(|_| std::env::var("OPENAI_MODEL"))
-        .map_err(|_| "model unavailable")?;
     // The host supplies a secret by environment, never through HTTP or guest state.
     let config = HttpConfig {
         api: ModelApi::OpenAi,
@@ -57,10 +82,17 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         output_micro_per_token: 1,
         timeout: Duration::from_secs(60),
     };
-    let mut provider = HttpProvider::new(config, |_: &str| {
-        std::env::var("CRAFTMAX_MODEL_KEY")
-            .or_else(|_| std::env::var("OPENAI_API_KEY"))
-            .map_err(|_| "model credential unavailable".into())
+    let mut provider = HttpProvider::new(config, move |_: &str| {
+        let key = if use_openrouter {
+            nonempty_env("OPENROUTER_API_KEY")
+                .or_else(|| nonempty_env("CRAFTMAX_MODEL_KEY"))
+                .or_else(|| nonempty_env("OPENAI_API_KEY"))
+        } else {
+            nonempty_env("CRAFTMAX_MODEL_KEY")
+                .or_else(|| nonempty_env("OPENAI_API_KEY"))
+                .or_else(|| nonempty_env("OPENROUTER_API_KEY"))
+        };
+        key.ok_or_else(|| "model credential unavailable".into())
     })?;
     let ceiling = provider.required_ceiling();
     // Per-request gateway retains uncertain claims. Never pump another request
@@ -167,9 +199,30 @@ pub(crate) async fn pump(
                     .ok()
                     .map(|t| t.binding["body"].clone())
                     .unwrap_or(Value::Null);
+                if op == "actor.assign_program" {
+                    let outcome = match args["program"].as_str() {
+                        Some("follow_owner") => {
+                            follow::run(&action, &args, &t, &p, f.as_ref()).await
+                        }
+                        Some(name) => program::run(name, &action, &args, &t, &p, f.as_ref()).await,
+                        None => {
+                            program::actor_outcome("rejected", Some("missing_program"), json!({}))
+                        }
+                    };
+                    let _ = api
+                        .product_event(
+                            BODY,
+                            "body.receipt",
+                            action["correlation_id"].clone(),
+                            json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),
+                        )
+                        .await;
+                    return;
+                }
                 let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
                     if let Some(f) = f {
-                        f.call(op.into(),json!({"body":body,"args":args,"deadline_s":10,"_product_action":action["id"]})).await
+                        approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
+                            .await
                     } else {
                         Err("Fabric unavailable".into())
                     }
@@ -187,27 +240,142 @@ pub(crate) async fn pump(
                         BODY,
                         "body.receipt",
                         action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":outcome.to_string()}),
+                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),
                     )
                     .await;
             });
         }
     }
 }
+const MAX_RECEIPT_BYTES: usize = 7680;
+pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
+    if outcome.to_string().len() <= MAX_RECEIPT_BYTES {
+        return outcome;
+    }
+    outcome["truncated"] = json!(true);
+    if let Some(evidence) = outcome
+        .pointer_mut("/result/evidence")
+        .and_then(Value::as_object_mut)
+    {
+        evidence.insert("truncated".into(), json!(true));
+        let keys = [
+            "blocks", "entities", "changed", "placed", "cleared", "items", "scan", "near",
+            "skipped",
+        ];
+        while outcome.to_string().len() > MAX_RECEIPT_BYTES {
+            let Some(target_key) = keys.iter().find(|&&k| {
+                outcome
+                    .pointer(&format!("/result/evidence/{k}"))
+                    .and_then(Value::as_array)
+                    .is_some_and(|a| !a.is_empty())
+            }) else {
+                break;
+            };
+            let arr = outcome
+                .pointer_mut(&format!("/result/evidence/{target_key}"))
+                .and_then(Value::as_array_mut)
+                .unwrap();
+            if *target_key == "skipped" {
+                for cell in arr.iter_mut() {
+                    if let Some(code) = cell.get("code").cloned() {
+                        *cell = json!({"code": code});
+                    }
+                }
+            }
+            let keep = arr.len() / 2;
+            arr.truncate(keep);
+            if *target_key == "skipped" && arr.is_empty() {
+                arr.push(json!({"code": "truncated"}));
+                break;
+            }
+        }
+    }
+    if outcome.to_string().len() > MAX_RECEIPT_BYTES {
+        if let Some(note) = outcome.pointer("/result/note").and_then(Value::as_str) {
+            let clipped: String = note.chars().take(512).collect();
+            outcome["result"]["note"] = json!(clipped);
+        }
+        if outcome.to_string().len() > MAX_RECEIPT_BYTES {
+            let status = outcome["result"]["status"].clone();
+            let code = outcome["result"]["code"].clone();
+            let note = outcome["result"]["note"].clone();
+            let had_skipped = outcome
+                .pointer("/result/evidence/skipped")
+                .and_then(Value::as_array)
+                .is_some_and(|a| !a.is_empty());
+            let mut evidence = json!({"truncated": true});
+            if had_skipped {
+                evidence["skipped"] = json!([{"code": "truncated"}]);
+            }
+            outcome = json!({
+                "source": outcome["source"],
+                "truncated": true,
+                "result": {"status": status, "code": code, "note": note, "evidence": evidence}
+            });
+        }
+    }
+    outcome
+}
+
+pub(crate) fn normalized_observation_key(epoch: u64, state: &Value) -> String {
+    let mut normalized = state.clone();
+    if let Some(obj) = normalized.as_object_mut() {
+        obj.remove("seq");
+        obj.remove("at");
+    }
+    if let Some(snap) = normalized
+        .pointer_mut("/data/owner/snapshot")
+        .and_then(Value::as_object_mut)
+    {
+        snap.remove("captured_at");
+    }
+    format!("{epoch}:{normalized}")
+}
+
 pub(crate) async fn observe(
     api: crate::daemon::Api,
     mut rx: tokio::sync::broadcast::Receiver<Value>,
     _t: Shared,
 ) {
-    while let Ok(event) = rx.recv().await {
+    const OBSERVE_INTERVAL: Duration = Duration::from_millis(500);
+    const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
+    let mut last_sent: Option<tokio::time::Instant> = None;
+    let mut last_key: Option<String> = None;
+    loop {
+        let event = match rx.recv().await {
+            Ok(event) => event,
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+        };
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
-            let state = match _t.lock() {
-                Ok(t) if t.state["body"] == event["data"]["params"]["body"] => t.state.clone(),
+            let (state, key) = match _t.lock() {
+                Ok(t) => {
+                    if t.product["active"].is_null() {
+                        last_key = None;
+                        continue;
+                    }
+                    if t.state["body"] != event["data"]["params"]["body"] {
+                        continue;
+                    }
+                    let key = normalized_observation_key(t.selection_epoch, &t.state);
+                    (t.state.clone(), key)
+                }
                 _ => continue,
             };
+            let changed = last_key.as_deref() != Some(key.as_str());
+            let due = if changed {
+                last_sent.is_none_or(|t| t.elapsed() >= OBSERVE_INTERVAL)
+            } else {
+                last_sent.is_some_and(|t| t.elapsed() >= HEARTBEAT_INTERVAL)
+            };
+            if !due {
+                continue;
+            }
+            last_sent = Some(tokio::time::Instant::now());
+            last_key = Some(key);
             let wire = crate::observation::wire(&state);
             let _ = api
-                .product_event(
+                .try_product_event(
                     WORLD,
                     "world.observation",
                     json!("00000000000000000000000000000000"),
@@ -215,5 +383,35 @@ pub(crate) async fn observe(
                 )
                 .await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn compact_receipt_caps_oversized_query_and_preserves_truncated_flag() {
+        let blocks: Vec<Value> = (0..300)
+            .map(|i| json!({"x": i, "y": 64, "z": 0, "block": "minecraft:birch_leaves"}))
+            .collect();
+        let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"blocks":blocks,"skipped":[{"code":"filtered"}]}}});
+        assert!(outcome.to_string().len() > 8192);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["result"]["evidence"]["truncated"], true);
+    }
+    #[test]
+    fn normalized_observation_key_ignores_volatile_seq_at_captured_at() {
+        let a = json!({"seq":1,"at":1000,"body":"h_pip","data":{"pos":{"x":1},"owner":{"snapshot":{"captured_at":999,"ok":true}}}});
+        let b = json!({"seq":2,"at":2000,"body":"h_pip","data":{"pos":{"x":1},"owner":{"snapshot":{"captured_at":1234,"ok":true}}}});
+        assert_eq!(
+            normalized_observation_key(1, &a),
+            normalized_observation_key(1, &b)
+        );
+        assert_ne!(
+            normalized_observation_key(1, &a),
+            normalized_observation_key(2, &b)
+        );
     }
 }
