@@ -414,11 +414,7 @@ mod tests {
             json!({"x": 346, "y": 78, "z": 8, "r": 1})
         );
         assert_eq!(calls[4]["params"]["args"], args);
-        assert!(
-            calls
-                .iter()
-                .all(|c| c["params"]["_product_action"] == "act_1")
-        );
+        assert!(calls.iter().all(|c| c["params"]["body"] == "h_1"));
     }
 
     #[test]
