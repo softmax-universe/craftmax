@@ -160,6 +160,8 @@ token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
 flightdeck-spawn: $flightdeck_spawn
+provenance:
+  broadcast: ${CRAFTMAX_PROVENANCE_BROADCAST:-false}
 claim-radius: ${CRAFTMAX_CLAIM_RADIUS:-8}
 default-class: ${CRAFTMAX_DEFAULT_CLASS:-minor}
 area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}
@@ -191,6 +193,9 @@ optional-acts:
   harvest: ${CRAFTMAX_HARVEST:-false}
   till_sow: ${CRAFTMAX_TILL_SOW:-false}
   explore: ${CRAFTMAX_EXPLORE:-false}
+  seal_liquid: ${CRAFTMAX_SEAL_LIQUID:-false}
+  escape_liquid: ${CRAFTMAX_ESCAPE_LIQUID:-false}
+  dig_down: ${CRAFTMAX_DIG_DOWN:-false}
   craft: ${CRAFTMAX_CRAFT:-false}
   smelt: ${CRAFTMAX_SMELT:-false}
 EOF

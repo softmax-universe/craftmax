@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {capturePCM} from '../capture.mjs';
-import {pcmVoiceRoute} from '../../flightdeck/voice-pcm.mjs';
+import {pcmVoiceRoute} from '../test-support/voice-pcm.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 async function fixture(t,options={}){
   const calls=[],partials=[];let appended=0;
@@ -61,4 +61,43 @@ test('cancel and conversation replacement never admit buffered speech',async t=>
   for(let i=0;i<100 && !f.partials.length;i++)await new Promise(r=>setTimeout(r,5));
   assert.equal(f.partials.length,1);f.sidecar.thread='b';
   await assert.rejects(f.c.finish());assert.deepEqual(f.calls,[]);await tick();
+});
+test('DeckClient.capture falls back once to /api/voice/stt WAV on 404 /api/voice/pcm across races and abort, never on 403/500',async t=>{
+  const {DeckClient}=await import('../client.mjs');
+  for(const mode of ['404-after-append','404-after-finish','404-cancel-mid-stt','403','500']){
+    const requests=[];let wav, holdStt;
+    const srv=createServer(async(req,res)=>{
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);
+      requests.push({url:req.url,type:req.headers['content-type'],turn:req.headers['x-craftmax-voice-turn']});
+      if(req.url==='/api/voice/pcm'){
+        const code=mode.startsWith('404')?404:Number(mode);
+        res.writeHead(code);res.end();return;
+      }
+      wav=Buffer.concat(chunks);
+      if(mode==='404-cancel-mid-stt'){holdStt=res;return;}
+      res.setHeader('content-type','application/json');res.end(JSON.stringify({accepted:true,text:'via stt'}));
+    });
+    srv.listen(0,'127.0.0.1');await once(srv,'listening');t.after(()=>{holdStt?.destroy();srv.closeAllConnections();srv.close();});
+    const client=new DeckClient({origin:`http://127.0.0.1:${srv.address().port}`});
+    const cap=client.capture({signal:new AbortController().signal,turn:'t-404',onPartial(){}});
+    if(mode==='404-after-append')await new Promise(r=>setTimeout(r,20));
+    const frame=Buffer.alloc(2400,5);
+    cap.append(frame.toString('base64'));
+    if(mode==='404-after-append'||mode==='404-after-finish'){
+      const result=await cap.finish({t_ptt_press:10,t_ptt_release:20});
+      assert.equal(result.text,'via stt');
+      assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.length,2444);
+      assert.deepEqual(wav.subarray(44),frame);
+      assert.deepEqual(requests,[{url:'/api/voice/pcm',type:'application/x-ndjson',turn:'t-404'},{url:'/api/voice/stt',type:'audio/wav',turn:'t-404'}]);
+    }else if(mode==='404-cancel-mid-stt'){
+      const pending=cap.finish({t_ptt_press:10,t_ptt_release:20});
+      for(let i=0;i<50 && requests.length<2;i++)await new Promise(r=>setTimeout(r,10));
+      assert.equal(requests.length,2);
+      cap.cancel();
+      await assert.rejects(pending,/Cancelled/);
+    }else{
+      await assert.rejects(cap.finish({t_ptt_press:10,t_ptt_release:20}),/PCM unavailable/);
+      assert.deepEqual(requests.map(r=>r.url),['/api/voice/pcm']);
+    }
+  }
 });

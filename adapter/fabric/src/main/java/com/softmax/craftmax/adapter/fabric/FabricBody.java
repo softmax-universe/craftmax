@@ -33,6 +33,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final net.minecraft.world.entity.Mob entity;
     final FabricCargo cargo;
     final FabricGroundNavigation navigation;
+    final FabricReflexes reflexes;
     FabricGolemRig rig;
     final FabricHud hud;
     final TaskRunner runner;
@@ -58,6 +59,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),runtime.awayWorkDefault),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        reflexes = new FabricReflexes(this);
         presence = new FabricPresence(this);
         hud=new FabricHud(this);
         configure();
@@ -139,12 +141,18 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public int maxAreaCells() { return runtime.areaMaxCells; }
     @Override public boolean creativeClear() { return runtime.creativeHelper; }
     @Override public boolean creativeAreaPlace() { return runtime.creativeHelper; }
-    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
+    @Override public String reflex() { return reflexes.observe(); }
+    @Override public void reflexStep(String reason,long now,BooleanSupplier active) { reflexes.reflex(reason,now,active); }
+    @Override public void recoverNavigation(String rung,Vec3 target,long now,BooleanSupplier active) { reflexes.start(rung,target,now,active); }
+    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){
+        if(!reflexes.tick(now,active))navigation.tick(target,radius,now,active);
+    }
     void tickBody(){
         presence.tick();
         if(walks()){
             long originGeneration=generation;Object originSession=runtime.connection;
-            navigation.fall(()->custody(originGeneration,originSession));
+            long movement=runner.movementOwner();
+            if(!runner.suspended())navigation.fall(()->custody(originGeneration,originSession) && runner.ownsMovement(movement) && !runner.suspended());
             if(rig==null)rig=new FabricGolemRig(this);rig.tick();
         }
     }
@@ -200,12 +208,18 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         int margin=owner()==null?0:16;
         BlockPos p=BlockPos.containing(to.x(),to.y(),to.z());
         if(owner()==null) return claimed(p);
-        return to.x()>=c.x()-8-margin && to.x()<c.x()+8+margin && to.z()>=c.z()-8-margin && to.z()<c.z()+8+margin
+        return to.x()>=c.x()-runtime.state.claimRadius-margin && to.x()<c.x()+runtime.state.claimRadius+margin && to.z()>=c.z()-runtime.state.claimRadius-margin && to.z()<c.z()+runtime.state.claimRadius+margin
             && level().isInWorldBounds(p) && level().hasChunkAt(p) && level().getWorldBorder().isWithinBounds(p);
     }
     @Override public boolean blocked(Vec3 at) {
         if (!canRoam(at)) return true;
         return !level().noCollision(entity, entity.getBoundingBox().move(at.x()-entity.getX(), at.y()-entity.getY(), at.z()-entity.getZ()));
+    }
+    @Override public void move(Vec3 to,BooleanSupplier active) {
+        BooleanSupplier previous=tickCustody;
+        long movement=runner.movementOwner();
+        tickCustody=()->(previous==null || previous.getAsBoolean()) && active.getAsBoolean() && runner.ownsMovement(movement);
+        try { move(to); } finally {tickCustody=previous;}
     }
     @Override public void move(Vec3 to) {
         runtime.assertThread();
@@ -243,7 +257,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
-    @Override public void stopNavigation() { navigation.stop(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
+    @Override public void stopNavigation() { navigation.stop(); if(reflexes!=null)reflexes.clear(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
     static BlockPos at(Action a) { return new BlockPos(((Number)a.args().get("x")).intValue(), ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue()); }
     static Map<String,Object> pos(BlockPos p) { return Map.of("x",p.getX(),"y",p.getY(),"z",p.getZ()); }
     static String blockId(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(); }
@@ -371,6 +385,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState()
             : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        if (!dig && !after.isAir() && before.equals(after)) {
+            Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
+            return new Result("done", "placed", "", evidence);
+        }
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
