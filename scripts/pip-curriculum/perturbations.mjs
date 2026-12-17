@@ -68,7 +68,8 @@ const HOOKS = {
   async 'follow-to-build-preempt'(episode, ctx, before) {
     const { add } = ctx, start = ctx.episodeTraceSeq ?? 0;
     await ctx.say(episode.text);
-    const followOp = await ctx.wait(async () => pendingOps(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false);
+    // observe() each poll: it records latency.firstReplyAt when admission_reply lands, long before the slow mc.follow dispatch.
+    const followOp = await ctx.wait(async () => { await ctx.observe(); return pendingOps(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false; });
     add('perturbation', { hook: 'follow-active', id: followOp.id });
     const cutoff = maxSeq(await trace(ctx), start), t0 = nowOf(ctx);
     await ctx.say(episode.interrupt);

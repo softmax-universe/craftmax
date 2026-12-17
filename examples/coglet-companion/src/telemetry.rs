@@ -165,7 +165,7 @@ impl Telemetry {
                 self.bodies = json!([wire["params"].clone()]);
             }
         }
-        if wire["method"] == "body.vanished" {
+        if matches!(wire["method"].as_str(), Some("body.gone" | "body.vanished")) {
             let body = &wire["params"]["body"];
             if let Some(body) = body.as_str() {
                 self.states.remove(body);
@@ -229,6 +229,11 @@ impl Telemetry {
             json!({"epoch":self.selection_epoch,"body":self.selected,"session":self.session,
             "owner":authority,"active":self.product["active"]["correlation"],"binding":self.binding}),
         )
+    }
+    pub fn custody_matches(a: &Value, b: &Value) -> bool {
+        ["epoch", "body", "session", "owner"]
+            .iter()
+            .all(|k| a[*k] == b[*k])
     }
     pub fn claim_voice(&mut self, turn: &str) -> Result<()> {
         if self.voice_attempts.len() >= 4096 || !self.voice_attempts.insert(turn.into()) {

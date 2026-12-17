@@ -1,4 +1,5 @@
-//! Native actor program runners (`build_plan`, `clear_area`) and bounded Fabric step execution.
+//! Native actor program runners (`build_plan`, `clear_area`, `level_area`) and bounded Fabric step execution.
+use super::approach::call_with_approach;
 use super::*;
 
 pub(super) fn deadline_s(op: &str) -> u64 {
@@ -30,7 +31,7 @@ pub(super) fn receipt_status(receipt: &Value) -> Option<&str> {
         .and_then(Value::as_str)
 }
 
-fn receipt_result(receipt: &Value) -> Value {
+pub(super) fn receipt_result(receipt: &Value) -> Value {
     receipt
         .pointer("/result/result")
         .or_else(|| receipt.pointer("/result"))
@@ -46,154 +47,7 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
     json!({"source": "actor", "result": result})
 }
 
-fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
-    if receipt["truncated"] == true {
-        return false;
-    }
-    let inner = receipt_result(receipt);
-    let status = inner["status"].as_str();
-    let code = inner["code"].as_str();
-    let note = inner["note"].as_str();
-    let evidence = &inner["evidence"];
-    if evidence["truncated"] == true {
-        return false;
-    }
-    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
-    if status == Some("rejected") && reach_code(code) {
-        let no_changes = evidence
-            .get("changed")
-            .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
-        let no_completed = evidence
-            .get("completed")
-            .is_none_or(|c| c.as_u64() == Some(0));
-        return no_changes && no_completed;
-    }
-    status == Some("failed")
-        && (reach_code(code) || (code == Some("interrupted") && reach_code(note)))
-        && evidence["changed"].as_array().is_some_and(|a| a.is_empty())
-        && evidence["completed"].as_u64() == Some(0)
-}
-
-fn approach_target(op: &str, args: &Value) -> Option<Value> {
-    if !matches!(
-        op,
-        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
-    ) {
-        return None;
-    }
-    let (x, y, z) = (
-        args["x"].as_i64()?,
-        args["y"].as_i64()?,
-        args["z"].as_i64()?,
-    );
-    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
-    let clamp_y = |v: i64| v.clamp(-64, 319);
-    let side_x = if x > -29_999_998 {
-        clamp_xz(x - 2)
-    } else {
-        clamp_xz(x + 2)
-    };
-    if op == "mc.place" {
-        return Some(if y >= 318 {
-            json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
-        } else {
-            json!({"x": clamp_xz(x), "y": clamp_y(y + 2), "z": clamp_xz(z), "r": 1})
-        });
-    }
-    if op == "mc.blueprint" {
-        let (sx, sy, sz) = (
-            args.pointer("/size/x").and_then(Value::as_i64).unwrap_or(1),
-            args.pointer("/size/y").and_then(Value::as_i64).unwrap_or(1),
-            args.pointer("/size/z").and_then(Value::as_i64).unwrap_or(1),
-        );
-        let top_y = y.saturating_add(sy).saturating_add(1);
-        return Some(if top_y > 319 {
-            json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
-        } else {
-            json!({
-                "x": clamp_xz(x + (sx - 1) / 2),
-                "y": clamp_y(top_y),
-                "z": clamp_xz(z + (sz - 1) / 2),
-                "r": 1
-            })
-        });
-    }
-    let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
-    Some(json!({
-        "x": clamp_xz(mid(x, args["x2"].as_i64())),
-        "y": clamp_y(mid(y, args["y2"].as_i64())),
-        "z": clamp_xz(mid(z, args["z2"].as_i64())),
-        "r": 1
-    }))
-}
-
-fn is_creative_sandbox(telemetry: &Shared) -> bool {
-    let Ok(t) = telemetry.lock() else {
-        return false;
-    };
-    if t.product["active"]["play_profile"].as_str() == Some("creative-sandbox") {
-        return true;
-    }
-    let Some(body_id) = t.binding["body"].as_str() else {
-        return false;
-    };
-    t.bodies
-        .as_array()
-        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
-        .and_then(|body| body.pointer("/data/capabilities/creative"))
-        .and_then(Value::as_bool)
-        == Some(true)
-}
-
-pub(super) async fn call_with_approach(
-    fabric: &Fabric,
-    op: &str,
-    body: &Value,
-    args: &Value,
-    action_id: &Value,
-    telemetry: &Shared,
-    paused: &AtomicBool,
-) -> Result<Value> {
-    let first = fabric
-        .call(
-            op.to_string(),
-            json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
-        )
-        .await;
-    let Ok(ref receipt) = first else { return first };
-    if !is_creative_sandbox(telemetry) || !is_zero_change_reach_refusal(receipt) {
-        return first;
-    }
-    let Some(target) = approach_target(op, args) else {
-        return first;
-    };
-    let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-        return first;
-    };
-    let Ok(moved) = fabric
-        .call(
-            "mc.goto".to_string(),
-            json!({"body": body, "args": target, "deadline_s": deadline_s("mc.goto"), "_product_action": action_id}),
-        )
-        .await
-    else {
-        return first;
-    };
-    if receipt_status(&moved) != Some("done") {
-        return first;
-    }
-    let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-        return first;
-    };
-    fabric
-        .call(
-            op.to_string(),
-            json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
-        )
-        .await
-}
-
-fn incomplete_done_code(receipt: &Value, inner: &Value) -> Option<String> {
+fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
     if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
         return Some("truncated".into());
     }
@@ -201,7 +55,7 @@ fn incomplete_done_code(receipt: &Value, inner: &Value) -> Option<String> {
         skipped
             .iter()
             .filter_map(|cell| cell["code"].as_str())
-            .find(|code| !matches!(*code, "already_air" | "filtered"))
+            .find(|code| !benign_skips.contains(code))
             .map(str::to_owned)
     })
 }
@@ -232,6 +86,64 @@ fn step_failure_evidence(
     out
 }
 
+pub(super) async fn dispatch_checked_step(
+    op: &str,
+    args: &Value,
+    idx: usize,
+    completed: usize,
+    total_steps: usize,
+    cells_changed: u64,
+    benign_skips: &[&str],
+    action: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    fabric: &Fabric,
+) -> std::result::Result<(Value, u64), Value> {
+    let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
+        return Err(actor_outcome(
+            "cancelled",
+            Some("stopped"),
+            json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+        ));
+    };
+    let result =
+        call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+    let Ok(receipt) = result else {
+        return Err(actor_outcome(
+            "uncertain",
+            None,
+            json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
+        ));
+    };
+    let inner = receipt_result(&receipt);
+    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    match receipt_status(&receipt) {
+        Some("done") => {
+            if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
+                return Err(actor_outcome(
+                    "needs_help",
+                    Some(&skip_code),
+                    step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
+                ));
+            }
+            Ok((inner, next_cells))
+        }
+        Some(
+            s @ ("rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout"
+            | "needs_help"),
+        ) => Err(actor_outcome(
+            s,
+            inner["code"].as_str(),
+            step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
+        )),
+        _ => Err(actor_outcome(
+            "uncertain",
+            None,
+            json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": next_cells}),
+        )),
+    }
+}
+
 async fn run_steps(
     steps: Vec<(String, Value)>,
     done_code: &str,
@@ -251,52 +163,26 @@ async fn run_steps(
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
     for (idx, (op, args)) in steps.into_iter().enumerate() {
-        let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
-            return actor_outcome(
-                "cancelled",
-                Some("stopped"),
-                json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed}),
-            );
-        };
-        let result =
-            call_with_approach(fabric, &op, &body, &args, &action["id"], telemetry, paused).await;
-        let Ok(receipt) = result else {
-            return actor_outcome(
-                "uncertain",
-                None,
-                json!({"completed_steps": completed, "total_steps": total, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
-            );
-        };
-        let inner = receipt_result(&receipt);
-        cells_changed += inner["evidence"]["completed"].as_u64().unwrap_or(0);
-        match receipt_status(&receipt) {
-            Some("done") => {
-                if let Some(skip_code) = incomplete_done_code(&receipt, &inner) {
-                    return actor_outcome(
-                        "needs_help",
-                        Some(&skip_code),
-                        step_failure_evidence(completed, total, idx, &op, cells_changed, &inner),
-                    );
-                }
+        match dispatch_checked_step(
+            &op,
+            &args,
+            idx,
+            completed,
+            total,
+            cells_changed,
+            &["already_air", "filtered"],
+            action,
+            telemetry,
+            paused,
+            fabric,
+        )
+        .await
+        {
+            Ok((_, next_cells)) => {
+                cells_changed = next_cells;
                 completed += 1;
             }
-            Some(
-                s @ ("rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error"
-                | "timeout" | "needs_help"),
-            ) => {
-                return actor_outcome(
-                    s,
-                    inner["code"].as_str(),
-                    step_failure_evidence(completed, total, idx, &op, cells_changed, &inner),
-                );
-            }
-            _ => {
-                return actor_outcome(
-                    "uncertain",
-                    None,
-                    json!({"completed_steps": completed, "total_steps": total, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
-                );
-            }
+            Err(outcome) => return outcome,
         }
     }
     actor_outcome(
@@ -310,7 +196,7 @@ pub(super) fn slice_clear_area_parcels(
     params: &Value,
 ) -> std::result::Result<Vec<(String, Value)>, &'static str> {
     const MAX_CELLS: i64 = 96;
-    const MAX_PARCELS: usize = 4096;
+    const MAX_PARCELS: usize = 100_000;
     let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
     let (x1, x2) = (coord("x")?, coord("x2")?);
     let (y1, y2) = (coord("y")?, coord("y2")?);
@@ -322,6 +208,17 @@ pub(super) fn slice_clear_area_parcels(
     let max_y = y1.max(y2);
     let min_z = z1.min(z2);
     let max_z = z1.max(z2);
+    if min_x < -30_000_000
+        || max_x > 30_000_000
+        || min_z < -30_000_000
+        || max_z > 30_000_000
+        || y1.min(y2) < -2048
+        || max_y > 2047
+        || floor_y < -2048
+        || floor_y > 2047
+    {
+        return Err("invalid_region");
+    }
     let blocks = params.get("blocks").cloned();
     if blocks
         .as_ref()
@@ -342,8 +239,16 @@ pub(super) fn slice_clear_area_parcels(
     {
         return Err("invalid_region");
     }
-    let chunk_x = span_x.min(MAX_CELLS);
-    let chunk_z = (MAX_CELLS / chunk_x).max(1);
+    let (mut chunk_x, mut chunk_z, mut best_parcels) = (1, 1, i64::MAX);
+    for cx in 1..=span_x.min(MAX_CELLS) {
+        let cz = (MAX_CELLS / cx).min(span_z).max(1);
+        let parcels_per_layer = ((span_x + cx - 1) / cx) * ((span_z + cz - 1) / cz);
+        if parcels_per_layer <= best_parcels {
+            best_parcels = parcels_per_layer;
+            chunk_x = cx;
+            chunk_z = cz;
+        }
+    }
     let mut parcels = Vec::new();
     for y in (min_y..=max_y).rev() {
         let mut cx = min_x;
@@ -421,6 +326,9 @@ pub(super) async fn run(
             Ok(steps) => run_steps(steps, "area_cleared", action, telemetry, paused, fabric).await,
             Err(code) => actor_outcome("rejected", Some(code), json!({"completed_steps": 0})),
         },
+        "level_area" => {
+            super::level::run(&program["params"], action, telemetry, paused, fabric).await
+        }
         _ => actor_outcome(
             "rejected",
             Some("unsupported_program"),
@@ -536,7 +444,7 @@ mod tests {
             assert_eq!(c2["params"]["deadline_s"], 60);
 
             // Unsupported actor program returns structured actor rejection instead of transport uncertain.
-            let rejected = run("level_area", &action, &json!({"program":"level_area","params":{}}), &telemetry, &paused, Some(&fabric)).await;
+            let rejected = run("unknown_program", &action, &json!({"program":"unknown_program","params":{}}), &telemetry, &paused, Some(&fabric)).await;
             assert_eq!(rejected["source"], "actor");
             assert_eq!(rejected["result"]["status"], "rejected");
             assert_eq!(rejected["result"]["code"], "unsupported_program");
@@ -614,101 +522,21 @@ mod tests {
     }
 
     #[test]
-    fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        rt.block_on(async {
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let url = format!("ws://{}", listener.local_addr().unwrap());
-            let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
-            let server = tokio::spawn(async move {
-                let (tcp, _) = listener.accept().await.unwrap();
-                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
-                let _ = ws.next().await.unwrap().unwrap();
-                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
-                    "jsonrpc": "2.0", "id": "hello",
-                    "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
-                }).to_string().into())).await.unwrap();
-                let mut n = 0usize;
-                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
-                    let req: Value = serde_json::from_str(&txt).unwrap();
-                    let id = req["id"].clone();
-                    tx_calls.send(req).unwrap();
-                    n += 1;
-                    let result = if n == 1 {
-                        json!({"status": "rejected", "code": "out_of_reach", "note": "block rule refused", "evidence": {}})
-                    } else if n == 2 {
-                        json!({"status": "done", "code": "arrived"})
-                    } else {
-                        json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
-                    };
-                    ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
-                        "jsonrpc": "2.0", "id": id, "result": result
-                    }).to_string().into())).await.unwrap();
-                }
-            });
-            let tmp = tempfile::tempdir().unwrap();
-            let telemetry = Telemetry::open(tmp.path()).unwrap();
-            let paused = Arc::new(AtomicBool::new(false));
-            let (events_tx, _) = tokio::sync::broadcast::channel(16);
-            let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
-            {
-                let mut t = telemetry.lock().unwrap();
-                t.connected = true;
-                t.session = json!("sess_1");
-                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
-                t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
-                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
-                t.product = json!({"active": {"correlation": "corr_1", "intent": "Build bench", "flight": {"id": "act_1", "superseded": false}}});
-            }
-            let action = json!({"id": "act_1"});
-            let args = json!({"x": 248, "y": 77, "z": 8, "block": "minecraft:oak_log"});
-            let outcome = call_with_approach(&fabric, "mc.place", &json!("h_1"), &args, &action["id"], &telemetry, &paused).await.unwrap();
-            assert_eq!(outcome["result"]["status"], "done");
-            let c1 = rx_calls.recv().await.unwrap();
-            let c2 = rx_calls.recv().await.unwrap();
-            let c3 = rx_calls.recv().await.unwrap();
-            assert_eq!(c1["method"], "mc.place");
-            assert_eq!(c2["method"], "mc.goto");
-            assert_eq!(c2["params"]["args"], json!({"x": 248, "y": 79, "z": 8, "r": 1}));
-            assert_eq!(c2["params"]["deadline_s"], 60);
-            assert_eq!(c3["method"], "mc.place");
-            assert_eq!(c3["params"]["args"], args);
-            drop(fabric);
-            server.abort();
-        });
-    }
-
-    #[test]
-    fn approach_target_respects_ceiling_and_world_border() {
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": 10, "y": 318, "z": 5})),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": -30_000_000, "y": 319, "z": 5})),
-            Some(json!({"x": -29_999_998, "y": 319, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.blueprint",
-                &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})
-            ),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-    }
-
-    #[test]
     fn incomplete_done_code_and_failure_evidence_stay_bounded() {
         let benign = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "already_air"}, {"code": "filtered"}]}}});
-        assert_eq!(incomplete_done_code(&benign, &benign["result"]), None);
+        assert_eq!(
+            incomplete_done_code(&benign, &benign["result"], &["already_air", "filtered"]),
+            None
+        );
         let claimed = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "not_in_claim"}]}}});
         assert_eq!(
-            incomplete_done_code(&claimed, &claimed["result"]).as_deref(),
+            incomplete_done_code(&claimed, &claimed["result"], &["already_air", "filtered"])
+                .as_deref(),
             Some("not_in_claim")
         );
         let trunc = json!({"truncated": true, "result": {"status": "done"}});
         assert_eq!(
-            incomplete_done_code(&trunc, &trunc["result"]).as_deref(),
+            incomplete_done_code(&trunc, &trunc["result"], &["already_air", "filtered"]).as_deref(),
             Some("truncated")
         );
 
