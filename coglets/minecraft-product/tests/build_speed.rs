@@ -161,6 +161,27 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     }
     assert_eq!(h.models.len(), 2);
 }
+// #906: "tiered leaves" alone allowed sparse/one-sided foliage despite done
+// receipts. This checks the planner contract, not live inference or world quality.
+#[test]
+fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "at least four vertically contiguous spruce_log blocks",
+        "at least three distinct foliage heights",
+        "each foliage layer must extend in all four cardinal directions",
+        "face-connected to the trunk",
+        "lowest foliage radius at least two blocks",
+        "uppermost foliage radius smaller than the lowest",
+        "exclude the occupied central log from every leaf fill",
+        "Query the completed foliage layers before claiming completion",
+        "repair missing sides or heights",
+    ] {
+        assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
+    }
+}
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
     for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
