@@ -9,7 +9,10 @@ import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from 
 // advances (e.g. a new action receipt). While the token keeps changing the
 // deadline slides forward by `timeoutMs`, so a long but actively progressing
 // build is not failed as a stall; `maxMs` is the absolute cap from the start.
-export async function until(fn, { signal, timeoutMs = 180000, progress, maxMs = timeoutMs * 3 } = {}) {
+// A progressing build may outlast the stall budget many times over (L2 hallway clears and
+// fills in 96-cell parcels), so the absolute cap is generous; stalls still fail at `timeoutMs`.
+export const PROGRESS_CAP_FACTOR = 10;
+export async function until(fn, { signal, timeoutMs = 180000, progress, maxMs = timeoutMs * (progress ? PROGRESS_CAP_FACTOR : 3) } = {}) {
   const begin = Date.now();
   let end = begin + timeoutMs, seen = progress?.();
   let first = true;
@@ -141,7 +144,7 @@ export async function run(options, config = {}) {
     },
     async settle(before) {
       // A helper that is still busy and keeps emitting action receipts is working,
-      // not stalled: slide the observation deadline (bounded by 3x the budget).
+      // not stalled: slide the observation deadline (bounded by PROGRESS_CAP_FACTOR x the budget).
       return until(async () => {
         const o = await ctx.observe();
         const replies = o.chat?.filter(m => m.role === 'cogent' && !before.has(m.id));
