@@ -1,7 +1,5 @@
-//! Keep the durable host attempt write outside the trusted-local guest clock.
-//! The pinned runtime admits before writing its begin record. Re-admission after
-//! that write creates a fresh instance with the same budgets, code and input;
-//! no guest code runs during admission and no effects are retried.
+//! Admit once per attempt and execute that prepared instance. The runtime owns
+//! durable begin/commit custody; this adapter must not reset native deadlines.
 use coglet_runtime::{Engine, EngineReport, StepHost};
 use serde_json::Value;
 
@@ -24,7 +22,7 @@ mod tests {
         fn admit(&mut self, _: &Value, _: &StepHost) -> super::super::Result<()> {
             self.admissions += 1;
             self.admitted = Instant::now();
-            if self.refuse_readmission && self.admissions == 2 {
+            if self.refuse_readmission && self.admissions == 1 {
                 Err("pin changed".into())
             } else {
                 Ok(())
@@ -32,7 +30,7 @@ mod tests {
         }
         fn execute(&mut self, _: &Value, _: &mut StepHost) -> super::super::Result<EngineReport> {
             self.executions += 1;
-            assert!(self.admitted.elapsed() < Duration::from_millis(50));
+            assert!(self.admitted.elapsed() >= Duration::from_millis(60));
             Ok(EngineReport {
                 usage: json!({"compute":0,"memory_pages":0,"wall_time_us":0,"host_bytes":0}),
                 failure: None,
@@ -57,7 +55,7 @@ mod tests {
         }
     }
     #[test]
-    fn host_delay_is_excluded_but_readmission_refusal_never_executes() {
+    fn admits_once_preserves_deadline_and_initial_refusal_never_executes() {
         let (setup, _) = crate::guests::setup("fast").unwrap();
         for refuse_readmission in [false, true] {
             let root = tempfile::tempdir().unwrap();
@@ -79,7 +77,7 @@ mod tests {
                 refuse_readmission,
             });
             let result = runtime.run_next(&context, &mut engine);
-            assert_eq!(engine.0.admissions, 2);
+            assert_eq!(engine.0.admissions, 1);
             assert_eq!(engine.0.executions, usize::from(!refuse_readmission));
             if refuse_readmission {
                 assert_eq!(result.unwrap_err(), "pin changed");
@@ -101,10 +99,8 @@ impl<E: Engine> Engine for GuestEngine<'_, E> {
     }
 
     fn execute(&mut self, inputs: &Value, host: &mut StepHost) -> super::Result<EngineReport> {
-        // WAL serialization/fsync is host preparation, not guest execution.
-        // NativeEngine drops the old prepared instance and repeats every pin,
-        // profile and budget check before starting the unchanged guest budget.
-        self.0.admit(inputs, host)?;
+        // Execute the instance already prepared by admit. The native deadline
+        // remains the original absolute deadline; do not restart its budget.
         self.0.execute(inputs, host)
     }
 }

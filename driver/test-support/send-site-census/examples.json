@@ -83,7 +83,7 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4b3b49dcca16098eb997d19bbe4ff542368d32275b31512e878bc3ab8f5a4437",
+    "executableSignature": "05616c63bd3ec05f90e31fc8ea336eef76d6f401fe77d99537512808538bc215",
     "callsSignature": "0e4833ebec36426bf531aa9db986a896389fe5a8ea7a7c39f61a17c274772a28",
     "callCount": 20,
     "sendSites": [],
@@ -98,9 +98,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dad0cc3ad105d54adb6ca92a6b79433e0b90f7c4273b7d0c4ac98265c4d6d3ad",
-    "callsSignature": "cb986610cce2aabe625083f95cdfbd2a7c47cffe727b26fb6ac0eca121186822",
-    "callCount": 274,
+    "executableSignature": "d7b185869831de2a514b9795fcc5d6eab8ddbcf4bdfe3d5c9d9c9cf0c186792b",
+    "callsSignature": "1df9ffeb20192f23407b4af819452c27bfc6fd684cd2f935bda462dbcf18886d",
+    "callCount": 277,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
@@ -357,9 +357,9 @@
   },
   "examples/macos-ptt/capture.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "64ff1a82b91f9a0db5a89a08ae0b2a50648de7ac21d298a02058438ec5e334d9",
-    "callsSignature": "b7f6a63f184321f833ab297867e363f8b70472c2394c89bfe211d72b5fb40e4d",
-    "callCount": 63,
+    "executableSignature": "149cae76aca35b598b5affce696c654644098161614258894fecb4c8f0be7df9",
+    "callsSignature": "ff4170038a3aa72191aeb24df97fb7b099843c0a45467e00d3c344b4cdc6172f",
+    "callCount": 75,
     "sendSites": [
       {
         "context": "<module>/capturePCM",

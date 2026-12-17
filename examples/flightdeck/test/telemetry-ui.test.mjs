@@ -217,6 +217,32 @@ test('daemon voice HUD displays a scoped subtitle without speech or commands', (
   assert.equal(ui.node('voice-subtitle').textContent, '');
 });
 
+test('retained HUD restores after reconnect without speech, commands or cross-process leakage', () => {
+  const ui = browser();
+  const hud = text => ({ type: 'voice.hud', data: { text, state: 'final', body: 'h_pip', scope: 'daemon_ui' } });
+  ui.event('voice.hud', hud('before disconnect').data, 1);
+  ui.stream.emit('error');
+  ui.snapshot(3, { 'voice.hud': [hud('retained transcript')] });
+  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
+  assert.match(ui.node('connection').textContent, /recovered/);
+  ui.event('voice.hud', hud('duplicate').data, 3);
+  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
+  ui.event('voice.hud', hud('live update').data, 4);
+  assert.equal(ui.node('voice-subtitle').textContent, 'live update');
+  ui.snapshot(5, { 'voice.hud': [hud('older'), hud('')] });
+  assert.equal(ui.node('voice-subtitle').textContent, '');
+  ui.snapshot(6, { 'voice.hud': [{ text: 'foreign', scope: 'other' }] });
+  assert.equal(ui.node('voice-subtitle').textContent, '');
+  ui.snapshot(7, { 'voice.hud': [hud('bounded')] });
+  ui.snapshot(8, { 'voice.hud': Array(129).fill(hud('oversized')) });
+  assert.equal(ui.node('voice-subtitle').textContent, 'bounded');
+  assert.match(ui.node('connection').textContent, /incomplete/);
+  ui.snapshot(0, {}, 11);
+  assert.equal(ui.node('voice-subtitle').textContent, '');
+  assert.equal(ui.spoken.length, 0);
+  assert.equal(ui.requests.length, 0);
+});
+
 test('snapshot batches 128 build-plan and memory items into one flush and compacts noisy SSE events', () => {
   const ui = browser(), buildCanvas = ui.node('build-canvas'), memCanvas = ui.node('memory-canvas');
   buildCanvas.calls.length = 0; memCanvas.calls.length = 0;

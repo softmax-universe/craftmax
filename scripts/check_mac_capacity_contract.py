@@ -5,7 +5,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-INVARIANT = "Mac Capacity Is Discovered Fresh, Never Hardcoded"
+INVARIANT = "Authorized Mini One Placement, Fresh Mac Health"
 HOST = re.compile(r"(?i)\b(?:daveey-)?mini-?0\b")
 EXCLUSION = re.compile(r"(?i)exclu|unavailable|restor|retired|obsolete|down for now|superseded|candidate|discover|hardcod|status=online|capabilities include")
 SCAN = ["OPTIMIZE.md", "AGENTS.md", "docs/specs/active", "docs/runbooks", ".repopt/notes", ".github/workflows", "scripts", "examples/macos-ptt", "ops"]
@@ -29,6 +29,15 @@ def check(root=ROOT):
     opt = root / "OPTIMIZE.md"
     if not opt.is_file() or INVARIANT not in opt.read_text(encoding="utf-8"):
         errors.append(f"OPTIMIZE.md: missing invariant `{INVARIANT}`")
+    # Keep the explicit owner ruling in all three canonical contract surfaces.
+    for rel in ("OPTIMIZE.md", "docs/specs/active/2026-12-14-mac-capacity-discovery.md",
+                "docs/runbooks/craftmax-app-mini-one.md"):
+        p = root / rel
+        text = p.read_text(encoding="utf-8") if p.is_file() else ""
+        for required in ("daveey-mini-1", "host-choice reconfirmation", "t_651a0891f3504052",
+                         "PR #509", "TCC", "Linux"):
+            if required not in text:
+                errors.append(f"{rel}: missing Mini One contract term `{required}`")
     for f in files(root):
         rel = f.relative_to(root).as_posix()
         if rel in SKIP:
