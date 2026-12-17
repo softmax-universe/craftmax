@@ -32,7 +32,7 @@ final class StepClear {
         if(body.walks())body.navigate(target,.05,now,active);
         else {
             Vec3 next=flight.step(body.position(),p->!body.canRoam(p)||body.blocked(p));
-            if(active.getAsBoolean())body.move(next);
+            if(active.getAsBoolean())body.move(next, active);
             if(flight.phase()!=FlightStepper.Phase.MOVING) {cursor++;flight=null;}
         }
         return null;

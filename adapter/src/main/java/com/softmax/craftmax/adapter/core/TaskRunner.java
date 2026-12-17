@@ -114,7 +114,7 @@ public final class TaskRunner {
         if (blockAction) {
             String gate = body.blocks().check(a, null);
             if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
-                Task pending = new Task(a, done, clock.getAsLong());
+                Task pending = newTask(a, done);
                 task = pending;
                 StepClear clear = new StepClear(body,a);
                 if(task==pending)pending.stepClear=clear;
@@ -236,7 +236,7 @@ public final class TaskRunner {
             return;
         }
         if (t.stepClear != null) {
-            Result clear = t.stepClear.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            Result clear = t.stepClear.tick(now, active);
             if (clear == null || task != t) return;
             if (!clear.status().equals("done")) {task=null;t.done.accept(clear);return;}
             String gate=body.blocks().check(t.action,null);
