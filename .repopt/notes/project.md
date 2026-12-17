@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
+
 Flightdeck JS orchestration is deleted; historical Deck notes below are not active
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
@@ -7,6 +9,7 @@ Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proo
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Companion daemon is opt-in (`--daemon STATE_ROOT 127.0.0.1:PORT`); Flightdeck JSONL remains compatible. HTTP/SSE/Fabric transport is target embedding, not a new policy or automatic LLM scheduler. See companion README.
+- Azalea is an explicit scripted-owner subset via `driver/test-support/scripted-owner.mjs`, not a helper engine or full conformance replacement. Direct wire supports pinned 1.21.8 only, not current 26.4; #125 remains partial. Setup/evidence: `driver/test-clients/azalea-owner/README.md`.
 
 - Model routing/spend: `examples/flightdeck/session-spend.md`; OpenRouter Slow/Factory default to Sol. Priority routing is request-scoped to Fast/Face even on shared ports; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
@@ -43,7 +46,7 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 ## Suggested commands
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid opt-in path smoke (`driver/flying-squid`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
 ## Runtime, recovery and product contracts
 
 - Slow confirmations keep the original goal; new goal/Stop retires it.

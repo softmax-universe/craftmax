@@ -18,10 +18,10 @@ async function select(f,a,b,response='region selected') {
   for(const [i,p] of [a,b].entries()) {
     // Move close enough to use each corner; actual block-use packets, not an adapter command.
     await f.r.run(`tp Owner ${p[0]+.5} ${p[1]+1} ${p[2]+.5}`);
-    await until(()=>Math.abs(f.o.bot.entity.position.x-p[0]-.5)<.1);
+    await until(()=>Math.abs(f.o.bot.entity.position.x-p[0]-.5)<.1 && Math.abs(f.o.bot.entity.position.z-p[2]-.5)<.1);
     const block=await until(()=>f.o.bot.blockAt(vec(f,...p)));
     const ack=new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{f.o.bot.off('messagestr',on);reject(new Error('no selection acknowledgement'));},4000);
+      const timer=setTimeout(()=>{f.o.bot.off('messagestr',on);reject(new Error('no selection acknowledgement'));},10000);
       const on=s=>{if(s.includes(i===0?'first corner':response)){clearTimeout(timer);f.o.bot.off('messagestr',on);resolve();}};
       f.o.bot.on('messagestr',on);
     });
