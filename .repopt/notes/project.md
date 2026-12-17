@@ -35,6 +35,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Enforce owner/claim/material/text-safety authority at final admission and after callbacks. Memory, drafts, scans, previews and receipts alone grant no world authority. Stop/custody/presence loss fences pending work; uncertain effects are never replayed.
 - Public repo identity, visibility and holds remain binding. Exact-head review/CI and landing policy: `OPTIMIZE.md`; setup/reconciliation: `session-gotchas.md`.
 
+Bench planner: `architecture.rs` / `bench_geometry.rs` require the rear seat row beneath the back. Prompt-contract tests are not live build acceptance.
+
 ## Task-local reference index
 
 Read applicable sections before changing a subsystem. All detailed invariants remain active, relocated without edits to [project reference](../../docs/runbooks/role-note-reference/project.md). Its links are repository-root-relative. Existing required continuity: `docs/runbooks/build-quality-note-continuity.md#project-relocated-2026-12-11`.
