@@ -22,6 +22,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, area, integer, resource};
+use receipts::{receipt_complete, receipt_done};
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -97,6 +98,11 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     finishing_plan: Option<Value>,
+    /// Helper position observed when this request was admitted. Movement
+    /// patterns (dance, bounce) anchor and return here across planner rounds,
+    /// even after the live observation and older receipts have moved on.
+    #[serde(default)]
+    start_pos: Option<Value>,
     /// Remaining validated steps of a bounded multi-op batch. They run back to
     /// back on `done` receipts without an LLM round-trip between them.
     #[serde(default)]
@@ -208,6 +214,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
+        "spawn_entity" => ("mc.spawn_entity", &["entity", "count", "x", "y", "z"]),
         "give" => ("mc.give", &["count"]),
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
@@ -244,6 +251,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         }
     }
     match step.skill.as_str() {
+        "spawn_entity" => geometry::spawn_entity(m)?,
         "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
         "follow" => {
             integer(m, "dist", 2, 8)?;
@@ -331,26 +339,6 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
-fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
-}
-/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
-fn receipt_complete(row: &Value) -> bool {
-    let truncated = row["outcome"]["truncated"] == true;
-    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
-    receipt_done(row)
-        && match skipped {
-            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
-            Some(list) if truncated => list.is_empty(),
-            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
-            None => {
-                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
-                !(composite && truncated)
-            }
-        }
-}
-
 fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
         job.receipts
@@ -439,15 +427,15 @@ fn request<H: Host>(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me. For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
-            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
             "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
-            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, place a fresh spruce_log trunk above the confirmed surface, tiered spruce_leaves narrowing upward, and visible decorations plus a topper. Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. ",
+            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, place a fresh spruce_log trunk above the confirmed surface first, then tiered spruce_leaves narrowing upward without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk and blue_wool presents around the base). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
@@ -481,6 +469,7 @@ fn request<H: Host>(
         "active_request": job.active_request,
         "recent_user_requests": job.recent_user_requests,
         "command_owner_snapshot": job.command_owner_snapshot,
+        "helper_start_position": job.start_pos,
         "play_profile": job.play_profile,
         "catalog": catalog,
         "body_kind": body.get("kind"),
@@ -703,6 +692,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 finishing_plan: None,
+                start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
             if continuing {
@@ -714,6 +704,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.build_plan = previous.build_plan;
                     job.finishing_plan = previous.finishing_plan;
                     job.last_done = previous.last_done;
+                    job.start_pos = previous.start_pos.or(job.start_pos.take());
                 }
             }
             // Native ingress may acknowledge admission without waiting for Slow.

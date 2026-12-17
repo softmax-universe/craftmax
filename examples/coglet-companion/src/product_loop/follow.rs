@@ -25,16 +25,10 @@ pub(super) async fn run(
     loop {
         // Recheck the original flight and owner binding before every new leg.
         // A receipt finishes a leg, never grants authority to renew after Stop.
-        let body = match telemetry.lock() {
-            Ok(t)
-                if !paused.load(Ordering::SeqCst)
-                    && t.action_authorized(&action["id"])
-                    && t.product["active"]["flight"]["superseded"] != true
-                    && t.product["active"]["intent"] == intent =>
-            {
-                t.binding["body"].clone()
-            }
-            _ => return outcome("cancelled"),
+        let Some(body) =
+            super::program::authorized_body(telemetry, paused, &action["id"], Some(&intent))
+        else {
+            return outcome("cancelled");
         };
         let result = fabric
             .call(
@@ -48,12 +42,7 @@ pub(super) async fn run(
             Ok(v) => v,
             Err(_) => return outcome("uncertain"),
         };
-        // Both wire envelope variants are used by supported adapters.
-        let status = receipt
-            .pointer("/result/result/status")
-            .or_else(|| receipt.pointer("/result/status"))
-            .and_then(Value::as_str);
-        match status {
+        match super::program::receipt_status(&receipt) {
             Some("done") => (),
             Some(
                 s @ ("rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error"

@@ -34,7 +34,7 @@ export function capturePCM(origin,{signal,turn,onPartial,fallback}) {
       let end;while((end=tail.indexOf('\n'))>=0){const e=JSON.parse(tail.slice(0,end));tail=tail.slice(end+1);
         if(e.type==='partial')onPartial(e.text);
         else if(e.type==='result')result=e;
-        else throw Error('Voice failed');}
+        else throw Error(typeof e.error==='string' && e.error ? e.error : 'Voice failed');}
     }catch(e){req.destroy(e);reject(e);}});
     res.on('error',reject);res.on('end',()=>{if(tail || !result || result.accepted!==true)reject(Error('Uncertain voice admission'));else resolve(result);});
   });

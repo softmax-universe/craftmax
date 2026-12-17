@@ -119,7 +119,10 @@ test('offline owner derivation matches Java offline UUID and adapter lengths', (
 });
 test('missing inference/voice credentials fail before SDK or native initialization', async () => {
   await assert.rejects(preflight({}), /OPENAI_API_KEY/);
-  const result = spawnSync('bash', ['scripts/demo-coglet.sh', '--preflight'], { env: { ...process.env, OPENAI_API_KEY: '' }, encoding: 'utf8' });
+  const result = spawnSync('bash', ['scripts/demo-coglet.sh', '--preflight'], {
+    env: { ...process.env, OPENAI_API_KEY: '', OPENROUTER_API_KEY: '', CRAFTMAX_MODEL_KEY: '' },
+    encoding: 'utf8',
+  });
   assert.equal(result.status, 1); assert.match(result.stderr, /OPENAI_API_KEY/);
 });
 test('schema preflight rejects changed, extra and missing installed files', () => {
