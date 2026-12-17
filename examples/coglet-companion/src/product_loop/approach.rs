@@ -21,9 +21,12 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     let no_completed = evidence
         .get("completed")
         .is_none_or(|c| c.as_u64() == Some(0));
-    let no_skips = evidence
-        .get("skipped")
-        .is_none_or(|s| s.as_array().is_some_and(|a| a.is_empty()));
+    let no_skips = evidence.get("skipped").is_none_or(|s| {
+        s.as_array().is_some_and(|a| {
+            a.iter()
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        })
+    });
     if status == Some("rejected") && reach_code(code) {
         return no_changes && no_completed && no_skips;
     }

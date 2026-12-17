@@ -64,6 +64,9 @@ struct State {
     /// Rolling window of the most recent owner turns, oldest first.
     #[serde(default)]
     recent_requests: Vec<String>,
+    /// Bounded recent builds completed in this session for grounding follow-up edits/clearing.
+    #[serde(default)]
+    recent_builds: Vec<Value>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -309,7 +312,7 @@ fn request<H: Host>(
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
             "For a furnished building, every furnishing is a real registry block id, never an invented name: bed is minecraft:red_bed (any colour variant such as minecraft:blue_bed), table is minecraft:crafting_table or a plank/slab top on fence supports, a chair is a stairs block (e.g. minecraft:oak_stairs) facing the table, plus minecraft:spruce_door or another door and glass_pane windows. Never request minecraft:bed, minecraft:table, minecraft:chair or minecraft:door. In the creative-sandbox profile, a mc.place rejected with code no_item means the block id is not a real placeable block: retry that cell once with a valid registry id from the adapter creative palette before reporting the blocker. For other profiles, no_item can also mean missing or unsupported stock: query inventory and confirm available stock and adapter support before planning any replacement; do not assume a registry id grants materials or permission. Finish only after all requested building features and furnishings have receipt-confirmed completion; respect explicit exclusions such as no roof or no bed, and report unfinished requested work rather than claiming success. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
-            "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
+            "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. When asked to clear or level AROUND an existing house or build (not destroy it), inspect memory_context.world.builds first (or mc.query {what:structure} on a non-terrain wall/roof block), match its floor_y (or surrounding ground), split into disjoint level_area boxes around the build's [min.x..max.x, min.z..max.z] footprint so the structure itself is never cleared above floor_y, and set y2 above nearby slopes and treetops (>= floor_y + 30 on hills) so cliffs do not leave cave ceilings. ",
             "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
@@ -546,11 +549,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
-                memory_context: e.payload.get("memory_context_json").map(|value| {
+                memory_context: receipts::attach_recent_builds(e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
                     value.is_object().then_some(value).ok_or_else(bad)
-                }).transpose()?,
+                }).transpose()?, &s.recent_builds),
                 active_request,
                 recent_user_requests,
                 command_owner_snapshot: s.goal_snapshot.clone(),
@@ -772,6 +775,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             let actor_done = verified && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            if !flight.superseded && receipt["result"]["status"] == "done" {
+                receipts::record_recent_build(&mut s.recent_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json);
+            }
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
             job.receipts.push(row.to_string());

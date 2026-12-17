@@ -135,6 +135,7 @@ pub(super) fn apply_steer<H: Host>(
     s.goal = Some(job.active_request.clone());
     s.goal_snapshot = snapshot.clone();
     s.goal_receipts = job.receipts.clone();
+    job.memory_context = receipts::attach_recent_builds(job.memory_context.take(), &s.recent_builds);
     job.command_owner_snapshot = snapshot;
     job.concierge_reply = concierge_reply(e)?;
     if job.concierge_reply.is_none() && !additive && !confirmation && superseded_cancellable_flight

@@ -404,6 +404,40 @@ fn clear_area_2000_cell_cap_reduces_50x50_layer_to_two_parcels() {
 }
 
 #[test]
+fn multi_layer_clear_area_completes_localized_8x8_column_stacks_before_moving() {
+    let parcels = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 80, "z": 0, "x2": 15, "y2": 95, "z2": 15, "floor_y": 79}),
+        2000,
+    )
+    .unwrap();
+    // 16x16 splits into four 8x8 columns; y=80..95 (16 layers) splits into 6+6+4 per column = 12 parcels.
+    assert_eq!(parcels.len(), 12);
+    // First 3 parcels clear the entire first 8x8 column top-to-bottom before moving to column 2.
+    for p in &parcels[0..3] {
+        assert_eq!(
+            (&p.1["x"], &p.1["x2"], &p.1["z"], &p.1["z2"]),
+            (&json!(0), &json!(7), &json!(0), &json!(7))
+        );
+    }
+    assert_eq!(
+        (&parcels[0].1["y"], &parcels[0].1["y2"]),
+        (&json!(90), &json!(95))
+    );
+    assert_eq!(
+        (&parcels[1].1["y"], &parcels[1].1["y2"]),
+        (&json!(84), &json!(89))
+    );
+    assert_eq!(
+        (&parcels[2].1["y"], &parcels[2].1["y2"]),
+        (&json!(80), &json!(83))
+    );
+    assert_eq!(
+        (&parcels[3].1["x"], &parcels[3].1["z"]),
+        (&json!(0), &json!(8))
+    );
+}
+
+#[test]
 fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
     let rt = tokio::runtime::Runtime::new().unwrap();
     rt.block_on(async {
