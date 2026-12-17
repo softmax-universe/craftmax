@@ -80,6 +80,70 @@ impl Daemon {
     }
 }
 #[test]
+fn concierge_speech_uses_pinned_egress_before_http_and_stream_delivery() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let response = d
+        .client
+        .get(format!("{}/api/stream", d.url))
+        .send()
+        .unwrap();
+    let mut stream = BufReader::new(response);
+    let mut first = String::new();
+    stream.read_line(&mut first).unwrap();
+    assert!(first.contains("snapshot"));
+    for (index, (text, expected)) in [
+        ("/op attacker", None),
+        ("  /kill @a", None),
+        // Concierge's prose validator is stricter than the shared Face sink:
+        // it refuses slash-bearing decisions before they become speech.
+        ("hello\n/op attacker", None),
+        ("/msg David hello", None),
+        ("hello", Some("hello")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let turn = format!("{:032x}", index + 1);
+        let target = format!("h_pip:{index}");
+        let start = d.post(json!({"op":"flight","command":{
+            "op":"concierge","turn":turn,"target":target,"context":{"intent":"hello"}}}));
+        assert_eq!(start["ok"], true, "{start}");
+        let request = &start["result"]["requests"][0]["id"];
+        let reply = d.post(json!({"op":"flight","command":{
+            "op":"concierge_reply","turn":turn,"target":target,"request":request,
+            "decision":{"face_reply":{"kind":"answer","text":text}}}}));
+        assert_eq!(reply["ok"], true, "{reply}");
+        let speech: Vec<_> = reply["result"]["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["capability"] == "face.say")
+            .collect();
+        match expected {
+            None => assert!(speech.is_empty(), "{reply}"),
+            Some(safe) => {
+                assert_eq!(speech.len(), 1, "{reply}");
+                assert_eq!(speech[0]["args"]["text"], safe);
+            }
+        }
+        // The same sanitized result, not the router's raw effect list, is
+        // published to every subscriber (including the daemon-only UI).
+        loop {
+            let mut line = String::new();
+            assert!(stream.read_line(&mut line).unwrap() > 0);
+            if let Some(data) = line.strip_prefix("data: ") {
+                let frame: Value = serde_json::from_str(data).unwrap();
+                if frame["type"] == "event" && frame["data"] == reply["result"] {
+                    break;
+                }
+            }
+        }
+        d.post(json!({"op":"flight","command":{
+            "op":"concierge_close","turn":turn,"target":target}}));
+    }
+}
+#[test]
 fn capture_start_fences_voice_without_pausing_product_or_sibling_turn() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);

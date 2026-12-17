@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+coglet-face = { workspace = true }
 coglet-proto = { workspace = true }
 coglet-fast-loop-reference = { workspace = true }
 coglet-guest-rust = { workspace = true }

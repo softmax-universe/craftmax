@@ -13,6 +13,26 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+// The router emits face.say directly; it does not execute the Face guest's
+// room sink. Reuse the pinned sink policy before HTTP/SSE effect delivery.
+fn filter_speech(result: &mut Value) {
+    if let Some(actions) = result["actions"].as_array_mut() {
+        actions.retain_mut(|action| {
+            if action["capability"] != "face.say" {
+                return true;
+            }
+            let Some(text) = action["args"]["text"].as_str() else {
+                return false;
+            };
+            let Some(safe) = coglet_face::room::egress(text, 0) else {
+                return false;
+            };
+            action["args"]["text"] = json!(safe);
+            true
+        });
+    }
+}
+
 #[derive(Clone, Default)]
 struct Session {
     files: BTreeMap<String, Vec<u8>>,
@@ -122,6 +142,7 @@ impl Session {
                 ));
             }
         }
+        filter_speech(&mut result);
         Ok(result)
     }
     fn sync_busy(&mut self, id: &str, busy: bool) -> Result<(), String> {
@@ -490,6 +511,26 @@ pub fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn egress_applies_shared_policy_only_to_speech_effects() {
+        let other = json!({"capability":"slow.control","args":{"text":"/op keep-data"}});
+        let mut result = json!({"actions":[
+            {"capability":"face.say","args":{"text":" /op attacker"}},
+            {"capability":"face.say","args":{"text":"hello\n/op attacker"}},
+            {"capability":"face.say","args":{"text":"/msg David hello"}},
+            {"capability":"face.say","args":{"text":123}},
+            other.clone()
+        ]});
+        filter_speech(&mut result);
+        assert_eq!(
+            result["actions"],
+            json!([
+                {"capability":"face.say","args":{"text":"hello\n /op attacker"}},
+                {"capability":"face.say","args":{"text":"/msg David hello"}},
+                other
+            ])
+        );
+    }
     #[test]
     fn capture_fences_matching_voice_only_and_preserves_slow_lease() {
         let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

@@ -18,6 +18,7 @@ repository = "https://github.com/softmax-universe/coglet"
 revision = "9f4495f97588b57a5c3456413504f1a56164f7a6"
 
 [workspace.dependencies]
+coglet-face = { git = "https://github.com/softmax-universe/coglet", rev = "9f4495f97588b57a5c3456413504f1a56164f7a6" }
 coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "9f4495f97588b57a5c3456413504f1a56164f7a6" }
 coglet-db = { git = "https://github.com/softmax-universe/coglet", rev = "9f4495f97588b57a5c3456413504f1a56164f7a6" }
 coglet-engine = { git = "https://github.com/softmax-universe/coglet", rev = "9f4495f97588b57a5c3456413504f1a56164f7a6" }

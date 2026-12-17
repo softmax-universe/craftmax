@@ -50,7 +50,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -571,6 +570,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-face"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
+dependencies = [
+ "ciborium",
+ "coglet-fast-loop",
+ "coglet-guest-rust",
+ "coglet-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "coglet-factory"
 version = "0.1.0"
 source = "git+https://github.com/softmax-universe/coglet?rev=9f4495f97588b57a5c3456413504f1a56164f7a6#9f4495f97588b57a5c3456413504f1a56164f7a6"
@@ -887,6 +899,7 @@ dependencies = [
  "axum",
  "coglet-db",
  "coglet-engine-wamr",
+ "coglet-face",
  "coglet-factory",
  "coglet-fast-loop-reference",
  "coglet-guest-rust",
@@ -4101,7 +4114,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
