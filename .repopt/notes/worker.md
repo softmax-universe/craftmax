@@ -15,6 +15,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
+- Companion voice capture: `voice_capture` fences only matching Flight concierge turns; no Fabric Stop or product cancellation. Browser retired recognition callbacks must not send capture notifications. Chat/Voice product admission still bypasses concierge; do not claim full voice integration.
 - Companion indexed interrupts: compact only router-acknowledged bytes, preserve suffix on failed/coalesced wakes, and keep direct/queued user seq monotonic. `BOT_AUDIT_WIRING.md` records locked native/daemon tests. Kill/reopen stale-reply refusal is not lossless queue persistence; resident host hedge/Stop wiring is not autonomous provider/presence/board integration.
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 

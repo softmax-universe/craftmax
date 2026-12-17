@@ -139,20 +139,49 @@ test('transport rejects foreign origins, oversized commands and unsupported lega
 });
 
 test('PTT/continuous voice forwards only final transcripts; cancel and late events do not dispatch', async () => {
-  const sent = [], utterances = []; let recognition;
+  const sent = [], utterances = [], captures = []; let recognition;
   class Recognition { constructor() { recognition = this; } start() {} stop() {} abort() {} }
   const voice = mountDaemonVoice({ window: { SpeechRecognition: Recognition,
     speechSynthesis: { cancel() {}, speak: value => utterances.push(value) },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } } },
-    display() {}, onTranscript: text => sent.push(text) });
+    display() {}, onTranscript: text => sent.push(text), onCapture: () => captures.push('capture') });
   voice.start();
+  assert.equal(captures.length, 1, 'capture starts fence generation before transcript');
+  recognition.onspeechstart();
+  assert.equal(captures.length, 2);
   recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'partial' }], { isFinal: false })] });
   assert.deepEqual(sent, []);
   recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'final' }], { isFinal: true })] });
   assert.deepEqual(sent, ['final']); voice.stop(); voice.cancel();
   recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'late' }], { isFinal: true })] });
+  recognition.onspeechstart();
+  assert.equal(captures.length, 2, 'retired ASR cannot fence a new generation');
   assert.deepEqual(sent, ['final']); voice.start(true); assert.equal(recognition.continuous, true);
+  assert.equal(captures.length, 3);
   voice.reply({ text: 'Daemon speech' }); assert.equal(utterances[0].text, 'Daemon speech');
+});
+
+test('voice capture forwards the admitted turn without Stop or body authority', async () => {
+  const nodes = new Map(), posts = []; let capture;
+  const node = id => {
+    if (!nodes.has(id)) nodes.set(id, { value: '', textContent: '', handlers: {},
+      addEventListener(type, fn) { this.handlers[type] = fn; } });
+    return nodes.get(id);
+  };
+  mountDaemonDeck({
+    window: { crypto: { randomUUID }, addEventListener() {},
+      EventSource: class { addEventListener() {} close() {} } },
+    document: { getElementById: node },
+    fetch: async (_, options) => { posts.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ ok: true }) }; },
+    mountVoice: options => { capture = options.onCapture; return { cancel() {} }; }
+  });
+  node('input-kind').value = 'chat'; node('input').value = 'hello';
+  node('chat-form').handlers.submit({ preventDefault() {} });
+  await until(() => node('admission').textContent.includes('accepted'));
+  await capture();
+  assert.deepEqual(posts[1], { op: 'voice_capture', turn: posts[0].turn });
+  assert.equal(posts.length, 2, 'no Stop, retry or automatic work request');
 });
 
 test('malformed request targets return 400 without escaping the handler', async () => {

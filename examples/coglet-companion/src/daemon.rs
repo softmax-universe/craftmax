@@ -30,6 +30,10 @@ enum Command {
         turn: String,
         text: String,
     },
+    /// Capture/speech-start notification; not physical task cancellation.
+    VoiceCapture {
+        turn: String,
+    },
     Steer {
         turn: String,
         text: String,
@@ -253,6 +257,10 @@ impl Owner {
                 Ok(
                     json!({"revision":crate::REVISION,"state":"ready","pid":std::process::id(),"paused":self.paused}),
                 )
+            }
+            Command::VoiceCapture { turn } => {
+                validate_turn(&turn)?;
+                Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
             Command::Guest { request } => self

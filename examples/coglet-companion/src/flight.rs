@@ -282,6 +282,13 @@ impl Flight {
             .collect()
     }
     pub(crate) fn stop_turn(&mut self, turn: &str) -> Result<Vec<Value>, String> {
+        self.cancel_turn(turn, "concierge_stop")
+    }
+    /// Capture invalidates only the matching voice epoch; it never stops Slow/body.
+    pub(crate) fn barge_turn(&mut self, turn: &str) -> Result<Vec<Value>, String> {
+        self.cancel_turn(turn, "concierge_barge_in")
+    }
+    fn cancel_turn(&mut self, turn: &str, op: &str) -> Result<Vec<Value>, String> {
         let targets: Vec<_> = self
             .pending
             .iter()
@@ -292,7 +299,7 @@ impl Flight {
             .into_iter()
             .map(|target| {
                 self.command(&json!({
-                    "op":"concierge_stop", "turn":turn, "target":target
+                    "op":op, "turn":turn, "target":target
                 }))
             })
             .collect()
@@ -483,6 +490,42 @@ pub fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn capture_fences_matching_voice_only_and_preserves_slow_lease() {
+        let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let other = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let mut flight = Flight::default();
+        flight
+            .command(&json!({"op":"concierge","turn":turn,"target":"h_pip:1",
+            "busy":true,"context":{"intent":"hello"}}))
+            .unwrap();
+        flight
+            .command(&json!({"op":"concierge","turn":other,"target":"h_dot:1",
+            "context":{"intent":"hello"}}))
+            .unwrap();
+        let before = flight.sessions["h_pip:1"].files
+            [coglet_fast_loop_reference::routing::STATE_PATH]
+            .clone();
+        assert_eq!(flight.barge_turn(turn).unwrap().len(), 1);
+        let after: Value = serde_json::from_slice(
+            &flight.sessions["h_pip:1"].files[coglet_fast_loop_reference::routing::STATE_PATH],
+        )
+        .unwrap();
+        let before: Value = serde_json::from_slice(&before).unwrap();
+        for field in ["mode", "lease", "cursor", "flight"] {
+            assert_eq!(after[field], before[field]);
+        }
+        assert_eq!(
+            flight.pending.get("h_dot:1").map(String::as_str),
+            Some(other)
+        );
+        assert!(!flight.pending.contains_key("h_pip:1"));
+        assert!(flight.barge_turn(turn).unwrap().is_empty());
+        assert!(
+            flight.next_timer_delay().is_some(),
+            "sibling hedge is retained"
+        );
+    }
     #[test]
     fn host_clock_delivers_hedge_once_and_cancellation_disarms_deadline() {
         let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

@@ -80,6 +80,54 @@ impl Daemon {
     }
 }
 #[test]
+fn capture_start_fences_voice_without_pausing_product_or_sibling_turn() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let other = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":turn,"target":"h_pip:1","busy":true,
+        "context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let request = first["result"]["requests"][0]["id"].as_str().unwrap();
+    let sibling = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":other,"target":"h_dot:1",
+        "context":{"intent":"hello"}}}));
+    assert_eq!(sibling["ok"], true, "{sibling}");
+    assert_eq!(
+        d.post(json!({"op":"voice_capture","turn":"invalid"}))["ok"],
+        false
+    );
+    let captured = d.post(json!({"op":"voice_capture","turn":turn}));
+    assert_eq!(captured["ok"], true, "{captured}");
+    assert_eq!(captured["result"]["voice"].as_array().unwrap().len(), 1);
+    let health: Value = d
+        .client
+        .get(format!("{}/health", d.url))
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(
+        health["result"]["paused"], false,
+        "capture must not pause the body"
+    );
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":turn,"target":"h_pip:1","request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"late"}}}}))["ok"],
+        false
+    );
+    let repeated = d.post(json!({"op":"voice_capture","turn":turn}));
+    assert_eq!(repeated["result"]["voice"], json!([]));
+    let request = sibling["result"]["requests"][0]["id"].as_str().unwrap();
+    let answer = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":other,"target":"h_dot:1","request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"hello"}}}}));
+    assert_eq!(answer["ok"], true, "{answer}");
+    assert_eq!(answer["result"]["actions"].as_array().unwrap().len(), 1);
+}
+#[test]
 fn resident_hedge_uses_host_deadline_without_caller_timer() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);

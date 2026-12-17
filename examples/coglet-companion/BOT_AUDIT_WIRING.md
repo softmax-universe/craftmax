@@ -12,7 +12,9 @@ Available wiring in this branch:
   requires caller-delivered timers.
 - `concierge_barge_in` and `concierge_stop` forward distinct upstream generation
   events. Daemon Pause/Stop fences matching pending concierge turns before
-  product cancellation. Audio capture is not connected to barge-in.
+  product cancellation. Flightdeck capture/speech-start sends `voice_capture`
+  to fence the matching concierge epoch, without pausing or stopping the body.
+  The host-only token/transcript API in `voice.rs` is unchanged.
 - The Face profile enables upstream room policy for Pip, excluding Dot as a
   human. Trusted local callers can submit presence and human-turn events.
   A live Minecraft presence producer is not installed by this change.
@@ -173,8 +175,10 @@ missing indexed inbox API:
 - `src/daemon.rs:378` creates a fresh `Flight::default()` at each reopen;
   `src/flight.rs:16-29` stores the interrupt queue and acknowledged cursor in
   memory. Native guest WAL persistence is not Flight queue persistence.
-- `src/voice.rs` conditions/transcribes text only; it has no capture-start
-  producer that calls the distinct concierge barge-in primitive.
+- `src/voice.rs` remains the host-only token/transcript API. Flightdeck now
+  supplies capture/speech-start notifications via daemon `voice_capture`;
+  other native voice clients must explicitly supply the same notification.
+  This fences existing Flight concierge turns, not bypassing product turns.
 - The product policy has no TaskBoard/OutcomeTracker/session-rotation assembly.
   The pinned TaskBoard is a public pure policy, not an automatically installed
   product scheduler. Calling unused helpers would not satisfy acceptance.
