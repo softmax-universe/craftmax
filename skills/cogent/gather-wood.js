@@ -1,17 +1,21 @@
 // Adapted from coworld-minecraft/game-pack/skills/gather-wood.js; see THIRD_PARTY_NOTICES.md.
 // phrases: gather wood | get some wood | chop a tree
 import { T, h, wood } from './_toolbox.js';
+import { danger } from './survival-toolbox.js';
 export function policy(obs, mem) {
   const have = Object.entries(obs.items).reduce((n, [k, v]) => n + (wood(k) ? v : 0), 0);
   const g = T.goal(obs, mem, have, 4, 64);
-  if (have >= g.want && !mem.work?._tag) return { done: true };
+  if (have >= g.want && !mem.work?._tag && !mem.mv?._tag) return { done: true };
   if (mem.mv) {
+    if (!mem.mv._tag) { const unsafe = danger(obs); if (unsafe) return { failed: unsafe }; }
     const r = T.run(mem.mv, obs, mem.mvSpec);
     if (r.running) return r.c;
     mem.mv = null;
     if (!r.ok) return { failed: `${r.code}: ${r.note}${g.why}` };
     mem.moved = true; return {};
   }
+  // Pending terminal receipts must be consumed even if danger appeared meanwhile.
+  if (!mem.work?._tag) { const unsafe = danger(obs); if (unsafe) return { failed: unsafe }; }
   mem.work ??= {};
   if (!mem.block) {
     // CraftMax collect takes one exact visible resource, not coworld's synthetic 'logs'.

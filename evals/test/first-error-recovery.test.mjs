@@ -53,6 +53,41 @@ test('missing or drifted recordings are fatal, never a fabricated reply',async()
   await assert.rejects(async()=>{for(const e of [f.firstError,...f.continuation])await h.send(e);},/Missing model recording/);
 });
 
+test('execution variants ban the exact refused act and report without retry',async()=>{
+  for(const id of ['programs-execution-no_item','programs-execution-no_owner_online','programs-stagnation-no-op-receipt']) {
+    const f=byId(id),h=makeHarness(f);
+    await h.send(f.firstError);
+    assert.equal(h.final().stopPending,true,id);
+    assert.equal(h.actions.filter(a=>a.kind==='mc.stop').length,1,id);
+    for(const e of f.continuation)await h.send(e);
+    assert.equal(h.final().banned,1,id);assert.equal(h.final().stopPending,false,id);
+    const refused=f.snapshot.machine.inFlight.action;
+    assert.ok(!h.actions.some(a=>a.kind===refused.kind&&JSON.stringify(a.payload)===JSON.stringify(refused.payload)),id);
+  }
+});
+
+test('interrupted speech discards a late success across audience leave/return',async()=>{
+  const f=byId('director-execution-interrupted-speech'),h=makeHarness(f);
+  await h.send(f.firstError);
+  assert.deepEqual(h.final().memory,f.snapshot.memory);
+  assert.equal(h.final().turn,null);
+  await h.send(f.continuation[0]); // same-gap tick is quiet
+  assert.equal(h.actions.length,2);
+  for(const e of f.continuation.slice(1))await h.send(e);
+  assert.equal(h.final().turn,2);
+  assert.ok(!h.final().memory.some(m=>m.value===f.recovery.forbiddenGossip));
+});
+
+test('semantic scoring rejects no recovery and stale speech even if golden trace were relaxed',async()=>{
+  const f=structuredClone(byId('director-execution-interrupted-speech')),t=await replay(f);
+  t.final.memory.push({kind:'gossip',value:f.recovery.forbiddenGossip});
+  f.expected=t; // trace equality alone must not confer success
+  assert.ok(scoreRecovery(f,t).failures.includes('stale-speech'));
+  const empty=structuredClone(byId('director-stagnation-empty-encounters')),s=await replay(empty);
+  s.final.memory=[];empty.expected=s;
+  assert.ok(scoreRecovery(empty,s).failures.includes('no-recovery'));
+});
+
 const clone=v=>structuredClone(v);
 const wrapAct=wrap=>class extends VillageDirector{constructor(o){super({...o,act:wrap(o)});}};
 const wrapPort=wrap=>class extends VillageDirector{constructor(o){super({...o,port:wrap(o.port)});}};

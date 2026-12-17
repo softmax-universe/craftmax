@@ -16,6 +16,14 @@ function harness(options={}) {
 }
 const visit=(seq,text)=>({method:'villager.clicked',params:{seq,body:'h_tavi',data:{villager:'h_tavi',player:'p_private',click:'secret-click',data_class:'minor',quest_state:{secret:true},...(text?{text}:{})}}});
 
+test('first-error director snapshots recover offline across all AndroidFlux classes',async()=>{
+  const {loadSnapshots,replaySnapshot,scoreRecovery}=await import('../../evals/recovery/first-error.mjs');
+  const rows=(await loadSnapshots()).filter(f=>f.system==='director');
+  assert.deepEqual([...new Set(rows.map(f=>f.errorClass))].sort(),['direction','execution','stagnation']);
+  for(const f of rows)assert.deepEqual(scoreRecovery(f,await replaySnapshot(f)),
+    {passed:true,outcome:f.outcome,failures:[]},f.id);
+});
+
 test('recorded four-turn conversation alternates with continuity and attempt pacing',async()=>{
   const requests=[];
   const backend=recordedBackend({directory:new URL('./recordings/',import.meta.url)});
