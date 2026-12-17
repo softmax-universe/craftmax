@@ -115,6 +115,8 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
