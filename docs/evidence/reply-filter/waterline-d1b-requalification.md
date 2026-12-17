@@ -63,3 +63,15 @@ server's default fill_area=false refused US-OWN-05 and was not promoted.
 These are reference product-story executions, not live-model island proof.
 Fresh Fabric mock tests pass 38/38, Rust water_grounding passes 2/2, the full
 Minecraft product Rust suite passes, and the fast gate passes 135 metrics.
+## Requalification after merging main at 28e2f2d6
+
+Main changed `spec/v0.1/ops/mc.place.json`, so the prior current-source capture
+was not relabeled. Its six actual executions remain at `fd4130de` against
+`1f48d23f`, with a historical source regression. On frozen merged source
+`28e2f2d6`, the Paper jar was rebuilt with Java 25 and six actual public CLI
+executions ran serially on owned loopback Paper 26.4-53, fill_area=true, claim
+radius 16, max helpers 2. Every execution checked all 815 source paths unchanged
+before and after. All six exited 0 with empty stderr. Wall seconds (minor/adult):
+US-OWN-05 165.03/163.17, US-OWN-07 12.82/12.44, US-OWN-20 2.16/2.19.
+Actual stdout was promoted unchanged; no hash-only or synthetic refresh.
+These are reference Paper product-story executions, not live-model island proof.
