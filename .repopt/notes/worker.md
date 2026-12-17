@@ -2,6 +2,7 @@
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Fast: `coglets/minecraft-product/FAST_POLICY.md`.
+Product admission recording uses the ordinary 32 MiB native pool; rehearsal remains independent and fail-closed. With coglet@8314234, the positive gate test still reports ReplayFailure/MemoryExhausted from upstream's 8 MiB rehearsal pool (2026-12-17); recording success is not admission proof.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
