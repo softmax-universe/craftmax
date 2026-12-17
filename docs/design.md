@@ -904,6 +904,17 @@ in `minds/core/build.README.md`. This is not saved-design/chat/menu integration 
 optional-act specialization; #36 must establish the throughput budget before the
 roof-budget acceptance box can be checked. No provider or model is selected.
 
+## Optional server tick health (#143)
+
+The reference Paper adapter negotiates `server.health` at hello and samples one-minute
+TPS plus average MSPT on the first tick after each five-second elapsed-time interval.
+This bodyless connection event
+shares sequence ordering; it never installs a helper route. Connector private
+trace contexts carry the latest generation-local observation. Host gauges and
+fresh-data server-local latency suppression are documented in
+[metrics](../ops/metrics/README.md#server-lagging). Offline synthetic API delay
+and real Prometheus evaluation are covered; real Paper stall injection is deferred.
+
 ## Host metrics (#79)
 
 `ops/metrics/` exports bounded server/kind/closed-enum Prometheus metrics outside
