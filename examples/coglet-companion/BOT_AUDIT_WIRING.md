@@ -82,3 +82,25 @@ At WIP source commit `1464030b56d1c27629aae9f3861e2578bf635a68`:
 
 These are local bounded tests, not CI, live Minecraft, acoustic, provider, or
 full Bot Audit completion evidence.
+
+### Bounded retry verification
+
+A later bounded pass added `stale_cancel_and_timer_cannot_interrupt_a_new_turn`
+to the actual `flight.rs` tests. It closes an old turn, admits a new one, and
+checks that delayed barge-in, Stop and hedge timer commands from the old turn
+are refused without changing the new turn's pending authority or session files.
+
+All eight `flight::tests` passed with Rust 1.100.0 in a temporary native Cargo
+harness that imports the actual `flight.rs` via `#[path]`. Its dependencies use
+the exact pinned Coglet source; `coglet-runtime` enables only `trace-store`,
+with default features disabled. This avoids unavailable host CMake/pkg-config
+for unrelated native engines. It is module-level execution, NOT a new full
+companion build, guest smoke run, locked workspace test or CI result.
+
+The dependency inspection still fails to identify a literal native sinceSeq
+API on upstream main `70209f5a781c2dbcba744147a699ca30ddec3962`:
+repository-wide Rust search for `sinceSeq|since_seq|wait_for_task_or_interrupt`
+returns no matches, and `git diff --exit-code` from the pin to that main SHA
+passes for both `sdk/fast-loop/src/inbox.rs` and
+`coglets/fast-loop/src/routing_inbox.rs`. No scope correction is applied by
+this test, and the existing no-partial-PR restriction remains in force.

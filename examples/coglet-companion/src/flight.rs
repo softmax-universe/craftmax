@@ -482,6 +482,35 @@ mod tests {
         }
     }
     #[test]
+    fn stale_cancel_and_timer_cannot_interrupt_a_new_turn() {
+        let mut flight = Flight::default();
+        let old = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let new = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let first = flight
+            .command(&json!({"op":"concierge", "turn":old,
+                "context":{"intent":"hello"}}))
+            .unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        flight
+            .command(&json!({"op":"concierge_close", "turn":old}))
+            .unwrap();
+        flight
+            .command(&json!({"op":"concierge", "turn":new,
+                "context":{"intent":"new turn"}}))
+            .unwrap();
+        let before = flight.sessions["flightdeck"].files.clone();
+        for op in ["concierge_barge_in", "concierge_stop", "concierge_timer"] {
+            assert!(
+                flight
+                    .command(&json!({"op":op, "turn":old,
+                "request":request}))
+                    .is_err()
+            );
+            assert_eq!(flight.pending["flightdeck"], new);
+            assert_eq!(flight.sessions["flightdeck"].files, before);
+        }
+    }
+    #[test]
     fn core_routes_and_suppresses_clarification_handoff() {
         let mut s = Session::default();
         let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
