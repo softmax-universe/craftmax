@@ -1,0 +1,209 @@
+//! Process-local, bounded creative pre-images. Receipts prove writes, never prior air.
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+pub const CAP: usize = 4096;
+type Pos = (i64, i64, i64);
+fn pos(v: &Value) -> Option<Pos> {
+    Some((v["x"].as_i64()?, v["y"].as_i64()?, v["z"].as_i64()?))
+}
+fn point(p: Pos) -> Value {
+    json!({"x":p.0,"y":p.1,"z":p.2})
+}
+#[derive(Clone)]
+pub struct Capture {
+    pub scope: Value,
+    pub key: Value,
+    before: BTreeMap<Pos, String>,
+}
+struct Cell {
+    scope: Value,
+    key: Value,
+    pos: Pos,
+    prior: Option<String>,
+    written: String,
+    attempted: bool,
+}
+#[derive(Default)]
+pub struct Ledger {
+    cells: Vec<Cell>,
+    pub overflow: bool,
+}
+pub fn creative(t: &crate::telemetry::Telemetry, body: &Value) -> bool {
+    t.connected
+        && t.bodies.as_array().is_some_and(|bs| {
+            bs.iter()
+                .any(|b| b["body"] == *body && b["data"]["capabilities"]["creative"] == true)
+        })
+}
+pub fn scope(t: &crate::telemetry::Telemetry, body: &Value) -> Value {
+    json!({"session":t.session,"body":body,"owner":t.state["data"]["owner"]["player"]})
+}
+pub fn fence(t: &crate::telemetry::Telemetry) -> Value {
+    json!({"scope":scope(t,&t.selected),"selection_epoch":t.selection_epoch,
+        "owner":{ "player":t.state["data"]["owner"]["player"],"stop_epoch":t.state["data"]["owner"]["stop_epoch"],"presence_epoch":t.state["data"]["owner"]["presence_epoch"],"delegation_epoch":t.state["data"]["owner"]["delegation_epoch"]}})
+}
+pub fn fenced(t: &crate::telemetry::Telemetry, expected: &Value) -> bool {
+    creative(t, &t.selected)
+        && t.state["data"]["owner"]["online"] == true
+        && t.state["body"] == t.selected
+        && fence(t) == *expected
+}
+impl Capture {
+    pub fn new(scope: Value, key: Value, scan: &Value) -> Self {
+        let before = scan
+            .as_array()
+            .into_iter()
+            .flatten()
+            .take(CAP)
+            .filter_map(|r| Some((pos(&r["pos"])?, r["block"].as_str()?.to_owned())))
+            .collect();
+        Self { scope, key, before }
+    }
+}
+impl Ledger {
+    pub fn record(&mut self, capture: Capture, receipt: &Value) {
+        let inner = receipt
+            .pointer("/result/result")
+            .or_else(|| receipt.get("result"))
+            .unwrap_or(receipt);
+        for row in inner["evidence"]["changed"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let (Some(p), Some(block)) = (pos(&row["pos"]), row["block"].as_str()) else {
+                continue;
+            };
+            if let Some(cell) = self.cells.iter_mut().rev().find(|c| {
+                c.scope == capture.scope && c.key == capture.key && c.pos == p && !c.attempted
+            }) {
+                cell.written = block.into();
+                continue;
+            }
+            if self.cells.len() == CAP {
+                self.overflow = true;
+                continue;
+            }
+            self.cells.push(Cell {
+                scope: capture.scope.clone(),
+                key: capture.key.clone(),
+                pos: p,
+                prior: capture.before.get(&p).cloned(),
+                written: block.into(),
+                attempted: false,
+            });
+        }
+    }
+    pub fn summary(&self, scope: &Value) -> Value {
+        let mut groups = BTreeMap::<String, Value>::new();
+        for c in self.cells.iter().filter(|c| c.scope == *scope) {
+            let key = c.key.to_string();
+            let g = groups
+                .entry(key)
+                .or_insert_with(|| json!({"key":c.key,"cells":0,"unknown":0,"attempted":0}));
+            g["cells"] = json!(g["cells"].as_u64().unwrap() + 1);
+            if c.prior.is_none() {
+                g["unknown"] = json!(g["unknown"].as_u64().unwrap() + 1);
+            }
+            if c.attempted {
+                g["attempted"] = json!(g["attempted"].as_u64().unwrap() + 1);
+            }
+        }
+        json!({"scope":"daemon_process","limit":CAP,"cells":self.cells.len(),"overflow":self.overflow,"parts":groups.into_values().collect::<Vec<_>>()})
+    }
+    // The earliest selected pre-image and latest selected write win per cell.
+    // A later unselected write is a conflict, never permission to undo another task.
+    pub fn plan(&self, scope: &Value, job: &str, task: &str, part: Option<&str>) -> Vec<Value> {
+        let selected = |c: &Cell| {
+            c.scope == *scope
+                && c.key["job"] == job
+                && c.key["task"] == task
+                && part.is_none_or(|p| c.key["part"] == p)
+        };
+        let mut cells = BTreeMap::<Pos, Value>::new();
+        for c in self.cells.iter().filter(|c| selected(c)) {
+            let row = cells
+                .entry(c.pos)
+                .or_insert_with(|| json!({"pos":point(c.pos),"prior_block":c.prior.clone().unwrap_or_else(||"unknown".into())}));
+            row["expected_block"] = json!(c.written);
+            row["attempted"] = json!(row["attempted"] == true || c.attempted);
+        }
+        for (p, row) in &mut cells {
+            if let Some(latest) = self
+                .cells
+                .iter()
+                .rev()
+                .find(|c| c.scope == *scope && c.pos == *p)
+            {
+                row["conflict"] = json!(!selected(latest));
+            }
+        }
+        cells.into_values().collect()
+    }
+    // Consume before the send. Uncertain sends must not be automatically retried.
+    pub fn attempt(&mut self, scope: &Value, row: &Value) {
+        for c in self
+            .cells
+            .iter_mut()
+            .filter(|c| c.scope == *scope && Some(c.pos) == pos(&row["pos"]))
+        {
+            c.attempted = true;
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn key(part: &str) -> Value {
+        json!({"job":"j","task":"t","part":part})
+    }
+    fn receipt(x: i64, block: &str) -> Value {
+        json!({"result":{"result":{"status":"done","evidence":{"changed":[{"pos":{"x":x,"y":0,"z":0},"block":block}]}}}})
+    }
+    #[test]
+    fn observed_only_and_receipt_only() {
+        let mut l = Ledger::default();
+        let cap = Capture::new(
+            json!("s"),
+            key("p"),
+            &json!([{"pos":{"x":1,"y":0,"z":0},"block":"minecraft:stone"}]),
+        );
+        l.record(cap.clone(), &receipt(1, "minecraft:air"));
+        l.record(cap, &receipt(2, "minecraft:dirt"));
+        let rows = l.plan(&json!("s"), "j", "t", None);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["prior_block"], "minecraft:stone");
+        assert_eq!(rows[1]["prior_block"], "unknown");
+        assert!(l.plan(&json!("other"), "j", "t", None).is_empty());
+    }
+    #[test]
+    fn cap_overlap_and_consumption() {
+        let mut l = Ledger::default();
+        for x in 0..4100 {
+            l.record(
+                Capture::new(json!("s"), key("p"), &json!([])),
+                &receipt(x, "minecraft:dirt"),
+            );
+        }
+        assert_eq!(l.cells.len(), CAP);
+        assert!(l.overflow);
+        l.record(
+            Capture::new(json!("s"), key("p"), &json!([])),
+            &receipt(0, "minecraft:stone"),
+        );
+        assert_eq!(l.cells.len(), CAP);
+        let mut l = Ledger::default();
+        for p in ["p", "q"] {
+            l.record(
+                Capture::new(json!("s"), key(p), &json!([])),
+                &receipt(0, "minecraft:dirt"),
+            );
+        }
+        let p = l.plan(&json!("s"), "j", "t", Some("p"));
+        assert_eq!(p[0]["conflict"], true);
+        let all = l.plan(&json!("s"), "j", "t", None);
+        assert_eq!(all.len(), 1);
+        l.attempt(&json!("s"), &all[0]);
+        assert_eq!(l.plan(&json!("s"), "j", "t", None)[0]["attempted"], true);
+    }
+}

@@ -255,6 +255,38 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
+  const showUndo = snapshot => {
+    const box = $('creative-undo');
+    if (!box) return;
+    const ledger = snapshot?.creative_undo;
+    box.hidden = !ledger;
+    box.textContent = '';
+    if (!ledger) return;
+    const label = document.createElement('p');
+    label.textContent = `Creative undo · ${ledger.cells}/${ledger.limit} cells · process-local; unknown cells skipped${ledger.overflow ? ' · cap reached, partial undo only' : ''}`;
+    box.append(label);
+    for (const group of ledger.parts ?? []) {
+      const line = document.createElement('div');
+      const key = group.key;
+      const text = document.createElement('span');
+      text.textContent = `${key.job}/${key.task}/${key.part}: ${group.cells} cells, ${group.unknown} unknown · `;
+      line.append(text);
+      for (const [title, part] of [['Revert Part', key.part], ['Undo Task', null]]) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = title;
+        button.disabled = group.attempted > 0;
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            const result = await command({op:'creative_restore',turn:activeTurn,job_id:key.job,task_id:key.task,part_id:part});
+            $('admission').textContent = JSON.stringify(result.result);
+            if (part != null) { $('input').value = 'Re-steer ' + part + '…'; $('input').focus?.(); }
+          } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+        });
+        line.append(button);
+      }
+      box.append(line);
+    }
+  };
   async function submit(op, text) {
     const candidate = op === 'steer' ? activeTurn : turn();
     const order = ++submitted;
@@ -311,12 +343,13 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   const gap = message => { incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
       const { panels: _panels, ...summary } = snapshot;
       $('daemon').textContent = JSON.stringify(summary);
+      showUndo(snapshot);
       if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
       pid = snapshot.pid ?? pid;
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
@@ -418,7 +451,7 @@ export function daemonHTML(mountVoice) {
 <div class="card">
 <div class="row" style="justify-content:space-between"><h2>Build Plan · 3D &amp; Floorplan</h2><span id="build-summary" class="muted"></span></div>
 <div class="build-canvases"><div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas><div class="row" style="margin-top:6px"><button type="button" id="build-reset">Reset view</button><span class="muted">Drag to rotate · wheel zoom</span></div></div><div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas><div class="row" style="margin-top:6px"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto Y</button><span id="floor-y-label" class="muted"></span></div></div></div>
-<div id="material-list" class="chips"></div>
+<div id="material-list" class="chips"></div><div id="creative-undo" hidden></div>
 </div>
 </div>
 <div id="panel-memory" class="instrument-body" role="tabpanel" aria-labelledby="tab-memory" hidden>
