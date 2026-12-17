@@ -1,4 +1,5 @@
 # CraftMax project notes
+- CraftMax.app native build/GUI acceptance uses authorized `daveey-mini-1` (Mini One), not another host-choice ask; `daveey-mini-0` remains excluded. Existing PR #509 owner is preserved. Current identity/health checks and TCC/login/world safeguards remain required: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
@@ -34,6 +35,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Reference/fixture/offline/replay proof never implies production, physical delivery, live inference, acoustics or scale. Preserve failed evidence and unknowns; never refresh recordings to conceal drift.
 - Enforce owner/claim/material/text-safety authority at final admission and after callbacks. Memory, drafts, scans, previews and receipts alone grant no world authority. Stop/custody/presence loss fences pending work; uncertain effects are never replayed.
 - Public repo identity, visibility and holds remain binding. Exact-head review/CI and landing policy: `OPTIMIZE.md`; setup/reconciliation: `session-gotchas.md`.
+
+Bench planner: `architecture.rs` / `bench_geometry.rs` require the rear seat row beneath the back. Prompt-contract tests are not live build acceptance. `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
 
 ## Task-local reference index
 

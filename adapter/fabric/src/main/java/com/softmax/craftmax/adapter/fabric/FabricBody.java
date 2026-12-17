@@ -99,11 +99,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
-        // This host cannot apply Paper block-data strings. Refuse before admission
-        // (and retain the check/commit fence for callers using the world port).
         if(action.op().equals("mc.place") && action.args().containsKey("state")) {
-            done.accept(Result.rejected("unsupported", "explicit placement state unavailable on Fabric"));
-            return;
+            try { FabricPlacementState.apply(requested(action).defaultBlockState(), action.args().get("state")); }
+            catch (IllegalArgumentException e) { done.accept(Result.rejected("bad_args", "invalid placement state")); return; }
         }
         if(action.op().equals("mc.stop")) {
             presence.clear();
@@ -322,14 +320,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
-        if (a.op().equals("mc.place") && a.args().containsKey("state")) return "unsupported";
+        if (a.op().equals("mc.place")) {
+            try { FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")); }
+            catch (IllegalArgumentException e) { return "bad_args"; }
+        }
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
             if (runtime.creativeHelper) {
-                if(current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
+                if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {
                 if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
                 ItemStack item = new ItemStack(current.getBlock());
@@ -344,7 +345,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             // gate and every authorization/protection check; only exempt water
             // from entity overlap, not arbitrary non-solid or survival blocks.
             boolean water = runtime.creativeHelper && b == Blocks.WATER;
-            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0)
+            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
                 || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
                     || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
@@ -390,8 +391,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
-        BlockState after = dig ? Blocks.AIR.defaultBlockState()
-            : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        BlockState after = Blocks.AIR.defaultBlockState();
+        if (!dig) {
+            BlockState base = requested(a).defaultBlockState();
+            BlockState connected = Block.updateFromNeighbourShapes(base, level(), p);
+            // In creative single-cell work an absent door half/support may resolve
+            // defaults to air. Do not parse the requested properties against air.
+            if (runtime.creativeHelper && connected.isAir()) connected = base;
+            after = FabricPlacementState.apply(connected, a.args().get("state"));
+        }
         if (!dig && !after.isAir() && before.equals(after)) {
             Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
             return new Result("done", "placed", "", evidence);
