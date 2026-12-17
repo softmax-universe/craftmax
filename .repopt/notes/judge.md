@@ -14,6 +14,7 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Azalea owner suite is opt-in (`OWNER_CLIENT=azalea`) and only join/chat/walk/look/point/teardown. Require RCON effect witnesses on disposable supported Paper; local observations/Spawn are not full helper parity. Preserve unsupported-version refusal; qualify chat against stale-effect/no-send controls. Commands: `driver/test-clients/azalea-owner/README.md`.
 
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
+- Product Fast guard: wrong/missing predicates despite done must Surprise, preserve bans across replanning/rollback and SetAside parcel admission. Zero additional Slow applies between planned batch actions.
 
 - Spend: `examples/flightdeck/session-spend.md`; cached input is included in prompt totals.
 
