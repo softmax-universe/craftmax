@@ -27,7 +27,7 @@ pub(crate) struct Telemetry {
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
         let db = Connection::open(root.join("inspection.sqlite")).map_err(|e| e.to_string())?;
-        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
             CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS trace(seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL);")
             .map_err(|e| e.to_string())?;
