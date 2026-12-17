@@ -1226,5 +1226,82 @@
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
       }
     ]
+  },
+  "examples/macos-app/commands.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "68b984609c737c8f6710fc55f0c1deb6dfa649686697d3ffb14639940f9d6500",
+    "callsSignature": "0e50c159d153186369047dfddc54dfebdde39b9fb2923e28bdf3879f39ce13cc",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      }
+    ]
+  },
+  "examples/macos-app/health.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "3c3309877991b6761d280f602b66a362e7013f42561906f2ad2fb7c670bbff7f",
+    "callsSignature": "fad50014a611e4fd66e3a1af4280768eb93be4fc73485b6b98d60dc21d16dedb",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/layout.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "00160095ce392ea0ba8ffd055ed7b1c2301fcc4becb6054fabc96411498d6807",
+    "callsSignature": "a73b52594f6f8808908caaea401bc556ed50920f64921f555420cca13aaa3671",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/observation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "071eaab4c732b1fe79b0d9ea2d4b29beb0cb0c3342d9fa2cc0975af2dbf1a2a3",
+    "callsSignature": "311fb5c0ce6d960d9a2e078b5b9c2da3344a9f7555cc0451d41f84d65d2b0604",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/ownership.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e6a308ef27ec223b1ec2b5171b614282b5ab10dd79fbd7f02e331e1a2b84f06d",
+    "callsSignature": "697d04ebc53122fc1884ab39e49674a26a8a8a629aa6d0ff7a5c63264410a96d",
+    "callCount": 5,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/session.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "c7ae010d393ce0bdec1780221fd76eee31083285cb14a659ff0797bcea45330a",
+    "callsSignature": "cd19e5781737e375c4ca7a104175e2ca6b9090d1241a3ca8313f5f10b26daf58",
+    "callCount": 17,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      }
+    ]
+  },
+  "examples/macos-app/workspace-bridge.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "287455a8d3f13bf89cf70c4ac4b548429a24b0c19594ff68a6bf6d1bf1321d58",
+    "callsSignature": "26d1c41fccf6f37e65e5caa4186d582223766732c7c6d7ac07eb693049fe7d51",
+    "callCount": 14,
+    "sendSites": [
+      {
+        "context": "<module>/createWorkspaceBridge/post",
+        "callee": "window.dispatchEvent",
+        "type": "CallExpression",
+        "signature": "fccc73a17b547943be6a74a26a7da6fa19af6d38ee1609d08bf833155aa3ac14"
+      }
+    ],
+    "imports": []
   }
 }
