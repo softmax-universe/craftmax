@@ -955,6 +955,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Map<String, Object> state() { return state(true); }
         Map<String, Object> state(boolean observeOwner) {
             Map<String, Object> state = new LinkedHashMap<>(); state.put("pos", wirePos()); state.put("hp", entity.getHealth());
+            state.put("world_id", entity.getWorld().getUID().toString());
             var hand = entity.getEquipment().getItemInMainHand();
             state.put("inventory", inventory.wire());
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("player", ownerId()); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());

@@ -61,7 +61,7 @@ public final class Codec {
 			List<String> errors = schemas.validate("hello/params.json", params, "/params");
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
 			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
-					OWNER_SNAPSHOT_V1.equals(params.path("extensions").path(0).asText()));
+					hasExtension(params, OWNER_SNAPSHOT_V1), hasExtension(params, "world_identity_v1"));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);
@@ -69,6 +69,11 @@ public final class Codec {
 		if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
 		return new Inbound.Call(id, method, params);
 	}
+
+    private static boolean hasExtension(JsonNode params, String name) {
+        for (JsonNode extension : params.path("extensions")) if (name.equals(extension.asText())) return true;
+        return false;
+    }
 
 	private static boolean nonFinite(JsonNode node) {
 		if (node == null) return false;
