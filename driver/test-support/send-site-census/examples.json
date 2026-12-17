@@ -98,9 +98,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d7b185869831de2a514b9795fcc5d6eab8ddbcf4bdfe3d5c9d9c9cf0c186792b",
-    "callsSignature": "1df9ffeb20192f23407b4af819452c27bfc6fd684cd2f935bda462dbcf18886d",
-    "callCount": 277,
+    "executableSignature": "5397f58af93e218bd3c60a9a3eb97f0c9c8aa429393f44e5551f23d8f37ec877",
+    "callsSignature": "17ebc15b089ba1109a1150f54fe92b22fde68fd3c56c0334273f009051067953",
+    "callCount": 279,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
@@ -192,9 +192,9 @@
   },
   "examples/flightdeck/duplex-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c77f869ec6d5d02e48c0436e5ae3e3356fb8d0600205d414d28b02f74c9da8b9",
-    "callsSignature": "907dd038bb9f258acf315ae210b2641dc4167bdb11c4587b6ae92135463c5bef",
-    "callCount": 18,
+    "executableSignature": "bbf51e9359cadeb4f5fb6e494cd08948ce79307ec243d8762ea5aec142b993d7",
+    "callsSignature": "0ef5e030739996050baa5d7ce5b2091bda3fcfecf854efaf1c715bb158f4ef01",
+    "callCount": 20,
     "sendSites": [],
     "imports": []
   },

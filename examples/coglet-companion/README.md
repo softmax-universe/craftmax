@@ -117,6 +117,11 @@ GET `/health` returns owner health, PID, revision and paused state. POST
 - `chat`, `voice`, `steer`: `turn` (32 lowercase hex) and `text` (1..4096 bytes).
   Voice accepts final ASR text; existing voice session/cleaning RPCs are unchanged.
   Chat/voice commit a product request; steer targets the existing turn.
+- `voice_capture`: `turn` (32 lowercase hex). Capture/speech-start fences only
+  matching pending concierge voice generations through Coglet barge-in. It
+  does not pause admission, cancel the product, or call Fabric Stop; duplicate
+  or retired-turn notifications are no-ops. Flightdeck sends it at ASR start
+  and speech-start; external voice clients must send it themselves.
 - `pause`, `stop`: `turn` and optional `body`. With Fabric configured, `body`
   is required and `mc.stop` is sent directly before awaiting serialized guest
   cancellation. New direct Fabric actions are fenced until `resume` with `turn`.

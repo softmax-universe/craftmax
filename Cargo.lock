@@ -579,6 +579,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-face"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a#12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a"
+dependencies = [
+ "ciborium",
+ "coglet-fast-loop",
+ "coglet-guest-rust",
+ "coglet-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "coglet-factory"
 version = "0.1.0"
 source = "git+https://github.com/softmax-universe/coglet?rev=12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a#12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a"
@@ -891,6 +904,7 @@ dependencies = [
  "base64 0.22.1",
  "coglet-db",
  "coglet-engine-wamr",
+ "coglet-face",
  "coglet-factory",
  "coglet-fast-loop-reference",
  "coglet-guest-rust",
