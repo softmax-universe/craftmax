@@ -249,10 +249,23 @@ async fn call_with_approach_budget(
                 recovery_end,
             )
             .await?;
-        if receipt_status(&moved) == Some("timed_out") {
+        if matches!(receipt_status(&moved), Some("timed_out" | "timeout")) {
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
             // work refusal so Slow can replan without consuming the observer budget.
+            if let Ok(ref mut r) = latest
+                && let Some(obj) = r.pointer_mut("/result").and_then(Value::as_object_mut)
+            {
+                let note = "approach mc.goto timed out before reaching position; obstacle or overhead occlusion may block path — try adjacent side position or skip";
+                match obj
+                    .get("note")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.trim().is_empty())
+                {
+                    Some(prev) => obj.insert("note".into(), json!(format!("{prev}; {note}"))),
+                    None => obj.insert("note".into(), json!(note)),
+                };
+            }
             break;
         }
         if receipt_status(&moved) != Some("done") {
@@ -608,6 +621,12 @@ mod tests {
         // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
         assert_eq!(out["result"]["status"], "rejected");
         assert_eq!(out["result"]["code"], "out_of_reach");
+        assert!(
+            out["result"]["note"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("approach mc.goto timed out")
+        );
     }
 
     #[test]

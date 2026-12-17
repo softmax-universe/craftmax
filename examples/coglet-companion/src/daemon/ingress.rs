@@ -265,6 +265,7 @@ pub(super) async fn admit_voice_transcript(
         fence: start_fence,
         source: Some("voice".into()),
         timing,
+        owner_snapshot: None,
     };
     match api.submit(command).await {
         Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
@@ -342,6 +343,14 @@ pub(super) async fn stt(State(api): State<Api>, headers: HeaderMap, wav: Bytes) 
             );
         }
     };
+    if super::pcm::is_whisper_silence_hallucination(
+        &text,
+        super::pcm::is_english_stt_language(),
+        250.0,
+    ) {
+        let _ = publish_hud_internal(&api, "clear", "", Some(&turn), false);
+        return refusal(StatusCode::BAD_REQUEST, "No speech detected");
+    }
     let timing = json!({
         "t_ptt_press": headers.get("x-craftmax-ptt-press").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round() as u64),
         "t_ptt_release": headers.get("x-craftmax-ptt-release").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round() as u64),
@@ -478,6 +487,7 @@ pub(super) async fn chat(
             fence,
             source: chat.source,
             timing: chat.timing.map(normalize_timing),
+            owner_snapshot: None,
         }
     } else if steering {
         Command::Steer {
@@ -505,5 +515,69 @@ pub(super) async fn chat(
         }
         Ok(_) => super::response(Err("owner did not commit admission; not retried".into())),
         Err(e) => super::response(Err(e)),
+    }
+}
+
+impl Api {
+    pub(crate) async fn admit_heard(&self, body: &str, text: &str, owner_snapshot: Option<Value>) {
+        if self.paused.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let cleaned: String = text
+            .chars()
+            .map(|c| if c.is_control() && c != '\n' { ' ' } else { c })
+            .collect::<String>()
+            .trim()
+            .to_owned();
+        if cleaned.is_empty() || cleaned.len() > 4096 {
+            return;
+        }
+        let fence = match self.telemetry.lock() {
+            Ok(t) if t.selected.as_str() == Some(body) => t.ingress_fence().ok(),
+            _ => None,
+        };
+        let Some(fence) = fence else {
+            return;
+        };
+        let Ok(turn) = voice_turn(&HeaderMap::new()) else {
+            return;
+        };
+        let _ = self
+            .submit(Command::Ingress {
+                turn,
+                steer_turn: None,
+                allow_new: true,
+                allow_steer: true,
+                text: cleaned,
+                fence,
+                source: Some("chat".into()),
+                timing: None,
+                owner_snapshot: owner_snapshot.filter(|v| v.is_object()),
+            })
+            .await;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_harness(
+        telemetry: crate::telemetry::Shared,
+    ) -> (
+        Self,
+        broadcast::Sender<Value>,
+        crate::mailbox::OwnerRx<Work>,
+    ) {
+        let (tx, rx) = crate::mailbox::channel::<Work>();
+        let (events, _) = broadcast::channel(16);
+        let api = Self {
+            telemetry,
+            tx,
+            events: events.clone(),
+            fabric: None,
+            rcon: None,
+            last_hud_partial: Default::default(),
+            authority: "test".into(),
+            paused: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            control: Default::default(),
+        };
+        (api, events, rx)
     }
 }

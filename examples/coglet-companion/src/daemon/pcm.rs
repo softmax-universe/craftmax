@@ -56,6 +56,74 @@ pub(super) fn pcm_wav(pcm: &[u8]) -> Vec<u8> {
     out
 }
 
+fn pcm_rms(pcm: &[u8]) -> f64 {
+    if pcm.len() < 2 {
+        return 0.0;
+    }
+    let samples = pcm.len() / 2;
+    let sum_sq: f64 = pcm
+        .chunks_exact(2)
+        .map(|c| {
+            let s = f64::from(i16::from_le_bytes([c[0], c[1]]));
+            s * s
+        })
+        .sum();
+    (sum_sq / samples as f64).sqrt()
+}
+
+fn pcm_peak_window_rms(pcm: &[u8]) -> f64 {
+    if pcm.len() <= 3200 {
+        return pcm_rms(pcm);
+    }
+    pcm.chunks(1600).map(pcm_rms).fold(0.0_f64, f64::max)
+}
+
+pub(super) fn is_english_stt_language() -> bool {
+    non_empty_env("VOICE_STT_LANGUAGE")
+        .is_some_and(|l| l.eq_ignore_ascii_case("en") || l.to_ascii_lowercase().starts_with("en-"))
+}
+
+pub(super) fn is_whisper_silence_hallucination(
+    text: &str,
+    english_only: bool,
+    peak_rms: f64,
+) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    if english_only && !trimmed.chars().any(|c| c.is_ascii_alphabetic()) {
+        return true;
+    }
+    let norm: String = trimmed
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c.is_whitespace() {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    let collapsed = norm.split_whitespace().collect::<Vec<_>>().join(" ");
+    if matches!(
+        collapsed.as_str(),
+        "" | "thank you for watching"
+            | "thanks for watching"
+            | "thank you for having me"
+            | "thank you so much"
+            | "subtitles by the amara org community"
+    ) {
+        return true;
+    }
+    peak_rms < 250.0
+        && matches!(
+            collapsed.as_str(),
+            "bye" | "bye bye" | "you" | "thank you" | "thanks"
+        )
+}
+
 #[derive(Default)]
 struct Segment {
     index: usize,
@@ -342,6 +410,19 @@ async fn handle_stream(
         emit_line(&tx, json!({"type":"error","error":"Empty PCM capture"})).await;
         return;
     }
+    let peak_rms = pcm_peak_window_rms(&pcm_buf);
+    if pcm_buf.len() < 4800 || peak_rms < 80.0 {
+        if let Some(task) = ws_task.take() {
+            task.abort();
+        }
+        let _ = ingress::publish_hud_internal(&api, "clear", "", Some(&voice_turn), false);
+        emit_line(
+            &tx,
+            json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
+        )
+        .await;
+        return;
+    }
 
     if let Some(task) = ws_task.take()
         && let Ok(Some((s, r))) = tokio::time::timeout(Duration::from_secs(2), task)
@@ -427,9 +508,28 @@ async fn handle_stream(
         };
     }
 
-    match ingress::admit_voice_transcript(&api, voice_turn, start_fence, transcript, Some(timing)).await {
+    let english_only = is_english_stt_language();
+    if is_whisper_silence_hallucination(&transcript, english_only, peak_rms) {
+        let _ = ingress::publish_hud_internal(&api, "clear", "", Some(&voice_turn), false);
+        emit_line(
+            &tx,
+            json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
+        )
+        .await;
+        return;
+    }
+
+    match ingress::admit_voice_transcript(&api, voice_turn, start_fence, transcript, Some(timing))
+        .await
+    {
         Ok(res) => emit_line(&tx, json!({"type":"result","ok":true,"accepted":true,"text":res.text,"correlation_id":res.correlation_id,"steering":res.steering})).await,
-        Err((_, e)) => emit_line(&tx, json!({"type":"error","ok":false,"accepted":false,"error":e})).await,
+        Err((_, e)) => {
+            emit_line(
+                &tx,
+                json!({"type":"error","ok":false,"accepted":false,"error":e}),
+            )
+            .await
+        }
     }
 }
 
@@ -571,5 +671,68 @@ mod tests {
         assert_eq!(normalized["t_ptt_press"].as_u64(), Some(1797500700124));
         assert_eq!(normalized["t_ptt_release"].as_u64(), Some(1797500701456));
         assert_eq!(normalized["ok_int"].as_u64(), Some(42));
+    }
+
+    #[tokio::test]
+    async fn pcm_silence_and_whisper_hallucination_gates_reject_dead_air_and_junk() {
+        let silent = vec![0u8; 4800];
+        assert!(pcm_peak_window_rms(&silent) < 80.0);
+        // 3.5s silence + 0.5s speech burst must NOT be diluted below gate threshold.
+        let mut sparse_speech = vec![0u8; 24000 * 2 * 3];
+        sparse_speech.extend(vec![1u8; 16000]);
+        assert!(pcm_peak_window_rms(&sparse_speech) >= 80.0);
+        let speech_like = vec![1u8; 4800]; // 0x0101 = 257 amplitude (matches test harness PCM)
+        assert!(pcm_peak_window_rms(&speech_like) >= 80.0);
+        assert!(is_whisper_silence_hallucination(
+            "영상편집 박진주",
+            true,
+            257.0
+        ));
+        assert!(is_whisper_silence_hallucination(
+            "Thank you for having me.",
+            true,
+            257.0
+        ));
+        assert!(is_whisper_silence_hallucination("Bye.", true, 120.0));
+        assert!(!is_whisper_silence_hallucination("Thanks.", true, 260.0));
+        assert!(!is_whisper_silence_hallucination("Follow me.", true, 257.0));
+
+        // Stream-level test: silent PCM with valid commit rejects before upstream STT with "No speech detected".
+        let root = tempfile::tempdir().unwrap();
+        let (owner_tx, _owner_rx) = crate::mailbox::channel::<super::Work>();
+        let (events, _) = tokio::sync::broadcast::channel(8);
+        let api = super::Api {
+            telemetry: crate::telemetry::Telemetry::open(root.path()).unwrap(),
+            tx: owner_tx,
+            events,
+            fabric: None,
+            rcon: None,
+            last_hud_partial: Default::default(),
+            authority: "test".into(),
+            paused: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            control: Default::default(),
+        };
+        let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+        let silent_frame = json!({
+            "type": "pcm",
+            "audio": base64::engine::general_purpose::STANDARD.encode(&silent)
+        })
+        .to_string();
+        let commit_frame = json!({"type": "commit", "timing": {}}).to_string();
+        let body = format!("{silent_frame}\n{commit_frame}\n");
+        handle_stream(
+            api,
+            String::new(),
+            "a".repeat(32),
+            json!({}),
+            Body::from(body).into_data_stream(),
+            tx,
+        )
+        .await;
+        let line = rx.recv().await.unwrap().unwrap();
+        let msg: Value = serde_json::from_slice(&line).unwrap();
+        assert_eq!(msg["type"], "error");
+        assert_eq!(msg["accepted"], false);
+        assert_eq!(msg["error"], "No speech detected");
     }
 }

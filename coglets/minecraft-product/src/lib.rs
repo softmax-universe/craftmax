@@ -163,6 +163,16 @@ pub struct Step {
     pub skill: String,
     pub args_json: String,
 }
+fn looks_like_premature_completion(reply: &str) -> bool {
+    reply
+        .split(['.', '!', '?', ',', ';', '\n'])
+        .map(|s| s.trim().to_ascii_lowercase())
+        .any(|c| {
+            ["i finished", "i've finished", "i have finished", "finished building", "finished clearing", "i built the", "i completed", "all finished"]
+                .iter()
+                .any(|p| c.starts_with(p))
+        })
+}
 /// Owner turns kept in `recent_user_requests`.
 const RECENT_REQUESTS: usize = 4;
 const RECENT_REQUEST_CHARS: usize = 1024;
@@ -177,6 +187,12 @@ fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
+}
+pub(crate) fn record_recent(recent: &mut Vec<String>, entry: &str) {
+    if recent.len() >= RECENT_REQUESTS {
+        recent.remove(0);
+    }
+    recent.push(clip_chars(entry, RECENT_REQUEST_CHARS));
 }
 fn bad() -> HostError {
     HostError::InvalidArgument
@@ -338,14 +354,14 @@ fn request<H: Host>(
             "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
-            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
+            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. When the owner steers after moving or says expand that / build there, anchor on command_owner_snapshot.looking_at or nearby terrain around Pip, never stale superseded coordinates from an earlier task. In creative-sandbox, fill_area supports minecraft:lava and minecraft:water (clear/dig the expanded basin with clear_area and fill_area minecraft:lava before building a structure centered over or inside it). ",
             "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, place a fresh spruce_log trunk above the confirmed surface first, then tiered spruce_leaves: use at least four vertically contiguous spruce_log blocks and at least three distinct foliage heights within the trunk's height; each foliage layer must extend in all four cardinal directions and be face-connected to the trunk, not isolated diagonal leaves or a single flat canopy. Keep the lowest foliage radius at least two blocks and the uppermost foliage radius smaller than the lowest. For example, a four-block trunk can have filled 5x5 leaf layers on its second and third heights and a filled 3x3 layer on its fourth height, each with only the central log cell omitted (not a hollow perimeter); exclude the occupied central log from every leaf fill by splitting layers into non-overlapping strips. Build from bottom to top without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper; place both red and yellow ornaments at least two blocks above the trunk base (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk and blue_wool presents around the base). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. Query the completed foliage layers before claiming completion and repair missing sides or heights; successful receipts for a few leaves do not prove a layered tree. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
-            "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
+            "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. For mc.query {what:structure} and tearing down, destroying, or editing an existing house/building, NEVER pass a roof or wall looking_at.y as floor_y (StructureQuery requires seed.y > floor_y and returns found:false otherwise, and setting floor_y to the roof only clears air above it): omit floor_y in mc.query {what:structure} above natural terrain so StructureQuery detects the ground floor, or confirm terrain floor_y strictly below the lowest wall/foundation block first. To destroy or tear down a structure, clear its FULL confirmed bounds.min..bounds.max down to bounds.min.y - 1 (or terrain floor_y). To recolor or replace an existing non-air roof or wall, clear/dig the existing blocks before calling fill_area. ",
             "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
@@ -566,11 +582,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             };
             s.goal = Some(active_request.clone());
             let recent_user_requests = s.recent_requests.clone();
-            if s.recent_requests.len() >= RECENT_REQUESTS {
-                s.recent_requests.remove(0);
-            }
-            s.recent_requests
-                .push(clip_chars(intent, RECENT_REQUEST_CHARS));
+            record_recent(&mut s.recent_requests, intent);
             let mut job = Job {
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
@@ -680,7 +692,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let reply = decision.reply.unwrap_or_default();
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            let suppresses_premature = !call.is_empty() && looks_like_premature_completion(&reply);
+            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && !suppresses_premature && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -789,7 +802,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            let actor_noop = flight.args_json.contains("\"program\":\"clear_area\"")
+                && receipt["result"]["evidence"]["completed_cells"].as_u64() == Some(0);
+            let actor_done = flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done" && !actor_noop;
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref()).to_string());
@@ -798,7 +813,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
-            if receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job)? {
+            if !actor_noop && receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job)? {
                 s.active = Some(job);
                 return Ok(());
             }

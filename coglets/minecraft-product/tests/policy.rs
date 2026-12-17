@@ -893,3 +893,37 @@ fn validation_retries_reset_after_a_valid_round() {
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(saved["active"].is_null());
 }
+#[test]
+fn suppresses_premature_completion_reply_while_actions_are_queued() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let decision = json!({
+        "thought": "Place first block then finish.",
+        "reply": "I finished the cute little statue.",
+        "action": { "skill": "place", "args_json": "{\"x\":1,\"y\":64,\"z\":1,\"block\":\"minecraft:stone\"}" }
+    });
+    h.event(PLANNER, "model.result", json!({"request_id": req, "decision_json": decision.to_string()}), &"1".repeat(32)).unwrap();
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "must not speak completion reply while actions are queued");
+
+    let mut h2 = MemoryHost::default();
+    let req2 = h2.request();
+    let decision2 = json!({
+        "thought": "Heading over now.",
+        "reply": "Coming to you now.",
+        "action": { "skill": "come", "args_json": "{}" }
+    });
+    h2.event(PLANNER, "model.result", json!({"request_id": req2, "decision_json": decision2.to_string()}), &"1".repeat(32)).unwrap();
+    assert!(h2.actions.iter().any(|a| a.capability == "minecraft.act"));
+    assert!(h2.actions.iter().any(|a| a.capability == "face.say"));
+
+    let mut h3 = MemoryHost::default();
+    let req3 = h3.request();
+    let decision3 = json!({
+        "thought": "Need roof next.",
+        "reply": "Not finished building yet, placing the roof next.",
+        "action": { "skill": "come", "args_json": "{}" }
+    });
+    h3.event(PLANNER, "model.result", json!({"request_id": req3, "decision_json": decision3.to_string()}), &"1".repeat(32)).unwrap();
+    assert!(h3.actions.iter().any(|a| a.capability == "face.say"), "negated progress update must not be suppressed");
+}

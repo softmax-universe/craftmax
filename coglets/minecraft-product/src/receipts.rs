@@ -19,15 +19,12 @@ pub(crate) fn is_follow_op(op: &str, args_json: &str) -> bool {
                 .is_some_and(|a| a["program"] == "follow_owner"))
 }
 
-/// Retain world evidence across goal replacement without carrying old goal authority.
+/// Retain only uncertain world mutations across goal replacement without carrying
+/// prior goal coordinates or completed work into the replacement prompt.
 pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {
-        let Ok(mut value) = serde_json::from_str::<Value>(raw) else { return true; };
-        let op = value["op"].as_str().unwrap_or("");
-        if op == "mc.query"
-            || op.starts_with("kb.")
-            || is_follow_op(op, value["args_json"].as_str().unwrap_or(""))
-        {
+        let Ok(mut value) = serde_json::from_str::<Value>(raw) else { return false; };
+        if value["outcome"]["result"]["status"] != "uncertain" {
             return false;
         }
         value["superseded"] = Value::Bool(true);
@@ -65,10 +62,17 @@ fn summarize_receipt(raw: &str) -> String {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return raw.chars().take(240).collect();
     };
-    if let Some(summary) = v["prompt_summary"].as_str() { return summary.into(); }
+    let prefix = if v["superseded"] == true { "[superseded] " } else { "" };
+    if let Some(summary) = v["prompt_summary"].as_str() {
+        return if !prefix.is_empty() && !summary.starts_with("[superseded]") {
+            format!("{prefix}{summary}").chars().take(320).collect()
+        } else {
+            summary.into()
+        };
+    }
     let result = &v["outcome"]["result"];
     let mut line = format!(
-        "[summary] {} {} -> {}",
+        "{prefix}[summary] {} {} -> {}",
         v["op"].as_str().unwrap_or("?"),
         summarize_args(v["args_json"].as_str().unwrap_or("{}")),
         result["status"].as_str().unwrap_or("?")
