@@ -1,6 +1,5 @@
 # CraftMax worker notes
 
-Fabric water regression: `driver/smoke/fountain-water.test.mjs` (creative profile).
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
 Flightdeck JS orchestration deleted; old Deck commands inactive.
