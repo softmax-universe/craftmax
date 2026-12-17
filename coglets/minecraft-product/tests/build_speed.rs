@@ -87,6 +87,22 @@ fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
         assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
     }
 }
+// #897: recovered world evidence showed water escaping through an incomplete rim.
+// Prompt-contract coverage only; not live-model or fluid-simulation proof.
+#[test]
+fn fountain_requires_verified_containment_before_any_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "one-cell-wide perimeter only, not solid strips across the basin",
+        "receipt-confirmed closed rim before placing any water",
+        "a submitted plan or partial fill receipt does not prove containment",
+        "If any rim segment failed or is unobserved, repair and reobserve it first",
+    ] {
+        assert!(guidance.contains(rule), "missing pre-water containment rule: {rule}");
+    }
+}
 #[test]
 fn fountain_guidance_preserves_minimum_basin_capacity() {
     // Issue #851: a pinched 5x5 round rim left only four water cells.
