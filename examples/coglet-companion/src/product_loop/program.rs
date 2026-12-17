@@ -59,19 +59,23 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
         return false;
     }
     let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
+    let no_changes = evidence
+        .get("changed")
+        .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
+    let no_completed = evidence
+        .get("completed")
+        .is_none_or(|c| c.as_u64() == Some(0));
+    let no_skips = evidence
+        .get("skipped")
+        .is_none_or(|s| s.as_array().is_some_and(|a| a.is_empty()));
     if status == Some("rejected") && reach_code(code) {
-        let no_changes = evidence
-            .get("changed")
-            .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
-        let no_completed = evidence
-            .get("completed")
-            .is_none_or(|c| c.as_u64() == Some(0));
-        return no_changes && no_completed;
+        return no_changes && no_completed && no_skips;
     }
     status == Some("failed")
         && (reach_code(code) || (code == Some("interrupted") && reach_code(note)))
         && evidence["changed"].as_array().is_some_and(|a| a.is_empty())
         && evidence["completed"].as_u64() == Some(0)
+        && no_skips
 }
 
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
@@ -119,12 +123,22 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
         });
     }
     let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
-    Some(json!({
-        "x": clamp_xz(mid(x, args["x2"].as_i64())),
-        "y": clamp_y(mid(y, args["y2"].as_i64())),
-        "z": clamp_xz(mid(z, args["z2"].as_i64())),
-        "r": 1
-    }))
+    let x2 = args["x2"].as_i64().unwrap_or(x);
+    let top_y = y.max(args["y2"].as_i64().unwrap_or(y)).saturating_add(2);
+    let min_x = x.min(x2);
+    let max_x = x.max(x2);
+    let area_side_x = if min_x > -29_999_998 {
+        clamp_xz(min_x - 2)
+    } else {
+        clamp_xz(max_x.saturating_add(2))
+    };
+    let mid_x = clamp_xz(mid(x, args["x2"].as_i64()));
+    let mid_z = clamp_xz(mid(z, args["z2"].as_i64()));
+    Some(if top_y > 319 {
+        json!({"x": area_side_x, "y": clamp_y(y.max(args["y2"].as_i64().unwrap_or(y))), "z": mid_z, "r": 1})
+    } else {
+        json!({"x": mid_x, "y": clamp_y(top_y), "z": mid_z, "r": 1})
+    })
 }
 
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
@@ -749,6 +763,36 @@ mod tests {
             ),
             Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
         );
+        assert_eq!(
+            approach_target(
+                "mc.fill_area",
+                &json!({"x": 341, "y": 78, "z": 5, "x2": 347, "y2": 80, "z2": 11})
+            ),
+            Some(json!({"x": 344, "y": 82, "z": 8, "r": 1}))
+        );
+        assert_eq!(
+            approach_target(
+                "mc.fill_area",
+                &json!({"x": 15, "y": 318, "z": 5, "x2": 10, "y2": 319, "z2": 9})
+            ),
+            Some(json!({"x": 8, "y": 319, "z": 7, "r": 1}))
+        );
+        assert!(!is_zero_change_reach_refusal(&json!({
+            "result": {
+                "status": "failed",
+                "code": "interrupted",
+                "note": "out_of_reach",
+                "evidence": {"changed": [], "completed": 0, "skipped": [{"code": "occupied", "pos": {"x": 341, "y": 78, "z": 5}}]}
+            }
+        })));
+        assert!(is_zero_change_reach_refusal(&json!({
+            "result": {
+                "status": "failed",
+                "code": "interrupted",
+                "note": "out_of_reach",
+                "evidence": {"changed": [], "completed": 0, "skipped": []}
+            }
+        })));
     }
 
     #[test]

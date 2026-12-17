@@ -207,6 +207,10 @@ pub fn annotate_failure(row:&mut Value, input:Option<&FeasibilityInput>) {
                 | "timed_out"
                 | "timeout"
                 | "blocked"
+                | "interrupted"
+                | "protected"
+                | "unbreakable"
+                | "target_changed"
         )
     ) {
         return;
