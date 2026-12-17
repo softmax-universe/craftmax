@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`83142345cccd6b5887812788216bbc9993b87dfe`. It does not launch `cogletd`, widen its
+`f1a790b2dfd69b6672470c4242ec04e201765bb8`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -117,6 +117,11 @@ GET `/health` returns owner health, PID, revision and paused state. POST
 - `chat`, `voice`, `steer`: `turn` (32 lowercase hex) and `text` (1..4096 bytes).
   Voice accepts final ASR text; existing voice session/cleaning RPCs are unchanged.
   Chat/voice commit a product request; steer targets the existing turn.
+- `voice_capture`: `turn` (32 lowercase hex). Capture/speech-start fences only
+  matching pending concierge voice generations through Coglet barge-in. It
+  does not pause admission, cancel the product, or call Fabric Stop; duplicate
+  or retired-turn notifications are no-ops. Flightdeck sends it at ASR start
+  and speech-start; external voice clients must send it themselves.
 - `pause`, `stop`: `turn` and optional `body`. With Fabric configured, `body`
   is required and `mc.stop` is sent directly before awaiting serialized guest
   cancellation. New direct Fabric actions are fenced until `resume` with `turn`.
@@ -298,7 +303,8 @@ fix. Advisory memory timeouts/queue isolation remain outside this pin update.
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
 trusted-local bootstrap provisions private random instance identities, exact
-method grants and signed delegation (24-hour expiry, no automatic renewal),
+method grants and signed delegation (24-hour expiry, renewed on open/live
+refresh through Coglet’s atomic retained receiver API without reviving revocation),
 a signed root code patch, and the explicit per-guest kill switch. The receiver
 validates source/event equality, materializes inbox rows/wakes, pauses, and runs
 one managed native step while preserving the guest step counter and WAL. It

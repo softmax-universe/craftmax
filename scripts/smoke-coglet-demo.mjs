@@ -175,7 +175,10 @@ try {
   await control('pause');
   await control('resume');
   await control('stop');
-  assert.deepEqual(commands().map(c => c.op), ['chat', 'pause', 'resume', 'voice', 'pause', 'resume', 'stop']);
+  // Capture sends the currently admitted epoch without issuing a body Stop.
+  // The synchronous ASR fixture posts its final result before start() returns.
+  assert.match(commands().find(c => c.op === 'voice_capture').turn, /^[0-9a-f]{32}$/);
+  assert.deepEqual(commands().map(c => c.op), ['chat', 'pause', 'resume', 'voice', 'voice_capture', 'pause', 'resume', 'stop']);
   assert.ok(traffic.every(r => new URL(r.url).origin === ui.origin), 'browser communicates only with UI facade');
   assert.ok(traffic.every(r => ['/', '/api/stream', '/api/command'].includes(new URL(r.url).pathname)), 'no legacy API or pollers');
   const health = await (await fetch(ui.origin + '/health')).json();

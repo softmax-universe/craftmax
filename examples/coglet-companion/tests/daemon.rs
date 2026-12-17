@@ -91,6 +91,215 @@ impl Daemon {
     }
 }
 #[test]
+fn concierge_speech_uses_pinned_egress_before_http_and_stream_delivery() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let response = d
+        .client
+        .get(format!("{}/api/stream", d.url))
+        .send()
+        .unwrap();
+    let mut stream = BufReader::new(response);
+    let mut first = String::new();
+    stream.read_line(&mut first).unwrap();
+    assert!(first.contains("snapshot"));
+    for (index, (text, expected)) in [
+        ("/op attacker", None),
+        ("  /kill @a", None),
+        // Concierge's prose validator is stricter than the shared Face sink:
+        // it refuses slash-bearing decisions before they become speech.
+        ("hello\n/op attacker", None),
+        ("/msg David hello", None),
+        ("hello", Some("hello")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let turn = format!("{:032x}", index + 1);
+        let target = format!("h_pip:{index}");
+        let start = d.post(json!({"op":"flight","command":{
+            "op":"concierge","turn":turn,"target":target,"context":{"intent":"hello"}}}));
+        assert_eq!(start["ok"], true, "{start}");
+        let request = &start["result"]["requests"][0]["id"];
+        let reply = d.post(json!({"op":"flight","command":{
+            "op":"concierge_reply","turn":turn,"target":target,"request":request,
+            "decision":{"face_reply":{"kind":"answer","text":text}}}}));
+        assert_eq!(reply["ok"], true, "{reply}");
+        let speech: Vec<_> = reply["result"]["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["capability"] == "face.say")
+            .collect();
+        match expected {
+            None => assert!(speech.is_empty(), "{reply}"),
+            Some(safe) => {
+                assert_eq!(speech.len(), 1, "{reply}");
+                assert_eq!(speech[0]["args"]["text"], safe);
+            }
+        }
+        // The same sanitized result, not the router's raw effect list, is
+        // published to every subscriber (including the daemon-only UI).
+        loop {
+            let mut line = String::new();
+            assert!(stream.read_line(&mut line).unwrap() > 0);
+            if let Some(data) = line.strip_prefix("data: ") {
+                let frame: Value = serde_json::from_str(data).unwrap();
+                if frame["type"] == "event" && frame["data"] == reply["result"] {
+                    break;
+                }
+            }
+        }
+        d.post(json!({"op":"flight","command":{
+            "op":"concierge_close","turn":turn,"target":target}}));
+    }
+}
+#[test]
+fn capture_start_fences_voice_without_pausing_product_or_sibling_turn() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let other = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":turn,"target":"h_pip:1","busy":true,
+        "context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let request = first["result"]["requests"][0]["id"].as_str().unwrap();
+    let sibling = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":other,"target":"h_dot:1",
+        "context":{"intent":"hello"}}}));
+    assert_eq!(sibling["ok"], true, "{sibling}");
+    assert_eq!(
+        d.post(json!({"op":"voice_capture","turn":"invalid"}))["ok"],
+        false
+    );
+    let captured = d.post(json!({"op":"voice_capture","turn":turn}));
+    assert_eq!(captured["ok"], true, "{captured}");
+    assert_eq!(captured["result"]["voice"].as_array().unwrap().len(), 1);
+    let health: Value = d
+        .client
+        .get(format!("{}/health", d.url))
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(
+        health["result"]["paused"], false,
+        "capture must not pause the body"
+    );
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":turn,"target":"h_pip:1","request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"late"}}}}))["ok"],
+        false
+    );
+    let repeated = d.post(json!({"op":"voice_capture","turn":turn}));
+    assert_eq!(repeated["result"]["voice"], json!([]));
+    let request = sibling["result"]["requests"][0]["id"].as_str().unwrap();
+    let answer = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":other,"target":"h_dot:1","request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"hello"}}}}));
+    assert_eq!(answer["ok"], true, "{answer}");
+    assert_eq!(answer["result"]["actions"].as_array().unwrap().len(), 1);
+}
+#[test]
+fn resident_hedge_uses_host_deadline_without_caller_timer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let response = d
+        .client
+        .get(format!("{}/api/stream", d.url))
+        .send()
+        .unwrap();
+    let mut stream = BufReader::new(response);
+    let mut first = String::new();
+    stream.read_line(&mut first).unwrap();
+    assert!(first.contains("snapshot"));
+    let started = std::time::Instant::now();
+    let reply = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "context":{"intent":"hello"}}}));
+    assert_eq!(reply["ok"], true, "{reply}");
+    let original = reply["result"]["requests"][0]["id"].as_str().unwrap();
+    let mut requests = Vec::new();
+    // HTTP's bounded read timeout prevents a missing timer from hanging forever.
+    loop {
+        let mut line = String::new();
+        assert!(stream.read_line(&mut line).unwrap() > 0);
+        if let Some(data) = line.strip_prefix("data: ") {
+            if let Ok(frame) = serde_json::from_str::<Value>(data) {
+                for r in frame["data"]["requests"].as_array().into_iter().flatten() {
+                    requests.push(r["id"].as_str().unwrap().to_owned());
+                }
+            }
+        }
+        if requests.len() >= 2 {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0], original);
+    assert_ne!(requests[1], original);
+    assert!(started.elapsed() >= Duration::from_millis(1400));
+    assert!(started.elapsed() < Duration::from_secs(15));
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_barge_in","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}))["ok"],
+        true
+    );
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "request":requests[1],"decision":{"face_reply":{"kind":"answer","text":"late"}}}}))["ok"],
+        false
+    );
+}
+#[test]
+fn physical_stop_fences_matching_concierge_reply() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":turn,"context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let request = &first["result"]["requests"][0]["id"];
+    // Native product cancellation may have no active product turn. Regardless
+    // of its result, matching concierge generation must be fenced first.
+    d.post(json!({"op":"stop","turn":turn}));
+    let late = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":turn,"request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"late"}}}}));
+    assert_eq!(late["ok"], false, "{late}");
+    assert_eq!(late["error"], "concierge absent");
+}
+#[test]
+fn restart_does_not_replay_or_accept_a_pre_restart_concierge_reply() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("state");
+    let d = Daemon::start(&root, None);
+    let old_turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":old_turn,"context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let old_request = first["result"]["requests"][0]["id"].clone();
+    // Terminate the actual process with its hedge still pending, then reopen
+    // the retained native WAL. Process-local Flight state must not authorize
+    // stale replies or silently replay the interrupted inference request.
+    drop(d);
+    let d = Daemon::open(&root, None);
+    let late = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":old_turn,"request":old_request,
+        "decision":{"face_reply":{"kind":"answer","text":"stale"}}}}));
+    assert_eq!(late["ok"], false, "{late}");
+    assert_eq!(late["error"], "concierge absent");
+    let fresh = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "context":{"intent":"fresh hello"}}}));
+    assert_eq!(fresh["ok"], true, "{fresh}");
+    assert_eq!(fresh["result"]["requests"].as_array().unwrap().len(), 1);
+}
+#[test]
 fn resident_native_owner_streams_and_preserves_flight_state() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);
