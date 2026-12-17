@@ -104,3 +104,12 @@ test('TLS pending output is capped and a paused authenticated peer cannot retain
   assert.equal((await done)[0],1000);
   assert.ok(performance.now()-start<1500,'close must force teardown, not drain forever');
 });
+
+for (const terminated of [false,true]) test(`TLS receive refuses records above 1 MiB, LF=${terminated}`, async t => {
+  const socket = await localTls(t, peer => {
+    setTimeout(() => peer.write('x'.repeat(1024*1024+1)+(terminated?'\n':'')),20);
+  });
+  let messages=0; socket.on('message',()=>messages++);
+  assert.equal((await once(socket,'close'))[0],1009);
+  assert.equal(messages,0);
+});
