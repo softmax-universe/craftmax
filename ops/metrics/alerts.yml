@@ -13,6 +13,18 @@
           "expr": "(craftmax_model_spend_usd_total * 0 + 1) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_active_owner_day_observations_total)) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_scope_info)) and on(server,kind) (time() - timestamp(craftmax_scope_info) < 15)"
         },
         {
+          "alert": "CraftmaxServerLagging",
+          "expr": "(max by(server) (craftmax_server_mspt) > 50) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) < 30) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) >= 0)",
+          "for": "2m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax server-lagging",
+            "runbook_url": "ops/metrics/README.md#server-lagging"
+          }
+        },
+        {
           "alert": "CraftmaxConnectionDown",
           "expr": "craftmax_connection_up == 0",
           "for": "30s",
@@ -50,7 +62,7 @@
         },
         {
           "alert": "CraftmaxReplyLatency",
-          "expr": "histogram_quantile(0.95, sum by(server,kind,surface,le) (rate(craftmax_reply_latency_seconds_bucket[5m]))) > 3",
+          "expr": "(histogram_quantile(0.95, sum by(server,kind,surface,le) (rate(craftmax_reply_latency_seconds_bucket[5m]))) > 3) unless on(server) ((max by(server) (craftmax_server_mspt) > 50) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) < 30) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) >= 0))",
           "for": "30s",
           "labels": {
             "severity": "warning"

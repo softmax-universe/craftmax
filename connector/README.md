@@ -393,6 +393,10 @@ Only loopback `ws` is permitted; remote endpoints require `wss` and normal TLS
 certificate verification. Config IDs are trusted server identities. An endpoint's
 reported hello server name cannot replace its configured identity.
 
+Set `serverHealth: true` on a server entry to request `server.health`. The
+default omits the capability request for legacy adapters. Negotiated health
+notifications have no helper body and never create a route.
+
 ## Semantics
 
 - A connection authenticates before it owns routes. Equal-jitter exponential

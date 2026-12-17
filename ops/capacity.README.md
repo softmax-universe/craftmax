@@ -84,8 +84,9 @@ billing hours, hourly dependencies remain required for daily results.
 
 Prices must be explicit effective per-request/per-hit prices for the measured
 workload. Token-based tariffs, prompt-cache discounts, batch pricing and variable
-request sizes must be converted externally using measured tokens and explicit
-terms; the tool does not infer a provider, model or token price. No commercial
+request sizes can be converted offline with [token-cost.py](token-cost.README.md)
+using measured tokens and explicit dated terms; neither tool infers a provider,
+model or token price. No commercial
 terms, storage/network/fixed overhead, taxes, billing minima or reservation
 commitments are inferred. Totals cover only the specified compute and model
 components. The daily formula applies only to a constant fleet/workload operated
