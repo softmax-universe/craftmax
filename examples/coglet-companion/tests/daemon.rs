@@ -133,6 +133,24 @@ fn resident_hedge_uses_host_deadline_without_caller_timer() {
     );
 }
 #[test]
+fn physical_stop_fences_matching_concierge_reply() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let first = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":turn,"context":{"intent":"hello"}}}));
+    assert_eq!(first["ok"], true, "{first}");
+    let request = &first["result"]["requests"][0]["id"];
+    // Native product cancellation may have no active product turn. Regardless
+    // of its result, matching concierge generation must be fenced first.
+    d.post(json!({"op":"stop","turn":turn}));
+    let late = d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":turn,"request":request,
+        "decision":{"face_reply":{"kind":"answer","text":"late"}}}}));
+    assert_eq!(late["ok"], false, "{late}");
+    assert_eq!(late["error"], "concierge absent");
+}
+#[test]
 fn resident_native_owner_streams_and_preserves_flight_state() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);

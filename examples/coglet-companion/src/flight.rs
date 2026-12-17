@@ -281,6 +281,22 @@ impl Flight {
             })
             .collect()
     }
+    pub(crate) fn stop_turn(&mut self, turn: &str) -> Result<Vec<Value>, String> {
+        let targets: Vec<_> = self
+            .pending
+            .iter()
+            .filter(|(_, pending)| pending.as_str() == turn)
+            .map(|(target, _)| target.clone())
+            .collect();
+        targets
+            .into_iter()
+            .map(|target| {
+                self.command(&json!({
+                    "op":"concierge_stop", "turn":turn, "target":target
+                }))
+            })
+            .collect()
+    }
     pub(crate) fn command(&mut self, v: &Value) -> Result<Value, String> {
         let id = v["turn"].as_str().ok_or("turn required")?;
         let target = v["target"].as_str().unwrap_or("flightdeck");
@@ -600,6 +616,28 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+    #[test]
+    fn physical_stop_fences_only_matching_turn_targets() {
+        let mut flight = Flight::default();
+        let old = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let other = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        for (target, turn) in [("pip:1", old), ("dot:1", old), ("other:1", other)] {
+            flight
+                .command(&json!({"op":"concierge","target":target,"turn":turn,
+                "context":{"intent":"hello"}}))
+                .unwrap();
+        }
+        assert_eq!(flight.stop_turn(old).unwrap().len(), 2);
+        assert_eq!(flight.pending.len(), 1);
+        assert_eq!(flight.pending["other:1"], other);
+        for target in ["pip:1", "dot:1"] {
+            let state: Value =
+                serde_json::from_slice(&flight.sessions[target].files["/data/concierge.json"])
+                    .unwrap();
+            assert_eq!(state["stop_gen"], 1);
+        }
+        assert!(flight.stop_turn(old).unwrap().is_empty());
     }
     #[test]
     fn command_cancel_releases_turn_and_rejects_stale_reply() {

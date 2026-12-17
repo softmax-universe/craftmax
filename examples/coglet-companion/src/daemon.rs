@@ -237,7 +237,12 @@ struct Owner {
 impl Owner {
     fn command(&mut self, command: Command) -> Result<Value> {
         match &command {
-            Command::Pause { turn, .. } | Command::Stop { turn, .. } => validate_turn(turn)?,
+            Command::Pause { turn, .. } | Command::Stop { turn, .. } => {
+                validate_turn(turn)?;
+                // The HTTP path has already attempted physical Stop. Fence the
+                // matching generation even if subsequent product cancel fails.
+                self.flight.stop_turn(turn)?;
+            }
             _ => (),
         }
         match command {
