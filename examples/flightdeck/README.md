@@ -45,7 +45,8 @@ real HTTP proxy, and explicitly do not claim live model or acoustic proof.
 ## Softmax.app / Babybear push-to-talk
 
 Requires a Softmax.app build with the paired conversation transport (coglet
-`d774065687ed7dbe697573a8a2dada9f1ab64b3c` or later), not token-only pairing.
+`8839e93e6a1271146d37e45f49d1ae3198e91fdd` or later, including the loopback-only
+transport fix), not token-only pairing.
 Build the upstream helper on the same Mac as the app and Flightdeck:
 
 ```sh

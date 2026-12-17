@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: softmax-universe/coglet
-          ref: d774065687ed7dbe697573a8a2dada9f1ab64b3c
+          ref: 8839e93e6a1271146d37e45f49d1ae3198e91fdd
           path: .source/softmax-conversation
       - uses: dtolnay/rust-toolchain@1.100.0
       - uses: actions/setup-node@v4
