@@ -61,6 +61,7 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 .bubble.user { align-self:flex-end; background:#1c2e3a; border-inline-start-color:#a9d3f8; max-width:88% }
 .bubble.thought { font-style:italic; color:var(--muted); border:1px dashed var(--tone,#b9acff); background:var(--tint); margin-inline:6px }
 .bubble header { display:flex; align-items:baseline; gap:6px; font-size:11.5px; color:var(--tone,var(--accent)) }
+.bubble header > span.muted { white-space:nowrap; flex:none }
 .bubble.thought header { font-style:normal }
 .feed-icon { color:var(--tone,var(--accent)); font-size:.9em }
 .markdown p { margin:2px 0 }
@@ -84,6 +85,8 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #instrument-rack { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:var(--panel) }
 #current-work { flex:none; padding:8px 12px; display:grid; gap:4px; border-bottom:1px solid var(--line); background:var(--panel) }
 #current-work .work-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
+#current-work .work-head > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#current-work .work-head > .row { flex:none; flex-wrap:nowrap }
 #mission-intent { font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 #mission-step-label { font-variant-numeric:tabular-nums; font-size:12px; color:var(--muted); white-space:nowrap }
 #mission-progress { width:100%; height:4px; accent-color:var(--accent); appearance:none; background:#1e2a38; border-radius:999px; overflow:hidden; border:0 }
@@ -104,7 +107,7 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 .instrument-body > * { flex:none; min-width:0 }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:grid; gap:8px; min-width:0 }
 .build-canvases { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(200px,1fr); gap:10px; align-items:start }
-@media (max-width:1050px) { .build-canvases { grid-template-columns:1fr } }
+@media (max-width:1050px) { .build-canvases { grid-template-columns:1fr } #build-floor { margin-inline:auto } }
 canvas { display:block; border-radius:6px; background:#0b1219; border:1px solid var(--line) }
 #build-canvas { width:100%; height:auto; aspect-ratio:900 / 500; touch-action:none; cursor:grab;
   background-color:#0b1219;

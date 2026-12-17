@@ -7,6 +7,39 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/replay/fork-probe.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ea4d6a31e3007757412bed25d32edd3e03cf1df4298958f3059a6b22a6ac0d05",
+    "callsSignature": "c1251be039437736c8512f2d8fae26f7bd4c926882dc04851d4f4952e379fc71",
+    "callCount": 146,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "f80a72ac0ef77b6f16b0c3f2c3c1713717adca130d9cf90e0d57a562f73f16dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./mind.mjs",
+        "target": "evals/replay/mind.mjs",
+        "signature": "5a49541fad6a4600c86cb6b91e2e92e302b146f018281ceb56691906c61c7bc1"
+      }
+    ]
+  },
   "evals/arenas/chat-hygiene.mjs": {
     "classification": "fixture-only",
     "executableSignature": "2d29fbc68db0e62bdbe99766df7136d15eea48d4d9740e33fb414194e4d03b52",
