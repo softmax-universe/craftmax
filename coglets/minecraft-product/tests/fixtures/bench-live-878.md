@@ -29,8 +29,21 @@ no credential exported to GitHub):
       --max-usd-per-day 2 --estimated-usd-per-run 0.25
 
 The native release companion was rebuilt from that product revision before
-running. Original logs/scans/events are retained under the state directory;
-`bench-878-run.log` is its sibling in `/home/ubuntu`.
+running. Original byte-for-byte observation, rubric, events and episode report
+are archived in `../evidence/bench-acquisition-878.tar.gz` (19 KB compressed).
+The original remote paths remain historical identities, not dependencies on a
+reviewer's access to the train runner.
+
+Run `python3 scripts/check_bench_acquisition.py` from the repository root to
+validate dense scan bounds/coverage, identity, episode boundaries, report gates,
+receipts and the exact compact projection. This also runs in the Rust bench test.
+To replay the unchanged independent verifier, check out the train revision above
+and run `python3 scripts/check_bench_acquisition.py --train-repo ../craftmax-train`.
+It recreates the operator wrapper from `live-verification.mjs:195-200` (raw stored
+observations omit its source/mode/artifact fields), substitutes a local archived
+artifact URL and checks rejection of missing coverage, a missing rear seat cell,
+a foreign run and a model-source observation. This revalidates captured evidence;
+it does not claim a new live run.
 
 Limits: this one episode is not a full-suite acceptance or reliability estimate.
 The train deliberately reports top-level `passed:false` for `--episode` filters

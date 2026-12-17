@@ -38,6 +38,12 @@ fn start() -> (MemoryHost, String, Vec<Value>) {
     (h,corr,blocks)
 }
 #[test]
+fn original_acquisition_matches_compact_replay_projection() {
+    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../scripts/check_bench_acquisition.py");
+    assert!(std::process::Command::new("python3").arg(script).status().unwrap().success());
+}
+#[test]
 fn captured_world_and_receipts_contain_complete_bench_not_missing_rear_seat() {
     let f = fixture();
     assert_eq!(f["gates"]["passed"],true);
