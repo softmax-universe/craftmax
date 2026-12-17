@@ -49,6 +49,10 @@ enum Command {
         turn: String,
         text: String,
     },
+    /// Capture/speech-start notification; not physical task cancellation.
+    VoiceCapture {
+        turn: String,
+    },
     Steer {
         turn: String,
         text: String,
@@ -497,7 +501,12 @@ impl Owner {
             command => (command, None, Value::Null),
         };
         match &command {
-            Command::Pause { turn, .. } | Command::Stop { turn, .. } => validate_turn(turn)?,
+            Command::Pause { turn, .. } | Command::Stop { turn, .. } => {
+                validate_turn(turn)?;
+                // The HTTP path has already attempted physical Stop. Fence the
+                // matching generation even if subsequent product cancel fails.
+                self.flight.stop_turn(turn)?;
+            }
             _ => (),
         }
         match command {
@@ -537,6 +546,10 @@ impl Owner {
                 Ok(
                     json!({"revision":crate::REVISION,"state":"ready","pid":std::process::id(),"paused":self.paused}),
                 )
+            }
+            Command::VoiceCapture { turn } => {
+                validate_turn(&turn)?;
+                Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
             Command::Guest { request } => self
@@ -833,7 +846,24 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 admission,
                 telemetry: owner_telemetry.clone(),
             };
-            while let Some(work) = rx.blocking_recv() {
+            loop {
+                for result in owner.flight.fire_timers() {
+                    publish(&owner_events, &owner_telemetry, &result);
+                    if result.is_err() {
+                        return; // Never spin or retry uncertain timer effects.
+                    }
+                }
+                let work = match owner.flight.next_timer_delay() {
+                    Some(delay) => {
+                        match rx.recv_deadline(Some(std::time::Instant::now() + delay)) {
+                            Ok(work) => Some(work),
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => None,
+                        }
+                    }
+                    None => rx.blocking_recv(), // Zero idle polling/inference.
+                };
+                let Some(work) = work else { break };
                 let result = owner.command(work.command);
                 let result = result.and_then(|v| {
                     let journal = &v["committed"]["journal"];
