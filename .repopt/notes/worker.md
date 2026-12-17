@@ -6,8 +6,7 @@ Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fa
 
 Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
 
-Flightdeck JS deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Smoke≠model/world/acoustic/train-readiness.
-Flightdeck: `examples/flightdeck/README.md`, daemon:25801. JS orchestration deleted; transport smoke≠world/acoustic/readiness.
+Flightdeck: `examples/flightdeck/README.md`, daemon:25801. JS deleted; old commands inactive. Transport smoke≠model/world/acoustic/train-readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
 - Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
@@ -15,8 +14,8 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
 - Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof. Mixed slots, isolated harvest.
-- Planner: ≤32 sequential actions; `build_brief`/blueprints/knowledge advisory: unknown≠air/support/permission. Valid plans reset invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo, native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
-- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
+- Planner: ≤32 sequential actions; briefs/blueprints/knowledge advisory, unknown≠air/support/permission. Valid plans reset invalid retries; stalls retain primitives/learned retirement. Tests: product Cargo, native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Pins: Cargo.toml/lock; `scripts/coglet_pin.py`, CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README. Mood outranks HUD clear.
 
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
@@ -24,7 +23,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Creative place: above cell, west Y>=318; area unchanged. `bench-approach.test.mjs` offline; `driver/conformance/bench-approach.test.mjs` Fabric≠curriculum.
 - Retries: `docs/runbooks/native-model-resilience.md` (offline). Strict `Decision`: action object, args_json string. `cargo test -p craftmax-minecraft-product --test output_contract`: example/dispatch parity≠live latency.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
-- Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
+- Follow: `product_loop/follow.rs`, adapter-confirmed 5s legs, original flight/intent binding. Stop/steer/custody loss/uncertainty end renewal. `resident-follow.test.mjs` + COGLET_BIN: loopback≠Fabric.
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. Foliage may occlude elevated stances; native-check lower cardinal stances. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs`: geometry≠live curriculum.
