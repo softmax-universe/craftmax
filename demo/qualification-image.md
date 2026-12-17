@@ -303,3 +303,55 @@ one pre-existing source-hash-freeze warning remains. Independent exact-head
 cold review at `790421b5` returned request_changes for the missing classified
 baseline and incomplete full qualification; verdict telemetry was recorded.
 No review approval or landing claim is made.
+
+## Available-fix remediation: observed run at `189a6880`
+
+On 2026-12-17 the Docker Registry API still returned the same pinned index and
+amd64 manifest. The final stage now upgrades inherited Debian packages before
+installing the required fixture packages. It installs the locked production
+Node dependencies with `--omit=dev`, then removes the unused npm/npx installer.
+The kit runs JavaScript directly; the compiler is not a conformance dependency.
+No server, proxy, production dependency lock or qualification check was changed.
+
+Two actual builds/scans on Docker 29.1.3 measured these changes:
+
+- `c3a5be13` (distro upgrades): 646 occurrences, zero secrets. Debian findings
+  with reported fixes decreased from 53 to zero; 483 Debian, 77 jar, 54 node-pkg
+  and 32 gobinary occurrences remained.
+- `189a6880` (also omit compiler/remove npm): 562 occurrences, zero secrets;
+  483 Debian, 77 jar and two node-pkg. There are 77 occurrences with reported
+  fixes (75 jar, two node-pkg). The zero-budget gate returned 1 before conformance.
+
+The second scan's retained provenance is:
+
+- image config: `sha256:8b4145b9fcefdac491e850bfdbe3fc400ae96d4dfa6f9d1ba4dae30c25fee72e`
+- archive: `sha256:13e83c52d55757647ce587d33eed77609d7bd82a31102b270ffa784a4ca5d96c`
+- canonical report: `sha256:346b8c3589dac09c455daaf7e6316f1acda7662075dd75f2e60cb02ed95a44f3`
+- scanned `2026-12-17T09:28:16.829175+00:00`, Trivy 0.77.0
+- VulnerabilityDB v2: updated `2026-12-17T07:10:57.883525801Z`, downloaded
+  `2026-12-17T09:27:57.770137255Z`, next `2026-12-18T07:10:57.883525561Z`
+- JavaDB v1: updated `2026-12-17T00:59:36.466956448Z`, downloaded
+  `2026-12-17T09:28:15.363583828Z`, next `2026-12-20T00:59:36.466955707Z`
+
+`bash scripts/check.sh secrets IMAGE.tar` on that exact archive returned 0;
+all-layer scanning reported 15 layers, 21430 files, one config, zero leaks.
+The rebuilt image passed the unchanged isolation preflight under `--network none
+--cap-drop ALL --security-opt no-new-privileges`; npm, npx and TypeScript were
+absent and `node driver/kit/run.mjs --list` succeeded. This is only preflight,
+not execution of the reference/mutant suites. Seeded budget tests pass 21;
+`repopt doctor . --run-probes --quiz` passes 166 after locked installs for
+connector, driver, sdk/js, evals and minds (same inherited source-hash warning).
+
+A separate metadata-only diagnostic of the actual archive located the fixed
+critical `io.netty:netty-handler` 4.2.15.Final finding in
+`root/.cache/craftmax/cache/velocity-3.5.1-615.jar`. The launcher pins and verifies
+that archive in `demo/mesh.sh` (outside authorized paths); it cannot simply be
+replaced by the Dockerfile without violating the launcher's checksum. The two
+remaining Node findings are `uuid` 8.3.2 and 10.0.0 (CVE-2026-41907), in the
+locked production dependency tree, also outside the authorized paths. Neither
+is asserted unreachable or excepted. The remaining Debian findings have no
+reported fix, which is necessary but not sufficient justification for exceptions.
+
+Private build/scan/secrets evidence remains on the authorized host under
+`/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run59-*`. No raw layers were uploaded.
+No approved classified baseline, full qualification or landing is claimed.
