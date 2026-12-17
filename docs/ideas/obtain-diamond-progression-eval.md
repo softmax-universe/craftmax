@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 priority: high
 issue: 137
 source: cogame-minecraft src/minecraft/{milestones,baselines}.nim, tools/{tune_baselines,probe_seeds}.nim, tools/ci/baseline_tuning.json; cogame-crafter tools/crafter_score.py, docs/ACHIEVEMENTS.md; coworld-builder runs/2026-08-29-minecraft/design.md (playability post-pass); co-gas new-coworld-leagues/minecraft-{workshop-anchor,observed-route,verified-workshop}/README.md
@@ -71,3 +71,8 @@ verified-workshop fell from 511,039 to about 255,500 on the productive seed).
 - [ ] On the held-out seeds, `miner` median score is higher than `scrounger` median; both numbers are in the evidence file.
 - [ ] `node evals/progression/crafter-score.mjs evals/out/progression/` refuses fewer than 10 episodes and prints `{score, episodes, rates}` otherwise.
 - [ ] `probe-seeds.mjs` rejects a seed with no tree within the spawn radius and prints why.
+
+## Slice status
+
+- Slice 1 (offline): `score.mjs`, `achievements.json`, `baseline-tuning.json` + `tune.mjs --check/--write` (digest pin), `score.test.mjs`. Covers criteria 2 and 3 (the pin; the sweep re-run is deferred).
+- Deferred to [obtain-diamond-progression-runner](obtain-diamond-progression-runner.md): `run.mjs`, baselines, `probe-seeds.mjs`, `crafter-score.mjs`, held-out comparison (criteria 1, 4, 5, 6).

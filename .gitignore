@@ -1,5 +1,7 @@
 .DS_Store
 *.html.tmp
+/target/
+/driver/test-clients/azalea-owner/target/
 .repopt/telemetry/
 node_modules/
 __pycache__/

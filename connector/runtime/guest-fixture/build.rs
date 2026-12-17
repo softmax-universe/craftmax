@@ -1,33 +1,7 @@
 use serde_json::json;
 use std::{env, fs, path::PathBuf, process::Command};
 fn main() {
-    let coglet =
-        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../../../../coglet");
-    let git = |args: &[&str]| {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&coglet)
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "pinned sibling coglet checkout required"
-        );
-        String::from_utf8(output.stdout).unwrap().trim().to_string()
-    };
-    assert_eq!(
-        git(&["rev-parse", "HEAD"]),
-        "5d15d6c7859727530f8327a4333ed0cd7e8df955"
-    );
-    assert!(
-        git(&["status", "--porcelain", "--untracked-files=no"]).is_empty(),
-        "clean coglet required"
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        coglet.join(".git/HEAD").display()
-    );
+    // Cargo.lock binds build-time encoding and native runtime to the same git pin.
     println!("cargo:rerun-if-changed=guest.rs");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let c = format!("coglet:{}", "1".repeat(64));

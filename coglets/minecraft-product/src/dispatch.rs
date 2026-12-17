@@ -32,8 +32,17 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 // Move, query, hollow and overlapping calls retain their sequential receipt barriers.
 pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
     while !job.queue.is_empty() {
-        let next = job.queue.remove(0);
-        if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
+        let mut next = job.queue.remove(0);
+        // Even a single validated blueprint is a Body program. The host Actor
+        // owns continuous execution/approach; no planner strip loop is involved.
+        if next.op == "mc.blueprint" {
+            let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+            next.args_json = json!({"program":"build_plan","params":{"steps":[{"op":next.op,"args":primitive}]}}).to_string();
+            next.op = "actor.assign_program".into();
+        }
+        // Follow receipts finish one bounded time slice, not the standing goal.
+        // Identical follow slices may dispatch again within the turn budget.
+        if matches!(next.op.as_str(), "mc.goto" | "mc.stop")
             && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;
@@ -46,7 +55,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
             }
         }
         report(ctx, job, "working")?;
-        let cap = if next.op == "factory.request" { "factory.request" } else { "minecraft.act" };
+        let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
         job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
         return Ok(true);

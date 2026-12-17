@@ -19,7 +19,7 @@ async function setup(t, heartbeat=true, budget=30_000_000) {
     {body:'h_allay',target:'paper',class:'allay'},
     {body:'h_golem',target:'paper',class:'golem'}]}));
   const source=join(dir,'source.tar');
-  assert.equal(spawnSync('tar',['-cf',source,'-C',join(root,'coglets/minecraft-helper'),'src','Cargo.toml','Cargo.lock','manifest.json']).status,0);
+  assert.equal(spawnSync('tar',['-cf',source,'-C',root,'Cargo.toml','Cargo.lock','coglets/minecraft-helper/src','coglets/minecraft-helper/Cargo.toml','coglets/minecraft-helper/manifest.json']).status,0);
   const policy=join(root,'coglets/minecraft-helper/manifest.json');
   const events=[];
   const h=await OwnerHelper.start({binary:resolve(process.env.CRAFTMAX_NATIVE_HELPER??join(root,'coglets/minecraft-villager/host/target/debug/serve-helper')),

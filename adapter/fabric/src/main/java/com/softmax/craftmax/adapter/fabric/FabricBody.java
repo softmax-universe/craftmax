@@ -208,7 +208,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         int margin=owner()==null?0:16;
         BlockPos p=BlockPos.containing(to.x(),to.y(),to.z());
         if(owner()==null) return claimed(p);
-        return to.x()>=c.x()-8-margin && to.x()<c.x()+8+margin && to.z()>=c.z()-8-margin && to.z()<c.z()+8+margin
+        return to.x()>=c.x()-runtime.state.claimRadius-margin && to.x()<c.x()+runtime.state.claimRadius+margin && to.z()>=c.z()-runtime.state.claimRadius-margin && to.z()<c.z()+runtime.state.claimRadius+margin
             && level().isInWorldBounds(p) && level().hasChunkAt(p) && level().getWorldBorder().isWithinBounds(p);
     }
     @Override public boolean blocked(Vec3 at) {
@@ -385,6 +385,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState()
             : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        if (!dig && !after.isAir() && before.equals(after)) {
+            Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
+            return new Result("done", "placed", "", evidence);
+        }
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
