@@ -399,3 +399,58 @@ that reference was missing; it is not reported as a pass. Private evidence is
 retained under `/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run61-*` on the
 authorized host. The selftest stopped before reference/mutant execution at
 the unchanged security gate. Full acceptance and landing remain outstanding.
+
+### Clean rebuild after Jackson repair (2026-12-17, still UNQUALIFIED)
+
+Merged main including PR #916 into this branch and built source head
+`57861c53944b62a0e163119e33724e779ba29aef` on the authorized Docker host.
+This is an actual clean source/image qualification attempt, not the earlier
+measurement-only JAR overlay. Both reference and version-check-disabled JARs
+built successfully. No scanner, exceptions, budget, production image, or
+upstream archive bytes were changed.
+
+`demo/kit.sh --selftest` passed 21 seeded budget tests and the all-layer secrets
+scan (15 layers, 21489 files, one config, zero leaks), then exited 1 at the
+classified vulnerability gate: 507 occurrences (483 Debian, 24 Java), including
+22 with reported fixes. Reference/mutant execution therefore did not start.
+The separate `scripts/check.sh secrets` invocation on this exact saved archive
+exited 0. `repopt doctor . --run-probes --quiz` passed all 166 checks after
+installing the locked JS dependencies, including minds/evals. Initial doctor
+and fast-check attempts failed on missing fixture dependencies; neither is
+counted as a pass, and no full fast-check pass is claimed.
+
+Retained gate provenance:
+
+- base: `sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070`
+- image config: `sha256:83c8d4f6d4000308a49a37f7f901e8c78c543d71cfc4fbe91c5111d47a9f810b`
+- archive: `sha256:2aa24d7a00d1f155b5f42c010b24b92c15e6f0153cd4ed51f05b63f2b6e5afa7`
+- canonical report: `sha256:c2be87575a621f3c284f47f27935e367172c2ca9fcd3712c98b77f89c63b164e`
+- scanned `2026-12-17T20:15:10.892987+00:00`, Trivy 0.77.0
+- VulnerabilityDB v2: updated `2026-12-17T13:12:33.173774472Z`, downloaded
+  `2026-12-17T20:14:51.209911031Z`, next `2026-12-18T13:12:33.173774061Z`
+- JavaDB v1: updated `2026-12-17T00:59:36.466956448Z`, downloaded
+  `2026-12-17T20:15:09.376205179Z`, next `2026-12-20T00:59:36.466955707Z`
+
+A separate private inventory locates all remaining Java findings in upstream
+assets, not adapter/mutant JARs. Velocity 4.4.1 build 1 contains gson 2.8.0,
+guava 27.1-jre, and SnakeYAML 1.26; source pin/checksum ownership is
+`demo/mesh.sh:22-23,113-118`. Paper 26.4 build 53 contains commons-compress 1.5
+and nested commons-lang 2.6, plexus-utils 3.5.1, and jline-reader 3.20.0;
+its extracted runtime assets also contain log4j-api 2.26.0 (including the
+cached Mojang JAR). Paper pin/checksum ownership is `demo/server.sh:37-40,90`.
+For example CVE-2022-1471 remains in cached Velocity and CVE-2021-35515 in
+cached Paper. These archive owners are outside this card's six authorized
+paths; arbitrary repacking or hiding metadata is not remediation. The 483
+Debian rows have no reported fixed version (364 affected, 89 fix_deferred,
+30 will_not_fix); that alone does not establish safe reachability exceptions.
+No exception or approved classified baseline is asserted.
+
+Private build, exact archive, raw inventory and scan/doctor logs remain under
+`/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run62-*` on the authorized host.
+PR #560 remains OPEN/DRAFT with the prior request_changes unresolved.
+At the source head above, merge-guard reports `allowed=false`,
+`main_health_merge_hold`; pr-verdict is unknown with pending checks and an
+incomplete baseline. No new cold review was run and no approval, full
+qualification, or landing is claimed. Required invariant: retain the failing
+classified gate and independent hold until defensible reviewed classifications
+or upstream source repair permit full reference/mutant acceptance.
