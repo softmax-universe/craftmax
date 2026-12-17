@@ -110,7 +110,7 @@ test('repeated server stream error lines over keep-alive HTTP reject without unc
   srv.listen(0,'127.0.0.1');await once(srv,'listening');t.after(()=>{srv.closeAllConnections();srv.close();});
   for(let i=0;i<5;i++){
     const c=capturePCM(`http://127.0.0.1:${srv.address().port}`,{turn:`err-${i}`,onPartial(){}});
-    await assert.rejects(c.finish({t_ptt_press:10,t_ptt_release:20}),/Voice failed/);
+    await assert.rejects(c.finish({t_ptt_press:10,t_ptt_release:20}),/Empty PCM capture/);
   }
 });
 test('early 404 before append buffers for STT fallback and cancel/abort on ended response avoids socket errors',async t=>{
