@@ -366,7 +366,7 @@
     "sendSites": [],
     "imports": []
   },
-  "connector/index.mjs":  {
+  "connector/index.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "81f481ee0e809744ee145e8c36f774f187312d9c60f261a2d776e28e9e377124",
     "callsSignature": "0a88abe35fd03f6e85d6566b4de03711eceed039e61a4d3a3df36c10c9964dba",

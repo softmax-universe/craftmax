@@ -98,9 +98,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "dad0cc3ad105d54adb6ca92a6b79433e0b90f7c4273b7d0c4ac98265c4d6d3ad",
-    "callsSignature": "cb986610cce2aabe625083f95cdfbd2a7c47cffe727b26fb6ac0eca121186822",
-    "callCount": 274,
+    "executableSignature": "924740c69b28087126f238bc9fe74618de16fc20383105dccd8ceddf600691c1",
+    "callsSignature": "18884239382a50c0f3c0b237a33c4a0d3a29c47b31d7508be515d0228ac1bf5d",
+    "callCount": 292,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
@@ -187,6 +187,12 @@
         "specifier": "./ui/styles.mjs",
         "target": "examples/flightdeck/ui/styles.mjs",
         "signature": "1dd4537e6316e91a7aaadb5bd95742dfeda0e783b34badbc088ff9a9bc2c288b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../macos-app/workspace-bridge.mjs",
+        "target": "examples/macos-app/workspace-bridge.mjs",
+        "signature": "9906508f11b5d09663b84ab0c52e6c4ba429415e9269a739ac8b0119ee83b030"
       }
     ]
   },
@@ -1315,15 +1321,45 @@
   },
   "examples/macos-app/workspace-bridge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "287455a8d3f13bf89cf70c4ac4b548429a24b0c19594ff68a6bf6d1bf1321d58",
-    "callsSignature": "26d1c41fccf6f37e65e5caa4186d582223766732c7c6d7ac07eb693049fe7d51",
-    "callCount": 14,
+    "executableSignature": "6b154a737c8dbbc84af1085b8dfd4efc5fd1ef617691bfb3a3558eaf37f73cb8",
+    "callsSignature": "8524a981a04f66d2b8974a29b484d41ca92522fc3e29d8c318806b406ede0c36",
+    "callCount": 20,
     "sendSites": [
       {
         "context": "<module>/createWorkspaceBridge/post",
         "callee": "window.dispatchEvent",
         "type": "CallExpression",
         "signature": "fccc73a17b547943be6a74a26a7da6fa19af6d38ee1609d08bf833155aa3ac14"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
       }
     ],
     "imports": []

@@ -334,26 +334,17 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       projection.flush({ sync: true, force: true });
       viewDeck.flushAll();
       sequence = snapshot.sequence; incomplete = false;
-<<<<<<< HEAD
-      setConn('Connected · retained panels recovered (up to 128 each, daemon process only); not durable history');
-=======
       for (const entry of snapshot.panels.chat) bridge.rendered(entry?.data ?? entry);
       if (snapshot.overview) bridge.health(snapshot.overview);
-      $('connection').textContent = 'Connected · retained panels recovered (up to 128 each, daemon process only); not durable history';
->>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
+      setConn('Connected · retained panels recovered (up to 128 each, daemon process only); not durable history');
     } catch { gap('Invalid daemon snapshot · history incomplete'); }
   });
   stream.addEventListener('workspace.health', event => {
     try { if (!incomplete) bridge.health(JSON.parse(event.data)); } catch { gap('Invalid workspace health'); }
   });
   stream.addEventListener('stream.gap', () => {
-<<<<<<< HEAD
-    incomplete = true;
-    setConn('Stream gap · displayed history incomplete; no replay available');
-=======
     bridge.lost(); incomplete = true;
-    $('connection').textContent = 'Stream gap · displayed history incomplete; no replay available';
->>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
+    setConn('Stream gap · displayed history incomplete; no replay available');
   });
   function receive(type, event) {
     try {
