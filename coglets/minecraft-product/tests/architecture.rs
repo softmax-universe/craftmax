@@ -246,5 +246,11 @@ fn failure_metadata_is_local_and_preserves_raw_outcome() {
     annotate_failure(&mut spatial_row,Some(&FeasibilityInput::default()));
     assert!(spatial_row.get("knowledge").is_none());
     assert_eq!(spatial_row["outcome"],spatial_outcome);
+
+    for code in ["interrupted", "protected", "unbreakable", "target_changed"] {
+        let mut row=json!({"op":"mc.fill_area","args_json":r#"{"block":"minecraft:water"}"#,"outcome":{"source":"adapter","result":{"status":"failed","code":code,"evidence":{}}}});
+        annotate_failure(&mut row, None);
+        assert!(row.get("knowledge").is_none(), "should skip vanilla() for {code}");
+    }
 }
 
