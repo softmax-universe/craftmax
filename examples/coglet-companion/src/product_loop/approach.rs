@@ -208,10 +208,13 @@ async fn call_with_approach_budget(
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
-        // Completed upper tiers can occlude every elevated placement ray.
-        // Try below the target's side as well, without removing existing blocks
-        // or bypassing native movement, collision, reach and custody checks.
-        for stance_y in [y.saturating_add(2), y.saturating_sub(1)] {
+        // A canopy can occlude elevated placement rays. Reach refusals try
+        // target-height sides first; self-overlap retains an elevated escape.
+        // Preserve the lower-side fallback for completed upper tiers.
+        for stance_y in [
+            if reach { y } else { y.saturating_add(2) },
+            y.saturating_sub(1),
+        ] {
             for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
                 let target = json!({
                     "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
@@ -319,6 +322,45 @@ mod tests {
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
     ) -> (Value, Vec<Value>) {
+        let mut idx = 0usize;
+        run_creative_place_responder_with_budget(
+            pos,
+            args,
+            move |_| {
+                let result = responses
+                    .get(idx)
+                    .or_else(|| responses.last())
+                    .cloned()
+                    .unwrap();
+                idx += 1;
+                result
+            },
+            budget,
+            movement_delay,
+        )
+    }
+
+    fn run_creative_place_responder(
+        pos: Value,
+        args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+    ) -> (Value, Vec<Value>) {
+        run_creative_place_responder_with_budget(
+            pos,
+            args,
+            respond,
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
+    }
+
+    fn run_creative_place_responder_with_budget(
+        pos: Value,
+        args: Value,
+        mut respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("ws://{}", listener.local_addr().unwrap());
@@ -331,19 +373,17 @@ mod tests {
                     "jsonrpc": "2.0", "id": "hello",
                     "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
                 }).to_string().into())).await.unwrap();
-                let mut idx = 0usize;
                 while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
                     let req: Value = serde_json::from_str(&txt).unwrap();
                     let id = req["id"].clone();
                     let moving = req["method"] == "mc.goto";
+                    let result = respond(&req);
                     tx_calls.send(req).unwrap();
                     if moving && !movement_delay.is_zero() {
                         // Advance virtual time only after the request is observed;
                         // real sockets remain on a running clock during handshake.
                         tokio::time::advance(movement_delay).await;
                     }
-                    let result = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
-                    idx += 1;
                     // Null models an adapter that never sends a receipt.
                     if result.is_null() { continue; }
                     ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
@@ -433,9 +473,41 @@ mod tests {
         );
         assert_eq!(
             calls[3]["params"]["args"],
-            json!({"x": 345, "y": 80, "z": 8, "r": 1})
+            json!({"x": 345, "y": 78, "z": 8, "r": 1})
         );
         assert_eq!(calls[3]["params"]["deadline_s"], 15);
+    }
+
+    #[test]
+    fn christmas_tree_side_approach_retries_below_canopy() {
+        // Loopback geometry fixture, not a physical Fabric acceptance claim:
+        // elevated endpoints remain occluded; a lateral endpoint at ornament
+        // height has an unobstructed ray. The receipt producer uses the actual
+        // requested endpoint instead of scripting success on the Nth retry.
+        let args = json!({"x": 344, "y": 78, "z": 8, "block": "minecraft:red_wool"});
+        let mut feet = json!({"x": 340, "y": 77, "z": 8});
+        let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
+            if req["method"] == "mc.goto" {
+                feet = req["params"]["args"].clone();
+                return json!({"status": "done", "code": "arrived", "evidence": {"pos": feet}});
+            }
+            if feet["y"] == 78 && feet["x"] == 346 && feet["z"] == 8 {
+                json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+            } else {
+                rej("out_of_reach")
+            }
+        });
+        assert_eq!(
+            out["result"]["code"], "placed",
+            "recovery must try a viewpoint below the canopy"
+        );
+        assert_eq!(calls.len(), 5);
+        assert_eq!(
+            calls[3]["params"]["args"],
+            json!({"x": 346, "y": 78, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[4]["params"]["args"], args);
+        assert!(calls.iter().all(|c| c["params"]["body"] == "h_1"));
     }
 
     #[test]
