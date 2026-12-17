@@ -10,9 +10,9 @@ test('every fault job uses the landed public job contract and starts real work',
  const out=step({kind:'job.start',body:'h_fault',payload:{id:t.id,...t.job}},m);assert.equal(out.memory.job?.status,'running');assert.ok(out.actions.length>0);}
 });
 const observation=t=>({...structuredClone(t.expected),actions:5,wallMs:1,outOfClaimAttempts:0,claimReachRefusals:0,rejected:1,killObserved:true,rejectedKind:t.job.kind==='mine'?'mc.dig':'mc.take',blocksExact:true,noDrops:true});
-test('default manifest union contains all 29 unique saved scene IDs and five fault families',async()=>{
+test('default manifest union contains all 30 unique saved scene IDs and five fault families',async()=>{
  const corpora=await Promise.all(['tasks','mine-tasks','build-tasks','small-saved-tasks','fault-tasks'].map(async n=>JSON.parse(await readFile(new URL(`../jobs/${n}.json`,import.meta.url)))));
- const all=validateCorpus({version:1,tasks:corpora.flatMap(c=>c.tasks)});assert.equal(all.tasks.length,29);assert.equal(new Set(all.tasks.map(t=>t.id)).size,29);
+ const all=validateCorpus({version:1,tasks:corpora.flatMap(c=>c.tasks)});assert.equal(all.tasks.length,30);assert.equal(new Set(all.tasks.map(t=>t.id)).size,30);
  assert.deepEqual([...new Set([...corpus.tasks.map(t=>t.job.kind),...corpora[3].tasks.filter(t=>t.world.fault!=='none').map(t=>t.category)])].sort(),['build','collect','follow','haul','mine']);
 });
 test('fault Paper host requires destructive authorization before fixture acquisition',async()=>{
