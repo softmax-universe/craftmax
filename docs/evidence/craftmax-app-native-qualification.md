@@ -153,3 +153,42 @@ also fails `s9-steering` at `skill survives live SSE`; Factory was cancelled.
 None is waived or counted as passing. Required remaining work includes these
 checks, independent review, real owner-command/render/layout/recovery/save-stop
 acceptance, merge readback and safe MBP installation.
+
+## Mini One continuation (2026-12-17)
+
+At source `6e9ed6ad596d88fc6dee7d54b754c5a8d610922a`, rebased onto
+`fddcb82d`, the native app package built on daveey-mini-1 (Swift 6.4.2).
+The focused Node run passed 31 tests; the send-site census passed 54 tests.
+The frame-bound receipt regression also passed after explicitly holding the
+animation callback: SSE admission alone does not emit a rendered receipt.
+Reviewed new app module census entries and refreshed their package snapshot;
+upstream connector/evals invocation drift was separately reconciled.
+`cargo check --locked -p craftmax-coglet-companion`, size ratchet and diff checks
+passed. Companion formatting was corrected without retaining unrelated changes.
+
+Native instance, identity, owned-service and WKWebView probes passed. The WK probe
+ran under the shared GUI lock and observed starting/disconnected/ready, pending
+command invalidation, reconnect and stale-stream states; duplicate launch passed.
+The service probe verified real fixture process shutdown with `save-all flush`
+and `stop`, leaving the fixture world marker unchanged. These remain fixture
+proofs, not real Minecraft acceptance or an installed user-world save receipt.
+
+PR #509 exact source has passing macos-app, macos-ptt, driver-unit,
+repopt-hygiene and numerous other checks, but is not green overall. Evals-unit
+job `154094979361` failed. Local reproduction after `npm ci --prefix evals`:
+
+    node --test evals/test/d1b-product-evidence.test.mjs
+
+fails the current-source test at line 159 (`complete reviewed source manifest`).
+Its canonical captures also have source-hash drift, including this branch's
+HelperBodies/adapter wire/protocol changes and inherited AreaWork/TaskRunner
+changes. Requalify the six real CLI executions at final source; do not edit
+capture hashes or weaken assertions. The first local attempt lacked the yaml
+dependency; that setup error was resolved before the actual assertion failure.
+No captures were modified. No cold-review approval is claimed.
+
+Both implementation and safety refs were published at `6e9ed6ad`. Real launcher
+login, owner-command delivery, game-window restore, real recovery/save-stop,
+independent review, required CI, merge and safe MBP installation remain unmet.
+The historical launcher-login observation above was not reverified this run.
+No user world, credentials, TCC grant or MBP installation was changed.
