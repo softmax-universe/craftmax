@@ -243,6 +243,44 @@ pub(crate) struct Flight {
     pending: BTreeMap<String, String>,
 }
 impl Flight {
+    // Read the pinned router's retained deadline, not a parallel hedge policy.
+    fn deadlines(&self) -> Vec<(String, String, String, Duration)> {
+        self.pending
+            .iter()
+            .filter_map(|(target, turn)| {
+                let session = self.sessions.get(target)?;
+                let state: Value =
+                    serde_json::from_slice(session.files.get("/data/concierge.json")?).ok()?;
+                let pending = &state["pending"];
+                let at = pending["hedge_at"].as_u64()?;
+                let request = pending["id"].as_str()?.to_owned();
+                let elapsed = session.started?.elapsed().as_micros();
+                let now = session
+                    .now_us
+                    .max(u64::try_from(elapsed).unwrap_or(u64::MAX));
+                Some((
+                    target.clone(),
+                    turn.clone(),
+                    request,
+                    Duration::from_micros(at.saturating_sub(now)),
+                ))
+            })
+            .collect()
+    }
+    pub(crate) fn next_timer_delay(&self) -> Option<Duration> {
+        self.deadlines().iter().map(|(_, _, _, delay)| *delay).min()
+    }
+    pub(crate) fn fire_timers(&mut self) -> Vec<Result<Value, String>> {
+        self.deadlines()
+            .into_iter()
+            .filter(|(_, _, _, delay)| delay.is_zero())
+            .map(|(target, turn, request, _)| {
+                self.command(&json!({
+                    "op":"concierge_timer", "target":target, "turn":turn, "request":request
+                }))
+            })
+            .collect()
+    }
     pub(crate) fn command(&mut self, v: &Value) -> Result<Value, String> {
         let id = v["turn"].as_str().ok_or("turn required")?;
         let target = v["target"].as_str().unwrap_or("flightdeck");
@@ -429,6 +467,42 @@ pub fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn host_clock_delivers_hedge_once_and_cancellation_disarms_deadline() {
+        let turn = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let mut flight = Flight::default();
+        assert!(flight.next_timer_delay().is_none());
+        flight
+            .command(&json!({"op":"concierge","turn":turn,
+            "context":{"intent":"hello"}}))
+            .unwrap();
+        let delay = flight.next_timer_delay().unwrap();
+        assert!(delay > Duration::from_millis(1400) && delay <= Duration::from_millis(1501));
+        assert!(flight.fire_timers().is_empty());
+        flight.sessions.get_mut("flightdeck").unwrap().started =
+            Some(Instant::now() - Duration::from_millis(1501));
+        let fired = flight.fire_timers();
+        assert_eq!(fired.len(), 1);
+        assert_eq!(
+            fired[0].as_ref().unwrap()["requests"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(flight.next_timer_delay().is_none());
+        assert!(flight.fire_timers().is_empty());
+        for op in ["concierge_barge_in", "concierge_stop", "concierge_close"] {
+            let mut flight = Flight::default();
+            flight
+                .command(&json!({"op":"concierge","turn":turn,
+                "context":{"intent":"hello"}}))
+                .unwrap();
+            flight.command(&json!({"op":op,"turn":turn})).unwrap();
+            assert!(flight.next_timer_delay().is_none(), "{op}");
+            assert!(flight.fire_timers().is_empty());
+        }
+    }
     #[test]
     fn fast_tier_hedges_at_1500ms_and_first_valid_reply_wins() {
         let mut s = Session {

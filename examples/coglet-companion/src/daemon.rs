@@ -375,7 +375,29 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 paused: false,
                 admission,
             };
-            while let Some(work) = rx.blocking_recv() {
+            // This small runtime only waits on the mailbox/deadline. All native
+            // engine operations stay on this dedicated thread, outside block_on.
+            let clock = tokio::runtime::Builder::new_current_thread()
+                .enable_time()
+                .build()
+                .expect("owner clock runtime");
+            loop {
+                for result in owner.flight.fire_timers() {
+                    publish(&owner_events, &result);
+                    if result.is_err() {
+                        return; // Never spin or retry uncertain timer effects.
+                    }
+                }
+                let work = match owner.flight.next_timer_delay() {
+                    Some(delay) => match clock
+                        .block_on(async { tokio::time::timeout(delay, rx.recv()).await })
+                    {
+                        Ok(work) => work,
+                        Err(_) => continue,
+                    },
+                    None => rx.blocking_recv(), // Zero idle polling/inference.
+                };
+                let Some(work) = work else { break };
                 let result = owner.command(work.command);
                 publish(&owner_events, &result);
                 let _ = work.reply.send(result);

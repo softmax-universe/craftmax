@@ -80,6 +80,59 @@ impl Daemon {
     }
 }
 #[test]
+fn resident_hedge_uses_host_deadline_without_caller_timer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let response = d
+        .client
+        .get(format!("{}/api/stream", d.url))
+        .send()
+        .unwrap();
+    let mut stream = BufReader::new(response);
+    let mut first = String::new();
+    stream.read_line(&mut first).unwrap();
+    assert!(first.contains("snapshot"));
+    let started = std::time::Instant::now();
+    let reply = d.post(json!({"op":"flight","command":{
+        "op":"concierge","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "context":{"intent":"hello"}}}));
+    assert_eq!(reply["ok"], true, "{reply}");
+    let original = reply["result"]["requests"][0]["id"].as_str().unwrap();
+    let mut requests = Vec::new();
+    // HTTP's bounded read timeout prevents a missing timer from hanging forever.
+    loop {
+        let mut line = String::new();
+        assert!(stream.read_line(&mut line).unwrap() > 0);
+        if let Some(data) = line.strip_prefix("data: ") {
+            if let Ok(frame) = serde_json::from_str::<Value>(data) {
+                for r in frame["data"]["requests"].as_array().into_iter().flatten() {
+                    requests.push(r["id"].as_str().unwrap().to_owned());
+                }
+            }
+        }
+        if requests.len() >= 2 {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0], original);
+    assert_ne!(requests[1], original);
+    assert!(started.elapsed() >= Duration::from_millis(1400));
+    assert!(started.elapsed() < Duration::from_secs(15));
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_barge_in","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}))["ok"],
+        true
+    );
+    assert_eq!(
+        d.post(json!({"op":"flight","command":{
+        "op":"concierge_reply","turn":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "request":requests[1],"decision":{"face_reply":{"kind":"answer","text":"late"}}}}))["ok"],
+        false
+    );
+}
+#[test]
 fn resident_native_owner_streams_and_preserves_flight_state() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);

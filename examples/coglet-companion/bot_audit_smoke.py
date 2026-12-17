@@ -36,6 +36,13 @@ with tempfile.TemporaryDirectory() as tmp:
         event(3, "face.presence", {"near": [{"name": "Steve", "dist": 8}]}),
         event(4, "face.say", {"text": "/op Steve"}),
         event(5, "face.say", {"text": "Hello Steve"}),
+        event(6, "face.presence", {"near": [{"name": "Dot", "dist": 1}]}),
+        event(7, "face.say", {"text": "Only bots here"}),
+        event(8, "face.presence", {"near": [{"name": "Steve", "dist": 8}]}),
+        event(9, "face.human_turn", {"speaker": "Steve", "text": "Pip is slow"}),
+        event(10, "face.say", {"text": "Not addressed"}),
+        event(11, "face.human_turn", {"speaker": "Steve", "text": "Pip, hello"}),
+        event(12, "face.say", {"text": "Hello again"}),
     ])
     for reply in replies[1:]:
         assert not journal(reply)["llm_requests"], "room policy must not infer"
@@ -44,4 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
     actions = journal(replies[5])["actions"]
     assert [a["capability"] for a in actions] == ["speech.speak_chunk"], actions
     assert actions[0]["args"]["text"] == "Hello Steve"
+    assert not journal(replies[7])["actions"], "bots must not wake room"
+    assert not journal(replies[10])["actions"], "mere mention must not route reply"
+    assert journal(replies[12])["actions"][0]["args"]["text"] == "Hello again"
 print("PASS: actual pinned Face sleeps without inference, wakes for near human, and blocks /op")
