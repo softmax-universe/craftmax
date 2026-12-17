@@ -263,3 +263,43 @@ to landing, not prerequisites to wiring this fail-closed gate.
 Do not close #212 or merge until the complete post-curl-removal selftest,
 provenance-aware classified scan, reviewed baseline, exact required acceptance
 commands and CI enforcement exist.
+
+## Runner enforcement: observed exact-head run at `790421b5`
+
+The authorized Docker host (Docker 29.1.3) built the rebased candidate and ran
+`demo/kit.sh --selftest` through its new unconditional security gate on
+2026-12-17. The all-layer scanner reported 15 layers, 21195 files, one config,
+and zero leaks. The provenance-aware gate returned exit 1, UNQUALIFIED, with
+699 vulnerability occurrences and zero secrets. Conformance did not start:
+this is proof of enforced rejection, not reference/mutant qualification.
+
+Retained provenance:
+
+- image config: `sha256:383cc309a6f9b5e3039f952835fb47c8855054e1c83630d10630f14d96eafeec`
+- archive: `sha256:f1c1ed499e5e5bcc4bd69f9ae5ea668dbd2bf8fb32a6d16d169127b0224c68eb`
+- canonical report: `sha256:be7d42434f73bfb45f80ab8903c597c7baaf7fd32d9aed4354a521550d5da6d1`
+- scan time: `2026-12-17T09:04:21.966448+00:00`; Trivy 0.77.0
+- VulnerabilityDB v2: updated `2026-12-17T07:10:57.883525801Z`, downloaded
+  `2026-12-17T09:04:03.839826817Z`, next update `2026-12-18T07:10:57.883525561Z`
+- JavaDB v1: updated `2026-12-17T00:59:36.466956448Z`, downloaded
+  `2026-12-17T09:04:20.354668595Z`, next update `2026-12-20T00:59:36.466955707Z`
+
+Severity counts: CRITICAL 4, HIGH 187, MEDIUM 320, LOW 162, UNKNOWN 26.
+Statuses: affected 366, fixed 214, fix_deferred 89, will_not_fix 30.
+All 214 fixed rows have reported versions (53 debian, 75 jar, 54 node-pkg,
+32 gobinary); none may receive a fix-unavailable exception. No exception or
+nonzero budget was supplied. The exact saved archive also passed
+`scripts/check.sh secrets IMAGE.tar` (exit 0), after locked dependency installs.
+That command remains a secrets-only gate.
+
+The build/selftest log, metadata evidence, private archive, and secrets log are
+retained on the authorized host beneath
+`/home/ubuntu/.cache/qimg-t_72ed2255c53e4c84/run58-*`.
+Seeded tests: 21 pass, including real subprocess delegation through scan.py with
+an explicitly seeded scanner, new-finding/secret/scanner-failure rejection, and
+private non-overwriting evidence. These are not real-scan substitute evidence.
+`repopt doctor . --run-probes --quiz` passes 166 checks after rebasing main;
+one pre-existing source-hash-freeze warning remains. Independent exact-head
+cold review at `790421b5` returned request_changes for the missing classified
+baseline and incomplete full qualification; verdict telemetry was recorded.
+No review approval or landing claim is made.
