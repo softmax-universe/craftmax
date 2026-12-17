@@ -159,3 +159,25 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
     assert!(!reason.contains("exceeds byte limit"), "{reason}");
 }
+#[test]
+fn build_plan_accepts_object_step_args_and_reports_bad_step_index() {
+    let steps = vec![
+        json!({"skill":"clear_area","args_json":{"x":-40,"y":87,"z":10,"x2":-28,"y2":96,"z2":22,"floor_y":86}}),
+        json!({"skill":"fill_area","args_json":{"x":-38,"y":87,"z":12,"x2":-30,"y2":87,"z2":18,"block":"minecraft:oak_planks"}}),
+    ];
+    let (op, args) = skill(&Step{skill:"build_plan".into(),args_json:json!({"steps":steps}).to_string()}).unwrap();
+    assert_eq!(op, "actor.assign_program");
+    assert_eq!(args["params"]["steps"].as_array().unwrap().len(), 2);
+
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"Build house","advertised_ops":["mc.clear_area","mc.fill_area"]}),&corr).unwrap();
+    let req = h.models[0].id.clone();
+    let bad_steps = vec![
+        json!({"skill":"clear_area","args_json":{"x":-40,"y":87,"z":10,"x2":-28,"y2":96,"z2":22,"floor_y":86}}),
+        json!({"skill":"stop","args_json":{}}),
+    ];
+    h.plan(&req, json!({"skill":"build_plan","args_json":json!({"steps":bad_steps}).to_string()}));
+    let err: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = err["plan_validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("steps[1] (stop)"), "expected step index in error: {reason}");
+}

@@ -59,6 +59,36 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
     Ok(())
 }
 
+fn parse_build_step(item: &Value) -> Result<Step, HostError> {
+    let m = item.as_object().ok_or_else(bad)?;
+    if m.keys().any(|k| !matches!(k.as_str(), "skill" | "args_json")) { return Err(bad()); }
+    let skill = m.get("skill").and_then(Value::as_str).ok_or_else(bad)?.to_owned();
+    let args_json = match m.get("args_json") {
+        Some(Value::String(s)) => s.clone(),
+        Some(v @ Value::Object(_)) => v.to_string(),
+        _ => return Err(bad()),
+    };
+    Ok(Step { skill, args_json })
+}
+
+pub(super) fn diagnose_build_plan(args_json: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(args_json).ok()?;
+    let m = v.as_object()?;
+    if m.contains_key("bench") { return None; }
+    if m.keys().any(|k| k != "steps") { return Some("expected {steps:[{skill,args_json},...]} or {bench:{...}}".into()); }
+    let steps = m.get("steps").and_then(Value::as_array)?;
+    if !(1..=256).contains(&steps.len()) { return Some(format!("steps count {} must be 1..=256", steps.len())); }
+    for (i, item) in steps.iter().enumerate() {
+        let Ok(step) = parse_build_step(item) else {
+            return Some(format!("steps[{i}]: expected {{skill, args_json}} (args_json object or JSON string)"));
+        };
+        if compile_build_step(&step).is_err() {
+            return Some(format!("steps[{i}] ({}): invalid arguments or unsupported step skill", super::clip_chars(&step.skill, 32)));
+        }
+    }
+    None
+}
+
 fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(bad());
@@ -113,7 +143,7 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "steps") { return Err(bad()); }
             let steps = m["steps"].as_array().filter(|s| (1..=256).contains(&s.len())).ok_or_else(bad)?;
             let compiled: Result<Vec<Value>, HostError> = steps.iter().map(|item| {
-                let step: Step = serde_json::from_value(item.clone()).map_err(|_| bad())?;
+                let step = parse_build_step(item)?;
                 let (op, step_args) = compile_build_step(&step)?;
                 Ok(json!({"op": op, "args": step_args}))
             }).collect();
