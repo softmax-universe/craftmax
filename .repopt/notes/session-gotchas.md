@@ -6,7 +6,7 @@ Required invariant: new non-test JS in census source trees needs a reviewed pack
 
 Suggested mechanism: run `node scripts/check-send-site-membership.mjs` before expensive tests (also in repopt CI). It reuses Git enumeration and snapshot inclusion rules; ignored builds/tests remain excluded. It catches missing direct members only, not changed AST/calls, removed entries or transitive imports. The full `node --test driver/test/send-site-census.test.mjs` remains mandatory for source changes.
 
-Evidence: [#498](https://github.com/softmax-universe/craftmax/pull/498) omitted `evals/replay/action-audit.mjs`; main run [49300043436](https://github.com/softmax-universe/craftmax/actions/runs/49300043436) and PR552 run [49300703984](https://github.com/softmax-universe/craftmax/actions/runs/49300703984) reported the same missing module. [#573](https://github.com/softmax-universe/craftmax/pull/573) already repaired it; this pass adds prevention, not a duplicate snapshot fix. Aggregate friction/provider connection failures are not evidence of additional CraftMax traps.
+Causal example: [#498](https://github.com/softmax-universe/craftmax/pull/498) omitted `evals/replay/action-audit.mjs`; [#573](https://github.com/softmax-universe/craftmax/pull/573) repaired it. Do not duplicate that fix or infer product traps from aggregate infrastructure friction.
 
 ## Session-friction recurrence, 2026-12-13
 
@@ -21,8 +21,6 @@ Suggested mechanisms (not new gates):
 - Re-read exact card status, latest owner directive and typed hold/wait before acting. Group failed attempts by card and error family before proposing product changes: aggregate friction counts are not distinct root causes, and released/waiting runs are not failed tests.
 - Keep genuine pending external conditions on explicit typed waits; internal operational reconciliation belongs with its existing owner. Do not manufacture target/deadline fields merely to satisfy a validator.
 
-Evidence boundary: the 23:03Z digest reported 310 friction runs (236 failed, 64 timed out, 10 vetter), versus 313 at intake; overlapping categories are not additive unique incidents. Six bounded card histories contained 361 unique runs in that exact 24h window: 119 failed, 28 timed out, 55 blocked, 108 released and 51 done. Of the sampled runs, 23 reported invalid nonempty rationale and 3 invalid typed wait target/deadline. These are observed error labels, not diagnosed implementation causes. Two independent histories retained explicit no-redispatch restrictions; a third documented merged/green work with completion rejected by a stale edge, then archival. Private run/card references remain in the Scout handoff, not public Git. CP session search returned manager sessions; transcript discovery failed HTTP 500 and `deja` was unavailable, so transcript/friction coverage is incomplete. No runtime, manifest, workflow or hold changes; no new proposal duplicates existing infrastructure ownership or the existing D1b source guard.
-
 - Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
 
 ## Required invariants
@@ -30,7 +28,7 @@ Evidence boundary: the 23:03Z digest reported 310 friction runs (236 failed, 64 
 - Kit packaging succeeds from tracked source before SDK prepare. Canonical inputs are root `spec/v0.1/` and `LICENSE`; ignored `sdk/js/spec`/license outputs are not prerequisites. The same ENOENT occurred in main demo runs [47644763542](https://github.com/softmax-universe/craftmax/actions/runs/47644763542) and [47647984114](https://github.com/softmax-universe/craftmax/actions/runs/47647984114). [PR4](https://github.com/softmax-universe/craftmax/pull/4) already fixes this; do not propose it again.
 - Physical setup must establish the actual owner XYZ/helper initial state before effects, and restore the caller's physics policy on success and failure. Do not enlarge deadlines or count unadmitted jobs as passes. The earlier elevated-spawn failures in `docs/ideas/counterfactual-helper-evals.md` recur in PR4's controlled 600ms mine-column reproduction; these are fixture setup failures, not evidence of a replay regression.
 - Approval binds the final exact head, including documentation fixes and necessary base integration. Provider refusal is no verdict. Read live branch protection; historical strict-base wording is not current policy. Integrate when conflicts or actual protection require it, not merely because main advanced; changed heads still need fresh approval/checks. Never weaken protection to avoid churn.
-- The current public target is `softmax-universe/craftmax`. A repository name/old PR number alone does not establish identity after replacement. Re-read repository metadata and the exact PR head/base before writes. Public availability is not permission to publish private predecessor work. Existing human holds remain authoritative; no unarchive, visibility change, private-history/tape copy, or automatic port.
+- Public target: `softmax-universe/craftmax`. Old names/PR numbers do not establish identity after replacement: read current metadata and exact PR head/base before writes. Public availability does not authorize private predecessor publication. Human holds remain binding: no unarchive, visibility change, private-history/tape copy or automatic port.
 - Diagnose cancelled lanes separately from preceding failures. PR4 records four lanes whose check annotations explicitly say maximum execution time 15m0s, also on the earlier base. A green PR gate does not prove the full main matrix green; do not invent a cancellation dependency or rerun-as-fix.
 
 ## Suggested mechanisms (not new required gates)
@@ -39,15 +37,9 @@ Reuse existing deterministic regressions rather than duplicate features/proposal
 
 - `node --test --test-name-pattern='builder works from tracked source' driver/test/kit.test.mjs` exercises clean packaging with no SDK prepare (1/1 pass, 0.589s wall on this worker).
 - `node --test evals/test/spawn-position.test.mjs` checks XYZ convergence and policy restoration (6/6 pass, 0.803s wall). These existing guards met the <2s budget here; real delayed Paper qualification is separate and is not a sub-2s guard.
-- Candidate local exact-head preflight: `test -n "$REVIEWED_HEAD" && test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"`, where `REVIEWED_HEAD` comes from independent approval, not the author. This detects only stale binding, not approval authenticity, live protection or CI success. No pipeline/config change is proposed in this scout.
+- Optional exact-head preflight: `test -n "$REVIEWED_HEAD" && test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"`. The independent reviewer supplies `REVIEWED_HEAD`; this checks binding only, not authenticity, protection or CI.
 
-Repository metadata lookup and hosted checks are network-bound: no sub-2s claim. Read current requirements and every required context on the exact head before landing. Postmerge-main obligations explicitly assigned to another card remain with that owner.
-
-## Deduplication and evidence boundary
-
-Scanned all 84 current idea/spec Markdown files, including terminal statuses. Kit and spawn guards already exist; exact-head review already has a quiz row. Keep recurring quiz misses instead of deleting frequency evidence. Consolidate repeated worker text to stay below 4000 estimated tokens per note.
-
-Recent worker/tool transcripts and failure handoffs were inspected read-only; only generalized rules and already-public CI/source references are recorded here. No private transcript text, paths, card identifiers, archive content or tapes are included. No runtime, workflow, protected manifest or publication changes.
+Hosted metadata/check reads are network-bound, not sub-2s guards. Read current requirements and every required exact-head context before landing. Explicitly assigned postmerge-main obligations stay with their owner.
 
 ## Session-friction pass, 2026-12-08
 
@@ -62,8 +54,6 @@ Suggested mechanisms:
 
 - Read authoritative request/session outcome and reconcile observed side effects, then resume the retained WIP/PR. Route infrastructure evidence to its existing owner; no new CraftMax source fix or speculative cross-lane dependency is warranted by these errors alone.
 - Use the appended quiz scenarios as pre-action guards. They are rubric guards, not an automated runtime reconciliation probe; hosted reads have no sub-2s guarantee. Keep separate recurrence rows to retain frequency.
-
-Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs (95 timeout, 252 failed, 22 vetter); these aggregate counts are not 369 distinct root causes. Inspected two builder histories with unreconciled creation, a Fabric builder with save failure and retained WIP, timed-out/failed vetter attempts, and this Scout's repeated missing-skill starts across Mac/Linux placement. None proves an actual lock holder or disk-full condition. An existing manager-owned repair already covers the red demo suite cluster. Exact private run/card references remain in the Scout card handoff, not this public repository. Scanned 107 idea/spec Markdown files including terminal records; no new proposal or fix-main card filed.
 
 ## Connector disconnect diagnosis
 
@@ -84,5 +74,3 @@ Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs
   `node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs`
   Its runnable probe configuration is `session-gotchas-probes.json` in this directory. Opt-in only; not wired into manifest/CI. It passed 1/1 in 0.377s wall including Node startup. Four in-memory negative controls (stale hash, duplicate pair, wrong command, failed exit) each failed as expected in <0.14s; no source/evidence files were edited. The targeted test checks six distinct ID/class pairs, commands, successful story executions, full manifest/hash equality and roof thresholds (`evals/test/d1b-product-evidence.test.mjs:72-90`). It omits expensive historical git-show checks; the full suite remains required where applicable. This guard detects stale or malformed evidence; matching hashes/valid JSON cannot establish genuine execution provenance, so the six real capture runs remain mandatory. Hosted CI/API reads have no sub-2s guarantee.
 - For full-matrix acceptance inspect the specified run's `headSha`, event, all selected jobs and terminal aggregate, not `gh pr checks --required` alone. A cancelled job is not success. Use a typed exact-run wait while pending; a terminal failure requires diagnosis on the existing owner, not unchanged re-dispatch or a duplicate repair card. Ordinary feature cards do not acquire a postmerge-full-matrix wait from this repair-specific requirement.
-
-Scope/evidence: read-only 24h digest reported 262 friction runs (225 failed, 33 timeout, 4 vetter), not distinct root causes. Inspected each of the two owners' latest five comments (or all when fewer), current typed waits and latest run by started_at, plus public exact-head PR/run state. Dedup scanned all 132 idea/spec Markdown files, including terminal records; no new product proposal or backlog item is justified. The existing source test supplies the guard, and recurrence quiz rows are append-only. Private run/card identities stay in the card handoff. No production/workflow/manifest change or CI waiver is proposed.

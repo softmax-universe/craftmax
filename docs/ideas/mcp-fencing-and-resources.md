@@ -39,7 +39,7 @@ created: 2026-12-09
 
 ## Resource subset (MR-1)
 
-The [frozen routed spec](../specs/active/2026-12-10-mcp-readonly-resources.md)
+The [frozen routed spec](../specs/implemented/2026-12-10-mcp-readonly-resources.md)
 implements only read-only stdio manual/state resources. Manual JSON reuses the
 current model-facing tool list; state JSON reuses the guarded helpers projection.
 `driver/test/mcp-resources.test.mjs` checks SDK discovery/read, exact tool/schema

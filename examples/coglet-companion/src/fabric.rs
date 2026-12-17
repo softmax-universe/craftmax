@@ -17,6 +17,8 @@ impl Fabric {
         url: &str,
         token: String,
         events: broadcast::Sender<Value>,
+        telemetry: crate::telemetry::Shared,
+        paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> Result<Self> {
         // The adapter owns authorization, claim checks, deadlines and materials.
         // Local plaintext is intentional; remote adapters must use their TLS path.
@@ -62,6 +64,12 @@ impl Fabric {
                         if v.get("error").is_some() || !v["result"].is_object() {
                             return Err("Fabric hello refused".into());
                         }
+                        {
+                            let mut t = telemetry.lock().map_err(|_| "inspection poisoned")?;
+                            t.connected = true;
+                            t.session = v["result"]["session"].clone();
+                            t.bodies = v["result"]["bodies"].clone();
+                        }
                         return Ok::<_, String>(());
                     }
                 }
@@ -74,6 +82,7 @@ impl Fabric {
         tokio::spawn(async move {
             let mut n = 0u64;
             let mut pending = std::collections::BTreeMap::new();
+            let mut operations = std::collections::BTreeMap::<String, String>::new();
             loop {
                 tokio::select! {
                     call = async {
@@ -83,12 +92,23 @@ impl Fabric {
                             c = rx.recv() => c,
                         }
                     } => {
-                        let Some((method, params, reply)) = call else { break };
-                        pending.retain(|_, reply: &mut oneshot::Sender<Result<Value>>| !reply.is_closed());
+                        let Some((method, mut params, reply)) = call else { break };
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                        let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
+                        if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
+                            let valid=telemetry.lock().map(|t| t.action_authorized(&action)
+                                && follow_intent.as_ref().is_none_or(|intent|
+                                    t.product["active"]["intent"] == *intent
+                                    && t.product["active"]["flight"]["superseded"] != true)).unwrap_or(false);
+                            if !valid || paused.load(std::sync::atomic::Ordering::SeqCst) {let _=reply.send(Err("product dispatch fenced".into()));continue;}
+                        }
                         n += 1;
-                        let id = format!("daemon-{n}");
+                        let id = format!("daemon-{}-{n}",std::process::id());
                         let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
+                        // Sync the dispatch attempt before crossing the adapter boundary.
+                        let recorded=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("dispatch-attempt",&json!(id),&json!(method),Value::Null,"daemon",Value::Null));
+                        if recorded.is_err() {let _=reply.send(Err("trace unavailable; not dispatched".into()));continue;}
+                        operations.insert(id.clone(),method);
                         if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                             let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
                         }
@@ -100,8 +120,17 @@ impl Fabric {
                                 let Ok(v) = serde_json::from_str::<Value>(&text) else { break };
                                 if v["jsonrpc"] != "2.0" { break; }
                                 if let Some(id) = v["id"].as_str() {
-                                    if let Some(reply) = pending.remove(id) { let _ = reply.send(Ok(v)); }
+                                    if let Some(reply) = pending.remove(id) {
+                                        let op=operations.remove(id).unwrap_or_default();
+                                        let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
+                                        let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("result",&json!(id),&json!(op),status,"adapter",v.clone()));
+                                        let _ = reply.send(saved.map(|_|v));
+                                    }
                                 } else {
+                                    if let Ok(mut t)=telemetry.lock(){
+                                        t.wire(&v);
+
+                                    }
                                     let _ = events.send(json!({"type":"fabric.event","data":v}));
                                 }
                             }
@@ -111,6 +140,9 @@ impl Fabric {
                         }
                     }
                 }
+            }
+            if let Ok(mut t) = telemetry.lock() {
+                t.disconnected();
             }
             for (_, reply) in pending {
                 let _ = reply.send(Err("Fabric disconnected; effects uncertain".into()));
