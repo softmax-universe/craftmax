@@ -1,11 +1,8 @@
 # CraftMax worker notes
-- Bench #917: `bench_plan` checks layout; not live proof.
-- App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
-
-Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP/native QUIC fixtures≠acoustics/Paper.
+- Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; independent rehearsal fail-closed).
+Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 
 Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
 
