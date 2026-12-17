@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`83142345cccd6b5887812788216bbc9993b87dfe`. It does not launch `cogletd`, widen its
+`f1a790b2dfd69b6672470c4242ec04e201765bb8`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -298,7 +298,8 @@ fix. Advisory memory timeouts/queue isolation remain outside this pin update.
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
 trusted-local bootstrap provisions private random instance identities, exact
-method grants and signed delegation (24-hour expiry, no automatic renewal),
+method grants and signed delegation (24-hour expiry, renewed on open/live
+refresh through Coglet’s atomic retained receiver API without reviving revocation),
 a signed root code patch, and the explicit per-guest kill switch. The receiver
 validates source/event equality, materializes inbox rows/wakes, pauses, and runs
 one managed native step while preserving the guest step counter and WAL. It

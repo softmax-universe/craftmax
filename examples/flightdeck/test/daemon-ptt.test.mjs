@@ -81,6 +81,25 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     assert.equal(hudResponse.status, 200);
     assert.deepEqual(await hudResponse.json(), { ok: true, scope: 'daemon_ui', in_game: false });
     assert.equal(calls.some(frame => frame.method === 'mc.hud'), false, 'no invented adapter operation');
+    async function hudSnapshot() {
+      const stream = await fetch(ui.origin + '/api/stream');
+      const reader = stream.body.getReader();
+      const text = new TextDecoder().decode((await reader.read()).value);
+      await reader.cancel();
+      return JSON.parse(text.split('\n').find(line => line.startsWith('data:')).slice(5));
+    }
+    const hudFrame = (await hudSnapshot()).panels['voice.hud'];
+    assert.equal(hudFrame.length, 1);
+    assert.deepEqual(hudFrame[0].data, { body: 'h_pip', state: 'partial', text: 'Hello', turn: 'fixture', scope: 'daemon_ui' });
+    const cleared = await client.request('/api/voice/hud', { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'clear', text: '', turn: 'fixture' }) });
+    assert.equal(cleared.status, 200);
+    const clearFrame = (await hudSnapshot()).panels['voice.hud'];
+    assert.equal(clearFrame.length, 1);
+    assert.equal(clearFrame[0].data.state, 'clear');
+    assert.equal(clearFrame[0].data.text, '');
+    assert.equal(clearFrame[0].data.scope, 'daemon_ui');
+    assert.ok(clearFrame[0].sequence > hudFrame[0].sequence);
     const chat = await client.chat('Hello from native ASR', undefined, '11111111-1111-1111-1111-111111111111', { t_ptt_press: 1, t_ptt_release: 2 });
     assert.equal(chat.accepted, true);
     await until(async () => !(await client.roster()).status.busy);
