@@ -1,11 +1,12 @@
 # CraftMax worker notes
+- Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; independent rehearsal fail-closed).
+Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 
 Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
 
-Flightdeck JS orchestration deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness.
+Flightdeck: `examples/flightdeck/README.md`, daemon:25801. JS orchestration deleted; transport smoke≠world/acoustic/readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
 
 - Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
