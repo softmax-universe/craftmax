@@ -251,7 +251,7 @@
   },
   "examples/flightdeck/ui/styles.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "347ba45106aa6b4077760ac5f96952dee685e10a810a4130720c0bc57bb23ca4",
+    "executableSignature": "0674aa446bcd4da77170494e70642f03eedd278c003fe4467e552725103a5b65",
     "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "callCount": 0,
     "sendSites": [],
@@ -267,9 +267,9 @@
   },
   "examples/flightdeck/ui/views.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1330e159f8d0e95112a917b3164790907cffeb8fc8dff38d8114b1aa6c8cd668",
-    "callsSignature": "b8351437fed95eb7a1db48ac2766d76586395430ff74c2f6625db4d95632bf86",
-    "callCount": 441,
+    "executableSignature": "c0c7e51c2e007ef876b11509992c4a080523c6f42b8243d5576e34202fc09dc9",
+    "callsSignature": "f73a3bee4eabf13d9a7b026465b15e7bffa1df55e454b25a89a20f77f5b0265b",
+    "callCount": 473,
     "sendSites": [],
     "imports": []
   },
@@ -327,8 +327,8 @@
   },
   "examples/macos-ptt/capture.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "daa3b6b7ab7968d3b07e8e75dedee82422a3a8473218acde5b04f9b8a7952f58",
-    "callsSignature": "30eae22d801391c31b48d1faf1693e8c88b94419e89a28165fcc9cc7108c1632",
+    "executableSignature": "64ff1a82b91f9a0db5a89a08ae0b2a50648de7ac21d298a02058438ec5e334d9",
+    "callsSignature": "b7f6a63f184321f833ab297867e363f8b70472c2394c89bfe211d72b5fb40e4d",
     "callCount": 63,
     "sendSites": [
       {
@@ -478,9 +478,9 @@
   },
   "examples/macos-ptt/hud.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bfee4cc193e0b73b66af4300547d4ab026b92724e03da1536eb8bfbac095796e",
-    "callsSignature": "2b117fbbcb73bedb8702d6cc70ec425e60774bcaa1a9f6066a1444271785c4bd",
-    "callCount": 22,
+    "executableSignature": "530e04073ce4f261fe66459b5797839f68f84909e881615a485aca3c94e9f24f",
+    "callsSignature": "ec44785f08a7b15605cc2b019dff11e61dde835411cf311163c1c29299f61f2c",
+    "callCount": 23,
     "sendSites": [
       {
         "context": "<module>/createVoiceHud/flush",
@@ -623,9 +623,9 @@
   },
   "examples/macos-ptt/state.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f63eaf42f0f3f3945a6e013091ee570053fa80358d5e6f919f2c1d379086f0e3",
-    "callsSignature": "475b70289a652f3063867accfda05785fcdd1eb4919279a27f96fc3ad45d1728",
-    "callCount": 111,
+    "executableSignature": "e11f74feb7ddcd3dfa7850a41e84017861ad4c7892eb83e3caca0ebb1394d961",
+    "callsSignature": "abd66caae67ef967f1cefc1a22d710b056cd2d8c4ae5806c2674dc0172b10d02",
+    "callCount": 115,
     "sendSites": [
       {
         "context": "<module>/Session/device",

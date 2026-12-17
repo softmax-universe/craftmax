@@ -482,4 +482,94 @@ mod tests {
             ]
         );
     }
+
+    #[tokio::test]
+    async fn final_hud_displays_transcript_for_at_least_two_seconds_across_updates() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let received = Arc::new(Mutex::new(Vec::<String>::new()));
+        let rec_clone = received.clone();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    break;
+                };
+                let Ok((id, kind, pass)) = read_packet(&mut sock).await else {
+                    continue;
+                };
+                assert_eq!((kind, pass.as_str()), (3, "pw"));
+                write_packet(&mut sock, id, 0, "").await.unwrap();
+                write_packet(&mut sock, id, 2, "").await.unwrap();
+                loop {
+                    let mut len_buf = [0u8; 4];
+                    if sock.read_exact(&mut len_buf).await.is_err() {
+                        break;
+                    }
+                    let len = i32::from_le_bytes(len_buf);
+                    let mut body = vec![0u8; len as usize];
+                    if sock.read_exact(&mut body).await.is_err() {
+                        break;
+                    }
+                    let cid = i32::from_le_bytes(body[0..4].try_into().unwrap());
+                    let ckind = i32::from_le_bytes(body[4..8].try_into().unwrap());
+                    let cmd = String::from_utf8_lossy(&body[8..body.len().saturating_sub(2)])
+                        .into_owned();
+                    if ckind == 2 {
+                        rec_clone.lock().unwrap().push(cmd);
+                        let _ = write_packet(&mut sock, cid, 0, "helper: HUD updated").await;
+                    }
+                }
+            }
+        });
+        let state = Arc::new(Mutex::new(HudState {
+            phases: HashMap::new(),
+            order: Vec::new(),
+            desired: None,
+            expires_at: None,
+            last_sent: None,
+        }));
+        let notify = Arc::new(Notify::new());
+        tokio::spawn(run_actor(
+            "127.0.0.1".into(),
+            port,
+            "pw".into(),
+            state.clone(),
+            notify.clone(),
+        ));
+        let hud = RconHud { state, notify };
+        let turn = "44444444444444444444444444444444";
+        hud.update("h_pip", "partial", "Trip come here", Some(turn));
+        hud.update("h_pip", "final", "Trip come here", Some(turn));
+        hud.update("h_pip", "final", "Trip come here", Some(turn));
+        tokio::time::sleep(Duration::from_millis(2100)).await;
+        assert!(
+            !received
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|cmd| cmd.ends_with(" clear")),
+            "final HUD cleared before 2s hold: {:?}",
+            *received.lock().unwrap()
+        );
+        let deadline = tokio::time::Instant::now() + Duration::from_millis(2500);
+        while received.lock().unwrap().last().map(String::as_str)
+            != Some("helper hud h_pip --mood idle clear")
+            && tokio::time::Instant::now() < deadline
+        {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(
+            received
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|cmd| cmd == "helper hud h_pip --mood working 🎙 Trip come here"),
+            "missing final transcript command: {:?}",
+            *received.lock().unwrap()
+        );
+        assert_eq!(
+            received.lock().unwrap().last().map(String::as_str),
+            Some("helper hud h_pip --mood idle clear")
+        );
+    }
 }

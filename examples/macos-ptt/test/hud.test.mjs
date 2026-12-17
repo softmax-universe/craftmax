@@ -58,7 +58,10 @@ test('PCM commit with no partial keeps sending HUD and successful completion sen
   finish({text:'Come here Pip.'});await s.pending;await c.advance(150);
   assert.equal(s.upload,null);
   assert.deepEqual(sent.at(-1),{state:'final',text:'Come here Pip.',turn,t_ptt_press:s.timing.t_ptt_press});
+  assert.equal(c.timers.size,0,'final state stops periodic heartbeat so deck HUD TTL can expire cleanly');
   await c.advance(3500);assert.ok(!sent.some(v=>v.state==='clear'),'expiry belongs to the deck HUD, not Session finally');
+  s.device({type:'focus',active:false});await tick();await c.advance(150);
+  assert.equal(sent.at(-1).state,'final','focus loss after completed turn preserves final HUD');
   s.close();await tick();
 });
 
