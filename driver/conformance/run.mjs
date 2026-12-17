@@ -37,6 +37,23 @@ if (transport !== undefined) {
   if (!['ws','wss','tls'].includes(transport)) { console.error('transport must be ws, wss or tls'); process.exit(2); }
   process.env.CRAFTMAX_TRANSPORT = transport;
 }
+if (only.includes('restart')) {
+  // Explicit disposable profile, never an implicit/default adapter gate.
+  if (only.length !== 1 || transparent || transport || testNamePattern !== undefined || args.includes('--config')) {
+    console.error('restart owns fresh Paper/Velocity/PicoLimbo fixtures; run it alone without endpoint overrides');
+    process.exit(2);
+  }
+  if (planOnly) {
+    console.log('CONFORMANCE PLAN ONLY - restart (owned disposable fixture); no suites executed');
+    process.exit(0);
+  }
+  if (process.env.CRAFTMAX_RESTART_DISPOSABLE !== 'yes') {
+    console.error('restart requires CRAFTMAX_RESTART_DISPOSABLE=yes');
+    process.exit(2);
+  }
+  const child = spawn(process.execPath, ['--test', join(here, 'restart.test.mjs')], {stdio:'inherit', env:process.env});
+  process.exit(await new Promise(resolve => { child.on('exit', code => resolve(code ?? 1)); child.on('error', () => resolve(1)); }));
+}
 if (only.includes('owner')) {
   // Deliberately opt-in: a scripted-input subset, not the full helper suites.
   if (only.length !== 1 || transparent || transport || testNamePattern !== undefined) {
