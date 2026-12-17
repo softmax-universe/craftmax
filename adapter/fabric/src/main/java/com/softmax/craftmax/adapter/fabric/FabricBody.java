@@ -386,6 +386,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState()
             : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        if (!dig && !after.isAir() && before.equals(after)) {
+            Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
+            return new Result("done", "placed", "", evidence);
+        }
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);

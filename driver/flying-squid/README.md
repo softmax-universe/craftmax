@@ -13,7 +13,7 @@ regression-gate score source.
 - Tests exit naturally after client socket closure and child/listen-port cleanup.
   Preserve Mineflayer end listeners until closure so physics timers are cleared.
 
-## Command (future CI; no workflow in this slice)
+## Commands
 
 ```bash
 npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
@@ -43,7 +43,25 @@ Measured on Linux with installed dependencies: cold process/listen startup
 387 ms; course plus cleanup 2228 ms; six-test suite natural exit 7713 ms.
 Dependency installation is separate. Subsequent timings vary by host and are
 printed by the smoke/test commands; this is not a Paper speed comparison.
-Part of #125 only: Azalea and any future CI integration remain separate.
+Part of #125 only; Azalea remains separate.
+
+## Advisory CI
+
+`.github/workflows/flying-squid.yml` runs on relevant package/workflow/idea PRs,
+merge groups and manual dispatch, using Linux and Node 22. It installs only this
+package's lockfile with scripts disabled, then runs the entire existing test
+suite (currently seven tests, including cleanup/failure cases) and the smoke.
+The combined test/smoke command has a 60-second timeout (10-second kill grace);
+the whole job has a five-minute timeout including install and artifact upload.
+Normal success must exit naturally, with the runner's child/listen-port checks;
+the external process-group timeout is a last-resort hang bound, not a pass.
+
+The advisory job retains test TAP, smoke output (including evidence tag, startup
+and course/cleanup timing), and combined wall time/exit status for seven days,
+even on failure. Dependency installation is excluded from that wall time.
+Its read-only token has no persisted checkout credentials or production endpoint.
+No required check is replaced or weakened; this job is not required and is not
+part of Paper or regression-gate membership/fidelity.
 
 ## Evidence class
 
