@@ -147,16 +147,21 @@ test('stories episode keeps observing while the helper emits mixed-outcome recei
     ownedFixture: true, deck, player: { gaze: async () => {} }, latencyBudget: { submit_to_first_action_ms: 20000 },
   });
   assert.doesNotMatch(JSON.stringify(report), /Observation timed out/);
+  assert.equal(report.status, 'completed', JSON.stringify(report));
+  assert.equal(report.results[0].status, 'completed');
   assert.equal(report.results[0].id, 'stories');
   assert.ok(Date.now() - started > 1000, 'build outlasted the base observation budget');
 });
 test('stories episode with a stalled helper (no new receipts) still fails at the base budget', async t => {
   const output = mkdtempSync(join(tmpdir(), 'stories-stalled-'));
   t.after(() => rmSync(output, { recursive: true, force: true }));
-  const { deck } = storiesDeck({ workMs: 60000, receiptsWhileBusy: false });
+  const { started, deck } = storiesDeck({ workMs: 60000, receiptsWhileBusy: false });
   const report = await run({ episode: 'stories', output, timeoutMs: 1000 }, {
     ownedFixture: true, deck, player: { gaze: async () => {} },
   });
   assert.equal(report.status, 'failed');
   assert.match(report.results[0].reason, /Observation timed out; action not retried/);
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 2000,
+    `stalled observation must exhaust its 1000ms budget, not the 3000ms progress cap: ${elapsed}ms`);
 });
