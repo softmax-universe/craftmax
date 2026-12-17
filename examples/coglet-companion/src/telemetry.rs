@@ -230,6 +230,11 @@ impl Telemetry {
             "owner":authority,"active":self.product["active"]["correlation"],"binding":self.binding}),
         )
     }
+    pub fn custody_matches(a: &Value, b: &Value) -> bool {
+        ["epoch", "body", "session", "owner"]
+            .iter()
+            .all(|k| a[*k] == b[*k])
+    }
     pub fn claim_voice(&mut self, turn: &str) -> Result<()> {
         if self.voice_attempts.len() >= 4096 || !self.voice_attempts.insert(turn.into()) {
             return Err(
