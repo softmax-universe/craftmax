@@ -111,3 +111,23 @@ pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serd
     source_ok && receipt["result"].is_object() && matches!(receipt["result"]["status"].as_str(),
         Some("done" | "uncertain" | "rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout" | "needs_help"))
 }
+
+pub(crate) fn receipt_done(row: &Value) -> bool {
+    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
+}
+/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
+pub(crate) fn receipt_complete(row: &Value) -> bool {
+    let truncated = row["outcome"]["truncated"] == true;
+    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
+    receipt_done(row)
+        && match skipped {
+            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
+            Some(list) if truncated => list.is_empty(),
+            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            None => {
+                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
+                !(composite && truncated)
+            }
+        }
+}
