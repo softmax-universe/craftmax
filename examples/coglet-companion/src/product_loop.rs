@@ -24,6 +24,10 @@ const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 
+pub(super) fn is_superseded_dispatch(err: &str) -> bool {
+    err.contains("product dispatch superseded")
+}
+
 fn current(t: &Shared, paused: &AtomicBool, request: &Value, model: bool) -> Result<()> {
     let t = t.lock().map_err(|_| "inspection poisoned")?;
     let active = &t.product["active"];
@@ -131,6 +135,28 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     text.ok_or("model completion unavailable".into())
 }
 
+fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
+    let has_steer = journal["events"]
+        .as_array()
+        .is_some_and(|events| events.iter().any(|e| e["kind"] == "user.steer"));
+    if !has_steer {
+        return None;
+    }
+    let hex_raw = journal["output_files"]["/data/minecraft-product.json"].as_str()?;
+    let bytes = hex::decode(hex_raw).ok()?;
+    let state: Value = serde_json::from_slice(&bytes).ok()?;
+    let flight = &state["active"]["flight"];
+    if flight["superseded"] != true {
+        return None;
+    }
+    let id = flight["id"].as_str()?;
+    let op = flight["op"].as_str()?;
+    if matches!(op, "mc.query" | "mc.stop" | "factory.request") {
+        return None;
+    }
+    Some((id.to_owned(), op.to_owned()))
+}
+
 pub(crate) async fn pump(
     api: crate::daemon::Api,
     root: std::path::PathBuf,
@@ -139,7 +165,33 @@ pub(crate) async fn pump(
     paused: Arc<AtomicBool>,
     fabric: Option<Fabric>,
 ) {
+    let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
     while let Some(journal) = rx.recv().await {
+        if let Some((flight_id, _op)) = superseded_steer_flight(&journal) {
+            let stop_body = telemetry.lock().ok().and_then(|t| {
+                (!paused.load(Ordering::SeqCst)
+                    && t.connected
+                    && t.product["active"]["flight"]["id"] == flight_id
+                    && t.product["active"]["flight"]["superseded"] == true)
+                    .then(|| t.binding["body"].as_str().map(str::to_owned))
+                    .flatten()
+            });
+            if let (Some(body), Some(f)) = (stop_body, fabric.clone()) {
+                if let Some(prev) = pending_stops.remove(&body) {
+                    let _ = prev.await;
+                }
+                let target = body.clone();
+                let handle = tokio::spawn(async move {
+                    let _ = f
+                        .call(
+                            "mc.stop".into(),
+                            json!({"body": target, "args": {}, "deadline_s": 5}),
+                        )
+                        .await;
+                });
+                pending_stops.insert(body, handle);
+            }
+        }
         for request in journal["llm_requests"].as_array().into_iter().flatten() {
             let (request, t, p, r, api) = (
                 request.clone(),
@@ -178,6 +230,15 @@ pub(crate) async fn pump(
                 )
             })
         {
+            if action["capability"] != "factory.request" {
+                let body_key = telemetry
+                    .lock()
+                    .ok()
+                    .and_then(|t| t.binding["body"].as_str().map(str::to_owned));
+                if let Some(handle) = body_key.and_then(|b| pending_stops.remove(&b)) {
+                    let _ = handle.await;
+                }
+            }
             let (action, t, p, f, api) = (
                 action.clone(),
                 telemetry.clone(),
@@ -229,10 +290,12 @@ pub(crate) async fn pump(
                 } else {
                     Err("native operation unavailable".into())
                 };
-                // Preserve actual wire receipt; an unavailable transport is explicitly
-                // uncertain, never a fabricated adapter done/idle result.
+                // Preserve actual wire receipt; only a pre-dispatch superseded fence is cleanly cancelled.
                 let outcome = match result {
                     Ok(v) => json!({"source":"adapter","result":v["result"]}),
+                    Err(ref err) if is_superseded_dispatch(err) => {
+                        json!({"source":"adapter","result":{"status":"cancelled","code":"superseded"}})
+                    }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
                 let _ = api

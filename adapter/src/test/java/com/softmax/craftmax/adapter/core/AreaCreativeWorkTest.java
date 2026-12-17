@@ -109,4 +109,26 @@ class AreaCreativeWorkTest {
             previousY=c.y();previousDepth=depth;
         }
     }
+    @Test void drainsTwoThousandAirCellsInOneTickWithoutQuadraticClaimScans() {
+        CreativeWorld airWorld=new CreativeWorld(){
+            @Override public int maxAreaCells(){return 2000;}
+            @Override public boolean clearAir(Action a){return true;}
+        };
+        airWorld.boundary=2000;
+        airWorld.submit(action("mc.clear_area",box(0,1,0,1999,1,0)));
+        airWorld.tick(1);
+        assertEquals(1,airWorld.results.size());
+        assertEquals("area_cleared",airWorld.results.getFirst().code());
+        assertEquals(2000,((List<?>)airWorld.results.getFirst().evidence().get("skipped")).size());
+
+        int[] claimChecks={0};
+        CreativeWorld unclaimed=new CreativeWorld(){
+            @Override public int maxAreaCells(){return 2000;}
+            @Override public boolean claimedBlock(AreaWork.Cell c){claimChecks[0]++;return false;}
+        };
+        unclaimed.submit(action("mc.clear_area",box(0,1,0,1999,1,0)));
+        unclaimed.tick(1);
+        assertEquals(0,unclaimed.results.size());
+        assertTrue(claimChecks[0]<150_000,"unclaimed layer scans must stay bounded at fastLimit=64, got "+claimChecks[0]);
+    }
 }
