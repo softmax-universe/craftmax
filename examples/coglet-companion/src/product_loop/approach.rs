@@ -185,10 +185,13 @@ pub(super) async fn call_with_approach(
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
+        // A canopy can occlude every elevated viewpoint. Reach refusals need
+        // lateral views at target height; self-overlap still needs an elevated
+        // escape. Keep the same bounded set of four cardinal fallbacks.
         for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
             let target = json!({
                 "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
-                "y": y.saturating_add(2).clamp(-64, 319),
+                "y": (if reach { y } else { y.saturating_add(2) }).clamp(-64, 319),
                 "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
             });
             if !candidates.contains(&target) {
@@ -262,6 +265,23 @@ mod tests {
         args: Value,
         responses: Vec<Value>,
     ) -> (Value, Vec<Value>) {
+        let mut idx = 0usize;
+        run_creative_place_responder(pos, args, move |_| {
+            let result = responses
+                .get(idx)
+                .or_else(|| responses.last())
+                .cloned()
+                .unwrap();
+            idx += 1;
+            result
+        })
+    }
+
+    fn run_creative_place_responder(
+        pos: Value,
+        args: Value,
+        mut respond: impl FnMut(&Value) -> Value + Send + 'static,
+    ) -> (Value, Vec<Value>) {
         tokio::runtime::Runtime::new().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("ws://{}", listener.local_addr().unwrap());
@@ -274,13 +294,11 @@ mod tests {
                     "jsonrpc": "2.0", "id": "hello",
                     "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
                 }).to_string().into())).await.unwrap();
-                let mut idx = 0usize;
                 while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
                     let req: Value = serde_json::from_str(&txt).unwrap();
                     let id = req["id"].clone();
+                    let result = respond(&req);
                     tx_calls.send(req).unwrap();
-                    let result = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
-                    idx += 1;
                     ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                         "jsonrpc": "2.0", "id": id, "result": result
                     }).to_string().into())).await.unwrap();
@@ -362,9 +380,45 @@ mod tests {
         );
         assert_eq!(
             calls[3]["params"]["args"],
-            json!({"x": 345, "y": 80, "z": 8, "r": 1})
+            json!({"x": 345, "y": 78, "z": 8, "r": 1})
         );
         assert_eq!(calls[3]["params"]["deadline_s"], 15);
+    }
+
+    #[test]
+    fn christmas_tree_side_approach_retries_below_canopy() {
+        // Loopback geometry fixture, not a physical Fabric acceptance claim:
+        // elevated endpoints remain occluded; a lateral endpoint at ornament
+        // height has an unobstructed ray. The receipt producer uses the actual
+        // requested endpoint instead of scripting success on the Nth retry.
+        let args = json!({"x": 344, "y": 78, "z": 8, "block": "minecraft:red_wool"});
+        let mut feet = json!({"x": 340, "y": 77, "z": 8});
+        let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
+            if req["method"] == "mc.goto" {
+                feet = req["params"]["args"].clone();
+                return json!({"status": "done", "code": "arrived", "evidence": {"pos": feet}});
+            }
+            if feet["y"] == 78 && feet["x"] == 346 && feet["z"] == 8 {
+                json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+            } else {
+                rej("out_of_reach")
+            }
+        });
+        assert_eq!(
+            out["result"]["code"], "placed",
+            "recovery must try a viewpoint below the canopy"
+        );
+        assert_eq!(calls.len(), 5);
+        assert_eq!(
+            calls[3]["params"]["args"],
+            json!({"x": 346, "y": 78, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[4]["params"]["args"], args);
+        assert!(
+            calls
+                .iter()
+                .all(|c| c["params"]["_product_action"] == "act_1")
+        );
     }
 
     #[test]
