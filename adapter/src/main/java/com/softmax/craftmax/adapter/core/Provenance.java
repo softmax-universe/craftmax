@@ -32,7 +32,19 @@ public final class Provenance {
     private final Store store;
     private final Map<ChunkKey, Map<Cell, String>> loaded = new HashMap<>();
 
-    public Provenance(Store store) { this.store = Objects.requireNonNull(store); }
+    public record Change(Cell cell, String before, String after) {}
+    private final java.util.function.Consumer<Change> changed;
+
+    public Provenance(Store store) { this(store, change -> {}); }
+    public Provenance(Store store, java.util.function.Consumer<Change> changed) {
+        this.store = Objects.requireNonNull(store);
+        this.changed = Objects.requireNonNull(changed);
+    }
+
+    /** Snapshot of the existing ledger, not a second placement store. Host must fence loaded chunks. */
+    public Map<Cell, String> entries(String world, int cx, int cz) {
+        return Map.copyOf(chunk(new Cell(world, cx << 4, 0, cz << 4)));
+    }
 
     public static String human(String playerId) { return "human:" + checked(playerId); }
 
@@ -59,13 +71,21 @@ public final class Provenance {
         Objects.requireNonNull(by);
         if (!by.startsWith("human:") && !by.startsWith("helper:")) throw new IllegalArgumentException("invalid provenance");
         Map<Cell, String> m = chunk(cell);
-        if (!by.equals(m.put(cell, by))) save(cell, m);
+        String before = m.put(cell, by);
+        if (!by.equals(before)) {
+            save(cell, m);
+            changed.accept(new Change(cell, before, by));
+        }
     }
 
     /** Break, burn, explosion or fluid replacement: the block is gone. */
     public void clear(Cell cell) {
         Map<Cell, String> m = chunk(cell);
-        if (m.remove(cell) != null) save(cell, m);
+        String before = m.remove(cell);
+        if (before != null) {
+            save(cell, m);
+            changed.accept(new Change(cell, before, null));
+        }
     }
 
     /** Piston push or pull. Atomic: every source is read before any destination is written, and a

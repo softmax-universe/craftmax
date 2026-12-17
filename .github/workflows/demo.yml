@@ -513,6 +513,7 @@ jobs:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
       CRAFTMAX_CREATIVE_HELPER: ${{ matrix.shard == 'interact-modern' && 'true' || 'false' }}
+      CRAFTMAX_PROVENANCE_BROADCAST: ${{ matrix.shard == 'provenance' && 'true' || 'false' }}
       CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
@@ -547,6 +548,10 @@ jobs:
             suites: ""
             extra: ""
           - shard: interact-modern
+            transport: ws
+            suites: ""
+            extra: ""
+          - shard: provenance
             transport: ws
             suites: ""
             extra: ""
@@ -604,6 +609,14 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_INTERACT_PAPER=1 node --test connector/paper/interact.test.mjs
+      - name: Committed provenance plugin-channel acceptance and disabled control
+        if: matrix.shard == 'provenance'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/conformance/provenance-broadcast.test.mjs
+          demo/server.sh down
+          CRAFTMAX_PROVENANCE_BROADCAST=false demo/server.sh up
+          CRAFTMAX_EXPECT_BROADCAST=false node --test driver/conformance/provenance-broadcast.test.mjs
       - name: Install Connector for typed build conformance
         if: matrix.shard == 'build'
         run: npm --prefix connector ci --no-audit --no-fund

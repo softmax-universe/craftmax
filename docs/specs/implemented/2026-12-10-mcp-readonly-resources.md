@@ -1,6 +1,6 @@
 ---
 proposal_id: mcp-readonly-resources
-status: active
+status: shipped
 priority: medium
 origin: "critic:craftmax-saturation"
 source: docs/ideas/mcp-fencing-and-resources.md
@@ -10,7 +10,7 @@ critic_verdict: auto_approved
 requires_human_choice: false
 patch_kind: capability
 subsystems: [driver, ideas_and_specs]
-touched_paths: [driver/src/mcp.mjs, driver/test/mcp-resources.test.mjs, docs/ideas/mcp-fencing-and-resources.md, docs/specs/active/2026-12-10-mcp-readonly-resources.md]
+touched_paths: [driver/src/mcp.mjs, driver/test/mcp-resources.test.mjs, docs/ideas/mcp-fencing-and-resources.md, docs/specs/implemented/2026-12-10-mcp-readonly-resources.md]
 estimate:
   slices: 1
   cost_usd_p50: 3.5
@@ -30,7 +30,7 @@ approved_at: "2026-12-10T05:21:32+00:00"
 
 ## 1. Problem & Measurable Target
 
-The MCP server already derives tools from the wire schemas, but advertises only
+At promotion (before PR #223), the MCP server derived tools from the wire schemas, but advertised only
 `tools` and has no resources (`driver/src/mcp.mjs:63-71`). Agents must poll tool
 calls to find the same local helper snapshot. Expose two discoverable, read-only
 resources without adding a transport, credential store, writer or world query.
@@ -84,8 +84,9 @@ Do not invent a process-exclusion prerequisite: the reads add no writer.
     npm --prefix driver test
     repopt doctor . --run-probes --quiz
 
-The new test file is an implementation deliverable, not claimed to exist today.
-Focused in-memory tests must demonstrate:
+The test file was delivered by PR #223. The frozen acceptance cases below
+are retained; the reconciliation evidence at the end records current results.
+Focused in-memory tests demonstrate:
 
 1. SDK client discovery/read round-trip for both URIs; unknown URI error.
 2. Parsed manual parity with `tools/list`, including strict preview projection
@@ -114,7 +115,7 @@ wire schemas, adapter, credential handling and action ID machinery untouched.
 
 ## 5. Decomposition Slices
 
-1. MR-1 (one PR, driver): implement both read-only stdio resources and all
+1. MR-1 — delivered by PR #223 (historical frozen scope): implement both read-only stdio resources and all
    focused parity/lifecycle/privacy/zero-effect tests; run driver acceptance,
    independent cold review, exact-head CI and merge to main. Commit this frozen
    routed spec with implementation. In the parent idea, record only this subset
@@ -149,3 +150,34 @@ resource implementation. Effective main protection requires regression-gate,
 regression-gate-physical, demo, repopt-hygiene, villager-pack and
 require-job-timeouts; admin enforcement is on. Inherited rulesets and effective
 branch rules returned empty arrays; repository acceptance still applies.
+
+## Delivery reconciliation (2026-12-14)
+
+Audited on main `f7175f96` (not a new implementation request). Delivery cost,
+worker runs and active minutes were not recovered; estimates above remain
+forecasts, not actuals. No physical/Paper, live-model or production metric claim.
+
+MR-1 is complete: [PR #223](https://github.com/softmax-universe/craftmax/pull/223)
+merged 2026-12-10T10:24:58Z as
+`bbfb26362fa5c84cfdce622d62fbea4ae41c1386`, verified ancestor of audited main.
+[Independent exact-head approval](https://github.com/softmax-universe/craftmax/pull/223#issuecomment-7577909282)
+references final head `0baeaddc75d64d3dc6ec88a363e11cb92e5ee0b8`.
+`gh pr checks 223 --required` reports all six required checks pass
+(regression-gate, regression-gate-physical, demo, repopt-hygiene, villager-pack,
+require-job-timeouts). These are original delivery checks, not this docs PR's CI.
+
+| Contract / acceptance | Source and exercised proof | Outcome |
+| --- | --- | --- |
+| Discovery, exact two URIs, MIME/description, unknown URI denial (case 1) | `driver/src/mcp.mjs:74-95`; `driver/test/mcp-resources.test.mjs:74-111` | Pass |
+| Same tools/manual projection, strict schema and trusted-field exclusion (case 2) | `mcp.mjs:32-69,81-86`; resource test `:83-106` | Pass |
+| Live guarded helpers equality, empty/no-state/fresh/multiple/gone/reappearance, closed/disconnected and private-fault refusal (case 3) | `mcp.mjs:71-73,87-94,108-110`; resource test `:113-164,186-206` | Pass |
+| Local-only zero-effect reads including failure; no extra config/env/event/chat/authority disclosure (cases 4-5) | Handler has only tool/helper serialization and `session.check()`; resource test `:17-45,108-110,137-206` spies and projection immutability assertions | Pass |
+| Existing tool, random IDs, preview/Stop custody, text/admission behavior; no new transport/schema (case 6 / boundary) | `driver/test/mcp.test.mjs`; full driver suite; delivery diff restricted to MCP resources, tests, census and subset docs | Pass |
+
+Executed exact section 3 dependency install and focused command: 14/14 pass
+(six resource tests plus eight existing MCP tests). `npm --prefix driver test`:
+2,063 pass, zero failures, one existing environment-gated skip (not a pass).
+The skip is unrelated to these resource acceptance cases. Repository-wide
+fast/doctor results are recorded below; no MR-1 clause remains unknown or failed.
+Only MR-1 is shipped. Parent #135 stays open/unshipped: HTTP, generation takeover
+and idempotency are still outside this delivered subset.

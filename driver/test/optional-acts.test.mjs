@@ -305,8 +305,8 @@ test('optional schemas enforce evidence bounds and all new examples validate as 
       const bad=structuredClone(r);delete bad.evidence[field];assert.equal(validateResult(op,bad).ok,false);
     }
     const bad=structuredClone(r);bad.evidence.skipped=[{pos:pos(0),code:'unseen'}];assert.equal(validateResult(op,bad).ok,false);
-    bad.evidence.skipped=Array.from({length:97},()=>({pos:pos(0),code:'already_air'}));assert.equal(validateResult(op,bad).ok,false);
-    bad.evidence.skipped=[];bad.evidence.changed=Array.from({length:97},()=>({pos:pos(0),from:dirt,to:air}));assert.equal(validateResult(op,bad).ok,false);
+    bad.evidence.skipped=Array.from({length:2001},()=>({pos:pos(0),code:'already_air'}));assert.equal(validateResult(op,bad).ok,false);
+    bad.evidence.skipped=[];bad.evidence.changed=Array.from({length:2001},()=>({pos:pos(0),from:dirt,to:air}));assert.equal(validateResult(op,bad).ok,false);
   }
   for(const which of ['valid','invalid'])for(const name of readdirSync(`${SPEC_DIR}/examples/${which}`)) {
     if(!/mc\.(clear_area|fill_area|blueprint)|invalid_region/.test(name))continue;

@@ -1,12 +1,15 @@
 # CraftMax judge notes
 
+Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
+
 Flightdeck JS orchestration is deleted; historical Deck notes below are not active
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
-Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy JS fixtures deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Resident daemon proof requires multiple real native commits, retained PID/no children, SSE frames, direct authenticated WebSocket RPC and restart high-water continuity. Loopback wire tests are not physical Fabric world or autonomous LLM proof.
+- Azalea owner suite is opt-in (`OWNER_CLIENT=azalea`) and only join/chat/walk/look/point/teardown. Require RCON effect witnesses on disposable supported Paper; local observations/Spawn are not full helper parity. Preserve unsupported-version refusal; qualify chat against stale-effect/no-send controls. Commands: `driver/test-clients/azalea-owner/README.md`.
 
 - Native schema/guest parity: check 32-step boundary and optional inline brief through the provider port; pump budget must drain 64 full rounds. Verify separated invalid drafts recover, three consecutive invalid drafts stop, and player follow preserves its target with a five-second leg. Manifest subscriptions must include steering, Factory commit and not-dispatched events.
 
@@ -41,6 +44,9 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
+
+- Fork probe: `evals/replay/README.md` defines the offline-only slot binding. Publish only `report`, never private state/diffs. Fixtures do not qualify real mind/world replay; unsupported bindings must reject.
+
 ## Packaging and replay
 
 - Receipt: ack<250ms w/ delayed model; 💭≠PTT HUD; missing stages=null.
@@ -52,3 +58,4 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
 - Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.
+- Resident inspection acceptance must run resident-product.test.mjs with COGLET_BIN (default Node-only run skips it). Require native held-model/held-receipt busy, committed chat, contiguous durable trace, proxy byte equality and restart no-replay. This remains loopback evidence, not physical Fabric/live inference.
