@@ -25,6 +25,7 @@ mod normalize;
 mod observation;
 mod product_loop;
 mod provision;
+mod rcon;
 mod telemetry;
 mod voice;
 const REVISION: &str = "83142345cccd6b5887812788216bbc9993b87dfe";

@@ -19,6 +19,8 @@ test('Softmax voice/text companion HTTP contract maps correlated daemon speech a
     emit({ capability:'product.report', correlation_id:body.correlation_id, args:{status:'planning'} });
     emit({ capability:'face.say', correlation_id:'unrelated', args:{text:'private sibling'} });
     emit({ capability:'face.mood', correlation_id:body.correlation_id, args:{name:'happy',intensity:800,duration_ms:500} });
+    emit({ capability:'face.say', correlation_id:body.correlation_id, args:{text:'On it.'} });
+    emit({ capability:'product.report', correlation_id:body.correlation_id, args:{status:'working'} });
     emit({ capability:'face.say', correlation_id:body.correlation_id, args:{text:'Hello from Pip.'} });
     emit({ capability:'product.report', correlation_id:body.correlation_id, args:{status:'done'} });
   });
@@ -34,7 +36,7 @@ test('Softmax voice/text companion HTTP contract maps correlated daemon speech a
     assert.equal(response.status,200);
     const output = await reading;
     const events = output.trim().split('\n\n').map(line => JSON.parse(line.slice(6)));
-    assert.deepEqual(events,[{type:'face_mood',turn_id:id,name:'happy',intensity:800,duration_ms:500},{type:'speech_reply',turn_id:id,text:'Hello from Pip.',chunk:0,final_chunk:true}]);
+    assert.deepEqual(events,[{type:'face_mood',turn_id:id,name:'happy',intensity:800,duration_ms:500},{type:'speech_reply',turn_id:id,text:'On it.',chunk:0,final_chunk:false},{type:'speech_reply',turn_id:id,text:'Hello from Pip.',chunk:1,final_chunk:true}]);
     assert.match(posts.at(-1).correlation_id,/^[0-9a-f]{32}$/);
     assert.deepEqual(posts.at(-1),{text:'hello',correlation_id:posts.at(-1).correlation_id,steering:false,source});
     abort.abort();
