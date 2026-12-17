@@ -27,7 +27,8 @@ fn edits_repairs_and_story_extensions_need_no_planning_round() {
         assert!(!guidance.contains("round 1 must"));
         let instruction = p["instruction"].as_str().unwrap();
         for rule in ["up to 32", "NEVER emit manual mc.goto before mc.fill_area or mc.place",
-            "auto-approach handles positioning", "serpentine order", "finish one contiguous zone"] {
+            "auto-approach handles positioning", "for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first",
+            "serpentine order", "finish one contiguous zone"] {
             assert!(instruction.contains(rule), "missing build guidance: {rule}");
         }
         decide(&mut h, &corr, json!({"action":place()}));
@@ -51,6 +52,75 @@ fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
         "surface_y + 3", "Do not bury supports", "Query missing support and clearance",
         "gaze alone does not establish the whole footprint"] {
         assert!(instruction.contains(rule), "missing surface-height guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["exact authenticated owner gaze target", "solid sealed stone basin floor",
+        "closed stone rim", "central stone pedestal and spout", "water source blocks",
+        "water last", "interrupted or refused water placement is not done"] {
+        assert!(guidance.contains(rule), "missing fountain guidance: {rule}");
+    }
+}
+// #854: the former high spout spilled over the 5x5 rim and outside the audit
+// region. Assert the containment policy reaches the actual planner request,
+// rather than testing only an unused prompt constant. This is prompt-contract
+// coverage, not a fluid simulation or live-model/world completion claim.
+#[test]
+fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "7x7 outer rim with a 5x5 basin interior",
+        "3x3 water interior around the central pedestal inside a 5x5 outer rim",
+        "Keep the spout low (1 block above the narrow central pedestal)",
+        "Finish stone work before filling",
+        "unobstructed, face-connected spillway down into the basin",
+        "water never overflows outside the rim into surrounding air",
+        "a decorative cap must not isolate the water",
+        "inspect both the basin water and the elevated water spout before claiming completion",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_guidance_preserves_minimum_basin_capacity() {
+    // Issue #851: a pinched 5x5 round rim left only four water cells.
+    // Exercise the actual planner prompt, not just the guidance constant.
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at least 8 water blocks at basin floor+1",
+        "7x7 outer rim with a 5x5 basin interior", "3x3 water interior",
+        "never pinching interior water corners down to 4 cells", "spout low", "water never overflows"] {
+        assert!(guidance.contains(rule), "missing basin sizing guidance: {rule}");
+    }
+}
+#[test]
+fn fountain_spout_is_water_above_the_pedestal_not_a_stone_cap() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    // #882's physical scan had basin water at 78, stone at 78/79, then a
+    // stone_brick_wall at 80: a decorative finial, not a flowing fountain.
+    for rule in ["basin water level B", "stone at B and B+1", "minecraft:water at B+2",
+        "not a stone wall, slab or decorative finial", "leave the spout cell empty until water placement",
+        "inspect both the basin water and the elevated water spout"] {
+        assert!(guidance.contains(rule), "missing spout guidance: {rule}");
+    }
+}
+#[test]
+fn gaze_grounded_small_builds_skip_planning_before_first_action() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "do not select a planning skill first",
+        "dispatch an action", "Reserve planning skills for multi-object sites"] {
+        assert!(guidance.contains(rule), "missing latency guidance: {rule}");
     }
 }
 #[test]

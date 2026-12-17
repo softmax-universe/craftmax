@@ -88,6 +88,10 @@ public final class TaskRunner {
         if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;
         }
+        if (SurvivalWork.HAZARDS.contains(a.op()) && survivalAction &&
+            (body.survival().hazards()==null || !body.survival().hazards().enabled(a.op()))) {
+            done.accept(Result.rejected("unsupported","hazard operation disabled")); return;
+        }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
         if (recipeAction) {
             task = newTask(a, done, generation);
@@ -155,7 +159,7 @@ public final class TaskRunner {
         if (hit != null) {
             if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
             reflex = hit;
-            if (task != null && now - Math.max(suspendedAt, task.created) >= 12000) {
+            if (task != null && task.paused + Math.max(0, now - Math.max(suspendedAt, task.created)) >= 12000) {
                 finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
@@ -166,7 +170,8 @@ public final class TaskRunner {
             owner++; reflex = null; unstuckUntil = 0; body.stopNavigation();
             if (task != null) {
                 long pause = Math.max(0, now - Math.max(suspendedAt, task.created));
-                task.deadline += pause; task.until += pause; task.paused += pause;
+                long extend = Math.min(pause, Math.max(0L, 12000L - task.paused));
+                task.deadline += extend; task.until += extend; task.paused += extend;
                 task.flight = null; task.leg = null;
                 Task resumed = task;
                 if (resumed.blocks != null) {

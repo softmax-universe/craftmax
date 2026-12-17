@@ -942,7 +942,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return cell.y() >= w.getMinHeight() && cell.y() < w.getMaxHeight()
                 && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
         }
-        @Override public int maxAreaCells() { return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.MAX_CELLS)); }
+        @Override public int maxAreaCells() { return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.DEFAULT_CELLS)); }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
         public RecipeWork.Port recipes() { return new RecipeWorld(entity, inventory, this::protectionActor, this::claimed); }

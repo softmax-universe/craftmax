@@ -32,12 +32,14 @@ requires its separate full35/both-class readiness gate. See
 
 Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-ref origin/main` (CI uses the exact PR base via `CRAFTMAX_GATE_BASE`) and `repopt doctor . --run-probes`. This structural guard is not semantic proof; reviewers must still check capability ownership and stub deletion.
 
-## Required Invariant: Mac Capacity Is Discovered Fresh, Never Hardcoded
+## Required Invariant: Authorized Mini One Placement, Fresh Mac Health
+
+David's explicit Lane Chat directive (2026-12-15) is: "why do you need me to confirm when I specifically asked you to use Mini One? Get all this work scheduled and running". This supersedes unknown-host-selection waits and the earlier candidate-only treatment of Mini One.
 
 - `daveey-mini-0` is **intentionally unavailable** (owner ruling: "Mac Mini 0 is down for now. We should have removed it from our fleet"). It is excluded from every active fleet, runner, dispatch and native-acceptance target selection until the owner explicitly restores it. Its absence is not a transient SSH failure: do not retry it, auto-repair it, or power it on, and do not delete its credentials or data (exclusion is a registry state, not a destructive removal).
-- No card, spec, runbook, workflow or note may name a specific Mac host as the required target. Work that needs a Mac (native Swift/AppKit builds, `CraftMax.app`, `examples/macos-ptt`, real Minecraft/Fabric acceptance) MUST discover eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers` capabilities `macos`/`swift`, `status=online`, not retired/draining/held, plus a live read-only probe such as `swiftc --version`). A host seen online in an earlier run, or listed as a candidate (e.g. `daveey-mini-1`), is not verified until the probe passes in the current run.
+- CraftMax.app native build and GUI acceptance MUST use authorized `daveey-mini-1` (Mini One). Verify scheduler worker `mini` maps to Mini One using current registry identity and a live read-only host/toolchain probe; repair mismatched placement through supported fleet controls. Fresh discovery verifies health and identity, not whether David must choose a host again. Do not ask for host-choice reconfirmation or redispatch native acceptance onto Linux. Other Mac work still discovers eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers`, `macos`/`swift` capabilities, online, not retired/draining/held, and a current toolchain probe).
 - Never move heavy builds or native acceptance onto David's MacBook Pro (`mbp`/`macbook`) as a fallback. If no eligible Mac passes discovery, park on a typed capability wait; do not substitute Node/mock/replay evidence for real native acceptance.
-- Waits, holds and handoff notes that name only an excluded host are obsolete: replace them with a capability-based wait or alternate-capacity work, and preserve unrelated holds and the real native acceptance, world-identity and authentication gates.
+- Obsolete excluded-host or unknown-Mac-selection waits must be cleared/replaced without disturbing unrelated holds. Preserve existing app implementation owner `t_651a0891f3504052` / PR #509 and its Mac build/test progress; no duplicate app writer or synthetic work from superseded specs. Its scope remains lifecycle/Fabric implementation, actual native command delivery and window-switch acceptance, independent review, required CI, merge and safe deployment. Host selection is authorized; TCC/login consent, world identity, no destructive world actions and safe owned-process shutdown remain mandatory. See [app acceptance runbook](docs/runbooks/craftmax-app-mini-one.md).
 - Fleet registry changes (retire, disable, restore) belong to the Aurora/hermes-hub fleet owner, not this repository; route them there and cite the registry readback.
 
 Suggested mechanism: `docs/specs/active/2026-12-14-mac-capacity-discovery.md` and its guard `python3 scripts/check_mac_capacity_contract.py` (also run in the `repopt` CI workflow). The guard is a static drift check, not proof of fleet state; take registry readbacks from the live control plane.
@@ -57,9 +59,10 @@ The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
 comes from `/api/stream` and inputs forward to `/api/command`. It performs no
 model readiness probes, idle polling, receipt commits or runtime lifecycle work.
 The daemon's `/health` is forwarded unchanged; it is not the historical native
-Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
-stream gaps and reconnects remain visibly incomplete, and unknown spend stays
-unknown. See `examples/flightdeck/README.md` and
+Deck's readiness aggregation. Retained panel snapshots restore only the bounded
+current-daemon-process projection, never durable history or execution authority.
+Metadata-only snapshots and stream gaps remain visibly incomplete; unknown spend
+stays unknown. See `examples/flightdeck/README.md` and
 `test/daemon-flightdeck.test.mjs` for transport/UI acceptance. The legacy JS composition and launch fixtures are deleted.
 `node scripts/smoke-coglet-demo.mjs` verifies the real daemon and Chromium UI,
 not live inference, world completion or acoustic quality.

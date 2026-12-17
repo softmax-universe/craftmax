@@ -11,6 +11,51 @@ import { once } from 'node:events';
 import { launch } from '../examples/flightdeck/run.mjs';
 import { openDeck, uiHygiene } from './smoke-coglet/dom.mjs';
 
+const liveOriginArg = (() => {
+  const idx = process.argv.indexOf('--live-origin');
+  if (idx !== -1 && process.argv[idx + 1]) return process.argv[idx + 1];
+  return process.env.CRAFTMAX_SMOKE_ORIGIN?.trim() || null;
+})();
+
+if (liveOriginArg) {
+  // Non-inference live S0/S8 gate against a caller-managed Flightdeck + resident daemon.
+  const deadline = Date.now() + 30_000;
+  let healthy = false;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${liveOriginArg}/health`, { signal: AbortSignal.timeout(1000) });
+      const body = await res.json();
+      if (res.ok && body.ok === true && body.result?.state === 'ready') {
+        healthy = true;
+        break;
+      }
+    } catch { /* wait for Flightdeck readiness */ }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.equal(healthy, true, `live Flightdeck health timed out at ${liveOriginArg}`);
+  let liveDeck;
+  try {
+    liveDeck = await openDeck(liveOriginArg);
+    const { page, pageErrors } = liveDeck;
+    await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
+    await uiHygiene(page);
+    for (const op of ['pause', 'resume', 'stop', 'resume']) {
+      const response = page.waitForResponse(
+        r => r.request().method() === 'POST' && r.url().endsWith('/api/command') && JSON.parse(r.request().postData()).op === op,
+      );
+      await page.locator('#' + op).click();
+      assert.equal((await (await response).json()).ok, true, `${op} accepted by live daemon`);
+    }
+    const postHealth = await (await fetch(`${liveOriginArg}/health`)).json();
+    assert.equal(postHealth.result?.paused, false, 'live smoke leaves daemon unpaused');
+    if (process.env.CRAFTMAX_SMOKE_SCREENSHOT) await page.screenshot({ path: process.env.CRAFTMAX_SMOKE_SCREENSHOT, fullPage: true });
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await liveDeck?.close();
+  }
+  process.exit(0);
+}
+
 const bin = resolve(process.env.COGLET_BIN ?? 'examples/coglet-companion/target/release/craftmax-coglet-companion');
 const directory = mkdtempSync(join(tmpdir(), 'coglet-smoke-'));
 const root = join(directory, 'state');
@@ -19,9 +64,21 @@ let stderr = '';
 async function boot() {
   const env = { ...process.env };
   // An empty variable still enables Fabric in the daemon. This offline gate
-  // must omit adapter configuration, not attempt to open an empty token path.
-  delete env.CRAFTMAX_FABRIC_URL;
-  delete env.ADAPTER_TOKEN_FILE;
+  // must omit adapter and provider configuration cleanly.
+  for (const key of [
+    'CRAFTMAX_FABRIC_URL',
+    'ADAPTER_TOKEN_FILE',
+    'CRAFTMAX_MODEL_URL',
+    'CRAFTMAX_MODEL',
+    'CRAFTMAX_MODEL_KEY',
+    'OPENAI_BASE_URL',
+    'OPENAI_MODEL',
+    'LLM_MODEL',
+    'OPENAI_API_KEY',
+    'OPENROUTER_API_KEY',
+  ]) {
+    delete env[key];
+  }
   daemon = spawn(bin, ['--daemon', root, '127.0.0.1:0'], {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -60,22 +117,30 @@ try {
   }
   const traffic = [];
   page.on('request', request => traffic.push({ url: request.url(), method: request.method(), body: request.postData() }));
-  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
+  await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
   await uiHygiene(page);
   // Actual guest writes produce event/spend telemetry. Model requests are not
   // executed by JS and must not be misrepresented as completed speech/work.
   await page.locator('#input').fill('Check my inventory');
   await page.locator('#chat-form button').click();
   await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor();
+  await page.locator('#tab-diagnostics').click();
   await page.locator('#spend').filter({ hasText: 'cost_usd' }).waitFor();
   assert.match(await page.locator('#spend').innerText(), /"cost_usd": null/);
   assert.match(await page.locator('#events').innerText(), /event/);
-  assert.match(await page.locator('#chat').innerText(), /Unknown/);
-  assert.match(await page.locator('#memory').innerText(), /Unknown/);
-  const report = JSON.parse(await page.locator('#build-plan').innerText());
+  // The resident now settles unconfigured model requests with a committed
+  // unavailable reply rather than leaving a fabricated permanent planning turn.
+  await page.locator('#chat').filter({ hasText: 'Planning is temporarily unavailable' }).waitFor();
+  assert.match(await page.locator('#memory-detail').innerText(), /Unknown/);
+  assert.match(await page.locator('#spend-total').innerText(), /unknown/);
+  assert.equal(await page.locator('#build-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
+  assert.equal(await page.locator('#memory-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
+  const reports = (await page.locator('#build-plan').innerText()).trim().split(/\n(?=\{)/).map(JSON.parse);
+  await page.locator('#tab-build').click();
+  const report = reports.at(-1);
   assert.equal(report.capability, 'product.report');
-  assert.equal(report.args.status, 'planning');
-  assert.equal(report.args.receipts, 0, 'native planning telemetry is not execution evidence');
+  assert.equal(report.args.status, 'needs_help');
+  assert.equal(report.args.receipts, 0, 'unavailable model must not fabricate execution evidence');
   // The guest permits one active request. With model dispatch intentionally
   // absent, cancel it through the real controls before testing fresh voice.
   await control('pause');
@@ -83,7 +148,7 @@ try {
   // Voice device boundary is authored; everything after final ASR uses the
   // served UI and the actual daemon. This is not an acoustic/browser ASR test.
   await page.reload();
-  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
+  await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
   await page.evaluate(() => {
     window.SpeechRecognition = class {
       start() { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'Hello from final voice input' }], { isFinal: true })] }); }
@@ -98,7 +163,7 @@ try {
     };
   });
   await page.reload();
-  await page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
+  await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
   await page.locator('#duplex').click();
   await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor().catch(async error => {
     console.error(await page.locator('body').innerText(), traffic);
@@ -124,9 +189,13 @@ try {
   ui = await launch({ COGLET_DAEMON_URL: daemonURL, COMMAND_DECK_PORT: '0' });
   assert.equal((await (await fetch(ui.origin + '/health')).json()).result.pid, pid);
   deck = await openDeck(ui.origin);
-  await deck.page.locator('#connection').filter({ hasText: 'snapshot' }).waitFor();
-  assert.match(await deck.page.locator('#chat').innerText(), /Unknown/);
+  await deck.page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
+  await deck.page.locator('#tab-diagnostics').click();
+  assert.match(await deck.page.locator('#chat').innerText(), /Planning is temporarily unavailable/);
+  assert.match(await deck.page.locator('#spend').innerText(), /cost_usd/);
+  assert.match(await deck.page.locator('#spend-total').innerText(), /unknown/);
   assert.deepEqual(deck.pageErrors, []);
+  await deck.page.locator('#tab-build').click();
   await uiHygiene(deck.page);
   if (process.env.CRAFTMAX_SMOKE_SCREENSHOT) await deck.page.screenshot({ path: process.env.CRAFTMAX_SMOKE_SCREENSHOT, fullPage: true });
   await deck.close(); deck = undefined; await ui.close(); ui = undefined;

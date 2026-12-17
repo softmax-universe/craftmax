@@ -11,7 +11,7 @@ export function createVoiceHud({send,now=Date.now,schedule=setTimeout,unschedule
       flight=false;
       if(!pending && latest!==value)pending=latest;
       if(pending)arm(pending.state==='clear'?0:Math.max(0,throttleMs-(now()-last)));
-      else if(latest && latest.state!=='clear'){pending=latest;arm(refreshMs);}
+      else if(latest && !['clear','final','sent'].includes(latest.state)){pending=latest;arm(refreshMs);}
     });
   };
   return {

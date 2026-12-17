@@ -385,6 +385,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState()
             : Block.updateFromNeighbourShapes(requested(a).defaultBlockState(), level(), p);
+        if (!dig && !after.isAir() && before.equals(after)) {
+            Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
+            return new Result("done", "placed", "", evidence);
+        }
         if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
@@ -396,15 +400,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     static Result interrupted(String why) { return new Result("failed","interrupted",why,Map.of()); }
     List<Map<String,Object>> scan(int radius, int max) {
-        List<Map<String,Object>> out = new ArrayList<>(); BlockPos origin = entity.blockPosition();
-        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-radius,-radius,-radius), origin.offset(radius,radius,radius))) {
-            // Observation is bounded by loaded chunks and actual sight, not mutation claims.
-            if (!level().isInWorldBounds(p) || !level().hasChunkAt(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
-            BlockState s = level().getBlockState(p);
-            if (!s.isAir() && visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,radius)) out.add(Map.of("pos",pos(p),"block",blockId(s)));
-            if (out.size() == max) break;
-        }
-        return out;
+        return BlockScan.scan(position(),radius,max,c -> {
+            BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+            // Never load chunks for observation.
+            if(!level().isInWorldBounds(p) || !level().hasChunkAt(p)) return null;
+            BlockState s=level().getBlockState(p);
+            return s.isAir()?null:Map.of("pos",pos(p),"block",blockId(s));
+        },c -> {
+            BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+            return visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,Math.min(radius,BlockScan.QUERY_RADIUS));
+        });
     }
     List<Map<String,Object>> entities() {
         return level().getEntities(entity, entity.getBoundingBox().inflate(16), e -> visible(e.getEyePosition(), null,16))
@@ -471,7 +476,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
         owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);owner.put("stop_epoch",stopEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
-        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
+        // One bounded visibility pass serves both state views. Do not raycast
+        // the near region again, or build a huge snapshot only to truncate it.
+        List<Map<String,Object>> observed=online?scan(BlockScan.RADIUS,BlockScan.MAX_BLOCKS):List.of();
+        Vec3 at=position();
+        List<Map<String,Object>> near=observed.stream().filter(row -> {
+            @SuppressWarnings("unchecked") var p=(Map<String,Object>)row.get("pos");
+            return new BlockScan.Cell(((Number)p.get("x")).intValue(),((Number)p.get("y")).intValue(),
+                ((Number)p.get("z")).intValue()).distanceSquared(at)<=16;
+        }).toList();
+        result.put("owner",owner); result.put("near",near); result.put("scan",observed); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {
         BlockEntity be = level().getBlockEntity(p);
