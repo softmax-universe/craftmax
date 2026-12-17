@@ -181,63 +181,39 @@ pub(super) async fn call_with_approach(
     let Some(target) = approach_target(op, args) else {
         return first;
     };
-    let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-        return first;
-    };
-    let Ok(moved) = fabric
-        .call(
-            "mc.goto".to_string(),
-            json!({"body": body, "args": target, "deadline_s": deadline_s("mc.goto"), "_product_action": action_id}),
-        )
-        .await
-    else {
-        return first;
-    };
-    if receipt_status(&moved) != Some("done") {
-        return first;
+    let mut latest = first;
+    let mut candidates = vec![target];
+    if op == "mc.place" {
+        candidates.extend(place_fallback_targets(args));
     }
-    let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-        return first;
-    };
-    let mut latest = fabric
-        .call(
-            op.to_string(),
-            json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
-        )
-        .await;
-    if op == "mc.place"
-        && let Ok(ref receipt) = latest
-        && is_zero_change_reach_refusal(receipt)
-    {
-        for fallback in place_fallback_targets(args) {
-            let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-                break;
-            };
-            let Ok(moved) = fabric
-                .call(
-                    "mc.goto".to_string(),
-                    json!({"body": body, "args": fallback, "deadline_s": 15, "_product_action": action_id}),
-                )
-                .await
-            else {
-                continue;
-            };
-            if receipt_status(&moved) != Some("done") {
-                continue;
-            }
-            let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-                break;
-            };
-            match fabric
-                .call(
-                    op.to_string(),
-                    json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
-                )
-                .await
-            {
-                Ok(receipt) if is_zero_change_reach_refusal(&receipt) => latest = Ok(receipt),
-                other => return other,
-            }
+    for approach in candidates {
+        let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+            break;
+        };
+        let Ok(moved) = fabric
+            .call(
+                "mc.goto".to_string(),
+                json!({"body": body, "args": approach, "deadline_s": 15, "_product_action": action_id}),
+            )
+            .await
+        else {
+            continue;
+        };
+        if receipt_status(&moved) != Some("done") {
+            continue;
+        }
+        let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+            break;
+        };
+        match fabric
+            .call(
+                op.to_string(),
+                json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
+            )
+            .await
+        {
+            Ok(receipt) if is_zero_change_reach_refusal(&receipt) => latest = Ok(receipt),
+            other => return other,
         }
     }
     latest
@@ -795,7 +771,7 @@ mod tests {
             assert_eq!(c1["method"], "mc.place");
             assert_eq!(c2["method"], "mc.goto");
             assert_eq!(c2["params"]["args"], json!({"x": 248, "y": 79, "z": 8, "r": 1}));
-            assert_eq!(c2["params"]["deadline_s"], 60);
+            assert_eq!(c2["params"]["deadline_s"], 15);
             assert_eq!(c3["method"], "mc.place");
             assert_eq!(c3["params"]["args"], args);
             drop(fabric);
