@@ -96,11 +96,25 @@ impl Fabric {
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                         let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
-                            let valid=telemetry.lock().map(|t| t.action_authorized(&action)
-                                && follow_intent.as_ref().is_none_or(|intent|
-                                    t.product["active"]["intent"] == *intent
-                                    && t.product["active"]["flight"]["superseded"] != true)).unwrap_or(false);
-                            if !valid || paused.load(std::sync::atomic::Ordering::SeqCst) {let _=reply.send(Err("product dispatch fenced".into()));continue;}
+                            let (authorized, superseded) = telemetry
+                                .lock()
+                                .map(|t| {
+                                    let sup = t.product["active"]["flight"]["superseded"] == true;
+                                    let ok = t.action_authorized(&action)
+                                        && follow_intent.as_ref().is_none_or(|intent| {
+                                            t.product["active"]["intent"] == *intent
+                                        });
+                                    (ok, sup)
+                                })
+                                .unwrap_or((false, false));
+                            if superseded {
+                                let _ = reply.send(Err("product dispatch superseded".into()));
+                                continue;
+                            }
+                            if !authorized || paused.load(std::sync::atomic::Ordering::SeqCst) {
+                                let _ = reply.send(Err("product dispatch fenced".into()));
+                                continue;
+                            }
                         }
                         n += 1;
                         let id = format!("daemon-{}-{n}",std::process::id());

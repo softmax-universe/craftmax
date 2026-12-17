@@ -2,12 +2,34 @@
 use serde_json::Value;
 use crate::FULL_RECEIPTS;
 
+pub(crate) fn fnv1a_hex(raw: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for &b in raw.as_bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("{h:016x}")
+}
+
+pub(crate) fn is_follow_op(op: &str, args_json: &str) -> bool {
+    op == "mc.follow"
+        || (op == "actor.assign_program"
+            && serde_json::from_str::<Value>(args_json)
+                .ok()
+                .is_some_and(|a| a["program"] == "follow_owner"))
+}
+
 /// Retain world evidence across goal replacement without carrying old goal authority.
 pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {
         let Ok(mut value) = serde_json::from_str::<Value>(raw) else { return true; };
         let op = value["op"].as_str().unwrap_or("");
-        if op == "mc.follow" || op == "mc.query" || op.starts_with("kb.") { return false; }
+        if op == "mc.query"
+            || op.starts_with("kb.")
+            || is_follow_op(op, value["args_json"].as_str().unwrap_or(""))
+        {
+            return false;
+        }
         value["superseded"] = Value::Bool(true);
         *raw = value.to_string();
         true
@@ -88,8 +110,31 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
-        *raw = serde_json::json!({"op":v["op"],"args_json":v["args_json"],"prompt_summary":summary,
-            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
+        let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
+        let raw_args = v["args_json"].as_str().unwrap_or("{}");
+        let (compact_args, args_hash) = if v["op"] == "actor.assign_program" && raw_args.len() > 512 {
+            let hash = existing_hash.unwrap_or_else(|| fnv1a_hex(raw_args));
+            let compact = serde_json::from_str::<Value>(raw_args)
+                .ok()
+                .map(|p| {
+                    serde_json::json!({
+                        "program": p["program"],
+                        "steps": p["params"]["steps"].as_array().map(|s| s.len()),
+                        "summarized": true
+                    })
+                    .to_string()
+                })
+                .unwrap_or_else(|| raw_args.chars().take(160).collect());
+            (Value::String(compact), Some(hash))
+        } else {
+            (v["args_json"].clone(), existing_hash)
+        };
+        let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
+            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
+        if let Some(hash) = args_hash {
+            row["args_hash"] = Value::String(hash);
+        }
+        *raw = row.to_string();
     }
 }
 
@@ -113,7 +158,7 @@ pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serd
 }
 
 pub(crate) fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
+    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor")) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 pub(crate) fn receipt_complete(row: &Value) -> bool {
