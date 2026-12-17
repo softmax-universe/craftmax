@@ -41,3 +41,28 @@ has been launched in this workspace.
 
 No cause has yet been established. The planner batching path is a hypothesis,
 not a verified defect. No PR, independent review, or landing exists.
+
+## Trace-access blocker (second worker run)
+
+The existing read-only dashboard serves only the condensed trace:
+`craftmax-train/src/dashboard.mjs:561-563` invokes `extractCondensedTrace` with
+`maxEvents: 350`; the `/api/runs/:runId` handler at lines 1466-1474 returns that
+projection, not a raw-event download. These line references were checked against
+training revision `624f9f05ffb3b0b8b64cc2910c0ea80dd1dcc730` (the local shallow
+checkout reports that revision).
+
+The raw artifact named by the run record is
+`/home/ubuntu/.craftmax-train/episodes/2026-12-17T19-24-33.192Z/L1/events.jsonl`.
+A direct read through the worker's supported `ssh hermes-hub cat` command was
+refused with `hub-read: refused (outside read roots)`. Tailnet discovery also
+reports `hermes-hub` as discovery-only (`exec: false`). No alternate-host proxy,
+access-control bypass, or modification of the shared training process was tried.
+
+Required invariant: establish the pre-first-action causal path before claiming a
+product fix; preserve the 20,000 ms gate and the failed run.
+Suggested mechanism: the owning session can supply an authorized read-only copy
+of the episode's full event log and native model request/response timing trace
+covering timestamps `1797535664879` through `1797535685271`. This is an internal
+artifact/access dependency, not a request to buy inference or change security
+architecture. Once available, correlate model rounds, query receipts and dispatch
+before selecting a regression test. The product assignment remains unfinished.
