@@ -83,4 +83,23 @@ class PlacementStateTest extends FabricSandboxTest {
             verify(f.level,never()).setBlock(any(),any(),anyInt());
         } finally {enabled.set(false);}
     }
+    @Test void fabricClearAirRespectsClaimsLoadedChunksAndOwnerPolicy() throws Exception {
+        var clear = new Action("c", "mc.clear_area", body.helper.id(), 10, place("minecraft:air").args());
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.AIR.defaultBlockState());
+        assertTrue(body.clearAir(clear));
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.CAVE_AIR.defaultBlockState());
+        assertTrue(body.clearAir(clear));
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.STONE.defaultBlockState());
+        assertFalse(body.clearAir(clear));
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.AIR.defaultBlockState());
+        when(f.level.hasChunkAt(f.target)).thenReturn(false);
+        assertFalse(body.clearAir(clear));
+        when(f.level.hasChunkAt(f.target)).thenReturn(true);
+        configure(true, false, false, (o, w, p) -> false);
+        assertFalse(body.clearAir(clear));
+        configure(true, false, true, null);
+        when(f.runtime.server.getPlayerList().getPlayer(body.helper.owner())).thenReturn(null);
+        body.away.left(true);
+        assertFalse(body.clearAir(clear));
+    }
 }
