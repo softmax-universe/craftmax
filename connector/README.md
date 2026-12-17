@@ -647,6 +647,13 @@ verified offline by the regular connector tests, including corrupted-evidence
 negative controls. The physical command runs in a separate main/schedule/manual
 CI job, never PR smoke. Historical capture verification is not a fresh Paper run.
 
+## Private world tape (opt-in)
+
+Pass `worldTape: new WorldTape(freshPath)` alongside `wireLog` to record only
+already received observations as local gzip NDJSON. Import from `./world-tape.mjs`.
+See [format, privacy, size refusal and lifecycle](../spec/v0.1/log/README.md#opt-in-private-world-tape-v1-observation-only).
+No upload, export CLI, viewer, extra query or model is enabled.
+
 ## Versioned file log and causal lookup (#44)
 
 The optional `wireLog: new WireLog(freshPath)` constructor option writes the

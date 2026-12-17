@@ -13,6 +13,17 @@ concurrency:
   # Always uncapped: red main holds non-fix merges, not builders.
   max_concurrent_runs: null
 
+manager:
+  checkout_path: "/home/ubuntu/code/craftmax"
+  worktree_path: "/home/ubuntu/code/_wt/craftmax-rm"
+
+steering:
+  mode: selective
+  objective: craftmax.move-block.v1
+  evaluator: move_block_v1
+  max_open_hypotheses: 1
+  max_inconclusive_attempts: 2
+
 # Named directory touch-sets used to serialize overlapping cards while running
 # orthogonal subsystems in parallel.
 subsystems:
@@ -66,6 +77,7 @@ verification:
   blind_first: true
 
 self_assessment:
+  probe_contract: "v2"
   cadence_minutes: 120
   require_measurable_delta: true
   probes:
@@ -89,10 +101,6 @@ self_assessment:
       description: "Verify active specs in docs/specs/active/ declare all 5 required sections"
       command: "python3 -c 'import pathlib,sys; req=(\"1. Problem\",\"2. Black-Box\",\"3. Executable\",\"4. Subsystem\",\"5. Decomposition\"); bad=[str(p) for p in pathlib.Path(\"docs/specs/active\").glob(\"*.md\") if p.name!=\"README.md\" and any(r not in p.read_text(encoding=\"utf-8\") for r in req)]; sys.exit(\"Missing sections: \"+\",\".join(bad) if bad else 0)'"
       direction: pass_required
-    - id: roadmap_and_suite_progress
-      description: "Count shipped ideas in docs/ideas/*.md plus test files across driver/test/ and adapter/src/test/"
-      command: "python3 -c 'import pathlib,re; shipped=sum(1 for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and re.search(r\"(?m)^status:\\s*shipped\\s*$\", p.read_text(encoding=\"utf-8\"))); tests=sum(1 for r in (\"driver/test\",\"adapter/src/test\") if pathlib.Path(r).is_dir() for f in pathlib.Path(r).rglob(\"*\") if f.is_file()); print(f\"METRIC={shipped+tests}\")'"
-      direction: higher_is_better
 
 # Whole-lane campaign (omit `root_card` so `repopt viz` / `/loops` collects all `lane=craftmax` cards).
 campaigns:
@@ -207,7 +215,7 @@ approvals:
   auto_approve_limits:
     max_cost_p90_usd: 15.0
     max_slices: 2
-    max_wall_minutes_p90: 480
+    max_active_work_minutes_p90: 120
     max_subsystems: 2
   max_discovery_overhead_pct: 20
   protected_paths: ["AGENTS.md", "OPTIMIZE.md", ".repopt/repo-loop.yaml", "docs/integration.md", "docs/interface.md"]

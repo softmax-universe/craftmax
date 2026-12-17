@@ -33,8 +33,8 @@ class MacCapacityGuardTest(unittest.TestCase):
 
     def test_exclusion_statement_passes(self):
         root = self.tree({
-            "OPTIMIZE.md": guard.INVARIANT + "\ndaveey-mini-0 is excluded until restored.\n",
-            "docs/runbooks/r.md": "mini-0 unavailable; discover capacity.\n",
+            "OPTIMIZE.md": guard.INVARIANT + "\ndaveey-mini-0 is a discoverable candidate after restore.\n",
+            "docs/runbooks/r.md": "mini-0 retired or restored; discover capacity.\n",
         })
         self.assertEqual(guard.check(root), [])
 
