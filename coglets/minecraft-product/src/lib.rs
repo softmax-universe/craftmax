@@ -739,7 +739,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if job.intent.len() + adjustment.len() + 80 > 16384 {
                 return Err(HostError::ResourceExhausted);
             }
-            if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) {
+            if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) && !additive_steering(adjustment) {
                 job.intent = adjustment.into();
                 job.active_request = adjustment.into();
                 receipts::supersede(&mut job.receipts);
