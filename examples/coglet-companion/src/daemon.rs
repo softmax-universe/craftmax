@@ -18,6 +18,7 @@ use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, ti
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
 mod ingress;
+mod pcm;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -25,9 +26,11 @@ enum Command {
     #[serde(skip)]
     Ingress {
         turn: String,
+        steer_turn: Option<String>,
+        allow_new: bool,
+        allow_steer: bool,
         text: String,
         fence: Value,
-        steering: bool,
         source: Option<String>,
         timing: Option<Value>,
     },
@@ -88,6 +91,10 @@ pub(crate) struct Api {
     tx: crate::mailbox::OwnerTx<Work>,
     events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
+    rcon: Option<crate::rcon::RconHud>,
+    last_hud_partial: std::sync::Arc<
+        std::sync::Mutex<Option<(String, Option<String>, String, std::time::Instant)>>,
+    >,
     authority: String,
     paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
     control: std::sync::Arc<tokio::sync::Mutex<()>>,
@@ -306,118 +313,6 @@ async fn command(
     };
     response(result)
 }
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Chat {
-    text: String,
-    #[serde(default)]
-    steering: Option<bool>,
-    correlation_id: Option<String>,
-    source: Option<String>,
-    timing: Option<Value>,
-}
-async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
-        return response(Err("paused; resume before submitting a new turn".into()));
-    }
-    if chat
-        .source
-        .as_ref()
-        .is_some_and(|source| !matches!(source.as_str(), "voice" | "text"))
-        || chat
-            .timing
-            .as_ref()
-            .is_some_and(|timing| !timing.is_object() || timing.to_string().len() > 2048)
-    {
-        return response(Err("invalid source or timing".into()));
-    }
-    let active = api.telemetry.lock().ok().and_then(|t| {
-        t.product["active"]["correlation"]
-            .as_str()
-            .map(str::to_owned)
-    });
-    let steering = chat.steering.unwrap_or(active.is_some());
-    let correlation = if !steering && headers.contains_key("x-craftmax-voice-turn") {
-        match ingress::voice_turn(&headers) {
-            Ok(turn) => Some(turn),
-            Err(error) => return response(Err(error)),
-        }
-    } else if steering {
-        chat.correlation_id.or_else(|| {
-            api.telemetry.lock().ok().and_then(|t| {
-                t.product["active"]["correlation"]
-                    .as_str()
-                    .map(str::to_owned)
-            })
-        })
-    } else {
-        chat.correlation_id.or_else(|| {
-            use std::io::Read;
-            let mut bytes = [0; 16];
-            std::fs::File::open("/dev/urandom")
-                .and_then(|mut f| f.read_exact(&mut bytes))
-                .ok()
-                .map(|_| hex::encode(bytes))
-        })
-    };
-    let Some(turn) = correlation else {
-        return response(Err("active correlation_id required for steering".into()));
-    };
-    let command = if chat.source.as_deref() == Some("voice") {
-        if headers.contains_key("x-craftmax-voice-turn") {
-            let voice_turn = match ingress::voice_turn(&headers) {
-                Ok(turn) => turn,
-                Err(error) => return response(Err(error)),
-            };
-            if let Err(error) = api
-                .telemetry
-                .lock()
-                .map_err(|_| "inspection poisoned".to_string())
-                .and_then(|mut telemetry| telemetry.claim_voice(&voice_turn))
-            {
-                return response(Err(error));
-            }
-        }
-        let fence = match api
-            .telemetry
-            .lock()
-            .map_err(|_| "inspection poisoned".to_string())
-            .and_then(|t| t.ingress_fence())
-        {
-            Ok(fence) => fence,
-            Err(error) => return response(Err(error)),
-        };
-        Command::Ingress {
-            turn: turn.clone(),
-            text: chat.text,
-            fence,
-            steering,
-            source: chat.source,
-            timing: chat.timing,
-        }
-    } else if steering {
-        Command::Steer {
-            turn: turn.clone(),
-            text: chat.text,
-        }
-    } else {
-        Command::Chat {
-            turn: turn.clone(),
-            text: chat.text,
-        }
-    };
-    match api.submit(command).await {
-        Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
-            Json(json!({"ok":true,"accepted":true,"steering":steering,"correlation_id":turn}))
-                .into_response()
-        }
-        Ok(_) => response(Err("owner did not commit admission; not retried".into())),
-        Err(e) => response(Err(e)),
-    }
-}
 async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {
         return StatusCode::FORBIDDEN.into_response();
@@ -553,7 +448,7 @@ impl Owner {
                 self.dispatch_product_event(source, kind, correlation, payload)
             }
             Err(err) => {
-                if kind == "world.observation" {
+                if crate::guests::product_highwater(&self.embedding.root).is_ok() {
                     let _ = self.reopen_if_latched();
                 }
                 Err(err)
@@ -565,20 +460,40 @@ impl Owner {
         let (command, fence, metadata) = match command {
             Command::Ingress {
                 turn,
+                steer_turn,
+                allow_new,
+                allow_steer,
                 text,
                 fence,
-                steering,
                 source,
                 timing,
-            } => (
-                if steering {
-                    Command::Steer { turn, text }
-                } else {
-                    Command::Voice { turn, text }
-                },
-                Some(fence),
-                json!({"source":source,"timing":timing}),
-            ),
+            } => {
+                let resolved = {
+                    let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                    let current = t.ingress_fence()?;
+                    if self.admission.load(std::sync::atomic::Ordering::SeqCst)
+                        || !crate::telemetry::Telemetry::custody_matches(&current, &fence)
+                    {
+                        return Err("voice selection or turn changed; not admitted".into());
+                    }
+                    if let Some(target) = steer_turn {
+                        Command::Steer { turn: target, text }
+                    } else if allow_steer
+                        && let Some(active) = current["active"].as_str().map(str::to_owned)
+                    {
+                        Command::Steer { turn: active, text }
+                    } else if allow_new {
+                        Command::Voice { turn, text }
+                    } else {
+                        return Err("active correlation_id required for steering".into());
+                    }
+                };
+                (
+                    resolved,
+                    Some(fence),
+                    json!({"source":source,"timing":timing}),
+                )
+            }
             command => (command, None, Value::Null),
         };
         match &command {
@@ -609,7 +524,8 @@ impl Owner {
                 let result = self.reopen_if_latched().and_then(|()| {
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)
                 });
-                if result.is_err() && kind == "world.observation" {
+                if result.is_err() && crate::guests::product_highwater(&self.embedding.root).is_ok()
+                {
                     let _ = self.reopen_if_latched();
                 }
                 result
@@ -677,7 +593,10 @@ impl Owner {
                     let mut t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
                     if let Some(fence) = &fence {
                         if self.admission.load(std::sync::atomic::Ordering::SeqCst)
-                            || t.ingress_fence()? != *fence
+                            || !crate::telemetry::Telemetry::custody_matches(
+                                &t.ingress_fence()?,
+                                fence,
+                            )
                         {
                             return Err("voice selection or turn changed; not admitted".into());
                         }
@@ -747,7 +666,7 @@ impl Owner {
                         }
                     }
                 }
-                if kind == "user.request" {
+                if matches!(kind, "user.request" | "user.steer") {
                     let state = self
                         .telemetry
                         .lock()
@@ -761,7 +680,7 @@ impl Owner {
                             &json!(turn),
                             &json!({"wire_json":crate::observation::wire(&state)}),
                             false,
-                            true,
+                            kind == "user.request",
                         )?;
                     }
                 }
@@ -931,6 +850,8 @@ pub fn run(args: &[OsString]) -> Result<()> {
     ready_rx
         .recv()
         .map_err(|_| "owner failed during startup")??;
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     let result=rt.block_on(async move {
         let mut projection_events = events.subscribe();
@@ -954,15 +875,17 @@ pub fn run(args: &[OsString]) -> Result<()> {
             }
             Err(_)=>None,
         };
+        let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
+            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;

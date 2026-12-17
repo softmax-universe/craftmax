@@ -195,6 +195,9 @@
         "lit": {
           "const": true
         },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
+        },
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
@@ -265,6 +268,7 @@
             "interacted",
             "ignited",
             "previewed",
+            "spawned",
             "sealed",
             "escaped",
             "descended"

@@ -26,6 +26,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
+        "spawn_entity" => ("mc.spawn_entity", &["entity", "count", "x", "y", "z"]),
         "take" => ("mc.take", &["x", "y", "z", "item", "count"]),
         "store" => ("mc.store", &["x", "y", "z", "item", "count"]),
         "view_container" => ("mc.view_container", &["x", "y", "z"]),
@@ -65,6 +66,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         }
     }
     match step.skill.as_str() {
+        "spawn_entity" => geometry::spawn_entity(m)?,
         "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
         "query" | "take" | "store" | "place" => geometry::extras(&step.skill, m)?,
         "follow" => {
@@ -187,6 +189,16 @@ pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostErro
     }
     Ok(())
 }
+pub(super) fn spawn_entity(args: &Map<String, Value>) -> Result<(), HostError> {
+    const ANIMALS: &[&str] = &["sheep", "cow", "pig", "chicken", "rabbit", "horse", "donkey", "turtle", "fox", "cat", "wolf", "parrot", "bee", "axolotl", "goat", "camel", "llama", "dolphin", "frog"];
+    if !args.get("entity").and_then(Value::as_str).is_some_and(|s| ANIMALS.contains(&s)) {
+        return Err(bad());
+    }
+    integer(args, "count", 1, 8)?;
+    for (key, low, high) in AXES { integer(args, key, low, high)?; }
+    Ok(())
+}
+
 pub(super) const AXES: [(&str, i64, i64); 3] = [
     ("x", -30_000_000, 30_000_000),
     ("y", -2048, 2047),

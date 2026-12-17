@@ -23,6 +23,14 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
+`mc.spawn_entity` is advertised only in creative-sandbox. It accepts the passive
+animal allowlist, count 1..8 and integer coordinates at a free grounded cell
+inside native protection/claim policy and within 64 horizontal / 32 vertical
+blocks of the helper. Receipts retain admitted entity IDs and positions; a partial
+admission is not proof that every requested animal spawned. Product skill
+`spawn_entity` routes through the native Minecraft catalog; retired Flightdeck JS
+orchestration is not restored.
+
 Claims are OFF by default (`enforce-claims=false`): helpers may work throughout
 the loaded world without `/helper claim`, subject to native world bounds, border,
 protection callbacks and any registered host claim policy. Only explicit

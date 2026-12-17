@@ -224,8 +224,12 @@ fn step(
         ));
     }
     let journal = &result["journal"];
+    let mut output_files = journal["output_files"].clone();
+    if let Some(map) = output_files.as_object_mut() {
+        map.retain(|k, _| !k.starts_with("/code/"));
+    }
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":journal["output_files"]}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":output_files}}}),
     )
 }
 /// Recover the host-assigned sequence without replaying any external effect.

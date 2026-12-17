@@ -124,6 +124,7 @@ try {
   await page.locator('#input').fill('Check my inventory');
   await page.locator('#chat-form button').click();
   await page.locator('#admission').filter({ hasText: 'accepted' }).waitFor();
+  await page.locator('#tab-diagnostics').click();
   await page.locator('#spend').filter({ hasText: 'cost_usd' }).waitFor();
   assert.match(await page.locator('#spend').innerText(), /"cost_usd": null/);
   assert.match(await page.locator('#events').innerText(), /event/);
@@ -135,6 +136,7 @@ try {
   assert.equal(await page.locator('#build-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
   assert.equal(await page.locator('#memory-canvas').evaluate(canvas => canvas.getContext('2d') != null), true);
   const reports = (await page.locator('#build-plan').innerText()).trim().split(/\n(?=\{)/).map(JSON.parse);
+  await page.locator('#tab-build').click();
   const report = reports.at(-1);
   assert.equal(report.capability, 'product.report');
   assert.equal(report.args.status, 'needs_help');
@@ -188,10 +190,12 @@ try {
   assert.equal((await (await fetch(ui.origin + '/health')).json()).result.pid, pid);
   deck = await openDeck(ui.origin);
   await deck.page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
+  await deck.page.locator('#tab-diagnostics').click();
   assert.match(await deck.page.locator('#chat').innerText(), /Planning is temporarily unavailable/);
   assert.match(await deck.page.locator('#spend').innerText(), /cost_usd/);
   assert.match(await deck.page.locator('#spend-total').innerText(), /unknown/);
   assert.deepEqual(deck.pageErrors, []);
+  await deck.page.locator('#tab-build').click();
   await uiHygiene(deck.page);
   if (process.env.CRAFTMAX_SMOKE_SCREENSHOT) await deck.page.screenshot({ path: process.env.CRAFTMAX_SMOKE_SCREENSHOT, fullPage: true });
   await deck.close(); deck = undefined; await ui.close(); ui = undefined;

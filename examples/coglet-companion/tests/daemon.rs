@@ -48,6 +48,9 @@ impl Daemon {
             .env_remove("LLM_MODEL")
             .env_remove("OPENAI_API_KEY")
             .env_remove("OPENROUTER_API_KEY")
+            .env_remove("RCON_PORT")
+            .env_remove("RCON_PASSWORD")
+            .env_remove("MC_HOST")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         if let Some((url, file)) = fabric {
@@ -166,6 +169,8 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     for source in [
         include_str!("../src/daemon.rs"),
         include_str!("../src/daemon/ingress.rs"),
+        include_str!("../src/daemon/pcm.rs"),
+        include_str!("../src/rcon.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),
         include_str!("../src/product_loop.rs"),
