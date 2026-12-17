@@ -44,10 +44,19 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                     None => latest.push((key, ok)),
                 }
             }
-            latest.iter().all(|(_, ok)| *ok)
+            latest.iter().all(|(_, ok)| *ok) && (job.build_plan.is_none() || receipts().any(|row| constructed(&row)))
         },
         // Completion is a structured planner claim, never inferred from receipts.
         None => false,
     };
     if done { "answered" } else { "needs_help" }
+}
+
+/// A planned (new-build) job is only complete with a verified placement receipt that changed the
+/// world. Queries, stops, moves and zero-change placements are not fresh construction (#956).
+fn constructed(row: &Value) -> bool {
+    row["superseded"] != true
+        && matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program"))
+        && receipt_complete(row)
+        && row["outcome"]["result"]["evidence"]["changed"].as_array().is_none_or(|c| !c.is_empty())
 }
