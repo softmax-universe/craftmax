@@ -199,12 +199,69 @@ pub(super) async fn call_with_approach(
     let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
         return first;
     };
-    fabric
+    let mut latest = fabric
         .call(
             op.to_string(),
             json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
         )
-        .await
+        .await;
+    if op == "mc.place"
+        && let Ok(ref receipt) = latest
+        && is_zero_change_reach_refusal(receipt)
+    {
+        for fallback in place_fallback_targets(args) {
+            let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+                break;
+            };
+            let Ok(moved) = fabric
+                .call(
+                    "mc.goto".to_string(),
+                    json!({"body": body, "args": fallback, "deadline_s": 15, "_product_action": action_id}),
+                )
+                .await
+            else {
+                continue;
+            };
+            if receipt_status(&moved) != Some("done") {
+                continue;
+            }
+            let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
+                break;
+            };
+            match fabric
+                .call(
+                    op.to_string(),
+                    json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
+                )
+                .await
+            {
+                Ok(receipt) if is_zero_change_reach_refusal(&receipt) => latest = Ok(receipt),
+                other => return other,
+            }
+        }
+    }
+    latest
+}
+
+fn place_fallback_targets(args: &Value) -> Vec<Value> {
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let fy = y.saturating_add(1).clamp(-64, 319);
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for (dx, dz) in [(2i64, 0i64), (-2, 0), (0, 2), (0, -2)] {
+        let tx = clamp_xz(x.saturating_add(dx));
+        let tz = clamp_xz(z.saturating_add(dz));
+        if seen.contains(&(tx, fy, tz)) {
+            continue;
+        }
+        seen.push((tx, fy, tz));
+        out.push(json!({"x": tx, "y": fy, "z": tz, "r": 1}));
+    }
+    out
 }
 
 fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
@@ -741,6 +798,72 @@ mod tests {
             assert_eq!(c2["params"]["deadline_s"], 60);
             assert_eq!(c3["method"], "mc.place");
             assert_eq!(c3["params"]["args"], args);
+            drop(fabric);
+            server.abort();
+        });
+    }
+
+    #[test]
+    fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}", listener.local_addr().unwrap());
+            let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                let _ = ws.next().await.unwrap().unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": "hello",
+                    "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
+                }).to_string().into())).await.unwrap();
+                let mut n = 0usize;
+                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                    let req: Value = serde_json::from_str(&txt).unwrap();
+                    let id = req["id"].clone();
+                    tx_calls.send(req).unwrap();
+                    n += 1;
+                    let result = match n {
+                        1 | 3 => json!({"status": "rejected", "code": "out_of_reach", "note": "block rule refused", "evidence": {}}),
+                        2 | 4 => json!({"status": "done", "code": "arrived"}),
+                        _ => json!({"status": "done", "code": "placed", "evidence": {"completed": 1}}),
+                    };
+                    ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                        "jsonrpc": "2.0", "id": id, "result": result
+                    }).to_string().into())).await.unwrap();
+                }
+            });
+            let tmp = tempfile::tempdir().unwrap();
+            let telemetry = Telemetry::open(tmp.path()).unwrap();
+            let paused = Arc::new(AtomicBool::new(false));
+            let (events_tx, _) = tokio::sync::broadcast::channel(16);
+            let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+            {
+                let mut t = telemetry.lock().unwrap();
+                t.connected = true;
+                t.session = json!("sess_1");
+                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+                t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+                t.product = json!({"active": {"correlation": "corr_1", "intent": "Build tree", "flight": {"id": "act_1", "superseded": false}}});
+            }
+            let action = json!({"id": "act_1"});
+            let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
+            let outcome = call_with_approach(&fabric, "mc.place", &json!("h_1"), &args, &action["id"], &telemetry, &paused).await.unwrap();
+            assert_eq!(outcome["result"]["status"], "done");
+            let c1 = rx_calls.recv().await.unwrap();
+            let c2 = rx_calls.recv().await.unwrap();
+            let c3 = rx_calls.recv().await.unwrap();
+            let c4 = rx_calls.recv().await.unwrap();
+            let c5 = rx_calls.recv().await.unwrap();
+            assert_eq!(c1["method"], "mc.place");
+            assert_eq!(c2["params"]["args"], json!({"x": 343, "y": 80, "z": 8, "r": 1}));
+            assert_eq!(c3["method"], "mc.place");
+            assert_eq!(c4["params"]["args"], json!({"x": 345, "y": 79, "z": 8, "r": 1}));
+            assert_eq!(c4["params"]["deadline_s"], 15);
+            assert_eq!(c5["method"], "mc.place");
+            assert!(rx_calls.try_recv().is_err());
             drop(fabric);
             server.abort();
         });
