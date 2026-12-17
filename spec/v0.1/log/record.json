@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": ["version", "session", "source", "kind", "seq", "logical_time", "at", "correlation_id", "server", "body", "direction", "generation", "payload"],
   "properties": {
+    "server_health": {"description": "Latest observation in this server connection, or null if unavailable. Check at for staleness.", "type": ["object", "null"], "additionalProperties": false, "required": ["tps", "mspt", "at"], "properties": {"at": {"$ref": "../defs.json#/$defs/at"}, "tps": {"type": "number", "minimum": 0, "maximum": 20}, "mspt": {"type": "number", "minimum": 0}}},
     "version": {"const": 1},
     "session": {"type": "string", "minLength": 1, "maxLength": 128},
     "source": {"enum": ["connector", "mind", "model"]},
