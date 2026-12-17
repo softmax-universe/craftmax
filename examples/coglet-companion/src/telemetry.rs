@@ -135,7 +135,7 @@ impl Telemetry {
         if wire["method"] == "body.stopped" {
             let body = &wire["params"]["body"];
             if let Some(epoch) = wire["params"]["data"]["stop_epoch"].as_str() {
-                if let Some(state) = body.as_str().and_then(|id|self.states.get_mut(id)) {
+                if let Some(state) = body.as_str().and_then(|id| self.states.get_mut(id)) {
                     state["data"]["owner"]["stop_epoch"] = json!(epoch);
                 }
                 if self.state["body"] == *body {
@@ -283,7 +283,8 @@ impl Telemetry {
     }
     pub fn undo_view(&self) -> Value {
         if crate::creative_undo::creative(self, &self.selected) {
-            self.undo.summary(&crate::creative_undo::scope(self, &self.selected))
+            self.undo
+                .summary(&crate::creative_undo::scope(self, &self.selected))
         } else {
             Value::Null
         }

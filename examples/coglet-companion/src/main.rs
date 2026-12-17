@@ -13,6 +13,8 @@ use std::{
 
 mod capability;
 mod catalog;
+mod creative_restore;
+mod creative_undo;
 mod daemon;
 mod fabric;
 mod flight;
@@ -27,8 +29,6 @@ mod product_loop;
 mod provision;
 mod rcon;
 mod telemetry;
-mod creative_undo;
-mod creative_restore;
 mod voice;
 const REVISION: &str = "12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a";
 type Result<T> = std::result::Result<T, String>;
