@@ -1,0 +1,261 @@
+{
+  "runtime_target": "js-sandbox-v1",
+  "target_docs": "async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() is live; ctx.signal cancels. No I/O/timers. Check receipts; never retry uncertainty. Adapter checks custody/claims/reach/visibility/stock/kill/presence each act. Integer cells, fractional pos. Query ground; clear from confirmed floor_y+1, never lower it. Memory grants no authority. New requests retire loops.",
+  "state_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pos": {
+        "description": "Live fractional helper {x,y,z}, if known."
+      },
+      "owner": {
+        "description": "Authenticated player/online/pos/stop_epoch/presence; absent=no authority."
+      },
+      "hp": {
+        "description": "Current helper health, if advertised."
+      },
+      "inventory": {
+        "description": "Observed inventory, not reservation."
+      },
+      "gaze": {
+        "description": "Live owner pointing; no x-ray authority."
+      },
+      "playProfile": {
+        "type": "string",
+        "description": "Body play profile; creative is not survival stock."
+      }
+    }
+  },
+  "primitives": {
+    "mc.follow": {
+      "description": "Follow owner or visible entity in <=5s slices; loop with live state until abort. Never resume after preemption.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dist": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "entity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dist",
+          "seconds"
+        ]
+      }
+    },
+    "mc.goto": {
+      "description": "Move to grounded coordinates/entity. Compose Allay jumps/dances/orbits from live pos, never invented origin.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "r": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "entity": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "mc.place": {
+      "description": "Place a block at an integer cell; adapter checks reach/support/stock/claim.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "block": {
+            "type": "string"
+          },
+          "face": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "block"
+        ]
+      }
+    },
+    "mc.fill_area": {
+      "description": "Fill inclusive bounds; optional hollow. Respect body caps/stock.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "x2": {
+            "type": "integer"
+          },
+          "y2": {
+            "type": "integer"
+          },
+          "z2": {
+            "type": "integer"
+          },
+          "block": {
+            "type": "string"
+          },
+          "hollow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "x2",
+          "y2",
+          "z2",
+          "block"
+        ]
+      }
+    },
+    "mc.clear_area": {
+      "description": "Clear above confirmed floor_y; query ground, preserve terrain. Optional material filter blocks.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "x2": {
+            "type": "integer"
+          },
+          "y2": {
+            "type": "integer"
+          },
+          "z2": {
+            "type": "integer"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "floor_y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "x2",
+          "y2",
+          "z2",
+          "floor_y"
+        ]
+      }
+    },
+    "mc.dig": {
+      "description": "Dig visible claimed cell; expectedBlock guards stale state. Never dig support/foreign cells.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          },
+          "expectedBlock": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      }
+    },
+    "mc.query": {
+      "description": "Read authorized nearby state; inspect receipts. Ground/structure grants no modification authority.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "inventory",
+              "nearest_blocks",
+              "entities",
+              "clear_path",
+              "ground",
+              "owner"
+            ]
+          }
+        },
+        "required": [
+          "what"
+        ]
+      }
+    },
+    "mc.stop": {
+      "description": "Stop the helper. This terminates the current script; do not dispatch further work.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  },
+  "limits": {
+    "max_code_bytes": 16384,
+    "max_trial_steps": 64
+  }
+}

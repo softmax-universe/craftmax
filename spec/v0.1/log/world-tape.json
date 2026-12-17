@@ -1,0 +1,249 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "session",
+    "server",
+    "generation",
+    "body",
+    "seq",
+    "at",
+    "trace",
+    "kind",
+    "data"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "trace": {
+      "oneOf": [
+        {
+          "$ref": "../defs.json#/$defs/action_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "enum": [
+        "snapshot",
+        "poses",
+        "block",
+        "action"
+      ]
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/log/world-tape.json",
+  "title": "Private observation world tape v1 row",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "snapshot"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partial",
+              "blocks"
+            ],
+            "properties": {
+              "partial": {
+                "const": true
+              },
+              "blocks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8192,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "pos",
+                    "block"
+                  ],
+                  "properties": {
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "block": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "poses"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "poses"
+            ],
+            "properties": {
+              "poses": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 258,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "actor",
+                    "pos"
+                  ],
+                  "properties": {
+                    "actor": {
+                      "type": "string",
+                      "pattern": "^[hp]_[0-9A-Za-z_-]+$",
+                      "maxLength": 72
+                    },
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/owner_cell"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "block"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pos",
+              "block"
+            ],
+            "properties": {
+              "pos": {
+                "$ref": "../defs.json#/$defs/pos"
+              },
+              "block": {
+                "$ref": "../defs.json#/$defs/resource_id"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "action"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "phase",
+                  "op"
+                ],
+                "properties": {
+                  "phase": {
+                    "const": "attempt"
+                  },
+                  "op": {
+                    "$ref": "../defs.json#/$defs/op_name"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "phase",
+                  "outcome"
+                ],
+                "properties": {
+                  "phase": {
+                    "const": "receipt"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "done",
+                      "rejected",
+                      "failed",
+                      "cancelled",
+                      "timed_out",
+                      "protocol_error"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "trace": {
+            "$ref": "../defs.json#/$defs/action_id"
+          }
+        }
+      }
+    }
+  ]
+}

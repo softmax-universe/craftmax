@@ -23,12 +23,30 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
+`mc.spawn_entity` is advertised only in creative-sandbox. It accepts the passive
+animal allowlist, count 1..8 and integer coordinates at a free grounded cell
+inside native protection/claim policy and within 64 horizontal / 32 vertical
+blocks of the helper. Receipts retain admitted entity IDs and positions; a partial
+admission is not proof that every requested animal spawned. Product skill
+`spawn_entity` routes through the native Minecraft catalog; retired Flightdeck JS
+orchestration is not restored.
+
 Claims are OFF by default (`enforce-claims=false`): helpers may work throughout
 the loaded world without `/helper claim`, subject to native world bounds, border,
 protection callbacks and any registered host claim policy. Only explicit
 `enforce-claims=true` enables the reference plot restriction. In that mode,
 /helper claim creates a non-overlapping 16x16 full-height reference plot centered
 on the player; repeating the exact claim is idempotent and never moves it.
+An explicit `profile=creative-sandbox` instead defaults to a 128x128 plot
+(`claim-radius=64` blocks per side of the anchor). Only that profile accepts a
+`claim-radius` override (integer 8..4096); conformance, multiplayer and unset
+profiles retain radius 8 regardless of the override. The radius is host policy,
+not persisted authority: returning to conformance immediately restores 16x16
+bounds for saved anchors. Selection clipping, roaming and overlap checks use
+the same radius; full world height and native protections are unchanged.
+The loopback demo forwards `CRAFTMAX_CLAIM_RADIUS` (default 64) and keeps its
+existing `enforce-claims=false` policy, so nearby loaded-world work is unfenced.
+Large clears still use bounded area batches and normal reach/navigation checks.
 The disposable fixture may opt into `demo-overlapping-claims=true` for its
 two-owner opening scene; this is false by default and is not an exclusive
 production claim policy. With enforcement enabled, online movement has a 16-block roam margin; block and

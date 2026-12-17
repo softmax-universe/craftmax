@@ -2,14 +2,16 @@
 // The owner client: a Mineflayer player that joins as a helper's owner and records what a player sees.
 // Slice 0 needs it to join and to watch the allay; later slices add /helper commands, clicks and chat.
 import mineflayer from 'mineflayer';
+import {attachAuthMe} from './owner-authme.mjs';
 
 export const MC_VERSION = '1.21.8';
 
 /**
- * Join the server and resolve once spawned.
- * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean}} o
+ * Join the server and resolve once spawned (and, with the opt-in `authme`, once AuthMe has
+ * registered or logged the owner in; see owner-authme.mjs for the trusted-server contract).
+ * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean, authme?: boolean | {stateDir?: string, timeoutMs?: number}}} o
  */
-export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = true }) {
+export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = true, authme = false }) {
   signal?.throwIfAborted();
   const bot = mineflayer.createBot({ host, port, username, version: MC_VERSION, auth: 'offline', hideErrors: false, physicsEnabled, viewDistance });
   if (endClientTicks) {
@@ -38,8 +40,11 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
   }
   // Retain errors after a disconnect too: protocol teardown can emit one after a failed spawn.
   const owner = new Owner(bot);
+  const auth = authme ? attachAuthMe(bot, {host, port, username, signal, timeoutMs: spawnTimeoutMs, ...(authme === true ? {} : authme)}) : null;
   await new Promise(/** @param {(value?: void) => void} resolve */ (resolve, reject) => {
+    let settled = false;
     const cleanup = () => {
+      settled = true; auth?.dispose();
       clearTimeout(t); signal?.removeEventListener('abort', aborted);
       bot.removeListener('spawn', spawned); bot.removeListener('kicked', kicked);
       bot.removeListener('error', failed); bot.removeListener('end', ended);
@@ -55,13 +60,18 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
       else /** @type {import('node:events').EventEmitter} */ (bot._client).once('connect', () => bot._client.socket?.destroy());
       reject(error);
     };
-    const spawned = () => { cleanup(); resolve(); };
+    // With AuthMe the join is only complete once authenticated; the auth handler owns end/kick from here.
+    const spawned = () => {
+      if (!auth) { cleanup(); resolve(); return; }
+      auth.ready.then(() => { cleanup(); resolve(); }, () => {});
+    };
     const kicked = (reason) => failed(new Error(`${username} kicked: ${JSON.stringify(reason)}`));
     const ended = () => failed(new Error(`${username} disconnected before spawn`));
     const aborted = () => failed(signal.reason);
     const t = setTimeout(() => failed(new Error(`${username} did not spawn within ${spawnTimeoutMs} ms`)), spawnTimeoutMs);
     bot.once('spawn', spawned); bot.once('kicked', kicked);
     bot.once('error', failed); bot.once('end', ended);
+    auth?.ready.catch((error) => { if (!settled) failed(error); });
     signal?.addEventListener('abort', aborted, {once:true});
     if (signal?.aborted) aborted();
   });

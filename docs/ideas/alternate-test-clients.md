@@ -26,6 +26,11 @@ under a second, for course tests.
    can run with `OWNER_CLIENT=azalea`.
 2. **Flying Squid lane:** a CI lane that runs pure client-adapter path and
    course tests against Flying Squid in seconds, before the Paper lane.
+   Isolated package: `driver/flying-squid`; advisory workflow:
+   `.github/workflows/flying-squid.yml` (relevant PRs, merge groups, manual).
+   `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
+   && npm --prefix driver/flying-squid test`. Reports `flying-squid-path-only`
+   evidence. Not part of `regression-gate`.
 
 ## What Not to Take / Non-Goals
 
