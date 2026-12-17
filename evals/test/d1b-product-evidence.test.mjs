@@ -219,8 +219,12 @@ for(const [original,artifact,artifactRef] of [
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
  // Preserve main's real executions before mesh port selection requalification.
  ['68345936','d1b-pre-gol01-ports-product-stories.jsonl'],
- // Preserve the approved port-selection captures before main schema integration.
- ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9']
+ // Preserve both branches' qualifications before this main integration.
+ ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9'],
+ ['77ce4832','d1b-product-stories.jsonl','77ce4832'],
+ // Preserve pre-Fabric-parity qualification; #565 changed the placement schema.
+ ['70d71708','d1b-product-stories.jsonl','70d71708'],
+ ['8857739e','d1b-product-stories.jsonl','8857739e']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
