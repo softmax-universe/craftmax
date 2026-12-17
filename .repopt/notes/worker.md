@@ -26,8 +26,6 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Follow: `product_loop/follow.rs`, adapter-confirmed 5s legs, original flight/intent binding. Stop/steer/custody loss/uncertainty end renewal. `resident-follow.test.mjs` + COGLET_BIN: loopback≠Fabric.
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
-- `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. Foliage may occlude elevated stances; native-check lower cardinal stances. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs`: geometry≠live curriculum.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 - `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. native-check lower cardinal stances below foliage/bowls. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠live curriculum.
 
 
