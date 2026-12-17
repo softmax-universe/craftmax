@@ -6,6 +6,7 @@ on:
       - 'Cargo.lock'
       - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
+      - 'scripts/softmax-pip.mjs'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
       - 'coglets/**'
@@ -26,6 +27,7 @@ on:
       - 'Cargo.lock'
       - 'scripts/coglet_pin.py'
       - 'examples/flightdeck/**'
+      - 'scripts/softmax-pip.mjs'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
       - 'coglets/**'
@@ -43,6 +45,28 @@ on:
 permissions:
   contents: read
 jobs:
+  softmax-pip:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: softmax-universe/coglet
+          ref: d774065687ed7dbe697573a8a2dada9f1ab64b3c
+          path: .source/softmax-conversation
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build pinned upstream native conversation bridge
+        working-directory: .source/softmax-conversation
+        run: cargo build --locked -p softmax-hub-link --bins
+      - name: Native paired voice and text through Flightdeck
+        env:
+          SOFTMAX_HELPER_BIN: ${{ github.workspace }}/.source/softmax-conversation/target/debug/softmax-hub-link
+          SOFTMAX_BRIDGE_BIN: ${{ github.workspace }}/.source/softmax-conversation/target/debug/softmax-conversation-bridge
+        run: node --test examples/flightdeck/test/softmax*.test.mjs
   factory-companion:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30

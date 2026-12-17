@@ -42,6 +42,46 @@ Offline integration: `node --test examples/flightdeck/test/daemon-flightdeck.tes
 These tests execute the served inline UI against a transport fixture using the
 real HTTP proxy, and explicitly do not claim live model or acoustic proof.
 
+## Softmax.app / Babybear push-to-talk
+
+Requires a Softmax.app build with the paired conversation transport (coglet
+`d774065687ed7dbe697573a8a2dada9f1ab64b3c` or later), not token-only pairing.
+Build the upstream helper on the same Mac as the app and Flightdeck:
+
+```sh
+# In that coglet checkout:
+cargo build --locked -p softmax-hub-link --bin softmax-conversation-bridge
+# In CraftMax, with the resident daemon already running:
+SOFTMAX_DEVICE_ID=<device identity from Softmax Settings> \
+SOFTMAX_BRIDGE_BIN=/absolute/coglet/target/debug/softmax-conversation-bridge \
+COGLET_DAEMON_URL=http://127.0.0.1:25801 node scripts/softmax-pip.mjs
+```
+
+Paste the printed JSON into Settings > Connections > Pair router. Hold Right
+Option for final on-device voice transcription, or use conversation Send.
+The pinned upstream bridge owns QUIC and native speech/face delivery; Flightdeck
+only maps its HTTP presentation contract onto the resident daemon. Both services
+remain loopback-only. Restarting the bridge rotates its ephemeral identity;
+replace the saved pairing. The launcher closes only its presentation bridge/UI,
+never the resident daemon. Old/offline pairings fail rather than falling back.
+
+`/api/stream?turn_id=ID` subscribes before `/api/chat` accepts the companion
+`{text,turn_id,source}` envelope. Each subscription gets a fresh daemon correlation;
+only that turn's live committed `face.say` and `face.mood` actions are projected.
+Snapshot/history/sibling replies are never spoken. A terminal `product.report`
+ends speech; long-running work is bounded by the upstream 60-second transport
+limit. Cancellation/disconnect closes presentation requests but does not claim
+to undo accepted Minecraft work: use the existing daemon Stop control to stop it.
+Commands and WAV STT retain the existing `/api/command` and `/api/voice/stt`
+facade; native Softmax supplies final ASR text, not WAV or partial transcripts.
+
+Offline HTTP test: `node --test examples/flightdeck/test/softmax.test.mjs`.
+Real native transport test (Linux or macOS, no microphone required): build both
+upstream bins, set `SOFTMAX_HELPER_BIN` and `SOFTMAX_BRIDGE_BIN`, then run
+`node --test examples/flightdeck/test/softmax-native.test.mjs`. This proves native
+QUIC/helper pipes and target HTTP mapping against a daemon fixture, not physical
+Minecraft, microphone recognition, speaker acoustics or macOS UI delivery.
+
 ## Release gate
 
 Build the pinned companion, install `scripts/smoke-coglet` dependencies and

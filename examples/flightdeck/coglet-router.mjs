@@ -1,12 +1,16 @@
 import { pipeline } from 'node:stream/promises';
+import { randomBytes } from 'node:crypto';
+import { StringDecoder } from 'node:string_decoder';
 import { mountTelemetry } from './ui/telemetry.mjs';
 import { mountViews } from './ui/views.mjs';
 import { CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
 
-// Same-origin, byte-preserving HTTP facade. No event reducer, receipt writer,
+// Same-origin HTTP facade with opt-in Softmax speech presentation. No policy reducer, receipt writer,
 // planner, model port or scheduler belongs on the server side of Flightdeck.
 export function daemonHandler(client, { origin, html }) {
+  // Ephemeral presentation correlation only; never a task queue or replay ledger.
+  const turns = new Map();
   return async (req, res) => {
     let url;
     try { url = new URL(req.url, origin); }
@@ -22,6 +26,63 @@ export function daemonHandler(client, { origin, html }) {
       res.end(html); return;
     }
     const path = url.pathname;
+    if (req.method === 'GET' && path === '/api/stream' && url.searchParams.has('turn_id')) {
+      const id = url.searchParams.get('turn_id');
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(id) || url.searchParams.size !== 1 || turns.has(id)) {
+        res.writeHead(400); res.end(); return;
+      }
+      if (turns.size >= 16) { res.writeHead(503); res.end(); return; }
+      const turn = { correlation: randomBytes(16).toString('hex'), submitted: false };
+      turns.set(id, turn);
+      const abort = new AbortController();
+      const cleanup = () => { abort.abort(); if (turns.get(id) === turn) turns.delete(id); };
+      res.once('close', cleanup);
+      const timer = setTimeout(() => { res.destroy(); cleanup(); }, 60000);
+      try {
+        const upstream = await client.request('/api/stream', { signal: abort.signal });
+        if (upstream.statusCode !== 200) { upstream.destroy(); res.writeHead(502); res.end(); return; }
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.flushHeaders();
+        const decoder = new StringDecoder('utf8');
+        let pending = '', speech, chunk = 0, total = 0;
+        const emit = event => {
+          const line = `data: ${JSON.stringify({ ...event, turn_id: id })}\n\n`;
+          total += Buffer.byteLength(line);
+          if (total > 512 * 1024 || !res.write(line)) throw Error('Companion output limit');
+        };
+        for await (const bytes of upstream) {
+          pending += decoder.write(bytes);
+          if (Buffer.byteLength(pending) > 1048576) throw Error('Oversized daemon event');
+          let newline;
+          while ((newline = pending.indexOf('\n')) >= 0) {
+            const line = pending.slice(0, newline); pending = pending.slice(newline + 1);
+            if (!line.startsWith('data:')) continue;
+            const frame = JSON.parse(line.slice(5));
+            // Only live committed speech for this connection's admitted turn.
+            const action = frame.data;
+            if (!turn.submitted || !['action', 'build-plan'].includes(frame.type) || action?.correlation_id !== turn.correlation) continue;
+            if (action.capability === 'face.say') {
+              const text = action.args?.text;
+              if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 4096 || chunk >= 63) throw Error('Invalid speech');
+              if (speech) emit({ type: 'speech_reply', text: speech, chunk: chunk++, final_chunk: false });
+              speech = text;
+            } else if (action.capability === 'face.mood') {
+              const { name, intensity, duration_ms } = action.args ?? {};
+              if (['neutral','listening','thinking','speaking','happy','concerned'].includes(name) && Number.isInteger(intensity) && intensity >= 0 && intensity <= 1000 && Number.isInteger(duration_ms) && duration_ms >= 0 && duration_ms <= 60000)
+                emit({ type: 'face_mood', name, intensity, duration_ms });
+            } else if (action.capability === 'product.report' && !['planning','steering','waiting_for_factory'].includes(action.args?.status)) {
+              if (!speech) throw Error('No speech reply');
+              emit({ type: 'speech_reply', text: speech, chunk, final_chunk: true });
+              res.end(); return;
+            }
+          }
+        }
+        throw Error('Daemon stream ended');
+      } catch {
+        if (!res.headersSent) { res.writeHead(502); res.end(); }
+        else res.destroy();
+      } finally { clearTimeout(timer); cleanup(); }
+      return;
+    }
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
           (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
@@ -47,6 +108,18 @@ export function daemonHandler(client, { origin, html }) {
           chunks.push(chunk);
         }
         body = Buffer.concat(chunks);
+        if (path === '/api/chat') {
+          let chat;
+          try { chat = JSON.parse(body); } catch { res.writeHead(400); res.end(); return; }
+          if (chat && Object.hasOwn(chat, 'turn_id')) {
+            const turn = turns.get(chat.turn_id);
+            if (!turn || turn.submitted || !['text','voice'].includes(chat.source) || typeof chat.text !== 'string' || !chat.text.trim() || Buffer.byteLength(chat.text) > 4096 || Object.keys(chat).some(k => !['text','turn_id','source'].includes(k))) {
+              res.writeHead(400); res.end(); return;
+            }
+            turn.submitted = true; // no retry even if the upstream outcome is unknown
+            body = Buffer.from(JSON.stringify({ text: chat.text, correlation_id: turn.correlation, steering: false, source: chat.source }));
+          }
+        }
       }
       // Never forward browser Origin/Host, cookies, credentials or Last-Event-ID.
       // Each SSE connection is a fresh daemon subscription, not a replay request.
