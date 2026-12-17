@@ -880,7 +880,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "uncertain");
             }
-            if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
+            let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
+            if flight.op == "factory.request" && verified && receipt["result"]["status"] == "done" {
                 let evidence = &receipt["result"]["evidence"];
                 let _ticket = evidence["ticket_id"]
                     .as_str()
@@ -904,7 +905,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
             if !verified {
                 job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
             }

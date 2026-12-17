@@ -36,6 +36,23 @@ fn actor_done_without_expected_evidence_returns_to_slow() {
     assert!(!state["active"].is_null());
 }
 #[test]
+fn factory_success_must_verify_before_settlement_and_cannot_repeat() {
+    let mut h=MemoryHost::default();
+    install(&mut h,json!({"version":1,"policy":{"expected":{"factory.request":{"predicate":"Present","pointer":"/result/evidence/verified_ticket"}}},"slow_required":[],"set_aside":[]}));
+    let req=h.request();
+    let action=json!({"skill":"request_capability","args_json":json!({"title":"Dance","requested_capability":"dance","user_intent":"dance","why_missing":"no dance skill","target_coglet":"product"}).to_string()});
+    h.plan(&req,action.clone());
+    let id=h.actions.iter().find(|a|a.capability=="factory.request").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"factory","result":{"status":"done","evidence":{"ticket_id":"11111111111111111111111111111111","requested_capability":"dance"}}}).to_string()}),CORR).unwrap();
+    assert_eq!(h.models.len(),2,"unverified Factory success must escalate to Slow");
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(state["fast_policy"]["last_surprise"]["action"]["kind"],"factory.request");
+    assert!(!state["active"].is_null());
+    assert!(!h.actions.iter().any(|a|a.capability=="product.report" && a.args["status"].as_text()==Some("waiting_for_factory")));
+    let req=h.models[1].id.clone(); h.plan(&req,action);
+    assert_eq!(h.actions.iter().filter(|a|a.capability=="factory.request").count(),1,"Slow cannot repeat the unverified ticket request");
+}
+#[test]
 fn control_events_are_subscribed() {
     let manifest:Value=serde_json::from_str(include_str!("../manifest.json")).unwrap();
     for kind in ["fast_policy.install","fast_policy.rollback"] {
