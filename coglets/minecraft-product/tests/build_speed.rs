@@ -207,6 +207,7 @@ fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let instruction = p["instruction"].as_str().unwrap();
     for rule in [
+        "build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper",
         "Place at least two separate blue_wool presents at the trunk base",
         "same height as the lowest trunk block",
         "before building the overhanging foliage",
