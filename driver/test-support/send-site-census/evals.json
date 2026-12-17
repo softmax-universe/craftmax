@@ -1,4 +1,55 @@
 {
+  "evals/harbor/build-hut/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e90f1d65844c20a37236161c017f62460e3058cd899a2379c69e1568f9e187e5",
+    "callsSignature": "52174c92b096b9c5773d40874462921fc77d4626c3c0c240d077fa3c8ab72202",
+    "callCount": 93,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "12ece4b4c5bba24c9fd166ba8ac1bc05b25e129109803a6fc745c4485d54e2af"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/build-score.mjs",
+        "target": "evals/jobs/build-score.mjs",
+        "signature": "3d708d3f57b2234451fc7f6a60fe6bcbca1b3dbc99f48a602dd19c3ad487e8ec"
+      }
+    ]
+  },
   "evals/test-support/historical-source-hashes.mjs": {
     "classification": "fixture-only",
     "executableSignature": "856772c049f5716256c9c1b1d780a0e73f7361f7832ae97068528e29d242bcc1",
