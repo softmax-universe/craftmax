@@ -5,6 +5,7 @@ import { skillAvailability } from '../capabilities.mjs';
 import { skillRequest } from '../skill-recall.js';
 import { validateOptionalReceipt } from '../survival-contract.mjs';
 import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+import { shelterSite } from './fixture.mjs';
 const make = (io, skill, params = {}) => new MinecraftRunner({ io, config: fullConfig, task: { id: 'review-regression', skill, params } });
 for (const [op, item, output, code] of [
   ['mc.craft', 'minecraft:oak_planks', 'minecraft:oak_planks', 'crafted'],
@@ -61,7 +62,7 @@ test('canonical smelting accepts registry-selected glass, stone and custom outpu
   }
 });
 test('bed appearing cannot bypass a nested rejected blueprint terminal receipt', async () => {
-  const io = new SurvivalAide(); io.food = 20;
+  const io = shelterSite(new SurvivalAide(), { x: 20, y: 64, z: 20 }); io.food = 20;
   io.failures.push({ status: 'rejected', code: 'not_in_claim', note: 'blueprint denied', evidence: {} });
   const r = make(io, 'prepare-for-night', { x: 20, y: 64, z: 20 });
   await r.tick(); assert.ok(r.state.mem.shelter.build._tag);

@@ -57,9 +57,9 @@
   },
   "skills/cogent/build-shelter.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bc49e8be12c8a0befc0d13ff96d3d5edf07356b49bef27f5fd5d56c1cda0a3c6",
-    "callsSignature": "c3c77c36246c3c5da2644b37e35f5f099394da3d34d89ecd800ed22447981969",
-    "callCount": 17,
+    "executableSignature": "1b51bd0a215f358bfb100888eaa80914d90278881e125e542802861f71dfc648",
+    "callsSignature": "2e9c32fc88a1ae5ee19b364fe69979645999952c33ce9b2e4efe163a47d351ca",
+    "callCount": 31,
     "sendSites": [],
     "imports": [
       {
@@ -1134,9 +1134,9 @@
   },
   "skills/cogent/tests/fixture.mjs": {
     "classification": "reviewed-simulation",
-    "executableSignature": "00cc4cc51323db058816672ef81935ffe958248791de7e65d258233fc4aed9f9",
-    "callsSignature": "a5d5980e7888b477bc1e4365d71548b17bc5c7e7949e1e0b3e91ab6c709bed27",
-    "callCount": 102,
+    "executableSignature": "85f8ad69fd9b0c07db56cb67548fc239862577924f04262c9de8c6a180067170",
+    "callsSignature": "66691a4dff544f0ec66aadb76172f2a1c64c5304a9bb175f0fc930943916527a",
+    "callCount": 106,
     "sendSites": [],
     "imports": [
       {

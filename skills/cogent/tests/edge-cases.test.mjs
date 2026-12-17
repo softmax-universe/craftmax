@@ -2,18 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MinecraftRunner } from '../runner.mjs';
 import { validate } from '../schema.mjs';
-import { FixtureAide, config, finish } from './fixture.mjs';
+import { FixtureAide, config, finish, shelterSite } from './fixture.mjs';
 
 test('shelter default site is selected only from witnessed empty cells', async () => {
   const io = new FixtureAide();
-  for (let x = 1; x < 5; x++) for (let y = 64; y < 68; y++) for (let z = 0; z < 4; z++) io.blocks.set(`${x},${y},${z}`, 'minecraft:air');
+  shelterSite(io, { x: 1, y: 64, z: 0 });
   const { result } = await finish('build-shelter', {}, io);
   assert.equal(result.done, true, result.failed);
   assert.equal(io.calls.find(c => c.method === 'act').payload.args.x, 1);
 });
 
 test('shelter gathers missing material and uses exact shell size, not coworld dimensions', async () => {
-  const io = new FixtureAide(); io.items['minecraft:dirt'] = 0;
+  const io = shelterSite(new FixtureAide()); io.items['minecraft:dirt'] = 0;
   for (let x = 20; x < 76; x++) io.blocks.set(`${x},64,0`, 'minecraft:dirt');
   const { result } = await finish('build-shelter', { x: 4, y: 64, z: 4 }, io);
   assert.equal(result.done, true, result.failed);
@@ -38,7 +38,7 @@ test('all skill failures preserve failure status and never report done', async (
     ['scout-stash', { mode: 'fetch', item: 'minecraft:oak_log' }],
     ['haul', { item: 'minecraft:oak_log', count: 1, source: { x: 2, y: 64, z: 0 }, destination: { x: 10, y: 64, z: 0 } }],
   ]) {
-    const io = new FixtureAide(); io.failures.push({ status: 'rejected', code: 'switched_off', note: 'owner disabled body', evidence: {} });
+    const io = skill === 'build-shelter' ? shelterSite(new FixtureAide()) : new FixtureAide(); io.failures.push({ status: 'rejected', code: 'switched_off', note: 'owner disabled body', evidence: {} });
     const { result } = await finish(skill, params, io);
     assert.match(result.failed, /switched_off/, skill);
     assert.equal(result.done, false);

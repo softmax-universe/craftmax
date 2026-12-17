@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FixtureAide, config, source, destination, finish } from './fixture.mjs';
+import { FixtureAide, config, source, destination, finish, shelterSite } from './fixture.mjs';
 import { MinecraftRunner } from '../runner.mjs';
 const build = { x: 4, y: 64, z: 4 };
 const haul = { source, destination, item: 'minecraft:oak_log', count: 8 };
@@ -19,7 +19,7 @@ for (const offset of [0, 1]) test(`haul refuses aliased inventory endpoints at d
 
 for (const skill of ['build-shelter', 'haul']) test(`${skill}: fresh world proof is saved with the terminal checkpoint`, async () => {
   const saved = [];
-  const { result, runner } = await finish(skill, skill === 'haul' ? haul : build, new FixtureAide(), { save: async state => saved.push(state) });
+  const { result, runner } = await finish(skill, skill === 'haul' ? haul : build, skill === 'haul' ? new FixtureAide() : shelterSite(new FixtureAide()), { save: async state => saved.push(state) });
   assert.equal(result.done, true);
   assert.equal(saved.at(-1).evidence.outcome, 'verified');
   assert.equal(saved.at(-1).evidence.skill, skill);
@@ -29,7 +29,7 @@ for (const skill of ['build-shelter', 'haul']) test(`${skill}: fresh world proof
 });
 
 for (const fault of ['wrong', 'missing', 'conflicting']) test(`build refuses ${fault} final cells despite a successful receipt`, async () => {
-  const io = new FixtureAide(), act = io.act.bind(io);
+  const io = shelterSite(new FixtureAide()), act = io.act.bind(io);
   io.act = async (...args) => {
     const result = await act(...args);
     if (args[0] === 'fixture_blueprint') {
@@ -47,7 +47,7 @@ for (const fault of ['wrong', 'missing', 'conflicting']) test(`build refuses ${f
 });
 
 test('a query cannot hide conflicting final state-near evidence', async () => {
-  const io = new FixtureAide(), state = io.state.bind(io);
+  const io = shelterSite(new FixtureAide()), state = io.state.bind(io);
   io.state = () => {
     const result = state();
     if (io.blocks.get('4,64,4') === 'minecraft:dirt') result.data.near.find(b => b.pos.x === 4 && b.pos.y === 64 && b.pos.z === 4).block = 'minecraft:stone';

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateReceipt } from '../schema.mjs';
 import { translate } from '../adapter.mjs';
-import { config, FixtureAide, finish } from './fixture.mjs';
+import { config, FixtureAide, finish, shelterSite } from './fixture.mjs';
 for (const variant of ['wrong-material', 'outside-region', 'duplicate-cells', 'wrong-total', 'omitted-cell']) {
   test(`contradictory blueprint ${variant} holds outcome unknown before clearing intent`, async () => {
-    const io = new FixtureAide(), base = io.act.bind(io);
+    const io = shelterSite(new FixtureAide()), base = io.act.bind(io);
     io.act = async (...args) => {
       const r = await base(...args);
       if (args[0] === 'fixture_blueprint') {
