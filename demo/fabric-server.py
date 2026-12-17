@@ -419,7 +419,10 @@ def up():
     if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
         raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
     flightdeck_spawn = str(os.environ.get('CRAFTMAX_DECK_SPAWN') == '1').lower()
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nprofile={profile}\nclaim-radius={claim_radius}\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\n')
+    area_max_cells = os.environ.get('CRAFTMAX_AREA_MAX_CELLS', '96')
+    if not re.fullmatch(r'[1-9][0-9]*', area_max_cells) or not 1 <= int(area_max_cells) <= 2000:
+        raise RuntimeError('CRAFTMAX_AREA_MAX_CELLS must be an integer from 1 to 2000')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nprofile={profile}\nclaim-radius={claim_radius}\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\narea-max-cells={area_max_cells}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),
