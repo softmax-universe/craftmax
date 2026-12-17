@@ -93,16 +93,16 @@
   },
   "skills/cogent/craft-tools.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7d3ccdd0713ff5930b86ffc7ab4421d2b19101ab0f72c846fc9fcba8e0a44e0e",
-    "callsSignature": "692597105812367d3976b41bace14ccc6947ba2f568167873ad05b51c75e43f3",
-    "callCount": 8,
+    "executableSignature": "4467fee4a99570654eb7636822616fe1df81d40f8d2fcbadbbfb0393e0b61076",
+    "callsSignature": "28c78a7a8f82d0d4f8dabad163c81e6f4bff651a7766006c429a934ac0eae726",
+    "callCount": 9,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./survival-toolbox.js",
         "target": "skills/cogent/survival-toolbox.js",
-        "signature": "08d70b1fef89c1d1bfb91c14776e24653ef89175752dffd0497a1f6ed295bbb3"
+        "signature": "6cd9a61327084391b2aaa1224697879c15164e9a407f582dbb7d2a44a7d09112"
       }
     ]
   },
