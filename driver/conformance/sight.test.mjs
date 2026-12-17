@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fixture, serverPos, agree, until, distance, owner } from './fixture.mjs';
 import { blockViews, setBlock, setHand, inventory, query, hasBlock, drainStates, state, result, running } from './blocks-fixture.mjs';
 
@@ -30,18 +31,29 @@ test('query and pushed state see exposed blocks, never x-ray through an opaque w
   await agree(f,f.initialState.pos);
 });
 
-test('observations are radius-sixteen bounded while near contains only reachable blocks',async t=>{
-  const f=await fixture(t),close={x:3,y:80,z:2},far={x:14,y:80,z:2},outside={x:21,y:80,z:-2};
-  for(const p of [close,far,outside]) await setBlock(f,p,'minecraft:emerald_block');
-  const q=await query(f,'nearest_blocks');
-  for(const blocks of [q.evidence.blocks,q.state.scan]) {
-    assert.ok(hasBlock(blocks,close)); assert.ok(hasBlock(blocks,far));
-    assert.ok(!hasBlock(blocks,outside),'loaded client blocks outside radius must not leak to wire');
-    for(const b of blocks) assert.ok(distance(b.pos,q.state.pos)<=17,'observation outside scan radius (allow block-centre rounding)');
+const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG ?? new URL('./config.demo.json',import.meta.url),'utf8'));
+const scanRadius=config.observation?.scan_radius ?? 16;
+
+test('query and pushed scan respect their observation radii while near contains only reachable blocks',async t=>{
+  const f=await fixture(t),close={x:3,y:80,z:2},middle={x:7,y:80,z:-3},far={x:14,y:80,z:2},outside={x:21,y:80,z:-2};
+  // Keep this radius test sparse: terrain can exhaust Fabric's independent
+  // 256-ray budget before a distant block, even when the radius includes it.
+  await f.r.run('fill -20 63 -20 20 77 20 air');
+  try {
+    for(const p of [close,middle,far,outside]) await setBlock(f,p,'minecraft:emerald_block');
+    const q=await query(f,'nearest_blocks');
+    for(const [blocks,radius] of [[q.evidence.blocks,16],[q.state.scan,scanRadius]]) {
+      assert.ok(hasBlock(blocks,close)); assert.ok(hasBlock(blocks,middle));
+      assert.equal(hasBlock(blocks,far),radius===16,`only the radius-sixteen view includes the distant block: radius=${radius} pos=${JSON.stringify(q.state.pos)} count=${blocks.length} emeralds=${JSON.stringify(blocks.filter(b=>b.block==='minecraft:emerald_block'))}`);
+      assert.ok(!hasBlock(blocks,outside),'loaded client blocks outside radius must not leak to wire');
+      for(const b of blocks) assert.ok(distance(b.pos,q.state.pos)<=radius+1,'observation outside scan radius (allow block-centre rounding)');
+    }
+    assert.ok(hasBlock(q.state.near,close));
+    for(const p of [middle,far,outside]) assert.ok(!hasBlock(q.state.near,p));
+    for(const p of [close,middle,far,outside]) await blockViews(f,p,'minecraft:emerald_block');
+  } finally {
+    await f.r.run('fill -24 77 -24 24 77 24 stone');
   }
-  assert.ok(hasBlock(q.state.near,close));
-  assert.ok(!hasBlock(q.state.near,far)); assert.ok(!hasBlock(q.state.near,outside));
-  for(const p of [close,far,outside]) await blockViews(f,p,'minecraft:emerald_block');
 });
 
 function privateEntities(entities,f,stranger) {

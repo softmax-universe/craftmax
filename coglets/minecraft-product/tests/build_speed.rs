@@ -88,6 +88,19 @@ fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
     }
 }
 #[test]
+fn fountain_guidance_preserves_minimum_basin_capacity() {
+    // Issue #851: a pinched 5x5 round rim left only four water cells.
+    // Exercise the actual planner prompt, not just the guidance constant.
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at least 8 water blocks at basin floor+1",
+        "7x7 outer rim with a 5x5 basin interior", "3x3 water interior",
+        "never pinching interior water corners down to 4 cells", "spout low", "water never overflows"] {
+        assert!(guidance.contains(rule), "missing basin sizing guidance: {rule}");
+    }
+}
+#[test]
 fn gaze_grounded_small_builds_skip_planning_before_first_action() {
     let (h, _) = start("Build a small stone fountain here.");
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();

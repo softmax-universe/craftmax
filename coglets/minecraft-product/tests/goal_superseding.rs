@@ -23,7 +23,7 @@ fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
         let original = "Now add a beach. Instead of having the island be square, make it more organic looking.";
         h.event(USER,"user.request",json!({"intent":original}),CORR).unwrap();
         plan(&mut h,json!({"action":{"skill":"dig","args_json":"{\"x\":0,\"y\":70,\"z\":0}"}}));
-        h.event(USER,"user.steer",json!({"text":addition}),CORR).unwrap();
+        h.event(USER,"user.steer",json!({"text":addition,"supersede":true}),CORR).unwrap();
         receipt(&mut h,"done");
         let p = prompt(&h);
         let goal = p["active_request"].as_str().unwrap();
