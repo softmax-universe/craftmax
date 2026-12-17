@@ -99,31 +99,48 @@ pub(super) async fn dispatch_checked_step(
     paused: &AtomicBool,
     fabric: &Fabric,
 ) -> std::result::Result<(Value, u64), Value> {
-    let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
-        return Err(actor_outcome(
-            "cancelled",
-            Some("stopped"),
-            json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
-        ));
-    };
-    let result =
-        call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
-    let receipt = match result {
-        Ok(v) => v,
-        Err(ref err) if super::is_superseded_dispatch(err) => {
+    let mut attempt = 0u8;
+    let receipt = loop {
+        let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
             return Err(actor_outcome(
                 "cancelled",
-                Some("superseded"),
+                Some("stopped"),
                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
             ));
+        };
+        let result =
+            call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        let receipt = match result {
+            Ok(v) => v,
+            Err(ref err) if super::is_superseded_dispatch(err) => {
+                return Err(actor_outcome(
+                    "cancelled",
+                    Some("superseded"),
+                    json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+                ));
+            }
+            Err(_) => {
+                return Err(actor_outcome(
+                    "uncertain",
+                    None,
+                    json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
+                ));
+            }
+        };
+        let inner = receipt_result(&receipt);
+        if receipt_status(&receipt) == Some("rejected")
+            && inner["code"].as_str() == Some("rate_limited")
+            && attempt < 4
+        {
+            attempt += 1;
+            let retry_ms = inner["evidence"]["retry_after_ms"]
+                .as_u64()
+                .unwrap_or(50)
+                .clamp(10, 2000);
+            tokio::time::sleep(std::time::Duration::from_millis(retry_ms)).await;
+            continue;
         }
-        Err(_) => {
-            return Err(actor_outcome(
-                "uncertain",
-                None,
-                json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
-            ));
-        }
+        break receipt;
     };
     let inner = receipt_result(&receipt);
     let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
@@ -996,5 +1013,85 @@ mod tests {
         }
         let (fill_x, fill_z) = best_parcel_dims(50, 50, MAX_PARCEL_CELLS);
         assert!(fill_x * fill_z <= MAX_PARCEL_CELLS);
+    }
+
+    #[test]
+    fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}", listener.local_addr().unwrap());
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                let _ = ws.next().await.unwrap().unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                    json!({
+                        "jsonrpc": "2.0", "id": "hello",
+                        "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+                    })
+                    .to_string()
+                    .into(),
+                ))
+                .await
+                .unwrap();
+                let mut calls = 0usize;
+                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) =
+                    ws.next().await
+                {
+                    calls += 1;
+                    let req: Value = serde_json::from_str(&txt).unwrap();
+                    let id = req["id"].clone();
+                    let result = if calls == 1 {
+                        json!({"status": "rejected", "code": "rate_limited", "evidence": {"retry_after_ms": 10}})
+                    } else {
+                        json!({"status": "done", "code": "area_cleared", "evidence": {"completed": 3}})
+                    };
+                    ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                        json!({"jsonrpc": "2.0", "id": id, "result": result})
+                            .to_string()
+                            .into(),
+                    ))
+                    .await
+                    .unwrap();
+                }
+            });
+            let tmp = tempfile::tempdir().unwrap();
+            let telemetry = Telemetry::open(tmp.path()).unwrap();
+            let paused = Arc::new(AtomicBool::new(false));
+            let (events_tx, _) = tokio::sync::broadcast::channel(16);
+            let fabric =
+                Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone())
+                    .await
+                    .unwrap();
+            {
+                let mut t = telemetry.lock().unwrap();
+                t.connected = true;
+                t.session = json!("sess_1");
+                t.bodies = json!([{"body": "h_1"}]);
+                t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+                t.product = json!({"active": {"correlation": "corr_1", "intent": "Clear.", "flight": {"id": "act_1", "superseded": false}}});
+            }
+            let (inner, cells) = dispatch_checked_step(
+                "mc.clear_area",
+                &json!({"x": 0, "y": 86, "z": 0, "x2": 1, "y2": 86, "z2": 1, "floor_y": 85}),
+                0,
+                0,
+                1,
+                0,
+                &["already_air", "filtered"],
+                &json!({"id": "act_1"}),
+                &telemetry,
+                &paused,
+                &fabric,
+            )
+            .await
+            .expect("rate_limited should backoff and succeed");
+            assert_eq!(inner["code"], "area_cleared");
+            assert_eq!(cells, 3);
+            drop(fabric);
+            server.abort();
+        });
     }
 }
