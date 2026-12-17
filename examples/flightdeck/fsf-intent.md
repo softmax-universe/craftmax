@@ -59,7 +59,7 @@ capabilities, serve the Deck, or change `run.mjs`..
 Deck endpoint. Authentication, scheduling, durable delivery/reconciliation and
 native Face output wiring remain with the parent integration.
 
-Current companion pin: `f1a790b2dfd69b6672470c4242ec04e201765bb8`.
+Current companion pin: `12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`.
 Schema reference inspected: `softmax-universe/coglet` commit
 `12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`,
 `coglets/fast-loop-work/src/mission.rs` (`IntentReport`) and
