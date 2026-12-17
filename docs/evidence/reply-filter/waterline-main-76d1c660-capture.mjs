@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../../../',import.meta.url));
 const scopes=['adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'];
 const snapshot=()=>Object.fromEntries(execFileSync('git',['ls-files',...scopes],{cwd:root,encoding:'utf8'}).trim().split('\n').sort().map(p=>[p,createHash('sha256').update(fs.readFileSync(new URL(p,new URL('../../../',import.meta.url)))).digest('hex')]));
 const initial=snapshot();
-const output=new URL('waterline-main-6c148bee-product-stories.jsonl',import.meta.url);
+const output=new URL('waterline-main-76d1c660-product-stories.jsonl',import.meta.url);
 assert(!fs.existsSync(output),'refusing to overwrite an existing capture');
 let failed=0;
 for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){

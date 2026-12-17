@@ -104,3 +104,15 @@ US-OWN-20 2.362/2.334. The first attempt failed in 0.2s per run on missing
 node deps (ajv) and was discarded; no hash-only or synthetic refresh. Actual
 output promoted byte-for-byte; Paper stopped afterward. Reference product
 stories only, not live-model island proof.
+
+## Requalification after merging main 76d1c660
+
+Main advanced again (clearAir/fountain/tree changes, adapter sources) and
+invalidated the prior capture. Six new serial public CLI executions ran against
+the frozen merged tree (825 selected source files, verified unchanged before
+and after each run) on owned loopback Paper 26.4-53 with fill_area=true, claim
+radius 16, max helpers 2 and a rebuilt Java 25 adapter jar. All six exited 0
+with empty stderr and no validation failures. Wall seconds (minor/adult):
+US-OWN-05 165.977/161.62, US-OWN-07 12.601/12.575, US-OWN-20 2.305/2.341.
+Actual output promoted byte-for-byte; Paper stopped afterward. Reference
+product stories only, not live-model island proof.
