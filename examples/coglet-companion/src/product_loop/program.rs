@@ -108,12 +108,22 @@ pub(super) async fn dispatch_checked_step(
     };
     let result =
         call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
-    let Ok(receipt) = result else {
-        return Err(actor_outcome(
-            "uncertain",
-            None,
-            json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
-        ));
+    let receipt = match result {
+        Ok(v) => v,
+        Err(ref err) if super::is_superseded_dispatch(err) => {
+            return Err(actor_outcome(
+                "cancelled",
+                Some("superseded"),
+                json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+            ));
+        }
+        Err(_) => {
+            return Err(actor_outcome(
+                "uncertain",
+                None,
+                json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
+            ));
+        }
     };
     let inner = receipt_result(&receipt);
     let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
@@ -192,11 +202,206 @@ async fn run_steps(
     )
 }
 
+const MAX_PARCEL_CELLS: i64 = 96;
+const MAX_AREA_PARCELS: usize = 100_000;
+const MAX_BUILD_PARCELS: usize = 25_000;
+
+fn best_parcel_dims(span_x: i64, span_z: i64) -> (i64, i64) {
+    let (mut chunk_x, mut chunk_z, mut best_parcels) = (1, 1, i64::MAX);
+    for cx in 1..=span_x.min(MAX_PARCEL_CELLS) {
+        let cz = (MAX_PARCEL_CELLS / cx).min(span_z).max(1);
+        let parcels_per_layer = ((span_x + cx - 1) / cx) * ((span_z + cz - 1) / cz);
+        if parcels_per_layer <= best_parcels {
+            best_parcels = parcels_per_layer;
+            chunk_x = cx;
+            chunk_z = cz;
+        }
+    }
+    (chunk_x, chunk_z)
+}
+
+fn push_solid_fill_box(
+    parcels: &mut Vec<(String, Value)>,
+    min_x: i64,
+    max_x: i64,
+    min_y: i64,
+    max_y: i64,
+    min_z: i64,
+    max_z: i64,
+    block: &str,
+    cap: usize,
+) -> std::result::Result<(), &'static str> {
+    if min_x > max_x || min_y > max_y || min_z > max_z {
+        return Ok(());
+    }
+    let (chunk_x, chunk_z) = best_parcel_dims(max_x - min_x + 1, max_z - min_z + 1);
+    for y in min_y..=max_y {
+        let mut cx = min_x;
+        while cx <= max_x {
+            let ex = (cx + chunk_x - 1).min(max_x);
+            let mut cz = min_z;
+            while cz <= max_z {
+                let ez = (cz + chunk_z - 1).min(max_z);
+                parcels.push((
+                    "mc.fill_area".to_string(),
+                    json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "block": block}),
+                ));
+                if parcels.len() > cap {
+                    return Err("too_many_parcels");
+                }
+                cz = ez + 1;
+            }
+            cx = ex + 1;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn slice_fill_area_parcels(
+    params: &Value,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+    let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
+    let (x1, x2) = (coord("x")?, coord("x2")?);
+    let (y1, y2) = (coord("y")?, coord("y2")?);
+    let (z1, z2) = (coord("z")?, coord("z2")?);
+    let min_x = x1.min(x2);
+    let max_x = x1.max(x2);
+    let min_y = y1.min(y2);
+    let max_y = y1.max(y2);
+    let min_z = z1.min(z2);
+    let max_z = z1.max(z2);
+    if min_x < -30_000_000
+        || max_x > 30_000_000
+        || min_z < -30_000_000
+        || max_z > 30_000_000
+        || min_y < -2048
+        || max_y > 2047
+    {
+        return Err("invalid_region");
+    }
+    let Some(block) = params["block"].as_str().filter(|s| !s.is_empty()) else {
+        return Err("invalid_block");
+    };
+    let hollow = match params.get("hollow") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("invalid_hollow"),
+    };
+    let span_x = max_x - min_x + 1;
+    let span_y = max_y - min_y + 1;
+    let span_z = max_z - min_z + 1;
+    let volume = span_x
+        .checked_mul(span_y)
+        .and_then(|v| v.checked_mul(span_z))
+        .ok_or("invalid_region")?;
+    if volume <= 0 || volume > 262_144 {
+        return Err("invalid_region");
+    }
+    if volume <= MAX_PARCEL_CELLS {
+        return Ok(vec![("mc.fill_area".to_string(), params.clone())]);
+    }
+    let mut parcels = Vec::new();
+    if !hollow {
+        push_solid_fill_box(
+            &mut parcels,
+            min_x,
+            max_x,
+            min_y,
+            max_y,
+            min_z,
+            max_z,
+            block,
+            MAX_BUILD_PARCELS,
+        )?;
+        return Ok(parcels);
+    }
+    // Disjoint bottom-up outer shell so survival support holds and no cell repeats as "occupied".
+    push_solid_fill_box(
+        &mut parcels,
+        min_x,
+        max_x,
+        min_y,
+        min_y,
+        min_z,
+        max_z,
+        block,
+        MAX_BUILD_PARCELS,
+    )?;
+    if max_y > min_y + 1 {
+        for y in (min_y + 1)..=(max_y - 1) {
+            push_solid_fill_box(
+                &mut parcels,
+                min_x,
+                min_x,
+                y,
+                y,
+                min_z,
+                max_z,
+                block,
+                MAX_BUILD_PARCELS,
+            )?;
+            if max_x > min_x {
+                push_solid_fill_box(
+                    &mut parcels,
+                    max_x,
+                    max_x,
+                    y,
+                    y,
+                    min_z,
+                    max_z,
+                    block,
+                    MAX_BUILD_PARCELS,
+                )?;
+            }
+            if max_x > min_x + 1 {
+                let mid_x0 = min_x + 1;
+                let mid_x1 = max_x - 1;
+                push_solid_fill_box(
+                    &mut parcels,
+                    mid_x0,
+                    mid_x1,
+                    y,
+                    y,
+                    min_z,
+                    min_z,
+                    block,
+                    MAX_BUILD_PARCELS,
+                )?;
+                if max_z > min_z {
+                    push_solid_fill_box(
+                        &mut parcels,
+                        mid_x0,
+                        mid_x1,
+                        y,
+                        y,
+                        max_z,
+                        max_z,
+                        block,
+                        MAX_BUILD_PARCELS,
+                    )?;
+                }
+            }
+        }
+    }
+    if max_y > min_y {
+        push_solid_fill_box(
+            &mut parcels,
+            min_x,
+            max_x,
+            max_y,
+            max_y,
+            min_z,
+            max_z,
+            block,
+            MAX_BUILD_PARCELS,
+        )?;
+    }
+    Ok(parcels)
+}
+
 pub(super) fn slice_clear_area_parcels(
     params: &Value,
 ) -> std::result::Result<Vec<(String, Value)>, &'static str> {
-    const MAX_CELLS: i64 = 96;
-    const MAX_PARCELS: usize = 100_000;
     let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
     let (x1, x2) = (coord("x")?, coord("x2")?);
     let (y1, y2) = (coord("y")?, coord("y2")?);
@@ -239,16 +444,7 @@ pub(super) fn slice_clear_area_parcels(
     {
         return Err("invalid_region");
     }
-    let (mut chunk_x, mut chunk_z, mut best_parcels) = (1, 1, i64::MAX);
-    for cx in 1..=span_x.min(MAX_CELLS) {
-        let cz = (MAX_CELLS / cx).min(span_z).max(1);
-        let parcels_per_layer = ((span_x + cx - 1) / cx) * ((span_z + cz - 1) / cz);
-        if parcels_per_layer <= best_parcels {
-            best_parcels = parcels_per_layer;
-            chunk_x = cx;
-            chunk_z = cz;
-        }
-    }
+    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z);
     let mut parcels = Vec::new();
     for y in (min_y..=max_y).rev() {
         let mut cx = min_x;
@@ -262,7 +458,7 @@ pub(super) fn slice_clear_area_parcels(
                     args["blocks"] = filter.clone();
                 }
                 parcels.push(("mc.clear_area".to_string(), args));
-                if parcels.len() > MAX_PARCELS {
+                if parcels.len() > MAX_AREA_PARCELS {
                     return Err("too_many_parcels");
                 }
                 cz = ez + 1;
@@ -305,7 +501,43 @@ pub(super) async fn run(
                         json!({"completed_steps": 0}),
                     );
                 };
-                steps.push((op.to_string(), args.clone()));
+                match op {
+                    "mc.clear_area" => match slice_clear_area_parcels(args) {
+                        Ok(parcels) => steps.extend(parcels),
+                        Err(code) => {
+                            return actor_outcome(
+                                "rejected",
+                                Some(code),
+                                json!({"completed_steps": 0}),
+                            );
+                        }
+                    },
+                    "mc.fill_area" => match slice_fill_area_parcels(args) {
+                        Ok(parcels) => steps.extend(parcels),
+                        Err(code) => {
+                            return actor_outcome(
+                                "rejected",
+                                Some(code),
+                                json!({"completed_steps": 0}),
+                            );
+                        }
+                    },
+                    _ => steps.push((op.to_string(), args.clone())),
+                }
+                if steps.len() > MAX_BUILD_PARCELS {
+                    return actor_outcome(
+                        "rejected",
+                        Some("too_many_parcels"),
+                        json!({"completed_steps": 0}),
+                    );
+                }
+            }
+            if steps.is_empty() {
+                return actor_outcome(
+                    "done",
+                    Some("build_plan_completed"),
+                    json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
+                );
             }
             run_steps(
                 steps,
@@ -555,5 +787,174 @@ mod tests {
             step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge),
         );
         assert!(outcome.to_string().len() < 1024);
+    }
+
+    #[test]
+    fn slice_fill_area_parcels_hollow_large_box_is_disjoint_bottom_up_and_bounded() {
+        let params = json!({"x": -3, "y": 90, "z": 20, "x2": 11, "y2": 94, "z2": 30, "block": "minecraft:oak_planks", "hollow": true});
+        let parcels = slice_fill_area_parcels(&params).unwrap();
+        let mut counts = std::collections::BTreeMap::<(i64, i64, i64), usize>::new();
+        let mut prev_min_y = i64::MIN;
+        for (op, p) in &parcels {
+            assert_eq!(op, "mc.fill_area");
+            assert!(p.get("hollow").is_none());
+            let (x0, x1) = (p["x"].as_i64().unwrap(), p["x2"].as_i64().unwrap());
+            let (y0, y1) = (p["y"].as_i64().unwrap(), p["y2"].as_i64().unwrap());
+            let (z0, z1) = (p["z"].as_i64().unwrap(), p["z2"].as_i64().unwrap());
+            assert!(y0 >= prev_min_y, "must stay bottom-up: {y0} < {prev_min_y}");
+            prev_min_y = y0;
+            assert!((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) <= 96);
+            for x in x0..=x1 {
+                for y in y0..=y1 {
+                    for z in z0..=z1 {
+                        *counts.entry((x, y, z)).or_default() += 1;
+                    }
+                }
+            }
+        }
+        for x in -3..=11 {
+            for y in 90..=94 {
+                for z in 20..=30 {
+                    let on_shell = x == -3 || x == 11 || y == 90 || y == 94 || z == 20 || z == 30;
+                    assert_eq!(
+                        counts.get(&(x, y, z)).copied().unwrap_or(0),
+                        usize::from(on_shell),
+                        "({x},{y},{z})"
+                    );
+                }
+            }
+        }
+        // Degenerate 2-thick hollow box (span == 2 on every axis >96 only if larger, test 2x2x30).
+        let thin = slice_fill_area_parcels(&json!({"x": 0, "y": 64, "z": 0, "x2": 1, "y2": 66, "z2": 29, "block": "minecraft:stone", "hollow": true})).unwrap();
+        let mut thin_seen = std::collections::BTreeSet::new();
+        for (_, p) in &thin {
+            for x in p["x"].as_i64().unwrap()..=p["x2"].as_i64().unwrap() {
+                for y in p["y"].as_i64().unwrap()..=p["y2"].as_i64().unwrap() {
+                    for z in p["z"].as_i64().unwrap()..=p["z2"].as_i64().unwrap() {
+                        assert!(thin_seen.insert((x, y, z)));
+                    }
+                }
+            }
+        }
+        assert_eq!(thin_seen.len(), 2 * 3 * 30);
+    }
+
+    #[test]
+    fn build_plan_expands_clear_area_and_oversized_fill_area_parcels() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}", listener.local_addr().unwrap());
+            let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                let _ = ws.next().await.unwrap().unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": "hello",
+                    "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+                }).to_string().into())).await.unwrap();
+                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                    let req: Value = serde_json::from_str(&txt).unwrap();
+                    let id = req["id"].clone();
+                    tx_calls.send(req).unwrap();
+                    ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                        "jsonrpc": "2.0", "id": id,
+                        "result": {"status": "done", "code": "ok", "evidence": {"completed": 1}}
+                    }).to_string().into())).await.unwrap();
+                }
+            });
+            let tmp = tempfile::tempdir().unwrap();
+            let telemetry = Telemetry::open(tmp.path()).unwrap();
+            let paused = Arc::new(AtomicBool::new(false));
+            let (events_tx, _) = tokio::sync::broadcast::channel(16);
+            let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+            {
+                let mut t = telemetry.lock().unwrap();
+                t.connected = true;
+                t.session = json!("sess_1");
+                t.bodies = json!([{"body": "h_1"}]);
+                t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+                t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
+            }
+            let program = json!({"program": "build_plan", "params": {"steps": [
+                {"op": "mc.clear_area", "args": {"x": 0, "y": 64, "z": 0, "x2": 14, "y2": 65, "z2": 10, "floor_y": 64}},
+                {"op": "mc.fill_area", "args": {"x": 0, "y": 65, "z": 0, "x2": 14, "y2": 65, "z2": 10, "block": "minecraft:stone_bricks"}}
+            ]}});
+            let outcome = run("build_plan", &json!({"id": "act_1"}), &program, &telemetry, &paused, Some(&fabric)).await;
+            assert_eq!(outcome["result"]["status"], "done");
+            let mut ops = Vec::new();
+            while let Ok(c) = rx_calls.try_recv() { ops.push(c["method"].as_str().unwrap().to_string()); }
+            assert_eq!(ops.len(), 4, "2 clear parcels + 2 fill parcels for 15x11");
+            assert_eq!(ops[0], "mc.clear_area");
+            assert_eq!(ops[1], "mc.clear_area");
+            assert_eq!(ops[2], "mc.fill_area");
+            assert_eq!(ops[3], "mc.fill_area");
+            drop(fabric);
+            server.abort();
+        });
+    }
+
+    #[test]
+    fn fenced_superseded_dispatch_returns_cancelled_without_wire_send() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}", listener.local_addr().unwrap());
+            let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                let _ = ws.next().await.unwrap().unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                    json!({
+                        "jsonrpc": "2.0", "id": "hello",
+                        "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+                    })
+                    .to_string()
+                    .into(),
+                ))
+                .await
+                .unwrap();
+                while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) =
+                    ws.next().await
+                {
+                    let req: Value = serde_json::from_str(&txt).unwrap();
+                    tx_calls.send(req).unwrap();
+                }
+            });
+            let tmp = tempfile::tempdir().unwrap();
+            let telemetry = Telemetry::open(tmp.path()).unwrap();
+            let paused = Arc::new(AtomicBool::new(false));
+            let (events_tx, _) = tokio::sync::broadcast::channel(16);
+            let fabric =
+                Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone())
+                    .await
+                    .unwrap();
+            {
+                let mut t = telemetry.lock().unwrap();
+                t.connected = true;
+                t.session = json!("sess_1");
+                t.bodies = json!([{"body": "h_1"}]);
+                t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+                t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+                t.product = json!({"active": {"correlation": "corr_1", "intent": "Follow me.", "flight": {"id": "act_1", "superseded": true}}});
+            }
+            let err = fabric
+                .call(
+                    "mc.place".into(),
+                    json!({"body": "h_1", "args": {"x": 0, "y": 70, "z": 0, "block": "minecraft:stone"}, "_product_action": "act_1"}),
+                )
+                .await
+                .unwrap_err();
+            assert!(super::super::is_superseded_dispatch(&err));
+            assert!(
+                rx_calls.try_recv().is_err(),
+                "superseded dispatch must fence before sending a websocket frame"
+            );
+            drop(fabric);
+            server.abort();
+        });
     }
 }

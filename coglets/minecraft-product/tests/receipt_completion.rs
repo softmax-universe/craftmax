@@ -47,3 +47,32 @@ fn compacted_partial_or_truncated_area_never_becomes_complete() {
         assert_eq!(report.args["status"].as_text(), Some("needs_help"));
     }
 }
+
+#[test]
+fn compacted_actor_program_preserves_failed_identity_and_forbids_blind_retry() {
+    for retry in [false, true] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":"Build a large house.","advertised_ops":["mc.goto","mc.place","mc.clear_area","mc.fill_area"]}), &corr).unwrap();
+        let big_steps: Vec<Value> = (0..12)
+            .map(|i| json!({"skill":"place","args_json":json!({"x":i,"y":70,"z":0,"block":"minecraft:stone_bricks"}).to_string()}))
+            .collect();
+        let build_args = json!({"steps": big_steps}).to_string();
+        assert!(build_args.len() > 512);
+        plan(&mut h, &corr, json!({"action":{"skill":"build_plan","args_json":build_args}}));
+        let first_id = h.actions.iter().rev().find(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":first_id,"outcome_json":json!({"source":"actor","result":{"status":"needs_help","code":"occupied"}}).to_string()}), &corr).unwrap();
+        // Push past FULL_RECEIPTS (3) so the >512-byte actor row compacts multiple times.
+        for x in 1..5 { act(&mut h, &corr, x, json!({"status":"done"})); }
+        if retry {
+            // Replanning the same failed program cannot bypass the Surprise ban,
+            // even after lossy receipt compaction.
+            let count = h.actions.iter().filter(|a| a.capability == "actor.assign_program").count();
+            plan(&mut h, &corr, json!({"action":{"skill":"build_plan","args_json":build_args}}));
+            assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), count);
+        }
+        plan(&mut h, &corr, json!({"reply":"House built.","action":null,"disposition":"done"}));
+        let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
+        assert_eq!(report.args["status"].as_text(), Some("needs_help"));
+    }
+}

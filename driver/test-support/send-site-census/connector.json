@@ -376,9 +376,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "81f481ee0e809744ee145e8c36f774f187312d9c60f261a2d776e28e9e377124",
-    "callsSignature": "0a88abe35fd03f6e85d6566b4de03711eceed039e61a4d3a3df36c10c9964dba",
-    "callCount": 407,
+    "executableSignature": "125f94a109666033fbb02108479011b856d518cba5b7d3bbb4da5730a1ad044a",
+    "callsSignature": "8ddb97bad628893b9f609bc5cfebe253b5d8416b6823f6967fee9f4cc9dfea9b",
+    "callCount": 410,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -390,7 +390,7 @@
         "context": "<module>/Connector/#openServerSocket",
         "callee": "this.#send",
         "type": "CallExpression",
-        "signature": "c65c2badb1b02eb095c4d248096df29050ab54becabcee86ae453b28d4f4236c"
+        "signature": "2fb0a2b63b0cc69eff89a7f930073d22e3d58b8d6f927229f6f5ed2fd6f9f61d"
       },
       {
         "context": "<module>/Connector/#openServerSocket",
@@ -2288,9 +2288,9 @@
   },
   "connector/wire-log.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3ce3d0f8ab53b6d230f91695cc9ffc93bac8fa6bb97871519dd0beffa892c043",
-    "callsSignature": "9162a0982d8ca87f1f5a2f11f31054a9f37fd16c7378b5f89a572427c1d2ccc4",
-    "callCount": 219,
+    "executableSignature": "07ee323c86d67e3de889dbd9495a1f77736b81d66213bf4587d431ff038867c1",
+    "callsSignature": "c07cbf88b433ac8f3078ce2dcadb8e2031c08a5bd8313147e139ca1c696c4245",
+    "callCount": 227,
     "sendSites": [],
     "imports": [
       {

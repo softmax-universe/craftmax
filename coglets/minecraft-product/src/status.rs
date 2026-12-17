@@ -9,6 +9,7 @@ use serde_json::Value;
 pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     match status {
         "planning" => ("working", "planning"),
+        "steering" => ("working", "steering"),
         "working" => ("working", "acting"),
         "uncertain" => ("needs_help", "unconfirmed"),
         "answered" => ("done", "answered"),
@@ -29,7 +30,14 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
         Some(Disposition::Done) => !reply.trim().is_empty() && {
             let mut latest: Vec<(String, bool)> = Vec::new();
             for row in receipts() {
-                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
+                if row["superseded"] == true {
+                    continue;
+                }
+                let args_key = row["args_hash"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| crate::receipts::fnv1a_hex(row["args_json"].as_str().unwrap_or("")));
+                let key = format!("{}\u{0}{args_key}", row["op"]);
                 let ok = receipt_complete(&row);
                 match latest.iter_mut().find(|(k, _)| *k == key) {
                     Some(slot) => slot.1 = ok,

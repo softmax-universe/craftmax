@@ -10,7 +10,7 @@ const anchors = text => new Set([...text.matchAll(/^## (.+)$/gm)].map(m => m[1].
 test('every generated alert resolves through a stable triage anchor to its on-call runbook', () => {
   const rules = JSON.parse(read('ops/metrics/alerts.yml')).groups.flatMap(g => g.rules).filter(r => r.alert);
   const metrics = read('ops/metrics/README.md'), runbook = read('ops/oncall/README.md');
-  assert.equal(rules.length, 9);
+  assert.equal(rules.length, 10);
   for (const rule of rules) {
     const [path, anchor] = rule.annotations.runbook_url.split('#');
     assert.equal(path, 'ops/metrics/README.md');
