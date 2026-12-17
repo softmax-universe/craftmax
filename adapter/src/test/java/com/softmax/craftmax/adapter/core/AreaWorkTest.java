@@ -75,6 +75,19 @@ class AreaWorkTest {
             assertEquals(stop?0:1,w.count);assertEquals(stop?"cancelled":"done",w.results.getFirst().status());
         }
     }
+    @Test void reflexPauseDuringSelfClearUsesLogicalBlockClock() {
+        World w=new World() {
+            Vec3 at=new Vec3(.5,1,.5);
+            public Vec3 position(){return at;}
+            public void move(Vec3 p){at=p;}
+            public boolean selfOverlap(Action a){return Math.abs(at.x()-.5)<1 && Math.abs(at.z()-.5)<1;}
+            public String check(Action a,String old){return selfOverlap(a)?"occupied":super.check(a,old);}
+            public String reflex(){return now>=100 && now<5100?"hazard":null;}
+        };
+        w.submit(new Action("paused-self","mc.place","h_one",2,Map.of("x",0,"y",1,"z",0,"block","minecraft:dirt")));
+        w.tick(140);
+        assertEquals(1,w.count);assertEquals("done",w.results.getFirst().status());
+    }
     static int travel(List<AreaWork.Cell> cells) {
         int d=0; for(int i=1;i<cells.size();i++) {
             var a=cells.get(i-1);var b=cells.get(i);

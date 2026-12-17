@@ -242,7 +242,7 @@ public final class TaskRunner {
             String gate=body.blocks().check(t.action,null);
             if(task!=t || !permitted(t) || timeExpired(t,clock.getAsLong()))return;
             if(gate!=null) {task=null;t.done.accept(new Result("failed","interrupted",gate,Map.of()));return;}
-            t.stepClear=null; t.blocks=new BlockWork(body.blocks(),t.action,now);
+            t.stepClear=null; t.blocks=new BlockWork(body.blocks(),t.action,now - t.paused);
         }
         if (t.blocks != null) {
             Result result = t.blocks.tick(now - t.paused, active);
