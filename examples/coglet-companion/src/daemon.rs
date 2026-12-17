@@ -448,7 +448,7 @@ impl Owner {
                 self.dispatch_product_event(source, kind, correlation, payload)
             }
             Err(err) => {
-                if kind == "world.observation" {
+                if crate::guests::product_highwater(&self.embedding.root).is_ok() {
                     let _ = self.reopen_if_latched();
                 }
                 Err(err)
@@ -524,7 +524,8 @@ impl Owner {
                 let result = self.reopen_if_latched().and_then(|()| {
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)
                 });
-                if result.is_err() && kind == "world.observation" {
+                if result.is_err() && crate::guests::product_highwater(&self.embedding.root).is_ok()
+                {
                     let _ = self.reopen_if_latched();
                 }
                 result
