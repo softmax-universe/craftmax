@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { launch } from '../run.mjs';
 
 const binary = process.env.COGLET_BIN;
-test('resident steering fences a native clear composite before the next parcel',
+for (const additive of [false, true]) test(`resident steering ${additive ? 'preserves additive work' : 'fences a native clear composite before the next parcel'}`,
   { skip: !binary && 'COGLET_BIN required; native CI enables this', timeout: 120000 }, async t => {
   const { WebSocketServer } = createRequire(resolve('driver/package.json'))('ws');
   const root = await mkdtemp(join(tmpdir(), 'resident-follow-'));
@@ -21,18 +21,19 @@ test('resident steering fences a native clear composite before the next parcel',
   await once(adapter, 'listening');
   t.after(() => { for (const ws of adapter.clients) ws.terminate(); adapter.close(); });
   const calls = [], held = [];
+  const op = additive ? 'mc.query' : 'mc.clear_area';
   const state = { body: 'h_pip', data: { pos: { x: 1, y: 77, z: 2 }, hp: 20,
     owner: { player: 'p_owner', online: true, pos: { x: -9.5, y: 77, z: -2.5 } } } };
   adapter.on('connection', ws => ws.on('message', raw => {
     const v = JSON.parse(raw);
     if (v.method === 'hello') {
       ws.send(JSON.stringify({ jsonrpc: '2.0', id: v.id, result: { version: '0.1', session: 'follow-session' } }));
-      ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.appeared', params: { body: 'h_pip', data: { kind: 'allay', capabilities: { ops: ['mc.clear_area', 'mc.stop'] } } } }));
+      ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'body.appeared', params: { body: 'h_pip', data: { kind: 'allay', capabilities: { ops: ['mc.clear_area', 'mc.query', 'mc.stop'] } } } }));
       ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: state }));
     } else {
       calls.push(v);
       const reply = status => ws.send(JSON.stringify({ jsonrpc: '2.0', id: v.id, result: { status } }));
-      if (v.method === 'mc.clear_area') held.push(reply); else reply('done');
+      if (v.method === op) held.push(reply); else reply('done');
     }
   }));
   let models = 0; const prompts = [];
@@ -40,7 +41,7 @@ test('resident steering fences a native clear composite before the next parcel',
     let raw = ''; for await (const c of req) raw += c; models++;
     prompts.push(JSON.parse(JSON.parse(raw).messages.find(m => m.role === 'user').content));
     const decision = models === 1
-      ? { thought: null, reply: null, action: { skill: 'clear_area', args_json: JSON.stringify({ x: 0, y: 78, z: 0, x2: 9, y2: 81, z2: 9, floor_y: 77 }) }, disposition: 'needs_help' }
+      ? { thought: null, reply: null, action: additive ? { skill: 'query', args_json: JSON.stringify({ what: 'inventory' }) } : { skill: 'clear_area', args_json: JSON.stringify({ x: 0, y: 78, z: 0, x2: 9, y2: 81, z2: 9, floor_y: 77 }) }, disposition: 'needs_help' }
       : { thought: null, reply: 'Redirected.', action: null, disposition: 'done' };
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 100, completion_tokens: 30 } }));
@@ -73,18 +74,22 @@ test('resident steering fences a native clear composite before the next parcel',
   assert.equal(admission.accepted, true);
   await until(() => held.length === 1);
   assert.equal(models, 1);
-  assert.equal(calls[0].method, 'mc.clear_area');
+  assert.equal(calls[0].method, op);
   assert.equal(calls[0].params.body, 'h_pip');
-  const redirect = await post('/api/chat', { text: 'Leave the clearing and inspect my chest' });
+  const redirect = await post('/api/chat', { text: additive ? 'Also inspect my chest' : 'Leave the clearing and inspect my chest' });
   assert.equal(redirect.steering, true);
   assert.equal(redirect.correlation_id, admission.correlation_id);
   assert.equal(held.length, 1, 'a held receipt prevents a second parcel');
   held[0]('done');
   await until(async () => (await get('/api/overview')).status.busy === false);
   assert.equal(models, 2);
-  assert.equal(prompts[1].active_request, 'Leave the clearing and inspect my chest');
-  assert.equal(calls.filter(c => c.method === 'mc.clear_area').length, 1,
+  if (additive) {
+    assert.ok(prompts[1].active_request.startsWith('Clear the grounded area above floor 77'));
+    assert.ok(prompts[1].active_request.includes('keep all earlier unfinished work'));
+    assert.ok(prompts[1].active_request.endsWith('Also inspect my chest'));
+  } else assert.equal(prompts[1].active_request, 'Leave the clearing and inspect my chest');
+  assert.equal(calls.filter(c => c.method === op).length, 1,
     'superseded native composite must not continue clearing after its held receipt');
   const trace = await get('/api/trace');
-  assert.equal(trace.entries.filter(e => e.op === 'mc.clear_area' && e.phase === 'dispatch-attempt').length, 1);
+  assert.equal(trace.entries.filter(e => e.op === op && e.phase === 'dispatch-attempt').length, 1);
 });
