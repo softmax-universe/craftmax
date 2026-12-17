@@ -18,7 +18,7 @@ manager:
   worktree_path: "/home/ubuntu/code/_wt/craftmax-rm"
 
 steering:
-  mode: observe
+  mode: selective
   objective: craftmax.move-block.v1
   evaluator: move_block_v1
   max_open_hypotheses: 1
