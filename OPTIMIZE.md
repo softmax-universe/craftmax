@@ -34,10 +34,10 @@ Suggested mechanism: run `python3 scripts/flightdeck_growth_ratchet.py --base-re
 
 ## Required Invariant: Mac Capacity Is Discovered Fresh, Never Hardcoded
 
-- `daveey-mini-0` is **intentionally unavailable** (owner ruling: "Mac Mini 0 is down for now. We should have removed it from our fleet"). It is excluded from every active fleet, runner, dispatch and native-acceptance target selection until the owner explicitly restores it. Its absence is not a transient SSH failure: do not retry it, auto-repair it, or power it on, and do not delete its credentials or data (exclusion is a registry state, not a destructive removal).
-- No card, spec, runbook, workflow or note may name a specific Mac host as the required target. Work that needs a Mac (native Swift/AppKit builds, `CraftMax.app`, `examples/macos-ptt`, real Minecraft/Fabric acceptance) MUST discover eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers` capabilities `macos`/`swift`, `status=online`, not retired/draining/held, plus a live read-only probe such as `swiftc --version`). A host seen online in an earlier run, or listed as a candidate (e.g. `daveey-mini-1`), is not verified until the probe passes in the current run.
+- No card, spec, runbook, workflow or note may name a specific Mac host as the required target. Work that needs a Mac (native Swift/AppKit builds, `CraftMax.app`, `examples/macos-ptt`, real Minecraft/Fabric acceptance) MUST discover eligible capacity fresh at claim time through supported management surfaces (Aurora CP `/v1/workers` capabilities `macos`/`swift`, `status=online`, not retired/draining/held, plus a live read-only probe such as `swiftc --version`). A host seen online in an earlier run, or listed as a candidate (e.g. `daveey-mini-0`, `daveey-mini-1`), is not verified until the probe passes in the current run.
+- `daveey-mini-0` was restored to the active fleet by the owner on 2026-12-16 (Aurora CP `GET /v1/workers` `status=online`, `host_type=mac-mini`, `max_slots=1`, `draining=false`). It is now a normal discoverable Mac candidate — never hardcode it or any other Mac host as a static target; always discover live capacity through `/v1/workers`.
 - Never move heavy builds or native acceptance onto David's MacBook Pro (`mbp`/`macbook`) as a fallback. If no eligible Mac passes discovery, park on a typed capability wait; do not substitute Node/mock/replay evidence for real native acceptance.
-- Waits, holds and handoff notes that name only an excluded host are obsolete: replace them with a capability-based wait or alternate-capacity work, and preserve unrelated holds and the real native acceptance, world-identity and authentication gates.
+- Waits, holds and handoff notes that name only a single retired or offline host are obsolete: replace them with a capability-based wait or alternate-capacity work, and preserve unrelated holds and the real native acceptance, world-identity and authentication gates.
 - Fleet registry changes (retire, disable, restore) belong to the Aurora/hermes-hub fleet owner, not this repository; route them there and cite the registry readback.
 
 Suggested mechanism: `docs/specs/active/2026-12-14-mac-capacity-discovery.md` and its guard `python3 scripts/check_mac_capacity_contract.py` (also run in the `repopt` CI workflow). The guard is a static drift check, not proof of fleet state; take registry readbacks from the live control plane.
@@ -57,9 +57,10 @@ The active `examples/flightdeck/run.mjs` is a daemon-only client: telemetry
 comes from `/api/stream` and inputs forward to `/api/command`. It performs no
 model readiness probes, idle polling, receipt commits or runtime lifecycle work.
 The daemon's `/health` is forwarded unchanged; it is not the historical native
-Deck's readiness aggregation. Snapshot metadata does not hydrate panel history;
-stream gaps and reconnects remain visibly incomplete, and unknown spend stays
-unknown. See `examples/flightdeck/README.md` and
+Deck's readiness aggregation. Retained panel snapshots restore only the bounded
+current-daemon-process projection, never durable history or execution authority.
+Metadata-only snapshots and stream gaps remain visibly incomplete; unknown spend
+stays unknown. See `examples/flightdeck/README.md` and
 `test/daemon-flightdeck.test.mjs` for transport/UI acceptance. The legacy JS composition and launch fixtures are deleted.
 `node scripts/smoke-coglet-demo.mjs` verifies the real daemon and Chromium UI,
 not live inference, world completion or acoustic quality.
