@@ -16,7 +16,8 @@ export function mountCoglets({ window = {}, document, queryRoute, scheduleFlush,
   const cleanText = raw => String(raw ?? '')
     .replace(/\bunknown\b/gi, 'unverified')
     .replace(/\bnot observed\b/gi, 'unobserved')
-    .replace(/\bavailable\s*:\s*false\b/gi, 'unavailable');
+    .replace(/\bavailable\s*:\s*false\b/gi, 'unavailable')
+    .replace(/\b(\d+)\.\d+\s*ms\b/gi, '$1 ms');
 
   const cleanName = raw => String(raw ?? '').replace(/^\[AI\]\s*/i, '').trim();
 

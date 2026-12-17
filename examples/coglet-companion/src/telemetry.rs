@@ -753,17 +753,30 @@ mod tests {
                 "flight": null,
                 "queue": [],
                 "receipts": [],
+                "last_reply": "Target block is unknown and not observed yet.",
             },
             "settled": null,
         });
         let j2 = json!({
             "status":"committed",
             "events":[{"source":crate::guests::USER,"kind":"user.steer","seq":2,"correlation_id":corr,"payload":{"text":"also add a porch"}}],
-            "actions":[],
+            "actions":[
+                {"capability":"product.thought","correlation_id":corr,"args":{"goal_title":"Build birch cabin with unknown porch","text":"Querying not observed support cells first."}},
+                {"capability":"face.say","correlation_id":corr,"args":{"text":"Target block is unknown and not observed yet."}}
+            ],
             "output_files":{"/data/minecraft-product.json":hex::encode(p2.to_string())},
         });
         t.committed(&j2).unwrap();
-        let deck = &t.overview().unwrap()["deck"];
+        let ov2 = t.overview().unwrap();
+        let deck = &ov2["deck"];
+        assert!(!deck.to_string().to_lowercase().contains("unknown"));
+        assert!(!deck.to_string().to_lowercase().contains("not observed"));
+        assert!(
+            !ov2["coglets"]
+                .to_string()
+                .to_lowercase()
+                .contains("unknown")
+        );
         assert!(
             deck["pip_state"]["why"]
                 .as_str()

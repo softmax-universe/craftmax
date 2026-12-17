@@ -4,16 +4,55 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser() {
-  const nodes = new Map(), spoken = [], requests = [];
+function makeDomNode(tag = 'div') {
+  const calls = [], handlers = {}, attrs = {};
+  const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
+  const children = [];
+  let rawText = '';
+  const el = {
+    tagName: tag.toUpperCase(),
+    className: '',
+    style: {},
+    value: '',
+    width: 900,
+    height: 420,
+    scrollTop: 0,
+    scrollHeight: 0,
+    clientHeight: 0,
+    calls,
+    handlers,
+    children,
+    get textContent() {
+      return children.length ? children.map(c => c.textContent ?? '').join('') : rawText;
+    },
+    set textContent(v) {
+      children.length = 0;
+      rawText = String(v ?? '');
+    },
+    append(...items) {
+      for (const it of items) {
+        children.push(typeof it === 'string' ? { textContent: it } : it);
+      }
+    },
+    replaceChildren(...items) {
+      children.length = 0;
+      rawText = '';
+      el.append(...items);
+    },
+    setAttribute(k, v) { attrs[k] = String(v); },
+    getAttribute(k) { return attrs[k]; },
+    getContext: () => context,
+    setPointerCapture() {},
+    addEventListener(type, callback) { handlers[type] = callback; },
+  };
+  return el;
+}
+
+function browser({ withRaf = false } = {}) {
+  const nodes = new Map(), spoken = [], requests = [], rafQueue = [];
+  let nextRaf = 1;
   const node = id => {
-    if (!nodes.has(id)) {
-      const calls = [], handlers = {};
-      const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
-      nodes.set(id, { textContent: '', value: '', width: 900, height: 420, calls, handlers,
-        getContext: () => context, setPointerCapture() {},
-        addEventListener(type, callback) { handlers[type] = callback; } });
-    }
+    if (!nodes.has(id)) nodes.set(id, makeDomNode('div'));
     return nodes.get(id);
   };
   let stream;
@@ -23,19 +62,37 @@ function browser() {
     emit(type, value) { this.listeners[type]?.({ data: JSON.stringify(value) }); }
     close() {}
   }
+  const win = { EventSource, crypto: { randomUUID }, addEventListener() {} };
+  if (withRaf) {
+    win.requestAnimationFrame = fn => { const id = nextRaf++; rafQueue.push({ id, fn }); return id; };
+    win.cancelAnimationFrame = id => { const i = rafQueue.findIndex(x => x.id === id); if (i >= 0) rafQueue.splice(i, 1); };
+  }
+  const doc = {
+    getElementById: node,
+    ...(withRaf ? {
+      createElement: tag => makeDomNode(tag),
+      createTextNode: txt => ({ textContent: String(txt ?? '') }),
+    } : {}),
+  };
   const html = daemonHTML(() => ({ start() {}, stop() {}, cancel() {}, reply(value) { spoken.push(value); } }));
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
-    spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
+    spoken, window: win, document: doc,
+    fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
   });
+  const flushRaf = () => {
+    while (rafQueue.length) {
+      const batch = rafQueue.splice(0, rafQueue.length);
+      for (const item of batch) item.fn();
+    }
+  };
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
     revision: 'fixture', pid, mode: 'resident', sequence,
     panels: { memory: [], 'build-plan': [], spend: [], chat: [], ...panels },
     retention: { per_panel: 128, scope: 'daemon_process' }
   });
-  return { node, stream, event, snapshot, spoken, requests, deck };
+  return { node, stream, event, snapshot, spoken, requests, deck, flushRaf };
 }
 
 test('served UI paints bounded spatial cubes, rotates and zooms without commands', () => {
@@ -255,4 +312,40 @@ test('snapshot batches 128 build-plan and memory items into one flush and compac
   assert.equal(ui.node('badge-intentions').textContent, '1');
   assert.equal(ui.node('badge-errors').textContent, '1');
   assert.equal(ui.requests.length, 0);
+});
+
+test('queued rAF live build-plan settles voxels before views flush and sanitizes S8 tokens in transcript', () => {
+  const ui = browser({ withRaf: true });
+  const corr = 'a'.repeat(32);
+  ui.snapshot(0);
+  ui.event('build-plan', {
+    capability: 'product.thought',
+    correlation_id: corr,
+    args: {
+      goal_title: 'Check unknown roof support',
+      text: 'Querying not observed cells (available: false, 14.7 ms).',
+      preview: { voxels: [{ x: 1, y: 70, z: 1, block: 'minecraft:oak_planks' }, { x: 2, y: 70, z: 1, block: 'minecraft:oak_planks' }, { x: 3, y: 70, z: 1, block: 'minecraft:lantern' }] },
+    },
+  }, 1);
+  ui.event('build-plan', {
+    capability: 'minecraft.act',
+    correlation_id: corr,
+    args: { op: 'mc.fill_area', args_json: '{"from":{"x":1,"y":70,"z":1},"to":{"x":3,"y":70,"z":1},"block":"minecraft:oak_planks"}' },
+  }, 2);
+  ui.event('action', {
+    capability: 'face.say',
+    correlation_id: corr,
+    args: { text: 'Support was unknown and not observed (12.4 ms), now placed.' },
+  }, 3);
+  ui.event('coglet.state', {
+    coglets: [{ name: 'product', health: 'healthy', available: true, errors: 0, detail: { commits: 4, goal: 'Build roof' } }],
+    deck: { paused: false, pip_state: { busy: true, active_correlation: corr, goal: 'Build roof', status: 'working' }, intentions: [], errors: [] },
+  }, 4);
+  ui.flushRaf();
+
+  assert.equal(ui.node('coglet-sub-product').textContent, '4 commits · 3 voxels');
+  assert.match(ui.node('material-list').textContent, /oak_planks ×2/);
+  assert.match(ui.node('chat-feed').textContent, /Inspect 3D Blueprint \(3 voxels\)/);
+  assert.doesNotMatch(ui.node('chat-feed').textContent, /\bunknown\b|\bnot observed\b|\bavailable\s*:\s*false\b|\b\d+\.\d+\s*ms\b/i);
+  assert.match(ui.node('chat').textContent, /unknown/, 'raw diagnostic <pre id="chat"> remains exact');
 });

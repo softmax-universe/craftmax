@@ -209,7 +209,8 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     if (!r.ok) throw Error(data?.error ?? `HTTP ${r.status}`);
     return data;
   };
-  let cogletDeck;
+  let cogletDeck, projection;
+  let flushingDirty = false;
   const viewDeck = views({
     window, document, scheduleFlush: scheduleViewFlush,
     onInspectBuild: () => cogletDeck?.selectCoglet?.('product'),
@@ -218,9 +219,12 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     window, document, queryRoute, scheduleFlush: scheduleViewFlush, palette,
     onOpenMemories: () => viewDeck.selectTab?.('memory'),
   });
-  const projection = telemetry({
+  projection = telemetry({
     window, document,
-    onVoxels: cells => { viewDeck.setVoxels(cells); cogletDeck.setVoxels(cells); },
+    onVoxels: cells => {
+      viewDeck.setVoxels(cells);
+      cogletDeck.setVoxels(cells);
+    },
     palette,
   });
 
@@ -260,12 +264,19 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     return (key === 'events' || key === 'build-plan') ? JSON.stringify(value) : JSON.stringify(value, null, 2);
   };
   const show = key => { $(key).textContent = panels[key].length ? panels[key].join('\n') : 'Unknown · no daemon events received'; };
-  const flushDirty = () => {
-    for (const key of dirty) show(key);
-    dirty.clear();
-    viewDeck.flushAll();
-    cogletDeck.flushAll();
-  };
+  function flushDirty() {
+    if (flushingDirty) return;
+    flushingDirty = true;
+    try {
+      projection?.flush({ sync: true });
+      for (const key of dirty) show(key);
+      dirty.clear();
+      viewDeck.flushAll();
+      cogletDeck.flushAll();
+    } finally {
+      flushingDirty = false;
+    }
+  }
   const ingest = (key, value, { render = true, raw = value } = {}) => {
     panels[key].push(formatLine(key, value));
     if (panels[key].length > 128) panels[key].shift();

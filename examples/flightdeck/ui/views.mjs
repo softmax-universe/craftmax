@@ -20,7 +20,8 @@ export function mountViews({ window = {}, document, scheduleFlush, onInspectBuil
   const cleanText = raw => String(raw ?? '')
     .replace(/\bunknown\b/gi, 'unverified')
     .replace(/\bnot observed\b/gi, 'unobserved')
-    .replace(/\bavailable\s*:\s*false\b/gi, 'unavailable');
+    .replace(/\bavailable\s*:\s*false\b/gi, 'unavailable')
+    .replace(/\b(\d+)\.\d+\s*ms\b/gi, '$1 ms');
 
   const readPref = key => {
     try { return window?.localStorage?.getItem?.(key); } catch { return null; }
@@ -423,10 +424,10 @@ export function mountViews({ window = {}, document, scheduleFlush, onInspectBuil
     for (const t of turns.slice(-50)) {
       const group = el('div', 'turn-group');
       if (t.userText) {
-        group.append(el('div', 'turn-user', t.userText));
+        group.append(el('div', 'turn-user', cleanText(t.userText)));
       }
       for (const st of t.steers) {
-        group.append(el('div', 'turn-steer', `↳ Steered: “${st}”`));
+        group.append(el('div', 'turn-steer', `↳ Steered: “${cleanText(st)}”`));
       }
 
       const hasPipContent = t.thoughts.length || t.actions.length || t.replies.length || t.acks.length || t.errors.length;
@@ -438,9 +439,9 @@ export function mountViews({ window = {}, document, scheduleFlush, onInspectBuil
         for (const th of t.thoughts.slice(-3)) {
           const box = el('div', 'pip-thought');
           if (th.goalTitle && th.goalTitle !== t.userText) {
-            box.append(el('strong', '', `Goal: ${th.goalTitle}`));
+            box.append(el('strong', '', `Goal: ${cleanText(th.goalTitle)}`));
           }
-          if (th.text) box.append(document.createTextNode(th.text));
+          if (th.text) box.append(document.createTextNode(cleanText(th.text)));
           pip.append(box);
         }
         if (t.actions.length) {
@@ -469,7 +470,7 @@ export function mountViews({ window = {}, document, scheduleFlush, onInspectBuil
           const card = el('article', 'pip-reply');
           card.append(el('div', 'reply-head', 'Pip'));
           const body = document.createElement('div');
-          renderMarkdown(body, rep);
+          renderMarkdown(body, cleanText(rep));
           card.append(body);
           pip.append(card);
         }

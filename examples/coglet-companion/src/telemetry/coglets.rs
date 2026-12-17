@@ -88,7 +88,7 @@ fn compact_job(job: &Value) -> Value {
         "has_build_plan": !job["build_plan"].is_null(),
         "blueprint_verify": verify,
         "start_pos": job["start_pos"],
-        "last_reply": job["last_reply"],
+        "last_reply": job["last_reply"].as_str().map(sanitize_s8),
     })
 }
 

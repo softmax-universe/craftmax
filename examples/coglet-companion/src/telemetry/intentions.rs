@@ -63,6 +63,9 @@ pub(crate) struct IntentionEntry {
 
 impl IntentionEntry {
     fn new(correlation_id: String, raw_request: String, goal: String, why: String) -> Self {
+        let raw_request = sanitize_s8(&raw_request);
+        let goal = sanitize_s8(&goal);
+        let why = sanitize_s8(&why);
         let initial =
             json!({"kind":"adopted","label":why,"detail":clip(&raw_request, 180),"round":0});
         Self {
@@ -220,7 +223,7 @@ pub(super) fn clean_goal_text(raw: &str) -> String {
         .last()
         .unwrap_or(raw)
         .replace(STEER_ADDITIVE, " + ");
-    clip(base.trim(), 220)
+    sanitize_s8(&clip(base.trim(), 220))
 }
 
 fn stat_file(path: &Path) -> WalFileMeta {
@@ -655,7 +658,7 @@ pub(crate) fn ingest_committed_journal(t: &mut Telemetry, journal: &Value, prev:
                 let idx = find_or_insert(&mut t.intentions, corr, fb, fb, "Requested by you");
                 let r = t.intentions[idx].rounds;
                 if let Some(g) = gt {
-                    let cg = clip(g.trim(), 220);
+                    let cg = sanitize_s8(&clip(g.trim(), 220));
                     let changed = t.intentions[idx].goal != cg;
                     t.intentions[idx].goal = cg.clone();
                     if changed {
@@ -668,7 +671,7 @@ pub(crate) fn ingest_committed_journal(t: &mut Telemetry, journal: &Value, prev:
                     }
                 }
                 if let Some(tx) = th {
-                    t.intentions[idx].intention = clip(tx.trim(), 240);
+                    t.intentions[idx].intention = sanitize_s8(&clip(tx.trim(), 240));
                 }
             }
             "product.report" => {
@@ -759,7 +762,7 @@ pub(crate) fn ingest_committed_journal(t: &mut Telemetry, journal: &Value, prev:
                     && let Some(e) = t.intentions.iter_mut().find(|e| e.correlation_id == corr)
                     && (txt != "I'm checking that now." || e.outcome.is_empty())
                 {
-                    e.outcome = clip(txt, 240);
+                    e.outcome = sanitize_s8(&clip(txt, 240));
                 }
             }
             _ => {}
