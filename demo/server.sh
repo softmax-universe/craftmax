@@ -160,6 +160,8 @@ token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
 flightdeck-spawn: $flightdeck_spawn
+provenance:
+  broadcast: ${CRAFTMAX_PROVENANCE_BROADCAST:-false}
 claim-radius: ${CRAFTMAX_CLAIM_RADIUS:-8}
 default-class: ${CRAFTMAX_DEFAULT_CLASS:-minor}
 area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}

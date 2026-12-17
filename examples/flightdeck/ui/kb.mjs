@@ -26,6 +26,16 @@ export function buildCuratedKb() {
   return [...palettes, ...mechanics, ...recipes, ...blocks];
 }
 
+export function loadBuildPalette() {
+  try {
+    const parsed = JSON.parse(readFileSync(new URL('../../../minds/core/build-palette.json', import.meta.url), 'utf8'));
+    return parsed?.blocks && typeof parsed.blocks === 'object' ? parsed.blocks : {};
+  } catch {
+    return {};
+  }
+}
+
+export const BUILD_PALETTE = loadBuildPalette();
 export const CURATED_KB = buildCuratedKb();
 
 export function mountKb({ document, kbData }) {
@@ -65,6 +75,10 @@ export function mountKb({ document, kbData }) {
       return;
     }
     list.replaceChildren(...cards);
+  }
+  if (!details || details.open) {
+    rendered = true;
+    render(filter?.value ?? '');
   }
   details?.addEventListener?.('toggle', () => {
     if (details.open && !rendered) { rendered = true; render(filter?.value ?? ''); }
