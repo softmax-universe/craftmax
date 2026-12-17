@@ -166,6 +166,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
+  const pendingRendered = [];
   let rafId = null, viewRafId = null, renderEpoch = 0;
 
   const cancelFrame = () => {
@@ -235,6 +236,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     for (const key of dirty) show(key);
     dirty.clear();
     viewDeck.flushAll();
+    for (const data of pendingRendered.splice(0)) bridge.rendered(data);
   };
   const ingest = (key, value, { render = true, raw = value } = {}) => {
     panels[key].push(formatLine(key, value));
@@ -290,7 +292,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   let sequence = -1, pid;
   const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
   const clear = ({ paint = true } = {}) => {
-    renderEpoch++; cancelFrame(); dirty.clear();
+    renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
     for (const key of Object.keys(panels)) panels[key].length = 0;
     projection.reset({ paint });
     viewDeck.reset();
@@ -371,16 +373,12 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       if (type === 'voice.hud' && data.scope === 'daemon_ui' && typeof data.text === 'string') {
         $('voice-subtitle').textContent = data.text;
       }
-<<<<<<< HEAD
-      if (type === 'chat') ingest('chat', data?.text ?? data);
-=======
       if (type === 'fabric.disconnected') bridge.lost();
       if (type === 'chat') {
         bridge.admitted({ accepted: data?.role === 'user', id: data?.id });
-        append('chat', data?.text ?? data);
-        bridge.rendered(data);
+        pendingRendered.push(data);
+        ingest('chat', data?.text ?? data);
       }
->>>>>>> b2d9681f (fix(macos-app): port workspace health and render receipts to resident daemon)
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
       if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
@@ -467,17 +465,9 @@ export function daemonHTML(mountVoice) {
 <details open><summary>Trace Summary</summary><pre id="trace-summary"></pre></details>
 </div>
 </div>
-<<<<<<< HEAD
 </div>
-<<<<<<< HEAD
 </section>
 </div>
 </div>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
-=======
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb}});</script></html>`;
-=======
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),workspace:(${createWorkspaceBridge.toString()})});</script></html>`;
->>>>>>> b2d9681f (fix(macos-app): port workspace health and render receipts to resident daemon)
->>>>>>> 49e82ed (fix(macos-app): port workspace health and render receipts to resident daemon)
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette},workspace:(${createWorkspaceBridge.toString()})});</script></html>`;
 }

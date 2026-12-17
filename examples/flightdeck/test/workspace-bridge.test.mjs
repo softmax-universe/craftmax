@@ -9,8 +9,9 @@ test('resident UI acknowledges real DOM insertion, late admission and reconnect 
     if (!nodes.has(id)) nodes.set(id, {value:'', textContent:'', handlers:{}, addEventListener(k,f){this.handlers[k]=f;}});
     return nodes.get(id);
   };
-  let admit;
+  let admit, frame;
   const window = {crypto:{randomUUID}, addEventListener(){},
+    requestAnimationFrame(fn){frame=fn;return 1;}, cancelAnimationFrame(){frame=null;},
     EventSource:class {addEventListener(k,f){listeners[k]=f;} close(){}},
     webkit:{messageHandlers:{craftmaxWorkspace:{postMessage(v){receipts.push(v);}}}}};
   mountDaemonDeck({window,document:{getElementById:node},mountVoice:()=>({cancel(){},reply(){}}),
@@ -19,6 +20,9 @@ test('resident UI acknowledges real DOM insertion, late admission and reconnect 
   node('chat-form').handlers.submit({preventDefault(){}});
   const id=posts[0].turn;
   listeners.chat({data:JSON.stringify({type:'chat',data:{id,role:'user',text:'hello'},sequence:1})});
+  assert.notEqual(node('chat').textContent,'hello');
+  assert.equal(receipts.at(-1).type,'admitted','SSE receipt is not DOM delivery before animation frame');
+  frame();
   assert.equal(node('chat').textContent,'hello');
   assert.deepEqual(receipts.slice(-2),[{type:'admitted',id},{type:'rendered',id}]);
   admit(); await new Promise(resolve=>setImmediate(resolve));
