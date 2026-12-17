@@ -205,6 +205,27 @@ pub(super) fn committed_correlation(value: &Value, fallback: &str) -> (String, b
     (fallback.to_string(), false)
 }
 
+/// Rounds finite non-integer JSON numbers inside `timing` to profile integers so
+/// float millisecond timestamps (e.g. `t_ptt_press`) do not fail CBOR validation.
+pub(super) fn normalize_timing(value: Value) -> Value {
+    match value {
+        Value::Number(ref n) if n.as_u64().is_none() && n.as_i64().is_none() => {
+            match n.as_f64().filter(|v| v.is_finite()) {
+                Some(f) if f >= 0.0 && f <= u64::MAX as f64 => json!(f.round() as u64),
+                Some(f) if f >= i64::MIN as f64 && f <= i64::MAX as f64 => json!(f.round() as i64),
+                _ => Value::Null,
+            }
+        }
+        Value::Array(items) => Value::Array(items.into_iter().map(normalize_timing).collect()),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, v)| (k, normalize_timing(v)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 pub(super) async fn admit_voice_transcript(
     api: &Api,
     voice_turn: String,
@@ -212,6 +233,7 @@ pub(super) async fn admit_voice_transcript(
     text: String,
     timing: Option<Value>,
 ) -> std::result::Result<VoiceAdmission, (StatusCode, String)> {
+    let timing = timing.map(normalize_timing);
     if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
         return Err((StatusCode::CONFLICT, "paused; voice not admitted".into()));
     }
@@ -455,7 +477,7 @@ pub(super) async fn chat(
             text: chat.text,
             fence,
             source: chat.source,
-            timing: chat.timing,
+            timing: chat.timing.map(normalize_timing),
         }
     } else if steering {
         Command::Steer {

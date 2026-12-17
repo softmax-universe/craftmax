@@ -12,6 +12,11 @@ Dec 4, 2026 · David Bloomin (Softmax)
 
 ## Summary
 
+The opt-in [disposable restart profile](../demo/restart.md) parks the owner on
+Velocity/PicoLimbo across an owned Paper restart. It preserves logical identity,
+not authority epochs or in-flight tasks: callers reconcile current state and
+start new work, never replay uncertain mutations. This is not production recovery.
+
 This is Softmax's internal design for its helpers for **Minecraft Paper** servers: the allay first, then AI villagers, then silicon golems, then the 18+ zone. It covers only Softmax's side: the coglet runtime, its connector to the host server, the `mc.*` contract as Softmax implements it, the coglets and Softmax's build work.
 
 Two partner-facing docs hold everything that involves the host server, and this doc doesn't repeat them:
