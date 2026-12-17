@@ -216,3 +216,34 @@ test('daemon voice HUD displays a scoped subtitle without speech or commands', (
   ui.snapshot(4);
   assert.equal(ui.node('voice-subtitle').textContent, '');
 });
+
+test('snapshot batches 128 build-plan and memory items into one flush and compacts noisy SSE events', () => {
+  const ui = browser(), buildCanvas = ui.node('build-canvas'), memCanvas = ui.node('memory-canvas');
+  buildCanvas.calls.length = 0; memCanvas.calls.length = 0;
+  const memBatch = Array.from({ length: 128 }, (_, i) => ({ fact: `batch-${i}` }));
+  const planBatch = Array.from({ length: 127 }, (_, i) => ({ voxels: [{ x: i, y: 64, z: 0 }] }));
+  planBatch.push({ capability: 'product.report', args: { intent: 'Build bench', intent_status: 'running', progress: { done: 2, total: 5, unit: 'steps', phase: 'framing' } } });
+  ui.snapshot(20, { memory: memBatch, 'build-plan': planBatch });
+  assert.equal(buildCanvas.calls.filter(([n]) => n === 'clearRect').length, 1);
+  assert.equal(buildCanvas.calls.filter(([n]) => n === 'fill').length, 5);
+  assert.equal(memCanvas.calls.filter(([n]) => n === 'clearRect').length, 1);
+  assert.equal(memCanvas.calls.filter(([n]) => n === 'fillRect').length, 128);
+  assert.equal(ui.node('mission-intent').textContent, 'Build bench');
+  assert.match(ui.node('mission-phase').textContent, /framing \(running\)/);
+  assert.equal(ui.node('mission-step-label').textContent, '2/5 steps');
+
+  ui.event('fabric.event', {
+    method: 'mc.state',
+    params: { body: 'h_pip', at: 100, data: { pos: { x: 10, y: 64, z: -3 }, hp: 20, scan: Array.from({ length: 400 }, () => ({ block: 'minecraft:grass_block' })), near: [{ block: 'minecraft:oak_log' }] } }
+  }, 21);
+  ui.event('event', {
+    guest: 'product',
+    committed: { journal: { status: 'committed', events: [{ kind: 'world.observation' }], actions: [{ capability: 'mc.goto' }], output_files: { '/data/minecraft-product.json': 'deadbeef'.repeat(1000) } } }
+  }, 22);
+  assert.match(ui.node('helper-pill').textContent, /h_pip.*10,64,-3.*hp 20/);
+  assert.match(ui.node('connection').textContent, /retained panels recovered/);
+  assert.doesNotMatch(ui.node('events').textContent, /deadbeef|grass_block|oak_log/);
+  assert.match(ui.node('events').textContent, /"scan_count":400/);
+  assert.match(ui.node('events').textContent, /"type":"event"/);
+  assert.equal(ui.requests.length, 0);
+});
