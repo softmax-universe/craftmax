@@ -273,7 +273,11 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   });
   const voice = mountVoice({ window, display: text => { $('voice-status').textContent = text; },
-    onTranscript: text => submit('voice', text) });
+    onTranscript: text => submit('voice', text),
+    onCapture: async () => {
+      try { await command({ op: 'voice_capture', turn: activeTurn }); }
+      catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+    } });
   $('ptt').addEventListener('pointerdown', event => {
     $('ptt').setPointerCapture(event.pointerId);
     voice.start();
