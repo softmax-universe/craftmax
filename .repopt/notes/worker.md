@@ -1,7 +1,9 @@
 # CraftMax worker notes
-- App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
+- App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; independent rehearsal fail-closed).
+
+Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
 
 Flightdeck JS deleted; old commands inactive. `examples/flightdeck/README.md`; daemon:25801. Smoke≠model/world/acoustic/train-readiness.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
@@ -10,8 +12,8 @@ Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.RE
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
-- Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof.
-- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof. Mixed slots, isolated harvest.
+- Planner: ≤32 sequential actions; `build_brief`/blueprints/knowledge advisory: unknown≠air/support/permission. Valid plans reset invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo, native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README. Mood outranks HUD clear.
 
@@ -24,6 +26,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. Foliage may occlude elevated stances; native-check lower cardinal stances. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs`: geometry≠live curriculum.
+
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.

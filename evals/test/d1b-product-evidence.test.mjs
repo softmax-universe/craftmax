@@ -224,8 +224,11 @@ for(const [original,artifact,artifactRef] of [
  // Retain historical world-tape, waterline and pre-Fabric-parity executions.
  ['7c359247','d1b-product-stories.jsonl','42a5605e'],
  ['1f48d23f','d1b-product-stories.jsonl','fd4130de'],
+ ['1da9ac59','d1b-product-stories.jsonl','1da9ac59'],
  ['70d71708','d1b-product-stories.jsonl','70d71708'],
- ['28e2f2d','d1b-product-stories.jsonl','68045c5']
+ ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
+ // Preserve approved fountain qualification before clearAir batching integration.
+ ['566e6b38','d1b-product-stories.jsonl','566e6b38']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
