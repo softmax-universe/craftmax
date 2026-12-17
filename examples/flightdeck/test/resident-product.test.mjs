@@ -101,6 +101,10 @@ test('resident overview/chat/trace execute native product and recover committed 
   const steering = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Use the nearby chest' }) })).json();
   assert.deepEqual(steering, { ok: true, accepted: true, steering: true, correlation_id: admission.correlation_id });
   releaseAction();
+  await until(() => models.length === 2);
+  const redirected = JSON.parse(models[1].messages.find(m => m.role === 'user').content);
+  assert.equal(redirected.active_request, 'Use the nearby chest', 'resident steering supersedes the old flight goal instead of appending to it');
+  assert.equal(redirected.owner_request, 'Use the nearby chest');
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
   assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', "I'm checking that now."], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
   const speech = (await spoken).trim().split('\n\n').map(line => JSON.parse(line.slice(6)));
