@@ -893,3 +893,14 @@ fn validation_retries_reset_after_a_valid_round() {
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(saved["active"].is_null());
 }
+#[test]
+fn furnished_cottage_guidance_uses_registry_ids_and_retries_no_item() {
+    // Regression for craftmax#932: L2 cottage gave up after mc.place no_item
+    // rejections and the verifier then refused for missing bed/table/chairs.
+    let mut h = MemoryHost::default();
+    h.request();
+    let prompt = h.models[0].input["prompt"].as_text().unwrap();
+    for needle in ["minecraft:red_bed", "minecraft:crafting_table", "_stairs", "no_item", "retry that cell once with a valid registry id"] {
+        assert!(prompt.contains(needle), "planner guidance lacks {needle}");
+    }
+}
