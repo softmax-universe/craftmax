@@ -103,6 +103,23 @@ fn fountain_requires_verified_containment_before_any_water() {
         assert!(guidance.contains(rule), "missing pre-water containment rule: {rule}");
     }
 }
+// #927: live receipts placed the central stone at B/B+1, but repeated
+// out-of-reach basin fills left B+2 air. Prompt-contract coverage only.
+#[test]
+fn fountain_spout_precedes_basin_fill_and_basin_fill_excludes_pedestal() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "place and receipt-confirm the elevated spout water before filling the basin",
+        "Exclude the central pedestal from basin fill regions",
+        "split the basin into strips around it",
+        "If a basin fill is interrupted with out_of_reach, reposition using observed reachable ground",
+        "retry only the remaining unconfirmed water cells, not the same whole fill",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain sequencing rule: {rule}");
+    }
+}
 #[test]
 fn fountain_guidance_preserves_minimum_basin_capacity() {
     // Issue #851: a pinched 5x5 round rim left only four water cells.
