@@ -19,14 +19,12 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Companion voice capture: `voice_capture` fences only matching Flight concierge turns; no Fabric Stop or product cancellation. Browser retired recognition callbacks must not send capture notifications. Chat/Voice product admission still bypasses concierge; do not claim full voice integration.
-- Companion indexed interrupts: compact only router-acknowledged bytes, preserve suffix on failed/coalesced wakes, and keep direct/queued user seq monotonic. `BOT_AUDIT_WIRING.md` records locked native/daemon tests. Kill/reopen stale-reply refusal is not lossless queue persistence; resident host hedge/Stop wiring is not autonomous provider/presence/board integration.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests). Planner prompt examples must deserialize as strict `Decision`: action is an object; only args_json is an encoded JSON string. `cargo test -p craftmax-minecraft-product --test output_contract` checks example-to-dispatch parity; it is not live latency proof.
+- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md` defines capture/interrupt invariants, tests and unfinished integration. Capture fences matching concierge turns only, not product/Fabric. Compact only acknowledged interrupts; preserve suffix and monotonic seq. Host wiring≠autonomous integration.
+- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+- Planner examples deserialize as strict `Decision`: action object, only args_json encoded. `cargo test -p craftmax-minecraft-product --test output_contract` proves example/dispatch parity, not live latency.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
-- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Creative approach geometry: `product_loop/approach.rs`; its Rust tests preserve unique clamped retry targets. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+- Creative approach: `product_loop/approach.rs` tests unique clamped retries; bench-approach offline/Fabric tests are not curriculum proof.
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
