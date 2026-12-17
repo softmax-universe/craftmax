@@ -27,7 +27,8 @@ fn edits_repairs_and_story_extensions_need_no_planning_round() {
         assert!(!guidance.contains("round 1 must"));
         let instruction = p["instruction"].as_str().unwrap();
         for rule in ["up to 32", "NEVER emit manual mc.goto before mc.fill_area or mc.place",
-            "auto-approach handles positioning", "serpentine order", "finish one contiguous zone"] {
+            "auto-approach handles positioning", "for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first",
+            "serpentine order", "finish one contiguous zone"] {
             assert!(instruction.contains(rule), "missing build guidance: {rule}");
         }
         decide(&mut h, &corr, json!({"action":place()}));

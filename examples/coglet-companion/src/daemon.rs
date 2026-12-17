@@ -85,7 +85,7 @@ struct Work {
 #[derive(Clone)]
 pub(crate) struct Api {
     telemetry: crate::telemetry::Shared,
-    tx: mpsc::Sender<Work>,
+    tx: crate::mailbox::OwnerTx<Work>,
     events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
     authority: String,
@@ -101,18 +101,20 @@ impl Api {
         payload: Value,
     ) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .send(Work {
-                command: Command::ProductEvent {
-                    source: source.into(),
-                    kind: kind.into(),
-                    correlation,
-                    payload,
-                },
-                reply,
-            })
-            .await
-            .map_err(|_| "daemon owner unavailable")?;
+        let work = Work {
+            command: Command::ProductEvent {
+                source: source.into(),
+                kind: kind.into(),
+                correlation,
+                payload,
+            },
+            reply,
+        };
+        if kind == "world.observation" {
+            self.tx.send_latest_obs(work)?;
+        } else {
+            self.tx.send_outcome(work)?;
+        }
         rx.await
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
@@ -124,31 +126,37 @@ impl Api {
         correlation: Value,
         payload: Value,
     ) -> Result<Value> {
-        // Reserve capacity for user commands, Stop, model results, and receipts.
-        if self.tx.capacity() < 16 {
-            return Err("observation dropped; daemon queue busy".into());
-        }
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .try_send(Work {
-                command: Command::ProductEvent {
-                    source: source.into(),
-                    kind: kind.into(),
-                    correlation,
-                    payload,
-                },
-                reply,
-            })
-            .map_err(|_| "daemon busy or unavailable")?;
+        let work = Work {
+            command: Command::ProductEvent {
+                source: source.into(),
+                kind: kind.into(),
+                correlation,
+                payload,
+            },
+            reply,
+        };
+        if kind == "world.observation" {
+            self.tx.send_latest_obs(work)?;
+        } else {
+            self.tx.send_outcome(work)?;
+        }
         rx.await
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
 
     async fn submit(&self, command: Command) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .try_send(Work { command, reply })
-            .map_err(|_| "daemon busy or unavailable")?;
+        let is_control = matches!(
+            &command,
+            Command::Pause { .. } | Command::Stop { .. } | Command::Resume { .. }
+        );
+        let work = Work { command, reply };
+        if is_control {
+            self.tx.send_control(work)?;
+        } else {
+            self.tx.try_send_work(work)?;
+        }
         rx.await
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
@@ -203,18 +211,51 @@ async fn command(
             telemetry.selection_epoch += 1;
         }
         let receipt = if let Some(fabric) = &api.fabric {
-            if let Some(body) = body
-                .as_deref()
-                .filter(|b| b.starts_with("h_") && b.len() <= 80)
-            {
-                fabric
-                    .call(
-                        "mc.stop".into(),
-                        json!({"body":body,"args":{},"deadline_s":5}),
-                    )
-                    .await
-            } else {
-                Err("body required to stop configured Fabric adapter".into())
+            let valid_body = |b: &str| b.starts_with("h_") && b.len() <= 80;
+            let resolved = match body.as_deref() {
+                Some(raw) => valid_body(raw)
+                    .then(|| Some(raw.to_owned()))
+                    .ok_or("body required to stop configured Fabric adapter"),
+                None => {
+                    let (target, roster_empty) = api
+                        .telemetry
+                        .lock()
+                        .map(|t| {
+                            let sole = t
+                                .bodies
+                                .as_array()
+                                .filter(|b| b.len() == 1)
+                                .and_then(|b| b[0]["body"].as_str());
+                            let candidate = t.binding["body"]
+                                .as_str()
+                                .or_else(|| t.selected.as_str())
+                                .or(sole)
+                                .filter(|b| valid_body(b))
+                                .map(str::to_owned);
+                            let empty = t.bodies.as_array().is_none_or(|b| b.is_empty());
+                            (candidate, empty)
+                        })
+                        .unwrap_or((None, false));
+                    if let Some(target) = target {
+                        Ok(Some(target))
+                    } else if roster_empty {
+                        Ok(None)
+                    } else {
+                        Err("body required to stop configured Fabric adapter")
+                    }
+                }
+            };
+            match resolved {
+                Ok(Some(target)) => {
+                    fabric
+                        .call(
+                            "mc.stop".into(),
+                            json!({"body":target,"args":{},"deadline_s":5}),
+                        )
+                        .await
+                }
+                Ok(None) => Ok(Value::Null),
+                Err(err) => Err(err.into()),
             }
         } else {
             Ok(Value::Null)
@@ -675,22 +716,34 @@ impl Owner {
                     {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
-                    if kind == "user.request" {
-                        let body_entry = t.bodies.as_array().and_then(|bodies| {
-                            bodies.iter().find(|b| b["body"] == t.state["body"])
-                        });
-                        if let Some(ops) = body_entry
-                            .and_then(|body| body.pointer("/data/capabilities/ops"))
-                            .filter(|s| s.is_array())
+                    if kind == "user.request" && t.connected && t.selected == t.state["body"] {
+                        if let Some(body) = t
+                            .bodies
+                            .as_array()
+                            .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]))
                         {
-                            payload["advertised_ops"] = ops.clone();
-                        }
-                        if body_entry
-                            .and_then(|body| body.pointer("/data/capabilities/creative"))
-                            .and_then(Value::as_bool)
-                            == Some(true)
-                        {
-                            payload["play_profile"] = json!("creative-sandbox");
+                            if let Some(ops) = body
+                                .pointer("/data/capabilities/ops")
+                                .filter(|s| s.is_array())
+                            {
+                                payload["advertised_ops"] = ops.clone();
+                            }
+                            let profile = if body
+                                .pointer("/data/owner/data_class")
+                                .and_then(Value::as_str)
+                                != Some("adult")
+                            {
+                                "public-minor"
+                            } else if body.pointer("/data/capabilities/creative")
+                                == Some(&Value::Bool(true))
+                                || body.pointer("/data/capabilities/creative-helper")
+                                    == Some(&Value::Bool(true))
+                            {
+                                "creative-sandbox"
+                            } else {
+                                "survival"
+                            };
+                            payload["play_profile"] = json!(profile);
                         }
                     }
                 }
@@ -813,7 +866,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
     let owner_telemetry = telemetry.clone();
     let (effects_tx, effects_rx) = mpsc::unbounded_channel();
     let (events, _) = broadcast::channel(256);
-    let (tx, mut rx) = mpsc::channel::<Work>(32);
+    let (tx, mut rx) = crate::mailbox::channel::<Work>();
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
     let owner_events = events.clone();
     let paused = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));

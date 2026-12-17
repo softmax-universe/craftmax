@@ -88,7 +88,7 @@ if [[ ! "$COGLET_DAEMON_PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$COGLET_DAEMON_PORT < 
   echo 'COGLET_DAEMON_PORT must be 1..65535' >&2; exit 2
 fi
 export COGLET_DAEMON_URL="http://127.0.0.1:$((10#$COGLET_DAEMON_PORT))"
-export CRAFTMAX_FABRIC_URL="ws://127.0.0.1:$ADAPTER_PORT"
+export CRAFTMAX_FABRIC_URL="${CRAFTMAX_FABRIC_URL:-ws://127.0.0.1:$ADAPTER_PORT}"
 export ADAPTER_TOKEN_FILE
 "$COGLET_BIN" --init --approve-bootstrap "$CRAFTMAX_STATE_ROOT"
 "$COGLET_BIN" --daemon "$CRAFTMAX_STATE_ROOT" "${COGLET_DAEMON_URL#http://}" >"$RUN/daemon.log" 2>&1 &

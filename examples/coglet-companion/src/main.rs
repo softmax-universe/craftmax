@@ -20,6 +20,7 @@ mod gate;
 mod guest_engine;
 mod guests;
 mod inbox;
+mod mailbox;
 mod normalize;
 mod observation;
 mod product_loop;
