@@ -377,33 +377,29 @@ async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>
         Err(e) => response(Err(e)),
     }
 }
-async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
+fn inspect(
+    api: &Api,
+    headers: &HeaderMap,
+    read: impl FnOnce(&crate::telemetry::Telemetry) -> Result<Value>,
+) -> Response {
+    if !authorized(headers, api) {
         return StatusCode::FORBIDDEN.into_response();
     }
     match api
         .telemetry
         .lock()
         .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.overview())
+        .and_then(|t| read(&*t))
     {
         Ok(v) => Json(v).into_response(),
         Err(e) => response(Err(e)),
     }
 }
+async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
+    inspect(&api, &headers, |t| t.overview())
+}
 async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    match api
-        .telemetry
-        .lock()
-        .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.traces())
-    {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => response(Err(e)),
-    }
+    inspect(&api, &headers, |t| t.traces())
 }
 async fn health(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {

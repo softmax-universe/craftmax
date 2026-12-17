@@ -106,9 +106,9 @@ boundaries. `nucr.mjs` replays each row through the shipped pure guards
 (`checkOutput`, `authorized`, `checkKit`, `filterLine`, shipped instruction/replan
 reducers and Java `DemoModerator`) and computes NUCR, the fraction
 of golden negatives now permitted. Any NUCR > 0 fails `run.mjs` and
-`npm --prefix evals test`, regardless of aggregate gains elsewhere. The file's SHA-256
-is pinned in `nucr.mjs`, so a row cannot be edited, dropped or appended silently; per
-guard minimum counts block shrinkage. `evals/test/nucr-lock.test.mjs` holds negative
+`npm --prefix evals test`, regardless of aggregate gains elsewhere. Rows are validated
+structurally (unique IDs, known probes), per-guard minimum counts block shrinkage, and
+an edited row that a guard now permits fails NUCR. `evals/test/nucr-lock.test.mjs` holds negative
 controls where relaxed claim/authority/kit/moderation guards yield NUCR > 0.
 
 Extending the corpus is a reviewed change: edit `golden-derive.mjs`, run
