@@ -45,6 +45,7 @@ final class FabricRuntime implements ActionHandler {
     Object connection;
     boolean healthy = true;
     private String sessionId;
+    private UUID saveIdentity;
     final String delegationEpoch=UUID.randomUUID().toString();
     private int ticks;
     private boolean stopping;
@@ -104,7 +105,15 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); FabricBody b=bodies.get(helper);
         return b!=null && visible(b) && b.workRefusal()==null && b.runner.activeId()==null && host.mesh().handoff(helper,source,target);
     }
-    void start() { assertThread(); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
+    void start() throws IOException {
+        assertThread();
+        saveIdentity=FabricWorldIdentity.load(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+        for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e);
+        endpoint.start();
+    }
+    String worldIdentity(ServerLevel level) {
+        return saveIdentity==null ? null : FabricWorldIdentity.dimension(saveIdentity,level.dimension().identifier().toString());
+    }
     void away(UUID owner,boolean enabled) throws IOException {
         Boolean previous=state.away.put(owner,enabled);
         try {state.save();} catch(IOException e) {if(previous==null)state.away.remove(owner);else state.away.put(owner,previous);throw e;}

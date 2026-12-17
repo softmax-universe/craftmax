@@ -80,7 +80,7 @@ export class Connector extends EventEmitter {
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
     maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
     handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
-    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog, worldTape, notificationEpisode = () => null }) {
+    resultGraceMs = 5000, worldIdentity = false, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog, worldTape, notificationEpisode = () => null }) {
     super();
     if (textSafety !== undefined && (typeof textSafety?.root !== 'string' ||
         !textSafety.root.length || typeof textSafety.context !== 'function')) throw new Error('invalid textSafety');
@@ -98,7 +98,7 @@ export class Connector extends EventEmitter {
     if (typeof now !== 'function') throw new Error('invalid now');
     this.routes = new Map();
     this.servers = new Map();
-    this.options = { minIntervalMs, maxPending, maxRoutes, ingressRate, ingressBurst, handshakeMs, silenceMs, pingMs, resultGraceMs, random, log, now };
+    this.options = { worldIdentity, minIntervalMs, maxPending, maxRoutes, ingressRate, ingressBurst, handshakeMs, silenceMs, pingMs, resultGraceMs, random, log, now };
     this.running = false;
     this.credentials = new Set();
     this.generations = new Map();
@@ -370,7 +370,7 @@ export class Connector extends EventEmitter {
     });
     ws.on('open', () => {
       if (!current()) return;
-      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: helloToken, extensions: ['owner_snapshot_v1'] } }); }
+      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: helloToken, extensions: this.options.worldIdentity ? ['owner_snapshot_v1','world_identity_v1'] : ['owner_snapshot_v1'] } }); }
       catch { this.#disconnect(s, true, ws); }
     });
     ws.on('message', (data, binary) => {
