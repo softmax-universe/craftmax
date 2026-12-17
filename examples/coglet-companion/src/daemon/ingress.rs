@@ -129,15 +129,6 @@ pub(super) fn publish_hud_internal(
     Ok((body, in_game))
 }
 
-pub(super) fn clear_hud(api: &Api, turn: Option<&str>) {
-    if let Some(rcon) = &api.rcon
-        && let Ok(telemetry) = api.telemetry.lock()
-        && let Some(body) = telemetry.selected.as_str()
-    {
-        rcon.clear_turn(body, turn);
-    }
-}
-
 pub(super) async fn hud(
     State(api): State<Api>,
     headers: HeaderMap,
@@ -255,7 +246,11 @@ pub(super) async fn admit_voice_transcript(
     };
     match api.submit(command).await {
         Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
-            clear_hud(api, Some(&voice_turn));
+            let hud_text: String = text
+                .chars()
+                .map(|c| if c.is_control() { ' ' } else { c })
+                .collect();
+            let _ = publish_hud_internal(api, "final", &hud_text, Some(&voice_turn), false);
             let (correlation_id, steering) = committed_correlation(&value, &voice_turn);
             Ok(VoiceAdmission {
                 text,
@@ -416,6 +411,11 @@ pub(super) async fn chat(
         return super::response(Err("active correlation_id required for steering".into()));
     };
     let is_voice = chat.source.as_deref() == Some("voice");
+    let hud_text: String = chat
+        .text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
     let mut voice_turn_id = None;
     let command = if is_voice {
         let vt = if headers.contains_key("x-craftmax-voice-turn") {
@@ -471,7 +471,7 @@ pub(super) async fn chat(
     match api.submit(command).await {
         Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
             if let Some(vt) = voice_turn_id.as_deref() {
-                clear_hud(&api, Some(vt));
+                let _ = publish_hud_internal(&api, "final", &hud_text, Some(vt), false);
             }
             let (correlation_id, actual_steering) = if is_voice {
                 committed_correlation(&value, &turn)
