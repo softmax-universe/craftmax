@@ -113,6 +113,12 @@ What is new in craftmax: server-side mob bodies (the allay's flying control, the
 
 ## Voyager-style skill verification and retrieval (#1)
 
+The explicit `skills/cogent/navigate-waypoints.js` policy visits at most 32 frozen
+Minecraft destinations through `mc.goto`; each leg needs a correlated receipt
+and fresh arrival state under unchanged owner/world/claim/Stop custody. It uses
+the trusted host world-observation seam, not discovery or traversal proof; its
+offline fixtures do not qualify Paper execution.
+
 The in-repo `skills/cogent/` library adds the loop around the already-ported
 control primitives, rather than re-porting Voyager's 133 learned skills.
 
