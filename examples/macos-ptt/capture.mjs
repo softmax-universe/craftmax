@@ -13,20 +13,25 @@ export function capturePCM(origin,{signal,turn,onPartial,fallback}) {
   let resolve,reject,tail='',result,bytes=0,ended=false,cancelled=false,streamAccepted=false,unsupported=false,finishTiming,fallbackStarted=false;
   const buffered=[],localAbort=new AbortController();
   const opSignal=signal?AbortSignal.any([signal,localAbort.signal]):localAbort.signal;
-  const done=new Promise((yes,no)=>{resolve=yes;reject=no;});done.catch(()=>{});
+  let settled=false;
+  let onAbort=()=>{};
+  const done=new Promise((yes,no)=>{
+    resolve=v=>{if(!settled){settled=true;opSignal.removeEventListener('abort',onAbort);yes(v);}};
+    reject=e=>{if(!settled){settled=true;opSignal.removeEventListener('abort',onAbort);no(e);}};
+  });done.catch(()=>{});
   const runFallback=()=>{
     if(fallbackStarted || cancelled || !bytes){if(!bytes && !cancelled)reject(Error('Empty PCM capture'));return;}
     fallbackStarted=true;
     const wav=pcmWav(buffered.splice(0),bytes);
     Promise.resolve().then(()=>fallback(wav,finishTiming,opSignal)).then(resolve,reject);
   };
-  const req=request(new URL('/api/voice/pcm',origin),{method:'POST',signal:opSignal,headers:{Origin:origin,'Content-Type':'application/x-ndjson','X-Craftmax-Voice-Turn':turn}},res=>{
+  const req=request(new URL('/api/voice/pcm',origin),{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-ndjson','X-Craftmax-Voice-Turn':turn}},res=>{
     if(res.statusCode===404 && typeof fallback==='function'){
       unsupported=true;res.resume();req.destroy();
       if(ended)runFallback();
       return;
     }
-    if(res.statusCode!==200){res.resume();reject(Error('PCM unavailable'));return;}
+    if(res.statusCode!==200){buffered.length=0;res.resume();req.destroy();reject(Error('PCM unavailable'));return;}
     streamAccepted=true;buffered.length=0;
     res.setEncoding('utf8');
     res.on('data',chunk=>{try {
@@ -35,15 +40,18 @@ export function capturePCM(origin,{signal,turn,onPartial,fallback}) {
         if(e.type==='partial')onPartial(e.text);
         else if(e.type==='result')result=e;
         else throw Error(typeof e.error==='string' && e.error ? e.error : 'Voice failed');}
-    }catch(e){req.destroy(e);reject(e);}});
+    }catch(e){res.destroy();req.destroy();reject(e);}});
     res.on('error',reject);res.on('end',()=>{if(tail || !result || result.accepted!==true)reject(Error('Uncertain voice admission'));else resolve(result);});
   });
   req.flushHeaders();
   req.on('error',err=>{if(!unsupported)reject(err);});
-  req.setTimeout(150000,()=>req.destroy(Error('Voice deadline')));
+  req.setTimeout(150000,()=>{req.destroy();reject(Error('Voice deadline'));});
+  onAbort=()=>{buffered.length=0;req.destroy();reject(opSignal.reason??Error('Cancelled'));};
+  if(opSignal.aborted)onAbort();
+  else opSignal.addEventListener('abort',onAbort,{once:true});
   return {
     append(audio){
-      if(ended || typeof audio!=='string' || audio.length>6400)throw Error('Invalid PCM frame');
+      if(ended || cancelled || (!unsupported && req.destroyed) || typeof audio!=='string' || audio.length>6400)throw Error('Invalid PCM frame');
       const chunk=Buffer.from(audio,'base64');
       bytes+=chunk.length;if(bytes>5760000 || (!unsupported && req.writableLength>256000))throw Error('PCM backpressure');
       if(unsupported)buffered.push(chunk);
@@ -56,10 +64,10 @@ export function capturePCM(origin,{signal,turn,onPartial,fallback}) {
       if(!ended){
         ended=true;finishTiming=timing;
         if(unsupported){runFallback();return done;}
-        req.end(JSON.stringify({type:'commit',timing})+'\n');
+        if(!req.destroyed)req.end(JSON.stringify({type:'commit',timing})+'\n');
       }
       return done;
     },
-    cancel(){cancelled=true;ended=true;buffered.length=0;localAbort.abort();req.destroy();reject(Error('Cancelled'));},
+    cancel(){cancelled=true;ended=true;buffered.length=0;reject(Error('Cancelled'));localAbort.abort();req.destroy();},
   };
 }
