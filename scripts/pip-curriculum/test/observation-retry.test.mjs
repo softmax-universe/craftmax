@@ -70,3 +70,40 @@ test('observation retries preserve cancellation and non-timeout failures', async
   }, { signal: c.signal }), /owner stopped/);
   await assert.rejects(until(async () => { throw Error('trace gap'); }), /trace gap/);
 });
+test('deadline slides while observed work progresses but stays bounded', async () => {
+  let n = 0;
+  const value = await until(async () => ++n >= 8 && 'done', { timeoutMs: 250, progress: () => n });
+  assert.equal(value, 'done');
+  await assert.rejects(until(async () => { n++; return false; }, { timeoutMs: 150, maxMs: 450, progress: () => n }),
+    /Observation timed out; action not retried/);
+  await assert.rejects(until(async () => false, { timeoutMs: 150, progress: () => 0 }), /Observation timed out/);
+});
+test('hallway-style long build with steady receipts settles instead of timing out', async t => {
+  const output = mkdtempSync(join(tmpdir(), 'hallway-progress-'));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const started = Date.now(), entries = [];
+  const o = { server_session: 's', status: { connected: true, busy: false }, state: { body: 'pip' }, chat: [] };
+  const deck = {
+    overview: async () => {
+      const working = o.chat.length && Date.now() - started < 2400;
+      const s = structuredClone(o); s.status.busy = Boolean(working);
+      if (!working && o.chat.length && !s.chat.some(m => m.id === 'reply')) s.chat.push({ id: 'reply', role: 'cogent' });
+      return s;
+    },
+    get: async () => {
+      // One fresh receipt per poll while the helper builds; never idle for a whole budget.
+      if (o.chat.length && Date.now() - started < 2400) entries.push({ seq: entries.length + 1, kind: 'action', phase: entries.length % 2 ? 'result' : 'dispatch-attempt', source: 'adapter', id: `a${entries.length}`, op: 'mc.fill_area' });
+      return { entries: [...entries] };
+    },
+    post: async path => {
+      if (path === '/api/chat') o.chat.push({ id: 'user', role: 'owner' });
+      if (path === '/api/command') return {ok:true,result:{guest:{committed:{journal:{status:'committed'}}},stop:{result:{status:'done',code:'stopped'}}}};
+      return { accepted: true };
+    },
+  };
+  const report = await run({ episode: 'christmas-tree', output, timeoutMs: 1000 }, {
+    ownedFixture: true, gaze: { x: 344, y: 76, z: 8 }, deck, player: { gaze: async () => {} },
+  });
+  assert.doesNotMatch(JSON.stringify(report), /Observation timed out/);
+  assert.ok(Date.now() - started > 1000, 'build outlasted the base observation budget');
+});
