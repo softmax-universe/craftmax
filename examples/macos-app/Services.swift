@@ -12,6 +12,9 @@ struct WorkspaceServicesConfig: Decodable {
     let adapterPort: UInt16
     let repository: String
     let nodeExecutable: String
+    let daemonExecutable: String?
+    let daemonStateDirectory: String?
+    let daemonPort: UInt16?
 }
 
 enum WorkspaceServiceError: LocalizedError {
@@ -22,11 +25,14 @@ enum WorkspaceServiceError: LocalizedError {
 final class WorkspaceServices {
     private(set) var server: Process?
     private(set) var deck: Process?
+    private(set) var daemon: Process?
     private var console: Pipe?
     private var logs: [FileHandle] = []
     private(set) var stopping = false
     private(set) var didStart = false
     var didExit: ((String) -> Void)?
+    private var launchRuntime: (() throws -> Void)?
+    func advanceStartup() throws { try launchRuntime?() }
 
     static func listening(_ port: UInt16) -> Bool {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
@@ -131,8 +137,16 @@ final class WorkspaceServices {
         guard !stopping else { throw WorkspaceServiceError.refused("Shutdown in progress") }
         if didStart { return } // a failed/uncertain session is never implicitly relaunched
         try Self.validate(config)
+        guard let daemonExecutable = config.daemonExecutable, let daemonState = config.daemonStateDirectory,
+              let daemonPort = config.daemonPort, daemonPort > 0,
+              daemonExecutable.hasPrefix("/"), daemonState.hasPrefix("/"),
+              FileManager.default.isExecutableFile(atPath: daemonExecutable),
+              FileManager.default.fileExists(atPath: daemonState + "/runtime.wal") else {
+            throw WorkspaceServiceError.refused("Select the installed resident daemon and an explicitly initialized existing state directory; CraftMax never bootstraps or replaces runtime state.")
+        }
         let deckPort = UInt16(origin.port ?? 80)
-        guard ![config.serverPort, config.adapterPort].contains(deckPort),
+        guard Set([config.serverPort, config.adapterPort, deckPort, daemonPort]).count == 4,
+              !Self.listening(daemonPort),
               !Self.listening(config.serverPort), !Self.listening(config.adapterPort), !Self.listening(deckPort) else {
             throw WorkspaceServiceError.refused("A configured server/adapter/Deck port is occupied. Reconnect requires verified identity; unknown listeners are left untouched. Start missing components through the installed session, then Retry.")
         }
@@ -141,11 +155,19 @@ final class WorkspaceServices {
         let input = Pipe(); server.standardInput = input
         try server.run()
         self.server = server; console = input; didStart = true
+        launchRuntime = { [weak self] in
+        guard let self = self, !self.stopping, Self.listening(config.adapterPort) else { return }
+        self.launchRuntime = nil
         var env = environment
         env["COMMAND_DECK_PORT"] = String(deckPort)
-        // Deck owns the one Connector and native runtime. No second runtime/PTT.
-        let deck = try child(executable: config.nodeExecutable, arguments: ["examples/flightdeck/run.mjs"], directory: config.repository, label: "flightdeck", environment: env)
+        env["COGLET_DAEMON_URL"] = "http://127.0.0.1:\(daemonPort)"
+        env["CRAFTMAX_FABRIC_URL"] = environment["ADAPTER_URL"]
+        // The resident daemon owns the only Fabric connection, never the UI.
+        let daemon = try self.child(executable: daemonExecutable, arguments: ["--daemon", daemonState, "127.0.0.1:\(daemonPort)"], directory: config.repository, label: "runtime", environment: env)
+        try daemon.run(); self.daemon = daemon
+        let deck = try self.child(executable: config.nodeExecutable, arguments: ["examples/flightdeck/run.mjs"], directory: config.repository, label: "flightdeck", environment: env)
         try deck.run(); self.deck = deck
+        }
     }
 
     // Only live Process children are addressed, never persisted numeric PIDs.
@@ -154,11 +176,12 @@ final class WorkspaceServices {
         guard !stopping else { return }
         stopping = true
         if let deck = deck, deck.isRunning { deck.terminate() }
+        if let daemon = daemon, daemon.isRunning { daemon.terminate() }
         if let server = server, server.isRunning {
             try? console?.fileHandleForWriting.write(contentsOf: Data("save-all flush\nstop\n".utf8))
         }
         DispatchQueue.global().async { [self] in
-            deck?.waitUntilExit(); server?.waitUntilExit()
+            deck?.waitUntilExit(); daemon?.waitUntilExit(); server?.waitUntilExit()
             for log in logs { try? log.close() }
             DispatchQueue.main.async(execute: completion)
         }

@@ -133,6 +133,8 @@ final class WorkspaceApp: NSObject, NSApplicationDelegate, WKNavigationDelegate,
         }
     }
     func checkStale() {
+        do { try services.advanceStartup() }
+        catch { ownedStartupDeadline = nil; connected = false; setStatus("Failed — " + error.localizedDescription) }
         if let deadline = ownedStartupDeadline {
             if Date() > deadline {
                 ownedStartupDeadline = nil
