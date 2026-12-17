@@ -116,3 +116,26 @@ export of the original event/native timing trace described above, or a durable
 owned reproduction environment with retained output. This is a non-human
 artifact/capability dependency, not a request to weaken the gate. The card remains
 unfinished; no fix, independent review, green PR CI, or landing is claimed.
+
+## Eighth-run retention check
+
+The new worker workspace was empty. Recovered the remote diagnostic branch at
+`8710bd1d1f8dd98afb23214f9c59f3150e5cfaa3`; the preceding worker directory
+`/tmp/hermes-work/70698af8-c687-411e-b56a-818ca9b7e98f` does not exist here.
+Consequently the preceding run's in-progress companion build, isolated Fabric
+runtime and `.investigation/evidence` output cannot be continued. Card attachment
+listing returned no attachments. Cross-session discovery returned no Desktop
+courier, so it cannot deliver an internal artifact request from this worker.
+The environment-retention issue was recorded with `report_harness_problem`.
+
+Re-ran `node --test scripts/pip-curriculum/test/latency-gates.test.mjs`: six
+existing tests passed. This is gate verification only, not a failing-before /
+passing-after product regression test. No product or gate changes were made.
+
+Required invariant: do not spend another run rebuilding the same ephemeral
+runtime without retained causal evidence. Internal owning-session triage must
+supply the authorized original raw event/native timing export described at
+lines 54-68, or a retained owned reproduction environment/output that survives
+worker handoff. A generic retry directive alone does not supply either dependency.
+Do not retry the denied raw path through an alternate access route. The observed
+20,392 ms still fails the unchanged 20,000 ms gate. No fix or landing is claimed.
