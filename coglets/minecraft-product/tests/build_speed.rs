@@ -178,6 +178,7 @@ fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
         "exclude the occupied central log from every leaf fill",
         "Query the completed foliage layers before claiming completion",
         "repair missing sides or heights",
+        "both red and yellow ornaments at least two blocks above the trunk base",
     ] {
         assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
     }
