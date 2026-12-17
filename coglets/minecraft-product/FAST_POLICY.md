@@ -35,5 +35,5 @@ Verification:
 
 Tests use an in-memory host and authored receipts. Zero Slow calls means zero
 additional calls between planned batch actions, not zero initial natural-language
-planning. The companion build supplies its pinned SDK checkout and includes the
-guard in the product source-tree digest.
+planning. The root Cargo workspace supplies the pinned SDK revision; the companion
+build includes the guard in the product source-tree digest.

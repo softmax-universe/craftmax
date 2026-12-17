@@ -920,6 +920,7 @@ dependencies = [
 name = "craftmax-minecraft-product"
 version = "0.1.0"
 dependencies = [
+ "coglet-fast-loop",
  "coglet-guest-rust",
  "coglet-types",
  "serde",

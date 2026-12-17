@@ -74,8 +74,9 @@ impl Guard {
         for prediction in predictions {
             if after["result"]["status"] != "done" || !prediction.expected.verify(before, after) {
                 self.last_surprise = Some(Surprise {
-                    action: PredictedAction { kind: prediction.op.clone(), rule: prediction.op.clone(),
-                        args: serde_json::from_str(&prediction.args_json).map_err(|_| bad())?, expected: prediction.expected.clone() },
+                    action: Some(PredictedAction { kind: prediction.op.clone(), rule: prediction.op.clone(),
+                        args: serde_json::from_str(&prediction.args_json).map_err(|_| bad())?, expected: prediction.expected.clone() }),
+                    not_expected: None,
                     observed: after.clone(), tick: self.surprises.saturating_add(1),
                 });
                 verified = false;

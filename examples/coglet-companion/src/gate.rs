@@ -26,7 +26,7 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
     let mut engine = NativeEngine::new(
         code.clone(),
         &setup["manifest"]["budgets"],
-        8_388_608,
+        32 * 1024 * 1024,
         65_536,
     )?;
     for (step, kind, payload) in [
