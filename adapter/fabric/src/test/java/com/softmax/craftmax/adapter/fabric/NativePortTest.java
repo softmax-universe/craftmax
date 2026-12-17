@@ -536,7 +536,7 @@ class NativePortTest {
         assertEquals("interrupted",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
         verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
     }
-    @Test void explicitPlacementStateIsRefusedBeforeWorldOrCargoWrites() {
+    @Test void invalidPlacementStateIsRefusedBeforeWorldOrCargoWrites() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState());
         hand.set(new ItemStack(Blocks.DIRT,3));
         allowed(true);
@@ -546,7 +546,7 @@ class NativePortTest {
         var receipt = new AtomicReference<Result>();
         body.submit(action, receipt::set);
         assertEquals("rejected", receipt.get().status());
-        assertEquals("unsupported", receipt.get().code());
+        assertEquals("bad_args", receipt.get().code());
         assertEquals("interrupted", body.commit(action, Blocks.AIR.defaultBlockState().toString(), () -> true).code());
         verify(body, never()).useAllowed(any(), any());
         verify(level, never()).setBlock(any(), any(), anyInt());

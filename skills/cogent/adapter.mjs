@@ -75,7 +75,7 @@ export function normalize(state, queries, { body, owner, task, last = null, sequ
     entities: (q.entities?.entities ?? d.entities).map(e => ({ ...e, ...relative(e.pos), name: e.player, isPlayer: !!e.player, isOwner: !!owner && e.player === owner })),
     owner: { ...d.owner, away_work: d.owner.away_work ?? 'off' },
     // CraftMax supplies observation time, not Minecraft daylight, yaw, food or collision data.
-    time: null, observedAt: state.at, truncated: d.truncated ?? false, bodyTask: d.task,
+    time: null, observedAt: state.at, observedSequence: state.seq, truncated: d.truncated ?? false, bodyTask: d.task,
     task, act: last,
   };
 }
