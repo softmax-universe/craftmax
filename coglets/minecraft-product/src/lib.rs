@@ -5,6 +5,7 @@ mod status;
 pub use status::intent_status;
 use status::completion_status;
 mod actor;
+mod bench;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
