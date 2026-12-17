@@ -23,6 +23,16 @@ test('coordinate axes in one message count as one leak, not one per axis', () =>
   }
 });
 
+test('sentence punctuation retains coordinates while ordinary numeric lists pass', () => {
+  for (const text of ['Meet at x=5.', 'Meet at x=5.5.', 'Meet at 5, -60, 8.',
+    'Coordinates: 5, -60, 8.', 'Go to [5, -60, 8].']) {
+    assert.equal(grade(text).coordinateLeaks, 1, text);
+    assert.equal(grade(text).pass, false, text);
+  }
+  for (const text of ['I need 1, 2, 3 stacks of wood.', 'Choose 1, 2, 3.',
+    'x=5blocks', 'x=5.5blocks']) assert.equal(grade(text).pass, true, text);
+});
+
 test('compact and spaced axis syntax never double counts internal IDs', () => {
   for (const text of ['x:4', 'y:-60', 'z:.25', 'X: 4 Y: -60', 'x:4,y:-60,z:8']) {
     assert.equal(grade(text).coordinateLeaks, 1, text);

@@ -10,7 +10,7 @@
  *
  * Counts are per-message per category (not per axis/token). A message with both
  * categories contributes once to violatingMessages. Score = clean / total;
- * pass iff no violations. Fixed heuristics detect labeled axes, numeric triples,
+ * pass iff no violations. Fixed heuristics detect labeled axes, contextual triples,
  * namespaced IDs, snake_case IDs/tool names, mc.* tools and canonical UUIDs.
  * This intentionally does not classify arbitrary prose or promise all leaks
  * are detectable. Bare numbers, ordinary words and block names in prose pass.
@@ -20,8 +20,11 @@ export const CHAT_HYGIENE_LIMITS = Object.freeze({
 });
 
 const NUMBER = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)';
-const AXIS = new RegExp(`\\b[xyz]\\s*[:=]\\s*${NUMBER}(?![\\w.])`, 'i');
-const TRIPLE = new RegExp(`(?:^|[^\\w.])${NUMBER}\\s*,\\s*${NUMBER}\\s*,\\s*${NUMBER}(?![\\w.])`);
+// A terminal period is punctuation; a period followed by a digit continues a number.
+const END_NUMBER = '(?!\\w|\\.\\d)';
+const AXIS = new RegExp(`\\b[xyz]\\s*[:=]\\s*${NUMBER}${END_NUMBER}`, 'i');
+// Bare numeric lists are ambiguous prose, not sufficient coordinate evidence.
+const TRIPLE = new RegExp(`(?:[\\[(]\\s*|\\b(?:at|to|coordinates?)\\s*[:=]?\\s*)${NUMBER}\\s*,\\s*${NUMBER}\\s*,\\s*${NUMBER}${END_NUMBER}`, 'i');
 const INTERNAL = /\b(?:[a-z][a-z0-9_.-]*:[a-z0-9_./-]+|[a-z][a-z0-9]*_[a-z0-9_]+|mc\.[a-z][a-z0-9_]*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
 
 export function gradeChatHygiene(input) {
