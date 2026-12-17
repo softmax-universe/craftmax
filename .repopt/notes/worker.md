@@ -2,7 +2,7 @@
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Fast: `coglets/minecraft-product/FAST_POLICY.md`.
-Product admission recording uses the ordinary 32 MiB native pool; rehearsal remains independent and fail-closed. With coglet@8314234, the positive gate test still reports ReplayFailure/MemoryExhausted from upstream's 8 MiB rehearsal pool (2026-12-17); recording success is not admission proof.
+Product recording: 32 MiB; independent rehearsal stays fail-closed. Details: `coglets/minecraft-product/FAST_POLICY.md`.
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
@@ -11,6 +11,7 @@ Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.RE
 Flightdeck JS orchestration deleted; old Deck commands inactive.
 Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.
+Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 Owner: evals/owner/helper-ui.README.md.
 
@@ -30,6 +31,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Creative approach geometry: `product_loop/approach.rs`; preserve unique clamped targets and bounded zero-change retries. Completed foliage can occlude all elevated stances: lower cardinal stances remain native-checked. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs` proves geometry, not live curriculum completion.
+- Creative approach geometry: `product_loop/approach.rs`; its Rust tests preserve unique clamped retry targets. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.

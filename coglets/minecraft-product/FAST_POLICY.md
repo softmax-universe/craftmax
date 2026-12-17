@@ -33,6 +33,11 @@ Verification:
 
     cargo +1.100.0 test --locked --manifest-path coglets/minecraft-product/Cargo.toml
 
+Native admission records with a bounded 32 MiB pool. Rehearsal is independent
+and fail-closed; recording success alone is not admission proof. The old
+coglet@8314234 rehearsal pool was 8 MiB and rejected the real product with
+ReplayFailure/MemoryExhausted (2026-12-17).
+
 Tests use an in-memory host and authored receipts. Zero Slow calls means zero
 additional calls between planned batch actions, not zero initial natural-language
 planning. The root Cargo workspace supplies the pinned SDK revision; the companion
