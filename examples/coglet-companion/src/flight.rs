@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Session {
     files: BTreeMap<String, Vec<u8>>,
     actions: Vec<Action>,
@@ -25,6 +25,7 @@ struct Session {
     started: Option<Instant>,
     step: u64,
     rows: u64,
+    event_seq: u64,
     inbox_base: u64,
 }
 impl Host for Session {
@@ -91,6 +92,7 @@ impl Session {
         self.requests.clear();
         self.timers.clear();
         let event: Event = serde_json::from_value(event).map_err(|e| e.to_string())?;
+        self.event_seq = self.event_seq.max(event.seq);
         // No reference-body reflexes: Minecraft owns deterministic Stop and effects.
         let router = Router(Config {
             coglet: COGLET.into(),
@@ -139,31 +141,99 @@ impl Session {
         } else {
             return Ok(());
         };
-        self.step(json!({"source":coglet_fast_loop_reference::SLOW,"kind":kind,"seq":self.step+1,"logical_time":self.step+1,"correlation_id":id,"payload":payload}))?;
+        self.step(json!({"source":coglet_fast_loop_reference::SLOW,"kind":kind,"seq":self.event_seq.max(self.step)+1,"logical_time":self.event_seq.max(self.step)+1,"correlation_id":id,"payload":payload}))?;
         Ok(())
     }
     fn input(&mut self, id: &str, payload: Value) -> Result<Value, String> {
+        // Never let a newer user seq overtake an unacknowledged interrupt after
+        // a refused wake. The caller must reconcile that queue before a new turn.
+        if self
+            .files
+            .get("/data/inbox.jsonl")
+            .is_some_and(|b| !b.is_empty())
+        {
+            return Err("pending inbox must be reconciled before new input".into());
+        }
         self.step(
-            json!({"source":USER,"kind":"user.request","seq":self.step+1,"logical_time":self.step+1,
+            json!({"source":USER,"kind":"user.request","seq":self.event_seq.max(self.step)+1,"logical_time":self.event_seq.max(self.step)+1,
             "correlation_id":id,"payload":payload}),
         )
     }
-    fn reply(&mut self, id: &str, request: &str, output: &Value) -> Result<Value, String> {
-        // Only this embedding creates the authenticated local gateway row; callers
-        // cannot select a sender, wake index, event kind or physical capability.
+    // This trusted-local embedding assigns row identity/source; callers cannot
+    // inject a runtime wake. The native router owns the acknowledged cursor.
+    fn enqueue(
+        &mut self,
+        id: &str,
+        source: &str,
+        kind: &str,
+        payload: Value,
+    ) -> Result<Value, String> {
         let index = self.rows;
-        self.rows += 1;
+        let next = index.checked_add(1).ok_or("inbox index exhausted")?;
         let row_id = format!("{index:032x}");
-        let row = json!({"index":index,"id":row_id,"sender":AUTHORITY,"event":{
-            "source":AUTHORITY,"kind":"llm.reply","seq":self.step+1,"logical_time":self.step+1,
-            "correlation_id":id,"payload":{"status":"succeeded","request_id":request,"output":{"text":output.to_string()}}}});
+        let seq = self
+            .event_seq
+            .max(self.step)
+            .checked_add(1)
+            .ok_or("event sequence exhausted")?;
+        let row = json!({"index":index,"id":row_id,"sender":source,"event":{
+            "source":source,"kind":kind,"seq":seq,"logical_time":seq,
+            "correlation_id":id,"payload":payload}});
+        let mut encoded = serde_json::to_vec(&row).map_err(|e| e.to_string())?;
+        encoded.push(b'\n');
         let bytes = self.files.entry("/data/inbox.jsonl".into()).or_default();
-        self.inbox_base += bytes.len() as u64;
-        bytes.clear();
-        bytes.extend(serde_json::to_vec(&row).map_err(|e| e.to_string())?);
-        bytes.push(b'\n');
-        self.step(json!({"source":COGLET,"kind":"runtime.inbox","seq":self.step+1,"logical_time":self.step+1,
-            "correlation_id":id,"payload":{"index":index,"id":row_id}}))
+        // Refuse capacity without dropping unacknowledged events.
+        if bytes.len().saturating_add(encoded.len()) > 1024 * 1024 {
+            return Err("inbox capacity; drain pending rows".into());
+        }
+        bytes.extend(encoded);
+        self.rows = next;
+        self.event_seq = seq;
+        Ok(
+            json!({"source":COGLET,"kind":"runtime.inbox","seq":seq,"logical_time":seq,
+            "correlation_id":id,"payload":{"index":index,"id":row_id}}),
+        )
+    }
+    fn drain(&mut self, wake: Value) -> Result<Value, String> {
+        // Host file writes/effects must commit together. A failed wake leaves
+        // the complete queued suffix available for retry, not a moved cursor.
+        let mut staged = self.clone();
+        let result = staged.step(wake)?;
+        let state: Value = serde_json::from_slice(
+            staged
+                .files
+                .get(coglet_fast_loop_reference::routing::STATE_PATH)
+                .ok_or("routing state absent")?,
+        )
+        .map_err(|e| e.to_string())?;
+        let offset = state["inbox_offset"]
+            .as_u64()
+            .ok_or("inbox offset absent")?;
+        let consumed = offset
+            .checked_sub(staged.inbox_base)
+            .ok_or("inbox offset regressed")?;
+        let bytes = staged.files.entry("/data/inbox.jsonl".into()).or_default();
+        let consumed = usize::try_from(consumed).map_err(|e| e.to_string())?;
+        if consumed > bytes.len() {
+            return Err("inbox acknowledgement beyond retained bytes".into());
+        }
+        bytes.drain(..consumed);
+        staged.inbox_base = offset;
+        *self = staged;
+        Ok(result)
+    }
+    fn interrupt(&mut self, id: &str, kind: &str) -> Result<Value, String> {
+        let wake = self.enqueue(id, USER, kind, json!({}))?;
+        self.drain(wake)
+    }
+    fn reply(&mut self, id: &str, request: &str, output: &Value) -> Result<Value, String> {
+        let wake = self.enqueue(
+            id,
+            AUTHORITY,
+            "llm.reply",
+            json!({"status":"succeeded","request_id":request,"output":{"text":output.to_string()}}),
+        )?;
+        self.drain(wake)
     }
 }
 #[derive(Default)]
@@ -278,9 +348,12 @@ impl Flight {
                     _ => (USER, "user.stop_gen", json!({})),
                 };
                 let session = self.sessions.get_mut(target).ok_or("concierge absent")?;
-                let result = session
-                    .step(json!({"source":source,"kind":kind,"seq":session.step+1,
-                    "logical_time":session.step+1,"correlation_id":id,"payload":payload}))?;
+                let result = if kind == "runtime.timer" {
+                    session.step(json!({"source":source,"kind":kind,"seq":session.event_seq.max(session.step)+1,
+                        "logical_time":session.event_seq.max(session.step)+1,"correlation_id":id,"payload":payload}))?
+                } else {
+                    session.interrupt(id, kind)?
+                };
                 if kind != "runtime.timer" {
                     self.pending.remove(target);
                 }
@@ -553,6 +626,93 @@ mod tests {
             assert!(s.files["/data/inbox.jsonl"].len() < 1024);
         }
         assert!(s.inbox_base > 10000);
+    }
+    #[test]
+    fn coalesced_interrupt_wake_replays_every_row_and_duplicate_wakes_are_inert() {
+        let mut s = Session::default();
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        s.sync_busy(id, true).unwrap();
+        let first = s.input(id, json!({"intent":"hello"})).unwrap();
+        let request = first["requests"][0]["id"].as_str().unwrap();
+        let old = s.enqueue(id, USER, "user.barge_in", json!({})).unwrap();
+        let latest = s.enqueue(id, USER, "user.stop_gen", json!({})).unwrap();
+        // Only the last wake arrives. Native read_rows must include the barge-in.
+        s.drain(latest.clone()).unwrap();
+        let state: Value = serde_json::from_slice(&s.files["/data/concierge.json"]).unwrap();
+        assert_eq!(state["epoch"], 3);
+        assert_eq!(state["stop_gen"], 1);
+        let routing: Value =
+            serde_json::from_slice(&s.files[coglet_fast_loop_reference::routing::STATE_PATH])
+                .unwrap();
+        assert_eq!(routing["inbox_cursor"], 2);
+        assert_eq!(routing["mode"], "Slow");
+        assert!(s.files["/data/inbox.jsonl"].is_empty());
+        let files = s.files.clone();
+        for wake in [old, latest] {
+            let output = s.drain(wake).unwrap();
+            assert_eq!(s.files, files);
+            assert!(output["actions"].as_array().unwrap().is_empty());
+            assert!(output["requests"].as_array().unwrap().is_empty());
+        }
+        assert!(
+            s.reply(
+                id,
+                request,
+                &json!({"face_reply":{"kind":"answer","text":"late"}})
+            )
+            .unwrap()["actions"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        // Direct new turns must have a higher seq than all the coalesced rows.
+        let next = s
+            .input("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", json!({"intent":"new"}))
+            .unwrap();
+        assert_eq!(next["requests"].as_array().unwrap().len(), 1);
+    }
+    #[test]
+    fn failed_wake_preserves_queued_interrupt_and_cursor_for_retry() {
+        let mut s = Session::default();
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        s.input(id, json!({"intent":"hello"})).unwrap();
+        let wake = s.enqueue(id, USER, "user.barge_in", json!({})).unwrap();
+        let files = s.files.clone();
+        let mut invalid = wake.clone();
+        invalid["payload"]["id"] = json!("f".repeat(32));
+        assert!(s.drain(invalid).is_err());
+        assert_eq!(s.files, files);
+        assert_eq!(s.inbox_base, 0);
+        assert!(
+            s.input("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", json!({"intent":"new"}))
+                .is_err()
+        );
+        assert_eq!(s.files, files);
+        s.drain(wake).unwrap();
+        let routing: Value =
+            serde_json::from_slice(&s.files[coglet_fast_loop_reference::routing::STATE_PATH])
+                .unwrap();
+        assert_eq!(routing["inbox_cursor"], 1);
+        let state: Value = serde_json::from_slice(&s.files["/data/concierge.json"]).unwrap();
+        assert_eq!(state["epoch"], 2);
+        assert!(s.files["/data/inbox.jsonl"].is_empty());
+    }
+    #[test]
+    fn partial_ack_retains_the_unacknowledged_suffix() {
+        let mut s = Session::default();
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        s.input(id, json!({"intent":"hello"})).unwrap();
+        let first = s.enqueue(id, USER, "user.barge_in", json!({})).unwrap();
+        let last = s.enqueue(id, USER, "user.stop_gen", json!({})).unwrap();
+        s.drain(first).unwrap();
+        let suffix: Value = serde_json::from_slice(&s.files["/data/inbox.jsonl"]).unwrap();
+        assert_eq!(suffix["index"], 1);
+        assert_eq!(suffix["event"]["kind"], "user.stop_gen");
+        s.drain(last).unwrap();
+        let state: Value = serde_json::from_slice(&s.files["/data/concierge.json"]).unwrap();
+        assert_eq!(state["epoch"], 3);
+        assert_eq!(state["stop_gen"], 1);
+        assert!(s.files["/data/inbox.jsonl"].is_empty());
     }
     #[test]
     fn core_admission_and_stages() {

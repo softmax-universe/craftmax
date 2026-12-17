@@ -21,7 +21,7 @@ Required invariant: generic agent policy remains in Coglet, not a second
 CraftMax engine. Do not describe exposed event entry points as end-to-end
 voice, scheduling or model-provider integration.
 
-## Missing prerequisite
+## Historical prerequisite diagnosis (superseded by indexed adapter below)
 
 Card `t_47a56078e2134ef2` was retargeted to
 `softmax-universe/cocraft-coworld-factory` PR #39, commit `4b1abb87`, rather
@@ -104,3 +104,38 @@ returns no matches, and `git diff --exit-code` from the pin to that main SHA
 passes for both `sdk/fast-loop/src/inbox.rs` and
 `coglets/fast-loop/src/routing_inbox.rs`. No scope correction is applied by
 this test, and the existing no-partial-PR restriction remains in force.
+
+## Indexed interrupt adapter disposition
+
+The latest bounded retry authorizes adapting the pinned indexed-read API.
+The earlier inference that the absence of a literal `sinceSeq` symbol makes
+lossless interrupt delivery impossible was too strong. No upstream change is
+needed for process-local indexed replay:
+
+- `routing.rs:190-202` replays every row between the retained next-index cursor
+  and the announced high-water index, then writes the acknowledged byte offset.
+- `flight.rs` now appends both trusted interrupt events and gateway replies to
+  the same indexed queue. `concierge_barge_in` / `concierge_stop` use that path.
+- Only bytes acknowledged by a successful native-router wake are compacted.
+  Failed wakes commit neither staged files nor effects. A partial acknowledgement
+  retains the exact unacknowledged suffix. Capacity refuses without dropping rows.
+- New input cannot overtake queued unacknowledged interrupts. Row events and
+  direct input share a monotonic host sequence to avoid source-seq suppression.
+
+Three new actual-module tests cover coalesced high-water wakes, delayed/duplicate
+wakes, invalid-wake retry, input-overtaking refusal and partial acknowledgement.
+The original eight tests remain. All eleven pass against the exact Coglet pin
+using the bounded native harness described above. Initial assertions incorrectly
+assumed epoch started at zero after a request; corrected to include upstream's
+request supersession increment. This is not a changed cancellation policy.
+
+Required invariant: retain original end-to-end acceptance and the explicit no-PR
+restriction. This adapter is process-local: cloning a host for transactional wake
+staging is NOT process restart persistence. No restart/live Minecraft/audio/model
+producer, TaskBoard/OutcomeTracker/self-healer end-to-end, full guest rebuild,
+required CI, review, merge or deployment result is claimed by this pass.
+
+Suggested next mechanism: connect actual product producers and durable session
+custody using the existing native runtime, then exercise crash/reopen and the
+remaining acceptance paths. Do not keep blocking solely on a missing `sinceSeq`
+symbol or change Coglet's generic policy to implement this target adapter.
