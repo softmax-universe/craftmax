@@ -74,6 +74,12 @@
       "description": "Build a bounded shape from its minimum corner. args_json: {x,y,z,shape,block,size:{x,y,z}}. Shape floor needs size.y=1, wall size.z=1, pillar size.x=size.z=1, and hut includes roof and floor. Dimensions are positive integers with product <=96."
     },
     {
+      "id": "spawn_entity",
+      "version": 1,
+      "op": "mc.spawn_entity",
+      "description": "Creative only: spawn 1..8 passive animals (sheep,cow,pig,chicken,rabbit,horse,donkey,turtle,fox,cat,wolf,parrot,bee,axolotl,goat,camel,llama,dolphin,frog) at grounded x,y,z in claim. args_json: {entity,count,x,y,z}."
+    },
+    {
       "id": "follow",
       "version": 1,
       "op": "mc.follow",

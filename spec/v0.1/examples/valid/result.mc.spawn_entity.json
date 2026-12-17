@@ -1,0 +1,27 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.spawn_entity",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "spawn",
+    "result": {
+      "status": "done",
+      "code": "spawned",
+      "note": "",
+      "evidence": {
+        "spawned": [
+          {
+            "entity": "e_550e8400-e29b-41d4-a716-446655440000",
+            "kind": "sheep",
+            "pos": {
+              "x": 2.5,
+              "y": 64,
+              "z": 2.5
+            }
+          }
+        ]
+      }
+    }
+  }
+}
