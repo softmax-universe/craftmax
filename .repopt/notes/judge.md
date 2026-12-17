@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
+
 Flightdeck JS orchestration is deleted; historical Deck notes below are not active
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.

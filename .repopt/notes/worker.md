@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
+
 Flightdeck JS orchestration deleted; old Deck commands inactive.
 Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.
@@ -15,11 +17,11 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Azalea: azalea-owner README.
 
 - Mood outranks HUD clear.
-- Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
+- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
 - Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md` defines capture/interrupt invariants, tests and unfinished integration. Capture fences matching concierge turns only, not product/Fabric. Compact only acknowledged interrupts; preserve suffix and monotonic seq. Host wiring≠autonomous integration.
+- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
 - Planner examples deserialize as strict `Decision`: action object, only args_json encoded. `cargo test -p craftmax-minecraft-product --test output_contract` proves example/dispatch parity, not live latency.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
