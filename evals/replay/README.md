@@ -30,6 +30,94 @@ request issued during replay. `llm.complete` is compared as output; the recorded
 reply must arrive as a subsequent input, in its actual order with stop receipts.
 The CLI deliberately cannot load arbitrary code from a tape or argument.
 
+## Offline wasted-action audit (#141 slice)
+
+After installing driver and minds dependencies, run
+`node evals/replay/action-audit.mjs PRIVATE_MIND_TAPE.jsonl`.
+This reads a complete sealed original mind tape; it does not re-run the reducer,
+contact Paper, dispatch actions, infer world changes, or consume projected wire logs.
+The API `auditActions({actions, results})` accepts original normalized host
+`mc.*` actions and `mc.result` events for one run; `auditMindTape(readTape(path))`
+extracts those envelopes. Tape bindings are explicitly limited to `helper-core`,
+`helper-menu`, and `helper-guard`, whose receipts are direct events; product
+bindings (including wrapped roof receipts) are rejected, not silently counted as
+missing. Other action families are outside this denominator.
+
+Accounting contract:
+
+- Join exact original `(body, correlation_id)`, never array position. Identical
+  duplicates count once. Conflicting action/receipt duplicates make that action
+  unknown. Actions lacking IDs remain in the denominator as unknown; orphan and
+  malformed receipts are diagnostics, never extra actions.
+- Mutually exclusive counts: blocked, failed, noop, unknown, done. Validate the
+  result against the existing op schema and status/code table. Missing or
+  malformed receipts are unknown, not noop. Blocked codes are `blocked`,
+  `occupied`, `no_support`, `unbreakable`, `protected`, `not_in_claim`,
+  `out_of_reach`, `no_path`, `stuck`; other non-done outcomes are failed except
+  `already_satisfied`, which is explicit noop. A schema-valid empty `changed`
+  list on dig/place/clear/fill/blueprint/collect or integer `changed: 0` on legacy
+  interact is also noop. Done is receipt success,
+  not a claim that the act served the goal or changed the world.
+- Report all original unique actions, matched receipts and known outcomes as
+  separate denominators. `blockedFraction = blocked / actions`; `stuck` only
+  when strictly >0.5. Unknowns remain in that denominator. Empty input reports
+  null fraction and false stuck, not a measured zero-rate success.
+- Distinct targeted cells count only explicit original payload XYZ (floored,
+  scoped by body). `actionsWithTargetCell` exposes coverage; regions, entity
+  targets and paths are not expanded. This is not distinct changed cells, and
+  cross-body targets are not deduplicated into a shared-world claim.
+
+The CLI outputs aggregate counts only (no IDs, coordinates, paths or text).
+Exit 0 means audit produced, including stuck/unknown; invalid tape/usage exits 2
+with a fixed diagnostic. The stuck/normal 926-of-960 and malformed/duplicate
+regressions in `node --test evals/test/action-audit.test.mjs` are authored offline
+fixtures, NOT Paper captures or world replay evidence. No BQ4/nightly,
+build-quality or red-team gate is changed.
+
+## Offline move-block goal audit (#141 slice)
+
+`auditMoveBlockGoal({goal, actions, results, observations})` from
+`evals/replay/goal-audit.mjs` audits one explicit single-block goal in one run.
+The goal is `{kind: 'move-block', body, from: {x,y,z}, to: {x,y,z},
+block: 'minecraft:dirt'}` (optional `count` must be 1). Distinct integer source
+and destination cells and a non-air Minecraft block are required.
+
+Supply original normalized action/result envelopes, not replay-generated acts
+or projected wire logs. Each observation is `{body, correlation_id, before,
+after}`. Each snapshot supplies goal-block counts `source`, `carried`, and
+`destination`, each 0 or 1, totaling exactly 1. These counts refer only to the
+specified source cell, helper hand and destination cell. Optional `position`
+is an explicit helper XYZ position; it is required for approach verdicts.
+Observations must bracket that action in the same run/world/goal; the caller
+owns this provenance. This API does not authenticate observations, derive them
+from receipt success, or claim causal/physical world proof.
+
+- Exact body/ID joins only, independent of order. Identical duplicates collapse;
+  conflicting originals, receipts or observations yield `cannot-tell`. Missing
+  IDs, wrong goal body, absent evidence, unsupported actions and non-conserving
+  counts also stay `cannot-tell`. Orphan rows do not add actions.
+- A schema-valid done receipt is necessary, not sufficient. A useful `mc.dig`
+  must remove the goal block from the source, put one in hand, and agree with
+  source→carried counts. `mc.place` must change destination air to that block,
+  leave the hand empty and agree with carried→destination counts. Exactly one
+  matching changed cell is required. Contradictions remain unknown. Distinct IDs
+  claiming the same single-transfer dig or place edge all become unknown; row
+  order cannot select the true claim. Repeated transfers are outside this goal.
+- `mc.goto` serves only if conserved counts are unchanged, its arrival receipt
+  agrees with the supplied after position, and Euclidean distance strictly
+  decreases to the source (before digging) or destination (while carrying).
+  This is a bounded approach metric, not path/reachability or task completion.
+- Supported successful unrelated dig/place with unchanged goal counts, and
+  travel with no distance improvement (or after completion), are
+  `does-not-serve`. Unsupported operations are not guessed to be wasteful.
+
+The report contains aggregate `serves`, `does-not-serve`, `cannot-tell` counts
+and original-action/known-verdict denominators, never IDs/coordinates/text.
+This API-only slice has no runtime hook, planner, world effects, generic engine,
+CLI file format or capture producer. Authored tests are offline fixtures, not
+Paper qualification. Run `node --test evals/test/goal-audit.test.mjs
+evals/test/action-audit.test.mjs`.
+
 ## Try it without a server or model credentials
 
 From the repo root, after `npm --prefix minds ci`:

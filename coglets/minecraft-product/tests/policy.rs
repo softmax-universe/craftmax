@@ -444,7 +444,18 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
         h.event(USER, "user.request", json!({"intent":"Help me","advertised_ops":[op]}), &"1".repeat(32)).unwrap();
         let req = h.models[0].id.clone();
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
-        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+        let capability = if matches!(name, "clear_area" | "blueprint") { "actor.assign_program" } else { "minecraft.act" };
+        let action = h.actions.iter().find(|a| a.capability == capability).unwrap();
+        if name == "blueprint" {
+            let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
+            assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[{"op":op,"args":args}]}}));
+            continue;
+        }
+        if name == "clear_area" {
+            let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
+            assert_eq!(wire, json!({"program":"clear_area","params":args}));
+            continue;
+        }
         assert_eq!(action.args["op"].as_text(), Some(op));
         let mut expected = args.clone();
         if op == "mc.follow" { expected["seconds"] = json!(5); }
@@ -485,7 +496,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "fill_area", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "fill_area", "build_plan", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read", "blueprint_plan", "knowledge_plan"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -568,7 +579,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "place", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "place", "build_plan", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read", "blueprint_plan", "knowledge_plan"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -583,7 +594,7 @@ fn clear_accepts_sixteen_max_length_ids_with_a_bounded_argument_payload() {
         "floor_y":2046,"blocks":blocks});
     let mut action = step("clear_area", args.clone());
     assert!(action.args_json.len() > 2048);
-    assert_eq!(skill(&action).unwrap(), ("mc.clear_area", args));
+    assert_eq!(skill(&action).unwrap(), ("actor.assign_program", json!({"program":"clear_area","params":args})));
     action.args_json.push_str(&" ".repeat(4096 - action.args_json.len()));
     assert!(skill(&action).is_ok());
     action.args_json.push(' ');
@@ -864,19 +875,19 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
     }
 }
 #[test]
-fn validation_retries_are_bounded_per_turn_even_after_a_valid_round() {
+fn validation_retries_reset_after_a_valid_round() {
     let mut h = MemoryHost::default(); h.request();
-    for i in 0..3 {
+    for i in 0..4 {
         let req = h.models.last().unwrap().id.clone();
         h.plan(&req, json!({"skill":"query","args_json":"bad"}));
-        assert_eq!(h.models.len(), if i == 0 { 2 } else { 4 });
-        if i == 0 { // A valid local advisory round must not replenish the retry budget.
+        assert_eq!(h.models.len(), [2, 4, 5, 5][i]);
+        if i == 0 { // A valid round resets the consecutive-error budget.
             let req = h.models.last().unwrap().id.clone();
             h.plan(&req, json!({"skill":"expand_build_brief","args_json":"{}"}));
             assert_eq!(h.models.len(), 3);
         }
     }
-    assert_eq!(h.models.len(), 4); // initial + two correction attempts + advisory continuation
+    assert_eq!(h.models.len(), 5); // reset permits two new correction attempts
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();

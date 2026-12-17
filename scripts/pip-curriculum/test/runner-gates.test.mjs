@@ -10,7 +10,7 @@ test('runner enforces observed latency and spin gates, retains failed metrics an
   let submitted=false,stops=0;
   const rows=[];
   const deck={get:async()=>({entries:rows}),overview:async()=>({server_session:'s',state:{body:'pip'},status:{connected:true,busy:false},chat:submitted?[{id:'r',role:'cogent'}]:[]}),post:async path=>{
-   if(path==='/api/cancel'){stops++;return {accepted:true,paused:true};}
+   if(path==='/api/command'){stops++;return {ok:true,result:{guest:{committed:{journal:{status:'committed'}}},stop:{result:{status:'done',code:'stopped'}}}};}
    submitted=true;
    if(mode==='slow')await new Promise(r=>setTimeout(r,15));
    if(!['missing-action','recall'].includes(mode)) for(let i=0;i<(mode==='spin'?4:1);i++) rows.push({seq:i+1,kind:'action',phase:'dispatch-attempt',body:'pip',id:'q'+i,op:'mc.query',args:{what:'blocks'}});
@@ -23,5 +23,8 @@ test('runner enforces observed latency and spin gates, retains failed metrics an
   const events=(await readFile(report.events,'utf8')).trim().split('\n').map(JSON.parse);
   const gate=events.find(e=>e.type==='episode_gates');assert.equal(gate.passed,['pass','recall'].includes(mode),mode);
   assert.ok(Object.hasOwn(report.results[0],'latency'));
+  // Failed live gates must keep the measurements and defects (never gates:null).
+  if(mode==='slow'||mode==='spin'||mode==='missing-action'||mode==='zombie'){const g=report.results[0].gates;assert.ok(g&&g.passed===false&&g.defects.length>0,mode);assert.match(report.results[0].reason,/Live gates failed/);}
+  else assert.equal(report.results[0].gates.passed,true);
  }
 });

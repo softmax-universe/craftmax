@@ -1,5 +1,30 @@
 //! Bounded Minecraft geometry and resource argument validation.
 use super::{HostError, Map, Value, bad};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+pub struct Pos { pub x: i32, pub y: i32, pub z: i32 }
+impl Pos {
+    pub fn below(self) -> Self { Self {y:self.y-1,..self} }
+    pub fn neighbors(self) -> [Self;6] {
+        [Self{x:self.x+1,..self},Self{x:self.x-1,..self},Self{y:self.y+1,..self},self.below(),Self{z:self.z+1,..self},Self{z:self.z-1,..self}]
+    }
+    pub fn distance(self, q:Self) -> i64 {
+        (i64::from(self.x)-i64::from(q.x)).abs() + (i64::from(self.y)-i64::from(q.y)).abs() + (i64::from(self.z)-i64::from(q.z)).abs()
+    }
+}
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[serde(rename_all="snake_case")]
+pub enum Facing { #[default] North, East, South, West }
+impl Facing {
+    pub fn translate(self, anchor:Pos, relative:Pos) -> Result<Pos,String> {
+        if [relative.x,relative.y,relative.z].iter().any(|n| !(-4096..=4096).contains(n)) { return Err("relative coordinate out of bounds".into()); }
+        let (x,z) = match self { Self::North => (relative.x,relative.z), Self::East => (-relative.z,relative.x), Self::South => (-relative.x,-relative.z), Self::West => (relative.z,-relative.x) };
+        let p = Pos{x:anchor.x.checked_add(x).ok_or("coordinate overflow")?,y:anchor.y.checked_add(relative.y).ok_or("coordinate overflow")?,z:anchor.z.checked_add(z).ok_or("coordinate overflow")?};
+        if !(-30_000_000..=30_000_000).contains(&p.x) || !(-30_000_000..=30_000_000).contains(&p.z) || !(-2048..=2047).contains(&p.y) { return Err("world coordinate out of bounds".into()); }
+        Ok(p)
+    }
+}
 
 pub(super) fn resource(v: Option<&Value>) -> bool {
     v.and_then(Value::as_str).is_some_and(|s| {
@@ -18,6 +43,16 @@ pub(super) fn resource(v: Option<&Value>) -> bool {
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_./-".contains(&b))
     })
 }
+pub(super) fn spawn_entity(args: &Map<String, Value>) -> Result<(), HostError> {
+    const ANIMALS: &[&str] = &["sheep", "cow", "pig", "chicken", "rabbit", "horse", "donkey", "turtle", "fox", "cat", "wolf", "parrot", "bee", "axolotl", "goat", "camel", "llama", "dolphin", "frog"];
+    if !args.get("entity").and_then(Value::as_str).is_some_and(|s| ANIMALS.contains(&s)) {
+        return Err(bad());
+    }
+    integer(args, "count", 1, 8)?;
+    for (key, low, high) in AXES { integer(args, key, low, high)?; }
+    Ok(())
+}
+
 pub(super) const AXES: [(&str, i64, i64); 3] = [
     ("x", -30_000_000, 30_000_000),
     ("y", -2048, 2047),

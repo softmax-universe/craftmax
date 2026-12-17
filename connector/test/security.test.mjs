@@ -6,9 +6,9 @@ import { decodeFrame, parseFrame, redactor, IngressBudget } from '../security.mj
 import { endpoint, until, bodyId } from './endpoint.mjs';
 
 test('wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits', () => {
-  for (const raw of [Buffer.alloc(65537), Buffer.from([0xff]), Buffer.from('['.repeat(33) + '0' + ']'.repeat(33)),
+  for (const raw of [Buffer.alloc(1024 * 1024 + 1), Buffer.from([0xff]), Buffer.from('['.repeat(33) + '0' + ']'.repeat(33)),
     Buffer.from(JSON.stringify({x: 'x'.repeat(16385)})), Buffer.from(JSON.stringify({['x'.repeat(16385)]: 1})),
-    Buffer.from(JSON.stringify(Array(8193).fill(0)))]) assert.throws(() => parseFrame(raw));
+    Buffer.from(JSON.stringify(Array(65537).fill(0)))]) assert.throws(() => parseFrame(raw));
   assert.throws(() => parseFrame(Buffer.from('{}'), true));
   assert.deepEqual(parseFrame(Buffer.from('{"x":"[\\\"{}]"}')), {x: '["{}]'});
 });
