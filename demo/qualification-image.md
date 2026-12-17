@@ -69,13 +69,22 @@ pinned Trivy executable and current vulnerability and Java databases:
       --policy reviewed-policy.json --cache-dir PRIVATE_CACHE --out evidence.json
     repopt doctor . --run-probes --quiz
 
-Build/save the same Dockerfile/context/image used for the full kit test;
-`demo/kit-selftest.sh` currently removes its transient image on exit, so retain a
-separately tagged exact build and its build log before cleanup. Retain image ID,
+The runner saves the exact built image to `OUT.private-security/image.tar`
+(mode 0600, parent 0700), outside the Actions report-upload tree. It retains this
+archive even on failure; remove it under the local private-evidence retention
+policy when no longer needed. Never upload raw layers after a failed secret scan.
+Sanitized `OUT/security/budget-evidence.json` retains scanner/image/DB metadata
+without secret matches. The all-layer secret scanner runs before the budget gate.
+The built image is still removed on exit; retain its build log with the archive. Retain image ID,
 base index/platform digest, archive SHA-256, scanner/database provenance,
 classified counts and all kit reports together. Require the current complete
 reference inventory, no new skip/failure, and the existing mutant rejection.
 Never infer the current inventory from the historical 139-check acceptance.
+
+The runner uses the checker's built-in zero policy (Trivy 0.77.0, no exceptions,
+all disposition/severity budgets zero). There is no environment budget override.
+A standalone `--policy` file is supported for independently reviewed classification;
+it is not implicitly adopted by the runner.
 
 The policy JSON has `schema: 1`, `base_digest` equal to the index above,
 `scanner_version` equal to the audited executable, `exceptions: [...]` and
@@ -233,26 +242,24 @@ The partial mutant result is not acceptance: the remaining suites must finish,
 with no other failure or skip, before the image can qualify. The earlier full
 Actions result predates runtime-curl removal and cannot fill this gap.
 
-## Authorized CI path (four-file scope; no workflow edit)
+## Authorized CI path (expanded runner/scanner scope; no workflow edit)
 
-Seeded tests are not invoked by GitHub Actions: `demo.yml` discovers
-`scripts/test_file_size_ratchet.py` only. Driver `fast_check` is
-`npm --prefix driver test`. The already-authorized image scan is
-`.github/workflows/demo.yml:905-906` → `CRAFTMAX_SCAN_IMAGE=1`
-`demo/kit-selftest.sh:39-43` → `connector/security/image_secrets.py` then
-`connector/security/scan.py --image`, which fails on secrets only, prints
-vulnerability counts, and deletes the archive. `scripts/check.sh secrets`
-does the same and does not call `scripts/qualification-budget.py`.
-Repo `protected_paths` are `AGENTS.md`, `OPTIMIZE.md`,
-`.repopt/repo-loop.yaml`, `docs/integration.md`, and `docs/interface.md`.
-`demo.yml` is not in that list (driver subsystem), but wiring still needs an
-extra-file grant (`demo/kit-selftest.sh` and/or `scripts/check.sh` and a
-reviewed policy JSON). This card does not expand that scope. Wiring the
-zero-budget checker into the current scan path would fail closed on the
-remaining 662 unclassified findings; do not bypass that failure or invent
-exceptions to preserve a green job. The four-file scope does not authorize
-wiring or a policy file. An authorized scope decision and a classified,
-independently reviewed policy are still required.
+The user authorized `demo/kit-selftest.sh` and `connector/security/scan.py`
+in addition to the original four paths. No workflow or production image changed.
+The existing Actions qualification call now always saves the built image, runs
+`scripts/test_qualification_budget.py`, runs the all-layer secret check, and
+calls `scan.py --qualification-out ... --cache-dir ...` on that same archive.
+This mode delegates to the provenance-aware checker and propagates its exit
+status; it cannot fall back to the legacy counts-only scan. `CRAFTMAX_SCAN_IMAGE=0`
+is no longer an opt-out. All existing reference/mutant verification is unchanged
+and remains required after the security gate passes.
+
+The legacy generic `scripts/check.sh secrets IMAGE.tar` path remains secrets-only,
+not a classified-budget pass. The runner's built-in zero policy deliberately
+blocks every unclassified occurrence. Historical 662-count inventory is not a
+current scan or an approved budget; do not invent exceptions to make CI green.
+A reviewed classified baseline and actual full qualification remain prerequisites
+to landing, not prerequisites to wiring this fail-closed gate.
 Do not close #212 or merge until the complete post-curl-removal selftest,
 provenance-aware classified scan, reviewed baseline, exact required acceptance
 commands and CI enforcement exist.

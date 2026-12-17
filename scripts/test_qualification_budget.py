@@ -5,6 +5,8 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tarfile
 import tempfile
@@ -210,6 +212,77 @@ class BudgetTests(unittest.TestCase):
             with self.assertRaises(ValueError) as error:
                 budget.run_json(['seed-scanner'])
             self.assertNotIn('SECRET', str(error.exception))
+
+    def test_zero_policy_rejects_new_finding_and_secrets(self):
+        evidence, _ = fixture()
+        self.assertTrue(self.check(evidence, budget.zero_policy())['qualified'])
+        evidence['findings'] = [finding()]
+        with self.assertRaisesRegex(ValueError, 'blocking'):
+            self.check(evidence, budget.zero_policy())
+        evidence['findings'] = []
+        evidence['secrets'] = 1
+        with self.assertRaisesRegex(ValueError, 'secret'):
+            self.check(evidence, budget.zero_policy())
+
+    def test_scan_entrypoint_enforces_budget_and_retains_private_evidence(self):
+        # Executable seeded scanner only: NOT actual image/Trivy qualification.
+        root = Path(__file__).resolve().parents[1]
+        for mode in ('clean', 'vulnerability', 'secret', 'scanner-failure'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                image = work / 'image.tar'
+                config = json.dumps({'config': {'Labels': {
+                    'org.craftmax.qualification.base': budget.BASE}}}).encode()
+                with tarfile.open(image, 'w') as archive:
+                    for name, data in [('manifest.json', b'[{"Config":"config.json"}]'),
+                                       ('config.json', config)]:
+                        info = tarfile.TarInfo(name)
+                        info.size = len(data)
+                        archive.addfile(info, io.BytesIO(data))
+                report = report_fixture()
+                report['Metadata']['ImageID'] = budget.archive_identity(image)
+                if mode != 'vulnerability':
+                    report['Results'][0]['Vulnerabilities'] = []
+                if mode == 'secret':
+                    report['Results'][0]['Secrets'] = [{'Match': 'DO-NOT-REFLECT'}]
+                (work / 'report.json').write_text(json.dumps(report))
+                scanner = work / 'trivy-seeded'
+                scanner.write_text('#!' + sys.executable + '\n' + '''import datetime as dt
+import json
+from pathlib import Path
+import sys
+if MODE == 'scanner-failure':
+    print('DO-NOT-REFLECT', file=sys.stderr)
+    sys.exit(7)
+if '--version' in sys.argv:
+    now = dt.datetime.now(dt.timezone.utc)
+    db = {'Version': 2, 'UpdatedAt': (now-dt.timedelta(hours=1)).isoformat(),
+          'DownloadedAt': (now-dt.timedelta(minutes=30)).isoformat(),
+          'NextUpdate': (now+dt.timedelta(hours=12)).isoformat()}
+    print(json.dumps({'Version': '0.77.0', 'VulnerabilityDB': db, 'JavaDB': db}))
+else:
+    print(Path(__file__).with_name('report.json').read_text())
+'''.replace("MODE", repr(mode)))
+                scanner.chmod(0o700)
+                output = work / 'evidence.json'
+                env = dict(os.environ, TRIVY=str(scanner), TRIVY_SEVERITY='LOW',
+                           TRIVY_IGNORE_UNFIXED='true')
+                result = subprocess.run([sys.executable, str(root / 'connector/security/scan.py'),
+                    '--image', str(image), '--qualification-out', str(output),
+                    '--cache-dir', str(work / 'cache')], env=env, capture_output=True)
+                self.assertEqual(result.returncode, 0 if mode == 'clean' else 1, result.stderr)
+                self.assertNotIn(b'DO-NOT-REFLECT', result.stdout + result.stderr)
+                if mode != 'scanner-failure':
+                    evidence = json.loads(output.read_text())
+                    self.assertEqual(evidence['provenance']['archive_sha256'], budget.digest(image))
+                    self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+                    self.assertNotIn('DO-NOT-REFLECT', output.read_text())
+                    # Evidence must not be replaced by a subsequent run.
+                    again = subprocess.run([sys.executable, str(root / 'connector/security/scan.py'),
+                        '--image', str(image), '--qualification-out', str(output),
+                        '--cache-dir', str(work / 'cache')], env=env, capture_output=True)
+                    self.assertEqual(again.returncode, 1)
+                    self.assertEqual(json.loads(output.read_text()), evidence)
 
     def test_malformed_scan_is_unqualified(self):
         for report in ({}, {'SchemaVersion': 2, 'ArtifactType': 'filesystem'}):

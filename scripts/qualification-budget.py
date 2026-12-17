@@ -179,16 +179,23 @@ def scan(image, trivy, cache):
         'scanner': version, 'scanned_at': dt.datetime.now(dt.timezone.utc).isoformat()}}
 
 
+def zero_policy():
+    """Reviewed fail-closed default; no inventory is implicitly grandfathered."""
+    return {'schema': 1, 'base_digest': BASE, 'scanner_version': '0.77.0',
+            'exceptions': [], 'budgets': {
+                d + ':' + s: 0 for d in DISPOSITIONS for s in SEVERITIES}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', type=Path, required=True)
-    parser.add_argument('--policy', type=Path, required=True, help='reviewed JSON policy')
+    parser.add_argument('--policy', type=Path, help='reviewed JSON policy; default is zero budget')
     parser.add_argument('--out', type=Path, required=True, help='new private metadata evidence file')
     parser.add_argument('--trivy', default='trivy')
     parser.add_argument('--cache-dir', type=Path, required=True)
     args = parser.parse_args()
     try:
-        policy = json.loads(args.policy.read_text())
+        policy = json.loads(args.policy.read_text()) if args.policy else zero_policy()
         evidence = scan(args.image, args.trivy, args.cache_dir)
         # Retain metadata even when the gate fails; never overwrite earlier evidence.
         with os.fdopen(os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),
