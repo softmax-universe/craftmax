@@ -9,6 +9,7 @@ import { decodeFrame, redactor, IngressBudget } from './security.mjs';
 import { validateMessage, VERSION } from '../driver/src/schema.mjs';
 import { OwnerTextGate } from '../minds/reply-filter/owner.js';
 import { WireLog } from './wire-log.mjs';
+import { WorldTape } from './world-tape.mjs';
 import { ExpectedDelta } from './expected-delta.mjs';
 import { assertSafeUnixSocketPathSync, isUnixSocketUrl, parseUnixSocketTarget } from './transport-guard.mjs';
 
@@ -79,11 +80,14 @@ export class Connector extends EventEmitter {
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
     maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
     handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
-    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog, notificationEpisode = () => null }) {
+    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog, worldTape, notificationEpisode = () => null }) {
     super();
     if (textSafety !== undefined && (typeof textSafety?.root !== 'string' ||
         !textSafety.root.length || typeof textSafety.context !== 'function')) throw new Error('invalid textSafety');
     if (wireLog !== undefined && !(wireLog instanceof WireLog)) throw Error('invalid wireLog');
+    if (worldTape !== undefined && (!(worldTape instanceof WorldTape) || !wireLog)) throw Error('worldTape requires WireLog');
+    this.worldTape = worldTape;
+    worldTape?.bindConnector(this);
     this.wireLog = wireLog;
     this.notificationEpisode = notificationEpisode;
     this.#textSafety = textSafety && { root: textSafety.root, context: textSafety.context };
@@ -236,9 +240,15 @@ export class Connector extends EventEmitter {
       // allow a current/removed credential to escape through envelope metadata.
       const body = trace?.body ?? message.params?.body;
       if (this.wireLog && [...this.credentials].some(token => s.id.includes(token) || body?.includes(token))) throw Error('credential in envelope identity');
-      return this.wireLog?.wire({ server: s.id, generation: s.generation, direction, message, episode }, trace);
+      const context = this.wireLog?.wire({ server: s.id, generation: s.generation, direction, message, episode }, trace);
+      if (context) this.worldTape?.record(this.wireLog, context, message, [...this.credentials]);
+      return context;
     }
-    catch { s.disabled = true; this.#disconnect(s, false); throw Error('wire log failed'); }
+    catch (error) {
+      s.disabled = true; this.#disconnect(s, false);
+      if (error.code?.startsWith('world_tape_')) this.emit('status', { server: s.id, state: 'world-tape-refused', reason: error.code });
+      throw Error('wire log failed');
+    }
   }
 
   #log(s, direction, message, trace, episode) {
