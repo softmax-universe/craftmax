@@ -308,7 +308,12 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if(!dig && !air) {
+            // Flowing basin water is not a completed source-water fill. Let the
+            // creative native writer normalize it (or confirm an existing source)
+            // with the same reach, protection and commit-time checks as air.
+            boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
+                && "minecraft:water".equals(current);
+            if(!dig && !air && !sourceWater) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;

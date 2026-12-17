@@ -339,7 +339,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || b.defaultBlockState().isAir()) return "no_item";
             if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
-            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0) || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            // Water has no solid placement collision: an owner standing in the
+            // basin must not interrupt its creative fill. Keep the occupied-block
+            // gate and every authorization/protection check; only exempt water
+            // from entity overlap, not arbitrary non-solid or survival blocks.
+            boolean water = runtime.creativeHelper && b == Blocks.WATER;
+            if (!current.isAir() && (!runtime.creativeHelper || current.hasBlockEntity() || current.getDestroySpeed(level(),p) < 0)
+                || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+                    || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";

@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+Creative Fabric fountain fills: AreaWork must send existing water through the native writer to normalize flowing cells to sources, not skip them by block ID. Water-only entity-overlap exemption preserves solid placement collision and native protection/claim gates. Local physical regression: creative-sandbox `CRAFTMAX_CONFIG=driver/conformance/config.fabric.json node --test driver/smoke/fountain-water.test.mjs`; it is also in the existing Fabric CI recovery step. Unit/controlled native tests are not autonomous curriculum proof.
+
 Flightdeck JS orchestration deleted; old Deck commands inactive.
 Commands: `examples/flightdeck/README.md`; daemon:25801.
 Transport smoke≠model/world/acoustic/train-readiness proof.

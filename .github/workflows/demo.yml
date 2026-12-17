@@ -1060,6 +1060,7 @@ jobs:
           demo/fabric-server.sh up
           eval "$(demo/fabric-server.sh env)"
           CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test driver/conformance/bench-approach.test.mjs
+          CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test driver/smoke/fountain-water.test.mjs
       - name: Stop owned Fabric and proxy
         if: always()
         run: demo/fabric-server.sh down
