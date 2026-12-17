@@ -464,13 +464,26 @@ async fn stream(State(api): State<Api>, headers: HeaderMap) -> Response {
     };
     let highwater = snapshot["sequence"].as_u64().unwrap_or(0);
     let health_api = api.clone();
-    let health = tokio_stream::wrappers::IntervalStream::new(tokio::time::interval(Duration::from_secs(3)))
-        .then(move |_| { let api = health_api.clone(); async move {
-            let ready = api.submit(Command::Health).await.is_ok();
-            let mut overview = api.telemetry.lock().ok().and_then(|t| t.overview().ok()).unwrap_or(Value::Null);
-            overview["status"]["runtime_ready"] = json!(ready);
-            Ok::<_, Infallible>(Event::default().event("workspace.health").data(overview.to_string()))
-        }});
+    let health =
+        tokio_stream::wrappers::IntervalStream::new(tokio::time::interval(Duration::from_secs(3)))
+            .then(move |_| {
+                let api = health_api.clone();
+                async move {
+                    let ready = api.submit(Command::Health).await.is_ok();
+                    let mut overview = api
+                        .telemetry
+                        .lock()
+                        .ok()
+                        .and_then(|t| t.overview().ok())
+                        .unwrap_or(Value::Null);
+                    overview["status"]["runtime_ready"] = json!(ready);
+                    Ok::<_, Infallible>(
+                        Event::default()
+                            .event("workspace.health")
+                            .data(overview.to_string()),
+                    )
+                }
+            });
     let first = futures_util::stream::once(async move {
         Ok::<_, Infallible>(
             Event::default()

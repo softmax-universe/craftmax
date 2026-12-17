@@ -263,11 +263,14 @@ impl Telemetry {
     }
     pub fn workspace(&self) -> Value {
         let mut value = self.workspace.clone();
-        if !value.is_object() { return Value::Null; }
+        if !value.is_object() {
+            return Value::Null;
+        }
         let world = &self.state["data"]["world_id"];
         value["owner"] = self.state["data"]["owner"]["player"].clone();
         value["world"] = world.clone();
-        value["observed"] = json!({"world":world,"version":value["version"],"session":self.session});
+        value["observed"] =
+            json!({"world":world,"version":value["version"],"session":self.session});
         value
     }
     pub fn snapshot(&self) -> Value {
