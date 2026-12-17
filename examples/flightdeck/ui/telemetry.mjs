@@ -1,4 +1,4 @@
-export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
+export function mountTelemetry({ window = {}, document, onVoxels, palette = {} } = {}) {
   const node = id => document.getElementById(id);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const canvas = node('build-canvas'), timeline = node('memory-canvas');
@@ -78,7 +78,7 @@ export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
           for (let y = lowY; y <= highY && cells.length < 4096; y++) {
             const interior = args.hollow && x > lowX && x < highX && y > lowY && y < highY;
             for (let z = lowZ; z <= highZ && cells.length < 4096; z++) {
-              cells.push({ x, y, z, block: args.block });
+              cells.push({ x, y, z, block: args.block, ...(args.state ? { state: args.state } : {}) });
               if (interior && z === lowZ && highZ > lowZ) z = highZ - 1;
             }
           }
@@ -112,12 +112,23 @@ export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
     const hw = width / 2, hh = height / 2;
     const offsets = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
     const faceIdx = [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7]];
+    const faceNorm = [[0,-1],[0,1],[-1,0],[1,0],[0,0]];
+    const faceShade = [0.84, 0.84, 0.68, 0.68, 1];
+    const baseRgb = cell => {
+      if (Array.isArray(cell?.rgb) && cell.rgb.length === 3) return cell.rgb;
+      const b = typeof cell?.block === 'string' ? cell.block : '';
+      const p = palette?.[b] ?? palette?.[b.replace(/^minecraft:/, '')] ?? palette?.[`minecraft:${b}`];
+      return Array.isArray(p) && p.length === 3 ? p : [98, 169, 205];
+    };
+    const rgbStr = (rgb, k) => `rgb(${Math.round(rgb[0] * k)},${Math.round(rgb[1] * k)},${Math.round(rgb[2] * k)})`;
     const n = voxels.length;
     const faces = new Array(n * 5);
     let fi = 0;
     const px = new Float64Array(8), py = new Float64Array(8), pz = new Float64Array(8);
     for (let vi = 0; vi < n; vi++) {
       const cell = voxels[vi];
+      const rgb = baseRgb(cell);
+      const st = cell.state;
       for (let k = 0; k < 8; k++) {
         const o = offsets[k];
         const h = cell.x + o[0] - cx, v = cell.y + o[1] - cy, d = cell.z + o[2] - cz;
@@ -129,18 +140,28 @@ export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
       for (let f = 0; f < 5; f++) {
         const idx = faceIdx[f];
         const i0 = idx[0], i1 = idx[1], i2 = idx[2], i3 = idx[3];
+        const [nx, nz] = faceNorm[f];
+        const facing = f === 4 || (nx * sinY + nz * cosY) > 0;
+        const alpha = st === 'planned' ? (facing ? 0.28 : 0) : 1;
+        const stroke = st === 'inflight' ? '#ffd178' : st === 'refused' ? '#ff719a' : st === 'planned' ? '#8eb3c9' : '#203e53';
         faces[fi++] = {
           x0: px[i0], y0: py[i0], x1: px[i1], y1: py[i1],
           x2: px[i2], y2: py[i2], x3: px[i3], y3: py[i3],
           depth: (pz[i0] + pz[i1] + pz[i2] + pz[i3]) * 0.25,
+          fill: rgbStr(rgb, faceShade[f]),
+          stroke,
+          alpha,
+          dashed: st === 'planned',
         };
       }
     }
     faces.sort((a, b) => a.depth - b.depth);
-    context.fillStyle = '#62a9cd';
-    context.strokeStyle = '#203e53';
     for (let i = 0; i < faces.length; i++) {
       const f = faces[i];
+      context.globalAlpha = f.alpha;
+      context.fillStyle = f.fill;
+      context.strokeStyle = f.stroke;
+      context.setLineDash?.(f.dashed ? [3, 2] : []);
       context.beginPath();
       context.moveTo(f.x0, f.y0);
       context.lineTo(f.x1, f.y1);
@@ -150,6 +171,8 @@ export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
       context.fill();
       context.stroke();
     }
+    context.globalAlpha = 1;
+    context.setLineDash?.([]);
   }
 
   function drawMemory() {
@@ -176,9 +199,13 @@ export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
 
   function applySpend(value) {
     const data = payload(value), cost = data?.cost_usd;
-    node('spend-total').textContent = typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
-      ? `Spend $${cost.toFixed(6)} · daemon-reported projection; not an invoice or inferred session total`
-      : 'Spend $ unknown · no priced cost receipt (token counts are not dollars)';
+    const el = node('spend-total');
+    if (!el) return;
+    const known = typeof cost === 'number' && Number.isFinite(cost) && cost >= 0;
+    el.textContent = known ? `Spend $${cost.toFixed(6)}` : 'Spend $ unknown';
+    el.title = known
+      ? 'daemon-reported projection; not an invoice or inferred session total'
+      : 'no priced cost receipt (token counts are not dollars)';
   }
 
   function flush({ sync = false, force = false } = {}) {
