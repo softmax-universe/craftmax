@@ -18,7 +18,8 @@ export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
     try { value = await fn(); } catch (error) {
       signal?.throwIfAborted();
       // Retry observation only, within the original deadline. Never replay an action.
-      if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT') throw error;
+      if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT' &&
+          error.message !== 'Observation timed out; action not retried') throw error;
     }
     signal?.throwIfAborted();
     if (timeoutMs > 0 && Date.now() >= end) throw expired();

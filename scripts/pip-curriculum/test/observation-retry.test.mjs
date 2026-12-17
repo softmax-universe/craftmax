@@ -40,6 +40,32 @@ test('christmas-tree runner resumes observation after admission without resendin
   assert.equal(failed, true);
   assert.equal(chats, 1);
 });
+test('L7 populated-clear-level observation timeout retries reads, not the admitted action', async () => {
+  let observations = 0, submissions = 0;
+  const posts = [];
+  // Model the populated completion boundary: the prompt has already been sent,
+  // lastAction is still null, and a nested observation wait expires once.
+  const submit = () => { submissions++; posts.push('/api/chat'); };
+  submit();
+  const outcome = await until(async () => {
+    if (++observations === 1) throw Error('Observation timed out; action not retried');
+    return { lastAction: null, busy: false, replies: ['done'] };
+  }, { timeoutMs: 1000 });
+  assert.equal(outcome.busy, false);
+  assert.equal(observations, 2);
+  assert.equal(submissions, 1);
+  assert.deepEqual(posts, ['/api/chat']);
+});
+test('runner observation timeouts retain the original deadline', async t => {
+  let now = 1000, observations = 0;
+  t.mock.method(Date, 'now', () => now);
+  await assert.rejects(until(async () => {
+    observations++;
+    now += 10;
+    throw Error('Observation timed out; action not retried');
+  }, { timeoutMs: 10 }), /Observation timed out; action not retried/);
+  assert.equal(observations, 1);
+});
 test('repeated timeouts exhaust the original observation budget', async () => {
   let calls = 0;
   await assert.rejects(until(async () => {
