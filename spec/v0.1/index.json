@@ -249,6 +249,9 @@
     },
     "body.stopped": {
       "file": "events/body.stopped.json"
+    },
+    "server.health": {
+      "file": "events/server.health.json"
     }
   }
 }

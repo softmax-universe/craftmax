@@ -138,7 +138,7 @@ export function generateTypes(specDir = spec, rulesFile = defaultRules) {
     '  : never;\n',
     `export type HelloParams = ${render(load(index.hello.params),index.hello.params)};`,
     `export type HelloResult = ${render(load(index.hello.result),index.hello.result)};`,
-    map('EventDataMap', events.map(([name,{file}]) => [name,render(load(file).properties.data,file)])),
+    map('EventDataMap', events.map(([name,{file}]) => [name,render(load(file).properties.data ?? load(file),file)])),
     map('EventParamsMap', events.map(([name,{file}]) => [name,render(load(file),file)])),
     'export type WireEvent<K extends keyof EventDataMap = keyof EventDataMap> = { [E in K]: { jsonrpc: "2.0"; method: E; params: EventParamsMap[E] } }[K];',
     `export type WireErrorResponse = ${render(load('jsonrpc/error.json'),'jsonrpc/error.json')};`,
