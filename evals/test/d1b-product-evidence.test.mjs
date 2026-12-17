@@ -218,7 +218,11 @@ for(const [original,artifact,artifactRef] of [
  ['d2a01b65','d1b-product-stories.jsonl','d2a01b65'],
  ['211e4598','d1b-product-stories.jsonl','211e4598'],
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
- ['defc55f7','d1b-product-stories.jsonl','defc55f7']
+ ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
+ // Preserve provenance-overlay qualification before the world-tape schema addition.
+ ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
+ // Retain main's world-tape qualification; merged waterline captures remain current.
+ ['7c359247','d1b-product-stories.jsonl','42a5605e']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
