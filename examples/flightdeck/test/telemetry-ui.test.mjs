@@ -11,7 +11,8 @@ function browser() {
       const calls = [], handlers = {};
       const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
       nodes.set(id, { textContent: '', value: '', width: 900, height: 420, calls, handlers,
-        getContext: () => context, setPointerCapture() {},
+        getContext: () => context, setPointerCapture() {}, children: [],
+        append(child) { this.children.push(child); },
         addEventListener(type, callback) { handlers[type] = callback; } });
     }
     return nodes.get(id);
@@ -27,7 +28,7 @@ function browser() {
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
     spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
+    document: { getElementById: node, createElement: () => node(randomUUID()) }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -272,4 +273,21 @@ test('snapshot batches 128 build-plan and memory items into one flush and compac
   assert.match(ui.node('events').textContent, /"scan_count":400/);
   assert.match(ui.node('events').textContent, /"type":"event"/);
   assert.equal(ui.requests.length, 0);
+});
+
+test('Creative undo controls consume only daemon ledger snapshots and never infer authority', () => {
+  const ui = browser(), box = ui.node('creative-undo');
+  ui.snapshot(1);
+  assert.equal(box.hidden, true);
+  ui.stream.emit('snapshot', { pid: 10, sequence: 2, panels: {}, creative_undo: {
+    cells: 2, limit: 4096, overflow: true, parts: [{ key: { job: 'j', task: 't', part: 'roof' }, cells: 2, unknown: 1, attempted: 0 }]
+  }});
+  assert.equal(box.hidden, false);
+  assert.match(box.children[0].textContent, /unknown cells skipped.*cap reached/);
+  const buttons = box.children[1].children.slice(1);
+  assert.deepEqual(buttons.map(b => b.textContent), ['Revert Part', 'Undo Task']);
+  assert.ok(buttons.every(b => !b.disabled));
+  assert.equal(ui.requests.length, 0);
+  ui.snapshot(3);
+  assert.equal(box.hidden, true);
 });

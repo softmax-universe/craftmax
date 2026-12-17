@@ -71,7 +71,7 @@ impl Ledger {
             .into_iter()
             .flatten()
         {
-            let (Some(p), Some(block)) = (pos(&row["pos"]), row["block"].as_str()) else {
+            let (Some(p), Some(block)) = (pos(&row["pos"]), row["to"].as_str()) else {
                 continue;
             };
             if let Some(cell) = self.cells.iter_mut().rev().find(|c| {
@@ -158,7 +158,7 @@ mod tests {
         json!({"job":"j","task":"t","part":part})
     }
     fn receipt(x: i64, block: &str) -> Value {
-        json!({"result":{"result":{"status":"done","evidence":{"changed":[{"pos":{"x":x,"y":0,"z":0},"block":block}]}}}})
+        json!({"result":{"result":{"status":"done","evidence":{"changed":[{"pos":{"x":x,"y":0,"z":0},"from":"minecraft:air","to":block}]}}}})
     }
     #[test]
     fn observed_only_and_receipt_only() {

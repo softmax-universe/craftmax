@@ -88,7 +88,7 @@ pub async fn run(
             .as_array()
             .is_some_and(|rs| {
                 rs.iter()
-                    .any(|r| r["pos"] == row["pos"] && r["block"] == row["prior_block"])
+                    .any(|r| r["pos"] == row["pos"] && r["to"] == row["prior_block"])
             });
         let ok = done(&receipt) && changed;
         receipts.push(receipt);
