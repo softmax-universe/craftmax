@@ -58,5 +58,19 @@ US-OWN-20 2.318 / 2.323. Actual output was promoted byte-for-byte. Both prior
 main and PR captures remain historical tests at their original source identities.
 Client regressions plus send-site census passed 647/647; block-truth passed 8/8.
 
+## Conflict-only integration with main 58880afc
+
+On merge tree `30abec81`, six genuine serial public CLI executions passed
+with empty stderr and unchanged 815-file manifests. Wall seconds (minor / adult):
+US-OWN-05 166.747 / 162.991; US-OWN-07 12.473 / 12.239;
+US-OWN-20 2.305 / 2.095. The freshly built adapter ran on owned disposable
+Paper 26.4 / ViaProxy 3.5.0 with fill-area enabled, no live model.
+Actual output was promoted byte-for-byte. Main's previous canonical capture
+is retained as `d1b-main-58880afc-product-stories.jsonl` with historical checks.
+An initial fill-area-disabled setup attempt is excluded from qualification.
+Client tests passed 594/594 serially; census tests passed separately. The
+parallel client+census run hit two cleanup-budget timing failures; both passed
+in the isolated guard suite and the complete serial client run.
+
 This is disposable reference Paper evidence for these three product stories,
 not physical client-adapter qualification, full product readiness, or launch proof.
