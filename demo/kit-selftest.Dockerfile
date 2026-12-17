@@ -41,6 +41,9 @@ COPY demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py /fixture/demo
 COPY demo/kit-selftest-run.sh demo/kit-isolation.py demo/kit-selftest-verify.mjs demo/kit-shards.mjs /fixture/
 COPY dist/craftmax-conformance-0.1.0.tar.gz /tmp/kit.tar.gz
 RUN mkdir /kit && tar -xzf /tmp/kit.tar.gz --strip-components=1 -C /kit && rm /tmp/kit.tar.gz && \
-    npm --prefix /kit/driver ci --ignore-scripts --no-audit --no-fund
+    npm --prefix /kit/driver ci --omit=dev --ignore-scripts --no-audit --no-fund && \
+    rm -rf /usr/local/lib/node_modules/npm && rm -f /usr/local/bin/npm /usr/local/bin/npx
+# The extracted kit executes JavaScript directly; no compiler or package installer
+# runs during offline qualification. Keep all locked production dependencies.
 WORKDIR /kit
 ENTRYPOINT ["bash", "/fixture/kit-selftest-run.sh"]
