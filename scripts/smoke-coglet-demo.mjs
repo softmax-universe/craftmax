@@ -11,6 +11,51 @@ import { once } from 'node:events';
 import { launch } from '../examples/flightdeck/run.mjs';
 import { openDeck, uiHygiene } from './smoke-coglet/dom.mjs';
 
+const liveOriginArg = (() => {
+  const idx = process.argv.indexOf('--live-origin');
+  if (idx !== -1 && process.argv[idx + 1]) return process.argv[idx + 1];
+  return process.env.CRAFTMAX_SMOKE_ORIGIN?.trim() || null;
+})();
+
+if (liveOriginArg) {
+  // Non-inference live S0/S8 gate against a caller-managed Flightdeck + resident daemon.
+  const deadline = Date.now() + 30_000;
+  let healthy = false;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${liveOriginArg}/health`, { signal: AbortSignal.timeout(1000) });
+      const body = await res.json();
+      if (res.ok && body.ok === true && body.result?.state === 'ready') {
+        healthy = true;
+        break;
+      }
+    } catch { /* wait for Flightdeck readiness */ }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.equal(healthy, true, `live Flightdeck health timed out at ${liveOriginArg}`);
+  let liveDeck;
+  try {
+    liveDeck = await openDeck(liveOriginArg);
+    const { page, pageErrors } = liveDeck;
+    await page.locator('#connection').filter({ hasText: 'retained panels recovered' }).waitFor();
+    await uiHygiene(page);
+    for (const op of ['pause', 'resume', 'stop', 'resume']) {
+      const response = page.waitForResponse(
+        r => r.request().method() === 'POST' && r.url().endsWith('/api/command') && JSON.parse(r.request().postData()).op === op,
+      );
+      await page.locator('#' + op).click();
+      assert.equal((await (await response).json()).ok, true, `${op} accepted by live daemon`);
+    }
+    const postHealth = await (await fetch(`${liveOriginArg}/health`)).json();
+    assert.equal(postHealth.result?.paused, false, 'live smoke leaves daemon unpaused');
+    if (process.env.CRAFTMAX_SMOKE_SCREENSHOT) await page.screenshot({ path: process.env.CRAFTMAX_SMOKE_SCREENSHOT, fullPage: true });
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await liveDeck?.close();
+  }
+  process.exit(0);
+}
+
 const bin = resolve(process.env.COGLET_BIN ?? 'examples/coglet-companion/target/release/craftmax-coglet-companion');
 const directory = mkdtempSync(join(tmpdir(), 'coglet-smoke-'));
 const root = join(directory, 'state');
@@ -19,9 +64,21 @@ let stderr = '';
 async function boot() {
   const env = { ...process.env };
   // An empty variable still enables Fabric in the daemon. This offline gate
-  // must omit adapter configuration, not attempt to open an empty token path.
-  delete env.CRAFTMAX_FABRIC_URL;
-  delete env.ADAPTER_TOKEN_FILE;
+  // must omit adapter and provider configuration cleanly.
+  for (const key of [
+    'CRAFTMAX_FABRIC_URL',
+    'ADAPTER_TOKEN_FILE',
+    'CRAFTMAX_MODEL_URL',
+    'CRAFTMAX_MODEL',
+    'CRAFTMAX_MODEL_KEY',
+    'OPENAI_BASE_URL',
+    'OPENAI_MODEL',
+    'LLM_MODEL',
+    'OPENAI_API_KEY',
+    'OPENROUTER_API_KEY',
+  ]) {
+    delete env[key];
+  }
   daemon = spawn(bin, ['--daemon', root, '127.0.0.1:0'], {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],

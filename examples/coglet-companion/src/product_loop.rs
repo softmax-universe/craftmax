@@ -36,19 +36,40 @@ fn current(t: &Shared, paused: &AtomicBool, request: &Value, model: bool) -> Res
     }
     Ok(())
 }
+fn nonempty_env(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+}
 fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let endpoint = std::env::var("CRAFTMAX_MODEL_URL").unwrap_or_else(|_| {
-        format!(
-            "{}/chat/completions",
-            std::env::var("OPENAI_BASE_URL")
-                .unwrap_or_else(|_| "https://api.openai.com/v1".into())
-                .trim_end_matches('/')
-        )
+    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
+        .or_else(|| nonempty_env("LLM_MODEL"))
+        .or_else(|| nonempty_env("OPENAI_MODEL"));
+    let has_openai_or_custom =
+        nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
+    let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
+    let use_openrouter = nonempty_env("CRAFTMAX_MODEL_URL").is_none()
+        && nonempty_env("OPENAI_BASE_URL").is_none()
+        && has_openrouter
+        && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
+    let model = match explicit_model {
+        Some(m) => m,
+        None if use_openrouter => "openai/gpt-6.2-sol".into(),
+        None => return Err("model unavailable".into()),
+    };
+    let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
+        if use_openrouter {
+            "https://openrouter.ai/api/v1/chat/completions".into()
+        } else {
+            format!(
+                "{}/chat/completions",
+                nonempty_env("OPENAI_BASE_URL")
+                    .unwrap_or_else(|| "https://api.openai.com/v1".into())
+                    .trim_end_matches('/')
+            )
+        }
     });
-    let model = std::env::var("CRAFTMAX_MODEL")
-        .or_else(|_| std::env::var("LLM_MODEL"))
-        .or_else(|_| std::env::var("OPENAI_MODEL"))
-        .map_err(|_| "model unavailable")?;
     // The host supplies a secret by environment, never through HTTP or guest state.
     let config = HttpConfig {
         api: ModelApi::OpenAi,
@@ -61,10 +82,17 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         output_micro_per_token: 1,
         timeout: Duration::from_secs(60),
     };
-    let mut provider = HttpProvider::new(config, |_: &str| {
-        std::env::var("CRAFTMAX_MODEL_KEY")
-            .or_else(|_| std::env::var("OPENAI_API_KEY"))
-            .map_err(|_| "model credential unavailable".into())
+    let mut provider = HttpProvider::new(config, move |_: &str| {
+        let key = if use_openrouter {
+            nonempty_env("OPENROUTER_API_KEY")
+                .or_else(|| nonempty_env("CRAFTMAX_MODEL_KEY"))
+                .or_else(|| nonempty_env("OPENAI_API_KEY"))
+        } else {
+            nonempty_env("CRAFTMAX_MODEL_KEY")
+                .or_else(|| nonempty_env("OPENAI_API_KEY"))
+                .or_else(|| nonempty_env("OPENROUTER_API_KEY"))
+        };
+        key.ok_or_else(|| "model credential unavailable".into())
     })?;
     let ceiling = provider.required_ceiling();
     // Per-request gateway retains uncertain claims. Never pump another request
