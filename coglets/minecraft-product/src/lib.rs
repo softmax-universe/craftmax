@@ -188,8 +188,11 @@ fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
 mod steering;
-use steering::{additive_steering, STEER_ADDITIVE, STEER_REPLACE};
+use steering::{apply_steer, STEER_REPLACE};
 pub use geometry::skill;
+pub(crate) fn max_args_bytes(skill: &str) -> usize {
+    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
+}
 fn emit<H: Host>(
     ctx: &mut Context<'_, H>,
     cap: &str,
@@ -218,6 +221,7 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
 pub fn intent_status(status: &str) -> (&'static str, &'static str) {
     match status {
         "planning" => ("working", "planning"),
+        "steering" => ("working", "steering"),
         "working" => ("working", "acting"),
         "uncertain" => ("needs_help", "unconfirmed"),
         "answered" => ("done", "answered"),
@@ -238,7 +242,14 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
         Some(Disposition::Done) => !reply.trim().is_empty() && {
             let mut latest: Vec<(String, bool)> = Vec::new();
             for row in receipts() {
-                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
+                if row["superseded"] == true {
+                    continue;
+                }
+                let args_key = row["args_hash"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| receipts::fnv1a_hex(row["args_json"].as_str().unwrap_or("")));
+                let key = format!("{}\u{0}{args_key}", row["op"]);
                 let ok = receipt_complete(&row);
                 match latest.iter_mut().find(|(k, _)| *k == key) {
                     Some(slot) => slot.1 = ok,
@@ -255,7 +266,14 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
 
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
-    let intent: String = job.intent.chars().take(256).collect();
+    let intent: String = job
+        .intent
+        .rsplit(STEER_REPLACE)
+        .next()
+        .unwrap_or(&job.intent)
+        .chars()
+        .take(256)
+        .collect();
     let done = job
         .receipts
         .iter()
@@ -328,7 +346,7 @@ fn request<H: Host>(
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
-            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
@@ -607,53 +625,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
-        "user.steer" => {
-            let adjustment = text(e, "text")?;
-            if !bounded(adjustment, 4096) { return Err(bad()); }
-            let snapshot = e.payload.get("owner_snapshot_json").map(|value| {
-                let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
-                let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-                parsed.is_object().then_some(parsed).ok_or_else(bad)
-            }).transpose()?;
-            if s.active.as_ref().or(s.settled.as_ref())
-                .is_none_or(|job| job.correlation != e.correlation_id) { return Ok(()); }
-            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
-            if job.correlation != e.correlation_id {
-                s.active = Some(job);
-                return Ok(());
-            }
-            if job.intent.len() + adjustment.len() + 80 > 16384 {
-                return Err(HostError::ResourceExhausted);
-            }
-            if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) && !additive_steering(adjustment) {
-                job.intent = adjustment.into();
-                job.active_request = adjustment.into();
-                receipts::supersede(&mut job.receipts);
-                if let Some(flight) = job.flight.as_mut() { flight.superseded = true; }
-                job.rounds = 0;
-                job.validation_errors.clear();
-                job.last_done = None;
-                job.build_plan = None;
-                job.finishing_plan = None;
-            } else {
-                let prefix = if additive_steering(adjustment) { STEER_ADDITIVE } else { STEER_REPLACE };
-                job.intent.push_str(prefix);
-                job.intent.push_str(adjustment);
-                job.active_request = job.intent.clone();
-            }
-            s.goal = Some(job.active_request.clone());
-            s.goal_snapshot = snapshot.clone();
-            s.goal_receipts = job.receipts.clone();
-            job.command_owner_snapshot = snapshot;
-            job.concierge_reply = concierge_reply(e)?;
-            job.queue.clear();
-            job.model_errors = 0;
-            job.model = None; // Any already-running draft belongs to the old goal.
-            job.last_reply = None;
-            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
-            report(ctx, &job, "steering")?;
-            s.active = Some(job);
-        }
+        "user.steer" => apply_steer(ctx, s, e)?,
         "model.result" => {
             let Some(mut job) = s.active.take() else {
                 return Ok(());
@@ -764,9 +736,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if flight.superseded && flight.op == "mc.follow" {
-                job.flight = None; // Retire Follow, but retain mutation evidence for verification.
+            let outcome_parsed = serde_json::from_str::<Value>(text(e, "outcome_json")?).ok();
+            let status_str = outcome_parsed
+                .as_ref()
+                .and_then(|r| r["result"]["status"].as_str());
+            let retire_superseded = flight.superseded
+                && (receipts::is_follow_op(&flight.op, &flight.args_json)
+                    || matches!(status_str, Some("cancelled"))
+                    || (flight.op == "mc.goto" && matches!(status_str, Some("done"))));
+            if retire_superseded {
+                job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
             }
