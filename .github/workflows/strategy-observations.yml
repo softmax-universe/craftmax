@@ -1,0 +1,30 @@
+name: strategy-observations
+
+on:
+  pull_request:
+    paths:
+      - 'evals/strategy/**'
+      - 'minds/strategy/**'
+      - '.github/workflows/strategy-observations.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/strategy/**'
+      - 'minds/strategy/**'
+      - '.github/workflows/strategy-observations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-strategy-observations:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Trusted fixture bridge and unchanged principle store
+        run: node --test evals/strategy/observations.test.mjs minds/strategy/test/principles.test.js

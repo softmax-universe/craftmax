@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`9f4495f97588b57a5c3456413504f1a56164f7a6`. It does not launch `cogletd`, widen its
+`83142345cccd6b5887812788216bbc9993b87dfe`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -342,3 +342,43 @@ unsafe dispatch/retry. A trial is retained in native guest state until the live
 score passes and `factory.commit` clears it. `host.cancel` restores its prior
 recipe after interruption/reopen, and user requests cannot use an uncommitted
 trial. No Minecraft actions are executed during rehearsal.
+### Resident product inspection
+
+`GET /api/overview` returns the current authenticated adapter `server_session`,
+`status.connected`, native product `status.busy`, latest helper `state`, observed
+`bodies`, committed `chat` (`user`/`cogent` roles), `memory.world.builds`, and `native.factory.tasks`.
+Unobserved/unavailable data is null. Factory tasks are read from the existing
+native database; an empty list means that database was successfully queried.
+`GET /api/trace` returns `entries` with durable contiguous `seq`, `kind: action`,
+`phase: dispatch-attempt|result`, wire `id`, `op`, `status`, `source`, and `receipt`.
+Dispatch attempts sync before adapter I/O. Missing results remain uncertain.
+
+`POST /api/chat` accepts `{ "text": "…", "steering": false }` (4096-byte text
+limit). It returns top-level `ok`, `steering`, and `correlation_id` after native
+commit. While busy, omitted `steering` selects native steering automatically. For explicit steering use `steering:true` and the active `correlation_id` (omitting
+it selects the current active turn). Admission is not completion. All endpoints
+use the same loopback Host/Origin and request-size checks as `/api/command`.
+Flightdeck forwards their bytes without maintaining runtime state.
+
+The Minecraft product guest's committed model requests now reach the existing
+native `coglet-llm` HTTP provider and durable gateway. Set `CRAFTMAX_MODEL_URL` to
+an OpenAI-compatible completion endpoint, `CRAFTMAX_MODEL` to its deployment
+model, and supply `CRAFTMAX_MODEL_KEY` privately in the daemon environment.
+Existing `OPENAI_BASE_URL`, `LLM_MODEL`/`OPENAI_MODEL`, and `OPENAI_API_KEY`
+configuration is also supported. The provider accepts HTTPS or numeric loopback HTTP for offline fixtures. No
+model configuration means unavailable planning, never simulated success.
+Committed `minecraft.act` operations reach the existing Fabric RPC transport;
+the original wire result feeds the native guest's receipt barrier. Unsupported
+host-local operations remain unavailable. No child processes or uncertain-send
+retries are used. Restart recovers native chat and durable wire traces, but never
+resumes effects from retained history. Live adapter state must be observed anew.
+
+Offline native/proxy acceptance (no live model or physical Minecraft claim):
+
+```sh
+bash examples/coglet-companion/build.sh --release
+COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion" \
+  node --test examples/flightdeck/test/resident-product.test.mjs
+```
+
+The Factory companion CI job runs this after the real guest/native release build.

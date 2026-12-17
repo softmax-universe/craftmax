@@ -30,6 +30,7 @@ class ProvenanceLedgerTest {
         when(world.getUID()).thenReturn(worldId);
         Chunk chunk = mock(Chunk.class); when(chunk.getWorld()).thenReturn(world);
         when(world.getChunkAt(0, 0)).thenReturn(chunk);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
         PersistentDataContainer pdc = mock(PersistentDataContainer.class);
         when(chunk.getPersistentDataContainer()).thenReturn(pdc);
         Map<NamespacedKey, String> persisted = new HashMap<>();

@@ -130,7 +130,7 @@ test('refused replacement preserves admitted steering turn and PTT captures rele
 test('transport rejects foreign origins, oversized commands and unsupported legacy routes', async t => {
   const f = await fixture(t);
   assert.equal((await fetch(f.origin + '/api/command', { method: 'POST', headers: { origin: 'https://foreign.test' } })).status, 403);
-  assert.equal((await fetch(f.origin + '/api/chat', { method: 'POST' })).status, 404);
+  assert.equal((await fetch(f.origin + '/api/chat', { method: 'POST' })).status, 415);
   assert.equal((await fetch(f.origin + '/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(32769) })).status, 413);
   assert.equal(f.requests.length, 0);
   for (const endpoint of ['https://127.0.0.1:1', 'http://example.com', 'http://localhost:1', 'http://127.0.0.1:1/path', 'http://x:y@127.0.0.1:1'])
