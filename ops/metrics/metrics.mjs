@@ -120,6 +120,11 @@ export class Metrics {
       this.#series.set(key, s);
     }
     if (initial) return;
+    // Finite producer inputs can still overflow a cumulative value. Fail the
+    // exporter rather than retain a poisoned counter/sum as a healthy scrape.
+    if (type !== 'gauge' && !finite((type === 'counter' ? s.value : s.sum) + value)) {
+      this.#failed = true; throw new Error('metric accumulation overflow');
+    }
     if (type === 'gauge') s.value = value;
     else if (type === 'counter') s.value += value;
     else { s.count++; s.sum += value; buckets.forEach((b,i) => { if (value <= b) s.buckets[i]++; }); }
