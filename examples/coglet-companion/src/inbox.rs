@@ -2,7 +2,7 @@
 //! reserved-event injection: DeviceHandler owns inbox append/wake and step custody.
 use super::*;
 use coglet_proto::{
-    authority::{Authority, Grant, Scope},
+    authority::{Authority, Grant, RetainedGrant, RetainedScope, Scope},
     signing,
     transport::{OperationHandler, RequestContext},
 };
@@ -99,7 +99,7 @@ fn renew_authority(
     let mut db = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
     db.busy_timeout(Duration::from_secs(5))
         .map_err(|e| e.to_string())?;
-    let tx = db
+    let mut tx = db
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
         .map_err(|e| e.to_string())?;
     let read = || -> rusqlite::Result<(String, bool)> {
@@ -112,7 +112,7 @@ fn renew_authority(
     }
     let proof: Value = serde_json::from_str(&proof).map_err(|e| e.to_string())?;
     let methods =
-        signing::delegation_methods(&proof, &target[7..], Some(unix)).map_err(|e| e.to_string())?;
+        signing::delegation_methods(&proof, &target[7..], None).map_err(|e| e.to_string())?;
     if methods != METHODS
         || proof["statement"]["hub"] != hub.to_string()
         || proof["statement"]["device"] != device.to_string()
@@ -140,7 +140,22 @@ fn renew_authority(
         }
         gg = Some(generation);
         expiry = expiry.min(ge).min(se);
-        rows.push(method);
+        rows.push(RetainedGrant {
+            grant: Grant {
+                method: method.into(),
+                target: Some(target.into()),
+                generation,
+                expires: ge,
+            },
+            scopes: vec![RetainedScope {
+                scope: Scope {
+                    actor: guests::USER.into(),
+                    ticket: None,
+                },
+                generation: row.2.parse::<u64>().map_err(|e| e.to_string())?,
+                expires: se,
+            }],
+        });
     }
     let gg = gg.ok_or("local grants absent")?;
     if expiry > unix.saturating_add(RENEW_BEFORE) {
@@ -154,24 +169,18 @@ fn renew_authority(
         "delegation",
         json!({"purpose":"delegation","hub":hub.to_string(),"device":device.to_string(),"coglet":target,"generation":next_dg,"expires":expires,"methods":METHODS}),
     )?;
-    for method in rows {
-        Authority::configure_grant_in(
-            &tx,
-            hub,
-            &Grant {
-                method: method.into(),
-                target: Some(target.into()),
-                generation: next_gg,
-                expires,
-            },
-            Some(unix),
-        )
-        .map_err(|e| e.to_string())?;
-        tx.execute("UPDATE proto_scopes SET generation=?1,expires=?2 WHERE peer=?3 AND target=?4 AND method=?5 AND actor=?6 AND ticket=''",
-                   params![next_gg.to_string(),expires.to_string(),hub.to_string(),target,method,guests::USER]).map_err(|e| e.to_string())?;
-    }
-    tx.execute("UPDATE proto_delegations SET generation=?1,signed=?2 WHERE hub=?3 AND coglet=?4 AND purpose='delegation'",
-               params![next_dg.to_string(),delegation.to_string(),hub.to_string(),target]).map_err(|e| e.to_string())?;
+    Authority::renew_retained_receiver_in(
+        &mut tx,
+        hub,
+        device,
+        hub,
+        target,
+        &proof,
+        &delegation,
+        &rows,
+        || Some(unix),
+    )
+    .map_err(|e| format!("local receiver renewal refused: {e}"))?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok((next_gg, next_dg, expires))
 }
@@ -561,6 +570,58 @@ mod tests {
                     .contains("revoked")
             );
         }
+    }
+
+    #[test]
+    fn renewal_refuses_revoked_grants_and_missing_clock_without_partial_writes() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let clock = Arc::new(AtomicU64::new(now().unwrap()));
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::new().unwrap();
+        let c = clock.clone();
+        host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+        host.provision(root.path(), "face", true).unwrap();
+        let receiver = &host.receivers["face"];
+        let target = receiver.target.clone();
+        let hub = receiver.hub;
+        let db = root.path().join("face-receiver/authority.sqlite");
+        // Refuse unavailable time even while the live handler is cached.
+        host.clock = Arc::new(|| None);
+        assert!(
+            host.provision(root.path(), "face", false)
+                .unwrap_err()
+                .contains("trusted time")
+        );
+        let c = clock.clone();
+        host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));
+        // Revoke the last selected method: earlier rows must not be renewed.
+        let mut db = rusqlite::Connection::open(db).unwrap();
+        let tx = db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .unwrap();
+        Authority::revoke_grant_in(&tx, hub, "manage.step", Some(&target), 2).unwrap();
+        tx.commit().unwrap();
+        let snapshot = |db: &rusqlite::Connection| -> Vec<(String, String, String)> {
+            db.prepare("SELECT method,expires,generation FROM proto_grants ORDER BY method")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let before = snapshot(&db);
+        let delegation: String = db
+            .query_row("SELECT signed FROM proto_delegations", [], |r| r.get(0))
+            .unwrap();
+        clock.fetch_add(GRANT_TTL + 1, Ordering::SeqCst);
+        assert!(host.provision(root.path(), "face", false).is_err());
+        assert_eq!(snapshot(&db), before);
+        assert_eq!(
+            db.query_row::<String, _, _>("SELECT signed FROM proto_delegations", [], |r| r.get(0))
+                .unwrap(),
+            delegation
+        );
+        assert!(!host.receivers.contains_key("face"));
     }
 
     #[test]

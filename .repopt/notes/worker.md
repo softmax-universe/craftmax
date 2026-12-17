@@ -109,3 +109,4 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
 - Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
 - Resident inspection: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, never authority/outbox replay. Trace stays durable. Writer fences roster/online owner; vanished binding clears. Fixture≠physical proof.
+- Factory gate: `examples/coglet-companion/README.md`. Retained receiver expiry uses the pinned Coglet atomic renewal API; never write private authority tables or reactivate revoked bindings. Renewal commits before live generation pins are published.
