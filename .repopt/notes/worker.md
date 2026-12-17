@@ -1,25 +1,18 @@
 # CraftMax worker notes
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Fast: `coglets/minecraft-product/FAST_POLICY.md`.
-Product recording: 32 MiB; independent rehearsal stays fail-closed. Details: `coglets/minecraft-product/FAST_POLICY.md`.
+Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; independent rehearsal fail-closed).
 
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
 
 Flightdeck JS orchestration deleted; old Deck commands inactive. `examples/flightdeck/README.md`; daemon:25801. Transport smoke≠model/world/acoustic/train-readiness proof.
 Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
-Flightdeck JS orchestration deleted; old Deck commands inactive.
-Commands: `examples/flightdeck/README.md`; daemon:25801.
-Transport smoke≠model/world/acoustic/train-readiness proof.
-Flightdeck: `examples/flightdeck/README.md`; daemon:25801. JS orchestration deleted; smoke≠model/world/acoustic/train-readiness proof.
-Overlay: `docs/runbooks/provenance-overlay.md`.
-Owner: evals/owner/helper-ui.README.md.
 
 - Actors: Rust tests; partial escalates, superseded=history. Admission≠terrain/model proof; JS stays deleted.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
-- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Site/reach stalls retain core primitives; learned retirement intact. Blueprints/knowledge advisory: unknown≠air/support/permission. Mixed slots, isolated harvest. Regen knowledge: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Site/reach stalls retain core primitives and learned retirement. Knowledge is advisory: unknown≠air/support/permission; mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README.
 
@@ -31,7 +24,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
 - Creative approach geometry: `product_loop/approach.rs`; preserve unique clamped targets and bounded zero-change retries. Completed foliage can occlude all elevated stances: lower cardinal stances remain native-checked. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs` proves geometry, not live curriculum completion.
-- Creative approach geometry: `product_loop/approach.rs`; its Rust tests preserve unique clamped retry targets. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
