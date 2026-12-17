@@ -27,7 +27,8 @@ fn edits_repairs_and_story_extensions_need_no_planning_round() {
         assert!(!guidance.contains("round 1 must"));
         let instruction = p["instruction"].as_str().unwrap();
         for rule in ["up to 32", "NEVER emit manual mc.goto before mc.fill_area or mc.place",
-            "auto-approach handles positioning", "serpentine order", "finish one contiguous zone"] {
+            "auto-approach handles positioning", "for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first",
+            "serpentine order", "finish one contiguous zone"] {
             assert!(instruction.contains(rule), "missing build guidance: {rule}");
         }
         decide(&mut h, &corr, json!({"action":place()}));
@@ -62,6 +63,16 @@ fn fountain_guidance_requires_sealed_floor_rim_and_source_water() {
         "closed stone rim", "central stone pedestal and spout", "water source blocks",
         "water last", "interrupted or refused water placement is not done"] {
         assert!(guidance.contains(rule), "missing fountain guidance: {rule}");
+    }
+}
+#[test]
+fn gaze_grounded_small_builds_skip_planning_before_first_action() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "do not select a planning skill first",
+        "dispatch an action", "Reserve planning skills for multi-object sites"] {
+        assert!(guidance.contains(rule), "missing latency guidance: {rule}");
     }
 }
 #[test]

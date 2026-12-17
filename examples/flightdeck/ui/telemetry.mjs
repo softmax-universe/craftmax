@@ -1,11 +1,33 @@
-export function mountTelemetry({ document }) {
+export function mountTelemetry({ window = {}, document, onVoxels } = {}) {
   const node = id => document.getElementById(id);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const canvas = node('build-canvas'), timeline = node('memory-canvas');
   const context = canvas?.getContext?.('2d'), memoryContext = timeline?.getContext?.('2d');
   const view = { yaw: Math.PI / 4, pitch: Math.PI / 6, zoom: 1 };
   const memoryView = { zoom: 1, offset: 0 };
-  let voxels = [], memory = [], drag;
+  let voxels = [], memory = [], memoryLines = [], drag;
+  let pendingBuild = null, dirtyBuild = false, dirtyMemory = false, dirtySpend = false, pendingSpend;
+  let rafId = null, epoch = 0;
+
+  const cancelFrame = () => {
+    if (rafId != null && typeof window?.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(rafId);
+    }
+    rafId = null;
+  };
+  const schedule = fn => {
+    if (typeof window?.requestAnimationFrame !== 'function') {
+      fn();
+      return;
+    }
+    if (rafId != null) return;
+    const tag = epoch;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      if (tag === epoch) fn();
+    });
+  };
+
   const dataOf = value => value?.data ?? value;
   const payload = value => {
     const data = dataOf(value);
@@ -46,17 +68,18 @@ export function mountTelemetry({ document }) {
         if (fill && (!valid({ x: args.x2, y: args.y2, z: args.z2 }) ||
             (args.hollow != null && typeof args.hollow !== 'boolean'))) return;
         found = true;
-        const low = ['x', 'y', 'z'].map(axis => Math.min(args[axis], fill ? args[axis + '2'] : args[axis]));
-        const high = ['x', 'y', 'z'].map(axis => Math.max(args[axis], fill ? args[axis + '2'] : args[axis]));
-        const size = high.map((n, i) => n - low[i] + 1);
-        total += size.reduce((a, b) => a * b, 1) - (args.hollow ? size.reduce((a, b) => a * Math.max(0, b - 2), 1) : 0);
+        const lowX = Math.min(args.x, fill ? args.x2 : args.x), highX = Math.max(args.x, fill ? args.x2 : args.x);
+        const lowY = Math.min(args.y, fill ? args.y2 : args.y), highY = Math.max(args.y, fill ? args.y2 : args.y);
+        const lowZ = Math.min(args.z, fill ? args.z2 : args.z), highZ = Math.max(args.z, fill ? args.z2 : args.z);
+        const sx = highX - lowX + 1, sy = highY - lowY + 1, sz = highZ - lowZ + 1;
+        total += sx * sy * sz - (args.hollow ? Math.max(0, sx - 2) * Math.max(0, sy - 2) * Math.max(0, sz - 2) : 0);
         // Skip hollow interiors rather than walking an arbitrarily large volume.
-        for (let x = low[0]; x <= high[0] && cells.length < 4096; x++) {
-          for (let y = low[1]; y <= high[1] && cells.length < 4096; y++) {
-            const interior = args.hollow && x > low[0] && x < high[0] && y > low[1] && y < high[1];
-            for (let z = low[2]; z <= high[2] && cells.length < 4096; z++) {
+        for (let x = lowX; x <= highX && cells.length < 4096; x++) {
+          for (let y = lowY; y <= highY && cells.length < 4096; y++) {
+            const interior = args.hollow && x > lowX && x < highX && y > lowY && y < highY;
+            for (let z = lowZ; z <= highZ && cells.length < 4096; z++) {
               cells.push({ x, y, z, block: args.block });
-              if (interior && z === low[2] && high[2] > low[2]) z = high[2] - 1;
+              if (interior && z === lowZ && highZ > lowZ) z = highZ - 1;
             }
           }
         }
@@ -69,50 +92,74 @@ export function mountTelemetry({ document }) {
     visit(value);
     return found ? { cells, total } : null;
   }
+
   function drawBuild() {
     if (!context) return;
     const width = canvas.width, height = canvas.height;
     context.clearRect(0, 0, width, height);
     if (!voxels.length) return;
-    const bounds = ['x', 'y', 'z'].map(axis => {
-      const values = voxels.map(cell => cell[axis]);
-      return [Math.min(...values), Math.max(...values)];
-    });
-    const center = bounds.map(([min, max]) => (min + max + 1) / 2);
-    const extent = Math.max(...bounds.map(([min, max]) => max - min + 2));
-    const scale = Math.min(width, height) / (extent * 2.3) * view.zoom;
-    function project(point) {
-      const horizontal = point[0] - center[0], vertical = point[1] - center[1], depth = point[2] - center[2];
-      const rotated = horizontal * Math.cos(view.yaw) - depth * Math.sin(view.yaw);
-      const forward = horizontal * Math.sin(view.yaw) + depth * Math.cos(view.yaw);
-      return [width / 2 + rotated * scale,
-        height / 2 + (forward * Math.sin(view.pitch) - vertical * Math.cos(view.pitch)) * scale,
-        forward * Math.cos(view.pitch) + vertical * Math.sin(view.pitch)];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const c of voxels) {
+      if (c.x < minX) minX = c.x; if (c.x > maxX) maxX = c.x;
+      if (c.y < minY) minY = c.y; if (c.y > maxY) maxY = c.y;
+      if (c.z < minZ) minZ = c.z; if (c.z > maxZ) maxZ = c.z;
     }
-    const faces = [];
-    for (const cell of voxels) {
-      const corners = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]]
-        .map(offset => project([cell.x + offset[0], cell.y + offset[1], cell.z + offset[2]]));
-      for (const indices of [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7]]) {
-        const points = indices.map(index => corners[index]);
-        faces.push({ points, depth: points.reduce((sum, point) => sum + point[2], 0) / 4 });
+    const cx = (minX + maxX + 1) / 2, cy = (minY + maxY + 1) / 2, cz = (minZ + maxZ + 1) / 2;
+    const extent = Math.max(maxX - minX + 2, maxY - minY + 2, maxZ - minZ + 2);
+    const scale = Math.min(width, height) / (extent * 2.3) * view.zoom;
+    const cosY = Math.cos(view.yaw), sinY = Math.sin(view.yaw);
+    const cosP = Math.cos(view.pitch), sinP = Math.sin(view.pitch);
+    const hw = width / 2, hh = height / 2;
+    const offsets = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+    const faceIdx = [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7]];
+    const n = voxels.length;
+    const faces = new Array(n * 5);
+    let fi = 0;
+    const px = new Float64Array(8), py = new Float64Array(8), pz = new Float64Array(8);
+    for (let vi = 0; vi < n; vi++) {
+      const cell = voxels[vi];
+      for (let k = 0; k < 8; k++) {
+        const o = offsets[k];
+        const h = cell.x + o[0] - cx, v = cell.y + o[1] - cy, d = cell.z + o[2] - cz;
+        const r = h * cosY - d * sinY, f = h * sinY + d * cosY;
+        px[k] = hw + r * scale;
+        py[k] = hh + (f * sinP - v * cosP) * scale;
+        pz[k] = f * cosP + v * sinP;
+      }
+      for (let f = 0; f < 5; f++) {
+        const idx = faceIdx[f];
+        const i0 = idx[0], i1 = idx[1], i2 = idx[2], i3 = idx[3];
+        faces[fi++] = {
+          x0: px[i0], y0: py[i0], x1: px[i1], y1: py[i1],
+          x2: px[i2], y2: py[i2], x3: px[i3], y3: py[i3],
+          depth: (pz[i0] + pz[i1] + pz[i2] + pz[i3]) * 0.25,
+        };
       }
     }
-    faces.sort((first, second) => first.depth - second.depth);
-    for (const face of faces) {
-      context.beginPath(); context.moveTo(face.points[0][0], face.points[0][1]);
-      for (const point of face.points.slice(1)) context.lineTo(point[0], point[1]);
-      context.closePath(); context.fillStyle = '#62a9cd'; context.strokeStyle = '#203e53';
-      context.fill(); context.stroke();
+    faces.sort((a, b) => a.depth - b.depth);
+    context.fillStyle = '#62a9cd';
+    context.strokeStyle = '#203e53';
+    for (let i = 0; i < faces.length; i++) {
+      const f = faces[i];
+      context.beginPath();
+      context.moveTo(f.x0, f.y0);
+      context.lineTo(f.x1, f.y1);
+      context.lineTo(f.x2, f.y2);
+      context.lineTo(f.x3, f.y3);
+      context.closePath();
+      context.fill();
+      context.stroke();
     }
   }
+
   function drawMemory() {
     const shown = Math.max(1, Math.ceil(memory.length / memoryView.zoom));
     memoryView.offset = clamp(memoryView.offset, 0, Math.max(0, memory.length - shown));
     const end = memory.length - memoryView.offset;
-    const visible = memory.slice(Math.max(0, end - shown), end);
+    const start = Math.max(0, end - shown);
+    const visible = memory.slice(start, end);
     node('memory-window').textContent = `Memory Timeline · ${visible.length}/${memory.length} retained events · ${memoryView.zoom.toFixed(1)}× · wheel zoom, drag to pan`;
-    node('memory-detail').textContent = visible.map(value => typeof value === 'string' ? value : JSON.stringify(value)).join('\n') || 'Unknown · no retained memory';
+    node('memory-detail').textContent = memoryLines.slice(start, end).join('\n') || 'Unknown · no retained memory';
     if (!memoryContext) return;
     const width = timeline.width, height = timeline.height;
     memoryContext.clearRect(0, 0, width, height);
@@ -126,25 +173,52 @@ export function mountTelemetry({ document }) {
       if (index % Math.max(1, Math.ceil(visible.length / 8)) === 0) memoryContext.fillText(String(label).slice(0, 24), horizontal, height / 2 + 28);
     });
   }
-  function update(key, value) {
+
+  function applySpend(value) {
+    const data = payload(value), cost = data?.cost_usd;
+    node('spend-total').textContent = typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
+      ? `Spend $${cost.toFixed(6)} · daemon-reported projection; not an invoice or inferred session total`
+      : 'Spend $ unknown · no priced cost receipt (token counts are not dollars)';
+  }
+
+  function flush({ sync = false, force = false } = {}) {
+    if (!sync && typeof window?.requestAnimationFrame === 'function') {
+      schedule(() => flush({ sync: true }));
+      return;
+    }
+    if (pendingBuild) {
+      voxels = pendingBuild.cells;
+      node('build-summary').textContent = `Planned preview only · ${voxels.length}/${pendingBuild.total} voxels displayed (cap 4096) · not world completion`;
+      onVoxels?.(voxels);
+      pendingBuild = null;
+    }
+    if (dirtyBuild || force) { dirtyBuild = false; drawBuild(); }
+    if (dirtyMemory || force) { dirtyMemory = false; drawMemory(); }
+    if (dirtySpend) { dirtySpend = false; applySpend(pendingSpend); }
+  }
+
+  function ingest(key, value) {
     if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
       const projection = spatial(value);
-      if (projection) {
-        voxels = projection.cells;
-        node('build-summary').textContent = `Planned preview only · ${voxels.length}/${projection.total} voxels displayed (cap 4096) · not world completion`;
-        drawBuild();
-      }
+      if (projection) { pendingBuild = projection; dirtyBuild = true; }
     }
-    if (key === 'memory') { memory.push(value); memory = memory.slice(-128); drawMemory(); }
-    if (key === 'spend') {
-      const data = payload(value), cost = data?.cost_usd;
-      node('spend-total').textContent = typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
-        ? `Spend $${cost.toFixed(6)} · daemon-reported projection; not an invoice or inferred session total`
-        : 'Spend $ unknown · no priced cost receipt (token counts are not dollars)';
+    if (key === 'memory') {
+      memory.push(value);
+      memoryLines.push(typeof value === 'string' ? value : JSON.stringify(value));
+      if (memory.length > 128) { memory.shift(); memoryLines.shift(); }
+      dirtyMemory = true;
     }
+    if (key === 'spend') { pendingSpend = value; dirtySpend = true; }
   }
+
+  function update(key, value) {
+    ingest(key, value);
+    if (dirtyBuild || dirtyMemory || dirtySpend) flush();
+  }
+
   canvas?.addEventListener('wheel', event => {
-    event.preventDefault(); view.zoom = clamp(view.zoom * (event.deltaY < 0 ? 1.2 : 1 / 1.2), 0.4, 6); drawBuild();
+    event.preventDefault(); view.zoom = clamp(view.zoom * (event.deltaY < 0 ? 1.2 : 1 / 1.2), 0.4, 6);
+    dirtyBuild = true; schedule(() => flush({ sync: true }));
   }, { passive: false });
   canvas?.addEventListener('pointerdown', event => {
     drag = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture?.(event.pointerId);
@@ -153,27 +227,42 @@ export function mountTelemetry({ document }) {
     if (!drag) return;
     view.yaw += (event.clientX - drag.x) * 0.01;
     view.pitch = clamp(view.pitch + (event.clientY - drag.y) * 0.01, -1.4, 1.4);
-    drag = { x: event.clientX, y: event.clientY }; drawBuild();
+    drag = { x: event.clientX, y: event.clientY };
+    dirtyBuild = true; schedule(() => flush({ sync: true }));
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas?.addEventListener(type, () => { drag = undefined; });
-  node('build-reset')?.addEventListener('click', () => { Object.assign(view, { yaw: Math.PI / 4, pitch: Math.PI / 6, zoom: 1 }); drawBuild(); });
+  node('build-reset')?.addEventListener('click', () => {
+    Object.assign(view, { yaw: Math.PI / 4, pitch: Math.PI / 6, zoom: 1 });
+    dirtyBuild = true; flush({ sync: true });
+  });
   timeline?.addEventListener('wheel', event => {
-    event.preventDefault(); memoryView.zoom = clamp(memoryView.zoom * (event.deltaY < 0 ? 1.5 : 1 / 1.5), 1, 128); drawMemory();
+    event.preventDefault(); memoryView.zoom = clamp(memoryView.zoom * (event.deltaY < 0 ? 1.5 : 1 / 1.5), 1, 128);
+    dirtyMemory = true; schedule(() => flush({ sync: true }));
   }, { passive: false });
   let memoryDrag;
   timeline?.addEventListener('pointerdown', event => { memoryDrag = event.clientX; timeline.setPointerCapture?.(event.pointerId); });
   timeline?.addEventListener('pointermove', event => {
     if (memoryDrag == null) return;
     memoryView.offset += Math.round((event.clientX - memoryDrag) * memory.length / Math.max(1, timeline.width));
-    memoryDrag = event.clientX; drawMemory();
+    memoryDrag = event.clientX;
+    dirtyMemory = true; schedule(() => flush({ sync: true }));
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) timeline?.addEventListener(type, () => { memoryDrag = undefined; });
-  node('memory-reset')?.addEventListener('click', () => { Object.assign(memoryView, { zoom: 1, offset: 0 }); drawMemory(); });
-  function reset() {
-    memory = []; voxels = []; memoryView.offset = 0;
+  node('memory-reset')?.addEventListener('click', () => {
+    Object.assign(memoryView, { zoom: 1, offset: 0 });
+    dirtyMemory = true; flush({ sync: true });
+  });
+
+  function reset({ paint = true } = {}) {
+    epoch++; cancelFrame();
+    memory = []; memoryLines = []; voxels = []; pendingBuild = null;
+    dirtyBuild = false; dirtyMemory = false; dirtySpend = false; pendingSpend = null;
+    memoryView.offset = 0;
     node('build-summary').textContent = 'Unknown · no voxel projection received';
-    drawBuild(); update('spend', null); drawMemory();
+    onVoxels?.(voxels);
+    applySpend(null);
+    if (paint) { drawBuild(); drawMemory(); }
   }
   reset();
-  return { update, reset, view, memoryView };
+  return { ingest, flush, update, reset, cancel: cancelFrame, view, memoryView };
 }
