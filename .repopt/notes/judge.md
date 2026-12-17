@@ -44,6 +44,9 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
+
+- Fork probe: `evals/replay/README.md` defines the offline-only slot binding. Publish only `report`, never private state/diffs. Fixtures do not qualify real mind/world replay; unsupported bindings must reject.
+
 ## Packaging and replay
 
 - Receipt: ack<250ms w/ delayed model; 💭≠PTT HUD; missing stages=null.
