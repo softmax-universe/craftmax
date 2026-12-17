@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "status": "provisional-unswept",
+  "note": "Pinned by tune.mjs. Do not edit by hand: change values, then run `node evals/progression/tune.mjs --write` after the sweep on the frozen seeds. The Paper sweep itself is a later slice, so no winner is claimed yet.",
+  "seeds": {
+    "practice": [],
+    "heldOut": []
+  },
+  "baselines": {
+    "miner": {
+      "priority": [
+        "log",
+        "planks",
+        "crafting_table",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "iron_ore",
+        "furnace",
+        "iron_ingot",
+        "iron_pickaxe",
+        "diamond"
+      ],
+      "tuned": false
+    },
+    "scrounger": {
+      "priority": [
+        "log",
+        "planks",
+        "crafting_table",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "iron_ore",
+        "furnace",
+        "iron_ingot",
+        "iron_pickaxe",
+        "diamond"
+      ],
+      "tuned": false
+    }
+  },
+  "digest": "sha256:e5507f0cfa204c04291dcc9620ded882bf1ef79412313b2ed5e051fdf7caae14"
+}

@@ -343,7 +343,7 @@ export class Connector extends EventEmitter {
     // Authorization header and exceed hello.params.token's 512-char wire limit.
     const helloToken = sendBearerHeader ? SERVICE_JWT_HELLO_TOKEN : authToken;
     const wsOpts = {
-      maxPayload: 65_536,
+      maxPayload: 1024 * 1024,
       perMessageDeflate: false,
       autoPong: false,
       handshakeTimeout: this.options.handshakeMs,

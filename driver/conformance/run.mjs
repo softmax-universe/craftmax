@@ -37,6 +37,21 @@ if (transport !== undefined) {
   if (!['ws','wss','tls'].includes(transport)) { console.error('transport must be ws, wss or tls'); process.exit(2); }
   process.env.CRAFTMAX_TRANSPORT = transport;
 }
+if (only.includes('owner')) {
+  // Deliberately opt-in: a scripted-input subset, not the full helper suites.
+  if (only.length !== 1 || transparent || transport || testNamePattern !== undefined) {
+    console.error('owner must run alone without proxy, transport or test-name overrides');
+    process.exit(2);
+  }
+  const cfg = JSON.parse(readFileSync(config, 'utf8'));
+  if (cfg.fixture === 'player') { console.error('owner requires a disposable reference server'); process.exit(2); }
+  console.log('OWNER SCRIPTED SUBSET - not full helper/client-adapter conformance');
+  if (planOnly) { console.log('PLAN ONLY - no tests executed'); process.exit(0); }
+  const child = spawn(process.execPath, ['--test', join(here, 'owner.test.mjs')], {
+    stdio: 'inherit', env: { ...childEnvironment(cfg), CRAFTMAX_CONFIG: config },
+  });
+  process.exit(await new Promise(resolve => { child.on('exit', code => resolve(code ?? 1)); child.on('error', () => resolve(1)); }));
+}
 if (only.includes('build-quality')) {
   // Heavy owned-world qualification is explicit-only, never a default smoke suite.
   if (only.length !== 1 || transparent || transport || testNamePattern !== undefined || args.includes('--config')) {

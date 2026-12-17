@@ -1,6 +1,8 @@
 //! Product recipe admission: operator-owned corpus, no world dispatch.
 use super::*;
-use coglet_hub::gate::{Candidate, Gate, GateVerdict, prediction::TryPrediction, rehearsal::Episode};
+use coglet_hub::gate::{
+    Candidate, Gate, GateVerdict, prediction::TryPrediction, rehearsal::Episode,
+};
 use coglet_runtime::{NativeEngine, Runtime};
 
 pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> {
@@ -50,6 +52,8 @@ pub fn admit(recipe: Value, prediction: Option<TryPrediction>) -> Result<Value> 
         archive,
         readings: vec![],
         expected: prediction.expect.clone(),
+        // Installation metadata is replayed, not qualified as world behavior.
+        world: None,
     }])?;
     let evidence = gate.rehearse(&code, &prediction)?;
     Ok(

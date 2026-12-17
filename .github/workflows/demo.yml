@@ -513,6 +513,7 @@ jobs:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
       CRAFTMAX_CREATIVE_HELPER: ${{ matrix.shard == 'interact-modern' && 'true' || 'false' }}
+      CRAFTMAX_PROVENANCE_BROADCAST: ${{ matrix.shard == 'provenance' && 'true' || 'false' }}
       CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
@@ -547,6 +548,10 @@ jobs:
             suites: ""
             extra: ""
           - shard: interact-modern
+            transport: ws
+            suites: ""
+            extra: ""
+          - shard: provenance
             transport: ws
             suites: ""
             extra: ""
@@ -604,6 +609,14 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_INTERACT_PAPER=1 node --test connector/paper/interact.test.mjs
+      - name: Committed provenance plugin-channel acceptance and disabled control
+        if: matrix.shard == 'provenance'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/conformance/provenance-broadcast.test.mjs
+          demo/server.sh down
+          CRAFTMAX_PROVENANCE_BROADCAST=false demo/server.sh up
+          CRAFTMAX_EXPECT_BROADCAST=false node --test driver/conformance/provenance-broadcast.test.mjs
       - name: Install Connector for typed build conformance
         if: matrix.shard == 'build'
         run: npm --prefix connector ci --no-audit --no-fund
@@ -1038,6 +1051,15 @@ jobs:
         run: |
           eval "$(demo/fabric-server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.fabric.json --suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight --suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite limits --suite opening
+      - name: Creative placement recovery regression
+        run: |
+          demo/fabric-server.sh down
+          export CRAFTMAX_STATE="$RUNNER_TEMP/craftmax-fabric-bench"
+          export CRAFTMAX_FABRIC_PROFILE=creative-sandbox
+          trap 'demo/fabric-server.sh down' EXIT
+          demo/fabric-server.sh up
+          eval "$(demo/fabric-server.sh env)"
+          CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test driver/conformance/bench-approach.test.mjs
       - name: Stop owned Fabric and proxy
         if: always()
         run: demo/fabric-server.sh down
@@ -1050,6 +1072,10 @@ jobs:
             ${{ env.CRAFTMAX_STATE }}/proxy.log
             ${{ env.CRAFTMAX_STATE }}/install.log
             ${{ env.CRAFTMAX_STATE }}/fabric/config/craftmax/actions.jsonl
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric.log
+            ${{ runner.temp }}/craftmax-fabric-bench/proxy.log
+            ${{ runner.temp }}/craftmax-fabric-bench/install.log
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric/config/craftmax/actions.jsonl
           if-no-files-found: ignore
 
 
