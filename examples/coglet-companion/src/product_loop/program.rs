@@ -44,7 +44,17 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
     if let Some(code) = code {
         result["code"] = json!(code);
     }
-    json!({"source": "actor", "result": result})
+    let mut outcome = json!({"source": "actor", "result": result});
+    // Preserve the existing outcome budget; samples are optional historical evidence.
+    while outcome.to_string().len() >= 1024 {
+        let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
+            break;
+        };
+        if changed.pop().is_none() {
+            break;
+        }
+    }
+    outcome
 }
 
 fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
@@ -83,7 +93,20 @@ fn step_failure_evidence(
     if let Some(c) = inner["evidence"]["completed"].as_u64() {
         out["last_completed"] = json!(c);
     }
+    out["changed"] = json!(change_sample(inner));
     out
+}
+
+// Only receipt-backed block transitions; never infer built geometry from requested args.
+fn change_sample(inner: &Value) -> Vec<Value> {
+    inner["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["pos"].is_object() && c["to"].as_str().is_some_and(|s| s.len() <= 128))
+        .take(12)
+        .map(|c| json!({"pos":c["pos"],"to":c["to"]}))
+        .collect()
 }
 
 pub(super) async fn dispatch_checked_step(
@@ -189,6 +212,7 @@ async fn run_steps(
     };
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
+    let mut changed = Vec::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         match dispatch_checked_step(
             &op,
@@ -205,17 +229,30 @@ async fn run_steps(
         )
         .await
         {
-            Ok((_, next_cells)) => {
+            Ok((inner, next_cells)) => {
+                if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
+                    changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
+                }
                 cells_changed = next_cells;
                 completed += 1;
             }
-            Err(outcome) => return outcome,
+            Err(mut outcome) => {
+                if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
+                    changed.extend(
+                        change_sample(&outcome["result"])
+                            .into_iter()
+                            .take(12 - changed.len()),
+                    );
+                }
+                outcome["result"]["evidence"]["changed"] = json!(changed);
+                return outcome;
+            }
         }
     }
     actor_outcome(
         "done",
         Some(done_code),
-        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed}),
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "changed": changed}),
     )
 }
 

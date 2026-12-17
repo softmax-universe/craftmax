@@ -158,6 +158,29 @@ pub(super) async fn call_with_approach(
     telemetry: &Shared,
     paused: &AtomicBool,
 ) -> Result<Value> {
+    call_with_approach_budget(
+        fabric,
+        op,
+        body,
+        args,
+        action_id,
+        telemetry,
+        paused,
+        std::time::Duration::from_secs(15),
+    )
+    .await
+}
+
+async fn call_with_approach_budget(
+    fabric: &Fabric,
+    op: &str,
+    body: &Value,
+    args: &Value,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    budget: std::time::Duration,
+) -> Result<Value> {
     let first = fabric
         .call(
             op.to_string(),
@@ -204,25 +227,28 @@ pub(super) async fn call_with_approach(
             }
         }
     }
+    // One recovery allowance for all candidate flights AND placement retries.
+    // Fresh per-candidate deadlines can otherwise keep a cottage build busy
+    // through the observer's entire deadline without returning to Slow.
+    let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
     for approach in candidates {
+        let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+        let flight_seconds = remaining.as_secs_f64().ceil().min(15.0) as u64;
+        if flight_seconds == 0 {
+            break;
+        }
+
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let moved = match fabric
-            .call(
+        let moved = fabric
+            .call_until(
                 "mc.goto".to_string(),
-                json!({"body": body, "args": approach, "deadline_s": 15, "_product_action": action_id}),
+                json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
+                recovery_end,
             )
-            .await
-        {
-            Ok(v) => v,
-            Err(err) if super::is_superseded_dispatch(&err) => return Err(err),
-            Err(_) => {
-                // Unknown movement outcome: do not queue another flight behind it.
-                break;
-            }
-        };
+            .await?;
         if receipt_status(&moved) == Some("timed_out") {
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
@@ -237,13 +263,19 @@ pub(super) async fn call_with_approach(
         {
             self_pos = Some(pos);
         }
+        let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+        let retry_seconds = remaining.as_secs_f64().ceil().min(deadline_s(op) as f64) as u64;
+        if retry_seconds == 0 {
+            break;
+        }
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
         match fabric
-            .call(
+            .call_until(
                 op.to_string(),
-                json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
+                json!({"body": body, "args": args, "deadline_s": retry_seconds, "_product_action": action_id}),
+                recovery_end,
             )
             .await
         {
@@ -274,24 +306,62 @@ mod tests {
         args: Value,
         responses: Vec<Value>,
     ) -> (Value, Vec<Value>) {
+        run_creative_place_case_with_budget(
+            pos,
+            args,
+            responses,
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
+    }
+
+    fn run_creative_place_case_with_budget(
+        pos: Value,
+        args: Value,
+        responses: Vec<Value>,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
         let mut idx = 0usize;
-        run_creative_place_responder(pos, args, move |_| {
-            let result = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            result
-        })
+        run_creative_place_responder_with_budget(
+            pos,
+            args,
+            move |_| {
+                let result = responses
+                    .get(idx)
+                    .or_else(|| responses.last())
+                    .cloned()
+                    .unwrap();
+                idx += 1;
+                result
+            },
+            budget,
+            movement_delay,
+        )
     }
 
     fn run_creative_place_responder(
         pos: Value,
         args: Value,
-        mut respond: impl FnMut(&Value) -> Value + Send + 'static,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
     ) -> (Value, Vec<Value>) {
-        tokio::runtime::Runtime::new().unwrap().block_on(async move {
+        run_creative_place_responder_with_budget(
+            pos,
+            args,
+            respond,
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
+    }
+
+    fn run_creative_place_responder_with_budget(
+        pos: Value,
+        args: Value,
+        mut respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("ws://{}", listener.local_addr().unwrap());
             let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
@@ -306,8 +376,16 @@ mod tests {
                 while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
                     let req: Value = serde_json::from_str(&txt).unwrap();
                     let id = req["id"].clone();
+                    let moving = req["method"] == "mc.goto";
                     let result = respond(&req);
                     tx_calls.send(req).unwrap();
+                    if moving && !movement_delay.is_zero() {
+                        // Advance virtual time only after the request is observed;
+                        // real sockets remain on a running clock during handshake.
+                        tokio::time::advance(movement_delay).await;
+                    }
+                    // Null models an adapter that never sends a receipt.
+                    if result.is_null() { continue; }
                     ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                         "jsonrpc": "2.0", "id": id, "result": result
                     }).to_string().into())).await.unwrap();
@@ -328,9 +406,15 @@ mod tests {
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
             }
-            let outcome = call_with_approach(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused).await.unwrap();
+            // Keep virtual time frozen across dispatch and socket processing.
+            // A runnable task prevents Tokio auto-advance while waiting for I/O.
+            tokio::time::pause();
+            let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
+            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
+            clock_guard.abort();
+            tokio::time::resume();
             drop(fabric);
             server.abort();
             (outcome, calls)
@@ -448,6 +532,67 @@ mod tests {
     }
 
     #[test]
+    fn cottage_recovery_reduces_wire_deadlines_across_reach_refusals() {
+        let (_, calls) = run_creative_place_case_with_budget(
+            Value::Null,
+            json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
+            vec![
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+                json!({"status": "done", "code": "placed"}),
+            ],
+            std::time::Duration::from_millis(1900),
+            std::time::Duration::from_millis(1000),
+        );
+        assert_eq!(calls.len(), 4);
+        assert_eq!(calls[1]["params"]["deadline_s"], 2);
+        assert_eq!(calls[2]["params"]["deadline_s"], 1);
+        assert_eq!(calls[3]["params"]["deadline_s"], 1);
+    }
+
+    #[test]
+    fn cottage_recovery_missing_receipt_surfaces_uncertainty_without_replay() {
+        let (out, calls) = run_creative_place_case_with_budget(
+            Value::Null,
+            json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
+            vec![rej("out_of_reach"), Value::Null],
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(2),
+        );
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[1]["method"], "mc.goto");
+        assert_eq!(
+            out["error"],
+            "Fabric deadline; effects uncertain (not retried)"
+        );
+    }
+
+    #[test]
+    fn cottage_recovery_does_not_renew_budget_after_late_arrival() {
+        // A missing/late arrival must not consume Fabric's separate 65s wait.
+        // Surface uncertain effects; never replay placement or start a new stance.
+        let (out, calls) = run_creative_place_case_with_budget(
+            Value::Null,
+            json!({"x": 390, "y": 78, "z": 8, "block": "minecraft:oak_planks"}),
+            vec![
+                rej("out_of_reach"),
+                json!({"status": "done", "code": "arrived"}),
+            ],
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(2),
+        );
+        assert_eq!(
+            calls.len(),
+            2,
+            "spent recovery budget must return to the planner"
+        );
+        assert_eq!(calls[1]["method"], "mc.goto");
+        assert!(out["error"].as_str().unwrap().contains("effects uncertain"));
+    }
+
+    #[test]
     fn christmas_tree_approach_deadline_does_not_start_four_more_flights() {
         let deadline = json!({"status": "timed_out", "code": "deadline", "evidence": {"pos": {"x": 340.5, "y": 77, "z": 8.5}}});
         let (out, calls) = run_creative_place_case(
@@ -463,6 +608,27 @@ mod tests {
         // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
         assert_eq!(out["result"]["status"], "rejected");
         assert_eq!(out["result"]["code"], "out_of_reach");
+    }
+
+    #[test]
+    fn fountain_pedestal_recovers_below_completed_stone_bowl() {
+        let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let mut replies = vec![rej("out_of_reach")];
+        // The owned Fabric fountain-approach test proves these elevated rays
+        // are blocked by the completed bowl, while the lower side remains open.
+        for _ in 0..5 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 13);
+        assert_eq!(
+            calls[11]["params"]["args"],
+            json!({"x": 5, "y": 79, "z": 0, "r": 1})
+        );
+        assert_eq!(calls[12]["params"]["args"], args);
     }
 
     #[test]
