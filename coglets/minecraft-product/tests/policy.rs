@@ -900,7 +900,18 @@ fn furnished_cottage_guidance_uses_registry_ids_and_retries_no_item() {
     let mut h = MemoryHost::default();
     h.request();
     let prompt = h.models[0].input["prompt"].as_text().unwrap();
-    for needle in ["minecraft:red_bed", "minecraft:crafting_table", "_stairs", "no_item", "retry that cell once with a valid registry id"] {
+    for needle in [
+        "minecraft:red_bed", "minecraft:crafting_table", "minecraft:oak_stairs",
+        "minecraft:spruce_door", "glass_pane", "no_item",
+        "In the creative-sandbox profile, a mc.place rejected",
+        "retry that cell once with a valid registry id from the adapter creative palette",
+        "For other profiles, no_item can also mean missing or unsupported stock",
+        "query inventory and confirm available stock and adapter support",
+        "do not assume a registry id grants materials or permission",
+        "all requested building features and furnishings have receipt-confirmed completion",
+        "respect explicit exclusions such as no roof or no bed",
+        "report unfinished requested work rather than claiming success",
+    ] {
         assert!(prompt.contains(needle), "planner guidance lacks {needle}");
     }
 }
