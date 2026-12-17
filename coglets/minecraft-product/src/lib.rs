@@ -2,6 +2,7 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod actor;
+mod bench;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;

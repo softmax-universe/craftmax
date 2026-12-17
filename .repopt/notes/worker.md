@@ -1,5 +1,5 @@
 # CraftMax worker notes
-- Bench #917: `bench_layers`≠live inference; verify every layer.
+- Bench #917: `bench_plan` checks layout; not live proof.
 - App routing/PR509: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP/native QUIC fixtures≠acoustics/Paper.
