@@ -94,9 +94,35 @@ fn fast_handoff_acknowledges_once_then_requests_slow() {
         assert_eq!(h.models.len(), 2);
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
         let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-        assert_eq!(prompt["concierge_acked"], true);
+        assert_eq!(prompt["concierge_acked"], !reply.is_null(), "silence is not a spoken acknowledgement (#1099)");
+        assert_eq!(prompt["concierge_reply"], reply);
         assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), if reply.is_null() { 0 } else { 1 });
     }
+}
+
+#[test]
+fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
+    let mut h = MemoryHost::default();
+    let corr = "6".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"follow me", "fast_concierge":true,
+        "advertised_ops":["mc.follow"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":fast,
+        "decision_json":r#"{"route":"plan","concierge_reply":null}"#}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], false);
+    assert!(prompt["instruction"].as_str().unwrap().contains("Otherwise on Round 1 include a brief immediate acknowledgement"));
+    let slow = h.models.last().unwrap().id.clone();
+    let payload = json!({"request_id":slow,"decision_json":json!({"reply":"Following you.",
+        "action":{"skill":"follow_owner","args_json":"{\"dist\":2}"}}).to_string()});
+    h.event(PLANNER, "model.result", payload.clone(), &corr).unwrap();
+    let speech = h.actions.iter().position(|a| a.capability == "face.say").unwrap();
+    let follow = h.actions.iter().position(|a| a.capability == "actor.assign_program").unwrap();
+    assert!(speech < follow, "acknowledgement must not await standing follow completion");
+    h.event(PLANNER, "model.result", payload, &corr).unwrap();
+    h.event(USER, "host.cancel", json!({}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
 }
 
 #[test]
