@@ -199,7 +199,8 @@ public final class AreaWork {
             {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
             {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            {0,-2,0}
+            // Low ceilings can leave only a stance below a wall target visible.
+            {2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},{0,-2,0}
         };
         // A visible endpoint need not have a traversable route. Try each finite
         // candidate at most once per cell; never retry the same failed flight.
