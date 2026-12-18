@@ -1,5 +1,5 @@
 //! Offline Brain/Actor protocol tests; not live-model or Paper proof.
-use craftmax_minecraft_product::{BODY, USER, Step, skill};
+use craftmax_minecraft_product::{BODY, PLANNER, USER, WORLD, Step, skill};
 use serde_json::{Value,json};
 mod common;
 use common::MemoryHost;
@@ -158,4 +158,87 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let prompt_err2: Value = serde_json::from_str(h2.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
     assert!(!reason.contains("exceeds byte limit"), "{reason}");
+}
+#[test]
+fn clear_area_rejects_floor_at_pointed_tree_log_height() {
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    let snap = json!({"looking_at":{"block":"minecraft:birch_log","x":-32,"y":89,"z":24},"under_feet":{"block":"minecraft:grass_block","x":-31,"y":87,"z":27}});
+    h.event(USER,"user.request",json!({"intent":"Clear this tree","advertised_ops":["mc.clear_area","mc.query"],"owner_snapshot_json":snap.to_string()}),&corr).unwrap();
+    let req = h.models[0].id.clone();
+    h.plan(&req, json!({"skill":"clear_area","args_json":"{\"x\":-34,\"y\":90,\"z\":22,\"x2\":-30,\"y2\":100,\"z2\":26,\"floor_y\":89}"}));
+    assert!(!h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+    let err: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(err["plan_validation_errors"].to_string().contains("clear_floor_excludes_target"));
+    // Even with floor_y < ly, y > ly still excludes the stump and must be rejected.
+    let req_bypass = h.models.last().unwrap().id.clone();
+    h.plan(&req_bypass, json!({"skill":"clear_area","args_json":"{\"x\":-34,\"y\":90,\"z\":22,\"x2\":-30,\"y2\":100,\"z2\":26,\"floor_y\":87}"}));
+    assert!(!h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+    // Upper-story clear well above a ground-level log (ly=89, clearing 95..102) is allowed.
+    let req2 = h.models.last().unwrap().id.clone();
+    h.plan(&req2, json!({"skill":"clear_area","args_json":"{\"x\":-34,\"y\":88,\"z\":22,\"x2\":-30,\"y2\":100,\"z2\":26,\"floor_y\":87}"}));
+    assert!(h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+}
+#[test]
+fn gaze_guard_allows_clear_area_float_coords_relative_that_and_explicit_coords() {
+    // 1. Fractional start_pos near looking_at + clear_area at looking_at (even 0 completed_cells) allows done.
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    let snap = json!({"looking_at":{"block":"minecraft:rose_bush","x":-15,"y":87,"z":4}});
+    let obs = json!({"jsonrpc":"2.0","method":"mc.state","params":{"at":1,"body":"h_1","data":{"pos":{"x":-15.5,"y":88.25,"z":4.5}}}});
+    h.event(WORLD, "world.observation", json!({"wire_json":obs.to_string()}), &corr).unwrap();
+    h.event(USER,"user.request",json!({"intent":"Pick these flowers","advertised_ops":["mc.clear_area","mc.query"],"owner_snapshot_json":snap.to_string()}),&corr).unwrap();
+    let req1 = h.models.last().unwrap().id.clone();
+    h.plan(&req1, json!({"skill":"clear_area","args_json":"{\"x\":-18,\"y\":87,\"z\":1,\"x2\":-12,\"y2\":91,\"z2\":7,\"floor_y\":86}"}));
+    let cid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":cid,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"completed_cells":0}}}).to_string()}),&corr).unwrap();
+    let req2 = h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":req2,"decision_json":json!({"action":null,"disposition":"done","reply":"No matching flowers in range"}).to_string()}),&corr).unwrap();
+    assert_eq!(h.actions.iter().rfind(|a| a.capability == "product.report").unwrap().args["status"].as_text(), Some("done"));
+
+    // 2. Relative "that has", question "What is in this chest?", and explicit coords are never blocked by gaze guard.
+    for intent in ["Build a house that has a red roof", "What is in this chest?", "Build this house at 100 70 20"] {
+        let mut h2 = MemoryHost::default();
+        let obs2 = json!({"jsonrpc":"2.0","method":"mc.state","params":{"at":1,"body":"h_1","data":{"pos":{"x":-40,"y":88,"z":30}}}});
+        h2.event(WORLD, "world.observation", json!({"wire_json":obs2.to_string()}), &corr).unwrap();
+        h2.event(USER,"user.request",json!({"intent":intent,"advertised_ops":["mc.query","mc.dig"],"owner_snapshot_json":snap.to_string()}),&corr).unwrap();
+        let r1 = h2.models.last().unwrap().id.clone();
+        h2.plan(&r1, json!({"skill":"query","args_json":"{\"what\":\"nearest_blocks\"}"}));
+        let qid = h2.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h2.event(BODY,"body.receipt",json!({"action_id":qid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"nearest_blocks","blocks":[]}}}).to_string()}),&corr).unwrap();
+        let r2 = h2.models.last().unwrap().id.clone();
+        h2.event(PLANNER,"model.result",json!({"request_id":r2,"decision_json":json!({"action":null,"disposition":"done","reply":"Checked"}).to_string()}),&corr).unwrap();
+        assert_eq!(h2.actions.iter().rfind(|a| a.capability == "product.report").unwrap().args["status"].as_text(), Some("answered"), "{intent}");
+    }
+}
+#[test]
+fn deictic_flower_request_requires_moving_to_distant_gaze_target_before_nearest_query_or_done() {
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    let snap = json!({"looking_at":{"block":"minecraft:rose_bush","x":-15,"y":87,"z":4}});
+    let obs = json!({"jsonrpc":"2.0","method":"mc.state","params":{"at":1,"body":"h_1","data":{"pos":{"x":-32,"y":92,"z":23}}}});
+    h.event(WORLD, "world.observation", json!({"wire_json":obs.to_string()}), &corr).unwrap_or_default();
+    h.event(USER,"user.request",json!({"intent":"Pick all these flowers.","advertised_ops":["mc.query","mc.goto","mc.dig"],"owner_snapshot_json":snap.to_string()}),&corr).unwrap();
+    // Premature nearest_blocks while 25 blocks away from looking_at is rejected.
+    let req1 = h.models.last().unwrap().id.clone();
+    h.plan(&req1, json!({"skill":"query","args_json":"{\"what\":\"nearest_blocks\"}"}));
+    let err: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(err["plan_validation_errors"].to_string().contains("gaze_target_beyond_range"));
+
+    // Move to looking_at first, then claim done without querying/acting there -> also rejected.
+    let req2 = h.models.last().unwrap().id.clone();
+    h.plan(&req2, json!({"skill":"goto","args_json":"{\"x\":-15,\"y\":87,\"z\":4,\"r\":2}"}));
+    let aid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":aid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived","evidence":{"pos":{"x":-15,"y":88,"z":4}}}}).to_string()}),&corr).unwrap();
+    let req3 = h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":req3,"decision_json":json!({"action":null,"disposition":"done","reply":"Done"}).to_string()}),&corr).unwrap();
+    let err2: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(err2["plan_validation_errors"].to_string().contains("gaze_target_untouched"));
+
+    // Querying nearest_blocks AT looking_at succeeds and unlocks digging/done.
+    let req4 = h.models.last().unwrap().id.clone();
+    h.plan(&req4, json!({"skill":"query","args_json":"{\"what\":\"nearest_blocks\"}"}));
+    let qid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":qid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"nearest_blocks","blocks":[]}}}).to_string()}),&corr).unwrap();
+    let req5 = h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":req5,"decision_json":json!({"action":null,"disposition":"done","reply":"None left"}).to_string()}),&corr).unwrap();
+    let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["status"].as_text(), Some("answered"));
 }

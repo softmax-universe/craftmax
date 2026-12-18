@@ -115,9 +115,16 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        let mut ev = serde_json::Map::new();
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
-            result["evidence"] = serde_json::json!({"skipped":skipped.iter()
-                .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
+            ev.insert("skipped".into(), serde_json::json!(skipped.iter()
+                .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()));
+        }
+        if v["op"] == "mc.goto" && outcome["result"]["evidence"]["pos"].is_object() {
+            ev.insert("pos".into(), outcome["result"]["evidence"]["pos"].clone());
+        }
+        if !ev.is_empty() {
+            result["evidence"] = Value::Object(ev);
         }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
@@ -126,12 +133,15 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             let compact = serde_json::from_str::<Value>(raw_args)
                 .ok()
                 .map(|p| {
-                    serde_json::json!({
+                    let mut c = serde_json::json!({
                         "program": p["program"],
                         "steps": p["params"]["steps"].as_array().map(|s| s.len()),
                         "summarized": true
-                    })
-                    .to_string()
+                    });
+                    if let Some((x0, x1, z0, z1)) = super::validation::steps_xz_bounds(&p["params"]["steps"]) {
+                        c["bounds"] = serde_json::json!([x0, x1, z0, z1]);
+                    }
+                    c.to_string()
                 })
                 .unwrap_or_else(|| raw_args.chars().take(160).collect());
             (Value::String(compact), Some(hash))
