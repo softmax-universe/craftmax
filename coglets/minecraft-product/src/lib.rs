@@ -69,8 +69,10 @@ struct State {
     #[serde(default)]
     recent_requests: Vec<String>,
     /// Bounded recent builds completed in this session for grounding follow-up edits/clearing.
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     recent_builds: Vec<Value>,
+    #[serde(default)]
+    evicted_builds: Vec<Value>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +81,8 @@ struct Job {
     before_receipt: Value,
     #[serde(default)]
     guard_blocked: bool,
+    #[serde(default)]
+    steer_pending: bool,
     correlation: String,
     intent: String,
     /// The standing goal this turn serves: `intent` itself, or the preceding
@@ -258,12 +262,16 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
     // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
     let total = job.rounds.max(job.receipts.len() as u64);
     let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
+    let mut payload = json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
+        "mission":job.correlation,"intent":intent,"intent_status":intent_status,
+        "progress":{"done":done,"total":total,"unit":"steps","phase":phase}});
+    if status == "refused" {
+        if let Some(r) = job.validation_errors.last().and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
+    }
     emit(
         ctx,
         "product.report",
-        json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
-            "mission":job.correlation,"intent":intent,"intent_status":intent_status,
-            "progress":{"done":done,"total":total,"unit":"steps","phase":phase}}),
+        payload,
         &job.correlation,
     )?;
     Ok(())
@@ -282,6 +290,7 @@ fn request<H: Host>(
     if job.rounds >= MAX_ROUNDS {
         return Err(HostError::ResourceExhausted);
     }
+    job.steer_pending = false;
     job.rounds += 1;
     let mut prompt_receipts = job.receipts.clone();
     compact_receipts(&mut prompt_receipts);
@@ -292,7 +301,7 @@ fn request<H: Host>(
             Some("clear_area") => job.supports("mc.clear_area"),
             Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
             Some("follow_owner") => job.supports("mc.follow"),
-            Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint"].iter().any(|op| job.supports(op)),
+            Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint", "mc.dig"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
         });
     for recipe in learned {
@@ -306,7 +315,7 @@ fn request<H: Host>(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me. For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
-            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; nearest_blocks and ground scan within 16 blocks of mc.state.pos; structure accepts seed: looking_at up to 64 blocks. When command_owner_snapshot.looking_at is >12 blocks away, dispatch clear_area directly around looking_at or emit one Fast-Loop actions batch [goto(looking_at, r:2), query(nearest_blocks)]. To demolish or recolor a crafted structure in creative-sandbox, query structure first and pass its observed materials in clear_area with floor_y: bounds.min.y - 1 and blocks: [...]. When resuming/repairing a partially-built structure after receipts, NEVER re-emit step-0 clear_area over already-placed build voxels; only place remaining missing steps. for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
             "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
@@ -366,7 +375,7 @@ fn request<H: Host>(
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
-            "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
+            "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "output_example": {
@@ -539,13 +548,15 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 .transpose()?;
             let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
-            let continuing = s.goal.is_some() && is_confirmation(intent);
+            let nudge = confirmation::is_incomplete_nudge(intent);
+            let continuing = s.goal.is_some() && (is_confirmation(intent) || nudge);
+            if continuing && nudge && command_owner_snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { s.goal_snapshot = command_owner_snapshot.clone(); }
             if !continuing {
                 s.goal_snapshot = command_owner_snapshot.clone();
                 s.goal_receipts.clear();
             }
             let active_request = match (&s.goal, continuing) {
-                (Some(goal), true) => goal.clone(),
+                (Some(goal), true) => if nudge { confirmation::append_nudge(goal, intent) } else { goal.clone() },
                 _ => intent.to_owned(),
             };
             s.goal = Some(active_request.clone());
@@ -558,14 +569,15 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let mut job = Job {
                 before_receipt: Value::Null,
                 guard_blocked: false,
+                steer_pending: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
-                memory_context: receipts::attach_recent_builds(e.payload.get("memory_context_json").map(|value| {
+                memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
                     value.is_object().then_some(value).ok_or_else(bad)
-                }).transpose()?, &s.recent_builds),
+                }).transpose()?,
                 active_request,
                 recent_user_requests,
                 command_owner_snapshot: s.goal_snapshot.clone(),
@@ -586,10 +598,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
-            world_memory::merge(&mut job.memory_context, &s.builds);
+            world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if continuing {
                 job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
-                if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
+                if let Some(previous) = settled.filter(|job| is_confirmation(intent) && job.model_errors > 0) {
                     job.intent = previous.intent;
                     job.active_request = previous.active_request;
                     job.command_owner_snapshot = previous.command_owner_snapshot;
@@ -786,18 +798,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            world_memory::remember(&mut s.builds, &flight.op, &receipt);
-            world_memory::merge(&mut job.memory_context, &s.builds);
+            if !flight.superseded {
+                world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
+            }
+            world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if !verified {
                 job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
             }
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            let actor_done = verified && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
-            if !flight.superseded && receipt["result"]["status"] == "done" {
-                receipts::record_recent_build(&mut s.recent_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json);
-            }
+            let empty_clear = flight.args_json.contains("\"program\":\"clear_area\"") && receipt["result"]["evidence"]["completed_cells"].as_u64() == Some(0);
+            let actor_done = verified && !empty_clear && !job.steer_pending && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
             job.receipts.push(row.to_string());
@@ -838,6 +850,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         Some(_) => return Err(HostError::ResourceExhausted),
         None => State::default(),
     };
+    world_memory::migrate(&mut s.builds, &mut s.recent_builds);
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {

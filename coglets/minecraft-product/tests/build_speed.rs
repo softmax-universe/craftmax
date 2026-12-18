@@ -339,8 +339,43 @@ fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_bu
     let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let guidance = p["architecture_guidance"].as_str().unwrap();
-    for rule in ["Model output time counts toward that budget", "at most 8 steps",
+    for rule in ["Model output time counts toward that budget", "at most 4 steps",
         "follow-up batches after receipts", "a bounded first batch for multi-layer builds", "never serialize the whole structure before the first dispatch"] {
         assert!(guidance.contains(rule), "missing first-batch latency guidance: {rule}");
     }
+}
+
+// #996: L1 stone-fountain admitted the prompt, then dispatched no action before
+// the 20s first-action gate (four retained runs, gate failed 22-26s after the
+// prompt). The guidance asked for a "complete" build_plan before the first
+// dispatch, so the whole fountain was serialized as model output first. Like
+// #960/#988/#999, bound the first response. Prompt-contract coverage only; not
+// live inference or Fabric latency proof.
+#[test]
+fn fountain_first_response_is_bounded_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["A fountain is multi-layer too (#996)", "at most 4 steps covering only the site clear, the sealed stone basin floor and the first rim course",
+        "build_brief omitted or under 240 bytes", "follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing fountain first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("in the complete build_plan, with water last"), "stale whole-fountain-before-first-dispatch instruction");
+}
+
+// #999: with an 8-step first batch plus a full inline brief the live first action
+// still took 21,201ms (> 20,000ms). Output-token volume before the first dispatch
+// must be bounded in both guidance and the output schema.
+#[test]
+fn christmas_tree_first_response_is_minimal_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at most 4 steps", "site clear and the trunk or base", "set thought and reply to null",
+        "goal_title of at most 8 words", "omit build_brief or keep it under 240 bytes"] {
+        assert!(guidance.contains(rule), "missing first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("at most 8 steps covering only the site clear, trunk or base"), "stale 8-step tree first batch bound");
+    let brief = p["output"]["build_brief"].as_str().unwrap();
+    assert!(brief.contains("under 240 bytes") && brief.contains("counts model output time"), "{brief}");
 }
