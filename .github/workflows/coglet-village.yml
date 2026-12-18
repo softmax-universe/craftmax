@@ -1,16 +1,5 @@
 name: coglet-village
 on:
-  pull_request:
-    paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'scripts/coglet_pin.py'
-      - 'coglets/**'
-      - 'driver/**'
-      - 'connector/**'
-      - 'minds/**'
-      - 'spec/**'
-      - '.github/workflows/coglet-village.yml'
   push:
     branches: [main]
     paths:

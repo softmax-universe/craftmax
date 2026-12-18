@@ -7,22 +7,20 @@ const workflow=parse(readFileSync(new URL('../../.github/workflows/demo.yml',imp
 const jobs=workflow.jobs;
 const soakJobs=parse(readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8')).jobs;
 const allJobs={...jobs,...soakJobs};
-test('kit matrix and strict aggregate cover both complete variants behind demo',()=>{
-  const shard=jobs['kit-qualification-shard'],gate=jobs['kit-qualification'];
+test('kit matrix and strict aggregate cover both complete variants in post-merge qualification',()=>{
+  const shard=soakJobs['kit-qualification-shard'],gate=soakJobs['kit-qualification'];
   assert.deepEqual(shard.strategy.matrix.group,Object.keys(SHARDS));
   assert.deepEqual(shard.strategy.matrix.variant,VARIANTS);
   assert.equal(shard.strategy['fail-fast'],false);
-  assert.ok(gate.needs.includes('kit-qualification-shard'));
+  assert.ok([gate.needs].flat().includes('kit-qualification-shard'));
   assert.match(gate.if,/always\(\)/);
   const run=gate.steps.map(s=>s.run??'').join('\n');
   assert.match(run,/test "\$SHARD_RESULT" = success/);
   assert.match(run,/kit-selftest-verify.mjs dist\/kit-qualification --aggregate/);
-  assert.ok(jobs.demo.needs.includes('kit-qualification'));
   assert.ok(!jobs.demo.needs.includes('paper-stories-and-soak'));
-  assert.ok(jobs.demo.needs.includes('paper-conformance-shard'));
 });
 test('advanced coverage is partitioned per transport; saved jobs remain full scorecards',()=>{
-  const job=jobs['paper-conformance-shard'],m=job.strategy.matrix;
+  const job=soakJobs['paper-conformance-shard'],m=job.strategy.matrix;
   assert.deepEqual(m.transport,['ws','wss','tls']);
   for(const s of ['advanced','tools','saved-jobs'])assert.ok(m.shard.includes(s));
   const selected=m.include.filter(s=>['advanced','tools'].includes(s.shard));
@@ -33,7 +31,7 @@ test('advanced coverage is partitioned per transport; saved jobs remain full sco
   assert.equal(job.strategy['fail-fast'],false);
 });
 test('typed build shards install Connector dependencies before importing the build host',()=>{
-  const steps=jobs['paper-conformance-shard'].steps;
+  const steps=soakJobs['paper-conformance-shard'].steps;
   const install=steps.findIndex(s=>s.run==='npm --prefix connector ci --no-audit --no-fund');
   assert.ok(install>=0,'Connector is not a transitive driver dependency');
   assert.equal(steps[install].if,"matrix.shard == 'build'");
@@ -73,12 +71,12 @@ test('every heavy story/proxy/program/soak command has a live matrix owner',()=>
 });
 test('only multi-helper offline launchers raise capacity, with third team spawn still refused',()=>{
   const cap='CRAFTMAX_MAX_HELPERS_PER_OWNER';
-  assert.equal(jobs['paper-team'].env[cap],2);
-  assert.equal(jobs['paper-conformance-shard'].env[cap],"${{ matrix.shard == 'owner-team' && 2 || 1 }}");
+  assert.equal(soakJobs['paper-team'].env[cap],2);
+  assert.equal(soakJobs['paper-conformance-shard'].env[cap],"${{ matrix.shard == 'owner-team' && 2 || 1 }}");
   assert.equal(soakJobs['paper-stories-and-soak'].env[cap],"${{ (matrix.group == 'connector' || matrix.group == 'stories' || matrix.group == 'mutation') && 2 || 1 }}");
   const owners=Object.entries(allJobs).filter(([,job])=>job.env?.[cap]!==undefined).map(([name])=>name).sort();
   assert.deepEqual(owners,['paper-conformance-shard','paper-stories-and-soak','paper-team','story-shard']);
-  assert.equal(jobs['story-shard'].env[cap],2);
+  assert.equal(soakJobs['story-shard'].env[cap],2);
   for(const name of owners.filter(n=>n!=='story-shard')){
     const launches=allJobs[name].steps.filter(s=>s.run==='demo/server.sh up');
     assert.equal(launches.length,1,name);

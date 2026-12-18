@@ -9,6 +9,8 @@ class TaskRunnerTest {
         Vec3 pos = new Vec3(0,80,0), owner = new Vec3(10,80,0);
         boolean blocked, refuse, allowed = true;
         int moves;
+        long generation;
+        public long authorityGeneration() { return generation; }
         public Vec3 position() { return pos; }
         public void move(Vec3 p) { if (!refuse) pos = p; moves++; }
         public boolean blocked(Vec3 p) { return blocked; }
@@ -23,6 +25,13 @@ class TaskRunnerTest {
     final TaskRunner runner = new TaskRunner(world, () -> now, (id, pos) -> stuck.add(id));
     Action go(String id, int deadline) { return new Action(id,"mc.goto","h_1",deadline,Map.of("x",10,"y",80,"z",0)); }
     void tick(int n) { for (int i=0;i<n;i++) { now += 50; runner.tick(); } }
+    @Test void supersededGenerationCannotMoveEvenWhenPolicyIsAllowedAgain() {
+        runner.submit(go("old",5),results::add);
+        world.generation += 2; // revoke + restore is still a different authority
+        runner.tick();
+        assertEquals(0,world.moves);
+        assertEquals("authority_revoked",results.getFirst().code());
+    }
     @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
         int[] stops = {0}; String[] hazard = {null};
         World body = new World() {

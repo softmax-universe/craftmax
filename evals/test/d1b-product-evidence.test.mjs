@@ -274,6 +274,7 @@ for(const [original,artifact,artifactRef] of [
  ['95aec5f7','d1b-product-stories.jsonl','95aec5f7'],
  // Preserve both sides of the conflict-only main integration before fresh executions.
  ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
+ ['3a9180ab','d1b-product-stories.jsonl','3a9180ab'],
  // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
  // Preserve both branches' real captures before conflict-only integration.
  ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
@@ -281,6 +282,7 @@ for(const [original,artifact,artifactRef] of [
  ['20a654203','d1b-product-stories.jsonl','20a654203'],
  ['7c61708a5','d1b-product-stories.jsonl','7c61708a5'],
  // Preserve both exact-source capture sets before this #572 integration requalification.
+ ['15406fa17','d1b-product-stories.jsonl','15406fa17'],
  ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
  ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
  // Preserve the two real captures before this conflict-only source integration.
@@ -294,9 +296,12 @@ for(const [original,artifact,artifactRef] of [
   // Preserve main's real captures before the PR594 server-evidence sources were integrated.
   ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
   ['743670a0f','d1b-product-stories.jsonl','743670a0f'],
-  // Preserve both branches' exact-source captures before the run-59 conflict-only integration.
+  // Preserve PR707's run-59/exact-head capture and main's PR991/PR594 captures before the final integration recapture.
   ['a46d9ac49','d1b-product-stories.jsonl','a46d9ac49'],
-  ['bd840f2e4','d1b-product-stories.jsonl','bd840f2e4']
+  ['bd840f2e4','d1b-product-stories.jsonl','bd840f2e4'],
+  ['3861f0772','d1b-product-stories.jsonl','3861f0772'],
+  ['a56fd4bd9','d1b-product-stories.jsonl','a56fd4bd9'],
+  ['d506b14d4','d1b-product-stories.jsonl','d506b14d4']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

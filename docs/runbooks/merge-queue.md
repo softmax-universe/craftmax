@@ -7,14 +7,16 @@ manual rebases.
 
 ## Workflow readiness (this repo)
 
-The workflows behind the six required checks run on `merge_group`:
+The workflows behind the five required sub-minute checks run on `merge_group`:
 
 | Required check | Workflow |
 | --- | --- |
-| `regression-gate`, `regression-gate-physical`, `demo` | `.github/workflows/demo.yml` |
+| `regression-gate`, `demo` | `.github/workflows/demo.yml` |
 | `repopt-hygiene` | `.github/workflows/repopt.yml` |
 | `villager-pack` | `.github/workflows/villager.yml` |
 | `require-job-timeouts` | org workflow, `softmax-universe/org-workflows` (already lists `merge_group`; its job is `if: pull_request`, so it reports skipped = passing on queue entries — it only inspects PR-changed workflow files) |
+
+Heavy live-Paper/Fabric physical qualification (`regression-gate-physical`, `paper-smoke`, `fabric-26-4-smoke`, `story-shard`, `paper-conformance-shard`, etc.) runs post-merge in `.github/workflows/paper-soak.yml` on `push: [main]` and every 6 hours (`schedule`).
 
 `github.event.pull_request` is unset on `merge_group`, so PR-only context is
 replaced by the queue payload:
