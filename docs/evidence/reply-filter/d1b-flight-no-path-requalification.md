@@ -63,3 +63,15 @@ Both prior captures remain at their original Git revisions (20a654203 and
 exited 0, empty stderr, and passed `checkStoryExecution`; the 827-file source
 manifest stayed unchanged. Elapsed seconds: 164.921, 162.928, 12.697, 12.302,
 2.195, 2.239. Fixture teardown succeeded. No feature logic or thresholds changed.
+
+## Conflict-only integration of main 4b0068e (run 52)
+
+Preserved the original captures at 3e95d822 and 4b0068e via historical tests.
+Rebuilt the integrated adapter; TaskRunnerTest passes. The new
+`d1b-run52-integration-capture.mjs` executed all six public CLI commands serially
+against an owned disposable loopback Paper 26.4 fixture on private ports
+30665/30666/30675/30680 with fill_area enabled. All exited 0 with empty stderr,
+passed checkStoryExecution, and retained an unchanged 827-file source manifest.
+Elapsed seconds: 167.530, 163.681, 12.715, 12.758, 3.400, 3.083.
+Fixture teardown succeeded. Repopt doctor: 166 checks pass. No feature logic,
+thresholds, or safety gates changed; no repeat cold review was run.
