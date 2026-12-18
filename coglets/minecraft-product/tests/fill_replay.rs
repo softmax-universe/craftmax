@@ -263,3 +263,23 @@ fn enclosing_hut_does_not_reopen_interior_fill() {
         }
     }
 }
+#[test]
+fn thin_hollow_and_solid_fills_are_equivalent() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        let mut hollow: serde_json::Value = serde_json::from_str(FILL).unwrap();
+        hollow["hollow"] = json!(true);
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":FILL},{"skill":"fill_area","args_json":hollow.to_string()}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            plan(&mut h, &corr, FILL);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            let acted = acts(&h);
+            plan(&mut h, &corr, &hollow.to_string());
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}

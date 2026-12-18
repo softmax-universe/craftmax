@@ -234,7 +234,8 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
         });
         let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
             && a["block"] == args["block"]
-            && a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false);
+            && (target.iter().any(|(lo, hi)| hi - lo < 2)
+                || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
         let mut reopened = false;
         for (prior_op, a) in primitives[..i].iter().rev() {
             if *prior_op == "mc.fill_area" && same_fill(a) {
