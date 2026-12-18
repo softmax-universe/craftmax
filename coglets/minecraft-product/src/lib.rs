@@ -684,7 +684,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     report(ctx, &job, "done")?;
                     s.settled = Some(job);
                 } else {
-                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                     s.active = Some(job);
                 }
                 return Ok(());
