@@ -217,7 +217,7 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
 /// inspect compiled build-plan steps in execution order. Only an overlapping mutation
 /// after a completed receipt (or earlier in this batch) reopens its cells.
-fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
     let mut primitives = Vec::new();
     for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
     for (i, (op, args)) in primitives.iter().enumerate() {
