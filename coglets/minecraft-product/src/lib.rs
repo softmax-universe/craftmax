@@ -3,6 +3,7 @@
 mod dispatch;
 mod status;
 pub mod goal_memory;
+mod goal_stack;
 mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
@@ -45,6 +46,8 @@ pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
+    #[serde(default)] goal_stack: Vec<goal_stack::SuspendedGoal>,
+    #[serde(default)] next_goal_uid: u64,
     #[serde(default)]
     fast_policy: fast_policy::Guard,
     seen: BTreeMap<String, u64>,
@@ -83,6 +86,7 @@ struct State {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Job {
+    #[serde(default)] goal_uid: u64,
     #[serde(default)]
     before_receipt: Value,
     #[serde(default)]
@@ -156,6 +160,8 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)] from_suspended: bool,
+    #[serde(default)] from_goal_uid: u64,
     #[serde(default)]
     predictions: Vec<fast_policy::Prediction>,
     id: String,
@@ -178,6 +184,7 @@ impl Job {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Decision {
+    #[serde(default)] pub resume_suspended: Option<bool>,
     pub thought: Option<String>,
     /// Human-readable synthesized goal, excluding confirmation filler.
     #[serde(default)]
@@ -309,7 +316,7 @@ fn request<H: Host>(
     job: &mut Job,
     observation: &Option<String>,
     learned: &[learned::Recipe],
-    surprises: &[String], goals: &[goal_memory::GoalRecord],
+    surprises: &[String], goals: &[goal_memory::GoalRecord], stack: &[goal_stack::SuspendedGoal],
 ) -> Result<(), HostError> {
     if job.rounds >= MAX_ROUNDS {
         return Err(HostError::ResourceExhausted);
@@ -400,14 +407,15 @@ fn request<H: Host>(
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
-            "disposition": "done or needs_help",
+            "disposition": "done or needs_help", "resume_suspended": "true only to answer a question without changing the suspended goal, then resume priority 2. For an imperative edit/replacement use false. You may query read-only facts before answering; never resume after a cancel or edit.",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
             "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. For a fountain with a water basin, declare a separate water requirement with any_of:[\"minecraft:water\"] as well as the requested stone features; stone placements alone cannot satisfy the water feature. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
+        "suspended_goals":goal_stack::prompt_context(stack),
         "output_example": {
-            "thought": null, "goal_title": "Find the named target", "reply": null,
+            "resume_suspended": null, "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
             "actions": null, "build_brief": null, "construction_required": null, "completion_requirements": [], "disposition": "needs_help"
         },
@@ -505,6 +513,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.surprises.push(format!("{reason}:{key}"));
         }
         "host.cancel" => {
+            goal_stack::clear(s, true);
             if let Some((id, previous)) = s.factory_trial.take() {
                 s.learned.retain(|r| r.id != id);
                 let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
@@ -581,6 +590,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let continuing = s.goal.is_some() && (is_confirmation(intent) || nudge);
             if continuing && nudge && command_owner_snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { s.goal_snapshot = command_owner_snapshot.clone(); }
             if !continuing {
+                goal_stack::clear(s, false);
                 s.goal_snapshot = command_owner_snapshot.clone();
                 s.goal_receipts.clear();
             }
@@ -588,7 +598,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 (Some(goal), true) => if nudge { confirmation::append_nudge(goal, intent) } else { goal.clone() },
                 _ => intent.to_owned(),
             };
-            goal_memory::open_goal(&mut s.goals, &e.correlation_id, &active_request, if continuing { s.goal_snapshot.as_ref() } else { command_owner_snapshot.as_ref() }, continuing);
+            let goal_uid = goal_stack::allocate_uid(s);
+            goal_memory::open_goal_with_uid(&mut s.goals, &e.correlation_id, &active_request, if continuing { s.goal_snapshot.as_ref() } else { command_owner_snapshot.as_ref() }, continuing, goal_uid);
             s.goal = Some(active_request.clone());
             let recent_user_requests = s.recent_requests.clone();
             if s.recent_requests.len() >= RECENT_REQUESTS {
@@ -597,6 +608,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.recent_requests
                 .push(clip_chars(intent, RECENT_REQUEST_CHARS));
             let mut job = Job {
+                goal_uid,
                 before_receipt: Value::Null,
                 guard_blocked: false,
                 steer_pending: false,
@@ -661,7 +673,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 && job.concierge_reply.is_none() && !e.payload.contains_key("admission_reply") {
                 concierge::request(ctx, &mut job, &s.observation)?;
             } else {
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
             }
             report(ctx, &job, "planning")?;
             s.active = Some(job);
@@ -684,7 +696,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     report(ctx, &job, "done")?;
                     s.settled = Some(job);
                 } else {
-                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                     s.active = Some(job);
                 }
                 return Ok(());
@@ -696,23 +708,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // budget. Legacy hosts still receive two bounded policy retries.
                 if !matches!(e.payload.get("retryable"), Some(Cbor::Bool(false)))
                     && job.model_errors <= 2 && job.rounds < MAX_ROUNDS {
-                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                     s.active = Some(job);
                     return Ok(());
                 }
+                goal_stack::clear(s, false);
                 say(ctx, "Planning is temporarily unavailable. Progress is saved; ask me to continue when you're ready.", &job.correlation)?;
                 report(ctx, &job, "needs_help")?;
                 s.settled = Some(job);
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
-                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                         s.active = Some(job);
                         return Ok(());
                     }
@@ -725,9 +738,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                         return Ok(());
                     }
                     say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
-                    return report(ctx, &job, "refused");
+                    goal_stack::clear(s, false); return report(ctx, &job, "refused");
                 }
             };
+            let resume_answer = !s.goal_stack.is_empty() && decision.resume_suspended == Some(true) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done));
+            let readonly_lookup_for_resume = !s.goal_stack.is_empty() && !call.is_empty() && call.iter().all(|(op, _)| *op == "mc.query" || op.starts_with("kb."));
+            if resume_answer { return goal_stack::finish_resume_answer(ctx, s, job, &decision); }
+            if !readonly_lookup_for_resume { goal_stack::clear(s, false); }
             if job.construction_required != Some(true) {
                 job.construction_required = decision.construction_required.or(job.construction_required);
             }
@@ -779,8 +796,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 if name == "refine_build_details" { job.finishing_plan = Some(plan.clone()); }
                 else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
                 emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
-                if job.rounds >= MAX_ROUNDS { report(ctx, &job, "bounded")?; }
-                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?; s.active = Some(job); }
+                if job.rounds >= MAX_ROUNDS { goal_stack::clear(s, false); report(ctx, &job, "bounded")?; }
+                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?; s.active = Some(job); }
                 return Ok(());
             }
             job.queue = call.into_iter()
@@ -789,7 +806,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 s.active = Some(job);
             } else if job.guard_blocked {
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 s.active = Some(job);
             } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
@@ -797,18 +814,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.unbuilt_nudges += 1;
                 job.validation_errors.push(json!({"source":"local.validation","code":"construction_missing",
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 s.active = Some(job);
             } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
                 job.feature_nudges += 1;
                 let missing = requirements::missing(&job).join(", ");
                 job.validation_errors.push(json!({"source":"local.validation","code":"building_features_missing",
                     "reason":format!("Missing verified changed-block evidence or declaration for: {missing}. Declare requirements from active_request if unknown; otherwise finish the retained requirements or report a concrete obstruction before claiming done.")}));
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 s.active = Some(job);
             } else {
                 let status = completion_status(&job, &planner_reply, decision.disposition);
-                if status == "answered" { goal_memory::mark_completed(&mut s.goals, &job.correlation); }
+                if status == "answered" { goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid); }
                 report(ctx, &job, status)?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
@@ -823,7 +840,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // This is not an adapter receipt and never counts as completion.
                 job.flight = None;
                 job.queue.clear();
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
             }
             s.active = Some(job);
         }
@@ -839,6 +856,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
+            if flight.from_suspended { return goal_stack::handle_suspended_receipt(ctx, s, job, e); }
             let outcome_parsed = serde_json::from_str::<Value>(text(e, "outcome_json")?).ok();
             let status_str = outcome_parsed
                 .as_ref()
@@ -849,7 +867,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     || (flight.op == "mc.goto" && matches!(status_str, Some("done"))));
             if retire_superseded {
                 job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
@@ -859,8 +877,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
-            {
+            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt) {
+                goal_stack::clear(s, false);
                 say(
                     ctx,
                     "I couldn't confirm what happened, so I paused. Please check the world before we continue.",
@@ -907,13 +925,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let actor_done = verified && !empty_clear && !job.steer_pending && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
-            goal_memory::record_receipt(&mut s.goals, &job.correlation, &flight.op, &flight.args_json, flight.superseded, receipts::receipt_complete(&row), &receipt);
+            goal_memory::record_receipt_by_uid(&mut s.goals, &job.correlation, &flight.op, &flight.args_json, flight.superseded, receipts::receipt_complete(&row), &receipt, job.goal_uid);
             job.receipts.push(row.to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
-            if let Some(reason) = goal_memory::should_stall(&s.goals, &job.correlation) {
-                job.queue.clear(); goal_memory::mark_stalled(&mut s.goals, &job.correlation, &reason);
+            if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
+                job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
                 say(ctx, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
                 s.settled = Some(job); return Ok(());
             }
@@ -925,7 +943,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             // Construction and unclassified tasks still need a spoken planner claim
             // checked against receipt truth; Actor success alone cannot settle them.
-            if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed(&mut s.goals, &job.correlation); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(
@@ -933,9 +951,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "I reached this request's action limit and stopped.",
                     &job.correlation,
                 )?;
-                report(ctx, &job, "bounded")?;
+                goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
             } else {
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }
@@ -953,6 +971,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
     };
     world_memory::migrate(&mut s.builds, &mut s.recent_builds);
     if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::migrate(&mut s.goals, &job.correlation, if job.active_request.is_empty() { &job.intent } else { &job.active_request }, job.command_owner_snapshot.as_ref(), &job.receipts); }
+    goal_stack::backfill_uids(&mut s);
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {
