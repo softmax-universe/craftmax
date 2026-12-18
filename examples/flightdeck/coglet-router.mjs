@@ -255,36 +255,53 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
+  let undoBody;
+  function undoButton(key, part, count) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = part == null ? 'Undo Task' : 'Revert Part';
+    button.disabled = count <= 0;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const { result } = await command({ op: 'creative_restore', turn: activeTurn, job_id: key.job, task_id: key.task, part_id: part });
+        $('admission').textContent = `Restored ${result.restored}/${result.total} cells · ${result.skipped} skipped · ${result.complete ? 'finished' : 'interrupted'}`;
+        if (part != null) { $('input').value = 'Re-steer ' + part + '…'; $('input').focus?.(); }
+      } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+    });
+    return button;
+  }
   const showUndo = snapshot => {
-    const box = $('creative-undo');
-    if (!box) return;
+    const box = $('creative-undo'), work = $('undo-tasks');
+    if (!box || !work) return;
     const ledger = snapshot?.creative_undo;
+    undoBody = ledger?.body;
     box.hidden = !ledger;
-    box.textContent = '';
+    work.hidden = true;
+    box.textContent = work.textContent = '';
     if (!ledger) return;
     const label = document.createElement('p');
     label.textContent = `Creative undo · ${ledger.cells}/${ledger.limit} cells · process-local; unknown cells skipped${ledger.overflow ? ' · cap reached, partial undo only' : ''}`;
     box.append(label);
+    const tasks = new Map();
     for (const group of ledger.parts ?? []) {
+      const { key, cells, unknown, attempted } = group;
+      const count = group.restorable ?? (cells - unknown - attempted);
       const line = document.createElement('div');
-      const key = group.key;
-      const text = document.createElement('span');
-      text.textContent = `${key.job}/${key.task}/${key.part}: ${group.cells} cells, ${group.unknown} unknown · `;
-      line.append(text);
-      for (const [title, part] of [['Revert Part', key.part], ['Undo Task', null]]) {
-        const button = document.createElement('button'); button.type = 'button'; button.textContent = title;
-        button.disabled = group.attempted > 0;
-        button.addEventListener('click', async () => {
-          button.disabled = true;
-          try {
-            const result = await command({op:'creative_restore',turn:activeTurn,job_id:key.job,task_id:key.task,part_id:part});
-            $('admission').textContent = JSON.stringify(result.result);
-            if (part != null) { $('input').value = 'Re-steer ' + part + '…'; $('input').focus?.(); }
-          } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
-        });
-        line.append(button);
-      }
+      line.textContent = `${key.part} · ${key.task.slice(0, 8)} · ${count}/${cells} restorable, ${unknown} unknown · `;
+      line.append(undoButton(key, key.part, count));
       box.append(line);
+      if (group.terminal === true) {
+        const id = JSON.stringify([key.job, key.task]);
+        tasks.set(id, { key, count: (tasks.get(id)?.count ?? 0) + count });
+      }
+    }
+    for (const { key, count } of tasks.values()) {
+      const line = document.createElement('div');
+      line.textContent = `Task ${key.task.slice(0, 8)} · `;
+      line.append(undoButton(key, null, count));
+      work.append(line);
+      work.hidden = false;
     }
   };
   async function submit(op, text) {
@@ -349,9 +366,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
       const { panels: _panels, ...summary } = snapshot;
       $('daemon').textContent = JSON.stringify(summary);
-      showUndo(snapshot);
       if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
       pid = snapshot.pid ?? pid;
+      if (snapshot.sequence < sequence) return;
+      showUndo(snapshot);
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
         Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
         snapshot.retention?.scope === 'daemon_process' && snapshot.retention.per_panel === 128 &&
@@ -361,7 +379,6 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       if (!complete) {
         gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
-      if (snapshot.sequence < sequence) return;
       clear({ paint: false });
       for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
         const data = entry?.data ?? entry;
@@ -392,6 +409,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
         if (sequence >= 0 && envelope.sequence > sequence + 1) gap('Stream gap · history incomplete; waiting for retained snapshot');
         sequence = envelope.sequence;
       }
+      if (type === 'creative.undo') { showUndo(data); return; }
+      if (type === 'fabric.disconnected' || (type === 'fabric.event' && data?.params?.body === undoBody &&
+          (['body.gone', 'body.vanished'].includes(data.method) ||
+           (data.method === 'body.appeared' && data.params.data?.capabilities?.creative !== true)))) showUndo(null);
       const evSummary = compactEvent(type, data);
       ingest('events', evSummary, { raw: { type, data } });
       if (['memory', 'build-plan', 'spend'].includes(type)) ingest(type, data);
@@ -406,7 +427,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       }
     } catch { gap('Invalid daemon event · history incomplete'); }
   }
-  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
   window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); voice.cancel(); });
@@ -438,7 +459,7 @@ export function daemonHTML(mountVoice) {
 </section>
 <div id="splitter" role="separator" aria-label="Resize workspace panes"></div>
 <section id="instrument-rack" aria-label="Telemetry & Build">
-<div id="current-work"><div id="mission-card" data-idle="true"><div class="work-head"><span><strong>Working On:</strong> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
+<div id="undo-tasks" hidden></div><div id="current-work"><div id="mission-card" data-idle="true"><div class="work-head"><span><strong>Working On:</strong> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
 <div id="rack-tabs" role="tablist" aria-label="Telemetry views">
 <button type="button" role="tab" id="tab-build" aria-selected="true" aria-controls="panel-build">Build <span id="badge-build" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-memory" aria-selected="false" aria-controls="panel-memory" tabindex="-1">Memory <span id="badge-memory" class="rack-badge"></span></button>

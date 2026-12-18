@@ -424,12 +424,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     static Result interrupted(String why) { return new Result("failed","interrupted",why,Map.of()); }
     List<Map<String,Object>> scan(int radius, int max) {
+        return scan(radius,max,false);
+    }
+    private List<Map<String,Object>> scan(int radius, int max, boolean airOnly) {
         return BlockScan.scan(position(),radius,max,c -> {
             BlockPos p=new BlockPos(c.x(),c.y(),c.z());
             // Never load chunks for observation.
             if(!level().isInWorldBounds(p) || !level().hasChunkAt(p)) return null;
             BlockState s=level().getBlockState(p);
-            return s.isAir()?null:Map.of("pos",pos(p),"block",blockId(s));
+            return s.isAir()!=airOnly?null:Map.of("pos",pos(p),"block",blockId(s));
         },c -> {
             BlockPos p=new BlockPos(c.x(),c.y(),c.z());
             return visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,Math.min(radius,BlockScan.QUERY_RADIUS));
@@ -509,6 +512,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             return new BlockScan.Cell(((Number)p.get("x")).intValue(),((Number)p.get("y")).intValue(),
                 ((Number)p.get("z")).intValue()).distanceSquared(at)<=16;
         }).toList();
+        // Positive pre-images for nearby creative work. Keep the existing solid
+        // scan, near and nearest_blocks budgets intact. Missing cells stay unknown.
+        if (online && runtime.creativeHelper) {
+            observed = new ArrayList<>(observed);
+            observed.addAll(scan(5, BlockScan.MAX_BLOCKS, true));
+        }
         result.put("owner",owner); result.put("near",near); result.put("scan",observed); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {

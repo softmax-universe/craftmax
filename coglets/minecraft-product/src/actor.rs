@@ -113,9 +113,19 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "steps") { return Err(bad()); }
             let steps = m["steps"].as_array().filter(|s| (1..=256).contains(&s.len())).ok_or_else(bad)?;
             let compiled: Result<Vec<Value>, HostError> = steps.iter().map(|item| {
-                let step: Step = serde_json::from_value(item.clone()).map_err(|_| bad())?;
+                let mut primitive = item.clone();
+                let part = primitive.as_object_mut().ok_or_else(bad)?.remove("part_id");
+                let step: Step = serde_json::from_value(primitive).map_err(|_| bad())?;
                 let (op, step_args) = compile_build_step(&step)?;
-                Ok(json!({"op": op, "args": step_args}))
+                let mut compiled = json!({"op": op, "args": step_args});
+                if let Some(id) = part {
+                    let name = id.as_str().ok_or_else(bad)?;
+                    if name.trim().is_empty() || name.len() > 64 || name.chars().any(char::is_control) {
+                        return Err(bad());
+                    }
+                    compiled["part_id"] = json!(name.trim());
+                }
+                Ok(compiled)
             }).collect();
             return Ok(Some(json!({"program": name, "params": {"steps": compiled?}})));
         }

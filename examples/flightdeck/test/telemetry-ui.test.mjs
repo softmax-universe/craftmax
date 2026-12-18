@@ -4,13 +4,14 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser() {
+function browser(respond) {
   const nodes = new Map(), spoken = [], requests = [];
   const node = id => {
     if (!nodes.has(id)) {
       const calls = [], handlers = {};
       const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
-      nodes.set(id, { textContent: '', value: '', width: 900, height: 420, calls, handlers,
+      nodes.set(id, { get textContent() { return this.text ?? ''; },
+        set textContent(value) { this.text = value; this.children.length = 0; }, value: '', width: 900, height: 420, calls, handlers,
         getContext: () => context, setPointerCapture() {}, children: [],
         append(child) { this.children.push(child); },
         addEventListener(type, callback) { handlers[type] = callback; } });
@@ -28,7 +29,7 @@ function browser() {
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
     spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node, createElement: () => node(randomUUID()) }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
+    document: { getElementById: node, createElement: () => node(randomUUID()) }, fetch: (...args) => { requests.push(args); if (respond) return respond(...args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -280,14 +281,63 @@ test('Creative undo controls consume only daemon ledger snapshots and never infe
   ui.snapshot(1);
   assert.equal(box.hidden, true);
   ui.stream.emit('snapshot', { pid: 10, sequence: 2, panels: {}, creative_undo: {
-    cells: 2, limit: 4096, overflow: true, parts: [{ key: { job: 'j', task: 't', part: 'roof' }, cells: 2, unknown: 1, attempted: 0 }]
+    cells: 2, limit: 4096, overflow: true, parts: [{ key: { job: 'j', task: 't', part: 'roof' }, terminal: true, cells: 2, unknown: 1, attempted: 0 }]
   }});
   assert.equal(box.hidden, false);
   assert.match(box.children[0].textContent, /unknown cells skipped.*cap reached/);
-  const buttons = box.children[1].children.slice(1);
+  const buttons = [...box.children[1].children, ...ui.node('undo-tasks').children[0].children];
   assert.deepEqual(buttons.map(b => b.textContent), ['Revert Part', 'Undo Task']);
   assert.ok(buttons.every(b => !b.disabled));
   assert.equal(ui.requests.length, 0);
   ui.snapshot(3);
   assert.equal(box.hidden, true);
+});
+
+test('live Creative work, part request, confirmed voxel patch, task eligibility and capability loss', async () => {
+  const ui = browser(() => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }));
+  const box = ui.node('creative-undo');
+  const pos = { x: 1, y: 67, z: 3 };
+  const parts = ['Roof', 'Walls'].map(part => ({
+    key: { job: 'j', task: 't', part }, cells: 1, attempted: 0, unknown: 0, terminal: false
+  }));
+  const update = () => ui.event('creative.undo', { creative_undo: { body: 'h_pip', cells: 2, limit: 4096, parts } });
+  ui.snapshot(1);
+  ui.event('build-plan', { voxels: [pos, { ...pos, y: 65 }] });
+  update();
+  assert.equal(box.hidden, false);
+  assert.deepEqual(box.children[1].children.map(b => b.textContent), ['Revert Part']);
+  await box.children[1].children[0].handlers.click();
+  assert.equal(ui.requests.length, 1);
+  const [url, options] = ui.requests[0];
+  assert.equal(url, '/api/command');
+  const { turn, ...command } = JSON.parse(options.body);
+  assert.match(turn, /^[a-f0-9]{32}$/);
+  assert.deepEqual(command, { op: 'creative_restore', job_id: 'j', task_id: 't', part_id: 'Roof' });
+  assert.equal(ui.node('input').value, 'Re-steer Roof…');
+  assert.match(ui.node('build-summary').textContent, /2\/2/);
+  const restore = { pos, from: 'minecraft:oak_planks', to: 'minecraft:air' };
+  ui.event('build-plan', { source: 'actor', restore });
+  assert.match(ui.node('build-summary').textContent, /2\/2/);
+  ui.event('build-plan', { source: 'adapter', restore });
+  assert.match(ui.node('build-summary').textContent, /confirmed restores.*1\/1/);
+  ui.event('build-plan', { source: 'adapter', restore: { pos, to: 'minecraft:stone' } });
+  assert.match(ui.node('build-summary').textContent, /confirmed restores.*2\/2/);
+  parts.forEach(p => { p.terminal = true; });
+  parts[0].attempted = 1;
+  update();
+  const tasks = ui.node('undo-tasks').children.flatMap(row => row.children).filter(b => b.textContent === 'Undo Task');
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].disabled, false);
+  await tasks[0].handlers.click();
+  assert.equal(JSON.parse(ui.requests[1][1].body).part_id, null);
+  ui.event('creative.undo', { creative_undo: null });
+  assert.equal(box.hidden, true);
+  update();
+  ui.event('fabric.event', { method: 'body.appeared', params: { body: 'h_pip', data: { capabilities: {} } } });
+  assert.equal(box.hidden, true);
+  assert.equal(ui.node('undo-tasks').hidden, true);
+  update();
+  ui.event('fabric.disconnected', {});
+  assert.equal(box.hidden, true);
+  assert.equal(box.children.length, 0);
 });

@@ -65,6 +65,25 @@ class FabricSandboxTest {
         body.refreshOwner();
     }
 
+    @Test void creativeStateExplicitlyObservesOnlyLoadedVisibleAirWithinBudget() {
+        BlockPos hidden = new BlockPos(0,65,0), unloaded = new BlockPos(-1,64,0);
+        doReturn(false).when(body).visible(any(),eq(hidden),anyDouble());
+        when(f.level.hasChunkAt(unloaded)).thenReturn(false);
+        // configure() stubs the normal non-air scan to empty.
+        var state = body.state();
+        var scan = (List<?>)state.get("scan");
+        assertFalse(scan.isEmpty());
+        assertTrue(scan.size() <= BlockScan.MAX_BLOCKS);
+        assertTrue(scan.contains(Map.of("pos",FabricBody.pos(f.target),"block","minecraft:air")));
+        for (var row : scan) {
+            var cell = (Map<?,?>)row;
+            assertEquals("minecraft:air",cell.get("block"));
+            assertNotEquals(FabricBody.pos(hidden),cell.get("pos"));
+            assertNotEquals(FabricBody.pos(unloaded),cell.get("pos"));
+        }
+        assertEquals(List.of(),state.get("near"));
+    }
+
     @Test void defaultPolicyAllowsWholeWorldWithoutClaimButKeepsSurvivalAndOnlineGates() throws Exception {
         Properties config=new Properties(); config.setProperty("port","0");
         var defaults=new FabricRuntime(f.runtime.server,dir,config);

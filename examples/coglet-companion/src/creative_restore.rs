@@ -20,6 +20,9 @@ fn args(row: &Value) -> Option<(&'static str, Value)> {
         block,
         "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
     ) {
+        if row["expected_block"].is_string() {
+            a["expectedBlock"] = row["expected_block"].clone();
+        }
         Some(("mc.dig", a))
     } else {
         a["block"] = json!(block);
@@ -29,6 +32,7 @@ fn args(row: &Value) -> Option<(&'static str, Value)> {
 pub async fn run(
     fabric: &Fabric,
     telemetry: &Shared,
+    events: &tokio::sync::broadcast::Sender<Value>,
     job: &str,
     task: &str,
     part: Option<&str>,
@@ -77,6 +81,7 @@ pub async fn run(
                 return Err("restore fenced".into());
             }
             t.undo.attempt(&scope, &row);
+            t.publish_undo(events);
         }
         let receipt = fabric
             .call(
@@ -84,13 +89,27 @@ pub async fn run(
                 json!({"body":scope["body"],"args":a,"deadline_s":10,"_restore_fence":expected}),
             )
             .await?;
-        let changed = inner(&receipt)["evidence"]["changed"]
+        let change = inner(&receipt)["evidence"]["changed"]
             .as_array()
-            .is_some_and(|rs| {
+            .and_then(|rs| {
                 rs.iter()
-                    .any(|r| r["pos"] == row["pos"] && r["to"] == row["prior_block"])
+                    .find(|r| r["pos"] == row["pos"] && r["to"] == row["prior_block"])
             });
-        let ok = done(&receipt) && changed;
+        let ok = done(&receipt) && change.is_some();
+        {
+            let mut t = telemetry.lock().map_err(|_| "inspection poisoned")?;
+            if ok && crate::creative_undo::scope(&t, &t.selected) == scope {
+                let _ = events.send(t.retain(
+                    "build-plan",
+                    json!({
+                        "source":"adapter","restore":change,"job":job,"task":task,"part":part
+                    }),
+                ));
+            }
+            if !fenced(&t, &expected) {
+                return Err("restore fenced".into());
+            }
+        }
         receipts.push(receipt);
         if !ok {
             break;

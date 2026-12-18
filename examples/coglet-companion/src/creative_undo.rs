@@ -22,6 +22,7 @@ struct Cell {
     prior: Option<String>,
     written: String,
     attempted: bool,
+    terminal: bool,
 }
 #[derive(Default)]
 pub struct Ledger {
@@ -42,11 +43,16 @@ pub fn fence(t: &crate::telemetry::Telemetry) -> Value {
     json!({"scope":scope(t,&t.selected),"selection_epoch":t.selection_epoch,
         "owner":{ "player":t.state["data"]["owner"]["player"],"stop_epoch":t.state["data"]["owner"]["stop_epoch"],"presence_epoch":t.state["data"]["owner"]["presence_epoch"],"delegation_epoch":t.state["data"]["owner"]["delegation_epoch"]}})
 }
-pub fn fenced(t: &crate::telemetry::Telemetry, expected: &Value) -> bool {
+pub fn eligible(t: &crate::telemetry::Telemetry) -> bool {
     creative(t, &t.selected)
+        && t.session.is_string()
+        && t.state["data"]["owner"]["player"].is_string()
+        && t.state["data"]["owner"]["stop_epoch"].is_string()
         && t.state["data"]["owner"]["online"] == true
         && t.state["body"] == t.selected
-        && fence(t) == *expected
+}
+pub fn fenced(t: &crate::telemetry::Telemetry, expected: &Value) -> bool {
+    eligible(t) && fence(t) == *expected
 }
 impl Capture {
     pub fn new(scope: Value, key: Value, scan: &Value) -> Self {
@@ -74,9 +80,15 @@ impl Ledger {
             let (Some(p), Some(block)) = (pos(&row["pos"]), row["to"].as_str()) else {
                 continue;
             };
-            if let Some(cell) = self.cells.iter_mut().rev().find(|c| {
-                c.scope == capture.scope && c.key == capture.key && c.pos == p && !c.attempted
-            }) {
+            // Merge consecutive writes to this coordinate only. A different
+            // part writing in between must remain visible to conflict checks.
+            if let Some(cell) = self
+                .cells
+                .iter_mut()
+                .rev()
+                .find(|c| c.scope == capture.scope && c.pos == p)
+                .filter(|c| c.key == capture.key && !c.attempted)
+            {
                 cell.written = block.into();
                 continue;
             }
@@ -88,28 +100,59 @@ impl Ledger {
                 scope: capture.scope.clone(),
                 key: capture.key.clone(),
                 pos: p,
-                prior: capture.before.get(&p).cloned(),
+                // A stale scan cannot override the adapter's actual pre-write state.
+                prior: capture
+                    .before
+                    .get(&p)
+                    .filter(|b| row["from"] == b.as_str())
+                    .cloned(),
                 written: block.into(),
                 attempted: false,
+                terminal: false,
             });
         }
     }
+    pub fn set_terminal(&mut self, task: &Value, terminal: bool) {
+        for cell in &mut self.cells {
+            if cell.key["task"] == *task {
+                cell.terminal = terminal;
+            }
+        }
+    }
+    pub fn available(&self, scope: &Value, job: &str, task: &str, part: Option<&str>) -> bool {
+        let terminal = self.cells.iter().any(|c| {
+            c.scope == *scope && c.key["job"] == job && c.key["task"] == task && c.terminal
+        });
+        (part.is_some() || terminal)
+            && self.plan(scope, job, task, part).iter().any(|row| {
+                row["conflict"] != true
+                    && row["attempted"] != true
+                    && row["prior_block"] != "unknown"
+            })
+    }
     pub fn summary(&self, scope: &Value) -> Value {
         let mut groups = BTreeMap::<String, Value>::new();
+        let mut latest = BTreeMap::new();
+        for c in self.cells.iter().filter(|c| c.scope == *scope) {
+            latest.insert(c.pos, &c.key);
+        }
         for c in self.cells.iter().filter(|c| c.scope == *scope) {
             let key = c.key.to_string();
-            let g = groups
-                .entry(key)
-                .or_insert_with(|| json!({"key":c.key,"cells":0,"unknown":0,"attempted":0}));
+            let g = groups.entry(key).or_insert_with(
+                || json!({"key":c.key,"terminal":c.terminal,"restorable":0,"cells":0,"unknown":0,"attempted":0}),
+            );
             g["cells"] = json!(g["cells"].as_u64().unwrap() + 1);
             if c.prior.is_none() {
                 g["unknown"] = json!(g["unknown"].as_u64().unwrap() + 1);
+            }
+            if c.prior.is_some() && !c.attempted && latest[&c.pos] == &c.key {
+                g["restorable"] = json!(g["restorable"].as_u64().unwrap() + 1);
             }
             if c.attempted {
                 g["attempted"] = json!(g["attempted"].as_u64().unwrap() + 1);
             }
         }
-        json!({"scope":"daemon_process","limit":CAP,"cells":self.cells.len(),"overflow":self.overflow,"parts":groups.into_values().collect::<Vec<_>>()})
+        json!({"scope":"daemon_process","body":scope["body"],"limit":CAP,"cells":self.cells.len(),"overflow":self.overflow,"parts":groups.into_values().collect::<Vec<_>>()})
     }
     // The earliest selected pre-image and latest selected write win per cell.
     // A later unselected write is a conflict, never permission to undo another task.
@@ -128,14 +171,9 @@ impl Ledger {
             row["expected_block"] = json!(c.written);
             row["attempted"] = json!(row["attempted"] == true || c.attempted);
         }
-        for (p, row) in &mut cells {
-            if let Some(latest) = self
-                .cells
-                .iter()
-                .rev()
-                .find(|c| c.scope == *scope && c.pos == *p)
-            {
-                row["conflict"] = json!(!selected(latest));
+        for c in self.cells.iter().filter(|c| c.scope == *scope) {
+            if let Some(row) = cells.get_mut(&c.pos) {
+                row["conflict"] = json!(!selected(c));
             }
         }
         cells.into_values().collect()
@@ -168,7 +206,9 @@ mod tests {
             key("p"),
             &json!([{"pos":{"x":1,"y":0,"z":0},"block":"minecraft:stone"}]),
         );
-        l.record(cap.clone(), &receipt(1, "minecraft:air"));
+        let mut dug = receipt(1, "minecraft:air");
+        dug["result"]["result"]["evidence"]["changed"][0]["from"] = json!("minecraft:stone");
+        l.record(cap.clone(), &dug);
         l.record(cap, &receipt(2, "minecraft:dirt"));
         let rows = l.plan(&json!("s"), "j", "t", None);
         assert_eq!(rows.len(), 2);
@@ -201,6 +241,7 @@ mod tests {
         }
         let p = l.plan(&json!("s"), "j", "t", Some("p"));
         assert_eq!(p[0]["conflict"], true);
+        assert_eq!(l.summary(&json!("s"))["parts"][0]["restorable"], 0);
         let all = l.plan(&json!("s"), "j", "t", None);
         assert_eq!(all.len(), 1);
         l.attempt(&json!("s"), &all[0]);

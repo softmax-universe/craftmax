@@ -39,13 +39,24 @@ impl Fabric {
             return Err("Fabric URL must be a loopback ws endpoint".into());
         }
         let config = WebSocketConfig::default().max_message_size(Some(1_048_576));
-        let (mut socket, _) = tokio::time::timeout(
+        let (socket, _) = tokio::time::timeout(
             Duration::from_secs(5),
             tokio_tungstenite::connect_async_with_config(url, Some(config), false),
         )
         .await
         .map_err(|_| "Fabric connect timeout")?
         .map_err(|e| e.to_string())?;
+        Self::attach(socket, token, events, telemetry, paused).await
+    }
+    pub(crate) async fn attach<
+        S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+    >(
+        mut socket: tokio_tungstenite::WebSocketStream<S>,
+        token: String,
+        events: broadcast::Sender<Value>,
+        telemetry: crate::telemetry::Shared,
+        paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<Self> {
         socket
             .send(Message::Text(
                 json!({"jsonrpc":"2.0","id":"hello","method":"hello",
@@ -109,14 +120,20 @@ impl Fabric {
                                 let _=reply.send(Err("restore dispatch fenced".into())); continue;
                             }
                         }
-                        let part = params.as_object_mut().and_then(|p|p.remove("_undo_part"));
+                        let part = params["args"].as_object_mut().and_then(|p|p.remove("_undo_part"));
+                        if method == "mc.stop" && restore.is_none() {
+                            if let Ok(mut t) = telemetry.lock() {
+                                if params["body"] == t.selected { t.selection_epoch += 1; }
+                            }
+                        }
                         let capture = if restore.is_none() && matches!(method.as_str(),"mc.place"|"mc.dig"|"mc.fill_area"|"mc.clear_area"|"mc.blueprint") {
                             telemetry.lock().ok().and_then(|t| {
                                 let body=&params["body"];
                                 let action=&params["_product_action"];
                                 if !crate::creative_undo::creative(&t,body) || action.is_null() {return None;}
                                 Some(crate::creative_undo::Capture::new(crate::creative_undo::scope(&t,body),
-                                    json!({"job":t.product["active"]["correlation"],"task":action,"part":part.unwrap_or_else(||json!(format!("{}:{}",method,params["args"])))}),
+                                    json!({"job":t.product["active"]["correlation"],"task":t.binding["turn"],
+                                        "part":part.unwrap_or_else(||json!("Build"))}),
                                     &t.state["data"]["scan"]))
                             })
                         } else {None};
@@ -164,7 +181,10 @@ impl Fabric {
                                 if let Some(id) = v["id"].as_str() {
                                     if let Some(reply) = pending.remove(id) {
                                         if let Some(capture)=captures.remove(id) {
-                                            if let Ok(mut t)=telemetry.lock() {t.undo.record(capture,&v);}
+                                            if let Ok(mut t)=telemetry.lock() {
+                                                t.undo.record(capture,&v);
+                                                t.publish_undo(&events);
+                                            }
                                         }
                                         let op=operations.remove(id).unwrap_or_default();
                                         let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
@@ -173,7 +193,11 @@ impl Fabric {
                                     }
                                 } else {
                                     if let Ok(mut t)=telemetry.lock(){
+                                        let before = crate::creative_undo::fence(&t);
                                         t.wire(&v);
+                                        if before != crate::creative_undo::fence(&t) || matches!(v["method"].as_str(), Some("body.appeared" | "body.gone" | "body.vanished")) {
+                                            t.publish_undo(&events);
+                                        }
 
                                     }
                                     let _ = events.send(json!({"type":"fabric.event","data":v}));

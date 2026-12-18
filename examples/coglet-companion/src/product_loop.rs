@@ -3,7 +3,7 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
-mod program;
+pub(crate) mod program;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},

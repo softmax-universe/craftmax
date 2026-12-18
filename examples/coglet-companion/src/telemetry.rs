@@ -101,6 +101,13 @@ impl Telemetry {
             }
         }
         for a in journal["actions"].as_array().into_iter().flatten() {
+            if a["capability"] == "product.report" {
+                let terminal = matches!(
+                    a["args"]["status"].as_str(),
+                    Some("done" | "answered" | "cancelled")
+                );
+                self.undo.set_terminal(&a["args"]["mission"], terminal);
+            }
             if a["capability"] == "face.say" {
                 if let (Some(id), Some(text)) = (a["id"].as_str(), a["args"]["text"].as_str()) {
                     self.chat(id, "cogent", text)?;
@@ -134,6 +141,12 @@ impl Telemetry {
     pub fn wire(&mut self, wire: &Value) {
         if wire["method"] == "body.stopped" {
             let body = &wire["params"]["body"];
+            if *body == self.selected {
+                self.selection_epoch += 1;
+                if self.binding["body"] == *body {
+                    self.undo.set_terminal(&self.binding["turn"], true);
+                }
+            }
             if let Some(epoch) = wire["params"]["data"]["stop_epoch"].as_str() {
                 if let Some(state) = body.as_str().and_then(|id| self.states.get_mut(id)) {
                     state["data"]["owner"]["stop_epoch"] = json!(epoch);
@@ -170,6 +183,12 @@ impl Telemetry {
             // A state is authenticated by this connection, but cannot establish a roster.
         }
         if wire["method"] == "body.appeared" {
+            if self.selected == wire["params"]["body"]
+                && wire["params"]["data"]["capabilities"]["creative"] != true
+                && crate::creative_undo::creative(self, &self.selected)
+            {
+                self.selection_epoch += 1;
+            }
             if let Some(bodies) = self.bodies.as_array_mut() {
                 bodies.retain(|b| b["body"] != wire["params"]["body"]);
                 bodies.push(wire["params"].clone());
@@ -281,8 +300,12 @@ impl Telemetry {
         }
         frame
     }
+    pub fn publish_undo(&mut self, events: &tokio::sync::broadcast::Sender<Value>) {
+        let data = json!({"creative_undo":self.undo_view()});
+        let _ = events.send(self.retain("creative.undo", data));
+    }
     pub fn undo_view(&self) -> Value {
-        if crate::creative_undo::creative(self, &self.selected) {
+        if crate::creative_undo::eligible(self) {
             self.undo
                 .summary(&crate::creative_undo::scope(self, &self.selected))
         } else {
