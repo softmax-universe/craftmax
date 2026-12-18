@@ -18,6 +18,12 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
     '-Xlinker','__info_plist','-Xlinker','Info.plist'],{cwd,stdio:['ignore','pipe','pipe']});
   let errors='';compiler.stderr.on('data',chunk=>errors+=chunk);
   assert.equal((await once(compiler,'close'))[0],0,errors);
+  await t.test('Right Option yields to Softmax without changing V',async()=>{
+    const child=spawn(path,['--check-yield'],{stdio:['ignore','pipe','pipe']});
+    let errors='';child.stderr.on('data',chunk=>errors+=chunk);
+    assert.equal((await once(child,'close'))[0],0,errors);
+    assert.match(errors,/Softmax key yield checks passed/);
+  });
   const gestures=spawn(path,['--check-gestures'],{stdio:['ignore','pipe','pipe']});
   let diagnostics='';gestures.stderr.on('data',chunk=>diagnostics+=chunk);
   assert.equal((await once(gestures,'close'))[0],0,diagnostics);

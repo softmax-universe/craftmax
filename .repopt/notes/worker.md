@@ -95,7 +95,7 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 
 - Deck: counts≠ACKs; visible Errors only. UI checks/pins: Deck README. Retire native context on owner transfer. Publish after selection with inspector scope.
 
-- PTT: `examples/macos-ptt/README.md` defines PCM/STT, fallback, fencing and native acceptance; all instructions remain active. Smoke≠acoustics.
+- PTT: `examples/macos-ptt/README.md`: PCM/STT, fencing, native acceptance. Right Option yields dynamically to live Softmax.app; V is unchanged. Native `--check-yield` checks policy without devices, not live app/acoustics.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - Homestead: `skills/cogent/README.md`; offline/Node tests≠Paper qualification.
