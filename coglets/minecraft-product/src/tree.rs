@@ -19,6 +19,9 @@ pub(super) fn steps(args: &Value) -> Result<Vec<Value>, HostError> {
     // Topper first, before foliage can obstruct access. Never repair logs through a solid leaf slab.
     fill(x,y,z,x,y+3,z,"minecraft:spruce_log")?;
     fill(x,y+4,z,x,y+4,z,"minecraft:glowstone")?;
+    // Presents before the low overhang; all writes remain disjoint.
+    fill(x-1,y,z-1,x-1,y,z,"minecraft:blue_wool")?;
+    fill(x+1,y,z,x+1,y,z+1,"minecraft:blue_wool")?;
     for (height, r) in [(y+1,2),(y+2,2),(y+3,1)] {
         for (x1,z1,x2,z2) in [(x-r,z-r,x+r,z-1),(x-r,z+1,x+r,z+r),
             (x-r,z,x-1,z),(x+1,z,x+r,z)] {

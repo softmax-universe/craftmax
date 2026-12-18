@@ -13,9 +13,12 @@ fn tree_recipe_never_overwrites_trunk_and_has_three_complete_narrowing_tiers() {
     let (op, wire) = recipe(json!({"tree":{"x":344,"y":77,"z":8}})).unwrap();
     assert_eq!(op, "actor.assign_program");
     let steps = wire["params"]["steps"].as_array().unwrap();
-    assert_eq!(steps.len(), 14);
+    assert_eq!(steps.len(), 16);
     assert_eq!(steps[0]["args"]["block"], "minecraft:spruce_log");
     assert_eq!(steps[1]["args"]["block"], "minecraft:glowstone");
+    assert_eq!(steps[2]["args"]["block"], "minecraft:blue_wool");
+    assert_eq!(steps[3]["args"]["block"], "minecraft:blue_wool");
+    assert!(steps[4..].iter().all(|s| s["args"]["block"] == "minecraft:spruce_leaves"));
     let mut cells = BTreeMap::new();
     for step in steps {
         assert_eq!(step["op"], "mc.fill_area");
@@ -49,21 +52,51 @@ fn tree_recipe_rejects_unbounded_or_mixed_arguments() {
         assert!(recipe(json!({"tree":{"x":x,"y":2043,"z":x}})).is_ok());
     }
 }
-#[test]
-fn compact_tree_dispatches_and_confirmed_geometry_passes_completion_gate() {
+fn completed_tree(status: &str, foliage: bool) -> MemoryHost {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
-    h.event(USER, "user.request", json!({"intent":"Build a Christmas tree here.",
+    h.event(USER, "user.request", json!({"intent":"Build a Christmas tree here with a glowstone star and blue-wool presents.",
         "advertised_ops":["mc.fill_area"],
         "owner_snapshot_json":json!({"looking_at":{"x":344,"y":76,"z":8}}).to_string()}), &corr).unwrap();
     let id = h.models.last().unwrap().id.clone();
-    h.plan(&id, json!({"skill":"build_plan","args_json":json!({"tree":{"x":344,"y":77,"z":8}}).to_string()}));
+    let requirements = ["spruce_log", "spruce_leaves", "glowstone", "blue_wool"].map(|b|
+        json!({"name":b,"any_of":[format!("minecraft:{b}")]}));
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({
+        "construction_required":true,"completion_requirements":requirements,
+        "action":{"skill":"build_plan","args_json":json!({"tree":{"x":344,"y":77,"z":8}}).to_string()}}).to_string()}), &corr).unwrap();
     let action = h.actions.iter().find(|a| a.capability=="actor.assign_program").expect("compact recipe dispatch");
     let id = action.id.clone();
+    let (_, wire) = recipe(json!({"tree":{"x":344,"y":77,"z":8}})).unwrap();
+    let mut changed = Vec::new();
+    for step in wire["params"]["steps"].as_array().unwrap() {
+        let a = &step["args"];
+        if !foliage && a["block"] == "minecraft:spruce_leaves" { continue; }
+        for x in a["x"].as_i64().unwrap()..=a["x2"].as_i64().unwrap() {
+            for y in a["y"].as_i64().unwrap()..=a["y2"].as_i64().unwrap() {
+                for z in a["z"].as_i64().unwrap()..=a["z2"].as_i64().unwrap() {
+                    changed.push(json!({"pos":{"x":x,"y":y,"z":z},"from":"minecraft:air","to":a["block"]}));
+                }
+            }
+        }
+    }
     h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
-        "status":"done","evidence":{"changed":[{"pos":{"x":344,"y":77,"z":8}}]}}}).to_string()}),&corr).unwrap();
+        "status":status,"code":if status=="done" {"program_done"} else {"interrupted"},
+        "evidence":{"changed":changed}}}).to_string()}),&corr).unwrap();
     let id = h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"construction_required":true,"completion_requirements":[],
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({
         "reply":"Done.","disposition":"done"}).to_string()}),&corr).unwrap();
-    assert!(h.actions.iter().any(|a| a.capability=="product.report" && a.args["status"].as_text()==Some("answered")), "{}", String::from_utf8_lossy(&h.files["/data/minecraft-product.json"]));
+    h
+}
+#[test]
+fn compact_tree_dispatches_and_confirmed_geometry_passes_completion_gate() {
+    let h = completed_tree("done", true);
+    assert!(h.actions.iter().any(|a| a.capability=="product.report" && a.args["status"].as_text()==Some("answered")),
+        "{}", String::from_utf8_lossy(&h.files["/data/minecraft-product.json"]));
+}
+#[test]
+fn interrupted_or_missing_foliage_cannot_complete_tree() {
+    for (status, foliage) in [("failed",false),("done",false)] {
+        let h = completed_tree(status, foliage);
+        assert!(!h.actions.iter().any(|a| a.capability=="product.report" && a.args["status"].as_text()==Some("answered")));
+    }
 }
