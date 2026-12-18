@@ -20,7 +20,7 @@ function fixture({enabled=true,run}={}) {
     secondView:enabled?createSecondView(actor,observer):null,
     observe:()=>({sessionId:'s',sequence:++sequence,connected:!closed,
       own:{pos:{x:0,y:64,z:0},hp:20,dead:false},gui:{type:'player_inventory'},inventory:[],near:[],view:[],entities:[],held:null}),
-    inspectBlock:()=>({sessionId:'s',sequence:++sequence,pos:p,block:actor.name,visible:true,distance:2}),
+    inspectBlock:()=>({sessionId:'s',sequence:++sequence,pos:p,block:actor.name,visible:true,distance:2,eyeDistance:2}),
     inspectDrops:()=>[],
     port:{quarantined:false,async run(){calls++;actor.name='air';await run?.({actor,observer});return {status:'done',completion:'observed_effect',cleanup:'released',evidence:{target:{...p,block:'stone'}}};},async stop(){}},
     async close(){closed=true;},

@@ -78,10 +78,12 @@ export function createTaskPort({ body, frame, sessionId = randomUUID(), now = ()
           // still validate operation-specific evidence against its fresh observations.
           if (record.reason) return { ...clone(receipt), status: record.reason === 'deadline' ? 'timed_out' : record.reason === 'protection_refused' ? 'failed' : record.reason === 'not_in_claim' ? 'rejected' : 'cancelled', code: record.reason };
           if (receipt.status === 'done' && protection?.confirmed && !protection.confirmed()) {
+            if (protection.rejected?.()) return { ...clone(receipt), status: 'failed', code: 'protection_refused' };
             // Executor is released, but local prediction is not a server effect.
             // Retain the slot and callbacks up to the original outer deadline.
             await sleep(pollMs); continue;
           }
+          protection?.complete?.(receipt);
           return clone(receipt);
         }
         // A terminal-but-not-unwound executor is still the sole input owner.

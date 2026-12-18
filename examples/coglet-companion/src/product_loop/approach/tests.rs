@@ -334,10 +334,12 @@ fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach(
         );
         assert_eq!(
             pair[0]["params"]["deadline_s"],
-            if pair[0]["params"]["args"]["y"] == 79 || pair[0]["params"]["args"]["y"] == 76 {
-                1
-            } else {
-                15
+            match pair[0]["params"]["args"]["y"].as_i64() {
+                Some(79 | 76) => 1,
+                // The overhead stance keeps the full flight; later lateral
+                // fallbacks are bounded so one blocked side cannot starve the rest (#1143).
+                Some(80) => 15,
+                _ => 3,
             }
         );
         assert_eq!(pair[1]["method"], "mc.place");
@@ -647,3 +649,5 @@ fn run_op_responder(
 }
 #[path = "tests/dig.rs"]
 mod dig_tests;
+#[path = "tests/side_timeout.rs"]
+mod side_timeout;

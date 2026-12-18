@@ -2284,6 +2284,9 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
         "block": {
           "$ref": "../defs.json#/$defs/resource_id"
         },
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
         "face": {
           "enum": [
             "top",
@@ -4846,6 +4849,113 @@ Kind: task. Done code: `traded`. Source: `spec/v0.1/ops/mc.trade.json`.
 }
 ```
 
+### mc.vein_mine
+
+Optional Fabric survival act: sequential protected timed digs of one connected block kind, 26-neighbour BFS within Chebyshev radius (default 8, max 8), at most max blocks (default 64). Never loads chunks or moves to hidden ore; each cell must be reachable and visible.
+
+Kind: task. Done code: `vein_mined`. Source: `spec/v0.1/ops/mc.vein_mine.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "vein_mined"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "held": {
+              "$ref": "../defs.json#/$defs/held_or_null"
+            }
+          },
+          "required": [
+            "changed",
+            "held"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.vein_mine.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional Fabric survival act: sequential protected timed digs of one connected block kind, 26-neighbour BFS within Chebyshev radius (default 8, max 8), at most max blocks (default 64). Never loads chunks or moves to hidden ore; each cell must be reachable and visible.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "max": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "radius": {
+          "maximum": 8,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.vein_mine params",
+  "type": "object"
+}
+```
+
 ### mc.view_container
 
 List only the contents of a container the owner may open, within reach and claim.
@@ -5484,6 +5594,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.till_sow": "sown",
     "mc.torch": "lit",
     "mc.trade": "traded",
+    "mc.vein_mine": "vein_mined",
     "mc.view_container": "container_viewed",
     "menu.open": "menu_opened",
     "villager.look": "looked",
@@ -5563,6 +5674,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "smelted",
       "lit",
       "harvested",
+      "vein_mined",
       "sown",
       "explored",
       "attacked",
@@ -6489,6 +6601,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "smelted",
             "lit",
             "harvested",
+            "vein_mined",
             "sown",
             "explored",
             "attacked",

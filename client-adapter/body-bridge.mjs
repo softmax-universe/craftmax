@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { createTaskPort, PortError } from './task-port.mjs';
 import { attachGuard } from './guard.mjs';
+import { createPlacementEvidence } from './block-evidence.mjs';
 import { createSecondView } from './second-view.mjs';
 import { installCancellableOpen } from './container-open.mjs';
 import { withContinuousFollow } from './composite-body.mjs';
@@ -39,10 +40,12 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if (kernel && kernel.upstream !== upstream) throw new Error('player upstream cannot change');
   if (!kernel) { kernel = { owned: true, upstream }; kernels.set(bot, kernel); }
   else kernel.owned = true; // Reserve before asynchronous toolkit attachment.
+  kernel.blockEvidence ??= createPlacementEvidence(bot);
   let connected = true, sequence = 0, latest, body = kernel.body, pickupIds=null;
   const frame = () => {
     latest = { ...upstream.observe(bot, { ...observationContext, actions: body }), version: 1, sessionId, sequence: ++sequence };
     latest.connected &&= connected;
+    latest.blockEvidence = kernel.blockEvidence.snapshot();
     if (latest.inventory) for (const s of latest.inventory) {
       const raw=(bot.currentWindow ?? bot.inventory).slots[s.slot];
       Object.assign(s,componentData(raw));
@@ -86,7 +89,13 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if(survivalOps.some(op=>['mc.feed','mc.breed'].includes(op)))installLivestockFence(bot,kernel);
   if(survivalOps.some(op=>['mc.interact','mc.ignite'].includes(op)))installInteractFence(bot,kernel);
   const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt','mc.trade'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
-    subscribeRefusal: protection === 'cogent-guard' || independent ? (callback, act) => attachGuard(bot, callback, act) : undefined,
+    subscribeRefusal: (callback, act) => {
+      const guard = attachGuard(bot, callback, act, { messages: protection === 'cogent-guard' });
+      const dimension = bot.game?.dimension;
+      return { ...guard, complete(receipt) {
+        if (act.kind === 'place' && receipt.status === 'done' && guard.confirmed()) kernel.blockEvidence.record(act, dimension);
+      } };
+    },
     validateAct(act, observation) {
     if (kernel.torchExecution) { try { kernel.torchExecution.check(); } catch { return false; } }
     if (kernel.exploreExecution) { try { kernel.exploreExecution.check(); } catch { return false; } }
@@ -273,6 +282,16 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
       const hit = distance > 0 ? bot.world.raycast(eye, delta.scaled(1 / distance), distance) : null;
       const visible = !hit || hit.position.equals(p);
       const support = upstream.placementSupport(bot, p);
+      // Placement interacts with the support FACE, not the empty destination.
+      // A clear ray to air alone does not prove the selected support is reachable.
+      let supportVisible = false;
+      if (support) {
+        const aim = support.ref.position.offset(.5, .5, .5).plus(support.face.scaled(.5));
+        const ray = aim.minus(eye), length = ray.norm();
+        const faceHit = length > 0 ? bot.world.raycast(eye, ray.scaled(1 / length), length + .01) : null;
+        supportVisible = length <= 4.5 && !!faceHit && faceHit.position.equals(support.ref.position) &&
+          faceHit.face === ({'0,-1,0':0,'0,1,0':1,'0,0,-1':2,'0,0,1':3,'-1,0,0':4,'1,0,0':5}[[support.face.x,support.face.y,support.face.z].join(',')]);
+      }
       // Validate an explicit wire face without selecting/copying a placement
       // primitive. The pinned upstream still owns the actual support choice.
       const offset = { top:[0,-1,0], bottom:[0,1,0], north:[0,0,1], south:[0,0,-1], east:[-1,0,0], west:[1,0,0] }[target.face];
@@ -301,7 +320,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
           Math.floor(e.position.x)===h.x && Math.floor(e.position.y)===h.y+1 && Math.floor(e.position.z)===h.z));
       return { sessionId: observation.sessionId, sequence: observation.sequence,
         pos: { x: target.x, y: target.y, z: target.z }, block: block.name,
-        visible, distance: feet.distanceTo(p), eyeDistance: distance, overlaps, requestedSupport,
+        visible, blockHit: !!hit && hit.position.equals(p), supportVisible, distance: feet.distanceTo(p), eyeDistance: distance, overlaps, requestedSupport,
         single: halves.length===1, halves:halves.map(h=>({x:h.x,y:h.y,z:h.z})), covered,
         grounded: bot.entity.onGround === true,
         floorStateId: bot.blockAt(p.offset(0,-1,0))?.stateId,

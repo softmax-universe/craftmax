@@ -40,6 +40,12 @@ public final class AdapterPlugin extends JavaPlugin {
         return interactionPulses;
     }
 
+    /** Configuration reload is a policy write even when the values are unchanged. */
+    @Override public void reloadConfig() {
+        if (helpers != null) helpers.authorityChanged();
+        super.reloadConfig();
+    }
+
 	@Override public void onEnable() {
 		saveDefaultConfig();
 		FileConfiguration cfg = getConfig();

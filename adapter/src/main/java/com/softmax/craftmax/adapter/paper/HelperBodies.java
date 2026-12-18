@@ -50,6 +50,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private Endpoint endpoint;
     private volatile Object connection;
     private int ticks;
+    private long authorityRevision;
     private final MeshRegistry mesh;
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
@@ -316,8 +317,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("mc.state", b, state); b.lastState = state; b.ownerStatePending = false;
         });
     }
+    void authorityChanged() { for (Body b : bodies.values()) b.authority.invalidate(); }
     @Override public void opened(Object c) {
-        menus.closeAll(); if (previews!=null) previews.clear();
+        authorityChanged(); menus.closeAll(); if (previews!=null) previews.clear();
         if (connection != null && connection != c) for (Body b : bodies.values()) b.runner.cancel("disconnected");
         for (Body b : bodies.values()) b.clearSelection();
         if (voice != null) voice.clear();
@@ -330,7 +332,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
         if (connection != c) return;
-        connection = null; if (previews!=null) previews.clear();
+        authorityChanged(); connection = null; if (previews!=null) previews.clear();
         if (voice != null) voice.clear();
         villagers.closed();
         menus.disconnected();
@@ -373,6 +375,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             } else audited.accept(Result.rejected("unknown_body", "no such helper"));
             return;
         }
+        b.authorityGeneration(); // Record observed owner/policy changes even when admission refuses.
+        if (!a.op().equals("mc.stop") && (!b.entity.isValid() || !b.owner.toString().equals(b.entity.getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING)))) { audited.accept(Result.rejected(b.entity.isValid() ? "authority_revoked" : "body_gone", "live helper custody changed")); return; }
         if (!delegation.valid(b.owner,a.delegation(),this::playerId)) { audited.accept(Result.rejected("authority_revoked", "delegation revoked")); return; }
         if (!a.delegation().isEmpty() && b.runner.activeId()!=null && b.delegatedAction.isEmpty()) {
             audited.accept(Result.rejected("busy", "owner has priority")); return;
@@ -401,11 +405,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (a.op().equals("mc.stop")&&!a.previewLease().isEmpty()&&b.runner.activeId()!=null&&!a.previewLease().equals(b.previewLease)) { audited.accept(Result.rejected("authority_revoked","Stop belongs to a different task lease")); return; }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
         if (a.op().equals("mc.reply")) {
-            Player owner = b.player(); Object replySession=connection;
+            Player owner = b.player(); Object replySession=connection; long replyAuthority=b.authorityGeneration();
             if (owner == null) { audited.accept(Result.rejected("no_owner_online", "owner offline")); return; }
             Moderator.Decision decision = moderator.moderate((String) a.args().get("text"), dataClass(b.owner));
             if (decision.dropped()) { audited.accept(Result.rejected("moderation_dropped", "line refused")); return; }
-            if(connection!=replySession || replySession==null || !endpoint.connected(replySession) || bodies.get(b.id)!=b || b.player()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))) {audited.accept(Result.rejected("no_owner_online","owner custody changed"));return;} owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
+            if(b.authorityGeneration()!=replyAuthority || connection!=replySession || replySession==null || !endpoint.connected(replySession) || bodies.get(b.id)!=b || b.player()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))) {audited.accept(Result.rejected("no_owner_online","owner custody changed"));return;} owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
             audited.accept(new Result("done", "shown", "", Map.of("shown", decision.text(), "moderation", decision.status())));
             return;
         }
@@ -505,7 +509,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 World w = Bukkit.getWorlds().getFirst();
                 UUID owner = UUID.fromString(row.path("owner").asText());
                 String name = row.path("name").asText();
-                String claim = "claims." + owner;
+                authorityChanged(); String claim = "claims." + owner;
                 index.set(claim + ".world", w.getUID().toString());
                 index.set(claim + ".x", row.path("claimX").asInt()); index.set(claim + ".z", row.path("claimZ").asInt());
                 index.set("owners." + owner + ".away-work", row.path("awayWork").asText("off"));
@@ -595,7 +599,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
             case "claim" -> {
                 if (previews!=null) previews.cancelOwner(player.getUniqueId());
-                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.clearSelection(); menus.closeBody(b.id); }
+                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.authority.invalidate(); b.clearSelection(); menus.closeBody(b.id); }
                 Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
@@ -817,6 +821,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
+        final TaskAuthority authority;
         String stopEpoch = UUID.randomUUID().toString(), presenceEpoch = UUID.randomUUID().toString();
         final Mob entity;
         final HelperInventory inventory;
@@ -852,17 +857,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         RegionSelection.Point corner;
         RegionSelection.Box region;
         void clearSelection() { corner = null; region = null; }
-        RegionSelection.Box claimBox() {
-            String path = "claims." + owner; World w = entity.getWorld();
-            if (!w.getUID().toString().equals(index.getString(path + ".world"))) return null;
-            int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
-            int r = claimRadius();
-            return new RegionSelection.Box(new RegionSelection.Point(x-r, w.getMinHeight(), z-r),
-                new RegionSelection.Point(x+r-1, w.getMaxHeight()-1, z+r-1));
-        }
+        RegionSelection.Box claimBox() { return BodyClaims.box(entity, index, owner, claimRadius()); }
         Body(String id, UUID owner, String name, Mob entity) {
             this.id = id; this.owner = owner; this.name = name; this.entity = entity; anchor = entity.getLocation();
             inventory=new HelperInventory(plugin,entity);
+            authority = new TaskAuthority(() -> TaskAuthority.policy(plugin.getConfig(), index, owner, entity, ownerKey), () -> authorityRevision = Math.incrementExact(authorityRevision));
             ground=entity instanceof IronGolem?new GroundNavigation(entity,this::canRoam):null;
             String path = "helpers." + id;
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
@@ -908,7 +907,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
+        public long authorityGeneration() { return authority.generation(); }
         public String workRefusal() {
+            authority.generation();
+            if (!entity.isValid()) return "body_gone";
+            if (!owner.toString().equals(entity.getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING))) return "authority_revoked";
+            if (kills.killed(id) || !auditHealthy()) return "killed";
+            if (!opening.allows(owner)) return "switched_off";
             if (previews!=null&&!previews.valid(id,previewLease))return "authority_revoked";
             if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
             if (!terrainHealthy) return "killed";
@@ -921,6 +926,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         public Vec3 targetPosition(String id) { return MovementTargets.resolve(entity, id, HelperBodies.this::playerId, key -> bodies.containsKey(key) ? bodies.get(key).entity : null); }
         public boolean fastTravel() { return plugin.getConfig().getBoolean("creative-helper", false) && !plugin.getConfig().getBoolean("enforce-claims", true); }
+        public void prepareTravel(Vec3 to) { if (fastTravel() && !walker() && canRoam(to)) entity.getWorld().getChunkAt(((int)Math.floor(to.x())) >> 4, ((int)Math.floor(to.z())) >> 4); }
         public boolean canRoam(Vec3 to) {
             if (!entity.getWorld().getWorldBorder().isInside(new Location(entity.getWorld(), to.x(), to.y(), to.z()))) return false;
             boolean inHeight = to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight(); if (!plugin.getConfig().getBoolean("enforce-claims", true)) return inHeight;
@@ -941,16 +947,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         public SurvivalWork.Port survival() { return blockWorld; }
         public RecipeWork.Port recipes() { return new RecipeWorld(entity, inventory, this::protectionActor, this::claimed, serverEvidence, () -> ServerEvidence.binding(id, connection)); }
         public ContainerWork.Port containers() { return new ContainerWorld(entity, inventory, this::protectionActor, this::claimed, serverEvidence, () -> ServerEvidence.binding(id, connection)); }
-        boolean claimed(Location l) {
-            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
-                return l.getWorld() != null && l.getWorld().equals(entity.getWorld());
-            }
-            String path = "claims." + owner;
-            if (!l.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
-            int x=index.getInt(path+".x"), z=index.getInt(path+".z");
-            int r = claimRadius();
-            return l.getBlockX()>=x-r && l.getBlockX()<x+r && l.getBlockZ()>=z-r && l.getBlockZ()<z+r;
-        }
+        boolean claimed(Location l) { return BodyClaims.contains(entity, index, owner, claimRadius(), plugin.getConfig().getBoolean("enforce-claims", true), l); }
         Map<String, Object> wirePos() { return TaskRunner.pos(position()); }
         Map<String, Object> state() { return state(true); }
         Map<String, Object> state(boolean observeOwner) {
