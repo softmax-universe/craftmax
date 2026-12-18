@@ -174,7 +174,7 @@ fn overwritten_foliage_is_not_counted_toward_a_done_claim() {
     // Clearing the east half of the middle tier breaks the cardinal cross.
     let mut h = start("Build a Christmas tree.");
     full_tree(&mut h);
-    let step = json!({"op":"mc.clear_area","args":{"x":345,"y":79,"z":6,"x2":346,"y2":79,"z2":10,"floor_y":78}});
+    let step = json!({"skill":"clear_area","args_json":json!({"x":345,"y":79,"z":6,"x2":346,"y2":79,"z2":10,"floor_y":78}).to_string()});
     plan(&mut h, json!({"construction_required":true,"action":{"skill":"build_plan","args_json":json!({"steps":[step]}).to_string()}}));
     let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
