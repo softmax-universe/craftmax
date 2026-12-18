@@ -76,3 +76,20 @@ enabled, no live LLM). All six exited 0 with empty stderr. The validated fresh
 JSONL (`d1b-a7379181-fresh-product-stories.jsonl`) was promoted unchanged to
 `d1b-product-stories.jsonl`; owned Paper stopped afterward. Scripted
 three-story/both-class execution only.
+
+
+## Post-3a9180ab conflict-only main refresh
+
+Integrated main `3a9180abbc0ccae14ed750396cfdabacd9647b74`. Resolved generated
+protocol types, the changed blocker census record, and the concurrent historical
+capture list; perception/container-memory feature logic was not changed. Both
+parent captures remain verified at their original Git identities.
+
+Six serial public CLI executions through `d1b-3a9180ab-capture.mjs` ran on the
+combined tree (Java 25, Paper 26.4, loopback 27665/27666/27675/27680, claim
+radius 16, max helpers 2, fill_area enabled, no live LLM). All six exited 0
+with empty stderr and passed checkStoryExecution. The validated dependency-ready
+JSONL was promoted unchanged to `d1b-product-stories.jsonl`; the owned server
+was stopped afterward. An earlier missing-dependency attempt was not promoted.
+D1b evidence tests: 135/135. FabricStateTest: 19/19. Generated type check and
+send-site membership check passed. Scripted three-story/both-class proof only.
