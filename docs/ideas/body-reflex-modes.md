@@ -31,6 +31,30 @@ coworld-minecraft's `bot/modes.js` runs seven reflexes on every tick with zero m
 - Mindcraft's falling and animal-hunting modes, and anything that runs a model.
 - Reflexes for allays (invulnerable, flying) beyond `unstuck`.
 
+## Policy slice (#128)
+
+`adapter/core/ReflexPolicy` is a pure per-body reducer; `KillSwitch.reflex` applies
+both independent latches on each evaluation. Config intersects an operator ceiling
+and owner selection. Allays can select only unstuck. The returned plan has a fixed
+1–3 s deadline; Stop/kill prevents all new plans and cancels soft plans immediately.
+Only an already-running lava/drowning escape can finish before its original 3 s
+ceiling. Claim/perception loss and mode disable still cancel hard escapes.
+
+Required invariant for future hosts: keep reducer state per body across Stop and
+completion, use a monotonic clock, execute each one-shot effect (eat/attack/torch)
+at most once per plan, and call `finish` after completion. A continuing plan is not
+a new effect. Before every effect recheck current perception, the entire movement
+edge in claim, collision, target protections, and inventory. TORCH means exactly
+one ordinary torch, not a generic block placement; there is no dig action. Snapshot
+steps are already-selected escape/flee directions, not a pathfinder or hazard scan.
+Three hazard/unstuck triggers within 25 s give up on the fourth; completion imposes
+a 1 s cooldown. `HAZARD`/`NO_PROGRESS` are terminal task recommendations.
+
+This slice is not wired into `TaskRunner`/`HelperBodies`, and does not advertise
+`mc.reflexes`, add commands, suspend task deadlines, or implement SurvivalWork
+hazard execution. Defaults and existing body behavior therefore remain unchanged.
+Unit reducer/kill/allay proof is not Paper lava or task-resumption acceptance.
+
 ## Acceptance Criteria
 
 - [ ] `(cd adapter && ./gradlew --no-daemon test)` includes `ReflexPolicyTest` with grid fixtures for every mode, cooldowns and give-up counts, ported from `bot/tests/modes.test.mjs`.
