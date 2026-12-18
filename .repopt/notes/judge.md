@@ -39,6 +39,31 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 ## Suggested verification
 
 `repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+## Review gotchas
+
+- Water grounding: require solid and fluid gaze evidence to stay distinct (64-block rays), and ground waterline to respect 128-block visibility, claims, loaded chunks and the 4,096-cell bound. Waterlogged solids occlude, not water surfaces; unavailable seabed stays absent. Verify `WaterSurfaceFabricTest`, `OwnerSnapshotLoadedOnlyTest` and Rust `water_grounding`; these are native mocks/prompt-shape proof, not live-model island completion.
+
+- Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.
+- Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
+- Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
+
+- Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.
+
+- AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
+- Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay. Hello must teach discovered body/owner IDs, subscription-first state, query envelope, seconds/deadline bounds and shown-text custody without private runtime names.
+- Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
+- Fabric: physical Allay conformance≠startup/mock/packaged hello (FB-4). Generic-use must reach native callback/reach checks. Private relocated deps/jar-only schemas, no copied core/wire. Exact Endpoint session fences transport/server/protection callback gaps; validate stuck reason/cadence. Callbacks supplement native owner mayInteract/spawn protection (target/support, before/after). Defer orphan discard beyond tracking traversal/recheck custody; Stop respects kill/opening latches.
+
+
+- Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
+
+- Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
+
+- CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.
+
+
+- Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+
 ## Physical and native proof
 
 - Mandatory reading before Pip E2E, Fabric, away/quickstart, multi-helper, smelt, client/table-crafting, Village, preemption or Deck/voice review: [active physical/native proof instructions](../../docs/runbooks/merge-note-physical-continuity.md#judge-instructions). All relocated safety, evidence and acceptance requirements remain active; fixture/mock evidence never replaces native or physical proof.
