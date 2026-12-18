@@ -25,7 +25,9 @@ fn two_fresh_upper_floors_and_connected_stairs_survive_blocked_flights() {
         let target = json!({"x":x,"y":y,"z":z,"block":"minecraft:oak_planks"});
         let mut at = Value::Null;
         let (out, calls) = run_creative_place_responder_with_budget(
-            Value::Null, target, move |req| {
+            Value::Null,
+            target,
+            move |req| {
                 if req["method"] == "mc.goto" {
                     at = req["params"]["args"].clone();
                     assert_eq!(req["params"]["deadline_s"], 1);
@@ -49,8 +51,13 @@ fn two_fresh_upper_floors_and_connected_stairs_survive_blocked_flights() {
         after.insert((x, y, z));
     }
     for y in [77, 81] {
-        assert_eq!(after.difference(&before).filter(|(x, cy, z)|
-            *cy == y && (390..395).contains(x) && (8..11).contains(z)).count(), 15);
+        assert_eq!(
+            after
+                .difference(&before)
+                .filter(|(x, cy, z)| *cy == y && (390..395).contains(x) && (8..11).contains(z))
+                .count(),
+            15
+        );
     }
     let mut prev: (i64, i64, i64) = (386, 73, 11);
     for tread in stairs {
