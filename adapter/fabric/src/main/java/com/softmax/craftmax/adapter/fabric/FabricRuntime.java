@@ -43,6 +43,10 @@ final class FabricRuntime implements ActionHandler {
     final FabricVillagers villagers;
     final FabricChunkRetention retention=new FabricChunkRetention();
     Object connection;
+    /** Human-player block edits, coalesced in memory; flushed from tick() at most once per second. */
+    final PlayerEditBuffer playerEdits=new PlayerEditBuffer();
+    /** Receives each flush (server thread). The wire event lands in a follow-up; default drops. */
+    java.util.function.Consumer<List<PlayerEditBuffer.Batch>> playerEditSink=batches->{};
     boolean healthy = true;
     private String sessionId;
     final String delegationEpoch=UUID.randomUUID().toString();
@@ -309,8 +313,21 @@ final class FabricRuntime implements ActionHandler {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
     }
     @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null && a.delegation().isEmpty()) state(b); }
+    /** Human BlockItem placement or break. Helpers, fake players and no-op edits are ignored. */
+    void playerEdit(net.minecraft.world.entity.player.Player who,net.minecraft.world.level.Level level,net.minecraft.core.BlockPos pos,
+                    net.minecraft.world.level.block.state.BlockState from,net.minecraft.world.level.block.state.BlockState to) {
+        if(!(who instanceof ServerPlayer player) || player instanceof net.fabricmc.fabric.api.entity.FakePlayer || stopping) return;
+        assertThread();
+        playerEdits.record(player.getUUID(),level.dimension().identifier().toString(),pos.getX(),pos.getY(),pos.getZ(),
+            FabricBody.blockId(from),FabricBody.blockId(to));
+    }
+    void flushPlayerEdits(long nowMs) {
+        var batches=playerEdits.drain(nowMs);
+        if(!batches.isEmpty()) playerEditSink.accept(batches);
+    }
     void tick() {
         assertThread(); ticks++;
+        flushPlayerEdits(System.nanoTime()/1_000_000);
         for(Entity bubble:List.copyOf(retiredBubbles)){retiredBubbles.remove(bubble);bubble.discard();}
         for(FabricGolemRig rig:List.copyOf(retiredRigs)){retiredRigs.remove(rig);rig.close();}
         villagers.tick();
@@ -410,7 +427,7 @@ final class FabricRuntime implements ActionHandler {
         return false;
     }
     void stop() {
-        assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
+        assertThread(); stopping=true; playerEdits.clear(); connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
         chunks.close();
         for(Entity bubble:List.copyOf(retiredBubbles))bubble.discard();retiredBubbles.clear();
         for(FabricGolemRig rig:List.copyOf(retiredRigs))rig.close();retiredRigs.clear();
