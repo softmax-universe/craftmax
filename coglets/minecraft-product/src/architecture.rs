@@ -2,23 +2,41 @@
 use serde_json::{Value, json};
 use coglet_guest_rust::HostError;
 
+pub use crate::blueprint::*;
+pub use crate::geometry::{Facing, Pos};
+
 pub const SKILLS: [&str; 3] = ["expand_build_brief", "compose_site_plan", "refine_build_details"];
 pub const GUIDANCE: &str = concat!(
     "For a new building or composition, choose a cohesive design: include an inline build_brief summary with the first grounded actions batch, or select expand_build_brief (one building) or compose_site_plan (multi-object site) if more planning is useful. A separate planning round is optional. ",
-    "For simple edits, repairs or story extensions, reuse the observed existing design and proceed directly; do not force expand_build_brief. After a planning skill returns, immediately send up to 32 grounded, cohesive steps for a room, story or roof instead of tiny batches. Never batch steps that depend on unknown query results. ",
+    "Only for edits, repairs or story extensions (not new construction), reuse the observed existing design and proceed directly; do not force expand_build_brief. After a planning skill returns, immediately send up to 32 grounded, cohesive steps for a room, story or roof instead of tiny batches. Never batch steps that depend on unknown query results. ",
     "Use zone_names to name the landmark and secondary structures for the requested site, and dimensions to honor explicit sizes. Choose the scope semantically, not by keyword. Even 'build me a house' and 'make a park' deserve a cohesive plan, not a flat monochrome box. ",
     "Use memory/world remembered build materials and memory/profile preferences as advisory context, not proof of proximity or freshness; honor explicit style, dimensions, materials and no-roof restrictions over defaults. ",
     "Planning can precede ground queries: omit anchor until support is confirmed, then re-run the planning skill with observed x,z,floor_y and facing owner/road. Never invent confirmed floor_y. ",
     "Do not ask aesthetic questionnaires: choose compatible defaults. Brief coordinates are proposals, never visibility, stock or modification authority. Query missing grounding silently before effects. ",
-    "Follow site order: site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. ",
+    "Follow site order: clear/level the build site first, then site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. For any building on wooded, grassy, or uneven terrain, start with clear_area across the full footprint plus a 2-block margin from floor_y + 1 up above treetops (omitting the blocks filter so trees, leaves, foliage, and terrain humps all clear), or use level_area first if the ground needs flattening, and build the floor/foundation starting at floor_y + 1 with non-overlapping fill_area regions (never pass minecraft:air to fill_area). ",
     "After the primary shell has confirmed placement receipts, select refine_build_details with missing details assessed from observations and receipts before completion. ",
-    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly."
+    "Execute the returned finishing checklist using ordinary installed skills, checking every receipt. A finishing plan is not completion evidence; report unfinished work honestly. ",
+    "Latency budget: the owner must see the first world action within 20 seconds. When command_owner_snapshot.looking_at already grounds a small single-object build (bench, fountain, tree, statue), do not select a planning skill first: the first response must dispatch an action, either one silent ground query or the complete build_plan, with the build_brief inline. Reserve planning skills for multi-object sites and later refinement. ",
+    "For a new fountain request: Build a fresh fountain with newly placed floor, rim and pedestal plus new water sources at the requested site. An existing fountain is not completion of a new-build request, even if a query shows every requested feature. A query or Stop receipt is not construction evidence; zero-change or skipped placements do not prove fresh construction. Track actual changed blocks in successful adapter receipts across rounds and inspect the result before claiming completion. If existing blocks obstruct the footprint, report the obstruction; do not overwrite or relocate without permission. ",
+    "For a wooden bench, prefer build_plan with {bench:{x,y,z,width,depth,facing,log,planks}} after grounding the complete footprint and clearance; x,y,z is the front-left support block, y is confirmed ground+1, log/planks are Minecraft block resource IDs, width is 2..8, depth 2..4. That installed plan compiles four supports, every seat cell including the rear row, then a separate raised backrest; facing points toward the front and anchor is front-left. Or plan four distinct corner log supports, a complete rectangular plank seat including the rear seat row directly beneath the raised backrest, and a raised plank back along one long edge. The backrest is an additional layer, not a substitute for the rear seat row. Keep supports, seat and back at distinct heights above confirmed ground. Confirm successful placement receipts and inspect the complete seat, back and four supports before claiming completion. ",
+    "Bench construction example (relative coordinates, not world authority): for a 3-wide, 3-deep bench let X,Z be the grounded front-left corner and S the confirmed surface height. First place log legs at (X,S+1,Z), (X+2,S+1,Z), (X,S+1,Z+2), (X+2,S+1,Z+2). Then fill the ENTIRE seat rectangle from (X,S+2,Z) through (X+2,S+2,Z+2), inclusive: 9 planks, including all 3 planks at Z+2. Only then add 3 backrest planks from (X,S+3,Z+2) through (X+2,S+3,Z+2). Total 16 blocks = 4 legs + 9 seat + 3 back. Never shorten the seat to Z+1 to avoid the backrest: they occupy different heights. Adapt width, depth, orientation and materials to the request; establish support and clearance for the full footprint before dispatch. After receipts, query the whole footprint and compare every planned layer to observed blocks; repair missing cells before completion. ",
+    "For a fountain, ground the build at the exact authenticated owner gaze target, not a nearby convenient site. Use the first build layer above confirmed ground for a solid sealed stone basin floor beneath every water cell; terrain is not the basin floor. Raise a closed stone rim one layer above the floor, then a central stone pedestal and spout. Make the basin interior large enough to hold at least 8 water blocks at basin floor+1 (prefer a 7x7 outer rim with a 5x5 basin interior, or at minimum a 3x3 water interior around the central pedestal inside a 5x5 outer rim, never pinching interior water corners down to 4 cells). Build the rim as a one-cell-wide perimeter only, not solid strips across the basin. Require a receipt-confirmed closed rim before placing any water; a submitted plan or partial fill receipt does not prove containment. If any rim segment failed or is unobserved, repair and reobserve it first. After the closed rim and all stone work are confirmed, place and receipt-confirm the elevated spout water before filling the basin; do not leave the defining spout pending behind repeated basin fill retries. Exclude the central pedestal from basin fill regions; split the basin into strips around it. If a basin fill is interrupted with out_of_reach, reposition using observed reachable ground and retry only the remaining unconfirmed water cells, not the same whole fill. Finish stone work before filling all basin interior cells around the pedestal with minecraft:water source blocks. Keep the spout low (1 block above the narrow central pedestal). At basin water level B, build the narrow central pedestal with stone at B and B+1 and place minecraft:water at B+2 as the spout source, not a stone wall, slab or decorative finial. During stone work leave the spout cell empty until water placement. Keep an unobstructed, face-connected spillway down into the basin from that elevated water source so water never overflows outside the rim into surrounding air; a decorative cap must not isolate the water. Include floor, rim, pedestal, basin water and spout in the complete build_plan, with water last. Confirm successful receipts and inspect both the basin water and the elevated water spout before claiming completion; interrupted or refused water placement is not done."
 );
 
-pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) }
+pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) || matches!(id,"blueprint_plan"|"knowledge_plan") }
 
 /// Normalize advisory input only; these skills never grant block-write authority.
 pub fn normalize(id: &str, args: &Value) -> Result<Value, HostError> {
+    if id == "blueprint_plan" {
+        let bp: Blueprint = serde_json::from_value(args.clone()).map_err(|_|HostError::InvalidArgument)?;
+        bp.compile().map_err(|_|HostError::InvalidArgument)?; return Ok(args.clone());
+    }
+    if id == "knowledge_plan" {
+        let m=args.as_object().ok_or(HostError::InvalidArgument)?;
+        if m.keys().any(|k| !["item","count"].contains(&k.as_str())) || !super::resource(m.get("item")) {return Err(HostError::InvalidArgument);}
+        if let Some(c)=m.get("count") {if !c.as_u64().is_some_and(|n|(1..=4096).contains(&n)) {return Err(HostError::InvalidArgument);}}
+        return Ok(args.clone());
+    }
     let mut m = args.as_object().cloned().ok_or(HostError::InvalidArgument)?;
     let allowed = if id == "refine_build_details" { &["missing_details"][..] }
         else { &["style", "palette", "anchor", "facing", "interior", "roof", "dimensions", "zone_names"][..] };
@@ -71,6 +89,7 @@ pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
 }
 
 pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, previous: Option<&Value>) -> Value {
+    if matches!(id,"blueprint_plan"|"knowledge_plan") {return deterministic_plan(id,args,observation);}
     let normalized = normalize(id, args).unwrap_or_else(|_| json!({}));
     let args = &normalized;
     let wire: Value = observation.and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
@@ -130,4 +149,35 @@ pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, pr
         brief["order"] = json!(["site/paths","primary landmark","secondary structures","finishing props"]);
     }
     brief
+}
+
+fn deterministic_plan(id:&str,args:&Value,observation:Option<&str>) -> Value {
+    if let Err(_) = normalize(id,args) {return json!({"kind":"invalid_plan","advisory":true});}
+    let input=crate::knowledge::observation_input(observation);
+    if id == "knowledge_plan" {
+        return match input {
+            Some(i) => json!({"kind":"knowledge_plan","advisory":true,"knowledge":crate::knowledge::vanilla().plan_for(args["item"].as_str().unwrap(),args["count"].as_u64().unwrap_or(1) as u32,&i)}),
+            None => json!({"kind":"knowledge_plan","advisory":true,"blocker":{"kind":"observation_required"},"explainGap":"Supply observed inventory; no stock inferred."}),
+        };
+    }
+    let bp:Blueprint=serde_json::from_value(args.clone()).unwrap();
+    let compiled=bp.compile().unwrap();
+    let mut world=BlueprintWorld::default();
+    world.solid_blocks=crate::knowledge::vanilla().blocks.iter().filter(|(_,b)|b.support).map(|(n,_)|n.clone()).collect();
+    let wire:Value=observation.and_then(|o|serde_json::from_str(o).ok()).unwrap_or(Value::Null);
+    for key in ["near","scan"] {
+        for row in wire["params"]["data"][key].as_array().into_iter().flatten() {
+            if let (Ok(pos),Some(block))=(serde_json::from_value::<Pos>(row["pos"].clone()),row["block"].as_str()) {
+                world.blocks.insert(pos,block.into());
+            }
+        }
+    }
+    // Observation of a block is never break permission. Protected mismatches
+    // stay out of dig suggestions until an authorized caller supplies mayBreak.
+    let order=compiled.placement_order(&world);
+    let inventory=input.map(|i|i.inventory).unwrap_or_default();
+    json!({"kind":"blueprint_plan","advisory":true,"verify":compiled.verify(&world),"repair":compiled.repair(&world),
+        "placement_steps":placement_steps(&order),"unsupported":order.unsupported,
+        "shopping_list":compiled.shopping_list(&world,&inventory,&crate::knowledge::vanilla().drops),
+        "rule":"Query unknown cells and support; reobserve after digs. Steps are proposals, never authority or completion."})
 }

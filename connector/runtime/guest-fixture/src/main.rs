@@ -90,17 +90,9 @@ fn catalog() -> Vec<u8> {
 }
 fn setup() -> Result<Value> {
     // Retained public ABI fixture supplies the provenance record only. No scripted guest.
-    let cases: Value = serde_json::from_str(include_str!(
-        "../../../../../coglet/conformance/abi/cases.json"
-    ))
-    .map_err(|e| e.to_string())?;
-    let mut s = cases
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|c| c["name"] == "no-effects")
-        .unwrap()["steps"][0]["send"]
-        .clone();
+    // Retained no-effects setup from Coglet 73a54076 conformance/abi/cases.json.
+    let mut s: Value = serde_json::from_str(include_str!("../abi-setup.json"))
+        .map_err(|e| e.to_string())?;
     for key in ["operation", "inputs", "guest_script"] {
         s.as_object_mut().unwrap().remove(key);
     }

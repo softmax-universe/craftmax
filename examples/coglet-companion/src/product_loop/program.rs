@@ -1,0 +1,651 @@
+//! Native actor program runners (`build_plan`, `clear_area`, `level_area`) and bounded Fabric step execution.
+use super::approach::call_with_approach;
+use super::*;
+
+pub(super) fn deadline_s(op: &str) -> u64 {
+    match op {
+        "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.collect" | "mc.goto"
+        | "mc.place" | "mc.dig" | "mc.craft" | "mc.smelt" | "mc.harvest" => 60,
+        _ => 10,
+    }
+}
+
+pub(super) fn authorized_body(
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    action_id: &Value,
+    intent: Option<&Value>,
+) -> Option<Value> {
+    let t = telemetry.lock().ok()?;
+    let active_ok = !paused.load(Ordering::SeqCst)
+        && t.action_authorized(action_id)
+        && t.product["active"]["flight"]["superseded"] != true
+        && intent.is_none_or(|expected| t.product["active"]["intent"] == *expected);
+    active_ok.then(|| t.binding["body"].clone())
+}
+
+pub(super) fn receipt_status(receipt: &Value) -> Option<&str> {
+    receipt
+        .pointer("/result/result/status")
+        .or_else(|| receipt.pointer("/result/status"))
+        .and_then(Value::as_str)
+}
+
+pub(super) fn receipt_result(receipt: &Value) -> Value {
+    receipt
+        .pointer("/result/result")
+        .or_else(|| receipt.pointer("/result"))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -> Value {
+    let mut result = json!({"status": status, "evidence": evidence});
+    if let Some(code) = code {
+        result["code"] = json!(code);
+    }
+    let mut outcome = json!({"source": "actor", "result": result});
+    // Preserve the existing outcome budget; samples are optional historical evidence.
+    while outcome.to_string().len() >= 1024 {
+        let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
+            break;
+        };
+        if changed.pop().is_none() {
+            break;
+        }
+    }
+    outcome
+}
+
+fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
+    if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
+        return Some("truncated".into());
+    }
+    inner["evidence"]["skipped"].as_array().and_then(|skipped| {
+        skipped
+            .iter()
+            .filter_map(|cell| cell["code"].as_str())
+            .find(|code| !benign_skips.contains(code))
+            .map(str::to_owned)
+    })
+}
+
+fn step_failure_evidence(
+    completed: usize,
+    total: usize,
+    idx: usize,
+    op: &str,
+    cells_changed: u64,
+    inner: &Value,
+) -> Value {
+    let mut out = json!({
+        "completed_steps": completed,
+        "total_steps": total,
+        "failed_step": idx,
+        "last_op": op,
+        "last_status": inner["status"],
+        "last_code": inner["code"],
+        "completed_cells": cells_changed
+    });
+    if let Some(note) = inner["note"].as_str().filter(|s| !s.is_empty()) {
+        out["last_note"] = json!(note.chars().take(200).collect::<String>());
+    }
+    if let Some(c) = inner["evidence"]["completed"].as_u64() {
+        out["last_completed"] = json!(c);
+    }
+    out["changed"] = json!(change_sample(inner));
+    out
+}
+
+// Only receipt-backed block transitions; never infer built geometry from requested args.
+fn change_sample(inner: &Value) -> Vec<Value> {
+    inner["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["pos"].is_object() && c["to"].as_str().is_some_and(|s| s.len() <= 128))
+        .take(12)
+        .map(|c| json!({"pos":c["pos"],"to":c["to"]}))
+        .collect()
+}
+
+pub(super) async fn dispatch_checked_step(
+    op: &str,
+    args: &Value,
+    idx: usize,
+    completed: usize,
+    total_steps: usize,
+    cells_changed: u64,
+    benign_skips: &[&str],
+    action: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    fabric: &Fabric,
+) -> std::result::Result<(Value, u64), Value> {
+    let mut attempt = 0u8;
+    let receipt = loop {
+        let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
+            return Err(actor_outcome(
+                "cancelled",
+                Some("stopped"),
+                json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+            ));
+        };
+        let result =
+            call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        let receipt = match result {
+            Ok(v) => v,
+            Err(ref err) if super::is_superseded_dispatch(err) => {
+                return Err(actor_outcome(
+                    "cancelled",
+                    Some("superseded"),
+                    json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+                ));
+            }
+            Err(_) => {
+                return Err(actor_outcome(
+                    "uncertain",
+                    None,
+                    json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": cells_changed}),
+                ));
+            }
+        };
+        let inner = receipt_result(&receipt);
+        if receipt_status(&receipt) == Some("rejected")
+            && inner["code"].as_str() == Some("rate_limited")
+            && attempt < 4
+        {
+            attempt += 1;
+            let retry_ms = inner["evidence"]["retry_after_ms"]
+                .as_u64()
+                .unwrap_or(50)
+                .clamp(10, 2000);
+            tokio::time::sleep(std::time::Duration::from_millis(retry_ms)).await;
+            continue;
+        }
+        break receipt;
+    };
+    let inner = receipt_result(&receipt);
+    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    match receipt_status(&receipt) {
+        Some("done") => {
+            if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
+                return Err(actor_outcome(
+                    "needs_help",
+                    Some(&skip_code),
+                    step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
+                ));
+            }
+            Ok((inner, next_cells))
+        }
+        Some(
+            s @ ("rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout"
+            | "needs_help"),
+        ) => Err(actor_outcome(
+            s,
+            inner["code"].as_str(),
+            step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
+        )),
+        _ => Err(actor_outcome(
+            "uncertain",
+            None,
+            json!({"completed_steps": completed, "total_steps": total_steps, "failed_step": idx, "last_op": op, "completed_cells": next_cells}),
+        )),
+    }
+}
+
+async fn run_steps(
+    steps: Vec<(String, Value)>,
+    done_code: &str,
+    action: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    fabric: Option<&Fabric>,
+) -> Value {
+    let total = steps.len();
+    let Some(fabric) = fabric else {
+        return actor_outcome(
+            "uncertain",
+            None,
+            json!({"completed_steps": 0, "total_steps": total}),
+        );
+    };
+    let mut completed = 0usize;
+    let mut cells_changed = 0u64;
+    let mut changed = Vec::new();
+    for (idx, (op, args)) in steps.into_iter().enumerate() {
+        match dispatch_checked_step(
+            &op,
+            &args,
+            idx,
+            completed,
+            total,
+            cells_changed,
+            &["already_air", "filtered"],
+            action,
+            telemetry,
+            paused,
+            fabric,
+        )
+        .await
+        {
+            Ok((inner, next_cells)) => {
+                if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
+                    changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
+                }
+                cells_changed = next_cells;
+                completed += 1;
+            }
+            Err(mut outcome) => {
+                if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
+                    changed.extend(
+                        change_sample(&outcome["result"])
+                            .into_iter()
+                            .take(12 - changed.len()),
+                    );
+                }
+                outcome["result"]["evidence"]["changed"] = json!(changed);
+                return outcome;
+            }
+        }
+    }
+    actor_outcome(
+        "done",
+        Some(done_code),
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "changed": changed}),
+    )
+}
+
+const MAX_PARCEL_CELLS: i64 = 96;
+const MAX_AREA_PARCELS: usize = 100_000;
+const MAX_BUILD_PARCELS: usize = 25_000;
+
+pub(super) fn max_clear_parcel_cells() -> i64 {
+    std::env::var("CRAFTMAX_AREA_MAX_CELLS")
+        .ok()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .map(|n| n.clamp(1, 2000))
+        .unwrap_or(MAX_PARCEL_CELLS)
+}
+
+pub(super) fn max_fill_parcel_cells() -> i64 {
+    max_clear_parcel_cells().min(MAX_PARCEL_CELLS)
+}
+
+fn best_parcel_dims(span_x: i64, span_z: i64, max_cells: i64) -> (i64, i64) {
+    let (mut chunk_x, mut chunk_z, mut best_parcels) = (1, 1, i64::MAX);
+    for cx in 1..=span_x.min(max_cells) {
+        let cz = (max_cells / cx).min(span_z).max(1);
+        let parcels_per_layer = ((span_x + cx - 1) / cx) * ((span_z + cz - 1) / cz);
+        if parcels_per_layer <= best_parcels {
+            best_parcels = parcels_per_layer;
+            chunk_x = cx;
+            chunk_z = cz;
+        }
+    }
+    (chunk_x, chunk_z)
+}
+
+fn push_solid_fill_box(
+    parcels: &mut Vec<(String, Value)>,
+    min_x: i64,
+    max_x: i64,
+    min_y: i64,
+    max_y: i64,
+    min_z: i64,
+    max_z: i64,
+    block: &str,
+    cap: usize,
+) -> std::result::Result<(), &'static str> {
+    if min_x > max_x || min_y > max_y || min_z > max_z {
+        return Ok(());
+    }
+    let (chunk_x, chunk_z) = best_parcel_dims(
+        max_x - min_x + 1,
+        max_z - min_z + 1,
+        max_fill_parcel_cells(),
+    );
+    for y in min_y..=max_y {
+        let mut cx = min_x;
+        while cx <= max_x {
+            let ex = (cx + chunk_x - 1).min(max_x);
+            let mut cz = min_z;
+            while cz <= max_z {
+                let ez = (cz + chunk_z - 1).min(max_z);
+                parcels.push((
+                    "mc.fill_area".to_string(),
+                    json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "block": block}),
+                ));
+                if parcels.len() > cap {
+                    return Err("too_many_parcels");
+                }
+                cz = ez + 1;
+            }
+            cx = ex + 1;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn slice_fill_area_parcels(
+    params: &Value,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+    let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
+    let (x1, x2) = (coord("x")?, coord("x2")?);
+    let (y1, y2) = (coord("y")?, coord("y2")?);
+    let (z1, z2) = (coord("z")?, coord("z2")?);
+    let min_x = x1.min(x2);
+    let max_x = x1.max(x2);
+    let min_y = y1.min(y2);
+    let max_y = y1.max(y2);
+    let min_z = z1.min(z2);
+    let max_z = z1.max(z2);
+    if min_x < -30_000_000
+        || max_x > 30_000_000
+        || min_z < -30_000_000
+        || max_z > 30_000_000
+        || min_y < -2048
+        || max_y > 2047
+    {
+        return Err("invalid_region");
+    }
+    let Some(block) = params["block"].as_str().filter(|s| !s.is_empty()) else {
+        return Err("invalid_block");
+    };
+    let hollow = match params.get("hollow") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("invalid_hollow"),
+    };
+    let span_x = max_x - min_x + 1;
+    let span_y = max_y - min_y + 1;
+    let span_z = max_z - min_z + 1;
+    let volume = span_x
+        .checked_mul(span_y)
+        .and_then(|v| v.checked_mul(span_z))
+        .ok_or("invalid_region")?;
+    if volume <= 0 || volume > 262_144 {
+        return Err("invalid_region");
+    }
+    if volume <= max_fill_parcel_cells() {
+        return Ok(vec![("mc.fill_area".to_string(), params.clone())]);
+    }
+    let mut parcels = Vec::new();
+    if !hollow {
+        push_solid_fill_box(
+            &mut parcels,
+            min_x,
+            max_x,
+            min_y,
+            max_y,
+            min_z,
+            max_z,
+            block,
+            MAX_BUILD_PARCELS,
+        )?;
+        return Ok(parcels);
+    }
+    // Disjoint bottom-up outer shell so survival support holds and no cell repeats as "occupied".
+    push_solid_fill_box(
+        &mut parcels,
+        min_x,
+        max_x,
+        min_y,
+        min_y,
+        min_z,
+        max_z,
+        block,
+        MAX_BUILD_PARCELS,
+    )?;
+    if max_y > min_y + 1 {
+        for y in (min_y + 1)..=(max_y - 1) {
+            push_solid_fill_box(
+                &mut parcels,
+                min_x,
+                min_x,
+                y,
+                y,
+                min_z,
+                max_z,
+                block,
+                MAX_BUILD_PARCELS,
+            )?;
+            if max_x > min_x {
+                push_solid_fill_box(
+                    &mut parcels,
+                    max_x,
+                    max_x,
+                    y,
+                    y,
+                    min_z,
+                    max_z,
+                    block,
+                    MAX_BUILD_PARCELS,
+                )?;
+            }
+            if max_x > min_x + 1 {
+                let mid_x0 = min_x + 1;
+                let mid_x1 = max_x - 1;
+                push_solid_fill_box(
+                    &mut parcels,
+                    mid_x0,
+                    mid_x1,
+                    y,
+                    y,
+                    min_z,
+                    min_z,
+                    block,
+                    MAX_BUILD_PARCELS,
+                )?;
+                if max_z > min_z {
+                    push_solid_fill_box(
+                        &mut parcels,
+                        mid_x0,
+                        mid_x1,
+                        y,
+                        y,
+                        max_z,
+                        max_z,
+                        block,
+                        MAX_BUILD_PARCELS,
+                    )?;
+                }
+            }
+        }
+    }
+    if max_y > min_y {
+        push_solid_fill_box(
+            &mut parcels,
+            min_x,
+            max_x,
+            max_y,
+            max_y,
+            min_z,
+            max_z,
+            block,
+            MAX_BUILD_PARCELS,
+        )?;
+    }
+    Ok(parcels)
+}
+
+pub(super) fn slice_clear_area_parcels(
+    params: &Value,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+    slice_clear_area_parcels_with_cap(params, max_clear_parcel_cells())
+}
+
+fn slice_clear_area_parcels_with_cap(
+    params: &Value,
+    parcel_cap: i64,
+) -> std::result::Result<Vec<(String, Value)>, &'static str> {
+    let coord = |k: &str| params[k].as_i64().ok_or("missing_coord");
+    let (x1, x2) = (coord("x")?, coord("x2")?);
+    let (y1, y2) = (coord("y")?, coord("y2")?);
+    let (z1, z2) = (coord("z")?, coord("z2")?);
+    let floor_y = coord("floor_y")?;
+    let min_x = x1.min(x2);
+    let max_x = x1.max(x2);
+    let min_y = y1.min(y2).max(floor_y.saturating_add(1));
+    let max_y = y1.max(y2);
+    let min_z = z1.min(z2);
+    let max_z = z1.max(z2);
+    if min_x < -30_000_000
+        || max_x > 30_000_000
+        || min_z < -30_000_000
+        || max_z > 30_000_000
+        || y1.min(y2) < -2048
+        || max_y > 2047
+        || floor_y < -2048
+        || floor_y > 2047
+    {
+        return Err("invalid_region");
+    }
+    let blocks = params.get("blocks").cloned();
+    if blocks
+        .as_ref()
+        .is_some_and(|v| !v.is_null() && !v.is_array())
+    {
+        return Err("invalid_blocks");
+    }
+    if min_y > max_y {
+        return Ok(vec![]);
+    }
+    let span_x = max_x - min_x + 1;
+    let span_y = max_y - min_y + 1;
+    let span_z = max_z - min_z + 1;
+    if span_x <= 0
+        || span_y <= 0
+        || span_z <= 0
+        || span_x.saturating_mul(span_y).saturating_mul(span_z) > 262_144
+    {
+        return Err("invalid_region");
+    }
+    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
+    let mut parcels = Vec::new();
+    for y in (min_y..=max_y).rev() {
+        let mut cx = min_x;
+        while cx <= max_x {
+            let ex = (cx + chunk_x - 1).min(max_x);
+            let mut cz = min_z;
+            while cz <= max_z {
+                let ez = (cz + chunk_z - 1).min(max_z);
+                let mut args = json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "floor_y": floor_y});
+                if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
+                    args["blocks"] = filter.clone();
+                }
+                parcels.push(("mc.clear_area".to_string(), args));
+                if parcels.len() > MAX_AREA_PARCELS {
+                    return Err("too_many_parcels");
+                }
+                cz = ez + 1;
+            }
+            cx = ex + 1;
+        }
+    }
+    Ok(parcels)
+}
+
+pub(super) async fn run(
+    program_name: &str,
+    action: &Value,
+    program: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    fabric: Option<&Fabric>,
+) -> Value {
+    match program_name {
+        name if name == "build_plan" || name.starts_with("learned_") => {
+            let Some(raw_steps) = program["params"]["steps"]
+                .as_array()
+                .filter(|s| !s.is_empty())
+            else {
+                return actor_outcome(
+                    "rejected",
+                    Some("invalid_steps"),
+                    json!({"completed_steps": 0}),
+                );
+            };
+            let mut steps = Vec::with_capacity(raw_steps.len());
+            for step in raw_steps {
+                let (Some(op), Some(args)) = (
+                    step["op"].as_str().filter(|op| op.starts_with("mc.")),
+                    step.get("args").filter(|a| a.is_object()),
+                ) else {
+                    return actor_outcome(
+                        "rejected",
+                        Some("invalid_steps"),
+                        json!({"completed_steps": 0}),
+                    );
+                };
+                match op {
+                    "mc.clear_area" => match slice_clear_area_parcels(args) {
+                        Ok(parcels) => steps.extend(parcels),
+                        Err(code) => {
+                            return actor_outcome(
+                                "rejected",
+                                Some(code),
+                                json!({"completed_steps": 0}),
+                            );
+                        }
+                    },
+                    "mc.fill_area" => match slice_fill_area_parcels(args) {
+                        Ok(parcels) => steps.extend(parcels),
+                        Err(code) => {
+                            return actor_outcome(
+                                "rejected",
+                                Some(code),
+                                json!({"completed_steps": 0}),
+                            );
+                        }
+                    },
+                    _ => steps.push((op.to_string(), args.clone())),
+                }
+                if steps.len() > MAX_BUILD_PARCELS {
+                    return actor_outcome(
+                        "rejected",
+                        Some("too_many_parcels"),
+                        json!({"completed_steps": 0}),
+                    );
+                }
+            }
+            if steps.is_empty() {
+                return actor_outcome(
+                    "done",
+                    Some("build_plan_completed"),
+                    json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
+                );
+            }
+            run_steps(
+                steps,
+                "build_plan_completed",
+                action,
+                telemetry,
+                paused,
+                fabric,
+            )
+            .await
+        }
+        "clear_area" => match slice_clear_area_parcels(&program["params"]) {
+            Ok(steps) if steps.is_empty() => actor_outcome(
+                "done",
+                Some("area_cleared"),
+                json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
+            ),
+            Ok(steps) => run_steps(steps, "area_cleared", action, telemetry, paused, fabric).await,
+            Err(code) => actor_outcome("rejected", Some(code), json!({"completed_steps": 0})),
+        },
+        "level_area" => {
+            super::level::run(&program["params"], action, telemetry, paused, fabric).await
+        }
+        _ => actor_outcome(
+            "rejected",
+            Some("unsupported_program"),
+            json!({"program": program_name}),
+        ),
+    }
+}
+
+#[cfg(test)]
+#[path = "program_tests.rs"]
+mod tests;

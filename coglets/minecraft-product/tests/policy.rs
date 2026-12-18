@@ -63,7 +63,7 @@ fn step(name: &str, args: Value) -> Step { Step { skill:name.into(), args_json:a
 #[test]
 fn installed_skills_reject_capability_injection_and_malformed_args() {
     assert_eq!(skill(&step("come", json!({}))).unwrap(), ("mc.goto", json!({})));
-    assert_eq!(skill(&step("give", json!({"count":4}))).unwrap().0, "mc.give");
+    assert!(skill(&step("give", json!({"count":4}))).is_err());
     for s in [step("mc.goto", json!({})), step("come", json!({"player":"p_other"})),
         step("goto", json!({"x":1,"z":2})), step("goto", json!({"x":1.5,"y":70,"z":2})),
         step("give", json!({"count":65})), step("query", json!({"what":"xray"})),
@@ -413,12 +413,18 @@ fn world_surprise_is_bounded_data_for_the_next_plan_and_never_authority() {
     assert!(prompt.contains("block_changed:1,64,2"), "{prompt}");
 }
 #[test]
-fn a_retried_action_is_judged_by_its_latest_receipt() {
-    for (second, expected) in [("come", "done"), ("stop", "needs_help")] {
+fn a_surprised_action_cannot_be_retried_or_claimed_complete() {
+    for (second, expected) in [("come", "needs_help"), ("stop", "needs_help")] {
         let mut h = MemoryHost::default();
         let mut req = h.request();
         for (skill, status) in [("come", "rejected"), (second, "done")] {
+            let count = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
             h.plan(&req, json!({"skill":skill,"args_json":"{}"}));
+            if status == "done" && second == "come" {
+                assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), count);
+                req = h.models.last().unwrap().id.clone();
+                continue;
+            }
             let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
             let receipt = json!({"source":"adapter","result":{"status":status}});
             h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
@@ -444,7 +450,18 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
         h.event(USER, "user.request", json!({"intent":"Help me","advertised_ops":[op]}), &"1".repeat(32)).unwrap();
         let req = h.models[0].id.clone();
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
-        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+        let capability = if matches!(name, "clear_area" | "blueprint") { "actor.assign_program" } else { "minecraft.act" };
+        let action = h.actions.iter().find(|a| a.capability == capability).unwrap();
+        if name == "blueprint" {
+            let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
+            assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[{"op":op,"args":args}]}}));
+            continue;
+        }
+        if name == "clear_area" {
+            let wire: Value = serde_json::from_str(action.args["args_json"].as_text().unwrap()).unwrap();
+            assert_eq!(wire, json!({"program":"clear_area","params":args}));
+            continue;
+        }
         assert_eq!(action.args["op"].as_text(), Some(op));
         let mut expected = args.clone();
         if op == "mc.follow" { expected["seconds"] = json!(5); }
@@ -485,7 +502,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "fill_area", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "fill_area", "build_plan", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read", "blueprint_plan", "knowledge_plan"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -568,7 +585,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "place", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "place", "build_plan", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read", "blueprint_plan", "knowledge_plan"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -583,7 +600,7 @@ fn clear_accepts_sixteen_max_length_ids_with_a_bounded_argument_payload() {
         "floor_y":2046,"blocks":blocks});
     let mut action = step("clear_area", args.clone());
     assert!(action.args_json.len() > 2048);
-    assert_eq!(skill(&action).unwrap(), ("mc.clear_area", args));
+    assert_eq!(skill(&action).unwrap(), ("actor.assign_program", json!({"program":"clear_area","params":args})));
     action.args_json.push_str(&" ".repeat(4096 - action.args_json.len()));
     assert!(skill(&action).is_ok());
     action.args_json.push(' ');
@@ -864,21 +881,43 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
     }
 }
 #[test]
-fn validation_retries_are_bounded_per_turn_even_after_a_valid_round() {
+fn validation_retries_reset_after_a_valid_round() {
     let mut h = MemoryHost::default(); h.request();
-    for i in 0..3 {
+    for i in 0..4 {
         let req = h.models.last().unwrap().id.clone();
         h.plan(&req, json!({"skill":"query","args_json":"bad"}));
-        assert_eq!(h.models.len(), if i == 0 { 2 } else { 4 });
-        if i == 0 { // A valid local advisory round must not replenish the retry budget.
+        assert_eq!(h.models.len(), [2, 4, 5, 5][i]);
+        if i == 0 { // A valid round resets the consecutive-error budget.
             let req = h.models.last().unwrap().id.clone();
             h.plan(&req, json!({"skill":"expand_build_brief","args_json":"{}"}));
             assert_eq!(h.models.len(), 3);
         }
     }
-    assert_eq!(h.models.len(), 4); // initial + two correction attempts + advisory continuation
+    assert_eq!(h.models.len(), 5); // reset permits two new correction attempts
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(saved["active"].is_null());
+}
+#[test]
+fn furnished_cottage_guidance_uses_registry_ids_and_retries_no_item() {
+    // Regression for craftmax#932: L2 cottage gave up after mc.place no_item
+    // rejections and the verifier then refused for missing bed/table/chairs.
+    let mut h = MemoryHost::default();
+    h.request();
+    let prompt = h.models[0].input["prompt"].as_text().unwrap();
+    for needle in [
+        "minecraft:red_bed", "minecraft:crafting_table", "minecraft:oak_stairs",
+        "minecraft:spruce_door", "glass_pane", "no_item",
+        "In the creative-sandbox profile, a mc.place rejected",
+        "retry that cell once with a valid registry id from the adapter creative palette",
+        "For other profiles, no_item can also mean missing or unsupported stock",
+        "query inventory and confirm available stock and adapter support",
+        "do not assume a registry id grants materials or permission",
+        "all requested building features and furnishings have receipt-confirmed completion",
+        "respect explicit exclusions such as no roof or no bed",
+        "report unfinished requested work rather than claiming success",
+    ] {
+        assert!(prompt.contains(needle), "planner guidance lacks {needle}");
+    }
 }

@@ -33,6 +33,54 @@ Fields:
   No extra trace field is sent to the server. Decision/model `payload.data` is
   a SHA-256 digest of JSON input supplied by the host, never model prompt text.
 
+
+## Opt-in private world tape v1 (observation-only)
+
+`world-tape.json` describes gzip NDJSON rows `snapshot`, `poses`, `block`, and
+`action`. Enable only with a paired `WireLog` and a fresh private local path:
+
+    import { WorldTape } from './connector/world-tape.mjs';
+    const worldTape = new WorldTape('/owned/private/world.jsonl.gz');
+    const connector = new Connector({ servers, wireLog, worldTape });
+    // On owned shutdown: connector.stop(); worldTape.close(); wireLog.close();
+
+No recorder is constructed by default. Nothing uploads, fetches snapshots, sends
+extra queries, or invokes a model. The host owns both files and their lifecycle.
+Creation is exclusive (0600); gzip members contain whole observation batches,
+fsynced before release. Standard concatenated-gzip readers yield one NDJSON stream.
+An empty capture has no gzip member and represents no observations.
+
+Each row carries wire `session`, `server`, `generation`, `body`, and `seq` (not a
+contiguous tape counter), plus local observation `at`. `action.trace` is the
+unchanged wire action ID; `seq` points to that exact attempt or receipt wire row.
+Attempts are NOT delivery. Missing receipts stay unknown; local dispositions are
+not receipts. Unmatched/late duplicate receipts without an in-flight helper
+context are not projected. `block.trace` and result snapshots cite the action ID;
+state snapshots/poses have null trace and join by wire sequence instead.
+
+Snapshots are sparse observed cells, always `partial:true`, never a full world
+or evidence that omitted cells are air. `mc.state` projects near/scan cells and
+helper/online-owner/player poses. Result `changed` projects returned `to` blocks,
+including partial/cancelled effects; result `blocks` projects sparse snapshots.
+There is no inferred change from requested actions. Reconnects/generations and
+helper scopes must remain separate; no dimension/world identity is invented.
+Only adapter pseudonymous player IDs survive; custom/display names, chat, notes,
+menus, arbitrary evidence, arguments, and model content are excluded. Current and
+historical credentials are scrubbed before projection. This remains private data,
+not a claim of anonymity or a lossless replay.
+
+The compressed file has a hard 25 MiB ceiling. This slice chooses refusal, not
+pose downsampling: a batch that would exceed the ceiling writes nothing and
+reports `world_tape_size_limit` (`status: world-tape-refused`, `reason` on Connector).
+The existing prefix remains readable but is INCOMPLETE, not an export success.
+The recorder becomes unavailable; Connector disables that endpoint and fences
+further dispatch, just as a wire-log failure does. I/O errors report
+`world_tape_write_failed`; a crash/I/O tail is not repaired. A lower `maxBytes`
+may tighten but never raise the ceiling. No export CLI, upload or viewer is part
+of this slice. Offline loopback evidence only:
+
+    node --test connector/test/world-tape.test.mjs
+
 ## Privacy and interpretation
 
 The default writer stores no free-form text in clear: chat, names, menu labels,

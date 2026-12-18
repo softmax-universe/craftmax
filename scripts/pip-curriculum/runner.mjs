@@ -5,14 +5,36 @@ import { selectEpisodes } from './curriculum.mjs';
 import { liveGates } from './scorecard.mjs';
 import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from './perturbations.mjs';
 
-export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
-  const end = Date.now() + timeoutMs;
+// `progress` (optional) returns a token that changes whenever the observed work
+// advances (e.g. a new action receipt). While the token keeps changing the
+// deadline slides forward by `timeoutMs`, so a long but actively progressing
+// build is not failed as a stall; `maxMs` is the absolute cap from the start.
+export async function until(fn, { signal, timeoutMs = 180000, progress, maxMs = timeoutMs * 3 } = {}) {
+  const begin = Date.now();
+  let end = begin + timeoutMs, seen = progress?.();
+  let first = true;
+  const expired = () => Error('Observation timed out; action not retried');
   for (;;) {
     signal?.throwIfAborted();
-    const value = await fn();
+    // A zero budget permits one immediate observation, but never a retry.
+    if (!first && Date.now() >= end) throw expired();
+    first = false;
+    let value;
+    try { value = await fn(); } catch (error) {
+      signal?.throwIfAborted();
+      // Retry observation only, within the original deadline. Never replay an action.
+      if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT') throw error;
+    }
+    signal?.throwIfAborted();
+    if (!value && progress) {
+      const token = progress();
+      if (token !== seen) { seen = token; end = Math.max(end, Math.min(begin + maxMs, Date.now() + timeoutMs)); }
+    }
+    if (timeoutMs > 0 && Date.now() >= end) throw expired();
     if (value) return value;
-    if (Date.now() >= end) throw Error('Observation timed out; action not retried');
-    await new Promise(r => setTimeout(r, 100));
+    const remaining = end - Date.now();
+    if (remaining <= 0) throw expired();
+    await new Promise(r => setTimeout(r, Math.min(100, remaining)));
   }
 }
 export function httpDeck(origin, signal) {
@@ -57,7 +79,7 @@ export async function run(options, config = {}) {
   let player, active = false, traceSeq = null, body, serverSession;
   // True once this runner has submitted a chat turn. Until then any running work
   // belongs to the owner, so cleanup must never send Stop.
-  let admittedByRunner = false;
+  let admittedByRunner = false, turn, stopped = false;
   const add = (type, data) => log.add(type, { episode: active?.id ?? null, level: active?.level ?? null, ...data });
   // Per-episode latency from first submission to first observation (conservative
   // upper bounds including polling/HTTP delay; not fabricated server timestamps).
@@ -93,22 +115,38 @@ export async function run(options, config = {}) {
       if (latency.submitAt !== null && o.chat?.some(m => m.role === 'cogent' && !ctx.beforeChat.has(m.id))) latency.firstReplyAt ??= Date.now();
       return o;
     },
+    async stop(client = deck) {
+      const current = await client.overview();
+      if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Stop binding lost; no replay');
+      // Mark before sending: an uncertain POST must not be repeated by cleanup.
+      stopped = true;
+      const result = await client.post('/api/command', { op: 'stop', turn, body });
+      if (result.ok !== true || result.result?.guest?.committed?.journal?.status !== 'committed' ||
+          result.result?.stop?.result?.status !== 'done' || result.result?.stop?.result?.code !== 'stopped')
+        throw Error('Follow Stop unconfirmed');
+      add('follow_stopped', { source: 'daemon-stop' });
+    },
     async say(text, { steering = false } = {}) {
       add('prompt_sent', { text });
       latency.submitAt ??= Date.now();
       // Set before the request: a failed/ambiguous POST may still have been admitted.
       admittedByRunner = true;
-      const admission = await deck.post('/api/chat', { text });
+      const active = turn ? (await deck.overview()).status?.busy === true : false;
+      if (!steering && !active) turn = randomUUID().replaceAll('-', '');
+      stopped = false;
+      const admission = await deck.post('/api/chat', { text, correlation_id: turn, ...(steering || active ? { steering: true } : {}) });
       add('chat_admission', { admission });
       if (admission.accepted !== true || (steering && admission.steering !== true)) throw Error('Chat was not admitted in the expected mode');
       return admission;
     },
     async settle(before) {
-      return ctx.wait(async () => {
+      // A helper that is still busy and keeps emitting action receipts is working,
+      // not stalled: slide the observation deadline (bounded by 3x the budget).
+      return until(async () => {
         const o = await ctx.observe();
         const replies = o.chat?.filter(m => m.role === 'cogent' && !before.has(m.id));
         return !o.status.busy && replies?.length ? { overview: o, replies } : false;
-      });
+      }, { signal, timeoutMs: options.timeoutMs, progress: () => episodeActions.length });
     },
   };
   let status = 'completed';
@@ -135,7 +173,15 @@ export async function run(options, config = {}) {
       latency = { submitAt: null, firstReplyAt: null, firstActionAt: null };
       episodeActions = [];
       add('episode_started', { definition: episode });
+      let gates = null;
       try {
+        if (stopped) {
+          await ctx.observe();
+          const resume = await deck.post('/api/command', { op: 'resume', turn });
+          if (resume.ok !== true || resume.result?.paused !== false)
+            throw Error('Resume unconfirmed; no new turn admitted');
+          stopped = false;
+        }
         if (episode.requires) await player.requireHelper(episode.requires, ctx);
         if (episode.gaze) await player.gaze(gazeFor(config, episode), ctx);
         const before = new Set((await ctx.observe()).chat?.map(m => m.id));
@@ -156,7 +202,7 @@ export async function run(options, config = {}) {
         if (episode.check === 'memory-world' && !outcome.overview.memory?.world?.builds?.length) throw Error('memory/world missing builds');
         // A diagnostic run can complete without a rubric verdict. Never label
         // reply/idle, a reference blueprint, or memory metadata a world pass.
-        const gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
+        gates = liveGates({ actionRequired: episode.actionRequired !== false, latency: latencyMs(), actions: episodeActions, budget: config.latencyBudget,
           forbidFollowAfterBuild: episode.perturb === 'follow-to-build-preempt' });
         add('episode_gates', gates);
         if (!gates.passed) throw Error(`Live gates failed: ${gates.defects.map(d => d.code).join(', ')}`);
@@ -167,7 +213,7 @@ export async function run(options, config = {}) {
         add('episode_latency', latencyMs());
         add('episode_completed', { outcome: results.at(-1), replies: outcome.replies });
       } catch (error) {
-        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message, latency: latencyMs() });
+        results.push({ id: episode.id, level: episode.level, status: 'failed', reason: error.message, latency: latencyMs(), gates });
         add('episode_failed', { reason: error.message });
         status = 'failed'; break;
       }
@@ -177,12 +223,7 @@ export async function run(options, config = {}) {
     // Do not leave admitted jobs running when a perturbation/timeout fails, but
     // never stop pre-existing owner work if this runner admitted no turn.
     try {
-      if (body && admittedByRunner) {
-        const current = await cleanupDeck.overview();
-        if (current.server_session !== serverSession || current.state?.body !== body) throw Error('Cleanup binding changed');
-        const stop = await cleanupDeck.post('/api/cancel', { body });
-        if (stop.accepted !== true || stop.paused !== true) throw Error('Stop unconfirmed');
-      }
+      if (body && admittedByRunner && !stopped) await ctx.stop(cleanupDeck);
     }
     catch { status = 'failed'; add('cleanup_failed', { reason: 'Stop unconfirmed; inspect Flightdeck before another run' }); }
     if (!admittedByRunner) add('cleanup_skipped', { reason: 'No turn admitted by runner; Stop not sent' });

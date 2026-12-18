@@ -76,6 +76,47 @@ to retain the real docker-save archive and manifest for the separate #45 scanner
 No registry publication, signing trust identity or hosted cutover is needed for
 the three #46 acceptance boxes; those are separate release-time operations.
 
+## Read-only image AND mesh-log secrecy qualification (#45)
+
+Required invariant: qualify the exact retained docker-save archive against a
+separately reviewed manifest pin and immutable image ID, and the complete fresh
+owned Paper mesh capture against its separately supplied receipt pin. Both
+external private generated OLD/NEW files must be the credentials used by that
+capture. Never pass production or broker-vended credentials. A source archive,
+synthetic endpoint, old capture, missing scanner or empty log is not acceptance.
+
+Suggested mechanism (no model, enrollment, deployment or reconnect changes):
+
+    python3 ops/image/qualify_secrets.py --archive /private/image/image.tar \
+      --manifest /private/image/image.json --pin sha256:<approved-manifest-hash> \
+      --image-id sha256:<approved-image-id> --capture /private/mesh \
+      --capture-pin sha256:<approved-qualification-json-hash> \
+      --old /private/old --new /private/new
+
+The CLI is read-only: it reuses manifest verification, the all-layer exact/generic
+byte scanner (including config/history and deleted lower layers), the mesh
+cross-view verifier and pinned Trivy generic secret scanning. It scans wire
+`events.jsonl`, audit `actions.jsonl` and `paper.log`; scanner errors fail closed.
+It rejects mismatched image/canary/source/log identities, captures older than one
+hour, absent inputs and files changed during scanning. Output is digest/count
+metadata only; errors suppress values, snippets, subprocess output and paths.
+The trusted operator's receipt pin is content custody, not cryptographic proof
+that an adversarial author ran Paper. No new signing/trust system is introduced.
+
+To collect: generate two files with `node connector/credentials.mjs issue PATH`
+outside the checkout; set `CRAFTMAX_MESH_OLD`, `CRAFTMAX_MESH_NEW` and a new
+`CRAFTMAX_MESH_OUT`, then run `npm --prefix connector run paper:mesh`. The owned
+fixture uses those exact canaries and emits `qualification.json` only after
+successful rotation, world/client checks and server shutdown. Keep raw captures,
+canaries and diagnostics private. `IMAGE_EVIDENCE_DIR` retains check.sh's actual
+image as described above. The operator reviews/pins both manifests separately.
+
+CI runs `bash ops/image/qualify_check.sh`: real retained image plus fresh owned
+Paper, with only `mesh-secrecy-proof.json` uploaded after success. Unit tests use
+format fixtures and mocks, explicitly NOT physical acceptance. Until the actual
+CI proof is inspected, #45's image-and-logs box remains unchecked. Enrollment,
+certificate issuance, fleet adoption and launch qualification remain separate.
+
 ## Configuration v1 (trusted supervisor only)
 
 One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:

@@ -40,9 +40,15 @@ fn calls(
         (None, Some(_)) => return Err(format!("Decision.actions: at most {MAX_BATCH} steps")),
         (None, None) => vec![],
     };
+    let actor_recipe = if steps.len() == 1 { learned.iter().find(|r| r.id == steps[0].skill) } else { None };
     let mut expanded = Vec::new();
     for step in steps {
         if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
+            if recipe.is_script() {
+                recipe.call(&step.args_json)?;
+                expanded.push(step);
+                continue;
+            }
             if step.args_json != "{}" {
                 return Err(format!("skill {}: learned recipe args_json must be {{}}", step.skill));
             }
@@ -69,15 +75,19 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
-    expanded
+    let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
+            if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
+                return Ok(("learned.script", script.call(&step.args_json)?));
+            }
             let mut call = skill(step).map_err(|error| {
-                let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
+                let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
+            if call.0 == "actor.assign_program" && !actor::supports(job, &call.1) { return Err("Actor program requires unadvertised operations".into()); }
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
@@ -97,5 +107,14 @@ fn calls(
                 job.supports(call.0).then_some(call).ok_or_else(|| format!("skill {}: operation not advertised by this body", step.skill))
             }
         })
-        .collect()
+        .collect::<Result<_, _>>()?;
+    // A validated installed recipe is one asynchronous Body program, not a new
+    // planner round per primitive. Keep nonphysical/local recipes on their path.
+    if let Some(recipe) = actor_recipe {
+        if calls.iter().all(|(op, _)| op.starts_with("mc.")) {
+            let steps: Vec<_> = calls.into_iter().map(|(op, args)| json!({"op":op,"args":args})).collect();
+            return Ok(vec![("actor.assign_program", json!({"program":recipe.id,"params":{"steps":steps}}))]);
+        }
+    }
+    Ok(calls)
 }

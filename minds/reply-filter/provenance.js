@@ -4,6 +4,7 @@
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {isVillageLine} from '../village-director/dialogue.js';
+import {containsEvidence} from '../village-director/evidence.js';
 
 const grants = new Map();
 const canonical = v => Array.isArray(v)?`[${v.map(canonical)}]`:v&&typeof v==='object'?
@@ -48,7 +49,15 @@ export async function grantHostPackText(root,action,context,evidence) {
 }
 
 // Internal director authority: finite reviewed text, never arbitrary model prose.
-export function grantHostVillageText(root, action, context) {
+// Evidence-tagged data (chat/sign/book/item name, or anything derived) can never
+// supply the action or context. Optional `revocation` ({ledger,stamp}) is held by
+// reference OUTSIDE the cloned context and re-checked at claim time, so a restored
+// checkpoint cannot resurrect a revoked grant.
+export function grantHostVillageText(root, action, context, revocation) {
+  if(containsEvidence(action)||containsEvidence(context))
+    throw Error('evidence cannot grant policy authority');
+  if(revocation && !revocation.ledger?.valid?.(revocation.stamp))
+    throw Error('revoked village authority');
   const a=structuredClone(action), c=structuredClone(context);
   if(!['villager.say_local','villager.say'].includes(a.kind) || !isVillageLine(a.payload?.text)
     || !c?.custody || c.available!==true || c.policy?.data_class!=='minor'
@@ -59,7 +68,7 @@ export function grantHostVillageText(root, action, context) {
   a.correlation_id=`host-text-${randomUUID()}`;
   const id=a.correlation_id;
   grants.set(id,{root:path.resolve(root),owner:c.owner,authority:authority(c),
-    action:signature(a),purpose:'village',claimed:false});
+    action:signature(a),purpose:'village',claimed:false,revocation});
   return {action:a,release:()=>grants.delete(id)};
 }
 
@@ -68,5 +77,6 @@ export function claimHostText(root, owner, action, context) {
   if(!g)return action.correlation_id.startsWith('host-text-')?'invalid':null;
   if(g.claimed || g.root!==path.resolve(root) || g.owner!==owner ||
     g.authority!==authority(context) || g.action!==signature(action))return 'invalid';
+  if(g.revocation && !g.revocation.ledger.valid(g.revocation.stamp)){grants.delete(action.correlation_id);return 'invalid';}
   g.claimed=true;return g.purpose;
 }

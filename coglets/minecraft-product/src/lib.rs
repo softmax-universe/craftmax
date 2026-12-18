@@ -1,6 +1,12 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
+mod status;
+pub use status::intent_status;
+use status::completion_status;
+mod actor;
+mod bench;
+mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
@@ -8,7 +14,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
+mod blueprint;
+pub mod knowledge;
 mod receipts;
+mod world_memory;
 mod validation;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
@@ -18,7 +27,8 @@ pub const PLANNER: &str = "hub:ddddddddddddddddddddddddddddddddddddddddddddddddd
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 mod factory;
 mod geometry;
-use geometry::{AXES, area, integer, resource};
+use geometry::{AXES, integer, resource};
+use receipts::receipt_done;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -31,16 +41,18 @@ pub const FULL_RECEIPTS: usize = 3;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
+    #[serde(default)]
+    fast_policy: fast_policy::Guard,
     seen: BTreeMap<String, u64>,
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
-    // Newest world surprises (reason/key only). Data for the next plan, never
-    // authority: they emit nothing and cannot start or retry an action.
     #[serde(default)]
     surprises: Vec<String>,
     #[serde(default)]
     learned: Vec<learned::Recipe>,
+    #[serde(default)]
+    factory_trial: Option<(String, Option<learned::Recipe>)>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -51,6 +63,8 @@ struct State {
     goal_snapshot: Option<Value>,
     #[serde(default)]
     goal_receipts: Vec<String>,
+    #[serde(default)]
+    builds: Vec<Value>,
     /// Rolling window of the most recent owner turns, oldest first.
     #[serde(default)]
     recent_requests: Vec<String>,
@@ -58,6 +72,10 @@ struct State {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Job {
+    #[serde(default)]
+    before_receipt: Value,
+    #[serde(default)]
+    guard_blocked: bool,
     correlation: String,
     intent: String,
     /// The standing goal this turn serves: `intent` itself, or the preceding
@@ -94,6 +112,11 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     finishing_plan: Option<Value>,
+    /// Helper position observed when this request was admitted. Movement
+    /// patterns (dance, bounce) anchor and return here across planner rounds,
+    /// even after the live observation and older receipts have moved on.
+    #[serde(default)]
+    start_pos: Option<Value>,
     /// Remaining validated steps of a bounded multi-op batch. They run back to
     /// back on `done` receipts without an LLM round-trip between them.
     #[serde(default)]
@@ -108,6 +131,8 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)]
+    predictions: Vec<fast_policy::Prediction>,
     id: String,
     op: String,
     args_json: String,
@@ -117,7 +142,7 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op == "factory.request"
+        op == "actor.assign_program" || op == "factory.request"
             || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
                 || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
@@ -178,121 +203,11 @@ fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
 fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
-/// Finite installed code, not arbitrary model-selected capability names. The
-/// Connector and Paper still enforce capability, owner, claim, stock and reach.
-pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
-    if step.args_json.len() > MAX_ARGS_BYTES {
-        return Err(bad());
-    }
-    let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
-    let m = args.as_object().ok_or_else(bad)?;
-    if architecture::is_planning(&step.skill) {
-        return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
-    }
-    let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
-        "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
-        "come" => ("mc.goto", &[]),
-        "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
-        "query" => ("mc.query", &["what"]),
-        "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
-        "place" => ("mc.place", &["x", "y", "z", "block", "face"]),
-        "fill_area" => (
-            "mc.fill_area",
-            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
-        ),
-        "clear_area" => (
-            "mc.clear_area",
-            &["x", "y", "z", "x2", "y2", "z2", "blocks", "floor_y"],
-        ),
-        "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
-        "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
-        "give" => ("mc.give", &["count"]),
-        "stop" => ("mc.stop", &[]),
-        "kb_search" => ("kb.search", &["q", "category", "k"]),
-        "kb_read" => ("kb.read", &["id"]),
-        _ => return Err(bad()),
-    };
-    if op == "factory.request" {
-        factory::validate(m)?;
-    }
-    if m.keys().any(|k| !allowed.contains(&k.as_str())) {
-        return Err(bad());
-    }
-    if matches!(step.skill.as_str(), "dig" | "place") || (step.skill == "goto" && m.contains_key("x")) {
-        for (key, low, high) in AXES {
-            integer(m, key, low, high)?;
-        }
-    }
-    if matches!(step.skill.as_str(), "goto" | "follow") {
-        let selectors = ["entity", "player"].iter().filter(|k| m.contains_key(**k)).count();
-        let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
-        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3) {
-            return Err(bad());
-        }
-        for key in ["entity", "player"] {
-            if let Some(v) = m.get(key) {
-                let id = v.as_str().ok_or_else(bad)?;
-                let prefix_ok = if key == "player" { id.starts_with("p_") }
-                    else { id.starts_with("e_") || id.starts_with("h_") };
-                if !prefix_ok || id.len() < 3 || id.len() > 72
-                    || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
-                    return Err(bad());
-                }
-            }
-        }
-    }
-    match step.skill.as_str() {
-        "fill_area" | "clear_area" | "blueprint" => area(&step.skill, m)?,
-        "follow" => {
-            integer(m, "dist", 2, 8)?;
-            integer(m, "seconds", 1, 60)?;
-        }
-        _ => {}
-    }
-    let short = |key: &str, max: usize| {
-        m.get(key).is_none_or(|v| {
-            v.as_str()
-                .is_some_and(|t| t.len() <= max && !t.chars().any(char::is_control))
-        })
-    };
-    if (step.skill == "kb_search"
-        && (!short("q", 200)
-            || !short("category", 24)
-            || (!m.contains_key("q") && !m.contains_key("category"))
-            || m.get("k")
-                .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=10).contains(&n)))))
-        || (step.skill == "kb_read"
-            && (!m.get("id").is_some_and(|v| v.is_string()) || !short("id", 120)))
-    {
-        return Err(bad());
-    }
-    if m.get("r")
-        .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=8).contains(&n)))
-        || (step.skill == "query"
-            && ![
-                "inventory",
-                "nearest_blocks",
-                "entities",
-                "clear_path",
-                "ground",
-                "owner",
-            ]
-            .contains(&m.get("what").and_then(Value::as_str).unwrap_or("")))
-        || (step.skill == "give"
-            && !m
-                .get("count")
-                .and_then(Value::as_u64)
-                .is_some_and(|n| (1..=64).contains(&n)))
-        || (step.skill == "place" && !resource(m.get("block")))
-        || (m.contains_key("expectedBlock") && !resource(m.get("expectedBlock")))
-        || m.get("face").is_some_and(|v| {
-            !["top", "bottom", "north", "south", "east", "west", "side"]
-                .contains(&v.as_str().unwrap_or(""))
-        })
-    {
-        return Err(bad());
-    }
-    Ok((op, args))
+mod steering;
+use steering::{apply_steer, STEER_REPLACE};
+pub use geometry::skill;
+pub(crate) fn max_args_bytes(skill: &str) -> usize {
+    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
 }
 fn emit<H: Host>(
     ctx: &mut Context<'_, H>,
@@ -316,70 +231,16 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     }
     Ok(())
 }
-/// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
-/// terminal statuses (`done`, `failed`) are never followed by another report. Progress counts
-/// exact adapter receipts (`done`) against rounds requested; not proof of physical completion.
-pub fn intent_status(status: &str) -> (&'static str, &'static str) {
-    match status {
-        "planning" => ("working", "planning"),
-        "working" => ("working", "acting"),
-        "uncertain" => ("needs_help", "unconfirmed"),
-        "answered" => ("done", "answered"),
-        "needs_help" => ("needs_help", "needs help"),
-        _ => ("failed", "stopped"),
-    }
-}
-fn receipt_done(row: &Value) -> bool {
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator")) && row["outcome"]["result"]["status"] == "done"
-}
-/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
-fn receipt_complete(row: &Value) -> bool {
-    let truncated = row["outcome"]["truncated"] == true;
-    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
-    receipt_done(row)
-        && match skipped {
-            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
-            Some(list) if truncated => list.is_empty(),
-            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
-            None => {
-                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
-                !(composite && truncated)
-            }
-        }
-}
-
-fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
-    let receipts = || {
-        job.receipts
-            .iter()
-            .map(|raw| serde_json::from_str::<Value>(raw).unwrap_or(Value::Null))
-    };
-    let done = match disposition {
-        Some(Disposition::NeedsHelp) => false,
-        // Done is always spoken (a silent reply is never a completion). A retried action
-        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
-        Some(Disposition::Done) => !reply.trim().is_empty() && {
-            let mut latest: Vec<(String, bool)> = Vec::new();
-            for row in receipts() {
-                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
-                let ok = receipt_complete(&row);
-                match latest.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = ok,
-                    None => latest.push((key, ok)),
-                }
-            }
-            latest.iter().all(|(_, ok)| *ok)
-        },
-        // Completion is a structured planner claim, never inferred from receipts.
-        None => false,
-    };
-    if done { "answered" } else { "needs_help" }
-}
-
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
-    let intent: String = job.intent.chars().take(256).collect();
+    let intent: String = job
+        .intent
+        .rsplit(STEER_REPLACE)
+        .next()
+        .unwrap_or(&job.intent)
+        .chars()
+        .take(256)
+        .collect();
     let done = job
         .receipts
         .iter()
@@ -419,41 +280,47 @@ fn request<H: Host>(
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
     catalog["skills"].as_array_mut().ok_or_else(bad)?
-        .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
+        .retain(|skill| match skill["id"].as_str() {
+            Some("clear_area") => job.supports("mc.clear_area"),
+            Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
+            Some("follow_owner") => job.supports("mc.follow"),
+            Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint"].iter().any(|op| job.supports(op)),
+            _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
+        });
     for recipe in learned {
-        if recipe
-            .steps
-            .iter()
-            .all(|step| skill(step).is_ok_and(|(op, _)| job.supports(op)))
-        {
-            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
+        if let Some(entry) = recipe.catalog(job) {
+            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(entry);
         }
     }
     let body = receipts::body_observation(observation);
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
+            "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me. For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
-            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
-            "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
+            "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+2,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a two-block rise so adjacent waypoints are distinct). Continue batches across rounds for longer dances; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
-            "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
-            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
+            "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
+            "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
+            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper. For the trunk and foliage: use at least four vertically contiguous spruce_log blocks and at least three distinct foliage heights within the trunk's height; each foliage layer must extend in all four cardinal directions and be face-connected to the trunk, not isolated diagonal leaves or a single flat canopy. Keep the lowest foliage radius at least two blocks and the uppermost foliage radius smaller than the lowest. For example, a four-block trunk can have filled 5x5 leaf layers on its second and third heights and a filled 3x3 layer on its fourth height, each with only the central log cell omitted (not a hollow perimeter); exclude the occupied central log from every leaf fill by splitting layers into non-overlapping strips. Place at least two separate blue_wool presents at the trunk base, on confirmed support at the same height as the lowest trunk block, before building the overhanging foliage; reserve their cells outside the trunk and leaf fills so later construction neither overwrites nor blocks access to them. Build from bottom to top without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper; place both red and yellow ornaments at least two blocks above the trunk base (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk; the presents were already placed before foliage). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. Query the completed foliage layers before claiming completion and repair missing sides or heights; successful receipts for a few leaves do not prove a layered tree. Query the presents as well as the foliage, both ornament colors and the glowstone topper. A refused placement or timed-out approach leaves that part unfinished; repair it from an accessible stance or report the actual blocker, and do not claim the tree is complete while any requested part is missing or unverified. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
+            "For a furnished building, every furnishing is a real registry block id, never an invented name: bed is minecraft:red_bed (any colour variant such as minecraft:blue_bed), table is minecraft:crafting_table or a plank/slab top on fence supports, a chair is a stairs block (e.g. minecraft:oak_stairs) facing the table, plus minecraft:spruce_door or another door and glass_pane windows. Never request minecraft:bed, minecraft:table, minecraft:chair or minecraft:door. In the creative-sandbox profile, a mc.place rejected with code no_item means the block id is not a real placeable block: retry that cell once with a valid registry id from the adapter creative palette before reporting the blocker. For other profiles, no_item can also mean missing or unsupported stock: query inventory and confirm available stock and adapter support before planning any replacement; do not assume a registry id grants materials or permission. Finish only after all requested building features and furnishings have receipt-confirmed completion; respect explicit exclusions such as no roof or no bed, and report unfinished requested work rather than claiming success. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. ",
-            "Start a bounded chunk of large requests, then continue with remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
             "An uncertain, timed_out or timeout adapter receipt does not mean the build failed or finished. Verify the affected blocks or inventory with mc.query (reply:null) before deciding what remains. Never blindly retry the uncertain action or replay its discarded batch. Use fresh query evidence to plan only missing work, then continue the active_request in this same turn. If verification is unavailable or inconclusive, explain what you could confirm and what still needs checking in plain English. ",
             "If work remains when you stop, report only confirmed progress and what is unfinished. Never claim success without receipt evidence. ",
-            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. Use short follow slices (at most 5 seconds) so new commands remain responsive. ",
+            "Earlier recent_user_requests are history, not queued goals. Never resume or renew follow during a build or other replacement request unless the owner explicitly requested follow after that request. For owner following use follow_owner; the Actor renews short slices and remains interruptible without Slow calls. ",
             "After a successful query, use its fresh evidence for concrete actions; never repeat an identical query without intervening world work. If evidence is insufficient, ask a specific question rather than spinning. ",
             "`active_request` is the owner's standing goal and `recent_user_requests` are their earlier turns; a short confirmation such as 'Yes, that's what I meant' is never a new request, so keep working on `active_request` with its exact quantities. ",
             "For any quantified or multi-part request (N stories, N objects, a list of features), track progress explicitly in `thought`, for example '2/5 stories complete, starting story 3/5', and NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts. A done receipt for one part does not complete the request; stop early only when blocked, and then report the confirmed count and what is unfinished. ",
@@ -474,6 +341,7 @@ fn request<H: Host>(
         "active_request": job.active_request,
         "recent_user_requests": job.recent_user_requests,
         "command_owner_snapshot": job.command_owner_snapshot,
+        "helper_start_position": job.start_pos,
         "play_profile": job.play_profile,
         "catalog": catalog,
         "body_kind": body.get("kind"),
@@ -485,11 +353,17 @@ fn request<H: Host>(
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
-            "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
+            "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
+        "output_example": {
+            "thought": null, "goal_title": "Find the named target", "reply": null,
+            "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
+            "actions": null, "build_brief": null, "disposition": "needs_help"
+        },
+        "output_example_guidance": "This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -505,7 +379,8 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit"
+            | "fast_policy.install" | "fast_policy.rollback" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -519,7 +394,31 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => {}
+        "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
+        "factory.check" => {}
+        "factory.commit" => { s.factory_trial = None; }
+        "factory.rollback" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            s.factory_trial = None;
+            let id = text(e, "recipe_id")?;
+            s.learned.retain(|r| r.id != id);
+            let previous = text(e, "previous_json")?;
+            if !previous.is_empty() {
+                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
+                recipe.validate()?;
+                if recipe.id != id {
+                    return Err(bad());
+                }
+                s.learned.push(recipe);
+            }
+            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
+        }
+        "fast_policy.install" | "fast_policy.rollback" => {
+            if s.active.is_some() { return Err(HostError::Conflict); }
+            s.fast_policy.control(e)?;
+        }
         "factory.patch" => {
             if s.active.is_some() {
                 return Err(HostError::Conflict);
@@ -527,11 +426,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let recipe: learned::Recipe =
                 serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
             recipe.validate()?;
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
+            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
+                s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
+            }
             s.learned.retain(|r| r.id != recipe.id);
             if s.learned.len() >= 32 {
                 return Err(HostError::ResourceExhausted);
             }
             s.learned.push(recipe);
+            ctx.write_file("/data/factory-install.json", text(e, "recipe_json")?.as_bytes())?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -553,6 +457,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.surprises.push(format!("{reason}:{key}"));
         }
         "host.cancel" => {
+            if let Some((id, previous)) = s.factory_trial.take() {
+                s.learned.retain(|r| r.id != id);
+                let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
+                if let Some(recipe) = previous { s.learned.push(recipe); }
+                ctx.write_file("/data/factory-install.json", &bytes)?;
+            }
             s.observation = None;
             s.surprises.clear();
             s.settled = None;
@@ -565,6 +475,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
         }
         "user.request" => {
+            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
             let intent = text(e, "intent")?;
             if !bounded(intent, 4096) {
                 return Err(bad());
@@ -634,6 +545,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.recent_requests
                 .push(clip_chars(intent, RECENT_REQUEST_CHARS));
             let mut job = Job {
+                before_receipt: Value::Null,
+                guard_blocked: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
@@ -658,8 +571,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 finishing_plan: None,
+                start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
+            world_memory::merge(&mut job.memory_context, &s.builds);
             if continuing {
                 if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
                     job.intent = previous.intent;
@@ -669,58 +584,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.build_plan = previous.build_plan;
                     job.finishing_plan = previous.finishing_plan;
                     job.last_done = previous.last_done;
+                    job.start_pos = previous.start_pos.or(job.start_pos.take());
+                }
+            }
+            // Native ingress may acknowledge admission without waiting for Slow.
+            // This is not a completion claim; external Concierge replies were
+            // already spoken and must never be repeated here.
+            if job.concierge_reply.is_none() {
+                if let Some(value) = e.payload.get("admission_reply") {
+                    let reply = value.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+                    say(ctx, reply, &job.correlation)?;
+                    job.concierge_reply = Some(reply.to_owned());
                 }
             }
             request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
-        "user.steer" => {
-            let adjustment = text(e, "text")?;
-            if !bounded(adjustment, 4096) { return Err(bad()); }
-            let snapshot = e.payload.get("owner_snapshot_json").map(|value| {
-                let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
-                let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-                parsed.is_object().then_some(parsed).ok_or_else(bad)
-            }).transpose()?;
-            if s.active.as_ref().or(s.settled.as_ref())
-                .is_none_or(|job| job.correlation != e.correlation_id) { return Ok(()); }
-            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
-            if job.correlation != e.correlation_id {
-                s.active = Some(job);
-                return Ok(());
-            }
-            if job.intent.len() + adjustment.len() + 80 > 16384 {
-                return Err(HostError::ResourceExhausted);
-            }
-            if matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))) {
-                job.intent = adjustment.into();
-                job.active_request = adjustment.into();
-                receipts::supersede(&mut job.receipts);
-                if let Some(flight) = job.flight.as_mut() { flight.superseded = true; }
-                job.rounds = 0;
-                job.validation_errors.clear();
-                job.last_done = None;
-                job.build_plan = None;
-                job.finishing_plan = None;
-            } else {
-                job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
-                job.intent.push_str(adjustment);
-                job.active_request = job.intent.clone();
-            }
-            s.goal = Some(job.active_request.clone());
-            s.goal_snapshot = snapshot.clone();
-            s.goal_receipts = job.receipts.clone();
-            job.command_owner_snapshot = snapshot;
-            job.concierge_reply = concierge_reply(e)?;
-            job.queue.clear();
-            job.model_errors = 0;
-            job.model = None; // Any already-running draft belongs to the old goal.
-            job.last_reply = None;
-            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
-            report(ctx, &job, "steering")?;
-            s.active = Some(job);
-        }
+        "user.steer" => apply_steer(ctx, s, e)?,
         "model.result" => {
             let Some(mut job) = s.active.take() else {
                 return Ok(());
@@ -733,6 +614,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             job.model = None;
             if e.payload.get("error").is_some() {
+                s.fast_policy.offline();
                 job.model_errors += 1;
                 // Hosts can mark permanent errors or their own exhausted retry
                 // budget. Legacy hosts still receive two bounded policy retries.
@@ -750,7 +632,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.model_errors = 0;
             let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
             let (decision, call) = match validated {
-                Ok(valid) => valid,
+                Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
@@ -798,7 +680,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue = call.into_iter()
                 .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
                 .collect();
-            if dispatch_next(ctx, &mut job)? {
+            if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+                s.active = Some(job);
+            } else if job.guard_blocked {
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
                 report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
@@ -831,9 +716,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if flight.superseded && flight.op == "mc.follow" {
-                job.flight = None; // Retire Follow, but retain mutation evidence for verification.
+            let outcome_parsed = serde_json::from_str::<Value>(text(e, "outcome_json")?).ok();
+            let status_str = outcome_parsed
+                .as_ref()
+                .and_then(|r| r["result"]["status"].as_str());
+            let retire_superseded = flight.superseded
+                && (receipts::is_follow_op(&flight.op, &flight.args_json)
+                    || matches!(status_str, Some("cancelled"))
+                    || (flight.op == "mc.goto" && matches!(status_str, Some("done"))));
+            if retire_superseded {
+                job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
             }
@@ -842,30 +736,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Err(HostError::ResourceExhausted);
             }
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            let source_ok = if flight.op == "factory.request" {
-                receipt["source"] == "factory"
-            } else if flight.op.starts_with("kb.") {
-                receipt["source"] == "memory/minecraft"
-            } else {
-                receipt["source"] == "adapter" || (job.parcel_workers &&
-                    matches!(flight.op.as_str(), "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator")
-            };
-            if !source_ok
-                || !receipt["result"].is_object()
-                || !matches!(
-                    receipt["result"]["status"].as_str(),
-                    Some(
-                        "done"
-                            | "uncertain"
-                            | "rejected"
-                            | "cancelled"
-                            | "failed"
-                            | "stuck"
-                            | "timed_out"
-                            | "error"
-                            | "timeout"
-                    )
-                )
+            if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt)
             {
                 say(
                     ctx,
@@ -874,7 +745,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "uncertain");
             }
-            if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
+            let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
+            if flight.op == "factory.request" && verified && receipt["result"]["status"] == "done" {
                 let evidence = &receipt["result"]["evidence"];
                 let _ticket = evidence["ticket_id"]
                     .as_str()
@@ -898,18 +770,28 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            job.last_done = (receipt["result"]["status"] == "done")
+            world_memory::remember(&mut s.builds, &flight.op, &receipt);
+            world_memory::merge(&mut job.memory_context, &s.builds);
+            if !verified {
+                job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
+            }
+            job.before_receipt = receipt.clone();
+            job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"superseded":flight.superseded,"outcome":receipt}).to_string());
+            let actor_done = verified && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
+            let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
+            row["verified"] = json!(verified);
+            job.receipts.push(row.to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
-            if receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job)? {
+            if verified && receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 s.active = Some(job);
                 return Ok(());
             }
+            if actor_done { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(

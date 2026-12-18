@@ -19,6 +19,7 @@ import tarfile
 import stat
 import time
 import urllib.request
+import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'craftmax'
@@ -62,6 +63,78 @@ def download(name):
     if digest(target) != expected:
         raise RuntimeError(f'checksum mismatch in cache: {name}; remove {target}')
     return target
+
+
+# Fabric installer 1.1.2 / Minecraft 26.4 / loader 0.20.1 output.
+# Launcher ZIP timestamps are normalized before checking its reproducible pin.
+FABRIC_FILES = {
+    'server.jar': '1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d',
+    'fabric-server-launch.jar': '66dfdc8ad130bf1314d9c033f2cf89ca3db2af95531fd1063749f0cf14f327e2',
+    'libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar': PINS['loader'][1],
+    'libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar':
+        '03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d',
+    'libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar':
+        'ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb',
+    'libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar':
+        'dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc',
+    'libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar':
+        '6d0abefb7cbf972ea16edb37ec14835372505063a45f976ab7ea889ed9497895',
+    'libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar':
+        '3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b',
+    'libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar':
+        '1bb99d091fba2597dc6d51193e9bbcf0d8447e7ed96bd8f0198b18152f09655c',
+}
+
+
+def normalize_launcher(path):
+    # The installer embeds wall-clock ZIP timestamps. Preserve every entry's
+    # bytes, but use fixed metadata/order so the full JAR has a SHA256 pin.
+    with zipfile.ZipFile(path) as source:
+        entries = {name: source.read(name) for name in source.namelist()}
+    with zipfile.ZipFile(path, 'w') as target:
+        for name in sorted(entries):
+            target.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), entries[name])
+
+
+def install_fabric(java):
+    """Seed only verified immutable binaries; never cache worlds or config."""
+    cache = CACHE / 'fabric-downloads'
+    cache.mkdir(parents=True, exist_ok=True)
+    # Shared by isolated RUNs; the state lock only protects one fixture.
+    with (cache / '.install.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        cached = {rel: cache / (sha + '.jar') for rel, sha in FABRIC_FILES.items()}
+        # Corruption is an error, not permission to silently repair/download.
+        for rel, path in cached.items():
+            if path.exists() and digest(path) != FABRIC_FILES[rel]:
+                raise RuntimeError(f'checksum mismatch in cache: {rel}; remove {path}')
+        if not all(path.is_file() for path in cached.values()):
+            installer = download('installer')
+            with tempfile.TemporaryDirectory(dir=cache, prefix='.fabric-install-') as tmp:
+                stage = Path(tmp)
+                # Reuse verified members of a partial cache as well; in
+                # particular, a missing library must not re-fetch server.jar.
+                for rel, path in cached.items():
+                    if path.is_file():
+                        target = stage / rel
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(path, target)
+                with (STATE / 'install.log').open('wb') as log:
+                    subprocess.run([java, '-jar', str(installer), 'server', '-mcversion', '26.4',
+                                    '-loader', '0.20.1', '-downloadMinecraft'], cwd=stage,
+                                   stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
+                normalize_launcher(stage / 'fabric-server-launch.jar')
+                # Validate the entire graph before publishing any cache entries.
+                for rel, sha in FABRIC_FILES.items():
+                    if digest(stage / rel) != sha:
+                        raise RuntimeError(f'installed Fabric checksum mismatch: {rel}')
+                for rel, path in cached.items():
+                    (stage / rel).replace(path)
+        # Copy, do not hardlink: a fixture must not mutate the shared cache.
+        for rel, path in cached.items():
+            target = SERVER / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
 
 
 def listening(port):
@@ -300,18 +373,10 @@ def up():
     if not jar.is_file() or not jar.with_name('craftmax-fabric-protection-fixture.jar').is_file():
         raise RuntimeError('build both adapter/fabric jars first: ./gradlew --no-daemon check test jar')
     java = os.environ.get('JAVA') or subprocess.check_output([str(ROOT / 'demo/jdk.sh'), '--major', '25'], text=True).strip()
-    artifacts = {name: download(name) for name in PINS}
+    install_fabric(java)
+    artifacts = {name: download(name) for name in ('api', 'proxy')}
     SERVER.mkdir(parents=True, exist_ok=True)
     PROXY.mkdir(parents=True, exist_ok=True)
-    # Installer pins the complete vanilla server and loader library graph. Verify
-    # our independently pinned loader even on an already-installed fixture.
-    with (STATE / 'install.log').open('wb') as log:
-        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.4',
-                        '-loader', '0.20.1', '-downloadMinecraft'], cwd=SERVER,
-                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
-    loader = SERVER / 'libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar'
-    if digest(loader) != PINS['loader'][1]:
-        raise RuntimeError('installed Fabric loader checksum mismatch')
     (SERVER / 'mods').mkdir(exist_ok=True)
     shutil.copyfile(artifacts['api'], SERVER / 'mods/fabric-api.jar')
     shutil.copyfile(jar, SERVER / 'mods/craftmax-fabric-adapter.jar')
@@ -342,6 +407,9 @@ def up():
     (config / 'token').chmod(0o600)
     claims = 'false' if creative else 'true'
     helper = 'true' if creative else 'false'
+    claim_radius = os.environ.get('CRAFTMAX_CLAIM_RADIUS', '64') if creative else '8'
+    if not re.fullmatch(r'[0-9]+', claim_radius) or not 8 <= int(claim_radius) <= 4096:
+        raise RuntimeError('CRAFTMAX_CLAIM_RADIUS must be an integer from 8 to 4096')
     away = os.environ.get('CRAFTMAX_AWAY_WORK', 'on' if creative else 'off')
     if away not in ('on', 'off'):
         raise ValueError('CRAFTMAX_AWAY_WORK must be on or off')
@@ -351,7 +419,10 @@ def up():
     if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
         raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
     flightdeck_spawn = str(os.environ.get('CRAFTMAX_DECK_SPAWN') == '1').lower()
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\n')
+    area_max_cells = os.environ.get('CRAFTMAX_AREA_MAX_CELLS', '96')
+    if not re.fullmatch(r'[1-9][0-9]*', area_max_cells) or not 1 <= int(area_max_cells) <= 2000:
+        raise RuntimeError('CRAFTMAX_AREA_MAX_CELLS must be an integer from 1 to 2000')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nprofile={profile}\nclaim-radius={claim_radius}\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\narea-max-cells={area_max_cells}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

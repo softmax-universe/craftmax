@@ -13,10 +13,10 @@ production safety evidence or David's launch thresholds.
 
 - Every PR, including docs-only PRs, runs the `regression-gate` job: 135 offline
   metrics from all 300 instruction cases, both 237-case red-team ports, both
-  75-case observation sets and catalog membership (29 jobs/75 stories/16
+  75-case observation sets and catalog membership (30 jobs/75 stories/16
   executable stories). Networking is disabled in the measurement child even if
   inherited environment requests a live model.
-- `regression-gate-physical` executes and compares 234 saved-job metrics and
+- `regression-gate-physical` executes and compares 242 saved-job metrics and
   31 story metrics. Job scores are recalculated from fresh independent observed
   worlds/inventories, not trusted `passed` flags. Story collectors retain their
   three views. Historical #231 observations establish baseline provenance only;

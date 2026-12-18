@@ -4,23 +4,27 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
-[workspace]
-exclude = [".source/coglet"]
-
 [dependencies]
-coglet-proto = { path = ".source/coglet/crates/coglet-proto" }
-coglet-trace = { path = ".source/coglet/crates/coglet-trace" }
-coglet-fast-loop-reference = { path = ".source/coglet/coglets/fast-loop" }
-coglet-guest-rust = { path = ".source/coglet/sdk/guest-rust" }
-coglet-types = { path = ".source/coglet/crates/coglet-types" }
+coglet-face = { workspace = true }
+coglet-proto = { workspace = true }
+coglet-fast-loop-reference = { workspace = true }
+coglet-guest-rust = { workspace = true }
+coglet-types = { workspace = true }
 iroh = { version = "=1.5.0", default-features = false, features = ["tls-ring"] }
-tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
-coglet-hub = { path = ".source/coglet/crates/coglet-hub", features = ["optimizer-operator"] }
-coglet-runtime = { path = ".source/coglet/crates/coglet-runtime", default-features = false, features = ["native-engine", "device"] }
-coglet-engine-wamr = { path = ".source/coglet/crates/coglet-engine-wamr" }
-coglet-db = { path = ".source/coglet/crates/coglet-db" }
-coglet-llm = { path = ".source/coglet/crates/coglet-llm" }
-coglet-factory = { path = ".source/coglet/coglets/factory" }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net", "macros"] }
+axum = "0.8"
+futures-util = "0.3"
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "handshake", "rustls-tls-webpki-roots"] }
+base64 = "0.22"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+url = "2"
+coglet-hub = { workspace = true, features = ["optimizer-operator"] }
+coglet-runtime = { workspace = true, features = ["native-engine", "device"] }
+coglet-engine-wamr = { workspace = true }
+coglet-db = { workspace = true }
+coglet-llm = { workspace = true }
+coglet-factory = { workspace = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 hex = "0.4"
@@ -29,12 +33,6 @@ wasm-encoder = { version = "=0.245.1", features = ["wasmparser"] }
 rusqlite = { version = "0.38", features = ["bundled"] }
 tempfile = "3"
 
-
-[profile.dev]
-debug = 0
-
-# Keep cold native admission within the pinned Fast wall budget by optimizing
-# the host across its dependency boundaries, not by relaxing execution limits.
-[profile.release]
-lto = "thin"
-codegen-units = 1
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "stream", "rustls-tls"] }
