@@ -66,6 +66,9 @@ pub(super) fn apply_steer<H: Host>(
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
     let nudge = confirmation::is_incomplete_nudge(adjustment);
+    if !additive && !confirmation && !nudge {
+        goal_memory::supersede_active(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref());
+    } else { goal_memory::modify_goal(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref()); }
     if job.flight.is_some() { job.steer_pending = true; }
     if additive && !nudge && job.construction_required != Some(true) {
         job.construction_required = None;
@@ -112,6 +115,8 @@ pub(super) fn apply_steer<H: Host>(
         job.build_plan = None;
         job.construction_required = None;
         job.finishing_plan = None;
+        job.completion_requirements = None;
+        job.feature_nudges = 0;
     } else {
         let prefix = if additive {
             STEER_ADDITIVE
@@ -135,6 +140,8 @@ pub(super) fn apply_steer<H: Host>(
             job.build_plan = None;
             job.construction_required = None;
             job.finishing_plan = None;
+            job.completion_requirements = None;
+            job.feature_nudges = 0;
         }
         if job.intent.len() + adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);
@@ -165,7 +172,7 @@ pub(super) fn apply_steer<H: Host>(
     job.model = None; // Any already-running draft belongs to the old goal.
     job.last_reply = None;
     if job.flight.is_none() {
-        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
     }
     report(ctx, &job, "steering")?;
     s.active = Some(job);

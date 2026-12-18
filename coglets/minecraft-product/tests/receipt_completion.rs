@@ -4,7 +4,8 @@ use common::MemoryHost;
 use craftmax_minecraft_product::{BODY, PLANNER, USER};
 use serde_json::{Value, json};
 
-fn plan(h: &mut MemoryHost, corr: &str, decision: Value) {
+fn plan(h: &mut MemoryHost, corr: &str, mut decision: Value) {
+    decision["completion_requirements"] = json!([]);
     let req = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), corr).unwrap();
 }

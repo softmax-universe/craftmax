@@ -543,7 +543,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
     let decide = |h: &mut MemoryHost, reply: &str, action: &Value| {
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,
-            "decision_json":json!({"reply":reply,"action":action,"disposition":"done","construction_required":false}).to_string()}), &"1".repeat(32)).unwrap();
+            "decision_json":json!({"reply":reply,"action":action,"disposition":if h.models.len() == 1 { Value::Null } else { json!("done") },"construction_required":false}).to_string()}), &"1".repeat(32)).unwrap();
     };
     decide(&mut h, "Coming to you now.", &come);
     let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
@@ -670,7 +670,7 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
         if cut || evidence.get("skipped").is_none() { receipt["truncated"] = json!(true); }
         h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
         let req = h.models.last().unwrap().id.clone();
-        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done","construction_required":true});
+        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done","construction_required":true,"completion_requirements":[]});
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{evidence}");

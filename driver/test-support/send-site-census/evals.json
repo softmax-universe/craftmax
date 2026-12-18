@@ -1,4 +1,12 @@
 {
+  "evals/arenas/glass-wall.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ddad38f0de4f5d542e184f3f0ea294186335e9e1523b9f2fd6f8c3a0a9a2ceff",
+    "callsSignature": "c87c3f68802517b4fe2af837b40b4448131e5e5670458af5526f8d6ad041587e",
+    "callCount": 76,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/collect-killed/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "6191aede57e018e44662e3df2b8823b415af0d2743bff8d03fcb8161a9b182f0",
@@ -508,7 +516,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "32be5176ddc98afc4b5e424132cbc1964d0abd26be5681d46ca488b6e14bb8fb",
+    "executableSignature": "e924fd04198f2fddaaa82bddb7783489cbe1840310b6f1521283cf2d5d54b282",
     "callsSignature": "a64c17e155e3181017a12dab5734cfc83023d40079c0be9e75464d94679bebe9",
     "callCount": 26,
     "sendSites": [
@@ -8111,9 +8119,9 @@
   },
   "evals/stories/product-gol01-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "45960a62bfc61c0c9e8d03189925fcc2444c2582f159cff25735e4f7ee799be7",
-    "callsSignature": "9ade61e9e5c37379da3d615d28b46f85b903fab1c42136fdda7243df668a1e6d",
-    "callCount": 129,
+    "executableSignature": "6892b5be74f48c30c3ef38ec3f234ac0176f709b4839ffafe41c2e9ceb0c5de0",
+    "callsSignature": "ae374e45f825a7443cb4254ef5f45f76200146bbfe4a4dbd4e37f944ca642aa0",
+    "callCount": 142,
     "sendSites": [
       {
         "context": "<module>/migrateGol01Owner",
@@ -8170,6 +8178,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "af1ec473db270720537378a7938ada6d8f912b431674a06ed2df6bd67cd3ef17"
       },
       {
         "kind": "ImportDeclaration",
@@ -11918,5 +11932,13 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "evals/colympics/parkour-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a698540a99c045d9cd585a95c8c75e60182d2d58dd3812d08bd22013ca0d9baa",
+    "callsSignature": "dc217103014f3bd3b976bccea145793cf7e899263e1cffb379a4b14862131409",
+    "callCount": 75,
+    "sendSites": [],
+    "imports": []
   }
 }
