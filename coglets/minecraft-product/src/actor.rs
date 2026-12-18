@@ -143,6 +143,11 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             let (radius, height, laps) = (get("radius", 4, 12, 2)?, get("height_offset", 2, 8, 0)?, get("laps", 3, 10, 1)?);
             return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
+        "build_plan" if m.contains_key("tree") => {
+            if m.len() != 1 { return Err(bad()); }
+            let steps = tree::steps(&m["tree"])?;
+            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
+        }
         "build_plan" if m.contains_key("fountain") => {
             if m.len() != 1 { return Err(bad()); }
             let steps = fountain::steps(&m["fountain"])?;
