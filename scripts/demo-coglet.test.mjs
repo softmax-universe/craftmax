@@ -11,7 +11,7 @@ import { createHmac } from 'node:crypto';
 // Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
 test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
   const execute = promisify(execFile);
-  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired-daemon-crash', 'auto-paired-daemon-crash', 'isolated-smoke']) {
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired-daemon-crash', 'auto-paired-daemon-crash', 'isolated-smoke', 'paired-pending-daemon-crash', 'paired-bridge-crash', 'paper-deck-failure']) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
     const put = (path, text) => {
       const file = join(dir, path);
@@ -22,6 +22,7 @@ test('launcher owns daemon bootstrap, health gating, UI environment and teardown
     put('scripts/softmax-pip.mjs', readFileSync('scripts/softmax-pip.mjs', 'utf8'));
     put('scripts/demo-coglet-preflight.mjs', '');
     put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
+    put('adapter/gradlew', '#!/usr/bin/env bash\nexit 0\n');
     put('scripts/demo-coglet-setup.mjs', '');
     put('demo/jdk.sh', '#!/usr/bin/env bash\necho /unused/jdk\n');
     put('adapter/fabric/gradlew', '#!/usr/bin/env bash\nexit 0\n');
@@ -31,6 +32,7 @@ case "$1" in
   env) printf 'export ADAPTER_PORT=29880 ADAPTER_TOKEN_FILE=%q MC_PORT=29865\\n' "$TEST_TOKEN" ;;
 esac
 `);
+    put('demo/server.sh', readFileSync(join(dir, 'demo/fabric-server.sh'), 'utf8'));
     put('companion', `#!/usr/bin/env node
 import { appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -61,7 +63,7 @@ const response = await fetch(process.env.COGLET_DAEMON_URL + '/health');
 const health = await response.json();
 if (health.result.state !== 'ready') process.exit(11);
 appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deck: process.env.COGLET_DAEMON_URL, pid: health.result.pid }) + '\\n');
-if (process.env.TEST_MODE === 'deck-failure') process.exit(17);
+if (process.env.TEST_MODE.endsWith('deck-failure')) process.exit(17);
 export async function launch() {
   return { origin: 'http://127.0.0.1:' + process.env.COMMAND_DECK_PORT,
     close: async () => appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deckClosed: true }) + '\\n') };
@@ -71,10 +73,11 @@ export async function launch() {
 import { appendFileSync, readFileSync } from 'node:fs';
 const log = row => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(row) + '\\n');
 log({ bridge: process.pid, args: process.argv.slice(2) });
-console.log(JSON.stringify({ hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] }));
+if (!process.env.TEST_MODE.includes('pending')) console.log(JSON.stringify({ hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] }));
 setTimeout(() => {
   const rows = readFileSync(process.env.TEST_EVENTS, 'utf8').split('\\n');
   const deck = JSON.parse(rows.find(row => row.includes('"deck":')));
+  if (process.env.TEST_MODE === 'paired-bridge-crash') process.exit(23);
   process.kill(deck.pid, 'SIGTERM');
 }, 150);
 const timer = setInterval(() => {}, 1000);
@@ -97,15 +100,21 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       await new Promise(resolve => reservation.close(resolve));
       const events = join(dir, 'events');
       let status = 0;
+      let output = '';
       try {
-        await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired-daemon-crash' ? ['--with-softmax'] : [])], {
-          cwd: dir, timeout: 10_000, env: { ...process.env, CRAFTMAX_SERVER_ADAPTER: 'fabric',
+        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired-daemon-crash' ? ['--with-softmax'] : [])], {
+          cwd: dir, timeout: 10_000, env: { ...process.env,
             CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
+            CRAFTMAX_SERVER_ADAPTER: mode.startsWith('paper') ? 'paper' : 'fabric', FABRIC_MC_PORT: '31001', PAPER_MC_PORT: '31002',
             SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : '', SOFTMAX_BRIDGE_BIN: mode.includes('paired') ? join(dir, 'bridge') : '',
             COGLET_DAEMON_PORT: String(port), TEST_EVENTS: events, TEST_TOKEN: join(dir, 'adapter.token'), TEST_MODE: mode },
         });
-      } catch (error) { status = error.code; }
-      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode === 'deck-failure' ? 17 : mode.includes('daemon-crash') ? 1 : 0);
+        output = result.stdout;
+      } catch (error) { status = error.code; output = error.stdout; }
+      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode.endsWith('deck-failure') ? 17 : mode.includes('daemon-crash') || mode === 'paired-bridge-crash' ? 1 : 0);
+      if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
+        assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
+      }
       const lines = readFileSync(events, 'utf8').trim().split('\n');
       assert.equal(lines[0], 'server-up');
       assert.equal(lines.at(-1), 'server-down');
@@ -125,8 +134,8 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
           const bridge = rows.find(row => row.bridge);
           assert.equal(bridge.args[0], 'b'.repeat(64));
           assert.match(bridge.args[1], /^http:\/\/127\.0\.0\.1:/);
-          assert.ok(rows.some(row => row.bridgeStopped === bridge.bridge));
-          assert.ok(rows.some(row => row.deckClosed));
+          if (mode !== 'paired-bridge-crash') assert.ok(rows.some(row => row.bridgeStopped === bridge.bridge));
+          if (!mode.includes('pending')) assert.ok(rows.some(row => row.deckClosed));
           assert.throws(() => process.kill(bridge.bridge, 0), { code: 'ESRCH' });
         }
         assert.throws(() => process.kill(rows[ui].pid, 0), { code: 'ESRCH' });

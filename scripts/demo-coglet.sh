@@ -129,7 +129,13 @@ cleanup() {
   local result=$?
   trap - EXIT INT TERM
   if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
-  if [[ -n "$deck" ]]; then kill -TERM "$deck" 2>/dev/null || true; wait "$deck" || true; fi
+  if [[ -n "$deck" ]]; then
+    # The paired wrapper may still be awaiting its first bridge response (before
+    # its own signal handlers exist). Its private job group owns the bridge too.
+    if [[ "$with_softmax" == 1 ]]; then kill -TERM -- "-$deck" 2>/dev/null || true; fi
+    kill -TERM "$deck" 2>/dev/null || true
+    wait "$deck" || true
+  fi
   if [[ -n "$daemon" ]]; then kill -TERM "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; fi
   if [[ "$owned" == 1 ]]; then bash "$SERVER" down || result=1; fi
   exit "$result"
@@ -181,18 +187,29 @@ if [[ "$smoke" == 1 ]]; then
   CRAFTMAX_SMOKE_ORIGIN="http://127.0.0.1:$COMMAND_DECK_PORT" node scripts/smoke-coglet-demo.mjs --mode live --scenario s0-boot,s8-ui-hygiene || smoke_rc=$?
   exit "$smoke_rc"
 fi
-echo "Join Minecraft at 127.0.0.1:$MC_PORT, claim/spawn a helper, then open http://127.0.0.1:$COMMAND_DECK_PORT"
+native_mc_port="${FABRIC_MC_PORT:-$((MC_PORT + 1))}"
+if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then native_mc_port="${PAPER_MC_PORT:-$((MC_PORT + 1))}"; fi
+echo "Join Minecraft at 127.0.0.1:$native_mc_port (native), test-owner proxy 127.0.0.1:$MC_PORT; then open http://127.0.0.1:$COMMAND_DECK_PORT"
 if [[ "$with_softmax" == 1 ]]; then
+  # Bash 3.2 job control gives this owned wrapper + bridge a private process
+  # group without setsid (not shipped on macOS) or changes to softmax-pip.mjs.
+  set -m
   node scripts/softmax-pip.mjs &
+  deck=$!
+  set +m
 else
   node examples/flightdeck/run.mjs &
+  deck=$!
 fi
-deck=$!
 # Bash 3.2 (macOS) has no wait -n. A daemon exit is always unexpected here,
 # including status 0; stop the Deck/bridge and owned server through cleanup.
 while kill -0 "$daemon" 2>/dev/null; do
   if ! kill -0 "$deck" 2>/dev/null; then
     wait "$deck"
+    if [[ "$with_softmax" == 1 ]]; then
+      echo 'Softmax presentation exited unexpectedly' >&2
+      exit 1
+    fi
     exit 0
   fi
   sleep 0.2
