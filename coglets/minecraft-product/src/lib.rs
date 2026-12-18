@@ -734,7 +734,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.unbuilt_nudges += 1;
                 job.validation_errors.push(json!({"source":"local.validation","code":"construction_missing",
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                 s.active = Some(job);
             } else {
                 let status = completion_status(&job, &reply, decision.disposition);
