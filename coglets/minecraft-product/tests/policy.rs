@@ -301,7 +301,7 @@ fn terminal_disposition_uses_structure_and_confirmed_receipts() {
             h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
             req = h.models.last().unwrap().id.clone();
         }
-        let mut decision = json!({"reply":"Same reply for every disposition.","action":null});
+        let mut decision = json!({"reply":"Same reply for every disposition.","action":null,"construction_required":false});
         if silent {
             decision["reply"] = json!("");
         }
@@ -430,7 +430,7 @@ fn a_surprised_action_cannot_be_retried_or_claimed_complete() {
             h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
             req = h.models.last().unwrap().id.clone();
         }
-        let decision = json!({"reply":"All set.","action":null,"disposition":"done"});
+        let decision = json!({"reply":"All set.","action":null,"disposition":"done","construction_required":false});
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{second}");
@@ -543,7 +543,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
     let decide = |h: &mut MemoryHost, reply: &str, action: &Value| {
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,
-            "decision_json":json!({"reply":reply,"action":action,"disposition":"done"}).to_string()}), &"1".repeat(32)).unwrap();
+            "decision_json":json!({"reply":reply,"action":action,"disposition":"done","construction_required":false}).to_string()}), &"1".repeat(32)).unwrap();
     };
     decide(&mut h, "Coming to you now.", &come);
     let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
@@ -652,12 +652,12 @@ fn planner_distinguishes_command_snapshot_from_later_world_state() {
 #[test]
 fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
     for (evidence, expected) in [
-        (json!({"changed":[1,2],"skipped":[]}), "done"),
-        (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"occupied"}]}), "needs_help"),
-        (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"already_air"},{"pos":"1,70,0","code":"filtered"}]}), "done"),
-        (json!({"changed":[1]}), "needs_help"), // truncated projection dropped the skipped list
-        (json!({"changed":[1],"skipped":[],"truncated_receipt":true}), "done"),
-        (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"already_air"}],"truncated_receipt":true}), "needs_help"), // prefix of a cut list
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}},{"pos":{"x":1,"y":70,"z":0}}],"skipped":[]}), "done"),
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"occupied"}]}), "needs_help"),
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"already_air"},{"pos":"1,70,0","code":"filtered"}]}), "done"),
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}]}), "needs_help"), // truncated projection dropped the skipped list
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[],"truncated_receipt":true}), "done"),
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"already_air"}],"truncated_receipt":true}), "needs_help"), // prefix of a cut list
     ] {
         let mut h = MemoryHost::default();
         h.event(USER, "user.request", json!({"intent":"Fill it","advertised_ops":["mc.fill_area"]}), &"1".repeat(32)).unwrap();
@@ -670,7 +670,7 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
         if cut || evidence.get("skipped").is_none() { receipt["truncated"] = json!(true); }
         h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
         let req = h.models.last().unwrap().id.clone();
-        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done"});
+        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done","construction_required":true});
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{evidence}");
