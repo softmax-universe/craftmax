@@ -115,6 +115,8 @@ pub(super) fn apply_steer<H: Host>(
         job.build_plan = None;
         job.construction_required = None;
         job.finishing_plan = None;
+        job.completion_requirements = None;
+        job.feature_nudges = 0;
     } else {
         let prefix = if additive {
             STEER_ADDITIVE
@@ -138,6 +140,8 @@ pub(super) fn apply_steer<H: Host>(
             job.build_plan = None;
             job.construction_required = None;
             job.finishing_plan = None;
+            job.completion_requirements = None;
+            job.feature_nudges = 0;
         }
         if job.intent.len() + adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);
