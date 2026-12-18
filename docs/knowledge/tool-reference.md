@@ -6598,6 +6598,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "smelted",
             "lit",
             "harvested",
+            "vein_mined",
             "sown",
             "explored",
             "attacked",
