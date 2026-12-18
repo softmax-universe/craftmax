@@ -1,21 +1,11 @@
 # CraftMax worker notes
-Owner: `evals/owner/helper-ui.README.md`.
-Flightdeck: `examples/flightdeck/README.md`; :25801. JS/old Deck inactive; smoke≠model/world/acoustic/train.
+Owner: `evals/owner/helper-ui.README.md`. Server grading: `evals/graders/README.md`.
+Flightdeck: `examples/flightdeck/README.md` (lifecycle/limits); :25801. JS/old Deck inactive; smoke≠model/world/acoustic/train.
 - Actors: Rust tests; partial→escalate, superseded=history; admission≠terrain/model.
 Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP vs native QUIC/helper fixtures≠acoustics/Paper.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 - App/PR509: `docs/runbooks/craftmax-app-mini-one.md`. Bench #917: `bench_plan`≠live proof. Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 
-Server grading: evals/graders/README.md. Owner: evals/owner/helper-ui.README.md.
-Daemon lifecycle/port25801/limits: `examples/flightdeck/README.md`.
-Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
-Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
-
-Overlay: `docs/runbooks/provenance-overlay.md`.
-Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
-
-
-- Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 Daemon UI: `test/daemon-flightdeck.test.mjs`.
 Actor fixtures: `node --test examples/flightdeck/test/actor-*.test.mjs`.
@@ -28,7 +18,7 @@ Azalea: azalea-owner README.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; separate verifySteer/verifyPivot, adapter-confirmed redirect/continue, role repairs, timed idle/terminal Stop, follow cancel. Recall exempts latency; order survives cancelled-ID reuse.
 - World/copy/spawn: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI flat; interactive populated. No world overwrite.
 - Retries: `docs/runbooks/native-model-resilience.md` (offline). Prompt `Decision`: action object, only args_json JSON-encoded. `cargo test -p craftmax-minecraft-product --test output_contract`: parity≠live latency.
-- Native `admission_reply` commits before Slow; external `concierge_reply` already spoken. Held-provider: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`≠Fabric timing.
+- Chat/Voice try Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides) first. Native `admission_reply` commits before Slow; external `concierge_reply` already spoken. Held-provider: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`≠Fabric timing.
 - Follow: `product_loop/follow.rs`, adapter-confirmed 5s legs/original flight+intent. Stop/steer/custody loss/uncertainty ends renewal. `resident-follow.test.mjs`: COGLET_BIN, loopback≠Fabric.
 - Fabric mocks: both snapTo overloads.
 - Approach: `product_loop/approach.rs`: unique clamped/bounded zero-change retries; foliage can occlude elevated stances, retain native-checked lower cardinals. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`≠live curriculum.
@@ -38,11 +28,6 @@ Azalea: azalea-owner README.
 - Required: [main continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), active.
 - Recovery: above cell/west Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; physical `driver/conformance/bench-approach.test.mjs`≠curriculum.
 - Mood outranks HUD clear.
-- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
-- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
-- Model retries/strict Decision: `docs/runbooks/native-model-resilience.md` (offline≠live latency).
-- Chat/Voice try Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides) first. `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠Fabric timing.
-- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - Placement rails/tests: `adapter/placement-rails.md`.
 - Legacy Fast JS deleted; generic Fast belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
@@ -57,28 +42,6 @@ Azalea: azalea-owner README.
 ## Refs
 Required: [reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. Active.
 - `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. Area stance unchanged. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
-
-
-- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
-- Pip L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
-
-- Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
-- Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
-
-- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builders: confirm Stop before region release; unknown fences. Walkers: nearby parcels. Fabric creative clears block entities; hardness/protection intact. Registry state follows neighbor defaults; skills: geometry.rs.
-
-## Required invariants
-
-- Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.
-- Protocol changes update schemas/examples/codes together in `spec/v0.1/`. Credentials stay out of argv/logs/Git (`docs/adr/001-connector-security.md`). Trusted textSafety and final owner/session/body/epoch admission remain mandatory, including after reentrant callbacks.
-- Never retry uncertain POSTs, transfers or text. Stop/custody loss fences producers before replacement; retain uncertainty and durable IDs until fresh-state reconciliation. Owner-offline stops every family; explicit resume required.
-- Model behavior fixes belong in traces/prompts/schemas/grounding/evals, not regex routers or weakened safety. Source ratchet: <=1000 physical lines, <=500 in minds; existing ceilings shrink only.
-- Paper/native claims require actual owned physical execution. Node, mock, replay, smoke and admission ACKs are not world completion or acoustic evidence. Preserve failed prefixes, exact IDs and both replay classes.
-
-## References
-
-- Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`; all active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/craft/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
