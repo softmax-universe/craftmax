@@ -74,6 +74,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
                 for parcel in &parcels {
+                    if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"validation","message":message}));
+                        return Ok(false);
+                    }
                     let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
                         job.guard_blocked = true;
                         job.queue.clear();

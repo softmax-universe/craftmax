@@ -390,3 +390,27 @@ fn staged_fill_is_rechecked_after_live_clear_then_fill_program() {
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
     assert_eq!(acts(&h), acted, "completed program must fence the staged replay");
 }
+#[test]
+fn parcel_lookahead_rechecks_every_fill_after_live_program() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    h.event(USER, "user.request", json!({"intent":"Rebuild floors","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"],"parcel_workers":true}), &corr).unwrap();
+    let a: serde_json::Value = serde_json::from_str(FILL).unwrap();
+    let mut b = a.clone(); b["x"] = json!(403); b["x2"] = json!(406);
+    plan(&mut h, &corr, &b.to_string());
+    receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+    let mut ca = a.clone(); ca.as_object_mut().unwrap().remove("block"); ca["floor_y"] = json!(80);
+    let mut cb = b.clone(); cb.as_object_mut().unwrap().remove("block"); cb["floor_y"] = json!(80);
+    decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":[
+        {"skill":"clear_area","args_json":ca.to_string()},
+        {"skill":"clear_area","args_json":cb.to_string()},
+        {"skill":"fill_area","args_json":b.to_string()}
+    ]}).to_string()}]));
+    assert_eq!(h.actions.last().unwrap().capability, "actor.assign_program");
+    let id = h.actions.last().unwrap().id.clone();
+    let acted = acts(&h);
+    h.event(USER, "user.steer", json!({"text":"Also finish both floors"}), &corr).unwrap();
+    decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":FILL},{"skill":"fill_area","args_json":b.to_string()}]));
+    assert_eq!(acts(&h), acted);
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
+    assert_eq!(acts(&h), acted, "a completed second parcel must fence the stale plan");
+}
