@@ -117,4 +117,4 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
 - Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
-- Tree receipts: `tree_layers_completion` covers question classification, sparse/disconnected crosses, taper, sticky true, compacted stone and valid actor trees, and legacy unknown summaries. Geometry retains at most 32 descriptors/actor receipt and expands with a 4096-cell budget; over-budget refuses completion.
+
