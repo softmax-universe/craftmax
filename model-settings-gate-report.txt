@@ -1,0 +1,30 @@
+Model Settings terminal gate - run 3 (worker 6e9572d8)
+origin/main verified: 76e2886831e297fafdc1773d589c8d19f2e564fb (supersedes 4b0068e used in run 2)
+
+1. Merged: S1 #1075 6898d69 and S2 #1050 cd33b48 are ancestors of origin/main - PASS
+2. Verification on origin/main 76e2886:
+   file_size_ratchet.py ................ PASS
+   flightdeck_growth_ratchet.py ........ PASS
+   send-site-census.test.mjs ........... PASS
+   native release build (build.sh) ..... PASS
+   flightdeck node tests (COGLET_BIN) .. 49 tests: 48 pass / 0 fail / 1 skip - PASS
+   cargo test --release --locked ....... FAIL 118 pass / 2 fail
+     guests.rs:670 product_observations: overall median 75-80ms vs required <50ms
+       (deterministic here: 4 runs serial 73-80ms, load avg ~1.7). The same test
+       FAILS identically at 5646202 (parent of S1 #1075): median 73.78ms.
+       => pre-existing, NOT caused by S1/S2. Threshold not weakened.
+       Test comment says CI first-window is ~20ms; here first-window is ~72ms,
+       i.e. step is uniformly slow on this worker class (Xeon 8488C, 16 vCPU).
+     guests.rs:537 lease deadline: wall 143ms, flaky under parallel load (passed serial in run 2).
+3. Settings end-to-end, real native daemon + headless Chromium (settings-gate-probe.mjs):
+   PASS zero startup /api/settings requests
+   PASS tab click lazily GETs settings once
+   PASS browser save persists planner override
+   PASS next Pip planner call uses override without daemon restart
+   PASS reset persists null and next turn uses default on same daemon
+   PASS canary absent from settings responses, DOM and persistence
+   PASS no browser page errors
+   (Chromium made launchable without sudo via user-local apt-get download + dpkg-deb -x libs.)
+   Probe fix: /api/chat body is {text} only (turn_id gave 400).
+NOT verified: the long-running live production host (tailnet mbp access denied by policy; no PID/revision evidence).
+Verdict: Model Settings feature functionally CLEAR; gate NOT CLEARED solely on pre-existing guests.rs:670 perf failure (+ live host unreachable).
