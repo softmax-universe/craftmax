@@ -545,6 +545,8 @@ mod tests {
 
     #[path = "dig.rs"]
     mod dig_tests;
+    #[path = "upper_story.rs"]
+    mod upper_story_tests;
 
     #[test]
     fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {
@@ -652,39 +654,6 @@ mod tests {
             assert_eq!(pair[1]["method"], "mc.place");
             assert_eq!(pair[1]["params"]["args"], args);
         }
-    }
-
-    #[test]
-    fn upper_story_place_stands_in_room_below_when_overhead_and_sides_are_occluded() {
-        // #1052: L2 stories. Every overhead/side stance for an upper-floor cell is
-        // occluded, so the placement is only reachable from inside the room below
-        // (feet two cells under the cell). The fake Fabric models that geometry.
-        let args = json!({"x": 390, "y": 81, "z": 8, "block": "minecraft:oak_planks"});
-        let stance = std::sync::Arc::new(std::sync::Mutex::new(json!(null)));
-        let seen = stance.clone();
-        let (out, calls) = run_creative_place_responder(Value::Null, args.clone(), move |req| {
-            if req["method"] == "mc.goto" {
-                *seen.lock().unwrap() = req["params"]["args"].clone();
-                return json!({"status": "done", "code": "arrived"});
-            }
-            let at = seen.lock().unwrap().clone();
-            if at["y"] == 79 && at["x"] == 390 && at["z"] == 8 {
-                json!({"status": "done", "code": "placed"})
-            } else {
-                rej("out_of_reach")
-            }
-        });
-        assert_eq!(out["result"]["code"], "placed");
-        let last_goto = calls
-            .iter()
-            .rev()
-            .find(|c| c["method"] == "mc.goto")
-            .unwrap();
-        assert_eq!(
-            last_goto["params"]["args"],
-            json!({"x": 390, "y": 79, "z": 8, "r": 1})
-        );
-        assert_eq!(calls.last().unwrap()["params"]["args"], args);
     }
 
     #[test]
