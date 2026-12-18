@@ -290,7 +290,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -345,7 +345,7 @@ jobs:
           timeout 45s bash -euo pipefail -c '
             # npm --prefix minds test equivalent, excluding the 45s SIGKILL soak (run in paper-soak.yml:minds-slow)
             mapfile -t files < <(find minds -type f \( -name "*.test.js" -o -name "*.test.mjs" \) ! -path "minds/node_modules/*" ! -path "minds/test/recovery-runtime.test.js" | sort)
-            node --test --test-shard=${{ matrix.shard }}/2 "${files[@]}"
+            node --test --test-shard=${{ matrix.shard }}/4 "${files[@]}"
           '
 
   evals-unit:
