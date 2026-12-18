@@ -363,7 +363,7 @@ trial. No Minecraft actions are executed during rehearsal.
 Unobserved/unavailable data is null. Factory tasks are read from the existing
 native database; an empty list means that database was successfully queried.
 `GET /api/trace` returns `entries` with durable contiguous `seq`, `kind: action`,
-`phase: dispatch-attempt|result`, wire `id`, `op`, `status`, `source`, and `receipt`.
+`phase: dispatch-attempt|result`, wire `id`, `op`, `body` and `args` (call target/arguments, args omitted above 4 KiB), `status`, `source`, and `receipt`.
 Dispatch attempts sync before adapter I/O. Missing results remain uncertain.
 
 `POST /api/chat` accepts `{ "text": "…", "steering": false }` (4096-byte text
