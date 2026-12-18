@@ -282,6 +282,25 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // #1052: an upper story's cell sits above a finished room. Overhead and
+        // outside stances are occluded by the new shell, but the room below has
+        // a clear ray up to the cell. Probe once from two cells under it, right
+        // as the last resort, after every established overhead/side stance.
+        let target = json!({
+            "x": x.clamp(-30_000_000, 30_000_000),
+            "y": y.saturating_sub(2).clamp(-64, 319),
+            "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+        });
+        if !candidates.contains(&target) {
+            candidates.push(target);
+        }
+    }
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
@@ -633,6 +652,39 @@ mod tests {
             assert_eq!(pair[1]["method"], "mc.place");
             assert_eq!(pair[1]["params"]["args"], args);
         }
+    }
+
+    #[test]
+    fn upper_story_place_stands_in_room_below_when_overhead_and_sides_are_occluded() {
+        // #1052: L2 stories. Every overhead/side stance for an upper-floor cell is
+        // occluded, so the placement is only reachable from inside the room below
+        // (feet two cells under the cell). The fake Fabric models that geometry.
+        let args = json!({"x": 390, "y": 81, "z": 8, "block": "minecraft:oak_planks"});
+        let stance = std::sync::Arc::new(std::sync::Mutex::new(json!(null)));
+        let seen = stance.clone();
+        let (out, calls) = run_creative_place_responder(Value::Null, args.clone(), move |req| {
+            if req["method"] == "mc.goto" {
+                *seen.lock().unwrap() = req["params"]["args"].clone();
+                return json!({"status": "done", "code": "arrived"});
+            }
+            let at = seen.lock().unwrap().clone();
+            if at["y"] == 79 && at["x"] == 390 && at["z"] == 8 {
+                json!({"status": "done", "code": "placed"})
+            } else {
+                rej("out_of_reach")
+            }
+        });
+        assert_eq!(out["result"]["code"], "placed");
+        let last_goto = calls
+            .iter()
+            .rev()
+            .find(|c| c["method"] == "mc.goto")
+            .unwrap();
+        assert_eq!(
+            last_goto["params"]["args"],
+            json!({"x": 390, "y": 79, "z": 8, "r": 1})
+        );
+        assert_eq!(calls.last().unwrap()["params"]["args"], args);
     }
 
     #[test]
