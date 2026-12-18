@@ -80,7 +80,9 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":done.to_string()}), &corr).unwrap();
     assert_eq!(h.models.len(), before.0 + 1, "a no-construction done claim must re-plan");
     let p = prompt(&h);
-    assert!(p["plan_validation_errors"].to_string().contains("construction_missing"));
+    // Either local gate re-plans: no placement attempt (#1010) or no confirmed tree trunk (#987).
+    let errors = p["plan_validation_errors"].to_string();
+    assert!(errors.contains("construction_missing") || errors.contains("tree_incomplete"), "{errors}");
     // The planner now builds; the placement dispatches.
     let id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({
