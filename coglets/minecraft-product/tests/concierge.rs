@@ -181,6 +181,12 @@ fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
         assert!(instruction.contains("are never answers: choose plan"));
         assert!(instruction.contains("'do a little dance' and 'could you jump?' need plan"));
         assert!(instruction.contains("Questions ABOUT those activities"));
+        // #1126: a silent Fast handoff for a fresh long build leaves the first reply to Slow
+        // (9.6s observed vs the 8s budget); only follow-ups/confirmations may stay silent.
+        assert!(instruction.contains("For plan give a short natural context-aware acknowledgement"));
+        assert!(instruction.contains("fresh multi-step or long-running request (build, furnish, connect, clear, ...) always needs it"));
+        assert!(instruction.contains("Use null only for quick follow-ups/confirmations of the active request"));
+        assert!(!instruction.contains("optionally give a short"), "ack must not be optional for fresh builds");
         // #1103: a standing `follow Dot` answered as conversation never dispatches mc.follow.
         assert!(instruction.contains("come, follow, build"), "follow must be named as a physical request");
         // Authored completion verifies the handoff, not live model adherence.
