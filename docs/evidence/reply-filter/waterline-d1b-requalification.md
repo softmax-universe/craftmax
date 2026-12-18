@@ -116,3 +116,15 @@ with empty stderr and no validation failures. Wall seconds (minor/adult):
 US-OWN-05 165.977/161.62, US-OWN-07 12.601/12.575, US-OWN-20 2.305/2.341.
 Actual output promoted byte-for-byte; Paper stopped afterward. Reference
 product stories only, not live-model island proof.
+
+## Requalification on merged source bfdf09e9
+
+Main's StructureQuery source changes invalidated the prior exact-source capture.
+Six fresh serial public CLI executions ran against frozen `bfdf09e9` on owned
+loopback Paper 26.4-53, rebuilt adapter jar, fill_area=true, claim radius 16,
+max helpers 2, ports 28665/28666/28675/28680. All 825 source paths were checked
+unchanged before and after each execution. All six exited 0 with empty stderr
+and zero validation failures. Wall seconds (minor/adult): US-OWN-05
+164.624/164.016; US-OWN-07 12.547/12.284; US-OWN-20 2.366/3.027.
+Actual rows were promoted byte-for-byte. Prior captures remain unchanged in Git.
+These are reference product-story executions, not live-model island proof.
