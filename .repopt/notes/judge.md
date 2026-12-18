@@ -1,13 +1,12 @@
 # CraftMax judge notes
+- Clear: native-bounded per-invocation evidence; retain failure/Stop/transport progress, reject malformed skips, preserve final receipts. Loopback≠physical.
 - #1028: check compaction/continuation keep requirements+changed-cell evidence; no early `face.say`. Offline≠live.
 - Bench #917: receipts/`bench_plan`/`bench_layers` do not prove rear seat blocks or live inference; require observed geometry.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
-Flightdeck JS orchestration is deleted; historical Deck notes below are not active
-commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
-Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+Flightdeck commands/limits: `examples/flightdeck/README.md`; JS orchestration deleted, historical commands inactive. Transport smoke≠model/world/acoustic/train proof.
 
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy JS fixtures deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
