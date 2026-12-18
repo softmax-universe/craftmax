@@ -219,7 +219,7 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
         let args = row["args_json"].as_str().and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or(Value::Null);
         if receipts::receipt_complete(&row) {
             basin.record(row["op"].as_str().unwrap_or(""), &args);
-        } else if matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
+        } else if matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig" | "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
             // Unknown/partial effects cannot preserve containment evidence.
             basin = fountain::Basin::new(gx, gy, gz);
         }

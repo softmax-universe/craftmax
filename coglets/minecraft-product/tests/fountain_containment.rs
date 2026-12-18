@@ -9,7 +9,7 @@ fn fill(x:i64,y:i64,z:i64,x2:i64,z2:i64,block:&str)->Value {
 fn start()->MemoryHost {
     let mut h=MemoryHost::default();
     h.event(USER,"user.request",json!({"intent":"Build a round stone-brick fountain here with a water basin, a central pedestal and a spout on top.",
-        "play_profile":"creative-sandbox","advertised_ops":["mc.fill_area","mc.place","mc.query","mc.clear_area","mc.blueprint"],
+        "play_profile":"creative-sandbox","advertised_ops":["mc.fill_area","mc.place","mc.query","mc.clear_area","mc.blueprint","mc.dig"],
         "owner_snapshot_json":json!({"looking_at":{"x":295,"y":76,"z":8,"face":"up","block":"minecraft:stone"}}).to_string()}),&"d".repeat(32)).unwrap();
     h
 }
@@ -84,4 +84,10 @@ fn water_cannot_replace_rim_or_use_non_watertight_decoration_as_rim() {
     }
     let mut steps=basin(); steps.push(fill(295,78,10,295,10,"minecraft:water"));
     assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"));
+}
+#[test]
+fn dug_rim_block_is_not_containment_evidence() {
+    let dig=json!({"skill":"dig","args_json":json!({"x":295,"y":78,"z":10,"expectedBlock":"minecraft:stone_bricks"}).to_string()});
+    let mut steps=basin(); steps.push(dig); steps.push(fill(298,78,11,298,11,"minecraft:water"));
+    assert!(!run(json!(steps)).actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")));
 }

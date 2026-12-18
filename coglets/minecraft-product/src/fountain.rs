@@ -25,12 +25,12 @@ impl Basin {
             }
             return;
         }
-        if !matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area") { return; }
+        if !matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area"|"mc.dig") { return; }
         let Some(y)=a["y"].as_i64() else { return; };
         let y2=a["y2"].as_i64().unwrap_or(y);
         // Only known watertight full blocks establish containment, never stairs,
         // slabs, fences, decorations, fluids or a hollow fill's omitted interior.
-        let solid=op!="mc.clear_area" && a["hollow"]!=true && matches!(a["block"].as_str(),
+        let solid=!matches!(op,"mc.clear_area"|"mc.dig") && a["hollow"]!=true && matches!(a["block"].as_str(),
             Some("minecraft:stone"|"minecraft:stone_bricks"|"minecraft:cracked_stone_bricks"|
                 "minecraft:mossy_stone_bricks"|"minecraft:chiseled_stone_bricks"|
                 "minecraft:cobblestone"|"minecraft:mossy_cobblestone"|"minecraft:smooth_stone"|
