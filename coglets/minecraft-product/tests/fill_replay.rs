@@ -220,3 +220,24 @@ fn interior_mutation_does_not_reopen_hollow_shell_in_history_or_batch() {
         }
     }
 }
+#[test]
+fn placement_on_completed_floor_does_not_license_replay() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let place = json!({"skill":"place","args_json":json!({"x":393,"y":81,"z":9,"block":"minecraft:stone"}).to_string()});
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([place,{"skill":"fill_area","args_json":FILL}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            decision(&mut h, &corr, json!([place]));
+            receipt(&mut h, &corr, json!({"status":"failed","code":"occupied"}));
+            let acted = acts(&h);
+            plan(&mut h, &corr, FILL);
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}

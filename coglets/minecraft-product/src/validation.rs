@@ -173,7 +173,7 @@ fn calls(
 
 /// Inclusive occupied bounds, normalized independently of endpoint order.
 fn mutation_bounds(op: &str, args: &Value) -> Option<[(i64, i64); 3]> {
-    if !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.dig" | "mc.place" | "mc.blueprint") { return None; }
+    if !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.dig" | "mc.blueprint") { return None; }
     let mut bounds = [(0, 0); 3];
     for (i, (axis, far)) in [("x", "x2"), ("y", "y2"), ("z", "z2")].iter().enumerate() {
         let a = args[*axis].as_i64()?;
