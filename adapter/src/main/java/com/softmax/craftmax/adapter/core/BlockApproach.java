@@ -10,7 +10,7 @@ import java.util.function.Function;
  */
 final class BlockApproach {
     enum Step { MOVING, DONE, INACTIVE }
-    /** Single-block budget: at most this many completed flights that did not reach the block ... */
+    /** Single-block budget: at most this many flight starts, including interrupted flights ... */
     static final int MAX_FLIGHTS = 4;
     /** ... or this many milliseconds since the first flight started. */
     static final long MAX_MILLIS = 10_000;
@@ -38,11 +38,14 @@ final class BlockApproach {
         flight = null; walking = null;
     }
     void clearAttempts() { attempted.clear(); }
-    /** Discard the in-progress flight and the budget; used when a reflex interrupts the task. */
+    /** Area work can discard all per-cell state. Single-block reflexes retain their budget. */
     void reset() { stop(); attempted.clear(); flights = 0; started = -1; }
     /** True once the single-block search budget is spent. */
     boolean exhausted(long now) {
-        return flights >= MAX_FLIGHTS || (started >= 0 && now - started >= MAX_MILLIS);
+        return (!active() && flights >= MAX_FLIGHTS) || expired(now);
+    }
+    boolean expired(long now) {
+        return started >= 0 && now - started >= MAX_MILLIS;
     }
 
     private static final int[][] WALK_OFFSETS = {
@@ -113,14 +116,16 @@ final class BlockApproach {
             body.navigate(walking, .2, now, active);
             return Step.MOVING;
         }
-        if (flight != null) {
+        FlightStepper current = flight;
+        if (current != null) {
             Vec3 at = body.position();
-            Vec3 next = flight.step(at, p -> !body.canRoam(p) || body.blocked(p));
+            Vec3 next = current.step(at, p -> !body.canRoam(p) || body.blocked(p));
             // Reach/collision probes may cross the deadline or cancel the
             // task. Revalidate at the physical writer, not just tick entry.
-            if (!active.getAsBoolean()) return Step.INACTIVE;
+            if (!active.getAsBoolean() || flight != current) return Step.INACTIVE;
             if (!next.equals(at)) body.move(next, active);
-            if (flight.phase() == FlightStepper.Phase.MOVING) return Step.MOVING;
+            if (!active.getAsBoolean() || flight != current) return Step.INACTIVE;
+            if (current.phase() == FlightStepper.Phase.MOVING) return Step.MOVING;
             flight = null;
         }
         return Step.DONE;

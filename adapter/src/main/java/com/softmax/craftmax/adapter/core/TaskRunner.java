@@ -150,8 +150,9 @@ public final class TaskRunner {
         return "out_of_reach".equals(gate) || (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a));
     }
     private void failBlock(Task t, String note) {
-        t.blockApproach.stop(); body.stopNavigation();
+        if (task != t || suspended()) return;
         task = null; owner++;
+        t.blockApproach.stop(); body.stopNavigation();
         t.done.accept(new Result("failed", "interrupted", note, Map.of("pos", pos(body.position()))));
     }
     /** True once the single block is reachable and the ordinary BlockWork may start. */
@@ -168,13 +169,22 @@ public final class TaskRunner {
                 t.blocks = new BlockWork(body.blocks(), t.action, now - t.paused);
                 return true;
             }
-            if (!needsApproach(t.action, gate)) { failBlock(t, gate); return false; }
+            boolean approach = needsApproach(t.action, gate);
+            if (!active.getAsBoolean()) return false;
+            if (!approach) { failBlock(t, gate); return false; }
+            if (ap.exhausted(clock.getAsLong())) { failBlock(t, "out_of_reach"); return false; }
             if (ap.active()) {
-                BlockApproach.Step moved = ap.step(now, active);
-                if (task != t || moved != BlockApproach.Step.DONE) return false;
+                BlockApproach.Step moved = ap.step(now, () -> active.getAsBoolean() && !ap.expired(clock.getAsLong()));
+                if (!active.getAsBoolean()) return false;
+                if (ap.expired(clock.getAsLong())) {
+                    failBlock(t, "out_of_reach");
+                    return false;
+                }
+                if (moved != BlockApproach.Step.DONE) return false;
                 continue;
             }
-            if (ap.exhausted(now) || !ap.start(c -> t.action, cell, List.of(cell), dig, now)) { failBlock(t, "out_of_reach"); }
+            boolean started = ap.start(c -> t.action, cell, List.of(cell), dig, now);
+            if (active.getAsBoolean() && (!started || ap.expired(clock.getAsLong()))) failBlock(t, "out_of_reach");
             return false;
         }
         return false;
@@ -220,8 +230,12 @@ public final class TaskRunner {
                 long extend = Math.min(pause, Math.max(0L, 12000L - task.paused));
                 task.deadline += extend; task.until += extend; task.paused += extend;
                 task.flight = null; task.leg = null;
-                if (task.blockApproach != null) task.blockApproach.reset();
                 Task resumed = task;
+                if (resumed.blockApproach != null) {
+                    resumed.blockApproach.stop();
+                    if (task != resumed) return false;
+                    resumed.blockApproach.clearAttempts();
+                }
                 if (resumed.blocks != null) {
                     resumed.blocks.cancel();
                     BlockWork fresh = new BlockWork(body.blocks(), resumed.action, now - resumed.paused);
