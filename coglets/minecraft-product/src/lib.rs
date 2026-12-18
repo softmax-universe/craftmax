@@ -923,7 +923,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "I reached this request's action limit and stopped.",
                     &job.correlation,
                 )?;
-                report(ctx, &job, "bounded")?;
+                goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
             } else {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 report(ctx, &job, "planning")?;

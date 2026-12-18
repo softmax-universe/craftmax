@@ -31,7 +31,10 @@ fn target(snapshot: Option<&Value>) -> Option<[i64; 3]> {
 }
 fn push(goals: &mut Vec<GoalRecord>, goal: GoalRecord) {
     goals.push(goal);
-    if goals.len() > MAX_GOALS { goals.drain(..goals.len() - MAX_GOALS); }
+    while goals.len() > MAX_GOALS {
+        let index = goals.iter().position(|g| !matches!(g.status, GoalStatus::Active | GoalStatus::Modified | GoalStatus::Suspended)).unwrap_or(0);
+        goals.remove(index);
+    }
 }
 pub fn open_goal(goals: &mut Vec<GoalRecord>, id: &str, intent: &str, snapshot: Option<&Value>, carry_from_prior: bool) { open_goal_with_uid(goals, id, intent, snapshot, carry_from_prior, 0) }
 pub fn open_goal_with_uid(goals: &mut Vec<GoalRecord>, id: &str, intent: &str, snapshot: Option<&Value>, carry_from_prior: bool, uid: u64) {

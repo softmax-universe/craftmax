@@ -166,3 +166,21 @@ fn bounded_stack_checkpoint_roundtrip_below_192_kib_and_eviction_is_terminal() {
     assert_eq!(state(&restored)["goal_stack"],json!([]));
     assert!(state(&restored)["active"]["active_request"]!="Build a furnished cottage");
 }
+#[test]
+fn repeated_questions_retain_live_goal_ledger_through_history_eviction() {
+    let mut h=MemoryHost::default(); start(&mut h);
+    let uid=state(&h)["active"]["goal_uid"].clone();
+    for i in 0..16 { steer(&mut h,&format!("Why question {i}?")); answer(&mut h); }
+    let s=state(&h); assert_eq!(s["goals"].as_array().unwrap().len(),12);
+    let original=s["goals"].as_array().unwrap().iter().find(|g|g["uid"]==uid).unwrap();
+    assert_eq!(original["status"],"active");
+}
+#[test]
+fn readonly_query_round_limit_clears_suspended_continuations() {
+    let mut h=MemoryHost::default(); start(&mut h); steer(&mut h,"What is in inventory?");
+    let mut s=state(&h); s["active"]["rounds"]=json!(64); save(&mut h,s);
+    plan(&mut h,json!({"action":query()}));
+    receipt(&mut h,"adapter","done",json!({"items":[]}));
+    let s=state(&h); assert!(s["active"].is_null()); assert_eq!(s["goal_stack"],json!([]));
+    assert!(!s["goals"].as_array().unwrap().iter().any(|g|g["status"]=="suspended"));
+}
