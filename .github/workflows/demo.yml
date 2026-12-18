@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -138,7 +138,7 @@ jobs:
               npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
               node --test ops/timeline/*.test.mjs ops/inspector/*.test.mjs ops/report/report.test.mjs ops/oncall/docs.test.mjs
             fi
-            npm --prefix driver test -- --test-shard=${{ matrix.shard }}/3
+            (cd driver && node --test --test-shard=${{ matrix.shard }}/4 "test/**/*.test.mjs")
           '
 
   connector-unit:
@@ -277,7 +277,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -329,7 +329,7 @@ jobs:
         run: |
           export NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"
           npm --prefix minds ci --offline --ignore-scripts --no-audit --no-fund
-          timeout 45s npm --prefix minds test -- --test-shard=${{ matrix.shard }}/2
+          timeout 45s npm --prefix minds test -- --test-shard=${{ matrix.shard }}/4
 
   evals-unit:
     runs-on: blacksmith-16vcpu-ubuntu-2404
@@ -337,7 +337,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -395,7 +395,7 @@ jobs:
         if: steps.filter.outputs.run == 'true'
         run: |
           timeout 45s bash -euo pipefail -c '
-            (cd evals && node --test --test-concurrency=6 --test-shard=${{ matrix.shard }}/3 test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs)
+            (cd evals && node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/5 test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs)
             if [ "${{ matrix.shard }}" = "1" ]; then
               node evals/stories/run.mjs --check-coverage
             fi
