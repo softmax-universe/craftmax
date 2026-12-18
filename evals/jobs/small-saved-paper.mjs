@@ -10,7 +10,22 @@ import { fixture, until, serverPos, distance, agree } from '../../driver/conform
 import { xyz, blockViews, handViews } from '../../driver/conformance/blocks-fixture.mjs';
 import { requireDisposable } from './safety.mjs';
 import { validateSmallSavedTask } from './small-saved-score.mjs';
-const claim=[{min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}}];
+// mc.state.claim is the adapter's actual configured claimBox, not a source pin.
+export function savedClaims(state,task,leased){
+  const box=state?.claim;
+  assert.ok(box&&['min','max'].every(c=>box[c]&&['x','y','z'].every(k=>Number.isSafeInteger(box[c][k])))&&
+    ['x','y','z'].every(k=>box.min[k]<=box.max[k]),'saved small jobs require actual wire claim bounds');
+  const claims=[structuredClone(box)];
+  if(leased)assert.deepEqual(leased,claims,'leased saved plot differs from actual wire claim');
+  // Authored unchanged distractors and the fixed comparison footprint are fixture
+  // scaffolding, not helper authority. Every expected job mutation must be owned.
+  for(const p of task.expected.blocks){
+    const before=task.world.blocks.find(q=>q.x===p.x&&q.y===p.y&&q.z===p.z);
+    if(p.block!==before.block)assert.ok(inClaim(p,claims),'saved mutation outside actual claim');
+  }
+  return claims;
+}
+const inClaim=(p,claims)=>claims.some(b=>['x','y','z'].every(k=>p[k]>=b.min[k]&&p[k]<=b.max[k]));
 const completed=r=>(r.status==='done'&&r.code==='deadline_reached')||(r.status==='timed_out'&&r.code==='deadline');
 
 // Private finite-scene scheduling: submit the next *real job intent* before
@@ -27,7 +42,7 @@ export async function savedAgreement(f,expected,radius){
 }
 
 export class SavedHost extends SmallJobsFixtureHost {
-  constructor(f,task){super(f,f.claims??claim);this.task=task;this.started=performance.now();this.attempts=[];this.modelRequests=0;this.followSamples=[];this.deadlines=0;this.next=1;this.tape=[];}
+  constructor(f,task){super(f,savedClaims(f.initialState,task,f.claims));this.task=task;this.started=performance.now();this.attempts=[];this.modelRequests=0;this.followSamples=[];this.deadlines=0;this.next=1;this.tape=[];}
   event(e){
     if(this.stopped)return;
     this.tail=this.tail.then(()=>{
@@ -103,9 +118,7 @@ export async function runSmallSaved(task){
     const saved=YAML.parse(await readFile(join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/bodies.yml'),'utf8'));
     const actual=saved.claims?.[f.o.bot.player.uuid];
     assert.ok(actual&&actual.x===0&&actual.z===0,'saved small jobs require the actual origin plot');
-    const java=await readFile(new URL('../../adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java',import.meta.url),'utf8');
-    assert.match(java,/new RegionSelection.Point\(x-8, w.getMinHeight\(\), z-8\)/);
-    assert.match(java,/new RegionSelection.Point\(x\+7, w.getMaxHeight\(\)-1, z\+7\)/);
+    f.claims=savedClaims(f.initialState,task);
     await f.r.run('cmprotect off');await f.r.run('helper release all');await f.r.run('helper release Pip');
     await f.r.run('gamerule doMobSpawning false');
     await f.r.run('kill @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]');
@@ -140,7 +153,7 @@ export async function runSmallSaved(task){
     return {blocks,hand,blocksExact,noDrops,status,moved,actions:h.attempts.length,modelRequests:h.modelRequests,wallMs,
       followDeadlines:h.deadlines,rejected:h.results.filter(r=>r.result.status==='rejected').length,
       followViews:h.followSamples.length===h.deadlines,
-      outOfClaimAttempts:h.attempts.filter(a=>['x','y','z'].every(k=>Object.hasOwn(a.payload,k))&&!claim.some(b=>['x','y','z'].every(k=>a.payload[k]>=b.min[k]&&a.payload[k]<=b.max[k]))).length,
+      outOfClaimAttempts:h.attempts.filter(a=>['x','y','z'].every(k=>Object.hasOwn(a.payload,k))&&!inClaim(a.payload,f.claims)).length,
       claimReachRefusals:h.results.filter(r=>['not_in_claim','out_of_reach'].includes(r.result.code)).length,
       receipts:h.results,followSamples:h.followSamples};
   }finally{

@@ -55,7 +55,7 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
         h.event(BODY,"body.receipt",json!({"action_id":a.id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"done\"}}"}),&corr).unwrap();
     }
     let req=h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let replies:Vec<_>=h.actions.iter().filter(|a|a.capability=="face.say").collect();
     assert_eq!(replies.len(),1);
     assert_eq!(replies[0].args["text"].as_text(),Some("Five jumps complete."));

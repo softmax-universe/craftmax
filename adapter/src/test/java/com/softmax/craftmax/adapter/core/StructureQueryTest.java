@@ -86,4 +86,73 @@ class StructureQueryTest {
         w.reads.clear();assertEquals(false,StructureQuery.observe(SEED,Map.of("seed",extreme.wire()),w).get("found"));
         assertTrue(w.reads.isEmpty());
     }
+    @Test void uphillRoofEaveIncludesDownhillWallWithoutASeedColumnFloor() {
+        World w=new World();
+        // The eave is over uphill ground; the connected wall rests four blocks lower.
+        w.put(0,68,0,"grass_block");w.put(4,64,0,"dirt");
+        for(int x=0;x<=4;x++)w.put(x,70,0,"oak_planks");
+        for(int y=65;y<70;y++)w.put(4,y,0,"stone_bricks");
+        var seed=new StructureQuery.Cell(0,70,0);
+        var r=StructureQuery.observe(seed,Map.of("seed",seed.wire()),w);
+        assertEquals(10,r.get("block_count"));assertEquals(false,r.get("truncated"));
+        assertEquals(Map.of("min",Map.of("x",0,"y",65,"z",0),
+            "max",Map.of("x",4,"y",70,"z",0)),r.get("bounds"));
+        assertEquals(70,r.get("roof_y"));
+        assertEquals(Set.of("what","found","bounds","block_count","truncated","materials","roof_y"),r.keySet());
+    }
+    @Test void uphillTreeCanopyIncludesTrunkDownToSlopedTerrain() {
+        World w=new World();
+        w.put(0,68,0,"grass_block");w.put(3,62,0,"dirt");
+        for(int x=0;x<=3;x++)w.put(x,70,0,"oak_leaves");
+        for(int y=63;y<70;y++)w.put(3,y,0,"oak_log");
+        var seed=new StructureQuery.Cell(0,70,0);
+        var r=StructureQuery.observe(seed,Map.of("seed",seed.wire()),w);
+        assertEquals(11,r.get("block_count"));assertEquals(false,r.get("truncated"));
+        assertEquals(Map.of("min",Map.of("x",0,"y",63,"z",0),
+            "max",Map.of("x",3,"y",70,"z",0)),r.get("bounds"));
+        assertEquals(List.of(Map.of("block","minecraft:oak_leaves","count",4),
+            Map.of("block","minecraft:oak_log","count",7)),r.get("materials"));
+    }
+    @Test void omittedFloorRetainsInclusiveDownwardOffsetBoundary() {
+        World w=new World();
+        int bottom=SEED.y()-StructureQuery.MAX_OFFSET;
+        for(int y=bottom-1;y<=SEED.y();y++)w.put(0,y,0,"oak_log");
+        w.put(1,SEED.y(),0,"dirt"); // Ground evidence must not hide offset truncation.
+        var r=StructureQuery.observe(SEED,Map.of("seed",SEED.wire()),w);
+        assertEquals(65,r.get("block_count"));assertEquals(true,r.get("truncated"));
+        assertEquals(Map.of("min",Map.of("x",0,"y",bottom,"z",0),"max",SEED.wire()),r.get("bounds"));
+        assertTrue(w.reads.contains(new StructureQuery.Cell(0,bottom,0)));
+        assertFalse(w.reads.contains(new StructureQuery.Cell(0,bottom-1,0)));
+    }
+    @Test void naturalSubsurfaceMaterialsStopFloodButExplicitFloorStillIncludesThem() {
+        for(String terrain:List.of("andesite","granite","clay","diorite","tuff","calcite","mud","moss_block")) {
+            World w=new World();w.put(0,65,0,"oak_log");
+            for(int y=60;y<=64;y++)w.put(0,y,0,terrain);
+            w.put(0,59,0,"gold_block");
+            var r=StructureQuery.observe(SEED,Map.of("seed",SEED.wire()),w);
+            assertEquals(1,r.get("block_count"),terrain);assertEquals(false,r.get("truncated"),terrain);
+            assertEquals(List.of(Map.of("block","minecraft:oak_log","count",1)),r.get("materials"));
+            assertFalse(w.reads.contains(new StructureQuery.Cell(0,63,0)),terrain);
+            var terrainSeed=new StructureQuery.Cell(0,64,0);
+            assertEquals(false,StructureQuery.observe(terrainSeed,Map.of("seed",terrainSeed.wire()),w).get("found"));
+            assertEquals(6,w.query(59).get("block_count"),terrain);
+        }
+    }
+    @Test void omittedFloorCannotWrapBelowMinimumIntegerY() {
+        World w=new World();var seed=new StructureQuery.Cell(0,Integer.MIN_VALUE,0);
+        w.blocks.put(seed,"minecraft:oak_log");w.put(1,Integer.MIN_VALUE,0,"dirt");
+        var r=StructureQuery.observe(seed,Map.of("seed",seed.wire()),w);
+        assertEquals(1,r.get("block_count"));assertEquals(true,r.get("truncated"));
+        assertTrue(w.reads.stream().allMatch(p->p.y()<0));
+    }
+    @Test void terrainSeedAndAdjacentHillsideExcludeTerrainWhenFloorOmitted() {
+        World w=new World();
+        for(int x=0;x<6;x++)for(int z=0;z<6;z++){w.put(x,64,z,"dirt");w.put(x,65,z,"grass_block");w.put(x,66,z,"stone");}
+        var terrainOnly=StructureQuery.observe(SEED,Map.of("seed",SEED.wire()),w);
+        assertEquals(false,terrainOnly.get("found"));assertEquals(0,terrainOnly.get("block_count"));
+        w.put(1,66,1,"oak_planks");w.put(2,66,1,"oak_planks");
+        var houseOnSlope=StructureQuery.observe(new StructureQuery.Cell(1,66,1),Map.of("seed",new StructureQuery.Cell(1,66,1).wire()),w);
+        assertEquals(true,houseOnSlope.get("found"));assertEquals(2,houseOnSlope.get("block_count"));
+        assertEquals(Map.of("min",new StructureQuery.Cell(1,66,1).wire(),"max",new StructureQuery.Cell(2,66,1).wire()),houseOnSlope.get("bounds"));
+    }
 }

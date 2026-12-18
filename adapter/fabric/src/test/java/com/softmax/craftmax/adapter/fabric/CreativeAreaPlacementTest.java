@@ -153,6 +153,159 @@ class CreativeAreaPlacementTest {
         assertEquals("failed",unclaimed.status());assertEquals("not_in_claim",unclaimed.note());
         assertTrue(cells.isEmpty());
     }
+    @Test void filteredCreativeClearDemolishesPlanksAndLogBeam() {
+        var cells=world(new AtomicBoolean(true),false);
+        cells.put(f.target,Blocks.OAK_PLANKS.defaultBlockState());
+        cells.put(f.target.east(),Blocks.OAK_LOG.defaultBlockState());
+        var args=new LinkedHashMap<String,Object>(area("mc.clear_area").args());
+        args.put("blocks",List.of("minecraft:oak_planks","minecraft:oak_log"));
+        var result=new AreaWork(f.body,new Action("filtered","mc.clear_area",f.body.helper.id(),30,args)).tick(0,()->true);
+        assertNotNull(result);assertEquals("done",result.status(),result.toString());
+        assertTrue(cells.get(f.target).isAir());assertTrue(cells.get(f.target.east()).isAir());
+    }
+    @Test void survivalFilteredAndCreativeUnfilteredClearsRetainCraftedBlockRail() throws Exception {
+        for(boolean creative:List.of(false,true)) {
+            var cells=world(new AtomicBoolean(true),false);
+            var creativeField=FabricRuntime.class.getDeclaredField("creativeHelper");
+            creativeField.setAccessible(true);creativeField.set(f.runtime,creative);
+            cells.put(f.target,Blocks.OAK_PLANKS.defaultBlockState());
+            var args=new LinkedHashMap<String,Object>(area("mc.clear_area").args());
+            if(!creative)args.put("blocks",List.of("minecraft:oak_planks"));
+            var result=new AreaWork(f.body,new Action("rail","mc.clear_area",f.body.helper.id(),30,args)).tick(0,()->true);
+            assertNotNull(result);assertEquals("protected",result.note(),result.toString());
+            assertEquals(Blocks.OAK_PLANKS.defaultBlockState(),cells.get(f.target));
+        }
+    }
+    @Test void creativeSingleDigAllowsCraftedPlanksWithoutNaturalOnly() {
+        world(new AtomicBoolean(true),false).put(f.target,Blocks.OAK_PLANKS.defaultBlockState());
+        assertNull(f.body.check(f.action("mc.dig"),null));
+    }
+    @Test void creativeContainerDemolitionAndOverwriteRefuseUnsafeInventories() {
+        for(String mode:List.of("full","locked","loot","empty")) {
+            var chest=mock(net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+            when(f.level.getBlockState(f.target)).thenReturn(Blocks.CHEST.defaultBlockState());
+            when(f.level.getBlockEntity(f.target)).thenReturn(chest);
+            when(chest.isEmpty()).thenReturn(!mode.equals("full"));
+            when(chest.isLocked()).thenReturn(mode.equals("locked"));
+            when(chest.canOpen(any())).thenReturn(true);
+            if(mode.equals("loot"))when(chest.getLootTable()).thenReturn(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE,net.minecraft.resources.Identifier.parse("minecraft:chests/simple_dungeon")));
+            for(String op:List.of("mc.dig","mc.place")) {
+                var args=new HashMap<String,Object>(Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+                var action=new Action("container",op,f.body.helper.id(),10,args);
+                assertEquals(mode.equals("empty")?null:"protected",f.body.check(action,null),mode+op);
+            }
+            if(mode.equals("locked")||mode.equals("loot"))verify(chest,never()).isEmpty();
+        }
+    }
+    @Test void overwriteRechecksInventoryAfterFinalSupportCallback() {
+        for (boolean lock:List.of(false,true)) {
+            f.barrel.clearContent();
+            var inventory=spy(f.barrel);
+            var locked=new AtomicBoolean(false);
+            doAnswer(i->locked.get()).when(inventory).isLocked();
+            when(f.level.getBlockEntity(f.target)).thenReturn(inventory);
+            var action=new Action("support-mutation","mc.place",f.body.helper.id(),10,
+                Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+            var armed=new AtomicBoolean(false);
+            var checks=new java.util.concurrent.atomic.AtomicInteger();
+            var mutated=new AtomicBoolean(false);
+            // Arm only after the final check() returns: commit then makes one more
+            // native support-policy call before reaching the world writer.
+            doAnswer(i->{
+                Object result=i.callRealMethod();
+                if(checks.incrementAndGet()==3)armed.set(true);
+                return result;
+            }).when(f.body).check(eq(action),any());
+            doAnswer(i->{
+                if(armed.get() && mutated.compareAndSet(false,true)) {
+                    if(lock)locked.set(true);
+                    else inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+                }
+                return true;
+            }).when(f.body).nativeInteraction(f.target.below());
+            var result=f.body.commit(action,f.body.snapshot(action),()->true);
+            assertTrue(mutated.get());
+            assertEquals("failed",result.status(),result.toString());
+            verify(f.level,never()).setBlock(any(),any(),anyInt());
+            reset(f.body);
+            doReturn(null).when(f.body).workRefusal();
+            f.allowed(true);
+        }
+    }
+    @Test void creativeDemolitionAndOverwriteProtectAllNativeContainerTypes() {
+        for(var block:List.of(Blocks.FURNACE,Blocks.HOPPER,Blocks.DISPENSER,Blocks.DROPPER)) {
+            var inventory=(net.minecraft.world.level.block.entity.BaseContainerBlockEntity)
+                ((net.minecraft.world.level.block.EntityBlock)block).newBlockEntity(f.target,block.defaultBlockState());
+            when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
+            when(f.level.getBlockEntity(f.target)).thenReturn(inventory);
+            inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            for(String op:List.of("mc.dig","mc.place")) {
+                var action=new Action("native-container",op,f.body.helper.id(),10,
+                    Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+                assertEquals("protected",f.body.check(action,null),block+op);
+                inventory.clearContent();
+                assertNull(f.body.check(action,null),"empty "+block+op);
+                inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            }
+        }
+    }
+    @Test void creativeDemolitionAndOverwriteRefuseUnsupportedInventoriesWithoutInspection() {
+        for(var block:List.of(Blocks.DECORATED_POT,Blocks.CHISELED_BOOKSHELF)) {
+            var be=((net.minecraft.world.level.block.EntityBlock)block).newBlockEntity(f.target,block.defaultBlockState());
+            var inventory=(net.minecraft.world.Container)be;
+            when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
+            when(f.level.getBlockEntity(f.target)).thenReturn(be);
+            inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+            if(be instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity pot)
+                pot.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.Identifier.parse("minecraft:chests/simple_dungeon")));
+            for(String op:List.of("mc.dig","mc.place")) {
+                var action=new Action("unsupported-container",op,f.body.helper.id(),10,
+                    Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+                assertEquals("protected",f.body.check(action,null),block+op);
+            }
+        }
+    }
+    @Test void doubleChestCustodyCallbacksFinishBeforeAnyInventoryInspection() {
+        var left=f.target;var right=left.east();
+        var s=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        when(f.level.getBlockState(left)).thenReturn(s);
+        when(f.level.getBlockState(right)).thenReturn(s.setValue(net.minecraft.world.level.block.ChestBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+        var first=mock(net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        var second=mock(net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        when(f.level.getBlockEntity(left)).thenReturn(first);when(f.level.getBlockEntity(right)).thenReturn(second);
+        doReturn(true).when(f.body).claimed(any());
+        doReturn(false).when(f.body).claimed(right);
+        assertEquals("not_in_claim",f.body.creativeContainerGuard(right));
+        verify(first,never()).isEmpty();verify(second,never()).isEmpty();
+        doReturn(true).when(f.body).claimed(right);
+        doAnswer(i->{when(second.isLocked()).thenReturn(true);return true;}).when(f.body).nativeInteraction(left);
+        assertEquals("protected",f.body.creativeContainerGuard(right));
+        verify(first,never()).isEmpty();verify(second,never()).isEmpty();
+    }
+    @Test void throttledAfterResultFlushesOnNextEligibleTick() throws Exception {
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);
+        var original=f.runtime.endpoint;
+        var field=FabricRuntime.class.getDeclaredField("endpoint");field.setAccessible(true);field.set(f.runtime,endpoint);
+        try {
+            var now=new java.util.concurrent.atomic.AtomicLong();
+            var cadence=FabricBody.class.getDeclaredField("cadence");cadence.setAccessible(true);
+            cadence.set(f.body,new StateCadence(now::get));
+            f.runtime.connection=new Object();when(endpoint.connected(any())).thenReturn(true);
+            when(endpoint.statePerSMax()).thenReturn(20);
+            f.runtime.bodies.put(f.body.helper.id(),f.body);f.runtime.state.helpers.put(f.body.helper.id(),f.body.helper);
+            doReturn(Map.of()).when(f.body).state();doNothing().when(f.body).tickBody();
+            f.runtime.state(f.body);assertFalse(f.body.statePending);
+            f.runtime.afterResult(f.action("mc.dig"));assertTrue(f.body.statePending);
+            when(f.entity.chunkPosition()).thenReturn(new net.minecraft.world.level.ChunkPos(0,0));
+            now.set(50_000_000L);f.runtime.tick();
+            assertFalse(f.body.statePending);
+            verify(endpoint,times(2)).event(eq("mc.state"),eq(f.body.helper.id()),anyMap());
+        } finally {field.set(f.runtime,original);}
+    }
     @Test void survivalPortDoesNotOptIn(){
         assertTrue(f.body.creativeAreaPlace());
         assertFalse(new BlockWork.Port(){

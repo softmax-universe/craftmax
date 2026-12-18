@@ -4,6 +4,7 @@ mod approach;
 mod follow;
 mod level;
 mod program;
+mod survey;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -135,6 +136,19 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     text.ok_or("model completion unavailable".into())
 }
 
+fn flight_settled(journal: &Value, id: &str) -> bool {
+    journal["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|event| {
+            matches!(
+                event["kind"].as_str(),
+                Some("body.receipt" | "body.not_dispatched")
+            ) && event["payload"]["action_id"] == id
+        })
+}
+
 fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
     let has_steer = journal["events"]
         .as_array()
@@ -166,8 +180,28 @@ pub(crate) async fn pump(
     fabric: Option<Fabric>,
 ) {
     let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
+    let mut active_survey_flight: Option<(String, String)> = None;
     while let Some(journal) = rx.recv().await {
-        if let Some((flight_id, _op)) = superseded_steer_flight(&journal) {
+        // Resolve both sources before dispatching actions: one stop per body/journal.
+        let survey_stop = active_survey_flight.take().and_then(|(body, id)| {
+            if flight_settled(&journal, &id) {
+                return None;
+            }
+            let still_active = telemetry.lock().ok().is_some_and(|t| {
+                t.product["active"]["flight"]["id"] == id
+                    && t.product["active"]["flight"]["superseded"] != true
+            });
+            if still_active {
+                active_survey_flight = Some((body, id));
+                None
+            } else {
+                Some(body)
+            }
+        });
+        let steer_stop = superseded_steer_flight(&journal).and_then(|(flight_id, _op)| {
+            if flight_settled(&journal, &flight_id) {
+                return None;
+            }
             let stop_body = telemetry.lock().ok().and_then(|t| {
                 (!paused.load(Ordering::SeqCst)
                     && t.connected
@@ -176,21 +210,27 @@ pub(crate) async fn pump(
                     .then(|| t.binding["body"].as_str().map(str::to_owned))
                     .flatten()
             });
-            if let (Some(body), Some(f)) = (stop_body, fabric.clone()) {
-                if let Some(prev) = pending_stops.remove(&body) {
-                    let _ = prev.await;
-                }
-                let target = body.clone();
-                let handle = tokio::spawn(async move {
-                    let _ = f
-                        .call(
-                            "mc.stop".into(),
-                            json!({"body": target, "args": {}, "deadline_s": 5}),
-                        )
-                        .await;
-                });
-                pending_stops.insert(body, handle);
+            stop_body
+        });
+        let stop_body = survey_stop.or(steer_stop).filter(|body| {
+            telemetry.lock().ok().is_some_and(|t| {
+                !paused.load(Ordering::SeqCst) && t.connected && t.binding["body"] == *body
+            })
+        });
+        if let (Some(body), Some(f)) = (stop_body, fabric.clone()) {
+            if let Some(prev) = pending_stops.remove(&body) {
+                let _ = prev.await;
             }
+            let target = body.clone();
+            let handle = tokio::spawn(async move {
+                let _ = f
+                    .call(
+                        "mc.stop".into(),
+                        json!({"body": target, "args": {}, "deadline_s": 5}),
+                    )
+                    .await;
+            });
+            pending_stops.insert(body, handle);
         }
         for request in journal["llm_requests"].as_array().into_iter().flatten() {
             let (request, t, p, r, api) = (
@@ -239,6 +279,18 @@ pub(crate) async fn pump(
                     let _ = handle.await;
                 }
             }
+            let is_survey = action["args"]["args_json"]
+                .as_str()
+                .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                .is_some_and(|args| args["program"] == "survey_site");
+            if is_survey {
+                active_survey_flight = telemetry.lock().ok().and_then(|t| {
+                    Some((
+                        t.binding["body"].as_str()?.to_owned(),
+                        action["id"].as_str()?.to_owned(),
+                    ))
+                });
+            }
             let (action, t, p, f, api) = (
                 action.clone(),
                 telemetry.clone(),
@@ -265,11 +317,15 @@ pub(crate) async fn pump(
                         Some("follow_owner") => {
                             follow::run(&action, &args, &t, &p, f.as_ref()).await
                         }
+                        Some("survey_site") => {
+                            survey::run(&action, &args, &t, &p, f.as_ref()).await
+                        }
                         Some(name) => program::run(name, &action, &args, &t, &p, f.as_ref()).await,
                         None => {
                             program::actor_outcome("rejected", Some("missing_program"), json!({}))
                         }
                     };
+                    await_post_result_state(&t, &outcome).await;
                     let _ = api
                         .product_event(
                             BODY,
@@ -298,6 +354,7 @@ pub(crate) async fn pump(
                     }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
+                await_post_result_state(&t, &outcome).await;
                 let _ = api
                     .product_event(
                         BODY,
@@ -307,6 +364,36 @@ pub(crate) async fn pump(
                     )
                     .await;
             });
+        }
+    }
+}
+/// After a `done` result, the Fabric `mc.state` that clears the body's task may still be
+/// in flight. Give it a short bounded window so the receipt's observation flush carries
+/// post-action coordinates. Fixtures without `seq` pay nothing.
+async fn await_post_result_state(t: &Shared, outcome: &Value) {
+    const STEP: Duration = Duration::from_millis(10);
+    const MAX_WAIT: Duration = Duration::from_millis(75);
+    if program::receipt_status(outcome) != Some("done") {
+        return;
+    }
+    let seq_at_result = t.lock().ok().and_then(|t| t.state["seq"].as_u64());
+    let has_active_task = t
+        .lock()
+        .ok()
+        .is_some_and(|t| t.state["data"]["task"].is_string());
+    let Some(seq_at_result) = seq_at_result.filter(|_| has_active_task) else {
+        return;
+    };
+    let mut waited = Duration::ZERO;
+    while waited < MAX_WAIT {
+        let step = STEP.min(MAX_WAIT - waited);
+        tokio::time::sleep(step).await;
+        waited += step;
+        if t.lock()
+            .ok()
+            .is_none_or(|t| t.state["seq"].as_u64() != Some(seq_at_result))
+        {
+            break;
         }
     }
 }
@@ -322,15 +409,18 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
     {
         evidence.insert("truncated".into(), json!(true));
         let keys = [
-            "blocks", "entities", "changed", "placed", "cleared", "items", "scan", "near",
-            "skipped",
+            // Prefer confirmed mutation evidence over redundant query/skip detail:
+            // world memory learns builds from changed/placed/cleared cells.
+            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
         ];
         while outcome.to_string().len() > MAX_RECEIPT_BYTES {
             let Some(target_key) = keys.iter().find(|&&k| {
                 outcome
                     .pointer(&format!("/result/evidence/{k}"))
                     .and_then(Value::as_array)
-                    .is_some_and(|a| !a.is_empty())
+                    .is_some_and(|a| {
+                        !a.is_empty() && !(k == "skipped" && a == &[json!({"code": "truncated"})])
+                    })
             }) else {
                 break;
             };
@@ -349,7 +439,6 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
             arr.truncate(keep);
             if *target_key == "skipped" && arr.is_empty() {
                 arr.push(json!({"code": "truncated"}));
-                break;
             }
         }
     }
@@ -462,6 +551,52 @@ mod tests {
         let compact = compact_receipt(outcome);
         assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
         assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["result"]["evidence"]["truncated"], true);
+    }
+    #[test]
+    fn compact_fill_receipt_keeps_confirmed_changes_for_world_memory() {
+        let changed = json!([{"pos":{"x":390,"y":78,"z":8},
+            "from":"minecraft:air","to":"minecraft:cobblestone"}]);
+        let skipped: Vec<Value> = (0..300)
+            .map(|x| json!({"pos":{"x":x,"y":78,"z":8},"code":"already_correct"}))
+            .collect();
+        let outcome = json!({"source":"adapter","result":{"status":"done",
+            "code":"area_filled","evidence":{"changed":changed,"skipped":skipped}}});
+        assert!(outcome.to_string().len() > MAX_RECEIPT_BYTES);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert_eq!(compact["result"]["evidence"]["changed"], changed);
+        assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["result"]["evidence"]["truncated"], true);
+        assert!(
+            !compact["result"]["evidence"]["skipped"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+    #[test]
+    fn compact_fill_receipt_bounds_large_mutations_after_skipped_sentinel() {
+        let changed: Vec<Value> = (0..300)
+            .map(|x| {
+                json!({"pos":{"x":x,"y":78,"z":8},
+                "from":"minecraft:air","to":"minecraft:cobblestone"})
+            })
+            .collect();
+        let compact = compact_receipt(json!({"source":"adapter","result":{
+            "status":"done","code":"area_filled","evidence":{
+                "changed":changed,"skipped":[{"code":"already_correct"}]}}}));
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert!(
+            !compact["result"]["evidence"]["changed"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            compact["result"]["evidence"]["skipped"],
+            json!([{"code":"truncated"}])
+        );
         assert_eq!(compact["result"]["evidence"]["truncated"], true);
     }
     #[test]
