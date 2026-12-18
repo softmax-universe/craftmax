@@ -15,7 +15,8 @@
           "y": 78,
           "z": 1
         },
-        "broken": 1
+        "changed": [],
+        "descended": 1
       }
     }
   }

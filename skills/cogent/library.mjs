@@ -9,6 +9,7 @@ import { policy as wood } from './gather-wood.js';
 import { policy as go } from './go-to.js';
 import { policy as markWorksite } from './mark-worksite.js';
 import { policy as returnRoute } from './return-route.js';
+import { policy as navigateWaypoints, beforeDispatch as admitWaypoints, waypointParams } from './navigate-waypoints.js';
 import { policy as follow } from './follow-friend.js';
 import { policy as unstick } from './unstick.js';
 import { policy as stash } from './scout-stash.js';
@@ -38,6 +39,7 @@ const builtinSkills = Object.freeze({
   'build-shelter': { policy: shelter, params: object({ blueprint: { enum: ['floor', 'wall', 'hut', 'pillar'] }, size: int(1, 16), x: pos.properties.x, y: pos.properties.y, z: pos.properties.z, block: defs.resource_id, light: { type: 'boolean' } }) },
   'mark-worksite': { policy: markWorksite, requiredOps: [], params: object({ name: { type: 'string', pattern: '^[a-z][a-z0-9_-]{0,39}$' } }) },
   'return-route': { policy: returnRoute, requiredOps: ['mc.goto'], params: object({ name: { type: 'string', pattern: '^[a-z][a-z0-9_-]{0,39}$' } }) },
+  'navigate-waypoints': { policy: navigateWaypoints, description: 'Visit a frozen explicit list of 1..32 waypoints in order using goto; requires trusted world and custody observations, never discovers paths.', admit: admitWaypoints, requiredOps: ['mc.goto'], params: waypointParams },
   'gather-wood': { policy: wood, params: object({ count: int(1, 64), total: int(1, 64) }) },
   'go-to': { policy: go, params: object({ x: pos.properties.x, y: pos.properties.y, z: pos.properties.z, player: defs.player_id, r: int(1, 8), timeout: int(1, 60), gentle: { type: 'boolean' } }) },
   'follow-friend': { policy: follow, params: object({ player: defs.player_id, r: int(2, 8), seconds: int(1, 3600), stop: { type: 'boolean' } }) },

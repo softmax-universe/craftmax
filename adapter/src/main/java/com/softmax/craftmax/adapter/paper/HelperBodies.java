@@ -237,7 +237,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     static final int WORLD_RADIUS = 30_000_000; // vanilla world border: the default claim-radius, so a plot is the whole world
     private int claimRadius() { return Math.max(8, Math.min(WORLD_RADIUS, plugin.getConfig().getInt("claim-radius", WORLD_RADIUS))); }
-    private String playerId(UUID uuid) {
+    String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
             return "p_" + HexFormat.of().formatHex(mac.doFinal(uuid.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -343,7 +343,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public void handle(Action a, Consumer<Result> done) {
         Body b = bodies.get(a.body()); String auditSession = sessionId;
         Consumer<Result> audited = r -> { if(previews!=null)previews.settled(a,r); audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done); };
-        if (HazardWork.OPS.contains(a.op()) && !plugin.getConfig().getBoolean("optional-acts."+a.op().substring(3),false)) { audited.accept(Result.rejected("unsupported", "hazard operation disabled")); return; }
+        if ((SurvivalWork.HAZARDS.contains(a.op()) || EscapeWork.OPS.contains(a.op())) && !plugin.getConfig().getBoolean("optional-acts."+a.op().substring(3),false)) { audited.accept(Result.rejected("unsupported", "hazard operation disabled")); return; }
         if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
         if (terrain != null && (a.op().equals("mc.place") || HelperOps.OPTIONAL.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
@@ -872,7 +872,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
                 Math.max(1, plugin.getConfig().getInt("away-work.actions", 100)), () -> System.nanoTime() / 1_000_000L);
             blockWorld = new BlockWorld(plugin, entity, inventory, this::protectionActor, this::claimed, HelperBodies.this::playerId, HelperBodies.this::dataClass,
-                terrain, terrainPort, HelperBodies.this::terrainFailed);
+                terrain, terrainPort, HelperBodies.this::terrainFailed, plugin.provenance(), id);
             runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000L,
                 (task, pos) -> emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
             visual = entity instanceof IronGolem golem ? new GolemVisual(plugin, golem, id, golemVisual) : null;
@@ -936,7 +936,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return cell.y() >= w.getMinHeight() && cell.y() < w.getMaxHeight()
                 && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
         }
-        @Override public int maxAreaCells() { return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.MAX_CELLS)); }
+        @Override public int maxAreaCells() { return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.DEFAULT_CELLS)); }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
         public RecipeWork.Port recipes() { return new RecipeWorld(entity, inventory, this::protectionActor, this::claimed); }

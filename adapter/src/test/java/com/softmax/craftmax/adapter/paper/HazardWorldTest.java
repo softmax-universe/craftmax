@@ -3,7 +3,7 @@ package com.softmax.craftmax.adapter.paper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
-import com.softmax.craftmax.adapter.core.HazardWork.Cell;
+import com.softmax.craftmax.adapter.core.EscapeWork.Cell;
 import java.util.function.Predicate;
 import org.bukkit.*;
 import org.bukkit.block.Block;

@@ -4,7 +4,7 @@ import {createWireSession} from '../../client-adapter/session.mjs';
 import {validateResult} from '../src/schema.mjs';
 
 export const hazardArgs={
-  'mc.seal_liquid':{liquid:'lava',radius:3,block:'minecraft:cobblestone'},
+  'mc.seal_liquid':{liquid:'minecraft:lava',radius:3,block:'minecraft:cobblestone'},
   'mc.escape_liquid':{},'mc.dig_down':{dist:3},'mc.to_surface':{},'mc.flee':{dist:8},
 };
 for(const [method,args] of Object.entries(hazardArgs)) test(`disabled ${method}: unsupported without observation, policy or executor acquisition`,async()=>{

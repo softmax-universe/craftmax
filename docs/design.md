@@ -1,10 +1,21 @@
 # Cogent helpers in Minecraft Paper: Softmax design
 
+The [offline cogent tutorial eval](../evals/cogent-tutorial/README.md) runs four
+recorded player tasks against an owned flat Paper fixture. Fresh RCON reads, not
+speech, decide success; results and a versioned command/observation recording
+are secret-filtered before disk and upload. Its loopback invite/stay stand-in
+is not the production AIDE owner link or live-model acceptance.
+
 Connector credential/egress/threat decisions are in [ADR-001](adr/001-connector-security.md): bounded hostile input, adapter-owned authority, private credential custody, redacted diagnostics and repeatable secret/dependency/image scans. This does not approve production hosting or live-model egress.
 
 Dec 4, 2026 · David Bloomin (Softmax)
 
 ## Summary
+
+The opt-in [disposable restart profile](../demo/restart.md) parks the owner on
+Velocity/PicoLimbo across an owned Paper restart. It preserves logical identity,
+not authority epochs or in-flight tasks: callers reconcile current state and
+start new work, never replay uncertain mutations. This is not production recovery.
 
 This is Softmax's internal design for its helpers for **Minecraft Paper** servers: the allay first, then AI villagers, then silicon golems, then the 18+ zone. It covers only Softmax's side: the coglet runtime, its connector to the host server, the `mc.*` contract as Softmax implements it, the coglets and Softmax's build work.
 
@@ -101,6 +112,12 @@ The [Mineflayer ecosystem survey](ideas/mineflayer-ecosystem-survey.md) checked 
 What is new in craftmax: server-side mob bodies (the allay's flying control, the display-entity golem), a direct network link to a partner's endpoint, mesh handoff, players' data classes and contact rules for minors, and the host server's moderation of every line.
 
 ## Voyager-style skill verification and retrieval (#1)
+
+The explicit `skills/cogent/navigate-waypoints.js` policy visits at most 32 frozen
+Minecraft destinations through `mc.goto`; each leg needs a correlated receipt
+and fresh arrival state under unchanged owner/world/claim/Stop custody. It uses
+the trusted host world-observation seam, not discovery or traversal proof; its
+offline fixtures do not qualify Paper execution.
 
 The in-repo `skills/cogent/` library adds the loop around the already-ported
 control primitives, rather than re-porting Voyager's 133 learned skills.
@@ -892,6 +909,17 @@ skips and stop-fenced same-job restocking. Its contract and host tick envelope a
 in `minds/core/build.README.md`. This is not saved-design/chat/menu integration or
 optional-act specialization; #36 must establish the throughput budget before the
 roof-budget acceptance box can be checked. No provider or model is selected.
+
+## Optional server tick health (#143)
+
+The reference Paper adapter negotiates `server.health` at hello and samples one-minute
+TPS plus average MSPT on the first tick after each five-second elapsed-time interval.
+This bodyless connection event
+shares sequence ordering; it never installs a helper route. Connector private
+trace contexts carry the latest generation-local observation. Host gauges and
+fresh-data server-local latency suppression are documented in
+[metrics](../ops/metrics/README.md#server-lagging). Offline synthetic API delay
+and real Prometheus evaluation are covered; real Paper stall injection is deferred.
 
 ## Host metrics (#79)
 

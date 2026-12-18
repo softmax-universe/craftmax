@@ -7,6 +7,8 @@ public final class BlockWork {
     public interface Port {
         /** Null means allowed; otherwise a stable refusal code. */
         String check(Action action, String original);
+        /** True only for the body itself, never another entity or a solid target. */
+        default boolean selfOverlap(Action action) { return false; }
         /** Check claim/reach/visibility before a composite reads a block identity. */
         default String observeCheck(Action action) { return null; }
         /** Server-only clear no-op probe: true only for loaded, authorized air.
@@ -44,10 +46,12 @@ public final class BlockWork {
     }
     public String check() { return port.check(action, original); }
     public Result tick(long now, java.util.function.BooleanSupplier active) {
+        if (cancelled || !active.getAsBoolean()) return null;
         String failure = check();
+        if (cancelled || !active.getAsBoolean()) return null;
         if (failure != null) { clear(); return new Result("failed", "interrupted", failure, Map.of()); }
         if (now - started >= duration) { clear(); return port.commit(action, original, () -> !cancelled && active.getAsBoolean()); }
-        if (action.op().equals("mc.dig")) port.progress(action, (float)(now - started) / duration);
+        if (!cancelled && active.getAsBoolean() && action.op().equals("mc.dig")) port.progress(action, (float)(now - started) / duration);
         return null;
     }
     public void cancel() { cancelled = true; clear(); }

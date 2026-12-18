@@ -95,7 +95,7 @@ Kind: task. Done code: `attacked`. Source: `spec/v0.1/ops/mc.attack.json`.
 
 ### mc.blueprint
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.json`.
 
@@ -145,7 +145,7 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.blueprint.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -165,17 +165,17 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
           "additionalProperties": false,
           "properties": {
             "x": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "y": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "z": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             }
@@ -325,7 +325,7 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 
 ### mc.clear_area
 
-Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
+Clear an inclusive normalized box bounded by configured area-max-cells (default 96, maximum 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
 
 Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json`.
 
@@ -370,7 +370,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
                 ],
                 "type": "object"
               },
-              "maxItems": 96,
+              "maxItems": 2000,
               "type": "array"
             }
           },
@@ -396,7 +396,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
+  "description": "Clear an inclusive normalized box bounded by configured area-max-cells (default 96, maximum 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -480,7 +480,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
 
 ### mc.collect
 
-Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
+Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, at most configured area-max-cells candidates (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded auto-approach to observed candidates; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
 
 Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
 
@@ -530,7 +530,7 @@ Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.collect.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
+  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, at most configured area-max-cells candidates (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded auto-approach to observed candidates; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -756,7 +756,7 @@ Kind: task. Done code: `broken`. Source: `spec/v0.1/ops/mc.dig.json`.
 
 ### mc.dig_down
 
-Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.
 
 Kind: task. Done code: `descended`. Source: `spec/v0.1/ops/mc.dig_down.json`.
 
@@ -771,7 +771,11 @@ Kind: task. Done code: `descended`. Source: `spec/v0.1/ops/mc.dig_down.json`.
         "evidence": {
           "additionalProperties": false,
           "properties": {
-            "broken": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "descended": {
+              "maximum": 16,
               "minimum": 0,
               "type": "integer"
             },
@@ -781,7 +785,8 @@ Kind: task. Done code: `descended`. Source: `spec/v0.1/ops/mc.dig_down.json`.
           },
           "required": [
             "pos",
-            "broken"
+            "changed",
+            "descended"
           ],
           "type": "object"
         },
@@ -800,7 +805,7 @@ Kind: task. Done code: `descended`. Source: `spec/v0.1/ops/mc.dig_down.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.dig_down.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "description": "Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -916,7 +921,7 @@ Kind: task. Done code: `eaten`. Source: `spec/v0.1/ops/mc.eat.json`.
 
 ### mc.escape_liquid
 
-Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.
 
 Kind: task. Done code: `escaped`. Source: `spec/v0.1/ops/mc.escape_liquid.json`.
 
@@ -931,12 +936,22 @@ Kind: task. Done code: `escaped`. Source: `spec/v0.1/ops/mc.escape_liquid.json`.
         "evidence": {
           "additionalProperties": false,
           "properties": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "descended": {
+              "maximum": 16,
+              "minimum": 0,
+              "type": "integer"
+            },
             "pos": {
               "$ref": "../defs.json#/$defs/pos"
             }
           },
           "required": [
-            "pos"
+            "pos",
+            "changed",
+            "descended"
           ],
           "type": "object"
         },
@@ -955,12 +970,11 @@ Kind: task. Done code: `escaped`. Source: `spec/v0.1/ops/mc.escape_liquid.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.escape_liquid.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "description": "Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.",
   "properties": {
     "args": {
       "additionalProperties": false,
       "properties": {},
-      "required": [],
       "type": "object"
     },
     "body": {
@@ -1175,7 +1189,7 @@ Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
 
 ### mc.fill_area
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
@@ -1225,7 +1239,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.fill_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1295,86 +1309,6 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
     "args"
   ],
   "title": "mc.fill_area params",
-  "type": "object"
-}
-```
-
-### mc.flee
-
-Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
-
-Kind: task. Done code: `fled`. Source: `spec/v0.1/ops/mc.flee.json`.
-
-```json
-{
-  "$defs": {
-    "done": {
-      "properties": {
-        "code": {
-          "const": "fled"
-        },
-        "evidence": {
-          "additionalProperties": false,
-          "properties": {
-            "pos": {
-              "$ref": "../defs.json#/$defs/pos"
-            }
-          },
-          "required": [
-            "pos"
-          ],
-          "type": "object"
-        },
-        "status": {
-          "const": "done"
-        }
-      },
-      "required": [
-        "status",
-        "code",
-        "evidence"
-      ],
-      "type": "object"
-    }
-  },
-  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.flee.json",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
-  "properties": {
-    "args": {
-      "additionalProperties": false,
-      "properties": {
-        "dist": {
-          "maximum": 32,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "from": {
-          "$ref": "../defs.json#/$defs/pos"
-        }
-      },
-      "required": [
-        "dist"
-      ],
-      "type": "object"
-    },
-    "body": {
-      "$ref": "../defs.json#/$defs/body_id"
-    },
-    "deadline_s": {
-      "$ref": "../defs.json#/$defs/deadline_s"
-    },
-    "delegation": {
-      "$ref": "../defs.json#/$defs/delegation"
-    }
-  },
-  "required": [
-    "body",
-    "deadline_s",
-    "args"
-  ],
-  "title": "mc.flee params",
   "type": "object"
 }
 ```
@@ -2363,7 +2297,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
           "type": "string"
         },
         "state": {
-          "description": "Paper-only Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Fabric and the client adapter reject it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "description": "Paper/Fabric block property string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). The client adapter rejects it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
           "maxLength": 512,
           "minLength": 1,
           "type": "string"
@@ -3017,7 +2951,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -3046,7 +2980,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "nearest_blocks"
                 }
@@ -3068,7 +3005,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "inventory"
                 }
@@ -3090,7 +3030,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "entities"
                 }
@@ -3112,7 +3055,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "clear_path"
                 }
@@ -3134,7 +3080,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": {},
+                "seabed_y": {},
                 "truncated": false,
+                "water_surface_y": {},
                 "what": {
                   "const": "ground"
                 }
@@ -3156,7 +3105,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": {},
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "owner"
                 }
@@ -3221,7 +3173,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": {},
                 "owner_snapshot": false,
                 "roof_y": {},
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": {},
+                "water_surface_y": false,
                 "what": {
                   "const": "structure"
                 }
@@ -3399,8 +3354,20 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "null"
               ]
             },
+            "sea_level": {
+              "description": "Dimension sea level metadata, emitted with observed water; not a measured waterline.",
+              "type": "integer"
+            },
+            "seabed_y": {
+              "description": "First solid Y beneath observed column water. Omitted if unavailable; not a visibility or action grant.",
+              "type": "integer"
+            },
             "truncated": {
               "type": "boolean"
+            },
+            "water_surface_y": {
+              "description": "Fabric observed waterline: top boundary of highest water voxel in the helper X/Z column, visible within 128 blocks. Omitted if unavailable or first solid hides water.",
+              "type": "number"
             },
             "what": {
               "enum": [
@@ -3435,7 +3402,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -3638,7 +3605,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
 
 ### mc.seal_liquid
 
-Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
+Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.
 
 Kind: task. Done code: `sealed`. Source: `spec/v0.1/ops/mc.seal_liquid.json`.
 
@@ -3654,12 +3621,21 @@ Kind: task. Done code: `sealed`. Source: `spec/v0.1/ops/mc.seal_liquid.json`.
           "additionalProperties": false,
           "properties": {
             "changed": {
-              "minimum": 1,
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "descended": {
+              "maximum": 16,
+              "minimum": 0,
               "type": "integer"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
             }
           },
           "required": [
-            "changed"
+            "pos",
+            "changed",
+            "descended"
           ],
           "type": "object"
         },
@@ -3678,18 +3654,22 @@ Kind: task. Done code: `sealed`. Source: `spec/v0.1/ops/mc.seal_liquid.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.seal_liquid.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "description": "Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.",
   "properties": {
     "args": {
       "additionalProperties": false,
       "properties": {
         "block": {
-          "$ref": "../defs.json#/$defs/resource_id"
+          "enum": [
+            "minecraft:dirt",
+            "minecraft:stone",
+            "minecraft:cobblestone"
+          ]
         },
         "liquid": {
           "enum": [
-            "water",
-            "lava"
+            "minecraft:water",
+            "minecraft:lava"
           ]
         },
         "radius": {
@@ -3936,6 +3916,166 @@ Kind: task. Done code: `smelted`. Source: `spec/v0.1/ops/mc.smelt.json`.
     "args"
   ],
   "title": "mc.smelt params",
+  "type": "object"
+}
+```
+
+### mc.spawn_entity
+
+Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.
+
+Kind: instant. Done code: `spawned`. Source: `spec/v0.1/ops/mc.spawn_entity.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "spawned"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "spawned": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entity": {
+                    "$ref": "../defs.json#/$defs/entity_id"
+                  },
+                  "kind": {
+                    "enum": [
+                      "sheep",
+                      "cow",
+                      "pig",
+                      "chicken",
+                      "rabbit",
+                      "horse",
+                      "donkey",
+                      "turtle",
+                      "fox",
+                      "cat",
+                      "wolf",
+                      "parrot",
+                      "bee",
+                      "axolotl",
+                      "goat",
+                      "camel",
+                      "llama",
+                      "dolphin",
+                      "frog"
+                    ],
+                    "type": "string"
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/precise_pos"
+                  }
+                },
+                "required": [
+                  "entity",
+                  "kind",
+                  "pos"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "spawned"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.spawn_entity.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "entity": {
+          "enum": [
+            "sheep",
+            "cow",
+            "pig",
+            "chicken",
+            "rabbit",
+            "horse",
+            "donkey",
+            "turtle",
+            "fox",
+            "cat",
+            "wolf",
+            "parrot",
+            "bee",
+            "axolotl",
+            "goat",
+            "camel",
+            "llama",
+            "dolphin",
+            "frog"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity",
+        "count",
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.spawn_entity params",
   "type": "object"
 }
 ```
@@ -4342,88 +4482,6 @@ Kind: task. Done code: `sown`. Source: `spec/v0.1/ops/mc.till_sow.json`.
     "args"
   ],
   "title": "mc.till_sow params",
-  "type": "object"
-}
-```
-
-### mc.to_surface
-
-Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.
-
-Kind: task. Done code: `surfaced`. Source: `spec/v0.1/ops/mc.to_surface.json`.
-
-```json
-{
-  "$defs": {
-    "done": {
-      "properties": {
-        "code": {
-          "const": "surfaced"
-        },
-        "evidence": {
-          "additionalProperties": false,
-          "properties": {
-            "broken": {
-              "minimum": 0,
-              "type": "integer"
-            },
-            "pos": {
-              "$ref": "../defs.json#/$defs/pos"
-            }
-          },
-          "required": [
-            "pos",
-            "broken"
-          ],
-          "type": "object"
-        },
-        "status": {
-          "const": "done"
-        }
-      },
-      "required": [
-        "status",
-        "code",
-        "evidence"
-      ],
-      "type": "object"
-    }
-  },
-  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.to_surface.json",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
-  "properties": {
-    "args": {
-      "additionalProperties": false,
-      "properties": {
-        "strategy": {
-          "enum": [
-            "walk",
-            "soft",
-            "stair"
-          ]
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "body": {
-      "$ref": "../defs.json#/$defs/body_id"
-    },
-    "deadline_s": {
-      "$ref": "../defs.json#/$defs/deadline_s"
-    },
-    "delegation": {
-      "$ref": "../defs.json#/$defs/delegation"
-    }
-  },
-  "required": [
-    "body",
-    "deadline_s",
-    "args"
-  ],
-  "title": "mc.to_surface params",
   "type": "object"
 }
 ```
@@ -5405,7 +5463,6 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.explore": "explored",
     "mc.feed": "fed",
     "mc.fill_area": "area_filled",
-    "mc.flee": "fled",
     "mc.follow": "deadline_reached",
     "mc.give": "given",
     "mc.goto": "arrived",
@@ -5420,11 +5477,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.seal_liquid": "sealed",
     "mc.sleep": "slept",
     "mc.smelt": "smelted",
+    "mc.spawn_entity": "spawned",
     "mc.stop": "stopped",
     "mc.store": "stored",
     "mc.take": "taken",
     "mc.till_sow": "sown",
-    "mc.to_surface": "surfaced",
     "mc.torch": "lit",
     "mc.trade": "traded",
     "mc.view_container": "container_viewed",
@@ -5518,22 +5575,16 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "interacted",
       "ignited",
       "previewed",
+      "spawned",
       "sealed",
       "escaped",
-      "descended",
-      "surfaced",
-      "fled"
+      "descended"
     ],
     "failed": [
       "no_path",
       "interrupted",
       "stuck",
-      "none_found",
-      "no_blocks",
-      "unsafe",
-      "no_exit",
-      "unreachable",
-      "hazard"
+      "none_found"
     ],
     "rejected": [
       "bad_args",
@@ -5572,7 +5623,6 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "no_blocks",
       "unsafe",
       "no_exit",
-      "unreachable",
       "hazard"
     ],
     "timed_out": [
@@ -5656,11 +5706,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "items": {
         "$ref": "#/$defs/block_change"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "completed": {
-      "maximum": 96,
+      "maximum": 2000,
       "minimum": 0,
       "type": "integer"
     },
@@ -5902,6 +5952,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             }
           ]
         },
+        "fluid_hit": {
+          "description": "First fluid-aware gaze hit, if fluid precedes solids. Optional on adapters without fluid observations.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "look": {
           "$ref": "#/$defs/look_vector"
         },
@@ -5974,6 +6035,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "version": {
           "const": 1
+        },
+        "water_surface": {
+          "description": "Water gaze X/Z and placement waterline Y (top boundary of the first hit water voxel), not the seabed.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/precise_pos"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "yaw": {
           "exclusiveMaximum": 180,
@@ -6102,7 +6174,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         ],
         "type": "object"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "target_block": {
@@ -6429,11 +6501,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "interacted",
             "ignited",
             "previewed",
+            "spawned",
             "sealed",
             "escaped",
-            "descended",
-            "surfaced",
-            "fled"
+            "descended"
           ]
         },
         "status": {
@@ -6482,7 +6553,6 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "no_blocks",
             "unsafe",
             "no_exit",
-            "unreachable",
             "hazard"
           ]
         },
@@ -6499,12 +6569,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "no_path",
             "interrupted",
             "stuck",
-            "none_found",
-            "no_blocks",
-            "unsafe",
-            "no_exit",
-            "unreachable",
-            "hazard"
+            "none_found"
           ]
         },
         "status": {
@@ -6596,11 +6661,6 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "bounds": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"
         },
-        "broken": {
-          "maximum": 64,
-          "minimum": 0,
-          "type": "integer"
-        },
         "cancelled": {
           "$ref": "defs.json#/$defs/action_id_or_null"
         },
@@ -6629,6 +6689,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "delta": {
           "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
+        },
+        "descended": {
+          "maximum": 16,
+          "minimum": 0,
+          "type": "integer"
         },
         "entities": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
@@ -6736,6 +6801,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "slots": {
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
+        },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
         },
         "truncated": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"

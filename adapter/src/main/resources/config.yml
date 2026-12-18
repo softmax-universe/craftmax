@@ -6,6 +6,9 @@ port: 25680
 token-file: adapter.token
 server-name: demo-a
 names: [Pip, Dot, Zip]
+# Optional server-logged helper outlines on softmax:agent_blocks. Restart to apply.
+provenance:
+  broadcast: false
 # Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
 max-helpers-per-owner: 1
 # Optional local console/RCON hook for an existing owner's fleet. Restart to apply.
@@ -66,6 +69,9 @@ optional-acts:
   harvest: false
   till_sow: false
   explore: false
+  seal_liquid: false
+  escape_liquid: false
+  dig_down: false
   craft: false
   smelt: false
   # Stand and strike one hostile mob within 3 blocks, with the best carried weapon or a fist.

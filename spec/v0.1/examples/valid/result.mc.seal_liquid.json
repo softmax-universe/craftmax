@@ -10,7 +10,13 @@
       "code": "sealed",
       "note": "",
       "evidence": {
-        "changed": 1
+        "pos": {
+          "x": 1,
+          "y": 78,
+          "z": 1
+        },
+        "changed": [],
+        "descended": 0
       }
     }
   }

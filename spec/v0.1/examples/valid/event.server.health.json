@@ -1,0 +1,14 @@
+{
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "server.health",
+    "params": {
+      "seq": 1,
+      "at": 1700000000000,
+      "tps": 15.5,
+      "mspt": 65
+    }
+  },
+  "direction": "to_runtime",
+  "kind": "event"
+}

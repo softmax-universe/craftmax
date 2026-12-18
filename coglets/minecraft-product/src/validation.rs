@@ -24,6 +24,11 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    fountain_window(job, &call)?;
+    if call.is_empty() && decision.disposition.is_none()
+        && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
+        return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
+    }
     Ok((decision, call))
 }
 
@@ -40,9 +45,15 @@ fn calls(
         (None, Some(_)) => return Err(format!("Decision.actions: at most {MAX_BATCH} steps")),
         (None, None) => vec![],
     };
+    let actor_recipe = if steps.len() == 1 { learned.iter().find(|r| r.id == steps[0].skill) } else { None };
     let mut expanded = Vec::new();
     for step in steps {
         if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
+            if recipe.is_script() {
+                recipe.call(&step.args_json)?;
+                expanded.push(step);
+                continue;
+            }
             if step.args_json != "{}" {
                 return Err(format!("skill {}: learned recipe args_json must be {{}}", step.skill));
             }
@@ -69,15 +80,19 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
-    expanded
+    let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
+            if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
+                return Ok(("learned.script", script.call(&step.args_json)?));
+            }
             let mut call = skill(step).map_err(|error| {
-                let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
+                let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
+            if call.0 == "actor.assign_program" && !actor::supports(job, &call.1) { return Err("Actor program requires unadvertised operations".into()); }
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
@@ -97,5 +112,54 @@ fn calls(
                 job.supports(call.0).then_some(call).ok_or_else(|| format!("skill {}: operation not advertised by this body", step.skill))
             }
         })
-        .collect()
+        .collect::<Result<_, _>>()?;
+    // A validated installed recipe is one asynchronous Body program, not a new
+    // planner round per primitive. Keep nonphysical/local recipes on their path.
+    if let Some(recipe) = actor_recipe {
+        if calls.iter().all(|(op, _)| op.starts_with("mc.")) {
+            let steps: Vec<_> = calls.into_iter().map(|(op, args)| json!({"op":op,"args":args})).collect();
+            return Ok(vec![("actor.assign_program", json!({"program":recipe.id,"params":{"steps":steps}}))]);
+        }
+    }
+    Ok(calls)
+}
+
+/// The independent small-build audit refuses any solid cell on the outer face of
+/// its window around the grounded gaze: x/z from gaze-4 to gaze+11, and y at
+/// gaze+12. A fountain that touches that face fails verification no matter how
+/// good the basin is, so reject such placements before dispatch (#983).
+fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let coord = |k: &str| gaze[k].as_i64();
+    let (Some(gx), Some(gy), Some(gz)) = (coord("x"), coord("y"), coord("z")) else { return Ok(()); };
+    if !text.contains("fountain") { return Ok(()); }
+    let (x, y, z) = ((gx - 3, gx + 10), (gy + 1, gy + 11), (gz - 3, gz + 10));
+    let solid = |a: &Value| !matches!(a["block"].as_str(), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"));
+    let check = |op: &str, a: &Value| -> Result<(), String> {
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
+        let n = |k: &str| a[k].as_i64();
+        let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
+        // Blueprints encode inclusive far corners as origin + size - 1,
+        // unlike fills, which supply x2/y2/z2 directly. Check the volume,
+        // not just the anchor, including compiled Actor build-plan steps.
+        let end = |axis: &str, key: &str, start: i64| {
+            if op == "mc.blueprint" { start + a["size"][axis].as_i64().unwrap_or(1) - 1 }
+            else { n(key).unwrap_or(start) }
+        };
+        let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
+        let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
+        if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
+        Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
+            (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
+            ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
+    };
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                check(step["op"].as_str().unwrap_or(""), &step["args"])?;
+            }
+        } else { check(op, args)?; }
+    }
+    Ok(())
 }

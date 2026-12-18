@@ -1,8 +1,8 @@
 package com.softmax.craftmax.adapter.paper;
 
 import com.softmax.craftmax.adapter.core.*;
-import com.softmax.craftmax.adapter.core.HazardWork.Cell;
-import com.softmax.craftmax.adapter.core.HazardWork.Seen;
+import com.softmax.craftmax.adapter.core.EscapeWork.Cell;
+import com.softmax.craftmax.adapter.core.EscapeWork.Seen;
 import java.util.*;
 import java.util.function.*;
 import org.bukkit.*;
@@ -15,7 +15,7 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 /** Conservative, visible-cell Paper implementation. No autonomous pathfinder survives a tick. */
-final class HazardWorld implements HazardWork.Port {
+final class HazardWorld implements EscapeWork.Port {
     private final AdapterPlugin plugin;
     private final Mob entity;
     private final HelperInventory inventory;

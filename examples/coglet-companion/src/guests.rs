@@ -4,7 +4,8 @@ use coglet_runtime::{NativeEngine, cbor, digest};
 
 pub(super) const USER: &str =
     "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+pub(super) const WORLD: &str =
+    "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
@@ -97,6 +98,12 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         put(
             "/code/fast-loop/work.json",
             json!({"catalog_sha256":"7deaacd8a9e63758a25a1a4c8ff47ec994ea104b826d734bd4419e9c12bbe346","router_source":WORLD,"owner":FAST,"executor":SLOW,"llm_sender":PLANNER,"route":"disabled-local"}),
+        )?;
+    }
+    if name == "face" {
+        put(
+            "/code/face/room.json",
+            json!({"names":["Pip"],"bots":["Dot"],"radius":96}),
         )?;
     }
     if name == "coworld" {
@@ -223,9 +230,38 @@ fn step(
         ));
     }
     let journal = &result["journal"];
+    let mut output_files = journal["output_files"].clone();
+    if let Some(map) = output_files.as_object_mut() {
+        map.retain(|k, _| !k.starts_with("/code/"));
+    }
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"output_files":{"/data/factory-install.json":journal["output_files"]["/data/factory-install.json"]}}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":output_files}}}),
     )
+}
+/// Recover the host-assigned sequence without replaying any external effect.
+pub(super) fn product_history(root: &Path) -> Result<Vec<Value>> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    Ok(runtime.records().to_vec())
+}
+pub(super) fn product_highwater(root: &Path) -> Result<u64> {
+    let (setup, _) = setup("product")?;
+    let runtime = RuntimeService::open(&root.join("guests/product.wal"), &setup, 4)?;
+    if runtime.queued() != 0 {
+        return Err("pending product events require explicit reconciliation".into());
+    }
+    Ok(runtime
+        .records()
+        .iter()
+        .flat_map(|r| r["events"].as_array().into_iter().flatten())
+        .flat_map(|e| {
+            [
+                e["seq"].as_u64().unwrap_or(0),
+                e["logical_time"].as_u64().unwrap_or(0),
+            ]
+        })
+        .max()
+        .unwrap_or(0))
 }
 pub fn initialize(root: &Path) -> Result<()> {
     let root = root.join("guests");
@@ -302,7 +338,7 @@ impl Host {
             ) => USER,
             ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
-            ("product", "body.receipt") => {
+            ("product", "body.receipt" | "body.not_dispatched") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
             }
             ("fast", "user.request") => USER,

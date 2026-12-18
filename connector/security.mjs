@@ -7,7 +7,7 @@ export function decodeFrame(data, binary = false, op) {
   if (!validateMessage('to_runtime', message, { op: typeof op === 'function' ? op(message) : op }).ok) throw Error('invalid wire message');
   return message;
 }
-export const WIRE_LIMITS = Object.freeze({ bytes: 65_536, depth: 32, string: 16_384, nodes: 8192 });
+export const WIRE_LIMITS = Object.freeze({ bytes: 1024 * 1024, depth: 32, string: 16_384, nodes: 65_536 });
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 export function parseFrame(data, binary = false, limits = WIRE_LIMITS) {
   if (binary || data.length > limits.bytes) throw Error('wire frame limit');

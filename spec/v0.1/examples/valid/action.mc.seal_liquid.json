@@ -9,7 +9,7 @@
       "body": "h_1",
       "deadline_s": 10,
       "args": {
-        "liquid": "lava",
+        "liquid": "minecraft:lava",
         "radius": 3,
         "block": "minecraft:cobblestone"
       }

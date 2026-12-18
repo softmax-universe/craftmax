@@ -8,6 +8,7 @@ import org.bukkit.block.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import com.softmax.craftmax.adapter.core.Provenance;
 import com.softmax.craftmax.adapter.core.Action;
 import java.util.Comparator;
 import org.bukkit.util.Vector;
@@ -33,17 +34,26 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
     private final java.util.function.Consumer<RuntimeException> terrainFailure;
+    private final ProvenanceLedger provenance;
+    private final String bodyId;
     BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
                Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure) {
+        this(plugin,entity,inventory,owner,claimed,playerId,dataClass,terrain,terrainPort,terrainFailure,null,null);
+    }
+    BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
+               Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
+               FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure,
+               ProvenanceLedger provenance, String bodyId) {
+        this.provenance=provenance; this.bodyId=bodyId;
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
         combat=new HelperCombat(plugin,entity,inventory,owner,claimed,this::visible);
         interactions=new HelperInteractions(entity,inventory,owner,claimed,
             b->entity.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))<=reach()*reach() && survivalVisible(b,reach()));
     }
-    public boolean enabled(String op) { return !HazardWork.OPS.contains(op) || plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
-    public HazardWork.Port hazards() { return new HazardWorld(plugin,entity,inventory,owner,claimed,this); }
+    public boolean enabled(String op) { return !EscapeWork.OPS.contains(op) || plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+    public EscapeWork.Port escapes() { return new HazardWorld(plugin,entity,inventory,owner,claimed,this); }
     private final HelperCombat combat;
     private final HelperInteractions interactions;
     private Block at(Action a) {
@@ -189,6 +199,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         }
         return false;
     }
+    private String ownerPlayerId() { Player p=owner.get(); return p==null ? null : playerId.apply(p.getUniqueId()); }
+    /** A block a human other than the owner placed is never damaged by a helper, even inside the claim. */
+    boolean griefs(Block b) {
+        return provenance!=null && !b.isEmpty() && Provenance.protectedFrom(provenance.by(b),ownerPlayerId());
+    }
+    private void record(Block b,boolean dig) {
+        if(provenance==null) return;
+        if(dig) provenance.cleared(b);
+        else { String o=ownerPlayerId(); if(o!=null && bodyId!=null) provenance.placedByHelper(b,bodyId,o); }
+    }
+    private void callEvent(org.bukkit.event.Event event) {
+        if(provenance!=null) provenance.fire(event); else Bukkit.getPluginManager().callEvent(event);
+    }
     public String check(Action a,String original) {
         if(!validHeight(a)) return "not_in_claim";
         Location location=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
@@ -198,6 +221,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
+        if(a.op().equals("mc.dig") && griefs(b)) return "protected";
         if(original!=null && !snapshot(a).equals(original)) return "target_changed";
         ItemStack h=hand();
         boolean creativeMode = creative();
@@ -286,7 +310,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(p != null) {
             if(dig) {
                 BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-                Bukkit.getPluginManager().callEvent(event);
+                callEvent(event);
                 if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
             } else {
                 // Normal placement listeners inspect the proposed block during their callback.
@@ -295,7 +319,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 b.setBlockData(placement, false);
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
-                try { Bukkit.getPluginManager().callEvent(event); }
+                try { callEvent(event); }
                 finally { if(b.getBlockData().equals(proposed)) old.update(true,false); }
                 if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
             }
@@ -312,7 +336,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             else HelperInventory.remove(before,used,1);
             inventory.write(before);
         }
-        rememberMutation(b);
+        rememberMutation(b); record(b,dig);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
         // hand so the independent client agrees with inventory/state even on 63 -> 64.
         for(Player viewer:entity.getWorld().getPlayers())
@@ -521,15 +545,16 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(!survivalVisible(b,reach())) return "out_of_reach";
         BlockState old=b.getState(); var original=b.getBlockData();
         if(dig) {
+            if(griefs(b)) return "protected";
             BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-            Bukkit.getPluginManager().callEvent(event);
+            callEvent(event);
             if(event.isCancelled()) return "protected";
         } else {
             Block support=survivalBlock(b.getX(),b.getY()-1,b.getZ(),active);
             if(support==null) return "not_in_claim";
             b.setBlockData(desired,false);
             BlockPlaceEvent event=new BlockPlaceEvent(b,old,support,used,p,true,EquipmentSlot.HAND);
-            try { Bukkit.getPluginManager().callEvent(event); }
+            try { callEvent(event); }
             finally { if(b.getBlockData().equals(desired)) old.update(true,false); }
             if(event.isCancelled() || !event.canBuild()) return "protected";
         }
@@ -540,11 +565,63 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(owner.get()!=p || !p.isOnline() || p.getWorld()!=entity.getWorld() ||
            !b.getBlockData().equals(original) || !survivalVisible(b,reach()) ||
            !Arrays.equals(before,inventory.snapshot())) return "target_changed";
+        if(dig && griefs(b)) return "protected";
         if(!active.getAsBoolean()) return "interrupted";
         b.setBlockData(desired,false); inventory.write(after);
-        rememberMutation(b);
+        rememberMutation(b); record(b,dig);
         return null;
     }
+    public HazardWork.Port hazards() { return new HazardWork.Port() {
+        public boolean enabled(String op) { return plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+        private Block read(HazardWork.Cell c,BooleanSupplier active) { return survivalBlock(c.x(),c.y(),c.z(),active); }
+        public HazardWork.View observe(HazardWork.Cell c,BooleanSupplier active) {
+            Block b=read(c,active);
+            if(b==null || !active.getAsBoolean() || !survivalVisible(b,8)) return null;
+            Material m=b.getType();
+            return new HazardWork.View(m.getKey().toString(),b.getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel()==0,m.isAir(),m.isSolid());
+        }
+        private boolean dry(Block b) {
+            return b!=null && b.getType().isAir();
+        }
+        public boolean dryStand(HazardWork.Cell c,BooleanSupplier active) {
+            Block feet=read(c,active),head=read(c.add(0,1,0),active),floor=read(c.add(0,-1,0),active);
+            return active.getAsBoolean() && dry(feet) && dry(head) && floor!=null && floor.getType().isSolid()
+                && !Set.of(Material.MAGMA_BLOCK,Material.CACTUS,Material.CAMPFIRE,Material.SOUL_CAMPFIRE).contains(floor.getType());
+        }
+        public boolean safeDig(HazardWork.Cell c,BooleanSupplier active) {
+            // Restrictive local safety check: never expose hidden materials to the caller.
+            // Fence all six neighbours (including the layer above) before inspecting liquids.
+            for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
+                if(Math.abs(x)+Math.abs(y)+Math.abs(z)>1) continue;
+                Block b=read(c.add(x,y,z),active);
+                if(b==null || !active.getAsBoolean() || b.isLiquid()
+                    || b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wet && wet.isWaterlogged()) return false;
+            }
+            // Require an immediate dry support: conservative subset of the <=3 drop limit.
+            Block floor=read(c.add(0,-1,0),active);
+            return active.getAsBoolean() && floor!=null && floor.getType().isSolid()
+                && !Set.of(Material.MAGMA_BLOCK,Material.CACTUS,Material.CAMPFIRE,Material.SOUL_CAMPFIRE).contains(floor.getType());
+        }
+        public Result seal(HazardWork.Cell c,String liquid,String block,BooleanSupplier active) {
+            if(!enabled("mc.seal_liquid")) return survivalRefusal("unsupported");
+            Location at=entity.getLocation();
+            HazardWork.Cell standing=new HazardWork.Cell(at.getBlockX(),at.getBlockY(),at.getBlockZ());
+            if(!dryStand(standing,active)) return survivalRefusal("unsafe");
+            Block b=read(c,active); Material material=Material.matchMaterial(block);
+            if(b==null) return survivalRefusal("not_in_claim");
+            if(!active.getAsBoolean()) return null;
+            if(!b.getType().getKey().toString().equals(liquid)) return survivalRefusal("target_changed");
+            if(material==null || !Set.of(Material.DIRT,Material.COBBLESTONE,Material.STONE).contains(material)) return survivalRefusal("no_blocks");
+            ItemStack[] before=inventory.snapshot(),after=HelperInventory.cloneSlots(before);
+            if(HelperInventory.remove(after,new ItemStack(material),1)!=1) return survivalRefusal("no_blocks");
+            BoundingBox box=new BoundingBox(c.x(),c.y(),c.z(),c.x()+1,c.y()+1,c.z()+1);
+            if(entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).size()>0) return survivalRefusal("unsafe");
+            String refusal=survivalChange(b,material.createBlockData(),new ItemStack(material),before,after,false,
+                ()->active.getAsBoolean() && dryStand(new HazardWork.Cell(entity.getLocation().getBlockX(),entity.getLocation().getBlockY(),entity.getLocation().getBlockZ()),active)
+                    && active.getAsBoolean() && entity.getWorld().getNearbyEntities(box,e->!(e instanceof Display) && e.getBoundingBox().overlaps(box)).isEmpty());
+            return refusal==null ? new Result("done","sealed","",Map.of()) : survivalRefusal(refusal);
+        }
+    }; }
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {

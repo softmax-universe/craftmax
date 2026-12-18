@@ -195,6 +195,9 @@
         "lit": {
           "const": true
         },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
+        },
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
@@ -215,10 +218,14 @@
         "after": {
           "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
         },
-        "broken": {
+        "descended": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 64
+          "maximum": 16
+        },
+        "broken": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }
@@ -265,6 +272,7 @@
             "interacted",
             "ignited",
             "previewed",
+            "spawned",
             "sealed",
             "escaped",
             "descended",
@@ -318,8 +326,8 @@
             "no_blocks",
             "unsafe",
             "no_exit",
-            "unreachable",
-            "hazard"
+            "hazard",
+            "unreachable"
           ]
         }
       }

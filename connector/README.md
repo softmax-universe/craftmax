@@ -393,6 +393,10 @@ Only loopback `ws` is permitted; remote endpoints require `wss` and normal TLS
 certificate verification. Config IDs are trusted server identities. An endpoint's
 reported hello server name cannot replace its configured identity.
 
+Set `serverHealth: true` on a server entry to request `server.health`. The
+default omits the capability request for legacy adapters. Negotiated health
+notifications have no helper body and never create a route.
+
 ## Semantics
 
 - A connection authenticates before it owns routes. Equal-jitter exponential
@@ -646,6 +650,13 @@ spacing is not negotiated-admission or one-hour-limits evidence.
 verified offline by the regular connector tests, including corrupted-evidence
 negative controls. The physical command runs in a separate main/schedule/manual
 CI job, never PR smoke. Historical capture verification is not a fresh Paper run.
+
+## Private world tape (opt-in)
+
+Pass `worldTape: new WorldTape(freshPath)` alongside `wireLog` to record only
+already received observations as local gzip NDJSON. Import from `./world-tape.mjs`.
+See [format, privacy, size refusal and lifecycle](../spec/v0.1/log/README.md#opt-in-private-world-tape-v1-observation-only).
+No upload, export CLI, viewer, extra query or model is enabled.
 
 ## Versioned file log and causal lookup (#44)
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.dig_down.json",
   "title": "mc.dig_down params",
-  "description": "Optional, false by default. Conservative bounded hazard operation; absent capability rejects unsupported before any world read or effect. No automatic reflex or implicit authority.",
+  "description": "Optional, disabled by default. Claim-filtered bounded hazard work; unsupported when not advertised. Seal targets visible reachable sources before flow from dry support, never digs. Escape seeks nearest visible dry support within eight. Descent refuses liquid neighbours and requires immediate safe support (conservative drop limit). Confirmed changes only; Stop/deadline retain progress.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -55,15 +55,20 @@
           "additionalProperties": false,
           "required": [
             "pos",
-            "broken"
+            "changed",
+            "descended"
           ],
           "properties": {
             "pos": {
               "$ref": "../defs.json#/$defs/pos"
             },
-            "broken": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "descended": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 16
             }
           }
         }

@@ -36,6 +36,7 @@
       "interacted",
       "ignited",
       "previewed",
+      "spawned",
       "sealed",
       "escaped",
       "descended",
@@ -79,8 +80,8 @@
       "no_blocks",
       "unsafe",
       "no_exit",
-      "unreachable",
-      "hazard"
+      "hazard",
+      "unreachable"
     ],
     "failed": [
       "no_path",
@@ -145,6 +146,7 @@
     "mc.interact": "interacted",
     "mc.ignite": "ignited",
     "mc.preview": "previewed",
+    "mc.spawn_entity": "spawned",
     "mc.seal_liquid": "sealed",
     "mc.escape_liquid": "escaped",
     "mc.dig_down": "descended",

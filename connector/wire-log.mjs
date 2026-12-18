@@ -67,6 +67,7 @@ export function privatePayload(value, key = '', path = '') {
 
 export class WireLog {
   #fd; #seq = 0; #failed = false; #contexts = new WeakSet(); #session = randomUUID();
+  #health = new Map();
   #issued = new Set(); #credentials = new Set(); #connector; #recordEpisodes;
   bindConnector(connector) {
     if (this.#connector && this.#connector !== connector) throw Error('wire log already belongs to another Connector');
@@ -88,7 +89,9 @@ export class WireLog {
   #write(fields) {
     if (this.#failed || this.#fd === undefined) throw Error('wire log unavailable');
     const seq = this.#seq + 1;
-    const row = { version: 1, session: this.#session, seq, logical_time: seq, at: Date.now(), ...fields };
+    const health = this.#health.get(fields.server);
+    const server_health = health?.generation === fields.generation ? health.sample : null;
+    const row = { server_health, version: 1, session: this.#session, seq, logical_time: seq, at: Date.now(), ...fields };
     if (!validateRecord(row).ok) throw Error('invalid wire log record');
     const raw = Buffer.from(JSON.stringify(row) + '\n');
     if (raw.length > 1_048_576) throw Error('wire log record too large');
@@ -103,7 +106,7 @@ export class WireLog {
     this.#seq = seq;
     const context = Object.freeze({ session: this.#session, seq, kind: row.kind,
       correlation_id: row.correlation_id, server: row.server, body: row.body, generation: row.generation,
-      direction: row.direction, ...(this.#recordEpisodes ? { episode: row.episode } : {}),
+      direction: row.direction, server_health: row.server_health, ...(this.#recordEpisodes ? { episode: row.episode } : {}),
       wire_id: row.kind === 'wire' ? row.payload.message.id ?? null : null });
     this.#contexts.add(context);
     return context;
@@ -118,6 +121,13 @@ export class WireLog {
   wire({ server, generation, direction, message, episode }, context) {
     const body = context?.body ?? message.params?.body ?? null;
     if ([...this.#credentials].some(token => server?.includes(token) || body?.includes(token))) throw Error('credential in envelope identity');
+    if (direction === 'to_adapter' && message.method === 'hello') this.#health.delete(server);
+    if (direction === 'to_runtime' && message.method === 'server.health') {
+      const {tps, mspt, at} = message.params;
+      const sample = {tps, mspt, at};
+      const safe = redactCredentials(sample, [...this.#credentials], {preserveFraming:false});
+      this.#health.set(server, {generation, sample: Object.values(safe).every(v => typeof v === 'number') ? Object.freeze(sample) : null});
+    }
     const original = JSON.stringify(message);
     message = redactCredentials(message, [...this.#credentials]);
     const credentialRedacted = JSON.stringify(message) !== original;
