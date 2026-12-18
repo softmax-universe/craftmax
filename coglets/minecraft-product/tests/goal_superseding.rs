@@ -177,3 +177,22 @@ fn report_uses_latest_segment_across_steer_replace() {
     assert_eq!(report.args["intent"].as_text(), Some("Build a stone bench"));
     assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
 }
+#[test]
+fn incomplete_nudges_preserve_replacement_goal_and_wake_after_inflight_actor() {
+    let mut h=MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"old request","advertised_ops":["mc.clear_area"]}),CORR).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Clear this tree instead","supersede":true,"owner_snapshot_json":json!({"looking_at":{"x":0,"y":1,"z":0}}).to_string()}),CORR).unwrap();
+    plan(&mut h,json!({"action":{"skill":"clear_area","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"x2\":1,\"y2\":4,\"z2\":1,\"floor_y\":0}"}}));
+    let id=h.actions.iter().rev().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    let before=h.models.len();
+    for cue in ["You're not done", "You missed a spot"] {
+        h.event(USER,"user.steer",json!({"text":cue,"supersede":true,"owner_snapshot_json":json!({"looking_at":null}).to_string()}),CORR).unwrap();
+    }
+    assert_eq!(h.models.len(),before);
+    assert!(!h.actions.iter().any(|a|a.capability=="actor.cancel_program"));
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"completed_cells":4}}}).to_string()}),CORR).unwrap();
+    let p=prompt(&h);assert_eq!(h.models.len(),before+1);
+    assert_eq!(p["active_request"],"Clear this tree instead — owner follow-up: You missed a spot");
+    assert_eq!(p["command_owner_snapshot"]["looking_at"]["y"],1);
+    assert!(!p["adapter_receipts_json"].to_string().contains("superseded\":true"));
+}
