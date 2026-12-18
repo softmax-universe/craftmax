@@ -43,7 +43,7 @@ EXACT = {
     'skills/cogent/follow-friend.js', 'skills/cogent/gather-wood.js',
     'skills/cogent/get-food.js', 'skills/cogent/go-to.js',
     'skills/cogent/mark-worksite.js', 'skills/cogent/return-route.js',
-    'skills/cogent/worksites.mjs',
+    'skills/cogent/worksites.mjs', 'skills/cogent/navigate-waypoints.js',
     'skills/cogent/guard-friend.js', 'skills/cogent/haul.js',
     'skills/cogent/homestead.js', 'skills/cogent/mark-worksite.js',
     'skills/cogent/return-route.js', 'skills/cogent/worksites.mjs',
