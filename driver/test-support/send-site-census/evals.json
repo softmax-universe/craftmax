@@ -2677,6 +2677,14 @@
       }
     ]
   },
+  "evals/graders/stone-trial.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "4deec87f0ed449c9ff931ac0d55e3e416a0a7cbebc9010e6025c46388fc63cab",
+    "callsSignature": "987590f66ba4391011d69c476b9fb023f9c83b3ba3f1385d6c5ed65e07e3d53c",
+    "callCount": 85,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/follow-stationary/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "205d3dd6c935d05349f061431255abd67401251e9ba190db530ba0d6ac985565",
