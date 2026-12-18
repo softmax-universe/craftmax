@@ -213,7 +213,7 @@ fn arrival_observation_precedes_receipt_and_reaches_next_prompt() {
                         seq += 1;
                         ws.send(text(json!({"jsonrpc":"2.0","method":"mc.state",
                             "params":{"body":"h_pip","seq":seq,
-                                "data":{"task":null,"position":{"x":ARRIVED_X,"y":77,"z":1}}}})))
+                                "data":{"owner":{"player":"p_adult","online":true,"stop_epoch":0,"presence_epoch":1,"delegation_epoch":0},"task":null,"pos":{"x":ARRIVED_X,"y":77,"z":1}}}})))
                             .await
                             .unwrap();
                     }
@@ -241,7 +241,7 @@ fn arrival_observation_precedes_receipt_and_reaches_next_prompt() {
     phase_tx
         .send(
             json!({"jsonrpc":"2.0","method":"mc.state","params":{"body":"h_pip","seq":1,
-            "data":{"task":null,"position":{"x":1,"y":77,"z":1}}}}),
+            "data":{"owner":{"player":"p_adult","online":true,"stop_epoch":0,"presence_epoch":1,"delegation_epoch":0},"task":null,"pos":{"x":1,"y":77,"z":1}}}}),
         )
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
