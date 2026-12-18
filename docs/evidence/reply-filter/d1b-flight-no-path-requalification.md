@@ -40,3 +40,17 @@ loopback Paper 26.4 (`CRAFTMAX_FILL_AREA=true`) using
 invocation. A first attempt without `CRAFTMAX_FILL_AREA=true` failed US-OWN-05
 ("roof requires advertised mc.fill_area") and was discarded as a fixture
 misconfiguration, not a product result.
+
+## Requalification at main dc8b61789 (#1049 AreaWork evidence refresh)
+
+Main's #1049 refreshed `d1b-product-stories.jsonl` for sources without PR707's
+TaskRunner change, so merging main conflicted on that file and its test. The
+conflict was resolved by re-capturing, not by rehashing: the adapter was rebuilt
+from the merged tree, and `d1b-ccb5493c-capture.mjs` re-ran the six public CLI
+commands above serially against a fresh owned disposable loopback Paper with
+`CRAFTMAX_FILL_AREA=true`. All six exited 0 with empty stderr and passed
+`checkStoryExecution`, with the source manifest verified unchanged around each
+invocation. Main's #1049 rows remain in Git at
+`506d25a0a:docs/evidence/reply-filter/d1b-product-stories.jsonl` and are retained
+by a historical exact-source test entry. No assertion, threshold or safety gate
+changed.
