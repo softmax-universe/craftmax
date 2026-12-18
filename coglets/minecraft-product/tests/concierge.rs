@@ -63,9 +63,10 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
     let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["concierge_acked"],false,"ack never leaks to next turn");
 }
-fn fast_request(h: &mut MemoryHost) -> String {
+fn fast_request(h: &mut MemoryHost) -> String { fast_request_with(h, "hello") }
+fn fast_request_with(h: &mut MemoryHost, intent: &str) -> String {
     let corr = "1".repeat(32);
-    h.event(USER, "user.request", json!({"intent":"hello", "fast_concierge":true}), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
     h.models.last().unwrap().id.clone()
@@ -89,7 +90,7 @@ fn fast_answer_speaks_once_without_slow_or_body() {
 fn fast_handoff_acknowledges_once_then_requests_slow() {
     for reply in [json!("I'll come over."), Value::Null] {
         let mut h = MemoryHost::default();
-        let id = fast_request(&mut h);
+        let id = fast_request_with(&mut h, if reply.is_null() { "yes" } else { "hello" });
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
         assert_eq!(h.models.len(), 2);
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
@@ -139,4 +140,16 @@ fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
     assert_eq!(h.models.len(), 1);
     assert_eq!(h.models[0].model, "minecraft-planner");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
+/// #1095: Fast chose a null acknowledgement for a fresh build request, so the
+/// owner heard nothing until completion (32 s first reply vs 8 s budget).
+#[test]
+fn fast_silence_on_fresh_request_still_gets_slow_acknowledgement() {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "Build a round stone-brick fountain with a water basin");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], false, "nobody spoke, so Slow must acknowledge on round 1");
 }
