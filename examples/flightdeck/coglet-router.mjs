@@ -197,7 +197,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     const text = typeof r.text === 'function' ? await r.text() : '';
     let data = null;
     if (text.trim()) {
-      try { data = JSON.parse(text); } catch {}
+      try { data = JSON.parse(text); } catch (err) { if (r.ok) throw err; }
     } else if (typeof r.json === 'function' && typeof r.text !== 'function') {
       data = await r.json();
     }
@@ -330,7 +330,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
       const { panels: _panels, ...summary } = snapshot;
       $('daemon').textContent = JSON.stringify(summary);
-      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
+      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); settingsDeck.invalidate(); sequence = -1; incomplete = true; }
       pid = snapshot.pid ?? pid;
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
         Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&

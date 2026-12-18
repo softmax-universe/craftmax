@@ -3,7 +3,7 @@ export function mountSettings({ document, queryRoute }) {
   const node = id => document.getElementById(id);
   const fields = ['planner_model', 'realtime_stt_model', 'wav_stt_model'];
   const ids = fields.map(key => `setting-${key.replaceAll('_', '-')}`);
-  let loaded = false, pending = null, busy = false;
+  let loaded = false, pending = null, busy = false, epoch = 0;
   const status = text => { node('settings-status').textContent = text; };
   const controls = enabled => {
     for (const id of ['settings-save', 'settings-reset', ...ids, ...ids.map(id => `${id}-preset`)]) {
@@ -48,23 +48,30 @@ export function mountSettings({ document, queryRoute }) {
   function load() {
     if (loaded) return Promise.resolve();
     if (pending) return pending;
+    const generation = epoch;
     status('Loading settings…');
     pending = (async () => {
-      try { render(await queryRoute('/api/settings')); status('Settings loaded'); }
-      catch (err) { failure(err); }
-      finally { pending = null; controls(loaded); }
+      try {
+        const data = await queryRoute('/api/settings');
+        if (generation !== epoch) return;
+        render(data); status('Settings loaded');
+      } catch (err) { if (generation === epoch) failure(err); }
+      finally { if (generation === epoch) { pending = null; controls(loaded); } }
     })();
     return pending;
   }
   async function save(reset = false) {
     if (!loaded || busy) return;
+    const generation = epoch;
     busy = true; controls(false); status(reset ? 'Resetting…' : 'Saving…');
     const payload = Object.fromEntries(fields.map((key, i) => [key, reset ? null : node(ids[i]).value.trim() || null]));
     try {
-      render(await queryRoute('/api/settings', 'POST', payload));
+      const data = await queryRoute('/api/settings', 'POST', payload);
+      if (generation !== epoch) return;
+      render(data);
       status(reset ? 'Defaults restored' : 'Settings saved');
-    } catch (err) { failure(err); }
-    finally { busy = false; controls(loaded); }
+    } catch (err) { if (generation === epoch) failure(err); }
+    finally { if (generation === epoch) { busy = false; controls(loaded); } }
   }
   ids.forEach(id => {
     node(`${id}-preset`).addEventListener('change', () => {
@@ -76,5 +83,9 @@ export function mountSettings({ document, queryRoute }) {
   });
   node('settings-form').addEventListener('submit', event => { event.preventDefault(); return save(); });
   node('settings-reset').addEventListener('click', () => save(true));
-  return { load };
+  function invalidate() {
+    epoch++; loaded = false; pending = null; busy = false; controls(false);
+    status('Daemon changed · select Model Settings again to reload');
+  }
+  return { load, invalidate };
 }

@@ -389,3 +389,34 @@ test('settings query supports json-only mocks and surfaces daemon validation err
   assert.equal(ui.node('settings-status').textContent, 'Settings error: model unavailable');
   assert.equal(ui.node('settings-save').disabled, false);
 });
+test('daemon replacement invalidates cached settings and fences late settings responses', async () => {
+  let resolveOld;
+  const ui = browser({ response: () => new Promise(resolve => { resolveOld = resolve; }) });
+  ui.snapshot(1, {}, 10);
+  const oldLoad = ui.node('tab-settings').handlers.click();
+  ui.snapshot(1, {}, 11);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldLoad;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  const reload = ui.node('tab-settings').handlers.click();
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await reload;
+  assert.equal(ui.requests.length, 2);
+  assert.equal(ui.node('settings-save').disabled, false);
+  const oldSave = ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  ui.snapshot(1, {}, 12);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldSave;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.requests.length, 3, 'stale form cannot write without a fresh explicit load');
+});
+
+test('successful malformed JSON remains an error instead of looking like empty diagnostics', async () => {
+  const ui = browser({ response: async () => ({ ok: true, status: 200, text: async () => 'not-json' }) });
+  await ui.node('load-diagnostics').handlers.click();
+  assert.match(ui.node('trace-summary').textContent, /error|Unexpected|JSON/i);
+  assert.doesNotMatch(ui.node('trace-summary').textContent, /No trace entries returned/);
+});
