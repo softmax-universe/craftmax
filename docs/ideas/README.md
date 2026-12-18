@@ -176,3 +176,4 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [EvoBelief Falsifiable World-Model Hypothesis Ledger for Autonomous Minecraft Helpers](evobelief-falsifiable-world-model-ledger.md) | `proposed` | high | — | `neurips-2026-cl-workshops` |
 | [No-Reset Persistent Task-Sequence Harness & Competence-vs-Memory Architectural Split](no-reset-persistent-eval-and-competence-memory-split.md) | `proposed` | medium | — | `neurips-2026-cl-workshops` |
 | [Robo-Cortex Persistent Strategy-Layer Decision Principles Against Strategic Stasis](robo-cortex-strategy-layer-decision-principles.md) | `in-progress` | high | — | `neurips-2026-cl-workshops-batch3` |
+| [Repair build-and-recall transition 2: WorldMemory.observe 96-cell ceiling drops 112-cell configured-cap blueprint/clear_area](worldmemory-observe-cap-repair.md) | `proposed` | high | — | `scout:steering` |
