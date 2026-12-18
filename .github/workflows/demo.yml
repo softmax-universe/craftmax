@@ -348,7 +348,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1', '2', '3', '4', '5', '6', 'replay']
+        shard: ['1', '2', '3', '4', '5', '6', '7', '8', 'replay']
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -409,7 +409,7 @@ jobs:
             if [ "${{ matrix.shard }}" = "replay" ]; then
               (cd evals && node --test test/replay.test.mjs)
             else
-              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/6 "${files[@]}")
+              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
               if [ "${{ matrix.shard }}" = "1" ]; then
                 node evals/stories/run.mjs --check-coverage
               fi
