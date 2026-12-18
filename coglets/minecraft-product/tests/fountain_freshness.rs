@@ -177,7 +177,7 @@ fn local_plan_makes_construction_sticky() {
 
 #[test]
 fn done_claim_alongside_an_action_is_not_spoken() {
-    for required in [true] {
+    for required in [true, false] {
         let mut h = MemoryHost::default();
         let corr = "4".repeat(32);
         h.event(USER, "user.request", json!({"intent":FOUNTAIN,"play_profile":"creative-sandbox"}), &corr).unwrap();

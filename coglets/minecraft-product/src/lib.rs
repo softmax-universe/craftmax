@@ -679,7 +679,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             // Settle against the planner's own words: a substituted refusal line is not a completion claim.
             let planner_reply = reply.clone();
             if matches!(decision.disposition, Some(Disposition::Done))
-                && completion_status(&job, &reply, Some(Disposition::Done)) != "answered" {
+                && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
+                    // A query only gathers facts: "done" beside one is premature whatever the (vacuous) receipts say.
+                    || (!call.is_empty() && call.iter().all(|(op, _)| *op == "mc.query"))) {
                 // Never announce completion the receipts do not back; with pending actions stay silent.
                 reply = if call.is_empty() {
                     "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
