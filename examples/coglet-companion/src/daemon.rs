@@ -589,10 +589,20 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
+                        // Custom endpoints may not serve the default Fast model.
+                        // Opt them in only with an explicit Fast model override.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
                         (
                             turn,
                             "user.request",
-                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                            json!({"intent":text,"fast_concierge":fast}),
                         )
                     }
                     Command::Steer { turn, text } => {

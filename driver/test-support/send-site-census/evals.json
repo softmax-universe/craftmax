@@ -1543,6 +1543,27 @@
       }
     ]
   },
+  "evals/colympics/wool-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "54cf44332774845a8f3198aeb58ca5b23f5a65cacb02d99739af901087be78ba",
+    "callsSignature": "141ac175da7bcb55a50496164ed06b1d62f6f1ea849dff0d1f0304ce9b3ffd85",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "4652eac794057f2219feabd2dc250cabbd5ee579d0d29825981aac05adf2f7f7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/counterfactual/audit.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5d8408ef523a4cc27e55937ae550fb76130a9c8dc6771b15fc978fa054ecc24a",

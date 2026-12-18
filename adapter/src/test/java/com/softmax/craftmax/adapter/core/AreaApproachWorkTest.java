@@ -153,6 +153,27 @@ class AreaApproachWorkTest {
         assertFalse(w.moves.isEmpty());
         assertEquals(1,w.results.getFirst().evidence().get("completed"));
     }
+    @Test void fillsNarrowHallwayRoofFromOneBlockLowerSideStance() {
+        // Roof at y=3, floor at y=0: only the centre of the one-wide
+        // passage is free. Two-block side offsets land in the opposite wall;
+        // the centre directly below the target is occupied by the near wall.
+        FlyingWorld w=new FlyingWorld(){
+            public boolean blocked(Vec3 p){return p.x()<1.3 || p.x()>1.7 || p.y()<1 || p.y()>1.2;}
+            public String observeCheckFrom(Action a,Vec3 feet){
+                return !blocked(feet) && feet.distance(new Vec3(.5,3,.5))<3 ? null : "out_of_reach";
+            }
+            public String block(Action a){assertNull(observeCheck(a));return "minecraft:air";}
+        };
+        w.at=new Vec3(1.5,1.1,5.5);
+        var args=new LinkedHashMap<String,Object>(box(0,3,0,0,3,0));
+        args.put("block","minecraft:oak_planks");
+        w.submit(new Action("narrowRoof","mc.fill_area","h_one",30,args));w.tick(200);
+        assertEquals("area_filled",w.results.getFirst().code());
+        assertEquals(1,w.count);
+        assertEquals(1,w.results.getFirst().evidence().get("completed"));
+        assertFalse(w.moves.isEmpty());
+        assertTrue(w.moves.stream().noneMatch(w::blocked));
+    }
     @Test void lowCeilingHallwayWallCellIsApproachedFromStanceBelowTarget() {
         // An enclosed hallway can leave only a stance one block below a wall
         // target with line of sight; it must be an approach candidate.

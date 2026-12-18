@@ -221,6 +221,9 @@ for(const [original,artifact,artifactRef] of [
  // Conflict integration retains both original manifests before fresh merged-source captures.
  ['b10ec98a','d1b-product-stories.jsonl','b10ec98a'],
  ['0dc628f6','d1b-product-stories.jsonl','0dc628f6'],
+ // Preserve both original capture sets before conflict-only integration with #1068.
+ ['1bb25e13','d1b-product-stories.jsonl','1bb25e13'],
+ ['5b616704','d1b-product-stories.jsonl','5b616704'],
  // Preserve real prior captures at their original source identities.
  ['437c08f7','d1b-product-stories.jsonl','437c08f7'],
  ['d2a01b65','d1b-product-stories.jsonl','d2a01b65'],
@@ -273,11 +276,12 @@ for(const [original,artifact,artifactRef] of [
  // Preserve both sides of the conflict-only main integration before fresh executions.
  ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
  // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
- // Preserve main's #1049 capture before the perception/container-memory conflict-only integration.
+ // Preserve both branches' real captures before conflict-only integration.
  ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
- // Preserve both exact-source capture sets before this #572 integration requalification.
  ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
- ['a91d55505','d1b-product-stories.jsonl','a91d55505']
+ ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
+ ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
+ ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

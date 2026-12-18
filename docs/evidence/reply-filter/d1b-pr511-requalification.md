@@ -121,3 +121,15 @@ before/after each. Wall seconds (minor / adult): US-OWN-05 162.878 / 164.720;
 US-OWN-07 13.084 / 13.264; US-OWN-20 2.946 / 3.432. A first attempt failed
 immediately (RCON_PORT unset, ECONNREFUSED 25675) and is excluded from
 qualification evidence.
+
+## Conflict-only integration with main #1068 (5b616704)
+
+Both prior captures remain at original Git/source identities (`1bb25e13` and
+`5b616704`). Six genuine serial public CLI executions on the combined tree
+passed with empty stderr and unchanged 827-file manifests. Wall seconds
+(minor / adult): US-OWN-05 161.732 / 161.895; US-OWN-07 12.655 / 12.578;
+US-OWN-20 2.246 / 2.251. A freshly built adapter ran on disposable Paper 26.4 /
+ViaProxy 3.5.0, Java 25, isolated loopback ports 28665/28666/28675/28680,
+fill-area enabled, no live model. Fresh rows were promoted byte-for-byte.
+Client regressions passed 602/602; send-site census passed 54/54.
+This reference-server evidence is not physical client qualification.
