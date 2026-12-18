@@ -536,7 +536,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.requests.push(e.correlation_id.clone());
             let nudge = confirmation::is_incomplete_nudge(intent);
             let continuing = s.goal.is_some() && (is_confirmation(intent) || nudge);
-            if continuing && nudge && command_owner_snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { s.goal_snapshot = command_owner_snapshot.clone(); }
+            if continuing && nudge && steering::adopt_nudge_gaze(s.goal_snapshot.as_ref(), command_owner_snapshot.as_ref()) { s.goal_snapshot = command_owner_snapshot.clone(); }
             if !continuing {
                 goal_stack::clear(s, false);
                 s.goal_snapshot = command_owner_snapshot.clone();
