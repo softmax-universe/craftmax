@@ -63,12 +63,15 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
     let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["concierge_acked"],false,"ack never leaks to next turn");
 }
-fn fast_request(h: &mut MemoryHost) -> String { fast_request_with(h, "hello") }
+fn fast_request(h: &mut MemoryHost) -> String {
+    let id = fast_request_with(h, "hello");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    id
+}
 fn fast_request_with(h: &mut MemoryHost, intent: &str) -> String {
     let corr = "1".repeat(32);
     h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
-    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
     h.models.last().unwrap().id.clone()
 }
 
@@ -140,6 +143,24 @@ fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
     assert_eq!(h.models.len(), 1);
     assert_eq!(h.models[0].model, "minecraft-planner");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
+#[test]
+fn fast_silence_on_recovered_confirmation_or_nudge_stays_silent() {
+    for intent in ["yes", "keep going"] {
+        let mut h = MemoryHost::default();
+        let corr = "a".repeat(32);
+        h.event(USER, "user.request", json!({"intent":"Build a fountain"}), &corr).unwrap();
+        // Exhaust planner retries, leaving a failed standing goal.
+        for _ in 0..3 {
+            let id = h.models.last().unwrap().id.clone();
+            h.event(PLANNER, "model.result", json!({"request_id":id,"error":"unavailable"}), &corr).unwrap();
+        }
+        let id = fast_request_with(&mut h, intent);
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], true, "follow-up silence survives goal recovery: {intent}");
+    }
 }
 
 /// #1095: Fast chose a null acknowledgement for a fresh build request, so the

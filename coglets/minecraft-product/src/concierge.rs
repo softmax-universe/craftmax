@@ -50,7 +50,8 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         say(ctx, &reply, &job.correlation)?;
         job.concierge_reply = Some(reply.clone());
         job.last_reply = Some(reply);
-    } else if job.intent != job.active_request
+    } else if job.concierge_follow_up
+        || job.intent != job.active_request
         || super::confirmation::is_confirmation(&job.intent)
         || super::confirmation::is_incomplete_nudge(&job.intent)
     {

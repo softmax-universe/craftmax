@@ -109,6 +109,9 @@ struct Job {
     concierge_reply: Option<String>,
     #[serde(default)]
     concierge_pending: bool,
+    /// Classification of the owner turn before recovery restores the standing goal.
+    #[serde(default)]
+    concierge_follow_up: bool,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     #[serde(default)]
@@ -616,6 +619,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
                 concierge_pending: false,
+                concierge_follow_up: continuing || is_confirmation(intent) || nudge,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
