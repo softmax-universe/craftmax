@@ -153,6 +153,7 @@ public final class AreaWork {
             if(!body.claimedBlock(c)) continue;
             Map<String,Object> args=new LinkedHashMap<>(c.wire());
             if(!dig) args.put("block",action.args().get("block"));
+            args.put("areaPrimitive",true);
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             if(dig && body.blocks().clearAir(probe)) {best=i;break;}
             String observation=body.blocks().observeCheck(probe);
@@ -228,6 +229,8 @@ public final class AreaWork {
             }
             boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
+            // Area cells are single-cell primitives: never expand door/bed companions here.
+            args.put("areaPrimitive",true);
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             // Air is a native no-op, not a block-identity observation. Probe only
             // through the loaded/authorized platform guard, including mid-flight
@@ -277,15 +280,23 @@ public final class AreaWork {
             // with the same reach, protection and commit-time checks as air.
             boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
                 && "minecraft:water".equals(current);
+            // Idempotent resume: the requested block is already there (checked after sourceWater).
+            if(!dig && !air && !sourceWater && Objects.equals(current,action.args().get("block"))) {
+                Result r = skip(cell,"already_placed",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(!dig && !air && !sourceWater) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
-            // Only a creative, explicitly block-filtered clear may demolish crafted blocks;
-            // survival and unfiltered/level_area clears stay natural-only.
-            if(dig && !(creativeClear && action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty())) args.put("naturalOnly",true);
+            // Only a creative clear that opts in (include_crafted) or names a block filter may
+            // demolish crafted blocks; survival and unfiltered clears stay natural-only.
+            boolean craftedOk=creativeClear && (Boolean.TRUE.equals(action.args().get("include_crafted"))
+                || action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty());
+            if(dig && !craftedOk) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;

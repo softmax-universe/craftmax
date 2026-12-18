@@ -65,6 +65,13 @@ fn clear_area_blocks_reject_duplicates_without_hashset() {
     assert!(!src.contains("std::collections::HashSet"), "HashSet pulls WASI random_get into the product guest");
 }
 #[test]
+fn clear_area_include_crafted_must_be_boolean() {
+    let step = |v: Value| Step{skill:"clear_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":1,"floor_y":0,"include_crafted":v}).to_string()};
+    assert!(skill(&step(json!(true))).is_ok());
+    assert!(skill(&step(json!(false))).is_ok());
+    assert!(skill(&step(json!("yes"))).is_err());
+}
+#[test]
 fn messy_voice_actor_contract_routes_one_assignment() {
     for (intent, name, args) in [
         ("pip clear 50 x 50 area, make a flat spot", "level_area", json!({"x":0,"y":60,"z":0,"x2":49,"y2":80,"z2":49,"floor_y":64})),

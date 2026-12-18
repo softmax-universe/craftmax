@@ -34,7 +34,7 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
         && evidence.get("skipped").is_none_or(|skipped| {
             skipped.as_array().is_some_and(|a| {
                 a.iter()
-                    .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+                    .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered")))
             })
         })
 }
@@ -60,7 +60,7 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     let no_skips = evidence.get("skipped").is_none_or(|s| {
         s.as_array().is_some_and(|a| {
             a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered")))
         })
     });
     if status == Some("rejected") && reach_code(code) {

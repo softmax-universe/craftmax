@@ -30,13 +30,16 @@ fn validate_box_volume(m: &Map<String, Value>) -> Result<i64, HostError> {
 }
 
 fn validate_clear_area(m: &Map<String, Value>) -> Result<(), HostError> {
-    let fields = ["x", "y", "z", "x2", "y2", "z2", "floor_y", "blocks"];
+    let fields = ["x", "y", "z", "x2", "y2", "z2", "floor_y", "blocks", "include_crafted"];
     if m.keys().any(|k| !fields.contains(&k.as_str())) {
         return Err(bad());
     }
     validate_box_volume(m)?;
     let floor = integer(m, "floor_y", -2048, 2047)?;
     if floor >= m["y"].as_i64().unwrap().max(m["y2"].as_i64().unwrap()) { return Err(bad()); }
+    if !m.get("include_crafted").is_none_or(Value::is_boolean) {
+        return Err(bad());
+    }
     if m.get("blocks").is_some_and(|v| {
         !v.as_array().is_some_and(|a| {
             (1..=16).contains(&a.len())

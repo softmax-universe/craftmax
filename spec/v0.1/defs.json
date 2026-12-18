@@ -284,7 +284,8 @@
             "enum": [
               "not_in_claim",
               "occupied",
-              "already_air"
+              "already_air",
+              "already_placed"
             ]
           }
         }
