@@ -107,12 +107,9 @@ pub(super) async fn run(
                 ) => return outcome(s, "orbit_leg_failed"),
                 _ => return outcome("uncertain", "orbit_leg_unconfirmed"),
             },
-            Err(err)
-                if is_cancel(&err)
-                    || authorized_body(telemetry, paused, &action["id"], None).is_none() =>
-            {
-                return cancelled();
-            }
+            // Loss of transport can also clear authorization. It is not proof
+            // that the in-flight movement was cancelled or superseded.
+            Err(err) if is_cancel(&err) => return cancelled(),
             Err(_) => return outcome("uncertain", "orbit_leg_unconfirmed"),
         }
     }
@@ -179,6 +176,11 @@ mod tests {
                         .or(replies.last())
                         .cloned()
                         .unwrap_or(json!({"result":{"status":"done"}}));
+                    if response.is_null() {
+                        t2.lock().unwrap().connected = false;
+                        ws.close(None).await.unwrap();
+                        break;
+                    }
                     response["jsonrpc"] = json!("2.0");
                     response["id"] = req["id"].clone();
                     {
@@ -313,6 +315,13 @@ mod tests {
         )
         .await;
         assert_eq!(result, cancelled());
+    }
+
+    #[tokio::test]
+    async fn disconnect_is_uncertain_not_superseded() {
+        let (result, calls) = exercise("fly", json!({}), vec![Value::Null], false, None).await;
+        assert_eq!(result, outcome("uncertain", "orbit_leg_unconfirmed"));
+        assert_eq!(calls.len(), 1);
     }
 
     #[tokio::test]
