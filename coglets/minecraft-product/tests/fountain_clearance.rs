@@ -13,7 +13,7 @@ fn fountain_prompt_keeps_the_whole_footprint_inside_the_audit_window() {
     let snapshot = json!({"looking_at":{"x":289,"y":76,"z":8,"face":"up","block":"minecraft:stone"}});
     h.event(USER, "user.request", json!({
         "intent":"Build a round stone-brick fountain here with a water basin, a central pedestal and a spout on top.",
-        "play_profile":"creative-sandbox", "owner_snapshot_json":snapshot.to_string()
+        "play_profile":"creative-sandbox", "advertised_ops":["mc.fill_area","mc.place","mc.query","mc.clear_area"], "owner_snapshot_json":snapshot.to_string()
     }), &"b".repeat(32)).unwrap();
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let guidance = prompt["architecture_guidance"].as_str().unwrap();
@@ -25,4 +25,50 @@ fn fountain_prompt_keeps_the_whole_footprint_inside_the_audit_window() {
     ] {
         assert!(guidance.contains(rule), "missing fountain clearance guidance: {rule}");
     }
+}
+
+fn fountain_job(h: &mut MemoryHost) -> String {
+    // Gaze from the failing #983 run: looking_at 295,76,7 -> window x 292..305, y 77..87, z 4..17.
+    let snapshot = json!({"looking_at":{"x":295,"y":76,"z":7,"face":"up","block":"minecraft:stone"}});
+    h.event(USER, "user.request", json!({
+        "intent":"Build a round stone-brick fountain here with a water basin, a central pedestal and a spout on top.",
+        "play_profile":"creative-sandbox", "advertised_ops":["mc.fill_area","mc.place","mc.query","mc.clear_area"], "owner_snapshot_json":snapshot.to_string()
+    }), &"c".repeat(32)).unwrap();
+    h.models.last().unwrap().id.clone()
+}
+fn decide(h: &mut MemoryHost, req: &str, steps: Value) {
+    h.event(craftmax_minecraft_product::PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"actions":steps}).to_string()}), &"c".repeat(32)).unwrap();
+}
+fn fill(x: i64, y: i64, z: i64, x2: i64, y2: i64, z2: i64, block: &str) -> Value {
+    json!({"skill":"fill_area","args_json":json!({"x":x,"y":y,"z":z,"x2":x2,"y2":y2,"z2":z2,"block":block}).to_string()})
+}
+
+#[test]
+fn fountain_placements_on_the_audit_window_edge_are_rejected_before_dispatch() {
+    // Rims reaching gaze-4 / gaze+11 (x or z) or the top face each fail the independent audit.
+    for outside in [fill(291, 77, 4, 297, 77, 10, "minecraft:stone_bricks"),
+        fill(299, 77, 4, 306, 77, 10, "minecraft:stone_bricks"),
+        fill(295, 77, 18, 301, 77, 18, "minecraft:stone_bricks"),
+        fill(295, 88, 7, 295, 88, 7, "minecraft:stone_bricks")] {
+        let mut h = MemoryHost::default();
+        let req = fountain_job(&mut h);
+        decide(&mut h, &req, json!([outside]));
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "edge placement must not dispatch");
+        assert_eq!(h.models.len(), 2, "planner must get corrective feedback");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert!(prompt["plan_validation_errors"][0]["reason"].as_str().unwrap().contains("fountain_outside_audit_window"), "{prompt}");
+    }
+}
+
+#[test]
+fn fountain_placements_inside_the_audit_window_still_dispatch() {
+    let mut h = MemoryHost::default();
+    let req = fountain_job(&mut h);
+    decide(&mut h, &req, json!([fill(295, 77, 7, 301, 77, 13, "minecraft:stone_bricks"),
+        fill(293, 77, 5, 304, 77, 5, "minecraft:stone_bricks"),
+        json!({"skill":"place","args_json":json!({"x":298,"y":79,"z":10,"block":"minecraft:water"}).to_string()})]));
+    let acts: Vec<_> = h.actions.iter().map(|a| a.capability.clone()).collect();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "in-window fountain must dispatch: {acts:?} {}", prompt["plan_validation_errors"]);
 }
