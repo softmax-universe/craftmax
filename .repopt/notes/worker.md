@@ -118,6 +118,3 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 
 - Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
 
-- Factory gate: `examples/coglet-companion/README.md`.
-
-- Hazard PR A: `docs/survival-body-ops.md` records five false-default Paper-only acts and conservative bounds. `HazardWorkTest`/`HazardWorldTest` plus `driver/test/hazard-*.test.mjs` are unit evidence; liquid/pit physical qualification remains unmeasured. Disabled dispatch must precede world/position reads; player native effects remain unadvertised.
