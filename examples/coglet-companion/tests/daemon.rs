@@ -884,7 +884,8 @@ fn per_body_play_profile_empty_roster_pause_and_outcome_priority_under_obs_burst
             std::thread::sleep(Duration::from_millis(20));
         }
     };
-    wait_settled(3);
+    // User row + terminal unavailable reply; no synthetic admission placeholder.
+    wait_settled(2);
 
     // 2) Adult + creative-helper -> creative-sandbox; body.gone removes body cleanly.
     phase_tx
@@ -921,7 +922,7 @@ fn per_body_play_profile_empty_roster_pause_and_outcome_priority_under_obs_burst
         r2["result"]["committed"]["journal"]["events"][0]["payload"]["play_profile"],
         "creative-sandbox"
     );
-    wait_settled(6);
+    wait_settled(4);
 
     let _ = phase_tx.send(Value::Null);
     rt.block_on(task).unwrap();
