@@ -25,6 +25,12 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
 - Follow: `product_loop/follow.rs`, adapter-confirmed 5s legs, original flight/intent binding. Stop/steer/custody loss/uncertainty end renewal. `resident-follow.test.mjs` + COGLET_BIN: loopback≠Fabric.
 - Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
+- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
+- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. `cargo test -p craftmax-minecraft-product --test output_contract`: offline parity.
+- `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
+- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
+- Placement rails/tests: `adapter/placement-rails.md`.
+- Legacy Fast JS deleted; generic Fast belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. native-check lower cardinal stances below foliage/bowls. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠live curriculum.
 
