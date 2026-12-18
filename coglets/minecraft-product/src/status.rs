@@ -141,7 +141,10 @@ fn tree_block(args: &Value) -> bool {
 /// Partial mutations cannot add construction evidence, but committed cells must retire
 /// old tree evidence. Preserve only coordinates, not the full adapter payload, on compaction.
 pub(crate) fn tree_invalidated(row: &Value) -> Value {
-    if row["verified"] != true || row["superseded"] == true
+    // Adapter-reported changed cells are real even when the fast-policy `verified` flag is false
+    // (every non-`done` status is unverified in production), so `verified` must not gate invalidation.
+    if row["superseded"] == true
+        || !matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor"))
         || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig" | "actor.assign_program")) {
         return Value::Array(Vec::new());
     }
@@ -426,7 +429,7 @@ mod tests {
     #[test]
     fn partial_tree_mutations_survive_compaction_without_authorizing_construction() {
         for status in ["done", "failed", "timed_out", "cancelled"] {
-            let row = json!({"op":"mc.clear_area","verified":true,"args_json":"{}",
+            let row = json!({"op":"mc.clear_area","verified":status == "done","args_json":"{}",
                 "outcome":{"source":"adapter","result":{"status":status,"evidence":{
                     "changed":[{"pos":{"x":344,"y":79,"z":8}}, {"pos":{"x":345}}],
                     "skipped":[{"code":"not_in_claim"}]}}}});
@@ -438,11 +441,9 @@ mod tests {
                 let compact: Value = serde_json::from_str(&receipts[0]).unwrap();
                 assert_eq!(tree_invalidated(&compact), expected);
                 assert!(!constructed(&compact));
-                for (key, value) in [("verified", json!(false)), ("superseded", json!(true))] {
-                    let mut retired = compact.clone();
-                    retired[key] = value;
-                    assert_eq!(tree_invalidated(&retired), json!([]));
-                }
+                let mut retired = compact.clone();
+                retired["superseded"] = json!(true);
+                assert_eq!(tree_invalidated(&retired), json!([]));
             }
         }
         let overflow = json!({"op":"mc.clear_area","verified":true,

@@ -307,29 +307,30 @@ fn confirmed_dig_of_a_trunk_log_is_not_a_four_log_trunk() {
     done(&mut h, true);
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
 }
-// #1147: AreaWork can commit a trunk dig and still finish with skipped cells.
-// A partial clear is not positive completion evidence, but its changed cells are real.
+// #1147: a fill that overwrites a trunk log can commit cells and still end timed_out/failed or `done`
+// with skipped cells. Such a receipt is not construction evidence, but its changed cells are real and
+// must retire earlier trunk evidence. Driven through the normal receipt writer (no state seeding).
+fn partial_fill(h: &mut MemoryHost, block: &str, at: [i64; 3], status: &str, skipped: bool) {
+    plan(h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"fill_area","args_json":json!({
+        "x":at[0],"y":at[1],"z":at[2],"x2":at[0]+1,"y2":at[1],"z2":at[2],"block":block}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let mut evidence = json!({"changed":[{"pos":{"x":at[0],"y":at[1],"z":at[2]}}]});
+    if skipped { evidence["skipped"] = json!([{"pos":{"x":at[0]+1,"y":at[1],"z":at[2]},"code":"occupied"}]); }
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":status,"code":"area_partial","evidence":evidence}}).to_string()}), CORR).unwrap();
+}
 #[test]
-fn partial_clear_cannot_leave_a_removed_trunk_log_in_completion_evidence() {
-    let mut h = start("Build a Christmas tree.");
-    full_tree(&mut h);
-    // Seed the persisted receipt model directly: clear_area is normally routed
-    // through the actor; this regression targets reconstruction, not actor dispatch.
-    let mut state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    state["active"]["receipts"].as_array_mut().unwrap().push(json!(json!({
-        "op":"mc.clear_area", "verified":true,
-        "args_json":json!({"x":344,"y":79,"z":8,"x2":345,"y2":79,"z2":8,"floor_y":78}).to_string(),
-        "outcome":{"source":"adapter","result":{
-            "status":"done","code":"area_cleared","evidence":{
-                "changed":[{"pos":{"x":344,"y":79,"z":8}}],
-                "skipped":[{"pos":{"x":345,"y":79,"z":8},"code":"not_in_claim"}]}}}
-    }).to_string()));
-    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&state).unwrap());
-    // Push the mutation out of the full-receipt window too.
-    for x in 350..354 { fill(&mut h, "minecraft:red_wool", [x,77,8], [x,77,8]); }
-    done(&mut h, true);
-    assert_ne!(last_report(&h).as_deref(), Some("answered"), "partial clear removed the middle trunk log");
-    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    assert!(state["active"]["validation_errors"].to_string().contains("trunk is not contiguous"),
-        "the tree geometry gate must detect the removed middle log: {}", state);
+fn partial_overwrite_of_a_trunk_log_is_not_a_contiguous_trunk() {
+    for (status, skipped) in [("done", true), ("timed_out", false), ("failed", false), ("cancelled", false)] {
+        let mut h = start("Build a Christmas tree.");
+        full_tree(&mut h);
+        partial_fill(&mut h, "minecraft:red_wool", [344, 79, 8], status, skipped);
+        // Push the mutation out of the full-receipt window so compaction must preserve it.
+        for x in 350..354 { fill(&mut h, "minecraft:red_wool", [x, 77, 8], [x, 77, 8]); }
+        done(&mut h, true);
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "{status}/{skipped}: overwritten trunk log");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(state["active"]["validation_errors"].to_string().contains("trunk is not contiguous"),
+            "{status}/{skipped}: {}", state["active"]["validation_errors"]);
+    }
 }
