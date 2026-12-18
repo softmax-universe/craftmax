@@ -443,6 +443,40 @@ class ParityModulesTest {
         assertFalse(port.dryStand(cell,()->true));assertNull(port.observe(cell,()->true));
         verify(f.level,never()).getBlockState(feet);
     }
+    @Test void veinActionUsesTimedNativeDigsAndStopsAtCount() {
+        var w=world();var first=new BlockPos(1,64,0);var next=new BlockPos(2,65,1);
+        w.put(first,Blocks.DIRT.defaultBlockState());w.put(next,Blocks.DIRT.defaultBlockState());
+        var action=survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0,"max",1));
+        var work=new FabricVeinWork(b,action);
+        assertNull(work.tick(0,()->true));assertTrue(w.get(first).is(Blocks.DIRT));
+        var done=work.tick(10000,()->true);
+        assertEquals("vein_mined",done.code());assertTrue(w.get(first).isAir());assertTrue(w.get(next).is(Blocks.DIRT));
+        assertEquals(1,((List<?>)done.evidence().get("changed")).size());
+    }
+    @Test void veinActionExpandsDiagonallyButNeverOutsideRadius() {
+        var w=world();var first=new BlockPos(1,64,0);var diagonal=new BlockPos(2,65,1);var far=new BlockPos(3,66,2);
+        for(var at:List.of(first,diagonal,far))w.put(at,Blocks.DIRT.defaultBlockState());
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0,"radius",1)));
+        Result done=null;for(int i=0;i<10 && done==null;i++)done=work.tick(i*10000,()->true);
+        assertNotNull(done);assertEquals("vein_mined",done.code());assertTrue(w.get(first).isAir());assertTrue(w.get(diagonal).isAir());assertTrue(w.get(far).is(Blocks.DIRT));
+    }
+    @Test void veinActionNeverReadsUnloadedOrUnclaimedTargets() {
+        var at=new BlockPos(1,64,0);when(f.level.hasChunkAt(at)).thenReturn(false);
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        clearInvocations(f.level);assertEquals("failed",work.tick(0,()->true).status());
+        verify(f.level,never()).getBlockState(at);verify(f.level,never()).setBlock(any(),any(),anyInt());
+        when(f.level.hasChunkAt(at)).thenReturn(true);doReturn(false).when(b).claimed(at);
+        work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        clearInvocations(f.level);assertEquals("failed",work.tick(0,()->true).status());
+        verify(f.level,never()).getBlockState(at);verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void veinActionCancellationClearsCracksAndNeverCommits() {
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.DIRT.defaultBlockState());
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        assertNull(work.tick(0,()->true));work.cancel();assertNull(work.tick(10000,()->true));
+        assertTrue(w.get(at).is(Blocks.DIRT));verify(f.level,never()).setBlock(any(),any(),anyInt());
+        verify(f.level,atLeastOnce()).destroyBlockProgress(anyInt(),eq(at),eq(-1));
+    }
     @Test void veinBfsIsBoundedByRadiusAndCountAndConnectivity(){
         var ore=new HashSet<BlockPos>();
         for(int i=0;i<20;i++)ore.add(new BlockPos(i,64,0));          // a line leaving the radius
