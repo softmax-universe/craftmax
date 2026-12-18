@@ -6394,6 +6394,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "capabilities": {
           "additionalProperties": false,
           "properties": {
+            "auto_approach_block": {
+              "description": "True when the adapter itself approaches a single out-of-reach mc.dig/mc.place block, so minds should not retry candidate stances.",
+              "type": "boolean"
+            },
             "bare_hand_drops": {
               "description": "Block-item drops in the reference fixture, or vanilla tool-dependent drops. Legacy allays omit this field.",
               "enum": [
