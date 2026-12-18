@@ -179,7 +179,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return observeCheckFrom(a, new Vec3(feet.getX(),feet.getY(),feet.getZ()));
     }
     public String observeCheckFrom(Action a, Vec3 feet) {
-        if(!validHeight(a)) return "not_in_claim";
+        String access = LiveAccess.block(entity, a, claimed);
+        if (access != null) return access;
         Location pose=new Location(entity.getWorld(),feet.x(),feet.y(),feet.z());
         Location target=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
@@ -219,7 +220,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(provenance!=null) provenance.fire(event); else Bukkit.getPluginManager().callEvent(event);
     }
     public String check(Action a,String original) {
-        if(!validHeight(a)) return "not_in_claim";
+        String access = LiveAccess.block(entity, a, claimed);
+        if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
@@ -278,7 +280,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return Math.max(1,(long)Math.ceil(m.getHardness()*1500*(tool?5:1)*multiplier));
     }
     public void progress(Action a,float fraction) {
-        if(!validHeight(a)) return;
+        if(LiveAccess.block(entity, a, claimed) != null) return;
         for(Player p:entity.getWorld().getPlayers())
             if(p.getLocation().distanceSquared(entity.getLocation())<64*64)
                 p.sendBlockDamage(at(a).getLocation(),fraction,entity.getEntityId());
@@ -292,6 +294,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         }
     }
     private Result commitLocal(Action a,String original, BooleanSupplier active) {
+        if (!active.getAsBoolean()) return new Result("failed","interrupted","authority changed",Map.of());
         String refusal=check(a,original);
         if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
         Block b=at(a); Player p=owner.get();
@@ -326,6 +329,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             }
         }
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
+        if (!active.getAsBoolean()) return new Result("failed","interrupted","authority changed",Map.of());
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
         // Survival breaking updates neighbours, so sand falls and the other half of a door goes too.
