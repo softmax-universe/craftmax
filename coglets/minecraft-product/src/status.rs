@@ -159,6 +159,8 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
     }
+    // The independent verifier refuses trunks with fewer than four spruce_log cells.
+    // Three foliage tiers alone can fit inside a three-log span (#1051, #1066).
     if trunk.len() < 4 {
         return Some("trunk needs at least four contiguous logs".into());
     }

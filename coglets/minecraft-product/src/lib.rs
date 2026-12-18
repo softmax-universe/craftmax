@@ -179,7 +179,7 @@ pub struct Decision {
     pub goal_title: Option<String>,
     pub reply: Option<String>,
     /// Optional advisory design summary, persisted without a separate planning round.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "validation::deserialize_build_brief")]
     pub build_brief: Option<String>,
     /// Minecraft completion requirement, independent of advisory design metadata.
     #[serde(default)]
@@ -396,9 +396,9 @@ fn request<H: Host>(
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "construction_required": false, "completion_requirements": [], "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": null, "completion_requirements": [], "disposition": "needs_help"
         },
-        "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -701,6 +701,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             requirements::retain(&mut job, decision.completion_requirements);
             if let Some(brief) = &decision.build_brief {
+                // A declared build cannot be reclassified as inspection to bypass
+                // fresh-construction receipts. The brief itself proves no work.
+                job.construction_required = Some(true);
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
             }
@@ -712,20 +715,28 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            let reply = decision.reply.unwrap_or_default();
-            // Terminal success speech is subject to the same completion evidence as the report,
-            // including when the bounded correction budget is exhausted, and a completion claim
-            // that will immediately be bounced back for construction is never spoken.
+            let mut reply = decision.reply.unwrap_or_default();
+            // Settle against the planner's own words, not the substituted refusal line.
+            let planner_reply = reply.clone();
             let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
-            let rejected_completion = call.is_empty()
-                && matches!(decision.disposition.as_ref(), Some(Disposition::Done))
-                && completion_status(&job, &reply, Some(Disposition::Done)) != "answered";
-            if !construction_nudge && !rejected_completion && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            if matches!(decision.disposition, Some(Disposition::Done))
+                && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
+                    || !call.is_empty()) {
+                reply = if call.is_empty() {
+                    "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
+                } else { String::new() };
+            }
+            // A claim being bounced back for construction must not be spoken.
+            if !construction_nudge && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
+                if name != "refine_build_details" {
+                    // A planned building is a construction obligation; the plan itself proves no work.
+                    job.construction_required = Some(true);
+                }
                 let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
                     // Scope-bound host projection is advisory, never current visibility.
@@ -764,7 +775,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                report(ctx, &job, completion_status(&job, &planner_reply, decision.disposition))?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
