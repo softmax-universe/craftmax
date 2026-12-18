@@ -33,7 +33,8 @@ fn validate_clear_area(m: &Map<String, Value>) -> Result<(), HostError> {
         return Err(bad());
     }
     validate_box_volume(m)?;
-    integer(m, "floor_y", -2048, 2047)?;
+    let floor = integer(m, "floor_y", -2048, 2047)?;
+    if floor >= m["y"].as_i64().unwrap().max(m["y2"].as_i64().unwrap()) { return Err(bad()); }
     if m.get("blocks").is_some_and(|v| {
         !v.as_array().is_some_and(|a| {
             (1..=16).contains(&a.len())
@@ -74,9 +75,35 @@ fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
             validate_fill_area_in_plan(m)?;
             Ok(("mc.fill_area", args))
         }
-        "place" | "blueprint" | "goto" => super::skill(step),
+        "place" | "blueprint" | "goto" | "dig" => super::skill(step),
         _ => Err(bad()),
     }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StepArgs { Text(String), Object(Map<String, Value>) }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BuildStep { skill: String, args_json: StepArgs }
+fn nested_step(item: &Value) -> Result<Step, HostError> {
+    let step: BuildStep = serde_json::from_value(item.clone()).map_err(|_| bad())?;
+    Ok(Step { skill: step.skill, args_json: match step.args_json {
+        StepArgs::Text(s) => s, StepArgs::Object(m) => Value::Object(m).to_string(),
+    } })
+}
+pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
+    for (i, item) in args["steps"].as_array()?.iter().enumerate() {
+        let reason = match nested_step(item) {
+            Err(_) => Some("expected {skill, args_json: JSON string or object}".to_owned()),
+            Ok(step) => compile_build_step(&step).err().map(|_| {
+                if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
+                else { format!("invalid arguments for {}; supported steps: clear_area, dig, place, fill_area, blueprint, goto", step.skill) }
+            }),
+        };
+        if let Some(reason) = reason { return Some(format!("steps[{i}] ({}): {reason}", item["skill"].as_str().unwrap_or("?"))); }
+    }
+    None
 }
 
 pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostError> {
@@ -104,6 +131,11 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "dist") { return Err(bad()); }
             integer(m, "dist", 2, 8)?;
         }
+        "build_plan" if m.contains_key("fountain") => {
+            if m.len() != 1 { return Err(bad()); }
+            let steps = fountain::steps(&m["fountain"])?;
+            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
+        }
         "build_plan" if m.contains_key("bench") => {
             if m.len() != 1 { return Err(bad()); }
             let steps = bench::steps(&m["bench"])?;
@@ -113,7 +145,7 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "steps") { return Err(bad()); }
             let steps = m["steps"].as_array().filter(|s| (1..=256).contains(&s.len())).ok_or_else(bad)?;
             let compiled: Result<Vec<Value>, HostError> = steps.iter().map(|item| {
-                let step: Step = serde_json::from_value(item.clone()).map_err(|_| bad())?;
+                let step = nested_step(item)?;
                 let (op, step_args) = compile_build_step(&step)?;
                 Ok(json!({"op": op, "args": step_args}))
             }).collect();

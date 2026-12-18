@@ -43,8 +43,8 @@ test('resident overview/chat/trace execute native product and recover committed 
     let raw = ''; for await (const c of req) raw += c;
     models.push(JSON.parse(raw));
     const decision = models.length === 1
-      ? { thought: null, reply: null, action: { skill: 'query', args_json: '{"what":"inventory"}' }, disposition: 'needs_help' }
-      : { thought: null, reply: 'Inventory checked.', action: null, disposition: 'done' };
+      ? { thought: null, reply: null, action: { skill: 'query', args_json: '{"what":"inventory"}' }, disposition: 'needs_help', construction_required: false, completion_requirements: [] }
+      : { thought: null, reply: 'Inventory checked.', action: null, disposition: 'done', construction_required: false, completion_requirements: [] };
     const send = () => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 100, completion_tokens: 30 } })); };
     if (models.length === 1) releaseModel = send; else send();
   });

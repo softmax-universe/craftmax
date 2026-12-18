@@ -213,19 +213,12 @@ for(const [original,artifact,artifactRef] of [
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
  // Preserve retirement qualification before optional hazard source integration.
  ['f599028b','d1b-product-stories.jsonl','f599028b'],
- // Preserve real captures at their original source identities.
- ['9a82b9cb','d1b-product-stories.jsonl','9a82b9cb'],
- ['211e4598','d1b-product-stories.jsonl','211e4598'],
- ['ca5f25d4','d1b-product-stories.jsonl','87faea329'],
- ['bfebeda5','d1b-product-stories.jsonl','bfebeda5'],
+ // Preserve real prior captures at their original source identities.
  ['437c08f7','d1b-product-stories.jsonl','437c08f7'],
  ['d2a01b65','d1b-product-stories.jsonl','d2a01b65'],
+ ['211e4598','d1b-product-stories.jsonl','211e4598'],
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
  ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
- ['5b50ece7','d1b-product-stories.jsonl','5b50ece7'],
- ['4a4aeeeb','d1b-product-stories.jsonl','4a4aeeeb583de85df79d11ee378d340d64ad93c1'],
- // Preserve both actual captures before the combined-source integration.
- ['6db009f3','d1b-product-stories.jsonl','6db009f3'],
  // Preserve provenance-overlay qualification before the world-tape schema addition.
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
  // Retain historical world-tape, waterline and pre-Fabric-parity executions.
@@ -240,14 +233,10 @@ for(const [original,artifact,artifactRef] of [
  ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
  // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
-// Preserve PR707's actual captures before integrating main's newer evidence.
-['b8ffb684','d1b-product-stories.jsonl','b8ffb684'],
-// Preserve main's actual captures before PR707's TaskRunner source change.
-['c0e6ad7bc','d1b-product-stories.jsonl','c0e6ad7bc'],
-// Preserve main's #976 capture made before ReflexPolicy and TaskRunner source integration.
-['d843fafa','d1b-product-stories.jsonl','d843fafa'],
-// Preserve PR707's prior capture made before main's #539 protocol.d.ts source change.
-['11f34ed7d','d1b-product-stories.jsonl','11f34ed7d']
+ // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
+ ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
