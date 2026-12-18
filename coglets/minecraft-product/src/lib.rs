@@ -910,7 +910,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         None => State::default(),
     };
     world_memory::migrate(&mut s.builds, &mut s.recent_builds);
-    if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::migrate(&mut s.goals, &job.correlation, &job.active_request, job.command_owner_snapshot.as_ref(), &job.receipts); }
+    if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::migrate(&mut s.goals, &job.correlation, if job.active_request.is_empty() { &job.intent } else { &job.active_request }, job.command_owner_snapshot.as_ref(), &job.receipts); }
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {
