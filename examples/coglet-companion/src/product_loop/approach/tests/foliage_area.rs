@@ -21,7 +21,9 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
         move |req| {
             if req["method"] == "mc.goto" {
                 let target = &req["params"]["args"];
-                if target["y"] == 80 {
+                // The canopy blocks the interior column (y < 78) and the
+                // overhead stance (y 80); only the tier-height side is open.
+                if target["y"] != 78 {
                     return json!({"status": "timed_out", "code": "deadline"});
                 }
                 side = true;
@@ -54,9 +56,11 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
             .len(),
         2
     );
-    assert_eq!(calls.len(), 4);
-    assert_eq!(calls[1]["params"]["deadline_s"], 1);
-    assert_eq!(calls[2]["params"]["args"]["y"], 78);
+    assert_eq!(calls.len(), 6, "{calls:?}");
+    for call in &calls[1..4] {
+        assert_eq!(call["params"]["deadline_s"], 1, "{calls:?}");
+    }
+    assert_eq!(calls[4]["params"]["args"]["y"], 78);
 }
 
 #[test]

@@ -540,8 +540,10 @@ async fn call_with_approach_budget(
                 .max();
             t["y"].as_i64() > top
         });
+    // The interior-column probes precede the overhead candidate, so the
+    // overhead flight stays bounded after them (#1122, #1125).
     let short_probes = if reach && overhead_area {
-        1
+        thin_area_probe_count + 1
     } else {
         interior_probes
     };
