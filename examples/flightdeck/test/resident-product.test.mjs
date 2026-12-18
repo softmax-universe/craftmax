@@ -42,11 +42,16 @@ test('resident overview/chat/trace execute native product and recover committed 
   const model = createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
     models.push(JSON.parse(raw));
-    const decision = models.length === 1
+    if (models.at(-1).model === 'gpt-5.4-nano') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: 'I’ll check your inventory.' }) } }], usage: { prompt_tokens: 100, completion_tokens: 20 } }));
+      return;
+    }
+    const decision = models.length === 2
       ? { thought: null, reply: null, action: { skill: 'query', args_json: '{"what":"inventory"}' }, disposition: 'needs_help', construction_required: false, completion_requirements: [] }
       : { thought: null, reply: 'Inventory checked.', action: null, disposition: 'done', construction_required: false, completion_requirements: [] };
     const send = () => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 100, completion_tokens: 30 } })); };
-    if (models.length === 1) releaseModel = send; else send();
+    if (models.length === 2) releaseModel = send; else send();
   });
   await once(model.listen(0, '127.0.0.1'), 'listening');
   t.after(() => { model.closeAllConnections(); model.close(); });
@@ -87,29 +92,31 @@ test('resident overview/chat/trace execute native product and recover committed 
   await until(() => releaseModel);
   const waiting = await until(async () => {
     const v = await get(d.origin, '/api/overview');
-    return v.chat?.some(c => c.role === 'cogent' && c.text === "I'm checking that now.") && v;
+    return v.chat?.some(c => c.role === 'cogent' && c.text === 'I’ll check your inventory.') && v;
   });
   assert.equal(waiting.status.busy, true);
   assert.equal(calls.length, 0, 'acknowledgement does not dispatch or claim a world effect');
-  assert.equal(models.length, 1, 'reply arrives while the first planner completion is held');
-  const prompt = JSON.parse(models[0].messages.find(m => m.role === 'user').content);
+  assert.equal(models.length, 2, 'Fast speaks while the first Slow planner completion is held');
+  assert.equal(models[0].model, 'gpt-5.4-nano');
+  assert.equal(models[1].model, 'offline-fixture');
+  const prompt = JSON.parse(models[1].messages.find(m => m.role === 'user').content);
   assert.equal(prompt.concierge_acked, true);
-  assert.equal(prompt.concierge_reply, "I'm checking that now.");
+  assert.equal(prompt.concierge_reply, 'I’ll check your inventory.');
   releaseModel(); await until(() => releaseAction);
   assert.equal(calls[0].method, 'mc.query'); assert.equal(calls[0].params.body, 'h_pip');
   assert.equal((await get(d.origin, '/api/overview')).status.busy, true);
   const steering = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Use the nearby chest' }) })).json();
   assert.deepEqual(steering, { ok: true, accepted: true, steering: true, correlation_id: admission.correlation_id });
   releaseAction();
-  await until(() => models.length === 2);
-  const redirected = JSON.parse(models[1].messages.find(m => m.role === 'user').content);
+  await until(() => models.length === 3);
+  const redirected = JSON.parse(models[2].messages.find(m => m.role === 'user').content);
   assert.equal(redirected.active_request, 'Use the nearby chest', 'resident steering supersedes the old flight goal instead of appending to it');
   assert.equal(redirected.owner_request, 'Use the nearby chest');
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
-  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', "I'm checking that now."], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
+  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', 'I’ll check your inventory.'], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
   const speech = (await spoken).trim().split('\n\n').map(line => JSON.parse(line.slice(6)));
   assert.deepEqual(speech, [
-    {type:'speech_reply',turn_id:'resident-softmax',text:"I'm checking that now.",chunk:0,final_chunk:false},
+    {type:'speech_reply',turn_id:'resident-softmax',text:'I’ll check your inventory.',chunk:0,final_chunk:false},
     {type:'speech_reply',turn_id:'resident-softmax',text:'Inventory checked.',chunk:1,final_chunk:true}
   ]);
   const trace = await get(d.origin, '/api/trace');
@@ -141,5 +148,5 @@ test('resident overview/chat/trace execute native product and recover committed 
   const duplicate = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Repeat', steering: false, correlation_id: admission.correlation_id }) })).json();
   assert.equal(duplicate.ok, false, 'recovered requests retain no-replay admission');
   assert.deepEqual(await get(d.origin, '/api/trace'), trace);
-  assert.equal(models.length, 2); assert.equal(calls.length, 1, 'restart never replays work');
+  assert.equal(models.length, 3); assert.equal(calls.length, 1, 'restart never replays work');
 });

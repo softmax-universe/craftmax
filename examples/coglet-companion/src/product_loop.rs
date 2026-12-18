@@ -4,6 +4,7 @@ mod approach;
 mod follow;
 mod level;
 mod program;
+mod model_route;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -47,9 +48,8 @@ fn nonempty_env(key: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
-        .or_else(|| nonempty_env("LLM_MODEL"))
-        .or_else(|| nonempty_env("OPENAI_MODEL"));
+    let fast = request["model"] == "minecraft-concierge";
+    let explicit_model = model_route::explicit(fast, nonempty_env);
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -59,8 +59,10 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
     let model = match explicit_model {
         Some(m) => m,
+        None if use_openrouter && fast => "anthropic/claude-haiku-5.5".into(),
         None if use_openrouter => "openai/gpt-6.2-sol".into(),
-        None => return Err("model unavailable".into()),
+        None if fast => "gpt-5.4-nano".into(),
+        None => "gpt-5.4".into(),
     };
     let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
         if use_openrouter {
@@ -80,11 +82,11 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         endpoint,
         model,
         secret_name: "craftmax-model".into(),
-        max_output_tokens: 4096,
+        max_output_tokens: if fast { 512 } else { 4096 },
         max_prompt_bytes: 131072,
         input_micro_per_token: 1,
         output_micro_per_token: 1,
-        timeout: Duration::from_secs(60),
+        timeout: Duration::from_secs(if fast { 10 } else { 60 }),
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -105,7 +107,7 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            "minecraft-planner".into(),
+            if fast { "minecraft-concierge" } else { "minecraft-planner" }.into(),
             Route {
                 provider: "configured".into(),
                 ceiling,

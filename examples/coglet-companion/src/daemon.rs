@@ -590,7 +590,7 @@ impl Owner {
                         (
                             turn,
                             "user.request",
-                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                            json!({"intent":text,"fast_concierge":true}),
                         )
                     }
                     Command::Steer { turn, text } => {
