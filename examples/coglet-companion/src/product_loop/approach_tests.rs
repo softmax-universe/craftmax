@@ -153,7 +153,17 @@ fn run_op_responder_with_prior(
     movement_delay: std::time::Duration,
     prior: BTreeSet<Cell>,
 ) -> (Value, Vec<Value>) {
-    run_op_controlled(op, creative, pos, args, respond, budget, movement_delay, false, prior)
+    run_op_controlled(
+        op,
+        creative,
+        pos,
+        args,
+        respond,
+        budget,
+        movement_delay,
+        false,
+        prior,
+    )
 }
 
 fn run_op_controlled(
@@ -691,12 +701,10 @@ fn creative_sandbox_place_never_revisits_clamped_targets() {
         let (_, calls) = run_creative_place_case(args.clone(), args, vec![rej(code)]);
         let targets: Vec<_> = calls.iter().skip(1).map(|c| &c["params"]["args"]).collect();
         assert_eq!(targets.len(), 6);
-        assert!(
-            targets
-                .iter()
-                .enumerate()
-                .all(|(i, t)| !targets[..i].contains(t))
-        );
+        assert!(targets
+            .iter()
+            .enumerate()
+            .all(|(i, t)| !targets[..i].contains(t)));
     }
 }
 
@@ -929,12 +937,10 @@ fn self_occupied_skips_are_stripped_but_external_occupied_is_kept() {
     );
     assert_eq!(out["result"]["status"], "done");
     assert_eq!(calls.len(), 3);
-    assert!(
-        out["result"]["evidence"]["skipped"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(out["result"]["evidence"]["skipped"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     // External occupied cell is never stripped, so the interruption is not retried.
     let first = fill_failure("out_of_reach", vec![change_at(0)], vec![theirs]);
     let (out, calls) = run_fill_case(vec![first], prior);
