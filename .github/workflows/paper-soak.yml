@@ -5,12 +5,13 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      full_wrapper:
+        description: 'Run the complete reference demo wrapper (no models, up to 90 minutes)'
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths:
-      - 'adapter/**'
-      - 'evals/**'
-      - '.github/workflows/paper-soak.yml'
 
 permissions:
   contents: read
@@ -262,3 +263,874 @@ jobs:
             spike-A.json
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
+
+  # Explicit acceptance run; keep the normal PR smoke budget unchanged.
+  full-wrapper:
+    if: github.event_name == 'workflow_dispatch' && inputs.full_wrapper
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 90
+    env:
+      BIND: '127.0.0.1'
+    steps:
+      - name: Select owned fixture state
+        run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/full-wrapper-paper" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-wrapper-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Complete wrapper acceptance (no suite omissions or models)
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD | tee "$RUNNER_TEMP/full-wrapper-source.txt"
+          timeout --kill-after=30s 85m demo/run.sh 2>&1 | tee "$RUNNER_TEMP/full-wrapper.log"
+      - name: Stop owned fixture and verify closed ports
+        if: always()
+        shell: bash
+        run: |
+          demo/server.sh down
+          demo/server.sh status
+          python3 - <<'PY'
+          import socket
+          for port in (25665, 25675, 25680):
+              with socket.socket() as sock:
+                  sock.settimeout(1)
+                  if sock.connect_ex(('127.0.0.1', port)) == 0:
+                      raise SystemExit(f'owned fixture port remains open: {port}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-wrapper-${{ github.sha }}
+          # Do not upload fixture config/token files or raw authenticated frames.
+          path: |
+            ${{ runner.temp }}/full-wrapper-source.txt
+            ${{ runner.temp }}/full-wrapper.log
+            adapter/build/test-results/test/*.xml
+          if-no-files-found: error
+
+  # One owned fresh Paper measurement per head. Known prose-only changes report
+  # success without booting Paper; unknown paths run the gate (fail closed).
+  regression-gate-physical:
+    needs: story-comparison
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    env:
+      CRAFTMAX_FILL_AREA: 'true'
+      CRAFTMAX_GATE_BASE: origin/main
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Select physical measurement (diff errors fail, never skip)
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "CRAFTMAX_STATE=$RUNNER_TEMP/regression-paper" >> "$GITHUB_ENV"
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
+            node evals/gate/physical-paths.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "physical=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prose-only pass (offline gate still required)
+        if: steps.scope.outputs.physical == 'false'
+        run: echo "Known prose-only diff; physical score inputs unchanged."
+      - uses: actions/cache@v4
+        if: steps.scope.outputs.physical == 'true'
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-physical-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install recorded gate dependencies
+        if: steps.scope.outputs.physical == 'true'
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Build reference adapter
+        if: steps.scope.outputs.physical == 'true'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+      - name: Start fresh owned Paper
+        if: steps.scope.outputs.physical == 'true'
+        run: demo/server.sh up
+      - name: Regress delayed elevated spawn before measuring scores
+        if: steps.scope.outputs.physical == 'true'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes CRAFTMAX_ISOLATION_PAPER=1 node --test --test-name-pattern='elevated mine spawn' evals/jobs/isolation-paper.test.mjs
+      - uses: actions/download-artifact@v4
+        if: steps.scope.outputs.physical == 'true'
+        with:
+          name: complete-story-baseline
+          path: evals/out/sharded
+      - name: Gate recorded scores (PR smoke, full on main/dispatch)
+        if: steps.scope.outputs.physical == 'true'
+        run: |
+          eval "$(demo/server.sh env)"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke
+          else
+            CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          fi
+      - name: Stop owned Paper
+        if: always() && steps.scope.outputs.physical == 'true'
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.physical == 'true'
+        with:
+          name: regression-scorecard-physical
+          path: |
+            evals/out/scorecard.json
+            evals/out/jobs.json
+            evals/out/stories.json
+            ${{ runner.temp }}/regression-paper/paper.log
+          if-no-files-found: error
+
+  # Fast PR Paper smoke (~90s): verifies real Paper boot + core wire contract on PRs.
+  # Extended proxy/program/story/soak acceptance lives in paper-soak.yml.
+  paper-smoke:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Build adapter jar
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Start Paper with the adapter
+        run: demo/server.sh up
+      - name: Owner replies against Paper (fixed model-port replies, no live model)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
+      - name: Core wire and menu smoke suites (connection, bodies, kill, menu)
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.demo.json \
+            --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper survival block-state extension smoke
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
+      - name: Extracted conformance kit preview (not isolated self-test)
+        run: |
+          demo/kit.sh
+          mkdir "$RUNNER_TEMP/conformance-kit"
+          tar -xzf dist/craftmax-conformance-0.1.0.tar.gz -C "$RUNNER_TEMP/conformance-kit"
+          KIT="$RUNNER_TEMP/conformance-kit/craftmax-conformance-0.1.0"
+          npm --prefix "$KIT/driver" ci --ignore-scripts --no-audit --no-fund
+          node "$KIT/driver/kit/run.mjs" --list > "$RUNNER_TEMP/kit-checks.jsonl"
+          eval "$(demo/server.sh env)"
+          node "$KIT/driver/kit/run.mjs" --config "$PWD/driver/conformance/config.demo.json" --suite connection --out "$RUNNER_TEMP/kit-report"
+      - name: Stop Paper
+        if: always()
+        run: demo/server.sh down
+      - name: Paper creative block-state and entity movement smoke
+        env:
+          CRAFTMAX_CREATIVE_HELPER: 'true'
+          CRAFTMAX_ENFORCE_CLAIMS: 'false'
+          CRAFTMAX_STATE: ${{ runner.temp }}/paper-creative-block-states
+        run: |
+          trap 'demo/server.sh down' EXIT
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
+          node --test driver/smoke/entity-movement.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-smoke-logs
+          path: |
+            ~/.cache/craftmax/server/paper.log
+            ${{ runner.temp }}/paper-creative-block-states/paper.log
+            dist/craftmax-conformance-0.1.0.tar.gz
+            ${{ runner.temp }}/kit-report/
+            ${{ runner.temp }}/kit-checks.jsonl
+          if-no-files-found: ignore
+
+  # Parallel full conformance on main, scheduled runs, and manual dispatch.
+
+  # Parallel full conformance on main, scheduled runs, and manual dispatch.
+  paper-conformance-shard:
+    env:
+      CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      CRAFTMAX_CREATIVE_HELPER: ${{ matrix.shard == 'interact-modern' && 'true' || 'false' }}
+      CRAFTMAX_PROVENANCE_BROADCAST: ${{ matrix.shard == 'provenance' && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
+      # Only the owner-team shard needs two persistent helpers.
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # All build transports run CB-5, including its real two-minute expiry check.
+    # ws/build also runs restart recovery and ten path worlds. Keep other shards at 15m.
+    timeout-minutes: ${{ matrix.shard == 'build' && 30 || 15 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        transport: [ws, wss, tls]
+        shard: [core, interaction, build, advanced, tools, saved-jobs]
+        include:
+          - shard: core
+            suites: "--suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight"
+            extra: ""
+          - shard: interaction
+            suites: "--suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite menu --suite villager --suite limits --suite opening --suite away"
+            extra: ""
+          - shard: build
+            suites: "--suite build --suite golem"
+            extra: ""
+          - shard: advanced
+            suites: "--suite optional --suite haul --suite mine"
+            extra: ""
+          - shard: tools
+            suites: "--suite faults --suite mcp --suite examples"
+            extra: "node driver/demo/allay-demo.mjs && node --test driver/conformance/provenance.test.mjs"
+          - shard: saved-jobs
+            suites: ""
+            extra: ""
+          - shard: interact-modern
+            transport: ws
+            suites: ""
+            extra: ""
+          - shard: provenance
+            transport: ws
+            suites: ""
+            extra: ""
+          - shard: border
+            transport: ws
+            suites: ""
+            extra: ""
+          - shard: owner-team
+            transport: ws
+            suites: ""
+            extra: ""
+            owner_team: "node evals/jobs/run.mjs --only owner-team"
+          - shard: world-replay
+            transport: ws
+            suites: ""
+            extra: ""
+            world_replay: "node --test evals/replay/world-paper.test.mjs"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Build adapter jar
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Enable observation-only WSS interaction capture
+        if: matrix.transport == 'wss' && matrix.shard == 'interaction'
+        run: |
+          mkdir -p "$RUNNER_TEMP/wss-close"
+          echo "CRAFTMAX_CLOSE_EVIDENCE=$RUNNER_TEMP/wss-close" >> "$GITHUB_ENV"
+          echo "CRAFTMAX_CLOSE_DIAGNOSTIC=$RUNNER_TEMP/wss-close/client.jsonl" >> "$GITHUB_ENV"
+          echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
+      - name: Start Paper with the adapter
+        run: demo/server.sh up
+      - name: Native optional interact receipts, neighbor output and releases
+        if: matrix.shard == 'interact-modern'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_INTERACT_PAPER=1 node --test connector/paper/interact.test.mjs
+      - name: Committed provenance plugin-channel acceptance and disabled control
+        if: matrix.shard == 'provenance'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/conformance/provenance-broadcast.test.mjs
+          demo/server.sh down
+          CRAFTMAX_PROVENANCE_BROADCAST=false demo/server.sh up
+          CRAFTMAX_EXPECT_BROADCAST=false node --test driver/conformance/provenance-broadcast.test.mjs
+      - name: Install Connector for typed build conformance
+        if: matrix.shard == 'build'
+        run: npm --prefix connector ci --no-audit --no-fund
+      - name: Run conformance shard (${{ matrix.shard }})
+        if: matrix.suites != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.demo.json --transport ${{ matrix.transport }} ${{ matrix.suites }}
+      - name: Owned reference starting-world replay and physical negative controls
+        if: matrix.world_replay != ''
+        run: |
+          npm --prefix evals ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes ${{ matrix.world_replay }}
+      - name: Native loaded-only outline border proof
+        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/outline-proof.test.mjs
+      - name: Recorded owner-team same-suite shared versus independent calls
+        if: matrix.owner_team != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" ${{ matrix.owner_team }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.owner_team != ''
+        with:
+          name: owner-team-trials
+          path: evals/out/owner-team.json
+          if-no-files-found: error
+      - name: Build reconciliation after lost receipts and owned server restart
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_BUILD_RESUME_PAPER=1 node --test evals/jobs/build-resume-paper.test.mjs
+      - name: Haul reconciliation after lost receipts and owned server restart
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_HAUL_RESUME_PAPER=1 node --test evals/jobs/haul-resume-paper.test.mjs
+      - name: Saved path reference worlds (walking golem, ten cases)
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_PATH_DISPOSABLE=yes CRAFTMAX_PATH_REPORT="$RUNNER_TEMP/path-worlds.json" node --test driver/bench/golem.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.shard == 'build' && matrix.transport == 'ws'
+        with:
+          name: path-reference-worlds
+          path: ${{ runner.temp }}/path-worlds.json
+          if-no-files-found: error
+      - name: Two-server border and four-crossing haul (Velocity reference fixture)
+        if: matrix.shard == 'border'
+        env:
+          JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+          PAPER_XMX: 1G
+        run: npm --prefix driver run conformance -- --suite border
+      - name: Storage memory across runtime sessions (recorded replies)
+        if: matrix.shard == 'advanced'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STORAGE_PAPER=1 node --test evals/jobs/storage-paper.test.mjs
+      - name: Run extra shard check (${{ matrix.shard }})
+        if: matrix.extra != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          ${{ matrix.extra }}
+      - name: Saved haul, mine and build job scorecard (advanced shard)
+        if: matrix.shard == 'saved-jobs'
+        run: |
+          npm --prefix evals ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes timeout 5m bash scripts/check.sh jobs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.shard == 'saved-jobs'
+        with:
+          name: saved-haul-jobs-${{ matrix.transport }}
+          path: |
+            evals/out/jobs.json
+            evals/out/scorecard-jobs.json
+          if-no-files-found: error
+      - name: Stop Paper
+        if: always()
+        run: demo/server.sh down
+      - name: Preserve final WSS interaction lifecycle
+        if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
+        run: python3 demo/capture-close.py "${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" "$CRAFTMAX_CLOSE_EVIDENCE" failure
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
+        with:
+          name: wss-interaction-close-evidence
+          path: ${{ runner.temp }}/wss-close/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: paper-shard-${{ matrix.transport }}-${{ matrix.shard }}-logs
+          path: ~/.cache/craftmax/server/paper.log
+          if-no-files-found: ignore
+
+  # Two-Paper basement proof owns fresh mesh servers; never extend PR smoke.
+
+  # Two-Paper basement proof owns fresh mesh servers; never extend PR smoke.
+  paper-golem:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PAPER_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install offline dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Build reference adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon --max-workers=2 jar -x test
+      - name: Recorded underground cross-server job, custody, native fault and replay
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          node evals/jobs/run.mjs --only golem
+      - name: Preserve actual golem summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-trials
+          path: evals/out/golem-candidate.json
+          if-no-files-found: ignore
+
+  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on main/schedule/dispatch.
+  # Separate heavy job: never add multi-minute team timing to PR smoke.
+
+  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on main/schedule/dispatch.
+  # Separate heavy job: never add multi-minute team timing to PR smoke.
+  paper-team:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PAPER_XMX: 1G
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install offline mind and driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --no-audit --no-fund
+      - name: Build reference adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon --max-workers=2 jar -x test
+      - name: Start owned Paper
+        run: demo/server.sh up
+      - name: Same-owner team construction and fair paired timing
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only team
+      - name: Walking typed mine precursor (not full basement acceptance)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only walk-mine
+      - name: Level-ground walking haul and nine-slot cargo (not basement acceptance)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only walk-haul
+      - name: Underground basement excavation, escape, haul and fail-stop (Part of 63 only)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only basement
+      - name: Recorded owner basement chat, private replies, return-follow and stop (Part of 63 only)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only basement-owner
+      - name: Preserve actual trial summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: team-trials
+          path: |
+            evals/out/team.json
+            evals/out/basement.json
+            evals/out/basement-owner.json
+          if-no-files-found: ignore
+      - name: Stop owned Paper
+        if: always()
+        run: demo/server.sh down
+
+  # Offline archive + reference and one-rule mutant; kept out of fast PR smoke.
+  kit-qualification-shard:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, interaction, policy, border, golem, tools]
+        variant: [reference, version-check-disabled]
+    env:
+      CRAFTMAX_KIT_GROUP: ${{ matrix.group }}
+      CRAFTMAX_KIT_VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Loopback-only extracted-kit reference and mutant qualification
+        # Reserve time for teardown and always-upload before the job deadline.
+        timeout-minutes: 18
+        run: |
+          export TRIVY="$(bash connector/security/install-trivy.sh)"
+          CRAFTMAX_SCAN_IMAGE=1 bash demo/kit-selftest.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-${{ matrix.group }}-${{ matrix.variant }}
+          path: dist/kit-qualification/
+          if-no-files-found: error
+
+  kit-qualification:
+    needs: kit-qualification-shard
+    if: always() && !cancelled()
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit-*
+          path: dist/kit-qualification
+      - name: Require every shard and exact complete reference/mutant verdict
+        env:
+          SHARD_RESULT: ${{ needs.kit-qualification-shard.result }}
+        run: |
+          test "$SHARD_RESULT" = success
+          node demo/kit-selftest-verify.mjs dist/kit-qualification --aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-qualification
+          path: dist/kit-qualification/
+          if-no-files-found: error
+
+  # Actual100-body dual-Paper restart is deliberately outside PR smoke.
+
+  # Actual100-body dual-Paper restart is deliberately outside PR smoke.
+  paper-connector-restart:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-restart-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Build and exercise100 actual helpers across two disposable Paper servers
+        env:
+          CRAFTMAX_RESTART_OUT: ${{ runner.temp }}/connector-restart
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+          npm --prefix connector run paper:restart
+          node connector/paper/verify-restart.mjs "$CRAFTMAX_RESTART_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connector-restart-evidence
+          path: ${{ runner.temp }}/connector-restart/
+          if-no-files-found: error
+
+  # Credential/membership proof owns one disposable server, never PR smoke.
+
+  # Credential/membership proof owns one disposable server, never PR smoke.
+  paper-connector-mesh:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and exercise mesh discovery and token rotation
+        env:
+          CRAFTMAX_MESH_OUT: ${{ runner.temp }}/connector-mesh
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+          npm --prefix connector run paper:mesh
+          node connector/paper/verify-mesh.mjs "$CRAFTMAX_MESH_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connector-mesh-evidence
+          path: ${{ runner.temp }}/connector-mesh/
+          if-no-files-found: error
+
+  # Separate Fabric job: never add this work to the fast Paper smoke budget.
+
+  # Separate Fabric job: never add this work to the fast Paper smoke budget.
+  fabric-26-4-smoke:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      FABRIC_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Fabric adapter on Java 25
+        run: |
+          echo "CRAFTMAX_STATE=$RUNNER_TEMP/craftmax-fabric-fixture" >> "$GITHUB_ENV"
+          python3 demo/test_fabric_server.py
+          bash -n demo/fabric-server.sh
+          export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+          (cd adapter/fabric && ./gradlew --no-daemon --max-workers=2 check test jar)
+          npm --prefix driver ci --no-audit --no-fund
+          node --test driver/test/owner-physics.test.mjs
+      - name: Start disposable Fabric 26.4 and pinned owner proxy
+        run: demo/fabric-server.sh up
+      - name: Allay MVP conformance (all thirteen suites, no model)
+        run: |
+          eval "$(demo/fabric-server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.fabric.json --suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight --suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite limits --suite opening
+      - name: Creative placement recovery regression
+        run: |
+          demo/fabric-server.sh down
+          export CRAFTMAX_STATE="$RUNNER_TEMP/craftmax-fabric-bench"
+          export CRAFTMAX_FABRIC_PROFILE=creative-sandbox
+          trap 'demo/fabric-server.sh down' EXIT
+          demo/fabric-server.sh up
+          eval "$(demo/fabric-server.sh env)"
+          CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test --test-concurrency=1 driver/conformance/bench-approach.test.mjs driver/conformance/tree-approach.test.mjs driver/conformance/fountain-approach.test.mjs driver/conformance/cottage-approach.test.mjs
+          CRAFTMAX_CONFIG="$PWD/driver/conformance/config.fabric.json" node --test driver/smoke/fountain-water.test.mjs
+      - name: Stop owned Fabric and proxy
+        if: always()
+        run: demo/fabric-server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fabric-26-4-evidence
+          path: |
+            ${{ env.CRAFTMAX_STATE }}/fabric.log
+            ${{ env.CRAFTMAX_STATE }}/proxy.log
+            ${{ env.CRAFTMAX_STATE }}/install.log
+            ${{ env.CRAFTMAX_STATE }}/fabric/config/craftmax/actions.jsonl
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric.log
+            ${{ runner.temp }}/craftmax-fabric-bench/proxy.log
+            ${{ runner.temp }}/craftmax-fabric-bench/install.log
+            ${{ runner.temp }}/craftmax-fabric-bench/fabric/config/craftmax/actions.jsonl
+          if-no-files-found: ignore
+
+  connector-security:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            driver/package-lock.json
+            connector/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install connector and runtime dependencies
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
+      - name: Connector dependency audit, bounded fuzz and secret boundary
+        run: |
+          npm --prefix connector audit --omit=dev
+          python3 -m pip install pip-audit==2.10.1
+          python3 -m pip_audit -r connector/runtime/requirements.txt --no-deps --disable-pip
+          bash scripts/check.sh secrets
+          node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs
+          export TRIVY="$(bash connector/security/install-trivy.sh)"
+          python3 connector/security/scan.py
+
+  adapter-slow:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-adapter-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-adapter-${{ runner.os }}-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - name: Install driver and mesh Connector for Java endpoint integration
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Paced 10k-action endpoint qualification
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon test --tests com.softmax.craftmax.adapter.wire.PacedEndpointTest
+
+  driver-slow:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm --prefix sdk/js ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix driver ci --no-audit --no-fund
+      - name: Real-timer transport ping-drop conformance and product-hosts subprocess tests
+        run: node --test driver/test-slow/client-endpoint-ping.test.mjs driver/test/product-hosts.test.mjs
+      - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
+        run: ops/load/run.sh --scenario alerts
+      - name: Bounded wire load harness checks (no physical capacity claim)
+        run: node --test ops/load/*.test.mjs
+      - name: Fleet view 1000-helper socket and read-only page checks (no Paper/model)
+        run: node --test ops/fleet/*.test.mjs
+
+  minds-slow:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: minds/package-lock.json
+      - name: Minds SIGKILL durable process recovery soak
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          node --test minds/test/recovery-runtime.test.js
+
+  evals-evidence:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: evals/package-lock.json
+      - name: D1b exact-source Paper evidence and bounded-reader stall tests
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix evals ci --no-audit --no-fund
+          node --test evals/test/d1b-product-evidence.test.mjs evals/test/action-stalls.test.mjs evals/build-quality/test/paper-runner.test.mjs

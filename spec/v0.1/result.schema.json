@@ -259,6 +259,7 @@
             "smelted",
             "lit",
             "harvested",
+            "vein_mined",
             "sown",
             "explored",
             "attacked",

@@ -49,8 +49,10 @@ test('pre-restart snapshots are unique, retain old bytes and audit identity, exc
 });
 
 test('CI enables diagnostics before boot only for WSS interaction and uploads only on failure',()=>{
-  const workflow=readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
-  const shard=workflow.slice(workflow.indexOf('  paper-conformance-shard:'),workflow.indexOf('  paper-stories-and-soak:'));
+  const workflow=readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8');
+  const start=workflow.indexOf('  paper-conformance-shard:');
+  const end=workflow.indexOf('  paper-golem:',start);
+  const shard=workflow.slice(start,end);
   const enable=shard.indexOf('- name: Enable observation-only WSS interaction capture');
   assert.ok(enable>=0 && enable<shard.indexOf('- name: Start Paper with the adapter'));
   assert.match(shard.slice(enable),/if: matrix.transport == 'wss' && matrix.shard == 'interaction'/);
