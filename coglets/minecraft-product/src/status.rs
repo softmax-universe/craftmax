@@ -1,6 +1,6 @@
 //! Mission status vocabulary and planner-claim completion judgement.
 use crate::{Disposition, Job};
-use crate::receipts::receipt_complete;
+use crate::receipts::{receipt_complete, receipt_done};
 use serde_json::Value;
 
 /// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
@@ -150,6 +150,9 @@ pub(crate) fn tree_invalidated(row: &Value) -> Value {
     }
     if let Some(saved) = row.get("tree_invalidated") { return saved.clone(); }
     if receipt_complete(row) { return Value::Array(Vec::new()); }
+    // Companion compaction keeps only a prefix of `changed`; a truncated non-done mutation may have
+    // committed omitted tree cells, so fail closed instead of trusting the retained prefix.
+    if row["outcome"]["truncated"] == true && !receipt_done(row) { return Value::Bool(false); }
     let cells: Vec<Value> = row["outcome"]["result"]["evidence"]["changed"].as_array()
         .into_iter().flatten().filter_map(|cell| {
             Some(serde_json::json!([cell["pos"]["x"].as_i64()?, cell["pos"]["y"].as_i64()?, cell["pos"]["z"].as_i64()?]))

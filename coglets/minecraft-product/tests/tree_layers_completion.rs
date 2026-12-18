@@ -334,3 +334,23 @@ fn partial_overwrite_of_a_trunk_log_is_not_a_contiguous_trunk() {
             "{status}/{skipped}: {}", state["active"]["validation_errors"]);
     }
 }
+
+// #1147 review: companion compaction truncates `changed` to a prefix, so a timed-out clear whose
+// retained prefix omits the trunk log must fail closed rather than leave the trunk looking contiguous.
+#[test]
+fn truncated_partial_clear_fails_closed_for_tree_completion() {
+    for op_status in ["timed_out", "failed"] {
+        let mut h = start("Build a Christmas tree.");
+        full_tree(&mut h);
+        plan(&mut h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"fill_area","args_json":
+            json!({"x":340,"y":77,"z":6,"x2":345,"y2":80,"z2":9,"block":"minecraft:red_wool"}).to_string()}}));
+        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","truncated":true,"result":{
+            "status":op_status,"code":"deadline","evidence":{"truncated":true,"changed":[{"pos":{"x":300,"y":70,"z":0}}]}}}).to_string()}), CORR).unwrap();
+        done(&mut h, true);
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "{op_status}");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(state["active"]["validation_errors"].to_string().contains("exceeds bounded evidence budget"),
+            "{op_status}: {}", state["active"]["validation_errors"]);
+    }
+}
