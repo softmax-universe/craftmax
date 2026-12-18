@@ -271,19 +271,20 @@ fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach(
     let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
     let arrived = json!({"status": "done", "code": "arrived"});
     let mut replies = vec![rej("out_of_reach")];
-    for _ in 0..6 {
+    for _ in 0..7 {
         replies.extend([arrived.clone(), rej("out_of_reach")]);
     }
     replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
     let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
     assert_eq!(out["result"]["code"], "placed");
-    assert_eq!(calls.len(), 15);
+    assert_eq!(calls.len(), 17);
     for (pair, (x, y, z)) in calls[1..].chunks_exact(2).zip([
         (343, 79, 8),
         (344, 79, 8),
         (342, 79, 8),
         (343, 79, 9),
         (343, 79, 7),
+        (343, 76, 8),
         (343, 80, 8),
         (345, 78, 8),
     ]) {
@@ -294,7 +295,7 @@ fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach(
         );
         assert_eq!(
             pair[0]["params"]["deadline_s"],
-            if pair[0]["params"]["args"]["y"] == 79 {
+            if pair[0]["params"]["args"]["y"] == 79 || pair[0]["params"]["args"]["y"] == 76 {
                 1
             } else {
                 15
@@ -328,12 +329,12 @@ fn christmas_tree_side_approach_retries_below_canopy() {
         out["result"]["code"], "placed",
         "recovery must try a viewpoint below the canopy"
     );
-    assert_eq!(calls.len(), 15);
+    assert_eq!(calls.len(), 17);
     assert_eq!(
-        calls[13]["params"]["args"],
+        calls[15]["params"]["args"],
         json!({"x": 346, "y": 78, "z": 8, "r": 1})
     );
-    assert_eq!(calls[14]["params"]["args"], args);
+    assert_eq!(calls[16]["params"]["args"], args);
     assert!(calls.iter().all(|c| c["params"]["body"] == "h_1"));
 }
 
@@ -342,20 +343,20 @@ fn layered_foliage_retries_below_an_occluding_upper_tier() {
     let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
     let arrived = json!({"status": "done", "code": "arrived"});
     let mut replies = vec![rej("out_of_reach")];
-    // Refuse five interior stances, overhead, then four target-height
+    // Refuse six interior stances, overhead, then four target-height
     // sides before allowing the first lower side below the upper tier.
-    for _ in 0..10 {
+    for _ in 0..11 {
         replies.extend([arrived.clone(), rej("out_of_reach")]);
     }
     replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
     let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
     assert_eq!(out["result"]["code"], "placed");
-    assert_eq!(calls.len(), 23);
+    assert_eq!(calls.len(), 25);
     assert_eq!(
-        calls[21]["params"]["args"],
+        calls[23]["params"]["args"],
         json!({"x": 345, "y": 77, "z": 8, "r": 1})
     );
-    assert_eq!(calls[22]["params"]["args"], args);
+    assert_eq!(calls[24]["params"]["args"], args);
 }
 
 #[test]
@@ -432,12 +433,13 @@ fn christmas_tree_approach_deadline_does_not_start_four_more_flights() {
             deadline.clone(),
             deadline.clone(),
             deadline.clone(),
+            deadline.clone(),
             deadline,
         ],
     );
     assert_eq!(
         calls.len(),
-        7,
+        8,
         "an exhausted flight must return to the planner, not renew its deadline at every fallback"
     );
     // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
@@ -450,7 +452,7 @@ fn fountain_pedestal_recovers_below_completed_stone_bowl() {
     let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
     let arrived = json!({"status": "done", "code": "arrived"});
     let mut replies = vec![rej("out_of_reach")];
-    for _ in 0..5 {
+    for _ in 0..6 {
         replies.push(json!({"status": "timed_out", "code": "deadline"}));
     }
     // The owned Fabric fountain-approach test proves these elevated rays
@@ -461,12 +463,12 @@ fn fountain_pedestal_recovers_below_completed_stone_bowl() {
     replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
     let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
     assert_eq!(out["result"]["code"], "placed");
-    assert_eq!(calls.len(), 18);
+    assert_eq!(calls.len(), 19);
     assert_eq!(
-        calls[16]["params"]["args"],
+        calls[17]["params"]["args"],
         json!({"x": 5, "y": 79, "z": 0, "r": 1})
     );
-    assert_eq!(calls[17]["params"]["args"], args);
+    assert_eq!(calls[18]["params"]["args"], args);
 }
 
 #[test]
