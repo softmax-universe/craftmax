@@ -248,6 +248,15 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
             if overlaps(prior_op, a) { reopened = true; break; }
         }
         if reopened { continue; }
+        // Lookahead plans are staged behind the live flight. A removal there
+        // may reopen these cells before the staged fill is dispatched.
+        if let Some(flight) = job.flight.as_ref().filter(|f| !f.survey) {
+            if let Ok(a) = serde_json::from_str::<Value>(&flight.args_json) {
+                let mut pending = Vec::new();
+                primitive_calls(&flight.op, &a, &mut pending);
+                if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
+            }
+        }
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);

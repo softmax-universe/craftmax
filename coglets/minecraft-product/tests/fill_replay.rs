@@ -354,3 +354,23 @@ fn different_material_overlay_cannot_reopen_occupied_floor() {
         }
     }
 }
+#[test]
+fn overlapping_clear_lookahead_stages_refill_until_receipt() {
+    for status in ["done", "failed"] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Build floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        decision(&mut h, &corr, json!([{"skill":"clear_area","args_json":json!({"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()}]));
+        let clear_id = h.actions.last().unwrap().id.clone();
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "refill waits for clear");
+        h.event(BODY, "body.receipt", json!({"action_id":clear_id,"outcome_json":json!({"source":"actor","result":{"status":status}}).to_string()}), &corr).unwrap();
+        if status == "failed" {
+            // Failure handling discards the staged queue and replans.
+            plan(&mut h, &corr, FILL);
+        }
+        assert!(acts(&h) > acted, "possibly partial removal licenses repair, status={status}");
+    }
+}
