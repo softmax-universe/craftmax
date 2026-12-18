@@ -86,3 +86,13 @@ Merge group: full scope/`complete-story-baseline`, `changes.full_suite=true` for
 - Factory: companion README/pin/tests; sandbox≠Paper.
 - Resident: `examples/coglet-companion/README.md`, `test/resident-product.test.mjs`. WAL rebuilds verified chat/product≠authority/outbox; durable trace. Writers fence roster/online owner; vanished binding clears. Fixture≠physical.
 - Membership≠AST; no-refresh scope/guards: `session-gotchas.md`.
+- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutations, not authority. Latest input wins; reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
+
+- NUCR: 506 frozen negatives (75 instruction/replan, 12 Java DemoModerator). Local javac/java required; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only; validate pin; retain original 419-row byte hash.
+
+- Census: `node scripts/check-send-site-membership.mjs`; register all non-test modules (offline too); full AST census.
+- Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
+- Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
+
+- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. Pending actions cannot speak Done before receipts. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
+

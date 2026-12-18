@@ -1,6 +1,7 @@
 //! Native actor program runners (`build_plan`, `clear_area`, `level_area`) and bounded Fabric step execution.
-use super::approach::call_with_approach;
+use super::approach::{Cell, call_with_approach_with_prior, cell_key};
 use super::*;
+use std::collections::BTreeSet;
 
 pub(super) fn deadline_s(op: &str) -> u64 {
     match op {
@@ -66,17 +67,59 @@ fn bound_actor_outcome(outcome: &mut Value) {
     }
 }
 
-fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
+fn incomplete_done_code(
+    op: &str,
+    receipt: &Value,
+    inner: &Value,
+    benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> Option<String> {
     if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
         return Some("truncated".into());
     }
+    // A fill/blueprint overlapping cells this program already placed is a
+    // self-overlap; `occupied` on any other cell is a real obstruction.
+    let self_overlap = |cell: &Value| {
+        matches!(op, "mc.fill_area" | "mc.blueprint")
+            && cell["code"].as_str() == Some("occupied")
+            && cell_key(&cell["pos"]).is_some_and(|k| prior_placed_cells.contains(&k))
+    };
     inner["evidence"]["skipped"].as_array().and_then(|skipped| {
         skipped
             .iter()
+            .filter(|cell| !self_overlap(cell))
             .filter_map(|cell| cell["code"].as_str())
             .find(|code| !benign_skips.contains(code))
             .map(str::to_owned)
     })
+}
+
+/// A `mc.place` onto a cell this program already placed is benign self-overlap.
+fn is_self_overlap_place(
+    op: &str,
+    args: &Value,
+    status: Option<&str>,
+    inner: &Value,
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> bool {
+    let occupied = match status {
+        Some("rejected") => inner["code"].as_str() == Some("occupied"),
+        Some("failed") => {
+            inner["code"].as_str() == Some("occupied")
+                || (inner["code"].as_str() == Some("interrupted")
+                    && inner["note"].as_str() == Some("occupied"))
+        }
+        _ => false,
+    };
+    occupied && op == "mc.place" && cell_key(args).is_some_and(|k| prior_placed_cells.contains(&k))
+}
+
+fn changed_cells(inner: &Value) -> impl Iterator<Item = Cell> + '_ {
+    inner["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| cell_key(&c["pos"]))
 }
 
 fn step_failure_evidence(
@@ -126,6 +169,7 @@ pub(super) async fn dispatch_checked_step(
     total_steps: usize,
     cells_changed: u64,
     benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
     action: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
@@ -140,8 +184,17 @@ pub(super) async fn dispatch_checked_step(
                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
             ));
         };
-        let result =
-            call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        let result = call_with_approach_with_prior(
+            fabric,
+            op,
+            &body,
+            args,
+            &action["id"],
+            telemetry,
+            paused,
+            prior_placed_cells,
+        )
+        .await;
         let receipt = match result {
             Ok(v) => v,
             Err(ref err) if super::is_superseded_dispatch(err) => {
@@ -184,9 +237,20 @@ pub(super) async fn dispatch_checked_step(
                     .map(|c| c.len() as u64)
             })
             .unwrap_or(0);
+    if is_self_overlap_place(
+        op,
+        args,
+        receipt_status(&receipt),
+        &inner,
+        prior_placed_cells,
+    ) {
+        return Ok((inner, cells_changed));
+    }
     match receipt_status(&receipt) {
         Some("done") => {
-            if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
+            if let Some(skip_code) =
+                incomplete_done_code(op, &receipt, &inner, benign_skips, prior_placed_cells)
+            {
                 return Err(actor_outcome(
                     "needs_help",
                     Some(&skip_code),
@@ -230,6 +294,7 @@ async fn run_steps(
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
     let mut changed = Vec::new();
+    let mut prior_placed_cells = BTreeSet::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         match dispatch_checked_step(
             &op,
@@ -239,6 +304,7 @@ async fn run_steps(
             total,
             cells_changed,
             &["already_air", "filtered"],
+            &prior_placed_cells,
             action,
             telemetry,
             paused,
@@ -247,6 +313,17 @@ async fn run_steps(
         .await
         {
             Ok((inner, next_cells)) => {
+                match op.as_str() {
+                    "mc.place" | "mc.fill_area" | "mc.blueprint" => {
+                        prior_placed_cells.extend(changed_cells(&inner));
+                    }
+                    "mc.clear_area" => {
+                        for cell in changed_cells(&inner) {
+                            prior_placed_cells.remove(&cell);
+                        }
+                    }
+                    _ => {}
+                }
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
                 }

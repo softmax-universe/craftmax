@@ -111,3 +111,30 @@ fn fountain_blueprints_may_reach_the_last_interior_cell() {
             "blueprint ending at 305,87,17 must dispatch (actor={actor})");
     }
 }
+
+// #1056: the live run stacked solid 7x7 platforms at y+2..y+4 (gaze y 76 -> floors at
+// 78/79/80) leaving the ground layer (y 77) as air; the spout water fell and spread
+// across all of y 77 to the audit window's outer face ("build exceeds audit clearance").
+#[test]
+fn fountain_floor_lifted_off_the_ground_layer_is_rejected_before_dispatch() {
+    for bad in [fill(297, 78, 9, 303, 78, 15, "minecraft:stone_bricks"),
+        fill(297, 79, 9, 303, 79, 15, "minecraft:stone_bricks"),
+        json!({"skill":"place","args_json":json!({"x":300,"y":77,"z":12,"block":"minecraft:water"}).to_string()})] {
+        let mut h = MemoryHost::default();
+        let req = fountain_job(&mut h);
+        decide(&mut h, &req, json!([bad]));
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "ground-flooding fountain must not dispatch");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        let reason = prompt["plan_validation_errors"][0]["reason"].as_str().unwrap();
+        assert!(reason.contains("fountain_floor_not_on_ground") || reason.contains("fountain_water_on_ground"), "{reason}");
+    }
+}
+
+#[test]
+fn fountain_floor_on_the_first_layer_above_ground_still_dispatches() {
+    let mut h = MemoryHost::default();
+    let req = fountain_job(&mut h);
+    decide(&mut h, &req, json!([fill(296, 77, 8, 302, 77, 14, "minecraft:stone_bricks"),
+        fill(299, 78, 11, 299, 78, 11, "minecraft:stone_bricks")]));
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "floor at gaze y + 1 must dispatch");
+}
