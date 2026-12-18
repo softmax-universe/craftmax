@@ -58,3 +58,34 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
     assert_eq!(calls[1]["params"]["deadline_s"], 1);
     assert_eq!(calls[2]["params"]["args"]["y"], 78);
 }
+
+/// Review of #1123: at the world ceiling the first stance is already lateral, so
+/// it must keep the full recovery allowance (a slow flight is not a timeout).
+#[test]
+fn ceiling_area_lateral_stance_keeps_full_flight_allowance() {
+    let args = json!({"x": 342, "y": 318, "z": 6,
+        "x2": 346, "y2": 319, "z2": 10, "block": "minecraft:spruce_leaves"});
+    let mut side = false;
+    let (out, calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        Value::Null,
+        args,
+        move |req| {
+            if req["method"] == "mc.goto" {
+                side = true;
+                return json!({"status": "done", "code": "arrived"});
+            }
+            if side {
+                json!({"status": "done", "code": "area_filled",
+                    "evidence": {"changed": [], "completed": 0, "skipped": []}})
+            } else {
+                json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+                    "evidence": {"changed": [], "completed": 0, "skipped": []}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::from_millis(1),
+    );
+    assert_eq!(out["result"]["status"], "done", "{calls:?}");
+    assert!(calls[1]["params"]["deadline_s"].as_u64().unwrap() > 1, "{calls:?}");
+}

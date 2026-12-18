@@ -494,7 +494,15 @@ async fn call_with_approach_budget(
     // #1122: the area's overhead center can be occluded by existing foliage.
     // Bound that first flight too, so a confirmed timeout leaves the cardinal
     // tier-height stances reachable under the same recovery allowance.
-    let short_probes = if reach && matches!(op, "mc.fill_area" | "mc.clear_area") {
+    // Only a genuine overhead stance is probed briefly. At the world ceiling
+    // `approach_target` already selects a lateral stance, which keeps its full
+    // recovery allowance.
+    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+        && candidates.first().and_then(|c| c["y"].as_i64()).is_some_and(|stance_y| {
+            let top = [args["y"].as_i64(), args["y2"].as_i64()].into_iter().flatten().max();
+            top.is_some_and(|top| stance_y > top)
+        });
+    let short_probes = if reach && overhead_area {
         1
     } else {
         interior_probes
