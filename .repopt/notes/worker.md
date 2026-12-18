@@ -27,6 +27,13 @@ Azalea: azalea-owner README.
 - Required: [main continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), active.
 - Recovery: above cell/west Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; physical `driver/conformance/bench-approach.test.mjs`≠curriculum.
 - Mood outranks HUD clear.
+- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
+- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
+- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. `cargo test -p craftmax-minecraft-product --test output_contract`: offline parity.
+- `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
+- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
+- Placement rails/tests: `adapter/placement-rails.md`.
+- Legacy Fast JS deleted; generic Fast belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
 - Required: [preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
 - Co-builder: Stop before release; unknown fences; nearby walkers. Creative break/use protected; no negative hardness. Fabric creative clears block entities; registry follows neighbor defaults; geometry.rs.

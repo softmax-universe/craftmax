@@ -212,3 +212,17 @@ test('hallway clear_area run past 3x the base budget settles instead of timing o
   assert.equal(report.results[0].status, 'completed', JSON.stringify(report));
   assert.ok(Date.now() - started > 3000, 'build outlasted the old 3x progress cap');
 });
+// #951: the L2 `stories` repeat of #949 — mixed-outcome fill_area receipts kept arriving past
+// the old 3x progress cap, then the runner's cleanup Stop produced the trailing `interrupted` receipt.
+test('stories episode with steady receipts past 3x the base budget settles instead of timing out (#951)', async t => {
+  const output = mkdtempSync(join(tmpdir(), 'stories-951-'));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const { started, deck } = storiesDeck({ workMs: 3600, receiptsWhileBusy: true });
+  const report = await run({ episode: 'stories', output, timeoutMs: 1000 }, {
+    ownedFixture: true, deck, player: { gaze: async () => {} }, latencyBudget: { submit_to_first_action_ms: 20000 },
+  });
+  assert.doesNotMatch(JSON.stringify(report), /Observation timed out/);
+  assert.equal(report.results[0].id, 'stories');
+  assert.equal(report.results[0].status, 'completed', JSON.stringify(report));
+  assert.ok(Date.now() - started > 3000, 'build outlasted the old 3x progress cap');
+});

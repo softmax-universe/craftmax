@@ -292,3 +292,15 @@ fn malformed_inline_briefs_or_batches_are_rejected_before_any_effect() {
         assert_eq!(acts(&h),0);
     }
 }
+// #960: L1 christmas-tree first action took 20,320ms (> 20,000ms budget) because
+// the planner serialized the whole tree before the first dispatch.
+#[test]
+fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_budget() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["Model output time counts toward that budget", "at most 8 steps",
+        "follow-up batches after receipts", "a bounded first batch for multi-layer builds", "never serialize the whole structure before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing first-batch latency guidance: {rule}");
+    }
+}
