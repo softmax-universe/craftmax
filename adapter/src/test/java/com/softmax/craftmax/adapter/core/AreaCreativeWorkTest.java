@@ -131,4 +131,30 @@ class AreaCreativeWorkTest {
         assertEquals(0,unclaimed.results.size());
         assertTrue(claimChecks[0]<150_000,"unclaimed layer scans must stay bounded at fastLimit=64, got "+claimChecks[0]);
     }
+    /** Records the naturalOnly flag carried by every dig primitive the clear issues. */
+    static class FlagWorld extends CreativeWorld {
+        final boolean creative; final List<Boolean> flags=new ArrayList<>();
+        FlagWorld(boolean creative){this.creative=creative;}
+        public boolean creativeClear(){return creative;}
+        public String check(Action a,String old){
+            if(a.op().equals("mc.dig"))flags.add(Boolean.TRUE.equals(a.args().get("naturalOnly")));
+            return super.check(a,old);
+        }
+    }
+    @Test void creativeBlocksFilteredClearDemolishesCraftedBlocksButEveryOtherShapeStaysNaturalOnly() {
+        record Case(boolean creative,Object blocks,boolean crafted){}
+        for(Case c:List.of(new Case(true,List.of("minecraft:oak_planks","minecraft:oak_log"),true),
+                new Case(false,List.of("minecraft:oak_planks","minecraft:oak_log"),false),
+                new Case(true,null,false),new Case(true,List.of(),false))) {
+            FlagWorld w=new FlagWorld(c.creative());w.boundary=100;
+            w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+            w.world.put(new AreaWork.Cell(1,1,0),"minecraft:oak_log");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));
+            if(c.blocks()!=null)args.put("blocks",c.blocks());
+            w.submit(action("mc.clear_area",args));w.tick(3);
+            // An empty filter matches nothing, so it may issue no digs; any dig must stay natural-only.
+            if(!(c.blocks() instanceof List<?> l && l.isEmpty()))assertFalse(w.flags.isEmpty(),c.toString());
+            assertTrue(w.flags.stream().allMatch(f->f==!c.crafted()),c.toString()+w.flags);
+        }
+    }
 }
