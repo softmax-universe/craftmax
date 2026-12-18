@@ -68,7 +68,8 @@ test('resident overview/chat/trace execute native product and recover committed 
     const p = await processReady(['--daemon', join(root, 'state'), '127.0.0.1:0'], {
       CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
       CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions`,
-      CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_MODEL_KEY: 'fixture-model-token'
+      CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_MODEL_KEY: 'fixture-model-token',
+      CRAFTMAX_FAST_MODEL: 'gpt-5.4-nano'
     });
     const endpoint = `http://${p.ready.listen}`;
     const ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
