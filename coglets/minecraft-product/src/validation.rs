@@ -232,7 +232,8 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
                 && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
             let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
                 .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
-            intersects && !inside_hollow && !inside_target_hollow && !excludes_material
+            let same_material = matches!(op, "mc.fill_area" | "mc.blueprint") && a["block"] == args["block"];
+            intersects && !inside_hollow && !inside_target_hollow && !excludes_material && !same_material
         });
         let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
             && a["block"] == args["block"]

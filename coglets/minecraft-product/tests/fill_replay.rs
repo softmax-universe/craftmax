@@ -312,3 +312,24 @@ fn filtered_clear_must_match_completed_material() {
         }
     }
 }
+#[test]
+fn same_material_subset_does_not_reopen_completed_fill() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let subset = json!({"block":"minecraft:oak_planks","x":393,"x2":393,"y":81,"y2":81,"z":9,"z2":9}).to_string();
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":subset},{"skill":"fill_area","args_json":FILL}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            plan(&mut h, &corr, &subset);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            let acted = acts(&h);
+            plan(&mut h, &corr, FILL);
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}
