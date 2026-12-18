@@ -1508,6 +1508,27 @@
       }
     ]
   },
+  "evals/colympics/wool-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "54cf44332774845a8f3198aeb58ca5b23f5a65cacb02d99739af901087be78ba",
+    "callsSignature": "141ac175da7bcb55a50496164ed06b1d62f6f1ea849dff0d1f0304ce9b3ffd85",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "4652eac794057f2219feabd2dc250cabbd5ee579d0d29825981aac05adf2f7f7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/counterfactual/audit.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5d8408ef523a4cc27e55937ae550fb76130a9c8dc6771b15fc978fa054ecc24a",
@@ -2700,6 +2721,14 @@
         "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
       }
     ]
+  },
+  "evals/graders/index.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a7767719067672f43861429ad869879e90cd30e0e5430778addbb4fcb2345ac8",
+    "callsSignature": "3814f1d2e4ef863f0a04f73e25b8aabafccfbd76396768911919d982a3079fe4",
+    "callCount": 45,
+    "sendSites": [],
+    "imports": []
   },
   "evals/harbor/follow-stationary/verify.mjs": {
     "classification": "fixture-only",
@@ -8111,9 +8140,9 @@
   },
   "evals/stories/product-gol01-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "45960a62bfc61c0c9e8d03189925fcc2444c2582f159cff25735e4f7ee799be7",
-    "callsSignature": "9ade61e9e5c37379da3d615d28b46f85b903fab1c42136fdda7243df668a1e6d",
-    "callCount": 129,
+    "executableSignature": "6892b5be74f48c30c3ef38ec3f234ac0176f709b4839ffafe41c2e9ceb0c5de0",
+    "callsSignature": "ae374e45f825a7443cb4254ef5f45f76200146bbfe4a4dbd4e37f944ca642aa0",
+    "callCount": 142,
     "sendSites": [
       {
         "context": "<module>/migrateGol01Owner",
@@ -8170,6 +8199,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "af1ec473db270720537378a7938ada6d8f912b431674a06ed2df6bd67cd3ef17"
       },
       {
         "kind": "ImportDeclaration",

@@ -31,6 +31,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private final Predicate<Location> claimed;
     private final Function<UUID, String> playerId;
     private final Function<UUID, String> dataClass;
+    private final ServerEvidence evidence;
+    private final Supplier<AuditEvents.Binding> binding;
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
     private final java.util.function.Consumer<RuntimeException> terrainFailure;
@@ -39,12 +41,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
                Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure) {
-        this(plugin,entity,inventory,owner,claimed,playerId,dataClass,terrain,terrainPort,terrainFailure,null,null);
+        this(plugin, entity, inventory, owner, claimed, playerId, dataClass, terrain, terrainPort, terrainFailure, null, () -> null, null, null);
     }
     BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
                Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure,
                ProvenanceLedger provenance, String bodyId) {
+        this(plugin, entity, inventory, owner, claimed, playerId, dataClass, terrain, terrainPort, terrainFailure, null, () -> null, provenance, bodyId);
+    }
+    BlockWorld(AdapterPlugin plugin, Mob entity, HelperInventory inventory, Supplier<Player> owner,
+               Predicate<Location> claimed, Function<UUID, String> playerId, Function<UUID, String> dataClass,
+               FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure,
+               ServerEvidence evidence, Supplier<AuditEvents.Binding> binding, ProvenanceLedger provenance, String bodyId) {
+        this.evidence = evidence; this.binding = binding;
         this.provenance=provenance; this.bodyId=bodyId;
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
@@ -292,6 +301,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         boolean dig=a.op().equals("mc.dig");
         boolean creativeMode = creative();
         ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
+        int cobbleBefore = cobblestone(before);
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
         var placement = dig ? null : (creativeMode || a.args().containsKey("state") ? orientedData(material, a) : material.createBlockData());
         // Survival breaking: the whole post-break inventory (vanilla drops, worn tool), or a refusal before any callback.
@@ -331,6 +341,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             else HelperInventory.remove(before,used,1);
             inventory.write(before);
         }
+        if (evidence != null && dig) evidence.mined(binding.get(), b, old.getType(), Math.max(0, cobblestone(inventory.snapshot()) - cobbleBefore));
+        else if (evidence != null) evidence.place(binding.get(), b);
         rememberMutation(b); record(b,dig);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
         // hand so the independent client agrees with inventory/state even on 63 -> 64.
@@ -340,6 +352,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Map<String,Object> evidence=new LinkedHashMap<>();
         evidence.put("changed",List.of(Map.of("pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),"from",old.getType().getKey().toString(),"to",material.getKey().toString())));
         evidence.put("held",held()); return new Result("done",dig?"broken":"placed","",evidence);
+    }
+    private static int cobblestone(ItemStack[] slots) {
+        return Arrays.stream(slots).filter(s -> s != null && s.getType() == Material.COBBLESTONE).mapToInt(ItemStack::getAmount).sum();
     }
     void rememberMutation(Block block) {
         Location target = block.getLocation();
@@ -563,6 +578,10 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(dig && griefs(b)) return "protected";
         if(!active.getAsBoolean()) return "interrupted";
         b.setBlockData(desired,false); inventory.write(after);
+        if (evidence != null) {
+            if (desired.getMaterial().isAir()) evidence.mined(binding.get(), b, old.getType(), 0);
+            else evidence.place(binding.get(), b);
+        }
         rememberMutation(b); record(b,dig);
         return null;
     }

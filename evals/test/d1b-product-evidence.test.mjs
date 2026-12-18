@@ -52,6 +52,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['PR594-before-server-event-evidence','d405e1cc','d1b-pr594-before-server-events.jsonl'],
  ['main-before-director-evidence-isolation','862751fd','d1b-main-862751fd-product-stories.jsonl'],
  ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
  ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
@@ -213,6 +214,10 @@ for(const [original,artifact,artifactRef] of [
  ['be72f383','d1b-product-stories.jsonl','be72f383'],
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
+ // Preserve actual Flightdeck-retirement executions before server-event integration.
+ ['9b049890','d1b-product-stories.jsonl','af2284ce'],
+ // Preserve actual server-event executions before the piston provenance correction.
+ ['bd5d1590','d1b-product-stories.jsonl','bd5d1590'],
  // Preserve retirement qualification before optional hazard source integration.
  ['f599028b','d1b-product-stories.jsonl','f599028b'],
  // Preserve real prior captures at their original source identities.
@@ -225,6 +230,12 @@ for(const [original,artifact,artifactRef] of [
  ['650b1658','d1b-product-stories.jsonl','650b1658'],
  // Preserve provenance-overlay qualification before the world-tape schema addition.
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
+ // Preserve main's real executions before mesh port selection requalification.
+ ['68345936','d1b-pre-gol01-ports-product-stories.jsonl'],
+ // Preserve both branches' qualifications before this main integration.
+ ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9'],
+ ['77ce4832','d1b-product-stories.jsonl','77ce4832'],
+ ['50c424951','d1b-product-stories.jsonl','50c424951'],
  // Preserve perception qualification before the world-tape schema integration.
  ['62985f6b','d1b-product-stories.jsonl','3db5c334'],
  // Retain historical world-tape, waterline and pre-Fabric-parity executions.
@@ -235,23 +246,45 @@ for(const [original,artifact,artifactRef] of [
  ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
  // Preserve #909's qualification before #512 added the server-health source/schema.
  ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
+ // Preserve main's #926 recapture before mesh port selection requalification.
+ ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve approved fountain qualification before clearAir batching integration.
  ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
  // Preserve #926 main capture before perception/container-memory integration.
- ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
  // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve both pre-integration captures; only fresh combined-source executions are current.
+ ['ec6b6723','d1b-product-stories.jsonl','ec6b6723'],
+ ['474147fd','d1b-product-stories.jsonl','474147fd'],
+ // Preserve main's capture before the PR594 server-evidence (Hello policyRevision / AuditEvents) sources.
+ ['8673f5964','d1b-product-stories.jsonl','8673f5964'],
+ // Preserve both prior real capture sets before the post-#979 mesh-port integration.
+ ['a11bac646','d1b-product-stories.jsonl','a11bac646'],
+ ['76112eea','d1b-product-stories.jsonl','76112eea'],
+ // Preserve both exact-source capture sets before the latest main integration.
+ ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
+ ['3a9180abb','d1b-product-stories.jsonl','3a9180abb'],
+ // Preserve the real pre-AreaWork integration capture before refreshing assembled sources.
+ ['0da518ff5','d1b-product-stories.jsonl','0da518ff5'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
  // Preserve main's #979 fresh capture before perception/container-memory integration.
  ['95aec5f7','d1b-product-stories.jsonl','95aec5f7'],
  // Preserve both sides of the conflict-only main integration before fresh executions.
  ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
- ['3a9180ab','d1b-product-stories.jsonl','3a9180ab'],
  // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
- ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
- // Preserve main's #1049 capture before the perception/container-memory conflict-only integration.
- ['506d25a0a','d1b-product-stories.jsonl','506d25a0a']
+ // Preserve both branches' real captures before conflict-only integration.
+ ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
+ ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
+  ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
+  ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
+  // Preserve main's real captures before the PR594 server-evidence sources were integrated.
+  ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
+  ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
+  // Preserve PR594's real capture on the previous merged sources.
+  ['743670a0f','d1b-product-stories.jsonl','743670a0f']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

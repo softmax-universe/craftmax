@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {runProductLauncher} from './product-launcher.mjs';
 import {once} from 'node:events';
+import net from 'node:net';
 import {AgentSession} from '../../driver/src/agent-session.mjs';
 import {Rcon} from '../../driver/src/rcon.mjs';
 import {joinOwner} from '../../driver/src/owner.mjs';
@@ -14,6 +15,28 @@ import {command,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {fixtureStep} from './product-fixture-control.mjs';
 const root=new URL('../../',import.meta.url);
 const read=file=>fs.readFileSync(file,'utf8').trim();
+// demo/mesh.sh binds base + these offsets on 127.0.0.1.
+export const MESH_PORT_OFFSETS=[0,1,10,15,100,101,110,115,200];
+// Linux ephemeral ports start at 32768; stay below so runner traffic cannot take a mesh port.
+export const MESH_PORT_CEILING=32768,MESH_PORT_START=29665,MESH_PORT_STEP=250,MESH_PORT_FLOOR=20000;
+export function canBind(port,host='127.0.0.1'){
+ return new Promise(resolve=>{
+  const srv=net.createServer();
+  srv.once('error',()=>resolve(false));
+  srv.listen({port,host,exclusive:true},()=>srv.close(()=>resolve(true)));
+ });
+}
+export async function freeMeshBasePort({bind=canBind}={}){
+ const bases=[];
+ for(let b=MESH_PORT_START;b+200<MESH_PORT_CEILING;b+=MESH_PORT_STEP)bases.push(b);
+ for(let b=MESH_PORT_START-MESH_PORT_STEP;b>=MESH_PORT_FLOOR;b-=MESH_PORT_STEP)bases.push(b);
+ for(const base of bases){
+  let ok=true;
+  for(const o of MESH_PORT_OFFSETS)if(!await bind(base+o)){ok=false;break;}
+  if(ok)return String(base);
+ }
+ throw new Error(`no free contiguous mesh port block below ${MESH_PORT_CEILING}`);
+}
 export function meshCommand(command,env,{signal,timeout=540000}={}){
  return runProductLauncher('bash',['demo/server.sh',command,'--mesh'],{cwd:root,env,signal,timeout});
 }
@@ -25,7 +48,7 @@ export async function productGol01Fixture(t,{dataClass,cells,signal}){
  assert.ok(['minor','adult'].includes(dataClass));
  assert.equal(process.env.CRAFTMAX_MESH_MANIFEST,undefined,'GOL01 must own fresh servers, not adopt a prepared mesh');
  const state=fs.mkdtempSync(path.join(tmpdir(),'product-gol01-paper-'));
- const env={...process.env,CRAFTMAX_STATE:state,CRAFTMAX_MESH_STATE:state,MESH_BASE_PORT:process.env.BORDER_BASE_PORT??'49665',BIND:'127.0.0.1'};
+ const env={...process.env,CRAFTMAX_STATE:state,CRAFTMAX_MESH_STATE:state,MESH_BASE_PORT:process.env.BORDER_BASE_PORT??await freeMeshBasePort(),BIND:'127.0.0.1'};
  const f={state,rcons:{},sessions:{},observers:[],side:'a',ownerLines:[],foreign:[]};
  const wait=(start,dispose,own)=>fixtureStep(signal,start,dispose,own);
  const stopTraffic=()=>{for(const s of Object.values(f.sessions))s.close();f.o?.quit();for(const o of f.observers)o.quit();};

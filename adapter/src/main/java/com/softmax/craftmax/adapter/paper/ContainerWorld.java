@@ -16,11 +16,17 @@ import org.bukkit.util.Vector;
 /** Bounded, server-thread transfers. No inventory data is read before claim/reach
  * gates; all protection callbacks precede a snapshot-checked atomic commit. */
 final class ContainerWorld implements ContainerWork.Port {
+    private final ServerEvidence evidence;
+    private final Supplier<AuditEvents.Binding> binding;
     private final Mob body;
     private final HelperInventory inventory;
     private final Supplier<Player> owner;
     private final Predicate<Location> claimed;
     ContainerWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed) {
+        this(body, inventory, owner, claimed, null, () -> null);
+    }
+    ContainerWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed, ServerEvidence evidence, Supplier<AuditEvents.Binding> binding) {
+        this.evidence = evidence; this.binding = binding;
         this.body=body; this.inventory=inventory; this.owner=owner; this.claimed=claimed;
     }
     private ItemStack hand() { return body.getEquipment().getItemInMainHand(); }
@@ -249,6 +255,7 @@ final class ContainerWorld implements ContainerWork.Port {
             if(remainder.getAmount()==0) selected.get(i).remove(); else selected.get(i).setItemStack(remainder);
         }
         inventory.write(next);
+        if (evidence != null) evidence.pickup(binding.get(), exemplar.getType().getKey().toString(), moved);
         return moved("picked_up",exemplar,moved);
     }
     private boolean eligible(Item item,Player player) {

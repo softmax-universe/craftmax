@@ -52,6 +52,7 @@ class TaskAuthorityPaperTest extends HelperBodiesFixture {
         target = mock(Block.class);
         when(world.getBlockAt(1,77,0)).thenReturn(target);
         when(target.getLocation()).thenAnswer(c -> new Location(world,1,77,0));
+        when(target.getWorld()).thenReturn(world); when(world.getUID()).thenReturn(UUID.randomUUID());
         when(target.getType()).thenReturn(Material.STONE);
         BlockState state = mock(BlockState.class); when(state.getType()).thenReturn(Material.STONE);
         when(target.getState()).thenReturn(state);
