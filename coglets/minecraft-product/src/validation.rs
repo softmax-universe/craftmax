@@ -65,6 +65,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
+        if let Some(gap) = crate::status::bench_gap(job, construction) {
+            return Err(format!("bench_incomplete: a bench is not complete ({gap}); place the missing blocks (four corner log supports, a plank seat over the whole footprint including the row beneath the back, a plank back above it) and re-inspect before claiming done"));
+        }
     }
     Ok((decision, call))
 }
