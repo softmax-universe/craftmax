@@ -307,6 +307,31 @@ impl Progress {
     }
 }
 
+/// Interior stances beneath the centre of a single-layer `mc.fill_area` /
+/// `mc.clear_area` (a roof or ceiling), three then two cells below the layer.
+fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    if args["y2"].as_i64().is_some_and(|y2| y2 != y) || y >= 318 {
+        return Vec::new();
+    }
+    let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let (mid_x, mid_z) = (
+        clamp_xz(mid(x, args["x2"].as_i64())),
+        clamp_xz(mid(z, args["z2"].as_i64())),
+    );
+    [y.saturating_sub(3), y.saturating_sub(2)]
+        .into_iter()
+        .map(|sy| json!({"x": mid_x, "y": sy.clamp(-64, 319), "z": mid_z, "r": 1}))
+        .collect()
+}
+
 /// Cardinal stances around an area's bounds at its (normalized) top and middle height.
 fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
@@ -422,6 +447,18 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
+    // #1125: a flat area layer (the roof of a small enclosed cottage) has no
+    // open overhead or side stance, and a blocked overhead flight spends the
+    // whole recovery allowance before the interior is tried. Probe the
+    // interior column beneath the layer's centre first, with the same bounded
+    // one-second probes used for placements.
+    let thin_area_probes = if reach {
+        thin_area_interior_targets(op, args)
+    } else {
+        Vec::new()
+    };
+    let thin_area_probe_count = thin_area_probes.len();
+    candidates.extend(thin_area_probes);
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
@@ -489,7 +526,7 @@ async fn call_with_approach_budget(
     {
         candidates.len().min(6)
     } else {
-        0
+        thin_area_probe_count
     };
     // #1122: the area's overhead center can be occluded by existing foliage.
     // Bound that first flight too, so a confirmed timeout leaves the cardinal
