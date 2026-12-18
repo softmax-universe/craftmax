@@ -174,10 +174,13 @@ fn three_log_trunk_with_unreached_top_log_is_not_completion_evidence() {
     assert_eq!(h.models.len(), before + 1, "planner must receive tree_incomplete feedback");
     let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(state["active"]["validation_errors"][0]["reason"].as_str().unwrap().contains("at least four"));
-    // Repair: a different action (the identical rejected one is set aside) lands the fourth log.
+    // Repair: a different action lands the fourth log, so the trunk gate no longer bounces the claim.
+    // (The earlier unretried out_of_reach receipt still settles as needs_help, never answered.)
     fill(&mut h, "minecraft:spruce_log", [344, 80, 8], [344, 81, 8]);
+    let before = h.models.len();
     done(&mut h, true);
-    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+    assert_eq!(h.models.len(), before, "four-log trunk must not be bounced as tree_incomplete");
+    assert_eq!(last_report(&h).as_deref(), Some("needs_help"));
 }
 
 #[test]
