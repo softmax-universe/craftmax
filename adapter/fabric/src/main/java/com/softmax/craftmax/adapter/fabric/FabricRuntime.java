@@ -256,7 +256,7 @@ final class FabricRuntime implements ActionHandler {
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
     }
     void state(FabricBody b) {
-        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.statePending = !b.cadence.publish(endpoint.statePerSMax(), () -> {
             Object origin=connection; long generation=b.generation();
             var snapshot=b.state(); // Host age-class callbacks can retire this body.
             if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
@@ -337,7 +337,7 @@ final class FabricRuntime implements ActionHandler {
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || current==null || !current.entity().equals(b.helper.entity())) continue;
             b.tickBody();
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
-            if(ticks%20==0 && connection!=null) state(b);
+            if((b.statePending || ticks%20==0) && connection!=null) state(b);
             if(!current(b)) continue;
             b.hud.tick(ticks);
             if(!current(b)) continue; // Cosmetic claim checks may synchronously retire the body too.

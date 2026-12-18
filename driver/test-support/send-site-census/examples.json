@@ -295,17 +295,17 @@
   },
   "examples/flightdeck/ui/telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4f2d0e84ef1ef8740e50f265da9b34afcf511fa5616dae952b890518c0b39bc9",
-    "callsSignature": "37fa1773eeaa53ebaa88cba55fc69c6ecad03c0c08bfdb17000f1e126d756302",
-    "callCount": 157,
+    "executableSignature": "0cda787451272848a89604cbc6eeeff49396b75890a85782489f41f13768415e",
+    "callsSignature": "f8f57dedca211f0da4342f144e580da6e22d815c1ba581f0a42dcdfce178c65b",
+    "callCount": 160,
     "sendSites": [],
     "imports": []
   },
   "examples/flightdeck/ui/views.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c0c7e51c2e007ef876b11509992c4a080523c6f42b8243d5576e34202fc09dc9",
-    "callsSignature": "f73a3bee4eabf13d9a7b026465b15e7bffa1df55e454b25a89a20f77f5b0265b",
-    "callCount": 473,
+    "executableSignature": "d1955c48c121e9e3f04f2c29c5ba4ff7fa8db6f7e9218e0db795efbc95531793",
+    "callsSignature": "c10e42abeed2aa3d93e756367eae5cd8f8e55336e4dca125c7f20f9ef1b4033f",
+    "callCount": 485,
     "sendSites": [],
     "imports": []
   },

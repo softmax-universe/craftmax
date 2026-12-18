@@ -18,6 +18,7 @@ use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, ti
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
 mod ingress;
+mod obs_sync;
 mod pcm;
 
 #[derive(Deserialize)]
@@ -416,10 +417,12 @@ struct Owner {
     paused: bool,
     admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
     telemetry: crate::telemetry::Shared,
+    obs_sync: obs_sync::Tracker,
 }
 impl Owner {
     fn reopen_if_latched(&mut self) -> Result<()> {
         if self.embedding.companion.is_none() {
+            self.obs_sync.reset();
             self.embedding
                 .handle(Request::Reopen { _id: Value::Null })?;
         }
@@ -433,6 +436,9 @@ impl Owner {
         correlation: &Value,
         payload: &Value,
     ) -> Result<Value> {
+        if kind == "host.cancel" {
+            self.obs_sync.reset();
+        }
         self.seq += 1;
         let seq = self.seq;
         self.embedding.handle(Request::Event {
@@ -468,6 +474,7 @@ impl Owner {
                             .contains("pending guest events require explicit reconciliation")) =>
             {
                 self.reopen_if_latched()?;
+                self.obs_sync.reset();
                 self.embedding
                     .handle(Request::ResetProduct { _id: Value::Null })?;
                 self.dispatch_product_event(source, kind, correlation, payload)
@@ -537,6 +544,9 @@ impl Owner {
                 correlation,
                 payload,
             } => {
+                if kind == "host.cancel" {
+                    self.obs_sync.reset();
+                }
                 if kind == "world.observation" {
                     if let Some(wire) = payload["wire_json"]
                         .as_str()
@@ -549,11 +559,19 @@ impl Owner {
                         {
                             return Ok(json!({"ignored":"nonselected observation"}));
                         }
+                        let (epoch, live) = (telemetry.selection_epoch, &telemetry.state);
+                        self.obs_sync.record_if_live(&wire, epoch, live);
                     }
                 }
                 let result = self.reopen_if_latched().and_then(|()| {
+                    if kind == "body.receipt" {
+                        self.flush_before_receipt()?;
+                    }
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)
                 });
+                if result.is_err() && kind == "world.observation" {
+                    self.obs_sync.reset();
+                }
                 if result.is_err() && crate::guests::product_highwater(&self.embedding.root).is_ok()
                 {
                     let _ = self.reopen_if_latched();
@@ -573,9 +591,16 @@ impl Owner {
                 Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
-            Command::Guest { request } => self
-                .embedding
-                .handle(serde_json::from_value(request).map_err(|e| e.to_string())?),
+            Command::Guest { request } => {
+                let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
+                if matches!(
+                    request,
+                    Request::ResetProduct { .. } | Request::Reopen { .. }
+                ) {
+                    self.obs_sync.reset();
+                }
+                self.embedding.handle(request)
+            }
             Command::FabricAction { .. } => Err("Fabric action requires async adapter".into()),
             command => {
                 let (turn, kind, payload) = match command {
@@ -714,12 +739,10 @@ impl Owner {
                     }
                 }
                 if matches!(kind, "user.request" | "user.steer") {
-                    let state = self
-                        .telemetry
-                        .lock()
-                        .map_err(|_| "inspection poisoned")?
-                        .state
-                        .clone();
+                    let (epoch, state) = {
+                        let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                        (t.selection_epoch, t.state.clone())
+                    };
                     if !state.is_null() {
                         self.send_product_event_recoverable(
                             crate::guests::WORLD,
@@ -729,6 +752,7 @@ impl Owner {
                             false,
                             kind == "user.request",
                         )?;
+                        self.obs_sync.record(epoch, &state);
                     }
                 }
                 self.send_product_event_recoverable(
@@ -875,6 +899,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 paused: false,
                 admission,
                 telemetry: owner_telemetry.clone(),
+                obs_sync: Default::default(),
             };
             loop {
                 for result in owner.flight.fire_timers() {

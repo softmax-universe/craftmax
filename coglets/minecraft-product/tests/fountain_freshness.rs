@@ -63,9 +63,14 @@ fn settle_classified(intent: &str, corr: &str, brief: bool, requirement: Option<
         h.event(BODY, "body.receipt", json!({"action_id":id,
             "outcome_json":json!({"source":"adapter","result":result}).to_string()}), corr).unwrap();
     }
-    let id = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":id,
-        "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":requirement.map(|_| false)}).to_string()}), corr).unwrap();
+    // #1010: a no-placement done claim is bounced back to the planner a bounded number of times
+    // before it settles, so the planner repeats the claim until a report appears.
+    for _ in 0..4 {
+        let id = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":id,
+            "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":requirement.map(|_| false)}).to_string()}), corr).unwrap();
+        if h.actions.iter().rev().find(|a| a.capability == "product.report").is_some_and(|a| a.args["status"].as_text() != Some("planning")) { break; }
+    }
     h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap().args["status"].as_text().unwrap().into()
 }
 
