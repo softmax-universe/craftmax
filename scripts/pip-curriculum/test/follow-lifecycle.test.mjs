@@ -15,9 +15,9 @@ async function fixture(t, { episode = 'follow-me', failMove = false, refuseStop 
   let paused = false, ackPending = false, polls = 0;
   const deck = {
     overview: async () => {
-      // The Slow ack lands on the lateAck-th observation after the follow request,
-      // i.e. after the point where the old code sent Stop; Stop cancels it first.
-      if (ackPending && ++polls >= lateAck) { ackPending = false; o.chat.push({ id: 'late-ack', role: 'cogent', text: 'Following you.' }); }
+      // The Slow ack lands on the 4th overview after the last waypoint. The old code sent
+      // Stop on the 3rd (observe + Stop's own binding check), so Stop cancelled the ack.
+      if (ackPending && (episode !== 'follow-me' || moves.length >= 3) && ++polls >= lateAck) { ackPending = false; o.chat.push({ id: 'late-ack', role: 'cogent', text: 'Following you.' }); }
       return structuredClone(o);
     },
     get: async () => ({ entries: structuredClone(entries) }),
@@ -43,7 +43,7 @@ async function fixture(t, { episode = 'follow-me', failMove = false, refuseStop 
       return { accepted: true };
     },
   };
-  const report = await run({ ...(sequence ? { level: 'L0' } : { episode }), output, timeoutMs: 50 }, {
+  const report = await run({ ...(sequence ? { level: 'L0' } : { episode }), output, timeoutMs: lateAck ? 400 : 50 }, {
     ownedFixture: true, deck,
     player: { requireHelper: async () => {}, move: async delta => {
       moves.push(delta);
@@ -127,13 +127,13 @@ test('follow-dot unconfirmed Stop fails without replaying chat or Stop', async t
 });
 
 test('follow Stop waits for the Slow acknowledgement instead of cancelling it into a timeout (#1117)', async t => {
-  const { report, posts } = await fixture(t, { lateAck: LATE_ME });
+  const { report, posts } = await fixture(t, { lateAck: 4 });
   assert.equal(report.status, 'completed', JSON.stringify(report.results));
   assert.equal(posts.filter(p => p.path === '/api/chat').length, 1, 'never replay the owner request');
   assert.equal(posts.filter(p => p.value.op === 'stop').length, 1);
 });
 
 test('follow-standing Stop also waits for the acknowledgement (#1117)', async t => {
-  const { report } = await fixture(t, { lateAck: LATE_DOT, episode: 'follow-dot' });
+  const { report } = await fixture(t, { lateAck: 4, episode: 'follow-dot' });
   assert.equal(report.status, 'completed', JSON.stringify(report.results));
 });
