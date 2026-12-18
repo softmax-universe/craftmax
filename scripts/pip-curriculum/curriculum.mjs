@@ -7,7 +7,7 @@ const legacyLevels = Object.freeze([
   { id: 'L0', title: 'Reflex, 3D Flight & Multi-Helper', episodes: [
     say('come-here', 'come here', { check: 'near-owner' }),
     say('follow-me', 'follow me', { perturb: 'movement' }),
-    say('follow-dot', 'follow Dot', { requires: 'Dot' }),
+    say('follow-dot', 'follow Dot', { requires: 'Dot', perturb: 'follow-standing' }),
     say('bounce', 'fly away and bounce 5 times'), say('dance', 'do a little dance')] },
   { id: 'L1', title: 'Gaze Grounding & Small Objects', episodes:
     ['park-bench', 'stone-fountain', 'christmas-tree'].map(build) },
