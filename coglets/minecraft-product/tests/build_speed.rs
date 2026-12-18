@@ -87,6 +87,39 @@ fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
         assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
     }
 }
+// #897: recovered world evidence showed water escaping through an incomplete rim.
+// Prompt-contract coverage only; not live-model or fluid-simulation proof.
+#[test]
+fn fountain_requires_verified_containment_before_any_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "one-cell-wide perimeter only, not solid strips across the basin",
+        "receipt-confirmed closed rim before placing any water",
+        "a submitted plan or partial fill receipt does not prove containment",
+        "If any rim segment failed or is unobserved, repair and reobserve it first",
+    ] {
+        assert!(guidance.contains(rule), "missing pre-water containment rule: {rule}");
+    }
+}
+// #927: live receipts placed the central stone at B/B+1, but repeated
+// out-of-reach basin fills left B+2 air. Prompt-contract coverage only.
+#[test]
+fn fountain_spout_precedes_basin_fill_and_basin_fill_excludes_pedestal() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "place and receipt-confirm the elevated spout water before filling the basin",
+        "Exclude the central pedestal from basin fill regions",
+        "split the basin into strips around it",
+        "If a basin fill is interrupted with out_of_reach, reposition using observed reachable ground",
+        "retry only the remaining unconfirmed water cells, not the same whole fill",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain sequencing rule: {rule}");
+    }
+}
 #[test]
 fn fountain_guidance_preserves_minimum_basin_capacity() {
     // Issue #851: a pinched 5x5 round rim left only four water cells.
@@ -123,6 +156,21 @@ fn gaze_grounded_small_builds_skip_planning_before_first_action() {
         assert!(guidance.contains(rule), "missing latency guidance: {rule}");
     }
 }
+// #988: the L2 furnished cottage missed the 20s first-action budget because the
+// whole building was serialized before the first dispatch. Prompt-contract
+// coverage only (not live inference timing).
+#[test]
+fn furnished_cottage_first_response_is_a_bounded_batch() {
+    let (h, _) = start("Build a furnished cottage here with windows, a door, a bed, a table and chairs.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "multi-room or furnished building such as a cottage or house",
+        "at most 8 steps covering only the site clear, floor/foundation and first wall course",
+        "emit the remaining walls, windows, door, roof and furniture",
+        "never one whole-building batch before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing cottage first-batch rule: {rule}");
+    }
+}
 #[test]
 fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     let mut h = MemoryHost::default();
@@ -136,7 +184,7 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     assert_eq!(p["command_owner_snapshot"], snapshot);
     for rule in ["requires fresh construction", "not recognition, reuse or decoration",
         "command_owner_snapshot.looking_at.x,z", "fresh spruce_log trunk", "tiered spruce_leaves",
-        "visible decorations plus a topper", "Existing blocks or remembered builds do not satisfy",
+        "then visible decorations; the topper is already placed", "Existing blocks or remembered builds do not satisfy",
         "receipt-confirmed new placements", "For gaze-dependent requests such as build here",
         "Honor explicit target coordinates over gaze", "for an open-location request choose an observed suitable spot"] {
         assert!(p["instruction"].as_str().unwrap().contains(rule), "missing rule: {rule}");
@@ -160,6 +208,91 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
             "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
     }
     assert_eq!(h.models.len(), 2);
+}
+// #906: "tiered leaves" alone allowed sparse/one-sided foliage despite done
+// receipts. This checks the planner contract, not live inference or world quality.
+#[test]
+fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "at least four vertically contiguous spruce_log blocks",
+        "at least three distinct foliage heights",
+        "each foliage layer must extend in all four cardinal directions",
+        "face-connected to the trunk",
+        "lowest foliage radius at least two blocks",
+        "uppermost foliage radius smaller than the lowest",
+        "exclude the occupied central log from every leaf fill",
+        "Query the completed foliage layers before claiming completion",
+        "repair missing sides or heights",
+        "both red and yellow ornaments at least two blocks above the trunk base",
+    ] {
+        assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
+    }
+}
+// #928: presents were missing after reach refusals under the finished canopy.
+// Exercise the actual planner request; this is not live-model/world evidence.
+#[test]
+fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "build in this order: fresh spruce_log trunk above the confirmed surface, the glowstone star on top of the trunk's highest log, blue_wool presents, tiered spruce_leaves, then ornaments",
+        "Place at least two separate blue_wool presents at the trunk base",
+        "same height as the lowest trunk block",
+        "before building the overhanging foliage",
+        "reserve their cells outside the trunk and leaf fills",
+        "Query the presents as well as the foliage, both ornament colors and the glowstone topper",
+        "A refused placement or timed-out approach leaves that part unfinished",
+        "do not claim the tree is complete while any requested part is missing or unverified",
+    ] {
+        assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
+    }
+}
+// #984: independent verification refused "tree glowing star missing" after the
+// star was left for last and hit out_of_reach under the finished canopy.
+// Prompt-contract coverage, not live-model/world evidence.
+#[test]
+fn christmas_tree_planner_places_glowstone_star_before_foliage_and_retries_reach_refusals() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    let order = instruction.find("the glowstone star on top of the trunk's highest log, blue_wool presents, tiered spruce_leaves").expect("star must precede presents and foliage");
+    assert!(instruction[order..].contains("then ornaments. Place the glowstone star immediately after the trunk"));
+    assert!(!instruction.contains("then visible decorations plus a topper"));
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    assert!(guidance.contains("place the glowstone topper immediately after the trunk, before any foliage"));
+    assert!(!guidance.contains("foliage, ornaments and topper in follow-up batches"));
+    for rule in [
+        "on the top face of its highest log from a stance beside the trunk",
+        "an unplaced star fails independent verification",
+        "If the star placement is refused with out_of_reach",
+        "For occupied/protected refusals, report the obstruction rather than retrying goto",
+        "goto a reachable stance beside the trunk and retry it before any foliage",
+        "never finish the tree without a receipt-confirmed glowstone star",
+    ] {
+        assert!(instruction.contains(rule), "missing star placement guidance: {rule}");
+    }
+}
+// #918: recovered receipts had five leaf fills at y=78 and a second site
+// clear erased the first trunk/canopy. Prompt-contract coverage, not live proof.
+#[test]
+fn christmas_tree_planner_keeps_tier_heights_and_repairs_without_reclearing() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "set BOTH y and y2 to that tier's height",
+        "base_y+1, base_y+2 and base_y+3",
+        "Multiple leaf fills at the same y are still only one tier",
+        "Do not rerun site clearing after trunk or foliage placement",
+        "repair only the missing cells",
+        "A structure query with found:false is not proof of a completed tree",
+    ] {
+        assert!(instruction.contains(rule), "missing tier recovery rule: {rule}");
+    }
 }
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
@@ -198,4 +331,67 @@ fn malformed_inline_briefs_or_batches_are_rejected_before_any_effect() {
         decide(&mut h,&corr,d);
         assert_eq!(acts(&h),0);
     }
+}
+// #960: L1 christmas-tree first action took 20,320ms (> 20,000ms budget) because
+// the planner serialized the whole tree before the first dispatch.
+#[test]
+fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_budget() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["Model output time counts toward that budget", "at most 4 steps",
+        "follow-up batches after receipts", "a bounded first batch for multi-layer builds", "never serialize the whole structure before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing first-batch latency guidance: {rule}");
+    }
+}
+
+// #996: L1 stone-fountain admitted the prompt, then dispatched no action before
+// the 20s first-action gate (four retained runs, gate failed 22-26s after the
+// prompt). The guidance asked for a "complete" build_plan before the first
+// dispatch, so the whole fountain was serialized as model output first. Like
+// #960/#988/#999, bound the first response. Prompt-contract coverage only; not
+// live inference or Fabric latency proof.
+#[test]
+fn fountain_first_response_is_bounded_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["A fountain is multi-layer too (#996)", "at most 2 steps dispatched directly with no ground query round",
+        "build_brief omitted or under 240 bytes", "follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing fountain first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("in the complete build_plan, with water last"), "stale whole-fountain-before-first-dispatch instruction");
+}
+
+// #1042: after #1005 the L1 stone-fountain still missed the 20s first-action
+// gate (no action dispatched; only mc.stop at teardown). With a grounded gaze the
+// first response must skip the ground-query round trip and carry only the site
+// clear and sealed floor. Prompt-contract coverage only, not live latency proof.
+#[test]
+fn grounded_fountain_first_response_skips_query_round_and_stays_two_steps() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["when command_owner_snapshot.looking_at grounds the site (#1042)", "at most 2 steps dispatched directly with no ground query round",
+        "the site clear and the sealed stone basin floor", "the first rim course, remaining rim, pedestal, spout and water follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing grounded fountain first-action guidance: {rule}");
+    }
+    assert!(!guidance.contains("at most 4 steps covering only the site clear, the sealed stone basin floor and the first rim course"), "stale 4-step fountain first batch");
+}
+
+// #999: with an 8-step first batch plus a full inline brief the live first action
+// still took 21,201ms (> 20,000ms). Output-token volume before the first dispatch
+// must be bounded in both guidance and the output schema.
+#[test]
+fn christmas_tree_first_response_is_minimal_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["at most 4 steps", "site clear and the trunk or base", "set thought and reply to null",
+        "goal_title of at most 8 words", "omit build_brief or keep it under 240 bytes"] {
+        assert!(guidance.contains(rule), "missing first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("at most 8 steps covering only the site clear, trunk or base"), "stale 8-step tree first batch bound");
+    let brief = p["output"]["build_brief"].as_str().unwrap();
+    assert!(brief.contains("under 240 bytes") && brief.contains("counts model output time"), "{brief}");
 }

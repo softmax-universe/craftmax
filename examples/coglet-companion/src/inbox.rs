@@ -630,22 +630,29 @@ mod tests {
         {
             let mut host = Host::new().unwrap();
             host.provision(root.path(), "face", true).unwrap();
-            let first = host.event(root.path(), "face", event(1)).unwrap();
+            // The configured shared-room Face sleeps until a trusted presence
+            // update establishes a nearby human. Keep speech/replay assertions
+            // on subsequent events rather than bypassing that room policy.
+            let mut presence = event(1);
+            presence["kind"] = json!("face.presence");
+            presence["payload"] = json!({"near":[{"name":"Steve","dist":8}]});
+            host.event(root.path(), "face", presence).unwrap();
+            let first = host.event(root.path(), "face", event(2)).unwrap();
             assert_eq!(
                 first["committed"]["journal"]["actions"][0]["capability"],
                 "speech.speak_chunk"
             );
             assert_eq!(
-                host.event(root.path(), "face", event(1)).unwrap()["replayed"],
+                host.event(root.path(), "face", event(2)).unwrap()["replayed"],
                 true
             );
             assert_eq!(
-                host.event(root.path(), "face", event(2)).unwrap()["replayed"],
+                host.event(root.path(), "face", event(3)).unwrap()["replayed"],
                 false
             );
         }
         let mut host = Host::new().unwrap();
-        let replay = host.event(root.path(), "face", event(1)).unwrap();
+        let replay = host.event(root.path(), "face", event(2)).unwrap();
         assert_eq!(replay["replayed"], true);
         assert_eq!(replay["committed"]["journal"]["actions"], json!([]));
         std::fs::write(
@@ -653,7 +660,7 @@ mod tests {
             br#"{"latched":true}"#,
         )
         .unwrap();
-        assert!(host.event(root.path(), "face", event(3)).is_err());
+        assert!(host.event(root.path(), "face", event(4)).is_err());
     }
     #[test]
     fn admitted_unexecuted_inbox_is_not_rebound_after_restart() {

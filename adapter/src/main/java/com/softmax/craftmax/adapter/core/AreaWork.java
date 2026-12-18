@@ -66,6 +66,23 @@ public final class AreaWork {
     private List<Cell> cells;
     private final List<Object> changed=new ArrayList<>(),skipped=new ArrayList<>();
     private int cursor;
+    private int pass = 1, passChanged;
+    private final List<Cell> deferred = new ArrayList<>();
+    /** Only temporary support failures are retried; all other refusals stay terminal. */
+    private Result deferSupport(Cell cell) {
+        if (pass >= 3) return new Result("failed","interrupted","no_support",evidence());
+        deferred.add(cells.remove(cursor));
+        selectedCursor = frontierCursor = approachedCursor = -1;
+        return null;
+    }
+    private Result nextPass() {
+        if (cursor != cells.size() || deferred.isEmpty()) return null;
+        if (changed.size() == passChanged) return new Result("failed","interrupted","no_support",evidence());
+        cells.addAll(snake(deferred, false, body.position()));
+        deferred.clear(); pass++; passChanged = changed.size();
+        selectedCursor = frontierCursor = approachedCursor = -1;
+        return null;
+    }
     private BlockWork block;
     private FlightStepper approach;
     private Vec3 walkingApproach;
@@ -113,6 +130,8 @@ public final class AreaWork {
         approach = null; walkingApproach = null;
     }
     private Result completion() {
+        Result retry = nextPass();
+        if (retry != null) return retry;
         boolean collect=action.op().equals("mc.collect");
         int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
         return cursor==cells.size() || changed.size()>=requested ? new Result("done",switch(action.op()) {
@@ -180,7 +199,11 @@ public final class AreaWork {
             {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
             {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            {0,-2,0}
+            // Enclosed upper floors may have no above/level hover. Include
+            // lower side stances when furniture blocks the centre underneath;
+            // all candidates still pass roam, collision and LOS checks below.
+            {0,-2,0},{2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
+            {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2}
         };
         // A visible endpoint need not have a traversable route. Try each finite
         // candidate at most once per cell; never retry the same failed flight.
@@ -228,16 +251,26 @@ public final class AreaWork {
         boolean creativeClear=action.op().equals("mc.clear_area") && body.blocks().creativeClear();
         boolean creativePlace=Set.of("mc.fill_area","mc.blueprint").contains(action.op())
             && body.blocks().creativeAreaPlace();
-        int commits=0, fastSkips=0;
+        int commits=0, fastSkips=0, airSkips=0;
+        int airLimit = AreaWork.cellLimit(body.maxAreaCells());
         while (true) {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if (block != null && !body.claimedBlock(cells.get(cursor))) {
             block.cancel(); block = null;
             return skip(cells.get(cursor), "not_in_claim", active);
         }
-        // Skip up to 64 already_air / occupied / not_in_claim cells per tick so empty space costs zero ticks.
+        // Drain directly-ready cursor air cells in O(1) without O(N^2) selectCell() rescans;
+        // keep non-air / reordered fastSkips capped at 64 to bound per-tick server work.
         while (block == null && fastSkips < 64) {
             if (completion() != null) return completion();
+            if (action.op().equals("mc.clear_area") && !approaching() && airSkips < airLimit) {
+                Cell fastCell = cells.get(cursor);
+                if (body.claimedBlock(fastCell) && body.blocks().clearAir(probe(fastCell))) {
+                    Result r = skip(fastCell, "already_air", active);
+                    if (r != null) return r;
+                    airSkips++; continue;
+                }
+            }
             if(!approaching()) selectCell();
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
@@ -308,15 +341,28 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if(!dig && !air) {
+            // Flowing basin water is not a completed source-water fill. Let the
+            // creative native writer normalize it (or confirm an existing source)
+            // with the same reach, protection and commit-time checks as air.
+            boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
+                && "minecraft:water".equals(current);
+            if(!dig && !air && !sourceWater) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
+            // Only a creative, explicitly block-filtered clear may demolish crafted blocks;
+            // survival and unfiltered/level_area clears stay natural-only.
+            if(dig && !(creativeClear && action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty())) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;
+            if (!dig && "no_support".equals(gate)) {
+                Result retry = deferSupport(cell);
+                if (retry != null) return retry;
+                fastSkips++; continue;
+            }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             // Opt-in area primitives only; retain the same guarded atomic writer.
             block=new BlockWork(body.blocks(),primitive,now,creativeClear || creativePlace);
@@ -324,7 +370,15 @@ public final class AreaWork {
         if (block == null) return null;
         Result result=block.tick(now,active);
         if(result==null) return null;
-        if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
+        if(!result.status().equals("done")) {
+            if (Set.of("mc.fill_area","mc.blueprint").contains(action.op()) && "no_support".equals(result.note())) {
+                block = null;
+                Result retry = deferSupport(cells.get(cursor));
+                if (retry != null) return retry;
+                return completion();
+            }
+            return new Result("failed","interrupted",result.note(),evidence());
+        }
         changed.addAll((List<?>)result.evidence().get("changed"));
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;

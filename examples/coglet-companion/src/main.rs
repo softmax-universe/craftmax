@@ -28,7 +28,7 @@ mod provision;
 mod rcon;
 mod telemetry;
 mod voice;
-const REVISION: &str = "f1a790b2dfd69b6672470c4242ec04e201765bb8";
+const REVISION: &str = "12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]
@@ -307,7 +307,7 @@ impl Embedding {
                 let result = (|| {
                     if matches!(guest.as_str(), "face" | "memory" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
-                            ("face", Some("face.say"))
+                            ("face", Some("face.say" | "face.presence" | "face.human_turn"))
                             | ("memory" | "coworld", Some("memory.command")) => guests::USER,
                             _ => return Err("unbound guest inbox kind".into()),
                         };

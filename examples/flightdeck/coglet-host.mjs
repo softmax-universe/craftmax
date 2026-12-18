@@ -10,8 +10,8 @@ export class CogletDaemon {
       throw Error('COGLET_DAEMON_URL must be a numeric loopback HTTP origin');
   }
   request(path, { method = 'GET', headers = {}, body, signal } = {}) {
-    const routes = { GET: ['/health', '/api/stream', '/api/overview', '/api/trace'],
-      POST: ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'] };
+    const routes = { GET: ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'],
+      POST: ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'] };
     if (!routes[method]?.includes(path)) throw Error('Unsupported daemon route');
     const forwarded = {};
     for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {
@@ -40,4 +40,4 @@ export class CogletDaemon {
   }
 }
 
-export const COGLET_REVISION = 'f1a790b2dfd69b6672470c4242ec04e201765bb8';
+export const COGLET_REVISION = '12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a';

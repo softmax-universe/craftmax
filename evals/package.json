@@ -1,6 +1,6 @@
 {
   "name": "craftmax-evals", "version": "0.0.0", "private": true, "type": "module",
   "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test --test-concurrency=2 test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs", "load": "node load.mjs"},
+  "scripts": {"test": "node --test --test-concurrency=2 test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs colympics/parkour-score.test.mjs", "load": "node load.mjs", "no-reset": "node no-reset/run.mjs", "test:no-reset": "node --test no-reset/test/*.test.mjs", "no-reset:paper": "node no-reset/run.mjs --paper"},
   "dependencies": {"craftmax-driver": "file:../driver", "yaml": "2.9.1"}
 }

@@ -52,7 +52,7 @@ fn come_here_without_gaze_dispatches_owner_target_and_waits_for_receipt() {
         "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &corr).unwrap();
     let request = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":request,
-        "decision_json":json!({"reply":"I'm here.","action":null,"disposition":"done"}).to_string()}), &corr).unwrap();
+        "decision_json":json!({"reply":"I'm here.","action":null,"disposition":"done","construction_required":false}).to_string()}), &corr).unwrap();
     assert!(h.actions.iter().any(
         |a| a.capability == "product.report" && a.args["status"].as_text() == Some("answered")
     ));

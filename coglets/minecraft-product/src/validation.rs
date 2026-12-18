@@ -8,9 +8,32 @@ fn skill_contract(id: &str) -> String {
         .unwrap_or_else(|| "an installed skill ID from the catalog".into())
 }
 
+/// Accepts a string, null, or the echoed `{"kind":"inline_build_brief","summary":..}` object.
+pub(crate) fn deserialize_build_brief<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(Value::Object(m)) => match m.get("summary") {
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            _ => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+        },
+        Some(_) => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+    }
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
-    let decision: Decision = serde_json::from_str(raw).map_err(|e| format!("Decision: {}", clip_chars(&e.to_string(), 300)))?;
+    let decision: Decision = serde_json::from_str(raw).map_err(|e| {
+        let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
+        let action = &value["action"];
+        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string()) {
+            "; put actions at the Decision root (action:null); top-level action.args_json must be a JSON-encoded string, not an object"
+        } else { "" };
+        format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
+    })?;
+    requirements::validate(job, &decision.completion_requirements)?;
     if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
         return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }
@@ -24,6 +47,25 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    fountain_window(job, &call)?;
+    floor_targets(job, &call)?;
+    if call.is_empty() && decision.disposition.is_none()
+        && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
+        return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
+    }
+    // A claim with no placement attempt is bounced by the construction nudge first (#1010).
+    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+        && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
+        let construction = if job.construction_required == Some(true) { Some(true) }
+            else { decision.construction_required.or(job.construction_required) };
+        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
+        // construction_missing (#1010) and settles needs_help once nudges are spent.
+        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .any(|row| crate::status::constructed(&row));
+        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
+            return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
+        }
+    }
     Ok((decision, call))
 }
 
@@ -82,8 +124,10 @@ fn calls(
                 return Ok(("learned.script", script.call(&step.args_json)?));
             }
             let mut call = skill(step).map_err(|error| {
-                let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
+                let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
+                    else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
+                        .and_then(|args| actor::diagnose_build_plan(&args)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
@@ -117,4 +161,77 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// The independent small-build audit refuses any solid cell on the outer face of
+/// its window around the grounded gaze: x/z from gaze-4 to gaze+11, and y at
+/// gaze+12. A fountain that touches that face fails verification no matter how
+/// good the basin is, so reject such placements before dispatch (#983).
+fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let coord = |k: &str| gaze[k].as_i64();
+    let (Some(gx), Some(gy), Some(gz)) = (coord("x"), coord("y"), coord("z")) else { return Ok(()); };
+    if !text.contains("fountain") { return Ok(()); }
+    let (x, y, z) = ((gx - 3, gx + 10), (gy + 1, gy + 11), (gz - 3, gz + 10));
+    let solid = |a: &Value| !matches!(a["block"].as_str(), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"));
+    let check = |op: &str, a: &Value| -> Result<(), String> {
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
+        let n = |k: &str| a[k].as_i64();
+        let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
+        // Blueprints encode inclusive far corners as origin + size - 1,
+        // unlike fills, which supply x2/y2/z2 directly. Check the volume,
+        // not just the anchor, including compiled Actor build-plan steps.
+        let end = |axis: &str, key: &str, start: i64| {
+            if op == "mc.blueprint" { start + a["size"][axis].as_i64().unwrap_or(1) - 1 }
+            else { n(key).unwrap_or(start) }
+        };
+        let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
+        let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
+        if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
+        Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
+            (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
+            ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
+    };
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                check(step["op"].as_str().unwrap_or(""), &step["args"])?;
+            }
+        } else { check(op, args)?; }
+    }
+    Ok(())
+}
+fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let block = gaze["block"].as_str().or(gaze["id"].as_str()).unwrap_or("");
+    let vegetation = ["_log", "_wood", "_stem", "_hyphae", "_leaves", "_sapling"].iter().any(|s| block.ends_with(s))
+        || ["mangrove_roots", "bamboo", "cactus", "azalea"].iter().any(|s| block.contains(s));
+    let text = format!("{} {}",job.intent,job.active_request).to_lowercase();
+    if !vegetation || args.get("blocks").is_some() || ["floor", "above", "story", "storey"].iter().any(|cue| text.contains(cue)) { return Ok(()); }
+    let (Some(y),Some(y2),Some(floor),Some(ly)) = (args["y"].as_i64(),args["y2"].as_i64(),args["floor_y"].as_i64(),gaze["y"].as_i64()) else { return Ok(()); };
+    let min_y = y.min(y2).max(floor+1);
+    if min_y > ly && min_y <= ly+4 && y.max(y2) > ly {
+        return Err("clear_floor_excludes_target: floor_y excludes the pointed tree/vegetation base; lower floor_y below looking_at.y or supply an observed blocks filter".into());
+    }
+    Ok(())
+}
+fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
+    for (op, args) in calls {
+        if *op == "mc.query" && args["what"] == "structure" {
+            if let (Some(floor),Some(y)) = (args["floor_y"].as_i64(),args["seed"]["y"].as_i64()) {
+                if floor >= y { return Err("structure_floor_above_seed: floor_y must be below seed.y".into()); }
+            }
+        }
+        if *op == "mc.clear_area" { check_clear_floor_target(job,args)?; }
+        if *op == "actor.assign_program" {
+            if args["program"] == "clear_area" { check_clear_floor_target(job,&args["params"])?; }
+            if args["program"] == "build_plan" {
+                for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                    if step["op"] == "mc.clear_area" { check_clear_floor_target(job,&step["args"])?; }
+                }
+            }
+        }
+    }
+    Ok(())
 }
