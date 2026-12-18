@@ -81,6 +81,11 @@ class FabricSandboxTest {
     }
 
     @Test void creativeStateExplicitlyObservesOnlyLoadedVisibleAirWithinBudget() {
+        // position() reads coordinates, while visibility reads entity.position().
+        // Keep both mocked ports at the same actual feet location.
+        when(f.entity.getX()).thenReturn(0.0);
+        when(f.entity.getY()).thenReturn(64.0);
+        when(f.entity.getZ()).thenReturn(0.0);
         BlockPos hidden = new BlockPos(0,65,0), unloaded = new BlockPos(-1,64,0);
         doReturn(false).when(body).visible(any(),eq(hidden),anyDouble());
         when(f.level.hasChunkAt(unloaded)).thenReturn(false);
