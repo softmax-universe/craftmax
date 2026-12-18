@@ -171,11 +171,15 @@ fn overwritten_foliage_is_not_counted_toward_a_done_claim() {
     fill(&mut h, "minecraft:red_wool", [343, 80, 7], [345, 80, 9]);
     done(&mut h, true);
     assert_ne!(last_report(&h).as_deref(), Some("answered"), "wool over a tier");
+    // Both nested and standalone clearing must invalidate the same receipt geometry.
+    for standalone in [false, true] {
     // Clearing the east half of the middle tier breaks the cardinal cross.
     let mut h = start("Build a Christmas tree.");
     full_tree(&mut h);
     let step = json!({"skill":"clear_area","args_json":json!({"x":345,"y":79,"z":6,"x2":346,"y2":79,"z2":10,"floor_y":78}).to_string()});
-    plan(&mut h, json!({"construction_required":true,"action":{"skill":"build_plan","args_json":json!({"steps":[step]}).to_string()}}));
+    let action = if standalone { step.clone() }
+        else { json!({"skill":"build_plan","args_json":json!({"steps":[step]}).to_string()}) };
+    plan(&mut h, json!({"construction_required":true,"action":action}));
     let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
         "status":"done","evidence":{"changed":[{"pos":{"x":345,"y":79,"z":8}}]}}}).to_string()}), CORR).unwrap();
@@ -185,6 +189,7 @@ fn overwritten_foliage_is_not_counted_toward_a_done_claim() {
     leaf_tier(&mut h, 79, 2);
     done(&mut h, true);
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
+    }
 }
 
 #[test]

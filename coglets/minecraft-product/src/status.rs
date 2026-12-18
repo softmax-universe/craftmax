@@ -91,7 +91,10 @@ type Cells = std::collections::BTreeSet<[i64; 3]>;
 pub(crate) fn tree_projection(row: &Value) -> Value {
     if let Some(saved) = row.get("tree_geometry") { return saved.clone(); }
     let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
-    let steps = args["params"]["steps"].as_array();
+    // Standalone clear_area programs put geometry directly in params, unlike build_plan.
+    let standalone = vec![serde_json::json!({"op":"mc.clear_area","args":args["params"]})];
+    let steps = if args["program"] == "clear_area" { Some(&standalone) }
+        else { args["params"]["steps"].as_array() };
     if steps.is_some_and(|s| s.len() > crate::MAX_BATCH) { return Value::Null; }
     let mut projected = Vec::new();
     for step in steps.into_iter().flatten() {
@@ -255,6 +258,29 @@ mod tests {
         row["tree_geometry"] = projection.clone();
         row["args_json"] = json!("{\"summarized\":true}");
         assert_eq!(tree_projection(&row), projection);
+    }
+
+    #[test]
+    fn standalone_clear_preserves_filters_through_compaction() {
+        let params = json!({"x":0,"y":77,"z":0,"x2":1,"y2":79,"z2":0,
+            "floor_y":78,"blocks":["minecraft:spruce_leaves"]});
+        let row = json!({"op":"actor.assign_program","verified":true,
+            "args_json":json!({"program":"clear_area","params":params}).to_string(),
+            "outcome":{"source":"actor","result":{"status":"done",
+                "evidence":{"changed":[{"pos":{"x":0,"y":79,"z":0}}]}}}});
+        let mut receipts = vec![row.to_string(); crate::FULL_RECEIPTS + 1];
+        for _ in 0..3 {
+            crate::receipts::compact_evidence(&mut receipts);
+            let compact: Value = serde_json::from_str(&receipts[0]).unwrap();
+            let geometry = tree_projection(&compact);
+            assert_eq!(geometry[0]["args"]["floor_y"], 78);
+            assert_eq!(geometry[0]["args"]["blocks"], params["blocks"]);
+            let mut logs = Cells::from([[0,79,0]]);
+            let mut leaves = Cells::from([[1,78,0],[1,79,0]]);
+            assert!(collect_tree_cells("mc.clear_area", &geometry[0]["args"], &mut logs, &mut leaves));
+            assert_eq!(logs, Cells::from([[0,79,0]]), "block filter protects logs");
+            assert_eq!(leaves, Cells::from([[1,78,0]]), "floor protects lower leaves");
+        }
     }
 
     #[test]
