@@ -1,5 +1,5 @@
 //! Offline Brain/Actor protocol tests; not live-model or Paper proof.
-use craftmax_minecraft_product::{BODY, USER, Step, skill};
+use craftmax_minecraft_product::{BODY, PLANNER, USER, Step, skill};
 use serde_json::{Value,json};
 mod common;
 use common::MemoryHost;
@@ -10,7 +10,7 @@ fn one_slow_decision_assigns_whole_volume_and_completion_never_replans() {
     h.event(USER,"user.request",json!({"intent":"Clear the whole site","advertised_ops":["mc.clear_area"]}),&corr).unwrap();
     let req=h.models[0].id.clone();
     let params=json!({"x":0,"y":1,"z":0,"x2":31,"y2":4,"z2":31,"floor_y":0});
-    h.plan(&req,json!({"skill":"clear_area","args_json":params.to_string()}));
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"construction_required":false,"action":{"skill":"clear_area","args_json":params.to_string()}}).to_string()}),&corr).unwrap();
     let a=h.actions.iter().find(|a| a.capability=="actor.assign_program").unwrap();
     let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
     assert_eq!(wire,json!({"program":"clear_area","params":params}));

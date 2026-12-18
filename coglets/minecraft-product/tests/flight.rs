@@ -77,7 +77,7 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     assert_eq!(h.actions.iter().filter(|a|a.capability=="minecraft.act").count(),42);
     assert!(!h.actions.iter().any(|a|a.capability=="factory.request"));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
@@ -104,7 +104,7 @@ fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
     assert_eq!(receipts.len(), 7);
     assert!(receipts[..4].iter().all(|r| r.as_str().is_some_and(|s| s.starts_with("[summary]"))));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\"}"}), &corr).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\",\"construction_required\":false}"}), &corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
