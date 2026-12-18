@@ -717,26 +717,23 @@ pub(super) async fn run(
                     );
                 };
                 match op {
-                    "mc.clear_area" => match slice_clear_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
+                    "mc.clear_area" | "mc.fill_area" => {
+                        let parcels = if op == "mc.clear_area" {
+                            slice_clear_area_parcels(args)
+                        } else {
+                            slice_fill_area_parcels(args)
+                        };
+                        match parcels {
+                            Ok(parcels) => steps.extend(parcels),
+                            Err(code) => {
+                                return actor_outcome(
+                                    "rejected",
+                                    Some(code),
+                                    json!({"completed_steps": 0}),
+                                );
+                            }
                         }
-                    },
-                    "mc.fill_area" => match slice_fill_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
-                        }
-                    },
+                    }
                     _ => steps.push((op.to_string(), args.clone())),
                 }
                 if steps.len() > MAX_BUILD_PARCELS {
