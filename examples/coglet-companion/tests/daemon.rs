@@ -379,6 +379,7 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
         include_str!("../src/daemon.rs"),
         include_str!("../src/daemon/ingress.rs"),
         include_str!("../src/daemon/pcm.rs"),
+        include_str!("../src/daemon/settings.rs"),
         include_str!("../src/rcon.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),

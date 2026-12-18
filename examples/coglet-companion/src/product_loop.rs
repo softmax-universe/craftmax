@@ -47,10 +47,14 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
-        .or_else(|| nonempty_env("LLM_MODEL"))
-        .or_else(|| nonempty_env("OPENAI_MODEL"));
+fn model(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+) -> Result<String> {
+    let explicit_model = Some(planner_model).filter(|m| !m.is_empty());
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -242,7 +246,10 @@ pub(crate) async fn pump(
             );
             tokio::spawn(async move {
                 let req = request.clone();
-                let result = tokio::task::spawn_blocking(move || model(&r, &req, &t, &p)).await;
+                let planner_model = api.settings.active().planner_model;
+                let result =
+                    tokio::task::spawn_blocking(move || model(&r, &req, &t, &p, planner_model))
+                        .await;
                 let payload = match result {
                     Ok(Ok(text)) => json!({"request_id":request["id"],"decision_json":text}),
                     _ => {
