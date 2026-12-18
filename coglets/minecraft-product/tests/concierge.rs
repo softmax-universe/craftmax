@@ -87,16 +87,42 @@ fn fast_answer_speaks_once_without_slow_or_body() {
 
 #[test]
 fn fast_handoff_acknowledges_once_then_requests_slow() {
-    for reply in [json!("I'll come over."), Value::Null] {
+    let mut h = MemoryHost::default();
+    let id = fast_request(&mut h);
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":"I'll come over."}).to_string()}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
+// #1107: Fast chose plan with a silent reply for "do a little dance"; Slow was told the
+// owner was already acknowledged, so the first spoken reply came only at completion (~17s).
+#[test]
+fn silent_fast_plan_for_fresh_request_leaves_slow_to_acknowledge() {
+    for intent in ["do a little dance", "fly away and bounce 5 times", "hello"] {
         let mut h = MemoryHost::default();
-        let id = fast_request(&mut h);
-        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
-        assert_eq!(h.models.len(), 2);
-        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner", "{intent}");
         let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-        assert_eq!(prompt["concierge_acked"], true);
-        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), if reply.is_null() { 0 } else { 1 });
+        assert_eq!(prompt["concierge_acked"], false, "{intent}: Slow must acknowledge on Round 1");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: Fast stays silent");
     }
+}
+
+#[test]
+fn silent_fast_plan_for_confirmation_stays_silent() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"yes please", "fast_concierge":true}), &corr).unwrap();
+    let id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true);
 }
 
 #[test]
