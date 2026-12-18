@@ -133,3 +133,15 @@ ViaProxy 3.5.0, Java 25, isolated loopback ports 28665/28666/28675/28680,
 fill-area enabled, no live model. Fresh rows were promoted byte-for-byte.
 Client regressions passed 602/602; send-site census passed 54/54.
 This reference-server evidence is not physical client qualification.
+
+## Conflict-only integration with main #594 (a46d9ac49)
+
+Both prior captures remain at their original Git/source identities (`fec713698`
+and `a46d9ac49`). Six genuine serial public CLI executions of
+`d1b-pr511-capture.mjs` on the combined tree (adapter rebuilt, Java 25,
+disposable Paper 26.4 / ViaProxy 3.5.0, isolated loopback
+28665/28666/28675/28680, fill-area enabled, no live model) exited 0 with empty
+stderr and unchanged 829-file manifests before/after each. Wall seconds
+(minor / adult): US-OWN-05 166.150 / 160.617; US-OWN-07 12.507 / 13.131;
+US-OWN-20 2.320 / 2.189. Fresh rows were promoted byte-for-byte. This
+reference-server evidence is not physical client qualification.

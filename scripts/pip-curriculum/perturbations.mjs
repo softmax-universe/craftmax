@@ -194,6 +194,13 @@ const HOOKS = {
 };
 export const ADVANCED_HOOKS = Object.freeze(Object.keys(HOOKS));
 
+// A confirmed Stop cancels the standing follow Actor and drops any Slow
+// acknowledgement still in flight (#1117). Only end it once this turn's first
+// cogent reply is observed; a reply that never arrives is a real timeout.
+async function awaitAck(ctx, before) {
+  await ctx.wait(async () => (await ctx.observe()).chat?.some(m => m.role === 'cogent' && !before.has(m.id)) || false);
+}
+
 export async function perturb(episode, ctx, before) {
   const { config, player, deck, add } = ctx;
   if (episode.factoryScenario) return runFactory(episode, ctx, before);
@@ -207,7 +214,19 @@ export async function perturb(episode, ctx, before) {
     // follow_owner is a standing Actor, not a finite task. Once every waypoint
     // has been independently observed, explicitly end it before awaiting idle.
     // Never resend the follow request, including after ambiguous Stop admission.
-    await ctx.observe();
+    await awaitAck(ctx, before);
+    await ctx.stop();
+    return;
+  }
+  if (episode.perturb === 'follow-standing') {
+    // `follow <entity>` is a standing Actor with no terminal state: the helper
+    // stays busy until stopped, so settling without a Stop times out (#1093).
+    // Require evidence that this episode's follow was dispatched, then end it
+    // with the same confirmed daemon Stop as follow-me. Never resend the chat.
+    const start = ctx.episodeTraceSeq ?? 0;
+    const followOp = await ctx.wait(async () => { await ctx.observe(); return dispatches(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false; });
+    add('perturbation', { hook: 'follow-standing', id: followOp.id });
+    await awaitAck(ctx, before);
     await ctx.stop();
     return;
   }

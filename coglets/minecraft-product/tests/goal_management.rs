@@ -155,13 +155,15 @@ fn same_correlation_replacement_ignores_late_superseded_flight() {
     let id = actor_id(&h);
     h.event(USER, "user.steer", json!({"text":"Build a tower elsewhere"}), CORR).unwrap();
     let s = state(&h);
-    assert_eq!(s["goals"][0]["status"], "superseded");
+    assert_eq!(s["goals"][0]["status"], "suspended");
     assert_eq!(s["goals"][1]["status"], "active");
     receipt(&mut h, &id, json!({"status":"done","completed":400}));
     let s = state(&h);
     assert_eq!(s["goals"][1]["attempts"], 0);
     assert!(s["goals"][1]["floor_y"].is_null());
     assert_eq!(s["goals"][1]["placed_cells"], 0);
+    plan(&mut h, json!({"action":level(30)}));
+    assert_eq!(state(&h)["goals"][0]["status"], "superseded");
 }
 
 #[test]
