@@ -44,3 +44,23 @@ Do not relax gates or count pre-prompt actions as this turn's first action.
 Required invariant: diagnose the missing dispatch, add a permanent red/green
 regression, obtain independent review, and merge with exact-head required CI.
 This note is partial diagnostic work only, not fulfillment of issue 996.
+
+## Run 3 addendum: pattern across retained stone-fountain runs (read-only SSM)
+
+Stone-fountain first-action latency across L1 episodes on the runner, 2026-12-17..18:
+no-action latency failures (`submit_to_first_action_ms` null, gate fails 22-26 s after
+`prompt_sent`) at 2026-12-17T23-44, 2026-12-18T01-21, 02-21 and 04-05. Same runs show
+first reply 171-198 ms, `chat_admission` accepted, only `body_state` rows afterwards and
+no `action_request`. Runs that do dispatch take 3.0-8.0 s to first action (03-45: 3431 ms,
+04-24: 7997 ms, 04-31: 3336 ms), so one planner round is ~3-8 s.
+
+Hypothesis (UNVERIFIED, not reproduced): the null-action failures are planner rounds being
+consumed by `local.validation` `invalid_plan` rejections (`lib.rs` model.result path allows
+two re-requests, then settles `refused` with "No further actions were sent"). Three rounds
+at 3-8 s each fits the 22-26 s gate time. The retained event files drop `model.result`,
+`product.thought` and `plan_validation_errors`, so this cannot be confirmed from them.
+Needed: a fresh run that retains the product journal (`plan_validation_errors` in the
+model request payload) for stone-fountain. A fix candidate, once confirmed, is to reduce
+round count before first action (e.g. fall back to a bounded valid first fountain batch
+anchored at `looking_at` after one validation failure) with a test in
+`coglets/minecraft-product/tests/fountain_clearance.rs`.
