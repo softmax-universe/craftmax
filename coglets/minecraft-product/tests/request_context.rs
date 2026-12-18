@@ -294,3 +294,19 @@ fn request_nudge_retains_receipts_construction_and_gaze_without_model_error_rest
     let p=prompt_json(&h,h.models.len()-1);assert_eq!(p["active_request"],"Build a platform — owner follow-up: keep going");
     assert_eq!(p["command_owner_snapshot"]["looking_at"]["y"],1);
 }
+
+#[test]
+fn request_nudge_keeps_the_grounded_gaze_instead_of_the_half_built_structure() {
+    // Curriculum L1 stone-fountain: the owner's follow-up nudge arrives while looking at
+    // the half-built rim. Re-anchoring on it moves the fountain audit window up/sideways
+    // so the rim lands on the audit's outer face ("build exceeds audit clearance").
+    let mut h=MemoryHost::default();memory_build(&mut h,"minecraft:oak_planks");
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":"invalid"}),&"1".repeat(32)).unwrap();
+    settle_memory(&mut h,&"1".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"You're not done","owner_snapshot_json":json!({"looking_at":{"x":295,"y":76,"z":7}}).to_string()}),&"2".repeat(32)).unwrap();
+    settle_memory(&mut h,&"2".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"You're not done","owner_snapshot_json":json!({"looking_at":{"block":"minecraft:stone_bricks","x":296,"y":77,"z":8}}).to_string()}),&"3".repeat(32)).unwrap();
+    let p=prompt_json(&h,h.models.len()-1);
+    assert_eq!(p["command_owner_snapshot"]["looking_at"],json!({"x":295,"y":76,"z":7}));
+}

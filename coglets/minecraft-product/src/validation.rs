@@ -23,7 +23,7 @@ where D: serde::Deserializer<'de> {
     }
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
@@ -55,7 +55,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
     }
     // A claim with no placement attempt is bounced by the construction nudge first (#1010).
-    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+    if !(has_suspended && decision.resume_suspended == Some(true)) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
         && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
         let construction = if job.construction_required == Some(true) { Some(true) }
             else { decision.construction_required.or(job.construction_required) };
@@ -121,6 +121,8 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
+    // A live world flight is intervening work for look-ahead planning.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {

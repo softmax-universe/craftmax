@@ -2,6 +2,8 @@
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
 use std::collections::BTreeSet;
+mod progress;
+use progress::Progress as ConfirmedProgress;
 
 /// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
 /// Zero-change refusals are always safe. `mc.fill_area` / `mc.clear_area` are idempotent
@@ -27,9 +29,13 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
         && reach_code(inner["note"].as_str())
         && evidence["truncated"] != true
         && evidence["completed"].as_u64().is_some_and(|c| c > 0)
-        && evidence["skipped"].as_array().is_none_or(|a| {
-            a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        && (op != "mc.clear_area"
+            || (evidence["changed"].is_array() && evidence["completed"].is_u64()))
+        && evidence.get("skipped").is_none_or(|skipped| {
+            skipped.as_array().is_some_and(|a| {
+                a.iter()
+                    .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+            })
         })
 }
 
@@ -190,7 +196,7 @@ pub(super) async fn call_with_approach(
     action_id: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
-) -> Result<Value> {
+) -> (Result<Value>, u64) {
     call_with_approach_with_prior(
         fabric,
         op,
@@ -213,8 +219,9 @@ pub(super) async fn call_with_approach_with_prior(
     telemetry: &Shared,
     paused: &AtomicBool,
     prior_placed_cells: &BTreeSet<Cell>,
-) -> Result<Value> {
-    call_with_approach_budget(
+) -> (Result<Value>, u64) {
+    let mut confirmed = ConfirmedProgress::default();
+    let result = call_with_approach_budget(
         fabric,
         op,
         body,
@@ -224,8 +231,10 @@ pub(super) async fn call_with_approach_with_prior(
         paused,
         std::time::Duration::from_secs(15),
         prior_placed_cells,
+        &mut confirmed,
     )
-    .await
+    .await;
+    (result, confirmed.completed)
 }
 
 pub(super) type Cell = (i64, i64, i64);
@@ -270,7 +279,7 @@ struct Progress {
 
 impl Progress {
     fn absorb(&mut self, op: &str, receipt: &Value) {
-        if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        if op != "mc.fill_area" {
             return;
         }
         let evidence = &receipt_result(receipt)["evidence"];
@@ -343,6 +352,7 @@ async fn call_with_approach_budget(
     paused: &AtomicBool,
     budget: std::time::Duration,
     prior_placed_cells: &BTreeSet<Cell>,
+    confirmed: &mut ConfirmedProgress,
 ) -> Result<Value> {
     let first = fabric
         .call(
@@ -353,6 +363,7 @@ async fn call_with_approach_budget(
     let Ok(mut first_receipt) = first else {
         return first;
     };
+    confirmed.observe(op, args, &first_receipt);
     let mut progress = Progress::default();
     strip_self_occupied(&mut first_receipt, &progress.placed, prior_placed_cells);
     if !is_creative_sandbox(telemetry) {
@@ -366,6 +377,9 @@ async fn call_with_approach_budget(
     }
     if is_partial_area_reach_interruption(op, &first_receipt) {
         progress.absorb(op, &first_receipt);
+        if op == "mc.fill_area" {
+            confirmed.completed = progress.completed;
+        }
     }
     let first = Ok(first_receipt);
     let mut candidates = Vec::new();
@@ -494,7 +508,7 @@ async fn call_with_approach_budget(
         }
 
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
         let mut body = body;
         let moved = loop {
@@ -550,7 +564,7 @@ async fn call_with_approach_budget(
             break;
         }
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
         match fabric
             .call_until(
@@ -561,8 +575,10 @@ async fn call_with_approach_budget(
             .await
         {
             Ok(mut receipt) => {
+                confirmed.observe(op, args, &receipt);
                 strip_self_occupied(&mut receipt, &progress.placed, prior_placed_cells);
                 progress.absorb(op, &receipt);
+                if op == "mc.fill_area" { confirmed.completed = progress.completed; }
                 if is_recoverable_reach_refusal(op, &receipt)
                     || is_self_overlap_occupied(op, args, &receipt, self_pos)
                 {
@@ -583,4 +599,10 @@ async fn call_with_approach_budget(
 
 #[cfg(test)]
 #[path = "approach_tests.rs"]
+mod area_integration_tests;
+#[cfg(test)]
+#[path = "approach/recovery_tests.rs"]
+mod recovery_tests;
+#[cfg(test)]
+#[path = "approach/tests.rs"]
 mod tests;

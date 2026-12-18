@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.
 - PR #1028 correction: Minecraft planner declares append-only `completion_requirements` from `active_request`; unknown blocks construction done. Only verified complete changed-cell `to` registry IDs satisfy them; compacted `confirmed_blocks` and continuation retain evidence. Material presence is not geometry/live verifier acceptance; no intent keyword gate or scripted fallback.
 - Fountain #1009: compact `build_plan.fountain` geometry in `src/fountain.rs` (product crate) uses explicit raised rim strips, not a second solid platform; offline cell regression ≠ live flow/model proof.
 - Bench #917: build_plan bench compiles full seat/back layers; receipts alone do not prove geometry.

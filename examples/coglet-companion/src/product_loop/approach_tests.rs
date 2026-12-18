@@ -249,7 +249,8 @@ fn run_op_controlled(
                 tokio::task::yield_now().await;
             }
         });
-        let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget, &prior).await.unwrap_or_else(|error| json!({"error": error}));
+        let mut confirmed = ConfirmedProgress::default();
+        let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget, &prior, &mut confirmed).await.unwrap_or_else(|error| json!({"error": error}));
         let mut calls = Vec::new();
         while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
         clock_guard.abort();

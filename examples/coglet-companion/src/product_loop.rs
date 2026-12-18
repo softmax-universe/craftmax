@@ -361,24 +361,30 @@ pub(crate) async fn pump(
                         .await;
                     return;
                 }
-                let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
+                let (result, completed_cells) = if op.starts_with("mc.")
+                    && args.is_object()
+                    && body.is_string()
+                {
                     if let Some(f) = f {
                         approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
                             .await
                     } else {
-                        Err("Fabric unavailable".into())
+                        (Err("Fabric unavailable".into()), 0)
                     }
                 } else {
-                    Err("native operation unavailable".into())
+                    (Err("native operation unavailable".into()), 0)
                 };
                 // Preserve actual wire receipt; only a pre-dispatch superseded fence is cleanly cancelled.
-                let outcome = match result {
+                let mut outcome = match result {
                     Ok(v) => json!({"source":"adapter","result":v["result"]}),
                     Err(ref err) if is_superseded_dispatch(err) => {
                         json!({"source":"adapter","result":{"status":"cancelled","code":"superseded"}})
                     }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
+                if op == "mc.clear_area" {
+                    outcome["progress"] = json!({"completed_cells": completed_cells});
+                }
                 await_post_result_state(&t, &outcome).await;
                 let _ = api
                     .product_event(
