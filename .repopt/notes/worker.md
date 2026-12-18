@@ -117,5 +117,7 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
+- Fountain: `cargo test -p craftmax-minecraft-product --test fountain_containment`; water needs a receipt-complete full-block floor/closed rim, including spout drainage. Offline dispatch proof is not Fabric fluid/audit qualification.
+
 - Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. Pending actions cannot speak Done before receipts. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
 

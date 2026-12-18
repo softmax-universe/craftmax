@@ -1,0 +1,87 @@
+//! #1175: one pedestal/strip is not a sealed basin. Offline dispatch checks, not live proof.
+mod common;
+use common::MemoryHost;
+use craftmax_minecraft_product::{USER, PLANNER};
+use serde_json::{Value, json};
+fn fill(x:i64,y:i64,z:i64,x2:i64,z2:i64,block:&str)->Value {
+    json!({"skill":"fill_area","args_json":json!({"x":x,"y":y,"z":z,"x2":x2,"y2":y,"z2":z2,"block":block}).to_string()})
+}
+fn start()->MemoryHost {
+    let mut h=MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Build a round stone-brick fountain here with a water basin, a central pedestal and a spout on top.",
+        "play_profile":"creative-sandbox","advertised_ops":["mc.fill_area","mc.place","mc.query","mc.clear_area","mc.blueprint"],
+        "owner_snapshot_json":json!({"looking_at":{"x":295,"y":76,"z":8,"face":"up","block":"minecraft:stone"}}).to_string()}),&"d".repeat(32)).unwrap();
+    h
+}
+fn decide(h:&mut MemoryHost,steps:Value) {
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"actions":steps}).to_string()}),&"d".repeat(32)).unwrap();
+}
+fn run(steps:Value)->MemoryHost {
+    let mut h=start(); decide(&mut h,steps); h
+}
+fn basin()->Vec<Value> {
+    vec![fill(295,77,8,301,14,"minecraft:stone_bricks"),
+        fill(295,78,8,301,8,"minecraft:stone_bricks"),fill(295,78,14,301,14,"minecraft:stone_bricks"),
+        fill(295,78,9,295,13,"minecraft:stone_bricks"),fill(301,78,9,301,13,"minecraft:stone_bricks")]
+}
+#[test]
+fn pedestal_or_partial_rim_does_not_authorize_basin_or_spout_water() {
+    for y in [78,80] { for rim in [fill(298,78,11,298,11,"minecraft:stone_bricks"),fill(295,78,8,301,8,"minecraft:stone_bricks")] {
+        let h=run(json!([fill(295,77,8,301,14,"minecraft:stone_bricks"),rim,fill(298,y,11,298,11,"minecraft:water")]));
+        assert!(!h.actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")),"unsealed water dispatched at y={y}");
+    }}
+}
+#[test]
+fn complete_basin_allows_water_but_gap_or_missing_floor_does_not() {
+    for missing in [None,Some(0),Some(1),Some(2),Some(3),Some(4)] {
+        let mut steps=basin();
+        if let Some(i)=missing { steps.remove(i); }
+        steps.push(fill(298,78,11,298,11,"minecraft:water"));
+        let h=run(json!(steps));
+        assert_eq!(h.actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")),missing.is_none(),"missing={missing:?}");
+    }
+}
+#[test]
+fn water_outside_a_complete_basin_is_not_authorized_by_it() {
+    let mut steps=basin(); steps.push(fill(302,78,11,302,11,"minecraft:water"));
+    assert!(!run(json!(steps)).actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")));
+}
+#[test]
+fn compact_square_fountain_keeps_dispatching() {
+    let h=run(json!([{"skill":"build_plan","args_json":json!({"fountain":{"x":298,"y":77,"z":11}}).to_string()}]));
+    assert!(h.actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")), "{:?}", h.models.last().unwrap().input);
+}
+#[test]
+fn later_water_uses_only_complete_receipts_and_observes_rim_removal() {
+    use craftmax_minecraft_product::BODY;
+    for result in [json!({"status":"done","code":"filled"}),
+        json!({"status":"done","code":"filled","evidence":{"skipped":[{"reason":"blocked"}]}})] {
+        for remove in [false,true] {
+            let mut h=start();
+            for step in basin() {
+                decide(&mut h,json!([step]));
+                let id=h.actions.iter().rfind(|a| a.capability=="minecraft.act").unwrap().id.clone();
+                h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":result}).to_string()}),&"d".repeat(32)).unwrap();
+            }
+            let before=h.actions.len();
+            let mut steps=vec![];
+            if remove { steps.push(json!({"skill":"clear_area","args_json":json!({"x":295,"y":78,"z":10,"x2":295,"y2":78,"z2":10}).to_string()})); }
+            steps.push(fill(298,78,11,298,11,"minecraft:water"));
+            decide(&mut h,json!(steps));
+            let dispatched=h.actions[before..].iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program"));
+            assert_eq!(dispatched, !remove && result.get("evidence").is_none(),"{result} remove={remove}");
+        }
+    }
+}
+#[test]
+fn water_cannot_replace_rim_or_use_non_watertight_decoration_as_rim() {
+    for block in ["minecraft:oak_fence","minecraft:stone_brick_stairs","minecraft:stone_brick_slab"] {
+        let steps:Vec<_>=basin().into_iter().enumerate().map(|(i,mut s)| {
+            if i>0 { s["args_json"]=json!(s["args_json"].as_str().unwrap().replace("minecraft:stone_bricks",block)); } s
+        }).chain([fill(298,78,11,298,11,"minecraft:water")]).collect();
+        assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"));
+    }
+    let mut steps=basin(); steps.push(fill(295,78,10,295,10,"minecraft:water"));
+    assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"));
+}

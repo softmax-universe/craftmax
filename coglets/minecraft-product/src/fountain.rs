@@ -1,5 +1,71 @@
 //! Compact sealed fountain geometry; ordinary Actor receipt barriers still apply.
 use super::*;
+use std::collections::{BTreeSet, VecDeque};
+
+/// Bounded two-layer containment evidence inside the 14x14 audit interior.
+/// Unknown cells are openings. A source above the basin must drain into it too.
+pub(super) struct Basin {
+    x: i64, y: i64, z: i64,
+    floor: BTreeSet<(i64,i64)>,
+    walls: BTreeSet<(i64,i64)>,
+}
+impl Basin {
+    pub(super) fn new(x:i64,y:i64,z:i64)->Self { Self { x,y,z,floor:BTreeSet::new(),walls:BTreeSet::new() } }
+    fn cells(&self, a:&Value)->Vec<(i64,i64)> {
+        let n=|k:&str| a[k].as_i64();
+        let (Some(x),Some(z))=(n("x"),n("z")) else { return vec![]; };
+        let (x2,z2)=(n("x2").unwrap_or(x),n("z2").unwrap_or(z));
+        (x.min(x2).max(self.x-3)..=x.max(x2).min(self.x+10)).flat_map(|x|
+            (z.min(z2).max(self.z-3)..=z.max(z2).min(self.z+10)).map(move |z|(x,z))).collect()
+    }
+    pub(super) fn record(&mut self,op:&str,a:&Value) {
+        if op=="actor.assign_program" {
+            for step in a["params"]["steps"].as_array().into_iter().flatten() {
+                self.record(step["op"].as_str().unwrap_or(""), &step["args"]);
+            }
+            return;
+        }
+        if !matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area") { return; }
+        let Some(y)=a["y"].as_i64() else { return; };
+        let y2=a["y2"].as_i64().unwrap_or(y);
+        // Only known watertight full blocks establish containment, never stairs,
+        // slabs, fences, decorations, fluids or a hollow fill's omitted interior.
+        let solid=op!="mc.clear_area" && a["hollow"]!=true && matches!(a["block"].as_str(),
+            Some("minecraft:stone"|"minecraft:stone_bricks"|"minecraft:cracked_stone_bricks"|
+                "minecraft:mossy_stone_bricks"|"minecraft:chiseled_stone_bricks"|
+                "minecraft:cobblestone"|"minecraft:mossy_cobblestone"|"minecraft:smooth_stone"|
+                "minecraft:bricks"|"minecraft:quartz_block"|"minecraft:smooth_quartz"));
+        for cell in self.cells(a) {
+            for (layer,set) in [(self.y+1,&mut self.floor),(self.y+2,&mut self.walls)] {
+                if y.min(y2)<=layer && y.max(y2)>=layer {
+                    if solid { set.insert(cell); } else { set.remove(&cell); }
+                }
+            }
+        }
+    }
+    pub(super) fn validate(&self,op:&str,a:&Value)->Result<(),String> {
+        if !matches!(op,"mc.place"|"mc.fill_area") || a["block"]!="minecraft:water" { return Ok(()); }
+        let mut seen=BTreeSet::new();
+        let cells=self.cells(a);
+        let replaced: BTreeSet<_> = if a["y"].as_i64().unwrap_or(self.y+2) <= self.y+2 {
+            cells.iter().copied().collect()
+        } else { BTreeSet::new() };
+        let mut queue=VecDeque::from(cells.clone());
+        // An elevated spout above a pedestal spills onto all four adjacent columns.
+        if a["y"].as_i64().unwrap_or(self.y+2).max(a["y2"].as_i64().unwrap_or(self.y+2)) > self.y+2 {
+            for (x,z) in cells { queue.extend([(x-1,z),(x+1,z),(x,z-1),(x,z+1)]); }
+        }
+        while let Some((x,z))=queue.pop_front() {
+            if !seen.insert((x,z)) || (self.walls.contains(&(x,z)) && !replaced.contains(&(x,z))) { continue; }
+            if x<self.x-3 || x>self.x+10 || z<self.z-3 || z>self.z+10 || !self.floor.contains(&(x,z)) {
+                return Err("fountain_water_before_sealed_rim: water needs a complete receipt-confirmed stone floor and closed rim around its drainage footprint, not one pedestal or rim strip; build all sides and seal every gap before basin OR spout water".into());
+            }
+            queue.extend([(x-1,z),(x+1,z),(x,z-1),(x,z+1)]);
+        }
+        Ok(())
+    }
+}
+
 
 pub(super) fn steps(args: &Value) -> Result<Vec<Value>, HostError> {
     let m = args.as_object().ok_or_else(bad)?;
