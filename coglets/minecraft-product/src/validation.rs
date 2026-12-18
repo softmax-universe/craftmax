@@ -140,7 +140,14 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
         if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
         let n = |k: &str| a[k].as_i64();
         let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
-        let (bx, by, bz) = (n("x2").unwrap_or(ax), n("y2").unwrap_or(ay), n("z2").unwrap_or(az));
+        // Blueprints encode inclusive far corners as origin + size - 1,
+        // unlike fills, which supply x2/y2/z2 directly. Check the volume,
+        // not just the anchor, including compiled Actor build-plan steps.
+        let end = |axis: &str, key: &str, start: i64| {
+            if op == "mc.blueprint" { start + a["size"][axis].as_i64().unwrap_or(1) - 1 }
+            else { n(key).unwrap_or(start) }
+        };
+        let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
         let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
         if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
         Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
