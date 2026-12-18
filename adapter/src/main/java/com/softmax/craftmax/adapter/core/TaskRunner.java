@@ -116,7 +116,7 @@ public final class TaskRunner {
         if (blockAction) {
             String gate = body.blocks().check(a, null);
             if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
-                Task pending = newTask(a, done);
+                Task pending = newTask(a, done, generation);
                 task = pending;
                 StepClear clear = new StepClear(body,a);
                 if(task==pending)pending.stepClear=clear;
