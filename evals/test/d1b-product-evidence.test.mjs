@@ -287,7 +287,10 @@ for(const [original,artifact,artifactRef] of [
   ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
   ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
   // Preserve PR594's real capture on the previous merged sources.
-  ['743670a0f','d1b-product-stories.jsonl','743670a0f']
+  ['743670a0f','d1b-product-stories.jsonl','743670a0f'],
+  // Preserve both real capture sets (PR991 pre-main-merge, main PR594-merged) before the PR991/main integration recapture.
+  ['3861f0772','d1b-product-stories.jsonl','3861f0772'],
+  ['a46d9ac49','d1b-product-stories.jsonl','a46d9ac49']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
