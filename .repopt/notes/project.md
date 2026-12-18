@@ -1,5 +1,6 @@
 # CraftMax project notes
 - Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.
+- Fountain #1009: compact `build_plan.fountain` geometry in `src/fountain.rs` (product crate) uses explicit raised rim strips, not a second solid platform; offline cell regression ≠ live flow/model proof.
 - Bench #917: build_plan bench compiles full seat/back layers; receipts alone do not prove geometry.
 - CraftMax.app native build/GUI acceptance uses authorized `daveey-mini-1` (Mini One), not another host-choice ask; `daveey-mini-0` remains excluded. Existing PR #509 owner is preserved. Current identity/health checks and TCC/login/world safeguards remain required: `docs/runbooks/craftmax-app-mini-one.md`.
 
