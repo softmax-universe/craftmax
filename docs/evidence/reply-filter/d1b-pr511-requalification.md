@@ -104,3 +104,20 @@ are retained outside the source tree. Client block-truth 8/8, current-source D1b
 cannot resolve old unmerged commit objects even after fetching main history;
 CI remains authoritative for that historical-object check. This capture is not
 client-native physical qualification or live-model evidence.
+
+## Integration with main #899 (01a248ccb) requalification
+
+Merging main `01a248ccb`/`4b0068e0` (mesh-port fixture fix #899 changed
+`evals/stories/product-gol01-fixture.mjs`; main's own capture was taken at
+`01a248ccb`) into PR #511 conflicted in `d1b-product-stories.jsonl` and the D1b
+test table. Both sides' captures stay byte-for-byte in Git
+(`c4ca5dab0:` and `01a248ccb:docs/evidence/reply-filter/d1b-product-stories.jsonl`)
+and are registered as historical sources in `d1b-product-evidence.test.mjs`.
+Six fresh serial executions of the unchanged public commands via
+`d1b-pr511-capture.mjs` on the merged tree (adapter rebuilt, Java 25, disposable
+Paper 26.4 / ViaProxy 3.5.0, loopback 28665/28666/28675/28680, fill-area enabled,
+no live model) exited 0 with empty stderr and an unchanged 827-file manifest
+before/after each. Wall seconds (minor / adult): US-OWN-05 162.878 / 164.720;
+US-OWN-07 13.084 / 13.264; US-OWN-20 2.946 / 3.432. A first attempt failed
+immediately (RCON_PORT unset, ECONNREFUSED 25675) and is excluded from
+qualification evidence.

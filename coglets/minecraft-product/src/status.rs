@@ -66,6 +66,10 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                     .as_str()
                     .map(str::to_owned)
                     .unwrap_or_else(|| crate::receipts::fnv1a_hex(row["args_json"].as_str().unwrap_or("")));
+                let parsed = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok());
+                let args_key = if row["op"] == "actor.assign_program" && parsed.as_ref().is_some_and(|p| p["program"] == "build_plan") {
+                    "build_plan".to_owned()
+                } else { args_key };
                 let key = format!("{}\u{0}{args_key}", row["op"]);
                 let ok = receipt_complete(&row);
                 match latest.iter_mut().find(|(k, _)| *k == key) {
@@ -158,6 +162,11 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     let (bottom, top) = (*trunk.iter().min()?, *trunk.iter().max()?);
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
+    }
+    // The independent verifier (craftmax-train small-build-verification) refuses any trunk with fewer
+    // than four spruce_log cells ("tree trunk missing", #1066); three tiers fit inside a 3-log span.
+    if trunk.len() < 4 {
+        return Some("trunk needs at least four contiguous logs".into());
     }
     // The independent verifier requires every foliage tier (>=4 leaves at one height) to sit within
     // the trunk's height span; a crown above the trunk top (where the star goes) or skirt below its base fails.

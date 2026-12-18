@@ -8146,9 +8146,9 @@
   },
   "evals/stories/product-gol01-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "45960a62bfc61c0c9e8d03189925fcc2444c2582f159cff25735e4f7ee799be7",
-    "callsSignature": "9ade61e9e5c37379da3d615d28b46f85b903fab1c42136fdda7243df668a1e6d",
-    "callCount": 129,
+    "executableSignature": "6892b5be74f48c30c3ef38ec3f234ac0176f709b4839ffafe41c2e9ceb0c5de0",
+    "callsSignature": "ae374e45f825a7443cb4254ef5f45f76200146bbfe4a4dbd4e37f944ca642aa0",
+    "callCount": 142,
     "sendSites": [
       {
         "context": "<module>/migrateGol01Owner",
@@ -8205,6 +8205,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "af1ec473db270720537378a7938ada6d8f912b431674a06ed2df6bd67cd3ef17"
       },
       {
         "kind": "ImportDeclaration",
