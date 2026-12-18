@@ -735,7 +735,7 @@ fn slice_clear_area_parcels_with_cap(
     Ok(parcels)
 }
 
-pub(super) async fn run(
+pub(crate) async fn run(
     program_name: &str,
     action: &Value,
     program: &Value,
@@ -767,6 +767,7 @@ pub(super) async fn run(
                         json!({"completed_steps": 0}),
                     );
                 };
+                let start = steps.len();
                 match op {
                     "mc.clear_area" => match slice_clear_area_parcels(args) {
                         Ok(parcels) => steps.extend(parcels),
@@ -789,6 +790,12 @@ pub(super) async fn run(
                         }
                     },
                     _ => steps.push((op.to_string(), args.clone())),
+                }
+                // Every parcel and approach retry belongs to its original plan step.
+                if let Some(part) = step["part_id"].as_str() {
+                    for (_, args) in &mut steps[start..] {
+                        args["_undo_part"] = json!(part);
+                    }
                 }
                 if steps.len() > MAX_BUILD_PARCELS {
                     return actor_outcome(
