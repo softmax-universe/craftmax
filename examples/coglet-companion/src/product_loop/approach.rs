@@ -441,7 +441,7 @@ async fn call_with_approach_budget(
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for (index, approach) in candidates.into_iter().enumerate() {
+    'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let probe = index < interior_probes;
         let flight_seconds = remaining
@@ -455,13 +455,37 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let moved = fabric
-            .call_until(
-                "mc.goto".to_string(),
-                json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-                recovery_end,
-            )
-            .await?;
+        let mut body = body;
+        let moved = loop {
+            let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+            let seconds = remaining.as_secs_f64().ceil().min(flight_seconds as f64) as u64;
+            if seconds == 0 {
+                break 'candidates;
+            }
+            let moved = fabric
+                .call_until(
+                    "mc.goto".to_string(),
+                    json!({"body": body, "args": approach, "deadline_s": seconds, "_product_action": action_id}),
+                    recovery_end,
+                )
+                .await?;
+            let result = receipt_result(&moved);
+            if result["status"] != "rejected" || result["code"] != "rate_limited" {
+                break moved;
+            }
+            // Admission was definitively refused: no movement occurred. Keep
+            // this stance instead of burning every candidate in the same
+            // rolling-second limit window. Never retry uncertain receipts.
+            let wake = tokio::time::Instant::now() + std::time::Duration::from_secs(1);
+            if wake >= recovery_end {
+                break 'candidates;
+            }
+            tokio::time::sleep_until(wake).await;
+            let Some(current) = authorized_body(telemetry, paused, action_id, None) else {
+                break 'candidates;
+            };
+            body = current;
+        };
         if receipt_status(&moved) == Some("timed_out") {
             if probe {
                 continue;
