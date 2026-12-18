@@ -39,3 +39,15 @@ exited 0 with empty stderr and passed checkStoryExecution. Wall seconds
 OWN20 2.580/2.961. The complete validated fresh JSONL was promoted unchanged.
 The owned Paper stopped and all four ports reported closed afterward.
 This remains scripted three-story/both-class execution, not live-model proof.
+
+## Post-#926 main refresh
+
+Merged main `06d31bad` (which includes #926 `387992ba`) into this branch. The
+#926 capture stays retained under its own commit in the historical test; the
+perception/container-memory wire fields change the current-source manifest, so
+the six serial public story CLIs were rerun through `d1b-watchdog-capture.mjs`
+(Java 25, Paper 26.4 loopback 27665/27666/27675/27680, claim radius 16, max
+helpers 2, fill_area enabled, no live LLM). All six exited 0 with empty stderr,
+passed `checkStoryExecution`, and retained the same 825-path manifest before and
+after each run. The validated fresh JSONL was promoted unchanged. Owned Paper
+stopped afterward. Scripted three-story/both-class execution only.
