@@ -411,6 +411,38 @@ class ParityModulesTest {
         return w;
     }
     Action survival(String op,Map<String,Object> args){return new Action("surv",op,b.helper.id(),30,args);}
+    @Test void sealLiquidUsesProtectionAndConsumesExactlyOneCarriedBlock(){
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.WATER.defaultBlockState());
+        f.hand.set(new ItemStack(Items.DIRT,2));f.allowed(false);
+        var port=new FabricSurvival(b).hazards();var cell=new HazardWork.Cell(1,64,0);
+        assertEquals("protected",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertTrue(w.get(at).is(Blocks.WATER));assertEquals(2,f.hand.get().getCount());
+        f.allowed(true);
+        assertEquals("sealed",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertTrue(w.get(at).is(Blocks.DIRT));assertEquals(1,f.hand.get().getCount());
+        assertEquals("target_changed",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertEquals(1,f.hand.get().getCount());verify(f.level,times(1)).setBlock(any(),any(),anyInt());
+    }
+    @Test void sealLiquidRechecksCancellationAfterProtectionCallback(){
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.LAVA.defaultBlockState());
+        f.hand.set(new ItemStack(Items.DIRT,2));var active=new AtomicBoolean(true);
+        doAnswer(i->{active.set(false);return true;}).when(b).useAllowed(any(),any());
+        var result=new FabricSurvival(b).hazards().seal(new HazardWork.Cell(1,64,0),"minecraft:lava","minecraft:dirt",active::get);
+        assertEquals("interrupted",result.code());assertTrue(w.get(at).is(Blocks.LAVA));
+        assertEquals(2,f.hand.get().getCount());verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void escapeLiquidRequiresDrySupportedHeadroomAndLoadedDestination(){
+        var w=world();var feet=new BlockPos(1,64,0);var cell=new HazardWork.Cell(1,64,0);
+        var port=new FabricSurvival(b).hazards();w.put(feet.below(),Blocks.STONE.defaultBlockState());
+        assertTrue(port.dryStand(cell,()->true));
+        w.put(feet,Blocks.WATER.defaultBlockState());assertFalse(port.dryStand(cell,()->true));
+        w.remove(feet);w.put(feet.above(),Blocks.STONE.defaultBlockState());assertFalse(port.dryStand(cell,()->true));
+        w.remove(feet.above());w.remove(feet.below());assertFalse(port.dryStand(cell,()->true));
+        w.put(feet.below(),Blocks.STONE.defaultBlockState());assertFalse(port.dryStand(cell,()->false));
+        when(f.level.hasChunkAt(feet)).thenReturn(false);clearInvocations(f.level);
+        assertFalse(port.dryStand(cell,()->true));assertNull(port.observe(cell,()->true));
+        verify(f.level,never()).getBlockState(feet);
+    }
     @Test void veinBfsIsBoundedByRadiusAndCountAndConnectivity(){
         var ore=new HashSet<BlockPos>();
         for(int i=0;i<20;i++)ore.add(new BlockPos(i,64,0));          // a line leaving the radius
