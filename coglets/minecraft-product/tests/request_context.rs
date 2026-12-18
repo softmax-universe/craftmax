@@ -192,7 +192,10 @@ fn recent_builds_persist_across_subsequent_request_and_steer() {
     ]});
     h.event(PLANNER, "model.result", json!({"request_id":req1,"decision_json":json!({"action":{"skill":"build_plan","args_json":plan.to_string()},"disposition":"needs_help"}).to_string()}), &c1).unwrap();
     let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
-    h.event(BODY, "body.receipt", json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":3,"total_steps":3}}}).to_string()}), &c1).unwrap();
+    h.event(BODY, "body.receipt", json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":3,"total_steps":3,"changed":[{"x":-15,"y":94,"z":27,"block":"minecraft:oak_stairs"}]}}}).to_string()}), &c1).unwrap();
+    // Construction completion returns to Slow for its receipt-grounded final claim.
+    let finish = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":finish,"decision_json":json!({"construction_required":true,"reply":"Built the house.","action":null,"disposition":"done"}).to_string()}), &c1).unwrap();
 
     let c2 = "2".repeat(32);
     h.event(USER, "user.request", json!({"intent":"pip clear all the area around the house 50x50 make it all flat","advertised_ops":["mc.clear_area","mc.fill_area"]}), &c2).unwrap();

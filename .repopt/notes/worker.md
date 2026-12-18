@@ -21,7 +21,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline). Strict `Decision`: action object; only args_json encoded JSON. `cargo test -p craftmax-minecraft-product --test output_contract`: dispatch parity≠live latency.
+- Model retries/Decision: `docs/runbooks/native-model-resilience.md`, `output_contract` tests (offline≠live latency).
 - `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
 - `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - Legacy Fast JS deleted; generic Fast belongs in Coglet.
@@ -92,7 +92,7 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 
 - Deck: counts≠ACKs; visible Errors only. UI checks/pins: Deck README. Retire native context on owner transfer. Publish after selection with inspector scope.
 
-- PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. 24kHz PCM≤100ms → `/api/voice/pcm` → server-only Realtime STT. Server VAD (no slicing), 4o-transcribe/en/build vocabulary; direct HUD partials bypass companion/debounce. Release flushes uncommitted tail, joins finals, admits once. Bounded same-turn WAV fallback on STT failure; no admission retry. Fence callbacks/focus/permission; no client keys. Compile/signals: macOS CI.
+- PTT: `examples/macos-ptt/README.md` defines PCM/STT, fallback, fencing and native acceptance; all instructions remain active. Smoke≠acoustics.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - Homestead: `skills/cogent/README.md`; offline/Node tests≠Paper qualification.
@@ -114,4 +114,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
-- Minecraft product completion: `Decision.construction_required: Option<bool>` classifies the active request independently of optional `build_brief`; unknown blocks `done`, true sticks within the task. Placement/build-plan dispatch also upgrades to true. Persist it with Job, retain on same-task continuation/additive steering, reset on replacement/new request (additive work invalidates false). Declaration never supplies receipt truth. Construction additionally requires a verified, nonsuperseded successful placement/Actor receipt with a nonempty typed `changed` array; Actor success alone is insufficient; construction/unclassified Actor completion returns to the planner for its spoken claim, while explicit nonconstruction keeps continuous Actor settlement. Receipt compaction retains only the derived `construction_changed` fact across repeated passes. This proves some fresh construction, not complete geometry. Scripted fixtures must declare nonconstruction or supply positive changes, preserving refusal/partial-work assertions. Check: `CARGO_TARGET_DIR=/tmp/craftmax-completion-target cargo test -p craftmax-minecraft-product`. Local `repopt doctor . --run-probes` currently fails importing `repoptimizer`.
+- Product completion: `construction_required` is independent of advisory `build_brief`; unknown blocks done, true sticks. Build dispatch implies true. Construction needs verified nonsuperseded successful typed changes; Actor completion replans. Compaction retains `construction_changed`. Tests: `completion_contract`, `fountain_freshness`; offline≠live geometry.
+
