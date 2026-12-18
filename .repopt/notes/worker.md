@@ -63,6 +63,8 @@ Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned c
 
 Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Active offline transport test: `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` (not Paper/live-model proof).
 
+- Fabric `env` overrides inherited adapter selection before owner/setup. Offline guard: `node --test scripts/demo-coglet.test.mjs`; not live proof.
+
 ## Suggested commands
 
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.

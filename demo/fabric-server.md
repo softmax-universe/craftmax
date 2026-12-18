@@ -116,6 +116,9 @@ Override the four distinct loopback ports with `MC_PORT` (25865, proxy),
 `FABRIC_MC_PORT` (25866, direct vanilla 26.4), `RCON_PORT` (25875), and
 `ADAPTER_PORT` (25880). `env` exports the recorded ports and actual audit path
 (`CRAFTMAX_ACTION_LOG`), so config defaults also work with isolated state/ports.
+It also exports `CRAFTMAX_SERVER_ADAPTER=fabric`: evaluate these exports after
+inherited settings and before owner derivation or setup, so a parent Paper
+selection cannot redirect the Fabric player-key lookup or setup commands.
 Use `FABRIC_XMX` to bound heap (default 2G).
 
 Required invariant: installation, restart, shutdown and wipe affect only this

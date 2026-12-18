@@ -155,6 +155,30 @@ test('offline owner derivation matches Java offline UUID and adapter lengths', (
   assert.equal(demoOwner('Notch', key, 'fabric'), 'p_' + hash.slice(0, 32));
   assert.throws(() => demoOwner('bad name', key, 'fabric'), /Invalid/);
 });
+test('Fabric fixture env overrides inherited Paper selection before owner derivation', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'demo-owner-env-'));
+  const key = Buffer.alloc(32, 7);
+  try {
+    writeFileSync(join(dir, '.fabric-fixture'), 'craftmax disposable Fabric fixture v1\n');
+    writeFileSync(join(dir, 'rcon.secret'), 'local-test-only');
+    const config = join(dir, 'fabric/config/craftmax');
+    mkdirSync(config, { recursive: true });
+    writeFileSync(join(config, 'player-key'), key);
+    // Exercise the same env -> owner subprocess boundary used by the train harness.
+    for (const inherited of [undefined, 'fabric', 'paper']) {
+      const env = { ...process.env, CRAFTMAX_STATE: dir, CRAFTMAX_PLAYER: 'Notch' };
+      delete env.CRAFTMAX_SERVER_ADAPTER;
+      if (inherited) env.CRAFTMAX_SERVER_ADAPTER = inherited;
+      const result = spawnSync('bash', ['-c',
+        'set -euo pipefail; exports=$(python3 demo/fabric-server.py env); eval "$exports"; node scripts/demo-coglet-owner.mjs'], {
+        env, encoding: 'utf8',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), demoOwner('Notch', key, 'fabric'));
+    }
+    assert.deepEqual(readFileSync(join(config, 'player-key')), key, 'existing adapter key is untouched');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 test('missing inference/voice credentials fail before SDK or native initialization', async () => {
   await assert.rejects(preflight({}), /OPENAI_API_KEY/);
   const result = spawnSync('bash', ['scripts/demo-coglet.sh', '--preflight'], {

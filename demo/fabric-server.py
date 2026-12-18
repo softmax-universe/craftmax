@@ -509,6 +509,7 @@ def run_command():
             cap = next((l.split('=', 1)[1] for l in props.read_text().splitlines() if l.startswith('area-max-cells=')), None) if props.exists() else None
             exports = dict(p, **({'CRAFTMAX_AREA_MAX_CELLS': cap} if cap else {}), MC_HOST='127.0.0.1', RCON_PASSWORD=(STATE / 'rcon.secret').read_text(),
                            ADAPTER_TOKEN_FILE=str(STATE / 'adapter.token'), CRAFTMAX_STATE=str(STATE),
+                           CRAFTMAX_SERVER_ADAPTER='fabric',
                            CRAFTMAX_ACTION_LOG=str(SERVER / 'config/craftmax/actions.jsonl'), CRAFTMAX_TRANSPORT='ws', ADAPTER_AUTH='token')
             print('export ' + ' '.join(f'{key}={shlex.quote(str(value))}' for key, value in exports.items()))
     else:
