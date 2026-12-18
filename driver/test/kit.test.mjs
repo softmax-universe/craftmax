@@ -17,7 +17,7 @@ test('standalone catalog retains every shipped interface suite, excluding only m
   const {SUITES: repoSuites}=await import('../conformance/suite-policy.mjs');
   assert.deepEqual(SUITES,repoSuites.filter(s=>!['haul','build','mine','wire-log'].includes(s)));
 });
-const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));t.after(()=>rmSync(p,{recursive:true,force:true,maxRetries:5,retryDelay:100}));return p;};
+const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));symlinkSync(join(root,'driver/src'),join(p,'src'),'dir');symlinkSync(join(root,'driver/node_modules'),join(p,'node_modules'),'dir');t.after(()=>rmSync(p,{recursive:true,force:true,maxRetries:5,retryDelay:100}));return p;};
 const run=(args,env={})=>spawnSync(process.execPath,[join(root,'driver/kit/run.mjs'),...args],{encoding:'utf8',env:{...process.env,...env},timeout:60000});
 
 test('kit discovers every generated check without endpoint credentials or callbacks',t=>{
@@ -129,6 +129,7 @@ test('redaction handles keys, nested secrets and malformed raw frames without lo
 test('report runner preserves pass/fail/skip, failure wire and credential redaction',t=>{
   const dir=temp(t),kit=join(dir,'driver');
   cpSync(join(root,'driver/kit'),join(kit,'kit'),{recursive:true});mkdirSync(join(kit,'conformance'));
+  symlinkSync(join(root,'driver/src'),join(kit,'src'),'dir');
   writeFileSync(join(kit,'conformance/connection.test.mjs'),`import {test} from 'node:test';import assert from 'node:assert/strict';import {trace} from '../kit/trace.mjs';
     test('passes',()=>{});test('skips',{skip:'fixture unavailable'},()=>{});
     test('fails <script>',()=>{trace('out',{params:{token:process.env.ADAPTER_TOKEN},method:'hello'},[process.env.ADAPTER_TOKEN]);trace('in','actual wire response');console.error(process.env.RCON_PASSWORD);assert.deepEqual({[process.env.ADAPTER_TOKEN]:'bad',value:process.env.ADAPTER_TOKEN},{});});`);

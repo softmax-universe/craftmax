@@ -419,9 +419,9 @@
   },
   "driver/conformance/capabilities.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9ee38b4bb7c11e546412bc7ebef379613886a6769a790c4629857a92a1e977cf",
-    "callsSignature": "f3f866d21747dafb27fd83e26f3baa00aa3cc767981cba434c7cad9b322f8520",
-    "callCount": 12,
+    "executableSignature": "dbd68671034c15a9e790f850e678e390e20d54ec6a5332e03f206a133062a9d1",
+    "callsSignature": "6ae52b8233b89b74d9425f4b352483d3b9e343e3ad0301571736cb575c058c18",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -429,6 +429,12 @@
         "specifier": "node:assert/strict",
         "target": null,
         "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../kit/trace.mjs",
+        "target": "driver/kit/trace.mjs",
+        "signature": "3cfc13b635a19ee085141d5303ab104791da1fb3432cf16a85912fc269cc4985"
       }
     ]
   },
@@ -1411,6 +1417,21 @@
       }
     ]
   },
+  "driver/kit/capability-levels.mjs": {
+    "classification": "reviewed-tooling",
+    "executableSignature": "5ea22f07fac0b707eb3cbd9e902dcd95db920496cd464b2bd85f33a6fcc464b5",
+    "callsSignature": "c01d1c7cf30f3c429153d1788cc704f65616059d51c713b94a8ac5687f3f3275",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "54f5220de598e9a368ad6f4cafbb335861e232d5c76d98d7096f2eb008b04567"
+      }
+    ]
+  },
   "driver/kit/discover-loader.mjs": {
     "classification": "reviewed-tooling",
     "executableSignature": "86601cea6f5d82a70c0d7d8f7609252089e8b877dc960e1ac0a2b6880d6bf073",
@@ -1437,9 +1458,9 @@
   },
   "driver/kit/reports.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "e6188e7dde9b22322dba0b06ed2907fe4adf2e2755e5d14c50da94b1e5f8dfb3",
-    "callsSignature": "77e3e1b31eaf1a2a1d97cc171fe4d7d7b33924e0dde50ec9db4aea161ef459bf",
-    "callCount": 40,
+    "executableSignature": "a95f03508a8e87a3009298adf90d8e4e88051a49d8e79b4369e52474d1de6698",
+    "callsSignature": "687267a2077172e2ce08f3d6788e4c2f9a66bf7497543fedd1baa2bcb917a88e",
+    "callCount": 50,
     "sendSites": [],
     "imports": [
       {
@@ -1453,14 +1474,20 @@
         "specifier": "node:path",
         "target": null,
         "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capability-levels.mjs",
+        "target": "driver/kit/capability-levels.mjs",
+        "signature": "2c829546fb62f4f1a74667ea646889b0bc53bc0c4e856f69b1c8511e666c9140"
       }
     ]
   },
   "driver/kit/run.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "68e4a8945a131fce876d24c618016e3e244e363c5eb26ec10f8667d467cd9403",
-    "callsSignature": "479d7ffce41cd86d1151b553041cd4e24f40bd779dc3bbb1aaea045bcc480aa5",
-    "callCount": 113,
+    "executableSignature": "0515c5c3267b5600534749ff96484ef079ade27e96eed1d6d6c36521f22fd77b",
+    "callsSignature": "f02216501c809647b3260715a11b48ae2f8a4bd01251d2c8d6077a4988ca92a6",
+    "callCount": 114,
     "sendSites": [],
     "imports": [
       {
@@ -1513,6 +1540,12 @@
       },
       {
         "kind": "ImportDeclaration",
+        "specifier": "./capability-levels.mjs",
+        "target": "driver/kit/capability-levels.mjs",
+        "signature": "2bc482e59b0cb45a68e04efd1abb9a5466c4e32a78658c1123788265ad288653"
+      },
+      {
+        "kind": "ImportDeclaration",
         "specifier": "./environment.mjs",
         "target": "driver/kit/environment.mjs",
         "signature": "8f8ed0925445a1f7996bd6ecdda907b3e8ff59d5328e62eaf8bda9a7d9558066"
@@ -1529,7 +1562,7 @@
   },
   "driver/kit/trace.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "1bb641e145319d15dfa93aa1996c2994e57759c067bff9a86875677da4267a44",
+    "executableSignature": "3eb5a1325da4ef782547bafff977edc60e48f7e9c5a9e4fb3c8367bb0b2888bc",
     "callsSignature": "0b896079369feb943fe9d0cd48478b813be0c1d9a5d6f197e7533f39173edcdf",
     "callCount": 28,
     "sendSites": [],
@@ -5684,9 +5717,9 @@
   },
   "driver/test-support/fixture-client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a4add7f1cc1c90cd0400395a17c6434cc36a1ea5cf08e5b912cb66ee91452755",
-    "callsSignature": "94c57465c27707113a1d73d8f3922ce2fba1fd6f7f24a1dc83a9884a94744452",
-    "callCount": 79,
+    "executableSignature": "bb41eaaa8408bc31ca15f41f96a0c7a66f4b1f8f0e1cdcd4e6b58d19fb7fcc11",
+    "callsSignature": "7f859e3b0924800e61d57f2148e4cd345f3bad4e84f51f37e7ad189bbd3bb447",
+    "callCount": 81,
     "sendSites": [
       {
         "context": "<module>/Connector/connect/r",
@@ -5731,6 +5764,12 @@
         "specifier": "../kit/trace.mjs",
         "target": "driver/kit/trace.mjs",
         "signature": "3cfc13b635a19ee085141d5303ab104791da1fb3432cf16a85912fc269cc4985"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       },
       {
         "kind": "ImportDeclaration",

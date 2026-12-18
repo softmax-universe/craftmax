@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {sections, SUITES} from './suites.mjs';
 import {redact} from './trace.mjs';
 import {writeReports} from './reports.mjs';
+import {capabilityEvidence} from './capability-levels.mjs';
 import {childEnvironment} from './environment.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 const version=JSON.parse(readFileSync(join(here,'version.json'))).version;
@@ -85,7 +86,9 @@ async function main() {
       }
       if(!suite.checks.length || (r.code!==0 && !suite.checks.some(c=>c.status==='fail'))) suite.checks.push({name:'suite execution',status:'fail',error:suite.diagnostics || 'runner did not complete'});
       suite.status=suite.checks.some(c=>c.status==='fail')?'fail':suite.checks.every(c=>c.status==='skipped')?'skipped':'pass';
-      if(suite.status==='fail') {report.status='fail';suite.wire=existsSync(trace)?clean(readFileSync(trace,'utf8')):'';}
+      const wire=existsSync(trace)?clean(readFileSync(trace,'utf8')):'';
+      suite.capabilityEvidence=capabilityEvidence(wire);
+      if(suite.status==='fail') {report.status='fail';suite.wire=wire;}
       console.log(`${s}: ${suite.status}; ${suite.checks.filter(c=>c.status==='pass').length} passed, ${suite.checks.filter(c=>c.status==='fail').length} failed, ${suite.checks.filter(c=>c.status==='skipped').length} skipped`);
       // Keep completed suite evidence even if a later suite or job is terminated.
       writeReports(out,{...report,status:'incomplete'},reportOptions);
