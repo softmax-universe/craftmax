@@ -26,7 +26,9 @@ test('native chat and voice answer via Fast once without Slow or adapter work', 
   });
   await once(model.listen(0, '127.0.0.1'), 'listening');
   t.after(() => { model.closeAllConnections(); model.close(); });
-  const child = spawn(bin, ['daemon', '--root', root, '--listen', '127.0.0.1:0'], {
+  const init = spawn(bin, ['--init', '--approve-bootstrap', path.join(root, 'state')], { stdio: 'ignore' });
+  assert.equal((await once(init, 'exit'))[0], 0);
+  const child = spawn(bin, ['--daemon', path.join(root, 'state'), '127.0.0.1:0'], {
     env: { ...process.env, CRAFTMAX_FAST_MODEL: 'gpt-5.4-nano', CRAFTMAX_MODEL: 'slow-must-not-run', LLM_MODEL: 'gpt-5.4', CRAFTMAX_MODEL_KEY: 'offline-fixture', CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions` }, stdio: ['ignore', 'pipe', 'pipe']
   });
   t.after(async () => { if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); } });
@@ -34,12 +36,12 @@ test('native chat and voice answer via Fast once without Slow or adapter work', 
   child.stdout.on('data', b => { stdout += b; }); child.stderr.on('data', b => { stderr += b; });
   const ready = await until(() => {
     if (child.exitCode !== null) throw new Error(stderr);
-    for (const line of stdout.split('\n')) { try { const v = JSON.parse(line); if (v.origin) return v; } catch {} }
+    for (const line of stdout.split('\n')) { try { const v = JSON.parse(line); if (v.listen) return { origin: `http://${v.listen}` }; } catch {} }
   });
   const get = async p => (await fetch(ready.origin + p)).json();
   for (const [i, command] of ['chat', 'voice'].entries()) {
-    const admitted = await (await fetch(ready.origin + '/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command, turn: `fast-${i}`, text: 'Hello' }) })).json();
-    assert.equal(admitted.ok, true);
+    const admitted = await (await fetch(ready.origin + '/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: command, turn: String(i + 1).padStart(32, "0"), text: 'Hello' }) })).json();
+    assert.equal(admitted.ok, true, JSON.stringify(admitted));
     const overview = await until(async () => {
       const v = await get('/api/overview');
       return v.chat?.filter(c => c.role === 'cogent').length === i + 1 && !v.status.busy && v;
