@@ -1,16 +1,13 @@
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
-mod dispatch;
-mod status;
+mod dispatch; mod status;
 pub mod goal_memory;
 mod goal_stack;
 mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor;
-mod bench;
-mod fountain;
+mod actor; mod bench; mod fountain;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
@@ -19,9 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
-mod blueprint;
-pub mod knowledge;
-mod receipts;
+mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
 pub use receipts::compact_receipts;
@@ -30,8 +25,7 @@ pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
-mod factory;
-mod geometry;
+mod factory; mod geometry;
 use geometry::{AXES, integer, resource};
 use receipts::receipt_done;
 mod learned;
