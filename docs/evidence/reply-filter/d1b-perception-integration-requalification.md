@@ -93,3 +93,14 @@ JSONL was promoted unchanged to `d1b-product-stories.jsonl`; the owned server
 was stopped afterward. An earlier missing-dependency attempt was not promoted.
 D1b evidence tests: 135/135. FabricStateTest: 19/19. Generated type check and
 send-site membership check passed. Scripted three-story/both-class proof only.
+
+## Post-#1049 conflict-only main refresh
+
+Integrated main `dc8b61789`. Conflicts were limited to `d1b-product-stories.jsonl`
+(regenerated) and the historical-capture list in the D1b test (both sides kept;
+main's #1049 capture is retained at `506d25a0a`). Perception/container-memory
+feature logic was not changed. Six serial public story CLIs ran through
+`d1b-dc8b6178-capture.mjs` on the combined tree (Java 25, Paper 26.4 loopback
+27665/27666/27675/27680, claim radius 16, max helpers 2, fill_area enabled, no
+live LLM); all exited 0 with empty stderr and an unchanged source manifest. The
+validated JSONL was promoted unchanged. Scripted three-story/both-class proof only.

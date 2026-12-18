@@ -17,6 +17,19 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
+/// Max times a completion claim missing requested building features is bounced back (#1017).
+const MAX_FEATURE_NUDGES: u64 = 2;
+
+/// A `done` claim for a furnished building whose requested features were never placed continues
+/// the run (bounded) instead of settling as answered (#1017).
+pub(crate) fn needs_feature_nudge(job: &Job, disposition: Option<&Disposition>) -> bool {
+    matches!(disposition, Some(Disposition::Done))
+        && job.feature_nudges < MAX_FEATURE_NUDGES
+        && job.rounds < crate::MAX_ROUNDS
+        && !crate::requirements::missing(job).is_empty()
+}
+
+
 /// Max times a no-construction completion claim is bounced back to the planner (#1010).
 const MAX_UNBUILT_NUDGES: u64 = 2;
 
@@ -61,6 +74,7 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                 }
             }
             latest.iter().all(|(_, ok)| *ok) && job.construction_required.is_some()
+                && crate::requirements::missing(job).is_empty()
                 && (job.construction_required == Some(false) || receipts().any(|row| constructed(&row)))
         },
         // Completion is a structured planner claim, never inferred from receipts.
@@ -136,6 +150,13 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     let (bottom, top) = (*trunk.iter().min()?, *trunk.iter().max()?);
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
+    }
+    // The independent verifier requires every foliage tier (>=4 leaves at one height) to sit within
+    // the trunk's height span; a crown above the trunk top (where the star goes) or skirt below its base fails.
+    let mut outside: std::collections::BTreeMap<i64, usize> = Default::default();
+    for c in leaves.iter().filter(|c| c[1] < bottom || c[1] > top) { *outside.entry(c[1]).or_default() += 1; }
+    if let Some((y, _)) = outside.iter().find(|(_, n)| **n >= 4) {
+        return Some(format!("foliage tier at y={y} is outside trunk height {bottom}..={top}; keep every leaf tier face-connected to the trunk"));
     }
     let mut radii = Vec::new();
     for y in bottom..=top {
