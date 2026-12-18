@@ -346,13 +346,24 @@ impl Telemetry {
         let memory = active
             .get("memory_context")
             .or_else(|| self.product["settled"].get("memory_context"));
+        // A job dropped by a terminal status (bounded, refused, uncertain) is neither
+        // active nor settled, but receipt-backed builds persist in state-level memory.
+        let builds = memory
+            .map(|m| m["world"]["builds"].clone())
+            .filter(|b| b.as_array().is_some_and(|a| !a.is_empty()))
+            .or_else(|| {
+                Some(self.product["builds"].clone())
+                    .filter(|b| b.as_array().is_some_and(|a| !a.is_empty()))
+            })
+            .or_else(|| memory.map(|m| m["world"]["builds"].clone()))
+            .unwrap_or(Value::Null);
         Ok(
             json!({"server_session":self.session,"status":{"connected":self.connected,
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
-            "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
+            "memory":{"world":{"builds":builds}},
             "native":{"factory":{"tasks":self.factory_tasks()}}}),
         )
     }
@@ -456,6 +467,25 @@ mod tests {
         let t = reopened.lock().unwrap();
         assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
         assert_eq!(t.snapshot()["sequence"], 0);
+    }
+
+    #[test]
+    fn overview_keeps_confirmed_builds_after_job_is_dropped_by_a_terminal_status() {
+        // A bounded/refused/uncertain job is neither active nor settled, but its
+        // interrupted `mc.fill_area` changes stay in the state-level build memory.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let build =
+            json!({"source":"confirmed_block_changes","materials":["minecraft:oak_planks"]});
+        t.product = json!({"active":null,"settled":null,"builds":[build.clone()]});
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["memory"]["world"]["builds"], json!([build]));
+        t.product = json!({"active":null,"settled":null,"builds":[]});
+        assert_eq!(
+            t.overview().unwrap()["memory"]["world"]["builds"],
+            Value::Null
+        );
     }
 
     #[test]
