@@ -676,6 +676,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let mut reply = decision.reply.unwrap_or_default();
+            // Settle against the planner's own words: a substituted refusal line is not a completion claim.
+            let planner_reply = reply.clone();
             if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
                 && completion_status(&job, &reply, Some(Disposition::Done)) != "answered" {
                 reply = "I cannot confirm completion from the available receipts. More work or evidence is needed.".into();
@@ -709,7 +711,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                report(ctx, &job, completion_status(&job, &planner_reply, decision.disposition))?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
