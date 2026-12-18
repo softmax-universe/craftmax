@@ -443,6 +443,8 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
             // Prefer confirmed mutation evidence over redundant query/skip detail:
             // world memory learns builds from changed/placed/cleared cells.
             "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
+            // Spatial queries keep what/origin/suggested_pad; shed the bulky grids first.
+            "heights", "surfaces",
         ];
         while outcome.to_string().len() > MAX_RECEIPT_BYTES {
             let Some(target_key) = keys.iter().find(|&&k| {

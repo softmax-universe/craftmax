@@ -23,7 +23,7 @@
       "id": "query",
       "version": 1,
       "op": "mc.query",
-      "description": "Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, owner, or structure. For structure optional seed:{x,y,z}, floor_y; confirm floor_y to exclude terrain. Bounds may be truncated; observation never grants mutation authority."
+      "description": "Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, owner, structure, heightmap, can_reach, or voxel_projection. For structure optional seed:{x,y,z}, floor_y; confirm floor_y to exclude terrain. heightmap {center?:{x,z}, radius?:1-12, pad_width?/pad_depth?:1-16, prefer?:dry|near_water, avoid_crafted?} returns heights/surfaces (N natural, W water, C crafted, U unknown) and suggested_pad; can_reach {from?, to, mode?:body|walk, max_steps?:16-512} returns reachable/steps without moving; voxel_projection {min,max} (span<=24, volume<=8192) returns top_view/side_view/legend. All are loaded+claimed only. Bounds may be truncated; observation never grants mutation authority."
     },
     {
       "id": "dig",

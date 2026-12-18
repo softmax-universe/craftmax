@@ -501,6 +501,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return evidence;
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (FabricSpatialQueries.supports(what)) return FabricSpatialQueries.query(this,what,args);
         if (!what.equals("structure")) return query(what);
         BlockPos feet=entity.blockPosition();
         return StructureQuery.observe(new StructureQuery.Cell(feet.getX(),feet.getY(),feet.getZ()), args,
