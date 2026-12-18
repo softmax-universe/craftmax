@@ -79,9 +79,15 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         say(ctx, &reply, &job.correlation)?;
         job.concierge_reply = Some(reply.clone());
         job.last_reply = Some(reply);
+    } else if job.concierge_follow_up
+        || job.intent != job.active_request
+        || super::confirmation::is_confirmation(&job.intent)
+        || super::confirmation::is_incomplete_nudge(&job.intent)
+    {
+        // Fast intentionally chose silence for a follow-up/confirmation; Slow must not add a stale preamble.
+        job.concierge_reply = Some(String::new());
     }
-    // A silent Fast handoff is not an acknowledgement. Leave concierge_reply
-    // unset so Slow can acknowledge alongside its first action/query; marking
-    // silence as spoken suppresses both stages and strands reply observers.
+    // A fresh request must never be silent: leave `concierge_reply` unset so
+    // Slow acknowledges alongside its first action (first-reply latency budget, #1095).
     Ok(route == Some("answer"))
 }
