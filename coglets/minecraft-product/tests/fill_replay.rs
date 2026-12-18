@@ -241,3 +241,25 @@ fn placement_on_completed_floor_does_not_license_replay() {
         }
     }
 }
+#[test]
+fn enclosing_hut_does_not_reopen_interior_fill() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Build floor and hut","advertised_ops":["mc.fill_area","mc.blueprint","mc.goto"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let hut = json!({"skill":"blueprint","args_json":json!({"x":392,"y":80,"z":8,"size":{"x":6,"y":3,"z":6},"shape":"hut","block":"minecraft:stone"}).to_string()});
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([hut,{"skill":"fill_area","args_json":FILL}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            decision(&mut h, &corr, json!([hut]));
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            age_receipts(&mut h, &corr);
+            let acted = acts(&h);
+            plan(&mut h, &corr, FILL);
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}
