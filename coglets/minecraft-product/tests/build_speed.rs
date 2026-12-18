@@ -156,6 +156,21 @@ fn gaze_grounded_small_builds_skip_planning_before_first_action() {
         assert!(guidance.contains(rule), "missing latency guidance: {rule}");
     }
 }
+// #988: the L2 furnished cottage missed the 20s first-action budget because the
+// whole building was serialized before the first dispatch. Prompt-contract
+// coverage only (not live inference timing).
+#[test]
+fn furnished_cottage_first_response_is_a_bounded_batch() {
+    let (h, _) = start("Build a furnished cottage here with windows, a door, a bed, a table and chairs.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "multi-room or furnished building such as a cottage or house",
+        "at most 8 steps covering only the site clear, floor/foundation and first wall course",
+        "emit the remaining walls, windows, door, roof and furniture",
+        "never one whole-building batch before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing cottage first-batch rule: {rule}");
+    }
+}
 #[test]
 fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     let mut h = MemoryHost::default();
@@ -236,6 +251,24 @@ fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base
         assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
     }
 }
+// #918: recovered receipts had five leaf fills at y=78 and a second site
+// clear erased the first trunk/canopy. Prompt-contract coverage, not live proof.
+#[test]
+fn christmas_tree_planner_keeps_tier_heights_and_repairs_without_reclearing() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "set BOTH y and y2 to that tier's height",
+        "base_y+1, base_y+2 and base_y+3",
+        "Multiple leaf fills at the same y are still only one tier",
+        "Do not rerun site clearing after trunk or foliage placement",
+        "repair only the missing cells",
+        "A structure query with found:false is not proof of a completed tree",
+    ] {
+        assert!(instruction.contains(rule), "missing tier recovery rule: {rule}");
+    }
+}
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
     for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
@@ -272,5 +305,17 @@ fn malformed_inline_briefs_or_batches_are_rejected_before_any_effect() {
         let (mut h, corr) = start("Build a house");
         decide(&mut h,&corr,d);
         assert_eq!(acts(&h),0);
+    }
+}
+// #960: L1 christmas-tree first action took 20,320ms (> 20,000ms budget) because
+// the planner serialized the whole tree before the first dispatch.
+#[test]
+fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_budget() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["Model output time counts toward that budget", "at most 8 steps",
+        "follow-up batches after receipts", "a bounded first batch for multi-layer builds", "never serialize the whole structure before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing first-batch latency guidance: {rule}");
     }
 }

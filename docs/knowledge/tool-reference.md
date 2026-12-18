@@ -2962,7 +2962,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -2991,7 +2991,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "nearest_blocks"
                 }
@@ -3013,7 +3016,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "inventory"
                 }
@@ -3035,7 +3041,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "entities"
                 }
@@ -3057,7 +3066,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "clear_path"
                 }
@@ -3079,7 +3091,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": false,
                 "roof_y": false,
+                "sea_level": {},
+                "seabed_y": {},
                 "truncated": false,
+                "water_surface_y": {},
                 "what": {
                   "const": "ground"
                 }
@@ -3101,7 +3116,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "owner_snapshot": {},
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "owner"
                 }
@@ -3166,7 +3184,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": {},
                 "owner_snapshot": false,
                 "roof_y": {},
+                "sea_level": false,
+                "seabed_y": false,
                 "truncated": {},
+                "water_surface_y": false,
                 "what": {
                   "const": "structure"
                 }
@@ -3344,8 +3365,20 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "null"
               ]
             },
+            "sea_level": {
+              "description": "Dimension sea level metadata, emitted with observed water; not a measured waterline.",
+              "type": "integer"
+            },
+            "seabed_y": {
+              "description": "First solid Y beneath observed column water. Omitted if unavailable; not a visibility or action grant.",
+              "type": "integer"
+            },
             "truncated": {
               "type": "boolean"
+            },
+            "water_surface_y": {
+              "description": "Fabric observed waterline: top boundary of highest water voxel in the helper X/Z column, visible within 128 blocks. Omitted if unavailable or first solid hides water.",
+              "type": "number"
             },
             "what": {
               "enum": [
@@ -3380,7 +3413,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -5930,6 +5963,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             }
           ]
         },
+        "fluid_hit": {
+          "description": "First fluid-aware gaze hit, if fluid precedes solids. Optional on adapters without fluid observations.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "look": {
           "$ref": "#/$defs/look_vector"
         },
@@ -6002,6 +6046,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "version": {
           "const": 1
+        },
+        "water_surface": {
+          "description": "Water gaze X/Z and placement waterline Y (top boundary of the first hit water voxel), not the seabed.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/precise_pos"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "yaw": {
           "exclusiveMaximum": 180,
