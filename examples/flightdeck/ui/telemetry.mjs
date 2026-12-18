@@ -7,7 +7,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   const memoryView = { zoom: 1, offset: 0 };
   let voxels = [], memory = [], memoryLines = [], drag;
   let pendingBuild = null, dirtyBuild = false, dirtyMemory = false, dirtySpend = false, pendingSpend;
-  let rafId = null, epoch = 0;
+  let rafId = null, epoch = 0, trouble = null;
 
   const cancelFrame = () => {
     if (rafId != null && typeof window?.cancelAnimationFrame === 'function') {
@@ -225,6 +225,14 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   }
 
   function ingest(key, value) {
+    const data = dataOf(value), args = data?.args ?? data;
+    if (['events', 'build-plan'].includes(key)) {
+      if (args?.status === 'refused' || args?.status === 'failed' || value?.type === 'error' || value?.type === 'refusal' || data?.type === 'error' || data?.error) {
+        const reason = typeof args?.reason === 'string' ? args.reason.trim() : '';
+        trouble = { ...args, ...(reason ? { reason } : {}) };
+        if (!reason) delete trouble.reason;
+      } else if (data?.capability === 'product.report') trouble = null;
+    }
     if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
       const projection = spatial(value);
       if (projection) { pendingBuild = projection; dirtyBuild = true; }
@@ -281,7 +289,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   });
 
   function reset({ paint = true } = {}) {
-    epoch++; cancelFrame();
+    epoch++; cancelFrame(); trouble = null;
     memory = []; memoryLines = []; voxels = []; pendingBuild = null;
     dirtyBuild = false; dirtyMemory = false; dirtySpend = false; pendingSpend = null;
     memoryView.offset = 0;
@@ -291,5 +299,5 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     if (paint) { drawBuild(); drawMemory(); }
   }
   reset();
-  return { ingest, flush, update, reset, cancel: cancelFrame, view, memoryView };
+  return { ingest, flush, update, reset, cancel: cancelFrame, view, memoryView, get trouble() { return trouble; } };
 }

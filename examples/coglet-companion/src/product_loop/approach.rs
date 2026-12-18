@@ -2,6 +2,36 @@
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
 
+/// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
+/// Zero-change refusals are always safe. `mc.clear_area` is idempotent over its own
+/// bounds (cleared cells are skipped as `already_air`), so a receipt-backed
+/// `failed/interrupted:out_of_reach` that made partial progress may be re-issued too.
+/// Anything truncated, or a non-reach failure, is never replayed.
+fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
+    is_zero_change_reach_refusal(receipt)
+        || (op == "mc.clear_area" && is_partial_clear_reach_refusal(receipt))
+}
+
+fn is_partial_clear_reach_refusal(receipt: &Value) -> bool {
+    if receipt["truncated"] == true {
+        return false;
+    }
+    let inner = receipt_result(receipt);
+    let evidence = &inner["evidence"];
+    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
+    inner["status"].as_str() == Some("failed")
+        && (reach_code(inner["code"].as_str())
+            || (inner["code"].as_str() == Some("interrupted")
+                && reach_code(inner["note"].as_str())))
+        && evidence["truncated"] != true
+        && evidence["changed"].is_array()
+        && evidence["completed"].is_u64()
+        && evidence["skipped"].as_array().is_none_or(|a| {
+            a.iter()
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        })
+}
+
 fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     if receipt["truncated"] == true {
         return false;
@@ -40,7 +70,7 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
     if !matches!(
         op,
-        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
     ) {
         return None;
     }
@@ -56,7 +86,7 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     } else {
         clamp_xz(x + 2)
     };
-    if op == "mc.place" {
+    if matches!(op, "mc.place" | "mc.dig") {
         return Some(if y >= 318 {
             json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
         } else {
@@ -195,14 +225,14 @@ async fn call_with_approach_budget(
         return first;
     }
     let mut self_pos = current_self_pos(telemetry);
-    let reach = is_zero_change_reach_refusal(receipt);
+    let reach = is_recoverable_reach_refusal(op, receipt);
     let self_overlap = is_self_overlap_occupied(op, args, receipt, self_pos);
     if !reach && !self_overlap {
         return first;
     }
     let mut candidates = Vec::new();
     if reach
-        && op == "mc.place"
+        && matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
         && y < 318
@@ -229,7 +259,7 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
-    if op == "mc.place"
+    if matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
@@ -255,12 +285,14 @@ async fn call_with_approach_budget(
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
-    let interior_probes =
-        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
-            candidates.len().min(5)
-        } else {
-            0
-        };
+    let interior_probes = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        candidates.len().min(5)
+    } else {
+        0
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -321,7 +353,7 @@ async fn call_with_approach_budget(
             .await
         {
             Ok(receipt)
-                if is_zero_change_reach_refusal(&receipt)
+                if is_recoverable_reach_refusal(op, &receipt)
                     || is_self_overlap_occupied(op, args, &receipt, self_pos) =>
             {
                 latest = Ok(receipt);
@@ -398,6 +430,36 @@ mod tests {
     fn run_creative_place_responder_with_budget(
         pos: Value,
         args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_creative_op_responder_with_budget(
+            "mc.place",
+            pos,
+            args,
+            respond,
+            budget,
+            movement_delay,
+        )
+    }
+
+    fn run_creative_op_responder_with_budget(
+        op: &'static str,
+        pos: Value,
+        args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_op_responder(op, true, pos, args, respond, budget, movement_delay)
+    }
+
+    fn run_op_responder(
+        op: &'static str,
+        creative: bool,
+        pos: Value,
+        args: Value,
         mut respond: impl FnMut(&Value) -> Value + Send + 'static,
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
@@ -442,7 +504,7 @@ mod tests {
                 let mut t = telemetry.lock().unwrap();
                 t.connected = true;
                 t.session = json!("sess_1");
-                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
                 t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
@@ -451,7 +513,7 @@ mod tests {
             // A runnable task prevents Tokio auto-advance while waiting for I/O.
             tokio::time::pause();
             let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
-            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
+            let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
             clock_guard.abort();
@@ -461,6 +523,9 @@ mod tests {
             (outcome, calls)
         })
     }
+
+    #[path = "dig.rs"]
+    mod dig_tests;
 
     #[test]
     fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {
@@ -734,6 +799,98 @@ mod tests {
         assert_eq!(calls[17]["params"]["args"], args);
     }
 
+    fn partial_clear_reach_failure(changed: usize) -> Value {
+        let rows: Vec<Value> = (0..changed)
+            .map(|i| json!({"pos": {"x": i, "y": 80, "z": 0}, "from": "minecraft:stone", "to": "minecraft:air"}))
+            .collect();
+        json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+               "evidence": {"changed": rows, "skipped": [], "completed": changed}})
+    }
+
+    fn run_clear_case(responses: Vec<Value>) -> (Value, Vec<Value>) {
+        let mut idx = 0usize;
+        run_creative_op_responder_with_budget(
+            "mc.clear_area",
+            Value::Null,
+            json!({"x": -61, "y": 79, "z": -3, "x2": -12, "y2": 109, "z2": 46, "floor_y": 79}),
+            move |_| {
+                let r = responses
+                    .get(idx)
+                    .or_else(|| responses.last())
+                    .cloned()
+                    .unwrap();
+                idx += 1;
+                r
+            },
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
+    }
+
+    #[test]
+    fn clear_area_recovers_from_partial_progress_out_of_reach_failure() {
+        // Regression (#993): a clear that cleared some cells and then drifted out of
+        // reach used to be returned as `failed`, stalling the level episode.
+        let done = json!({"status": "done", "code": "cleared", "evidence": {"changed": [], "skipped": [], "completed": 4}});
+        let (out, calls) = run_clear_case(vec![
+            partial_clear_reach_failure(3),
+            json!({"status": "done", "code": "arrived"}),
+            done,
+        ]);
+        assert_eq!(out["result"]["status"], "done");
+        let methods: Vec<_> = calls
+            .iter()
+            .map(|c| c["method"].as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(methods, ["mc.clear_area", "mc.goto", "mc.clear_area"]);
+        // Same bounds and floor are re-issued: nothing outside the owner's region.
+        assert_eq!(calls[2]["params"]["args"], calls[0]["params"]["args"]);
+    }
+
+    #[test]
+    fn clear_area_partial_failure_recovery_is_bounded_and_non_reach_never_replays() {
+        let mut responses = Vec::new();
+        for _ in 0..8 {
+            responses.push(partial_clear_reach_failure(3));
+            responses.push(json!({"status": "done", "code": "arrived"}));
+        }
+        responses.push(partial_clear_reach_failure(3));
+        let (out, calls) = run_clear_case(responses);
+        // Every retry stays out of reach: bounded candidate list, last refusal surfaces.
+        assert!(
+            calls.len() < 17,
+            "approach retries must be bounded: {}",
+            calls.len()
+        );
+        assert_eq!(out["result"]["status"], "failed");
+
+        let protected = json!({"status": "failed", "code": "interrupted", "note": "not_in_claim",
+            "evidence": {"changed": [{"pos": {"x": 1, "y": 80, "z": 0}}], "skipped": [], "completed": 1}});
+        let (_, calls) = run_clear_case(vec![protected]);
+        assert_eq!(
+            calls.len(),
+            1,
+            "non-reach partial failures are never replayed"
+        );
+
+        let truncated = json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+            "evidence": {"changed": [], "skipped": [], "completed": 2, "truncated": true}});
+        let (_, calls) = run_clear_case(vec![truncated]);
+        assert_eq!(
+            calls.len(),
+            1,
+            "truncated evidence is uncertain and never replayed"
+        );
+    }
+
+    #[test]
+    fn partial_reach_recovery_is_limited_to_clear_area() {
+        let receipt = json!({"result": partial_clear_reach_failure(2)});
+        assert!(is_recoverable_reach_refusal("mc.clear_area", &receipt));
+        assert!(!is_recoverable_reach_refusal("mc.place", &receipt));
+        assert!(!is_recoverable_reach_refusal("mc.fill_area", &receipt));
+    }
+
     #[test]
     fn creative_sandbox_place_never_revisits_clamped_targets() {
         for code in ["out_of_reach", "occupied"] {
@@ -797,54 +954,5 @@ mod tests {
         );
         assert_eq!(out["result"]["status"], "rejected");
         assert_eq!(calls.len(), 3);
-    }
-
-    #[test]
-    fn approach_target_respects_ceiling_and_world_border() {
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": 10, "y": 318, "z": 5})),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": -30_000_000, "y": 319, "z": 5})),
-            Some(json!({"x": -29_999_998, "y": 319, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.blueprint",
-                &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})
-            ),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.fill_area",
-                &json!({"x": 341, "y": 78, "z": 5, "x2": 347, "y2": 80, "z2": 11})
-            ),
-            Some(json!({"x": 344, "y": 82, "z": 8, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.fill_area",
-                &json!({"x": 15, "y": 318, "z": 5, "x2": 10, "y2": 319, "z2": 9})
-            ),
-            Some(json!({"x": 8, "y": 319, "z": 7, "r": 1}))
-        );
-        assert!(!is_zero_change_reach_refusal(&json!({
-            "result": {
-                "status": "failed",
-                "code": "interrupted",
-                "note": "out_of_reach",
-                "evidence": {"changed": [], "completed": 0, "skipped": [{"code": "occupied", "pos": {"x": 341, "y": 78, "z": 5}}]}
-            }
-        })));
-        assert!(is_zero_change_reach_refusal(&json!({
-            "result": {
-                "status": "failed",
-                "code": "interrupted",
-                "note": "out_of_reach",
-                "evidence": {"changed": [], "completed": 0, "skipped": []}
-            }
-        })));
     }
 }

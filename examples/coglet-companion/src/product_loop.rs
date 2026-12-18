@@ -270,6 +270,7 @@ pub(crate) async fn pump(
                             program::actor_outcome("rejected", Some("missing_program"), json!({}))
                         }
                     };
+                    await_post_result_state(&t, &outcome).await;
                     let _ = api
                         .product_event(
                             BODY,
@@ -298,6 +299,7 @@ pub(crate) async fn pump(
                     }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
+                await_post_result_state(&t, &outcome).await;
                 let _ = api
                     .product_event(
                         BODY,
@@ -307,6 +309,36 @@ pub(crate) async fn pump(
                     )
                     .await;
             });
+        }
+    }
+}
+/// After a `done` result, the Fabric `mc.state` that clears the body's task may still be
+/// in flight. Give it a short bounded window so the receipt's observation flush carries
+/// post-action coordinates. Fixtures without `seq` pay nothing.
+async fn await_post_result_state(t: &Shared, outcome: &Value) {
+    const STEP: Duration = Duration::from_millis(10);
+    const MAX_WAIT: Duration = Duration::from_millis(75);
+    if program::receipt_status(outcome) != Some("done") {
+        return;
+    }
+    let seq_at_result = t.lock().ok().and_then(|t| t.state["seq"].as_u64());
+    let has_active_task = t
+        .lock()
+        .ok()
+        .is_some_and(|t| t.state["data"]["task"].is_string());
+    let Some(seq_at_result) = seq_at_result.filter(|_| has_active_task) else {
+        return;
+    };
+    let mut waited = Duration::ZERO;
+    while waited < MAX_WAIT {
+        let step = STEP.min(MAX_WAIT - waited);
+        tokio::time::sleep(step).await;
+        waited += step;
+        if t.lock()
+            .ok()
+            .is_none_or(|t| t.state["seq"].as_u64() != Some(seq_at_result))
+        {
+            break;
         }
     }
 }
