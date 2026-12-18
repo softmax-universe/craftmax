@@ -55,11 +55,14 @@ public final class StructureQuery {
     public static Map<String,Object> observe(Cell feet, Map<String,Object> args, Port source) {
         BoundedPort port=new BoundedPort(source);
         Integer floor = args.get("floor_y") instanceof Number n ? n.intValue() : null;
+        boolean heuristicFloor = (floor == null);
         Cell seed;
         if (args.get("seed") instanceof Map<?,?> p) seed = cell(p);
-        else seed = nearest(feet, floor, port);
-        if (seed == null || floor != null && seed.y <= floor || !within(seed,feet,MAX_OFFSET)
-            || read(port,seed) == null) return empty(port.incomplete);
+        else seed = nearest(feet, floor, port, heuristicFloor);
+        if (seed == null || floor != null && seed.y <= floor || !within(seed,feet,MAX_OFFSET))
+            return empty(port.incomplete);
+        String seedBlock = read(port,seed);
+        if (seedBlock == null || heuristicFloor && TERRAIN.contains(seedBlock)) return empty(port.incomplete);
         // Default is deliberately a terrain-material heuristic, not a natural-ground oracle.
         // Callers must supply a confirmed floor for demolition, stone buildings or slopes.
         boolean incomplete = port.incomplete;
@@ -74,9 +77,9 @@ public final class StructureQuery {
                 }
             }
         }
-        return flood(seed, floor, port, incomplete);
+        return flood(seed, floor, port, incomplete, heuristicFloor);
     }
-    private static Cell nearest(Cell feet, Integer floor, Port port) {
+    private static Cell nearest(Cell feet, Integer floor, Port port, boolean skipTerrain) {
         List<Cell> candidates = new ArrayList<>();
         for (int x=-NEAREST_RADIUS;x<=NEAREST_RADIUS;x++)
             for (int y=-NEAREST_RADIUS;y<=NEAREST_RADIUS;y++)
@@ -88,7 +91,10 @@ public final class StructureQuery {
                 }
         candidates.sort(Comparator.comparingLong((Cell p)->distance(p,feet))
             .thenComparingInt(Cell::x).thenComparingInt(Cell::y).thenComparingInt(Cell::z));
-        for (Cell p:candidates) if (read(port,p)!=null) return p;
+        for (Cell p:candidates) {
+            String block = read(port,p);
+            if (block != null && (!skipTerrain || !TERRAIN.contains(block))) return p;
+        }
         return null;
     }
     private static long distance(Cell a, Cell b) {
@@ -99,7 +105,7 @@ public final class StructureQuery {
         return Math.abs((long)a.x-b.x)<=radius && Math.abs((long)a.y-b.y)<=radius
             && Math.abs((long)a.z-b.z)<=radius;
     }
-    private static Map<String,Object> flood(Cell seed, int floor, Port port, boolean truncated) {
+    private static Map<String,Object> flood(Cell seed, int floor, Port port, boolean truncated, boolean skipTerrain) {
         ArrayDeque<Cell> queue = new ArrayDeque<>(); Set<Cell> seen = new HashSet<>();
         queue.add(seed); seen.add(seed);
         int count=0, minX=seed.x,minY=seed.y,minZ=seed.z,maxX=seed.x,maxY=seed.y,maxZ=seed.z;
@@ -108,7 +114,7 @@ public final class StructureQuery {
             Cell p=queue.removeFirst();
             if (!port.available(p.x,p.y,p.z)) { truncated=true; continue; }
             String block=port.solidBlock(p.x,p.y,p.z);
-            if (block==null) continue;
+            if (block==null || skipTerrain && TERRAIN.contains(block)) continue;
             count++; materials.merge(block,1,Integer::sum);
             minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);minZ=Math.min(minZ,p.z);
             maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);maxZ=Math.max(maxZ,p.z);
