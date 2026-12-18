@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { randomBytes } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import { mountTelemetry } from './ui/telemetry.mjs';
+import { mountSettings } from './ui/settings.mjs';
 import { mountViews } from './ui/views.mjs';
 import { BUILD_PALETTE, CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
@@ -84,8 +85,8 @@ export function daemonHandler(client, { origin, html }) {
       } finally { clearTimeout(timer); cleanup(); }
       return;
     }
-    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
-          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
+    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'].includes(path)) ||
+          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -123,7 +124,7 @@ export function daemonHandler(client, { origin, html }) {
           const chunks = []; let size = 0;
           for await (const chunk of req) {
             size += chunk.length;
-            if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
+            if (size > (path === '/api/settings' ? 8192 : path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
             chunks.push(chunk);
           }
           body = Buffer.concat(chunks);
@@ -160,7 +161,7 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, kb = mountKb, kbData = [], palette = {} }) {
+export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {} }) {
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
@@ -193,11 +194,23 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     const opts = method === 'GET' ? { method }
       : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload ?? {}) };
     const r = await fetch(path, opts);
-    const data = await r.json();
-    if (!r.ok) throw Error(data?.error ?? `HTTP ${r.status}`);
+    const text = typeof r.text === 'function' ? await r.text() : '';
+    let data = null;
+    if (text.trim()) {
+      try { data = JSON.parse(text); } catch (err) { if (r.ok) throw err; }
+    } else if (typeof r.json === 'function' && typeof r.text !== 'function') {
+      data = await r.json();
+    }
+    if (!r.ok) {
+      const err = Error(data?.error ?? (text.trim() || `HTTP ${r.status}`));
+      err.status = r.status;
+      throw err;
+    }
     return data;
   };
-  const viewDeck = views({ window, document, queryRoute, scheduleFlush: scheduleViewFlush, palette });
+  const settingsDeck = settings({ document, queryRoute });
+  const viewDeck = views({ window, document, queryRoute, scheduleFlush: scheduleViewFlush, palette,
+    onTabSelect: name => { if (name === 'settings') return settingsDeck.load(); } });
   const projection = telemetry({ window, document, onVoxels: cells => viewDeck.setVoxels(cells), palette });
   kb({ document, kbData });
 
@@ -317,7 +330,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
       const { panels: _panels, ...summary } = snapshot;
       $('daemon').textContent = JSON.stringify(summary);
-      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
+      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); settingsDeck.invalidate(); sequence = -1; incomplete = true; }
       pid = snapshot.pid ?? pid;
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
         Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
@@ -412,6 +425,7 @@ export function daemonHTML(mountVoice) {
 <button type="button" role="tab" id="tab-events" aria-selected="false" aria-controls="panel-events" tabindex="-1">Events <span id="badge-events" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-kb" aria-selected="false" aria-controls="panel-kb" tabindex="-1">Minecraft KB</button>
 <button type="button" role="tab" id="tab-diagnostics" aria-selected="false" aria-controls="panel-diagnostics" tabindex="-1">Diagnostics</button>
+<button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">Model Settings</button>
 </div>
 <div id="rack-content">
 <div id="panel-build" class="instrument-body" role="tabpanel" aria-labelledby="tab-build">
@@ -441,6 +455,16 @@ export function daemonHTML(mountVoice) {
 <div id="kb-list" class="kb-grid"></div>
 </div>
 </div>
+<div id="panel-settings" class="instrument-body" role="tabpanel" aria-labelledby="tab-settings" hidden>
+<div class="card"><h2>Model Settings</h2><p class="muted">Configure resident daemon models. Empty values use defaults. Provider availability is read-only.</p>
+<div id="settings-providers" class="chips" aria-label="Provider availability"></div>
+<form id="settings-form">
+<div class="setting-row"><label for="setting-planner-model">Planner model</label><span id="setting-planner-model-badge" class="muted"></span><select id="setting-planner-model-preset" aria-label="Planner model preset" disabled></select><input id="setting-planner-model" aria-label="Planner model override" placeholder="Use default" disabled></div>
+<div class="setting-row"><label for="setting-realtime-stt-model">Realtime speech model</label><span id="setting-realtime-stt-model-badge" class="muted"></span><select id="setting-realtime-stt-model-preset" aria-label="Realtime speech model preset" disabled></select><input id="setting-realtime-stt-model" aria-label="Realtime speech model override" placeholder="Use default" disabled></div>
+<div class="setting-row"><label for="setting-wav-stt-model">Recorded speech model</label><span id="setting-wav-stt-model-badge" class="muted"></span><select id="setting-wav-stt-model-preset" aria-label="Recorded speech model preset" disabled></select><input id="setting-wav-stt-model" aria-label="Recorded speech model override" placeholder="Use default" disabled></div>
+<div class="row"><button id="settings-save" type="submit" class="primary" disabled>Save</button><button id="settings-reset" type="button" disabled>Reset to defaults</button></div>
+</form><p id="settings-status" role="status" aria-live="polite">Select this tab to load settings</p></div>
+</div>
 <div id="panel-diagnostics" class="instrument-body" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
 <div class="card">
 <div class="row" style="justify-content:space-between"><h2>Diagnostics &amp; Raw Logs</h2><button type="button" id="load-diagnostics">Load Overview &amp; Trace</button></div>
@@ -455,5 +479,5 @@ export function daemonHTML(mountVoice) {
 </section>
 </div>
 </div>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
 }
