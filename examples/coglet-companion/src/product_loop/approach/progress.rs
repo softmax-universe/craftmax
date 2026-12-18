@@ -12,7 +12,11 @@ impl Progress {
         if op != "mc.clear_area" {
             self.completed = evidence["completed"]
                 .as_u64()
-                .or_else(|| evidence["changed"].as_array().map(|cells| cells.len() as u64))
+                .or_else(|| {
+                    evidence["changed"]
+                        .as_array()
+                        .map(|cells| cells.len() as u64)
+                })
                 .unwrap_or(0);
             return;
         }
