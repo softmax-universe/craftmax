@@ -9,9 +9,7 @@ mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor;
-mod bench;
-mod fountain;
+mod actor; mod bench; mod fountain;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
@@ -20,9 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
-mod blueprint;
-pub mod knowledge;
-mod receipts;
+mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
 pub use receipts::compact_receipts;
@@ -31,8 +27,7 @@ pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
-mod factory;
-mod geometry;
+mod factory; mod geometry;
 use geometry::{AXES, integer, resource};
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
@@ -115,6 +110,9 @@ struct Job {
     concierge_reply: Option<String>,
     #[serde(default)]
     concierge_pending: bool,
+    /// Classification of the owner turn before recovery restores the standing goal.
+    #[serde(default)]
+    concierge_follow_up: bool,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     #[serde(default)]
@@ -250,7 +248,7 @@ fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
 mod steering;
-use steering::apply_steer;
+use steering::{apply_steer, STEER_REPLACE};
 pub use geometry::skill;
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
@@ -564,6 +562,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
                 concierge_pending: false,
+                concierge_follow_up: continuing || is_confirmation(intent) || nudge,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
