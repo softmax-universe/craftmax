@@ -14,7 +14,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
 - Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof. Mixed slots, isolated harvest.
-- Planner: ≤32 sequential actions; `build_brief`/blueprints/knowledge advisory: unknown≠air/support/permission. Valid plans reset invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo, native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Planner: ≤32 actions; brief/blueprints/knowledge advisory; unknown≠air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo/native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README.
 
@@ -51,7 +51,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
 ## References
 
-Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
+- Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`; all active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
@@ -105,16 +105,16 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
 
-- Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
+- Team: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels; hollow/dependent steps sequential. Confirm scoped Stop before replacement. Uncertain regions fence overlapping native builds across bodies/turns until assigned Stop confirms. Wire receipts→registry; parcel outcome→Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 - Required: `docs/runbooks/session-projections.md`.
-- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
+- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutations, not authority. Latest input wins; reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
 - NUCR: 506 frozen negatives (75 instruction/replan, 12 Java DemoModerator). Local javac/java required; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only; validate pin; retain original 419-row byte hash.
 
-- Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
+- Census: `node scripts/check-send-site-membership.mjs`; register all non-test modules (offline too); full AST census.
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
-- Product completion: `construction_required` is independent of advisory `build_brief`; unknown blocks done, true sticks. Build dispatch implies true. Construction needs verified nonsuperseded successful typed changes; Actor completion replans. Compaction retains `construction_changed`. Tests: `completion_contract`, `fountain_freshness`; offline≠live geometry.
+- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
 
