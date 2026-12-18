@@ -14,8 +14,8 @@ permissions:
 
 jobs:
   flying-squid-path-only:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 1
     # Advisory only: never a Paper/fidelity or regression-gate score source.
     continue-on-error: true
     steps:
@@ -36,7 +36,7 @@ jobs:
           # normally closes the client, reaps its child and checks the port itself.
           set -o pipefail
           /usr/bin/time -a -o flying-squid-evidence/timing.txt -f 'tests_and_smoke_seconds=%e exit=%x' \
-            timeout --signal=TERM --kill-after=10s 60s bash -eo pipefail -c '
+            timeout --signal=TERM --kill-after=10s 40s bash -eo pipefail -c '
               npm --prefix driver/flying-squid test 2>&1 | tee flying-squid-evidence/tests.tap
               npm --prefix driver/flying-squid run smoke 2>&1 | tee flying-squid-evidence/smoke.log
             '

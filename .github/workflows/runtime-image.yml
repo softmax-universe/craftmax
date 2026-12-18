@@ -1,16 +1,5 @@
 name: runtime-image-foundation
 on:
-  pull_request:
-    paths:
-      - 'ops/image/**'
-      - 'connector/**'
-      - 'minds/**'
-      - 'spec/**'
-      - 'sdk/js/**'
-      - 'driver/src/schema.mjs'
-      - 'driver/src/text-authority.mjs'
-      - 'driver/src/creative-build-job.mjs'
-      - '.github/workflows/runtime-image.yml'
   push:
     branches: [main]
     paths:
@@ -30,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   image-foundation:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
