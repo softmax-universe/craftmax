@@ -21,7 +21,9 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
         move |req| {
             if req["method"] == "mc.goto" {
                 let target = &req["params"]["args"];
-                if target["y"] == 80 {
+                // Both the overhead probe (y=80) and the interior-column probe
+                // beneath the area (y=75, #1125) are blocked by the canopy.
+                if target["y"] == 80 || target["y"] == 75 {
                     return json!({"status": "timed_out", "code": "deadline"});
                 }
                 side = true;
@@ -54,9 +56,9 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
             .len(),
         2
     );
-    assert_eq!(calls.len(), 4);
+    assert_eq!(calls.len(), 4, "{calls:?}");
     assert_eq!(calls[1]["params"]["deadline_s"], 1);
-    assert_eq!(calls[2]["params"]["args"]["y"], 78);
+    assert_eq!(calls[2]["params"]["args"]["y"], 76);
 }
 
 #[test]
