@@ -172,7 +172,7 @@ pub struct Decision {
     pub goal_title: Option<String>,
     pub reply: Option<String>,
     /// Optional advisory design summary, persisted without a separate planning round.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "validation::deserialize_build_brief")]
     pub build_brief: Option<String>,
     /// Minecraft completion requirement, independent of advisory design metadata.
     #[serde(default)]
