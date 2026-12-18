@@ -128,3 +128,15 @@ and zero validation failures. Wall seconds (minor/adult): US-OWN-05
 164.624/164.016; US-OWN-07 12.547/12.284; US-OWN-20 2.366/3.027.
 Actual rows were promoted byte-for-byte. Prior captures remain unchanged in Git.
 These are reference product-story executions, not live-model island proof.
+
+## Requalification on merged source 0d9f565a
+
+Main's placement-rails and natural-resource adapter changes (#908) invalidated
+the prior exact-source capture. Six fresh serial public CLI executions ran
+against the merged tree (826 source paths, verified unchanged before and after
+each execution) on owned loopback Paper 26.4-53 with a rebuilt adapter jar,
+fill_area=true, claim radius 16, max helpers 2, ports 28665/28666/28675/28680.
+All six exited 0 with empty stderr and zero validation failures. Wall seconds
+(minor/adult): US-OWN-05 164.672/165.31; US-OWN-07 12.6/12.426; US-OWN-20
+2.268/2.323. Actual rows were promoted byte-for-byte. Prior captures remain
+unchanged in Git. Reference product-story executions, not live-model island proof.
