@@ -66,6 +66,10 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                     .as_str()
                     .map(str::to_owned)
                     .unwrap_or_else(|| crate::receipts::fnv1a_hex(row["args_json"].as_str().unwrap_or("")));
+                let parsed = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok());
+                let args_key = if row["op"] == "actor.assign_program" && parsed.as_ref().is_some_and(|p| p["program"] == "build_plan") {
+                    "build_plan".to_owned()
+                } else { args_key };
                 let key = format!("{}\u{0}{args_key}", row["op"]);
                 let ok = receipt_complete(&row);
                 match latest.iter_mut().find(|(k, _)| *k == key) {
@@ -139,7 +143,11 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
     let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        if !constructed(&row) { continue; }
+        // A standalone clear is not construction, but it can invalidate earlier tree evidence.
+        // Apply only verified complete clears; they must never satisfy the construction obligation.
+        let cleared = row["op"] == "mc.clear_area" && row["superseded"] != true
+            && row["verified"] == true && receipt_complete(&row);
+        if !constructed(&row) && !cleared { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
         if row["op"] == "actor.assign_program" {
             let geometry = tree_projection(&row);
@@ -159,8 +167,8 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
     }
-    // The independent verifier (craftmax-train small-build-verification) refuses any trunk with fewer
-    // than four spruce_log cells ("tree trunk missing", #1066); three tiers fit inside a 3-log span.
+    // The independent verifier refuses trunks with fewer than four spruce_log cells.
+    // Three foliage tiers alone can fit inside a three-log span (#1051, #1066).
     if trunk.len() < 4 {
         return Some("trunk needs at least four contiguous logs".into());
     }
@@ -208,6 +216,107 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     None
 }
 
+fn bench_block(args: &Value) -> bool {
+    args["block"].as_str().is_some_and(|b| {
+        let b = b.strip_prefix("minecraft:").unwrap_or(b);
+        b.ends_with("_log") || b.ends_with("_planks")
+    })
+}
+
+/// Independent-verifier bench contract (#1069): four log supports at the corners of one rectangular
+/// footprint, a plank seat over the WHOLE footprint one layer up (including the row beneath the back),
+/// and a plank back along one full edge another layer up. Judged from confirmed changed-cell geometry,
+/// never receipt counts or material presence. Unknown geometry (blueprints, oversized plans) grants no
+/// verdict either way, so it never blocks.
+pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if construction == Some(false) || !intent.split(|c: char| !c.is_alphanumeric()).any(|w| w == "bench") { return None; }
+    let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
+    let mut seen = false;
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        if !constructed(&row) && !(matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig")) && row["verified"] == true && receipt_complete(&row)) { continue; }
+        let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+        let steps: Vec<(String, Value)> = match row["op"].as_str() {
+            Some("actor.assign_program") => {
+                let projection = tree_projection(&row);
+                let Some(list) = projection.as_array() else { return None; };
+                list.iter().map(|s| (s["op"].as_str().unwrap_or("").to_owned(), s["args"].clone())).collect()
+            }
+            Some("mc.blueprint") => return None,
+            Some(op) => vec![(op.to_owned(), args)],
+            None => continue,
+        };
+        for (op, args) in steps {
+            if !collect_bench_cells(&op, &args, &mut cells) { return None; }
+            seen |= !cells.is_empty();
+        }
+    }
+    if !seen { return None; }
+    let logs: Cells = cells.iter().filter(|(_, b)| b.ends_with("_log")).map(|(c, _)| *c).collect();
+    let planks: Cells = cells.iter().filter(|(_, b)| b.ends_with("_planks")).map(|(c, _)| *c).collect();
+    let show = |cells: &[[i64; 3]]| cells.iter().take(4).map(|c| format!("({},{},{})", c[0], c[1], c[2])).collect::<Vec<_>>().join(" ");
+    let mut best: Option<(usize, String)> = None;
+    let mut work = 0usize;
+    for a in &logs {
+        for b in &logs {
+            work += 1;
+            if work > 65536 { return None; }
+            if b[1] != a[1] || b[0] <= a[0] || b[2] <= a[2] { continue; }
+            if !logs.contains(&[a[0], a[1], b[2]]) || !logs.contains(&[b[0], a[1], a[2]]) { continue; }
+            let (y, x0, x1, z0, z1) = (a[1], a[0], b[0], a[2], b[2]);
+            let (Some(dx), Some(dz), Some(_)) = (x1.checked_sub(x0), z1.checked_sub(z0), y.checked_add(2)) else { return None; };
+            if dx > 32 || dz > 32 { return None; }
+            work += ((dx + 1) * (dz + 1) + 2 * (dx + dz + 2)) as usize;
+            if work > 65536 { return None; }
+            let seat: Vec<[i64; 3]> = (x0..=x1).flat_map(|x| (z0..=z1).map(move |z| [x, y + 1, z]))
+                .filter(|c| !planks.contains(c)).collect();
+            let edges: [Vec<[i64; 3]>; 4] = [
+                (x0..=x1).map(|x| [x, y + 2, z0]).collect(), (x0..=x1).map(|x| [x, y + 2, z1]).collect(),
+                (z0..=z1).map(|z| [x0, y + 2, z]).collect(), (z0..=z1).map(|z| [x1, y + 2, z]).collect()];
+            let back = edges.into_iter().map(|e| e.into_iter().filter(|c| !planks.contains(c)).collect::<Vec<_>>())
+                .min_by_key(Vec::len).unwrap_or_default();
+            if seat.is_empty() && back.is_empty() { return None; }
+            let mut parts = Vec::new();
+            if !seat.is_empty() { parts.push(format!("seat planks missing at {}", show(&seat))); }
+            if !back.is_empty() { parts.push(format!("back planks missing at {}", show(&back))); }
+            let missing = seat.len() + back.len();
+            if best.as_ref().is_none_or(|(n, _)| missing < *n) { best = Some((missing, parts.join("; "))); }
+        }
+    }
+    Some(best.map(|(_, gap)| gap).unwrap_or_else(|| "need four log supports at the corners of one rectangular footprint, a full plank seat one layer above them and a plank back along one full edge above the seat".into()))
+}
+
+fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>) -> bool {
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { return true; }
+    let int = |k: &str| args[k].as_i64();
+    let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
+    if op == "mc.dig" { cells.remove(&[x, y, z]); return true; }
+    let (x2, y2, z2) = if op != "mc.place" { (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z)) } else { (x, y, z) };
+    let (lo, hi) = ([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
+    if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
+    let covered = |c: &[i64; 3]| (0..3).all(|i| c[i] >= lo[i] && c[i] <= hi[i])
+        && (args["hollow"] != true || (0..3).any(|i| c[i] == lo[i] || c[i] == hi[i]));
+    if op == "mc.clear_area" {
+        let floor = args["floor_y"].as_i64().unwrap_or(i64::MIN);
+        cells.retain(|c, block| !(covered(c) && c[1] > floor && args["blocks"].as_array().is_none_or(|list|
+            list.iter().any(|b| b.as_str().is_some_and(|b| b.trim_start_matches("minecraft:") == block)))));
+        return true;
+    }
+    // Apply replacements chronologically, including non-bench blocks. Keep the material so
+    // selective clears do not erase a surviving support of another wood species.
+    cells.retain(|c, _| !covered(c));
+    if !bench_block(args) { return true; }
+    let block = args["block"].as_str().unwrap_or("").trim_start_matches("minecraft:");
+    for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
+        let cell = [cx, cy, cz];
+        if covered(&cell) {
+            cells.insert(cell, block.to_owned());
+            if cells.len() > MAX_TREE_CELLS { return false; }
+        }
+    } } }
+    true
+}
+
 fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cells) -> bool {
     if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { return true; }
     let int = |k: &str| args[k].as_i64();
@@ -250,6 +359,28 @@ fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cel
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn bench_clear_respects_material_and_floor() {
+        let mut cells = std::collections::BTreeMap::new();
+        for (y, block) in [(77, "oak_log"), (78, "oak_planks"), (79, "spruce_planks")] {
+            assert!(collect_bench_cells("mc.place", &json!({"x":0,"y":y,"z":0,"block":block}), &mut cells));
+        }
+        let mut clear = json!({"x":0,"y":77,"z":0,"x2":0,"y2":79,"z2":0,
+            "floor_y":77,"blocks":["minecraft:oak_planks"]});
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert_eq!(cells.len(), 2);
+        assert!(cells.contains_key(&[0,77,0]) && cells.contains_key(&[0,79,0]));
+        clear["blocks"] = Value::Null;
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert_eq!(cells.len(), 1);
+        clear["floor_y"] = json!(76);
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert!(cells.is_empty());
+        assert!(collect_bench_cells("mc.place", &json!({"x":0,"y":77,"z":0,"block":"oak_log"}), &mut cells));
+        assert!(collect_bench_cells("mc.dig", &json!({"x":0,"y":77,"z":0}), &mut cells));
+        assert!(cells.is_empty());
+    }
 
     #[test]
     fn tree_geometry_budget_deduplicates_and_refuses_overflow() {
