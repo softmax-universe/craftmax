@@ -94,7 +94,7 @@ fn run_creative_place_controlled(
     )
 }
 
-fn run_creative_op_responder_with_budget(
+pub(super) fn run_creative_op_responder_with_budget(
     op: &'static str,
     pos: Value,
     args: Value,
