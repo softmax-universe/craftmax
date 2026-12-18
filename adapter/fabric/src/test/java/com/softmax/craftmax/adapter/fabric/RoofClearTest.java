@@ -89,6 +89,24 @@ class RoofClearTest {
         assertEquals("not_in_claim",f.body.observeCheckFrom(dig,pose.get()));
         assertEquals("not_in_claim",f.body.observeCheck(dig));
     }
+    @Test void broadClearRemovesCanopyBeforeTrunkWithoutLosingNaturalTreeEvidence() {
+        pose.set(new Vec3(-1.5,69.1,.5));
+        blocks.put(new BlockPos(0,64,0),Blocks.GRASS_BLOCK.defaultBlockState());
+        for(int y=65;y<=67;y++)blocks.put(new BlockPos(0,y,0),Blocks.OAK_LOG.defaultBlockState());
+        for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)
+            blocks.put(new BlockPos(x,68,z),Blocks.OAK_LEAVES.defaultBlockState());
+        var work=new AreaWork(f.body,new Action("wooded-hill","mc.clear_area",f.body.helper.id(),60,
+            Map.of("x",-1,"y",65,"z",-1,"x2",1,"y2",68,"z2",1,"floor_y",64)));
+        Result result=null;
+        for(int tick=0;tick<1200 && result==null;tick++) {
+            result=work.tick(tick*50L,()->true);
+            clearInvocations(f.f.entity,f.f.level,f.runtime,f.player);
+        }
+        assertNotNull(result);
+        assertEquals("area_cleared",result.code(),result.toString());
+        assertEquals(12,result.evidence().get("completed"));
+        assertEquals(Set.of(new BlockPos(0,64,0)),blocks.keySet());
+    }
     @Test void broadClearRefusesCraftedRoofWithoutWrites() {
         blocks.put(new BlockPos(0,68,0),Blocks.SPRUCE_PLANKS.defaultBlockState());
         var a=new Action("roof-protected","mc.clear_area",f.body.helper.id(),60,
