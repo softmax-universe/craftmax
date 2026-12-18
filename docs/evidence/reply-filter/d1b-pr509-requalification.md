@@ -2,6 +2,13 @@
 
 Source: 959e5109e4808f4728c22037947fec7ad1f6b8e5, including main 579215d6690823df9c447b7ab7cf0d3bbf9945a7.
 
+Refresh at e0f25304de7f191ea8138aff8994821030db63a2: the branch's HelperBodies.java
+(world_id in helper state, cf6b8d50c) hashed 46475a15 vs the captured dbb1c5d9, failing
+evals-unit. The same six-CLI capture was rerun on a fresh disposable Paper (Node 24.13.0,
+827 hashed source files). Two earlier attempts failed only the US-OWN-05 required-roof
+>=120 blocks/min throughput gate (115.7 and 113.1) while the host load average was 50-115
+(Xcode builds); they were discarded and not published. The third, on an idle host, passed all six.
+
 The canonical historical capture omitted spec/v0.1/log/world-tape.json and
 predated other source changes. Its unchanged original remains in Git at
 959e5109e4808f4728c22037947fec7ad1f6b8e5:docs/evidence/reply-filter/d1b-product-stories.jsonl.
