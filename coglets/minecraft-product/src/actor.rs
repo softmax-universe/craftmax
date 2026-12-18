@@ -7,6 +7,7 @@ pub(super) fn supports(job: &Job, args: &Value) -> bool {
         Some("clear_area") => &["mc.clear_area"],
         Some("level_area") => &["mc.clear_area", "mc.fill_area"],
         Some("follow_owner") => &["mc.follow"],
+        Some("orbit_owner") => &["mc.goto"],
         Some("build_plan") => return args["params"]["steps"].as_array().is_some_and(|steps|
             steps.iter().all(|step| step["op"].as_str().is_some_and(|op| job.supports(op)))),
         _ => return false,
@@ -108,7 +109,7 @@ pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
 
 pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostError> {
     let name = step.skill.as_str();
-    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner") { return Ok(None); }
+    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner") { return Ok(None); }
     let m = args.as_object().ok_or_else(bad)?;
     match name {
         "clear_area" => validate_clear_area(m)?,
@@ -130,6 +131,15 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
         "follow_owner" => {
             if m.keys().any(|k| k != "dist") { return Err(bad()); }
             integer(m, "dist", 2, 8)?;
+        }
+        "orbit_owner" => {
+            if m.keys().any(|k| !["radius", "height_offset", "laps"].contains(&k.as_str())) { return Err(bad()); }
+            let get = |key: &str, default: i64, high: i64, low: i64| match m.get(key) {
+                None => Ok(default),
+                Some(_) => integer(m, key, low, high),
+            };
+            let (radius, height, laps) = (get("radius", 4, 12, 2)?, get("height_offset", 2, 8, 0)?, get("laps", 3, 10, 1)?);
+            return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
         "build_plan" if m.contains_key("fountain") => {
             if m.len() != 1 { return Err(bad()); }

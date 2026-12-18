@@ -25,7 +25,7 @@ pub(super) const STEER_REPLACE: &str =
     "\nOwner adjustment (supersedes conflicting earlier instructions): ";
 
 fn is_cancellable_op(op: &str) -> bool {
-    !matches!(op, "mc.query" | "mc.stop" | "factory.request")
+    goal_stack::is_non_follow_mutating(op, "{}") || op == "mc.follow"
 }
 
 pub(super) fn apply_steer<H: Host>(
@@ -66,6 +66,16 @@ pub(super) fn apply_steer<H: Host>(
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
     let nudge = confirmation::is_incomplete_nudge(adjustment);
+    let tentative_push = !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
+    if tentative_push {
+        goal_stack::push(s, goal_stack::snapshot_job(&job), &job.correlation);
+        if let Some(f) = job.flight.as_mut() { if !f.from_suspended { f.from_suspended = true; f.from_goal_uid = job.goal_uid; } }
+        job.goal_uid = goal_stack::allocate_uid(s);
+        goal_memory::open_goal_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), false, job.goal_uid);
+    } else if !additive && !confirmation && !nudge {
+        goal_stack::clear(s, true);
+        goal_memory::supersede_active_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid);
+    } else { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid); }
     if job.flight.is_some() { job.steer_pending = true; }
     if additive && !nudge && job.construction_required != Some(true) {
         job.construction_required = None;
@@ -103,8 +113,7 @@ pub(super) fn apply_steer<H: Host>(
         job.active_request = adjustment.into();
         receipts::supersede(&mut job.receipts);
         if let Some(flight) = job.flight.as_mut() {
-            flight.superseded = true;
-            superseded_cancellable_flight = is_cancellable_op(&flight.op);
+            if is_cancellable_op(&flight.op) { flight.superseded = true; superseded_cancellable_flight = true; }
         }
         job.rounds = 0;
         job.validation_errors.clear();
@@ -154,6 +163,7 @@ pub(super) fn apply_steer<H: Host>(
     if !nudge || snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { job.command_owner_snapshot = snapshot; }
     job.concierge_reply = concierge_reply(e)?;
     if job.concierge_reply.is_none() && !additive && !confirmation && superseded_cancellable_flight
+        && !(tentative_push && goal_stack::looks_like_question(adjustment))
     {
         if let Some(value) = e.payload.get("admission_reply") {
             let reply = value
@@ -167,9 +177,10 @@ pub(super) fn apply_steer<H: Host>(
     job.queue.clear();
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
+    job.concierge_pending = false;
     job.last_reply = None;
     if job.flight.is_none() {
-        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
     }
     report(ctx, &job, "steering")?;
     s.active = Some(job);

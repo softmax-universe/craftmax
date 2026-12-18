@@ -68,6 +68,12 @@
       "description": "Continuously follow the owner until explicitly interrupted or stopped, without planner renewals. args_json: {dist}; integer 2..8. Use for imperative \"follow me\"; do not renew bounded follow in planner rounds."
     },
     {
+      "id": "orbit_owner",
+      "version": 1,
+      "op": "actor.assign_program",
+      "description": "Fly or walk continuous circles around the owner's live moving position. args_json: {radius?:2..12, height_offset?:0..8, laps?:1..10}. Prefer this over manual mc.goto waypoint loops for 'fly circles around me' / 'orbit me'."
+    },
+    {
       "id": "blueprint",
       "version": 1,
       "op": "mc.blueprint",

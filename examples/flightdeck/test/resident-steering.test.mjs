@@ -38,7 +38,9 @@ for (const additive of [false, true]) test(`resident steering ${additive ? 'pres
   }));
   let models = 0; const prompts = [];
   const model = createServer(async (req, res) => {
-    let raw = ''; for await (const c of req) raw += c; models++;
+    let raw = ''; for await (const c of req) raw += c;
+    if (raw.includes('Fast concierge')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: null }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } })); }
+    models++;
     prompts.push(JSON.parse(JSON.parse(raw).messages.find(m => m.role === 'user').content));
     const decision = models === 1
       ? { thought: null, reply: null, action: additive ? { skill: 'query', args_json: JSON.stringify({ what: 'inventory' }) } : { skill: 'clear_area', args_json: JSON.stringify({ x: 0, y: 78, z: 0, x2: 9, y2: 81, z2: 9, floor_y: 77 }) }, disposition: 'needs_help' }

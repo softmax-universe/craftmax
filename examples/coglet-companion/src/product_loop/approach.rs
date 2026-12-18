@@ -2,6 +2,8 @@
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
 use std::collections::BTreeSet;
+mod progress;
+use progress::Progress as ConfirmedProgress;
 
 /// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
 /// Zero-change refusals are always safe. `mc.fill_area` / `mc.clear_area` are idempotent
@@ -27,9 +29,13 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
         && reach_code(inner["note"].as_str())
         && evidence["truncated"] != true
         && evidence["completed"].as_u64().is_some_and(|c| c > 0)
-        && evidence["skipped"].as_array().is_none_or(|a| {
-            a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        && (op != "mc.clear_area"
+            || (evidence["changed"].is_array() && evidence["completed"].is_u64()))
+        && evidence.get("skipped").is_none_or(|skipped| {
+            skipped.as_array().is_some_and(|a| {
+                a.iter()
+                    .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+            })
         })
 }
 
@@ -190,7 +196,7 @@ pub(super) async fn call_with_approach(
     action_id: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
-) -> Result<Value> {
+) -> (Result<Value>, u64) {
     call_with_approach_with_prior(
         fabric,
         op,
@@ -213,8 +219,9 @@ pub(super) async fn call_with_approach_with_prior(
     telemetry: &Shared,
     paused: &AtomicBool,
     prior_placed_cells: &BTreeSet<Cell>,
-) -> Result<Value> {
-    call_with_approach_budget(
+) -> (Result<Value>, u64) {
+    let mut confirmed = ConfirmedProgress::default();
+    let result = call_with_approach_budget(
         fabric,
         op,
         body,
@@ -224,8 +231,10 @@ pub(super) async fn call_with_approach_with_prior(
         paused,
         std::time::Duration::from_secs(15),
         prior_placed_cells,
+        &mut confirmed,
     )
-    .await
+    .await;
+    (result, confirmed.completed)
 }
 
 pub(super) type Cell = (i64, i64, i64);
@@ -270,7 +279,7 @@ struct Progress {
 
 impl Progress {
     fn absorb(&mut self, op: &str, receipt: &Value) {
-        if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        if op != "mc.fill_area" {
             return;
         }
         let evidence = &receipt_result(receipt)["evidence"];
@@ -343,6 +352,7 @@ async fn call_with_approach_budget(
     paused: &AtomicBool,
     budget: std::time::Duration,
     prior_placed_cells: &BTreeSet<Cell>,
+    confirmed: &mut ConfirmedProgress,
 ) -> Result<Value> {
     let first = fabric
         .call(
@@ -353,6 +363,7 @@ async fn call_with_approach_budget(
     let Ok(mut first_receipt) = first else {
         return first;
     };
+    confirmed.observe(op, args, &first_receipt);
     let mut progress = Progress::default();
     strip_self_occupied(&mut first_receipt, &progress.placed, prior_placed_cells);
     if !is_creative_sandbox(telemetry) {
@@ -366,6 +377,9 @@ async fn call_with_approach_budget(
     }
     if is_partial_area_reach_interruption(op, &first_receipt) {
         progress.absorb(op, &first_receipt);
+        if op == "mc.fill_area" {
+            confirmed.completed = progress.completed;
+        }
     }
     let first = Ok(first_receipt);
     let mut candidates = Vec::new();
@@ -387,6 +401,25 @@ async fn call_with_approach_budget(
             if !candidates.contains(&target) {
                 candidates.push(target);
             }
+        }
+    }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // #1052: an upper story's cell sits above a finished room. Overhead and
+        // outside stances are occluded by the new shell, but the room below has
+        // a clear ray up to the cell. Try this as a bounded interior probe
+        // before any long overhead/side flight can exhaust the allowance.
+        let target = json!({
+            "x": x.clamp(-30_000_000, 30_000_000),
+            "y": y.saturating_sub(2).clamp(-64, 319),
+            "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+        });
+        if !candidates.contains(&target) {
+            candidates.push(target);
         }
     }
     if reach {
@@ -425,6 +458,28 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A small enclosed cottage leaves no open cell at the two-block side
+        // stances (they fall inside the opposite wall) and the cells above a
+        // roof are not an interior view. The last resort is the helper's own
+        // interior column directly beneath the target: roof, lintel and
+        // ceiling cells are all reachable from the floor/standing cell below.
+        for stance_y in [y.saturating_sub(3), y.saturating_sub(2)] {
+            let target = json!({
+                "x": x.clamp(-30_000_000, 30_000_000),
+                "y": stance_y.clamp(-64, 319),
+                "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
@@ -432,7 +487,7 @@ async fn call_with_approach_budget(
         && matches!(op, "mc.place" | "mc.dig")
         && args["y"].as_i64().is_some_and(|y| y < 318)
     {
-        candidates.len().min(5)
+        candidates.len().min(6)
     } else {
         0
     };
@@ -441,7 +496,7 @@ async fn call_with_approach_budget(
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for (index, approach) in candidates.into_iter().enumerate() {
+    'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let probe = index < interior_probes;
         let flight_seconds = remaining
@@ -453,15 +508,39 @@ async fn call_with_approach_budget(
         }
 
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
-        let moved = fabric
-            .call_until(
-                "mc.goto".to_string(),
-                json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-                recovery_end,
-            )
-            .await?;
+        let mut body = body;
+        let moved = loop {
+            let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+            let seconds = remaining.as_secs_f64().ceil().min(flight_seconds as f64) as u64;
+            if seconds == 0 {
+                break 'candidates;
+            }
+            let moved = fabric
+                .call_until(
+                    "mc.goto".to_string(),
+                    json!({"body": body, "args": approach, "deadline_s": seconds, "_product_action": action_id}),
+                    recovery_end,
+                )
+                .await?;
+            let result = receipt_result(&moved);
+            if result["status"] != "rejected" || result["code"] != "rate_limited" {
+                break moved;
+            }
+            // Admission was definitively refused: no movement occurred. Keep
+            // this stance instead of burning every candidate in the same
+            // rolling-second limit window. Never retry uncertain receipts.
+            let wake = tokio::time::Instant::now() + std::time::Duration::from_secs(1);
+            if wake >= recovery_end {
+                break 'candidates;
+            }
+            tokio::time::sleep_until(wake).await;
+            let Some(current) = authorized_body(telemetry, paused, action_id, None) else {
+                break 'candidates;
+            };
+            body = current;
+        };
         if receipt_status(&moved) == Some("timed_out") {
             if probe {
                 continue;
@@ -485,7 +564,7 @@ async fn call_with_approach_budget(
             break;
         }
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
         match fabric
             .call_until(
@@ -496,8 +575,10 @@ async fn call_with_approach_budget(
             .await
         {
             Ok(mut receipt) => {
+                confirmed.observe(op, args, &receipt);
                 strip_self_occupied(&mut receipt, &progress.placed, prior_placed_cells);
                 progress.absorb(op, &receipt);
+                if op == "mc.fill_area" { confirmed.completed = progress.completed; }
                 if is_recoverable_reach_refusal(op, &receipt)
                     || is_self_overlap_occupied(op, args, &receipt, self_pos)
                 {
@@ -518,4 +599,10 @@ async fn call_with_approach_budget(
 
 #[cfg(test)]
 #[path = "approach_tests.rs"]
+mod area_integration_tests;
+#[cfg(test)]
+#[path = "approach/recovery_tests.rs"]
+mod recovery_tests;
+#[cfg(test)]
+#[path = "approach/tests.rs"]
 mod tests;

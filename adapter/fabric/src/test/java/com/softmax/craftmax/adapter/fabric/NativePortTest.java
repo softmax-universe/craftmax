@@ -92,6 +92,33 @@ class NativePortTest {
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
         return item;
     }
+    @Test void validatedContainerViewsAndTransfersRememberNativeSignsAndContents() throws Exception {
+        allowed(true);barrel.setItem(0,new ItemStack(Blocks.DIRT,20));
+        var signPos=target.above();
+        var sign=new net.minecraft.world.level.block.entity.SignBlockEntity(signPos,Blocks.OAK_SIGN.defaultBlockState());
+        var lines=List.<net.minecraft.network.chat.Component>of(net.minecraft.network.chat.Component.literal("Dirt stock"),
+            net.minecraft.network.chat.Component.empty(),net.minecraft.network.chat.Component.empty(),net.minecraft.network.chat.Component.empty());
+        sign.setLevel(level);
+        sign.setText(new net.minecraft.world.level.block.entity.SignText(lines,lines,net.minecraft.world.item.DyeColor.BLACK,false),
+            net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+        when(level.getBlockEntity(signPos)).thenReturn(sign);
+        assertEquals("container_viewed",body.commit(action("mc.view_container"),()->true).code());
+        var rows=new FabricState(dir).containers.all(body.helper.owner(),"minecraft:overworld");
+        assertEquals("Dirt stock",rows.getFirst().get("signLabel"));
+        assertEquals(Map.of("minecraft:dirt",20),rows.getFirst().get("items"));
+        assertEquals("taken",body.commit(action("mc.take"),()->true).code());
+        assertEquals(Map.of("minecraft:dirt",12),runtime.state.containers.all(body.helper.owner(),"minecraft:overworld").getFirst().get("items"));
+        allowed(false);barrel.setItem(0,new ItemStack(Blocks.DIRT,40));
+        assertNotEquals("done",body.commit(action("mc.view_container"),()->true).status());
+        assertEquals(Map.of("minecraft:dirt",12),runtime.state.containers.all(body.helper.owner(),"minecraft:overworld").getFirst().get("items"));
+    }
+    @Test void nativePerceptionReportsFreshSensationsAndSchemaValidState() {
+        when(entity.getAirSupply()).thenReturn(123);when(level.getMaxLocalRawBrightness(any())).thenReturn(9);when(level.canSeeSky(any())).thenReturn(true);
+        var observed=body.perception();assertEquals(123,observed.get("oxygen"));assertEquals(9,observed.get("light"));assertEquals(true,observed.get("sky"));
+        when(entity.getAirSupply()).thenReturn(90);assertEquals(90,body.perception().get("oxygen"));
+        var frame=new com.softmax.craftmax.adapter.wire.Codec(com.softmax.craftmax.adapter.wire.Schemas.load()).stateEvent(1,1,"h_native",body.state(),4096);
+        assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("events/mc.state.json",frame.get("params")).isEmpty());
+    }
     @Test void ownerRayUsesSelectableOutlineForNonCollidingGrass() {
         var grass=new BlockPos(1,65,0);
         when(body.owner().getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));

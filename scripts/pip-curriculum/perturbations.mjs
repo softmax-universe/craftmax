@@ -211,6 +211,18 @@ export async function perturb(episode, ctx, before) {
     await ctx.stop();
     return;
   }
+  if (episode.perturb === 'follow-standing') {
+    // `follow <entity>` is a standing Actor with no terminal state: the helper
+    // stays busy until stopped, so settling without a Stop times out (#1093).
+    // Require evidence that this episode's follow was dispatched, then end it
+    // with the same confirmed daemon Stop as follow-me. Never resend the chat.
+    const start = ctx.episodeTraceSeq ?? 0;
+    const followOp = await ctx.wait(async () => { await ctx.observe(); return dispatches(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false; });
+    add('perturbation', { hook: 'follow-standing', id: followOp.id });
+    await ctx.observe();
+    await ctx.stop();
+    return;
+  }
   if (episode.perturb === 'steering') {
     // Observe actual in-flight mutation dispatch, not merely planner busy.
     await ctx.wait(async () => {
