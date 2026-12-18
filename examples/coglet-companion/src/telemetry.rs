@@ -1,6 +1,6 @@
 //! Minecraft inspection projection. Durable history is never execution authority.
 use crate::Result;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::{
     path::Path,
@@ -49,6 +49,16 @@ impl Telemetry {
             sequence: 0,
             voice_attempts: Default::default(),
         })))
+    }
+    pub(crate) fn cogent_chat_text(&self, id: &str) -> Result<Option<String>> {
+        self.db
+            .query_row(
+                "SELECT text FROM chat WHERE id = ?1 AND role = 'cogent' LIMIT 1",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())
     }
     fn chat(&self, id: &str, role: &str, text: &str) -> Result<()> {
         self.db

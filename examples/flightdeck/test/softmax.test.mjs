@@ -56,3 +56,39 @@ test('Softmax voice/text companion HTTP contract maps correlated daemon speech a
   assert.equal((await post({text:'late',turn_id:'cancelled',source:'voice'})).status,400);
   assert.equal(posts.length,before);
 });
+
+for (const version of [1, 2]) test(`Conversation v${version} speech timing and terminal framing`, {timeout:5000}, async t => {
+  let upstream, correlation;
+  const daemon = createServer(async (req,res) => {
+    if (req.url === '/api/stream') {
+      upstream = res; res.writeHead(200, {'content-type':'text/event-stream'}); res.flushHeaders(); return;
+    }
+    let raw = ''; for await (const c of req) raw += c;
+    correlation = JSON.parse(raw).correlation_id;
+    res.end('{"accepted":true}');
+  });
+  await once(daemon.listen(0,'127.0.0.1'),'listening');
+  t.after(()=>{daemon.closeAllConnections();daemon.close();});
+  const ui = await launch({COGLET_DAEMON_URL:`http://127.0.0.1:${daemon.address().port}`,COMMAND_DECK_PORT:'0'});
+  t.after(ui.close);
+  const response = await fetch(ui.origin+'/api/stream?turn_id=timing', {headers:{'x-softmax-conversation-version':String(version)}});
+  assert.equal(response.headers.get('x-softmax-tts'),version === 2 ? 'pcm' : null);
+  const reader = response.body.getReader();
+  const read = reader.read();
+  await fetch(ui.origin+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'hello',source:'text',turn_id:'timing'})});
+  const emit = (capability,args) => upstream.write(`data: ${JSON.stringify({type:'action',data:{capability,args,correlation_id:correlation}})}\n\n`);
+  emit('face.say',{text:'First.'});
+  let settled = false; read.then(()=>{settled=true;});
+  if (version === 2) {
+    const first = await read;
+    assert.deepEqual(JSON.parse(Buffer.from(first.value).toString().slice(6)),{type:'speech_reply',turn_id:'timing',text:'First.',chunk:0,final_chunk:false});
+  } else {
+    await new Promise(r=>setTimeout(r,30)); assert.equal(settled,false);
+  }
+  emit('product.report',{status:'done'});
+  const last = version === 2 ? await reader.read() : await read;
+  assert.deepEqual(JSON.parse(Buffer.from(last.value).toString().slice(6)), version === 2
+    ? {type:'turn_done',turn_id:'timing'}
+    : {type:'speech_reply',turn_id:'timing',text:'First.',chunk:0,final_chunk:true});
+  assert.equal((await reader.read()).done,true);
+});

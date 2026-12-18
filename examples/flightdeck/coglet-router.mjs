@@ -29,6 +29,7 @@ export function daemonHandler(client, { origin, html }) {
     }
     const path = url.pathname;
     if (req.method === 'GET' && path === '/api/stream' && url.searchParams.has('turn_id')) {
+      const v2 = req.headers['x-softmax-conversation-version'] === '2';
       const id = url.searchParams.get('turn_id');
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(id) || url.searchParams.size !== 1 || turns.has(id)) {
         res.writeHead(400); res.end(); return;
@@ -43,7 +44,7 @@ export function daemonHandler(client, { origin, html }) {
       try {
         const upstream = await client.request('/api/stream', { signal: abort.signal });
         if (upstream.statusCode !== 200) { upstream.destroy(); res.writeHead(502); res.end(); return; }
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.flushHeaders();
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', ...(v2 ? { 'x-softmax-tts': 'pcm' } : {}) }); res.flushHeaders();
         const decoder = new StringDecoder('utf8');
         let pending = '', speech, chunk = 0, total = 0;
         const emit = event => {
@@ -64,16 +65,24 @@ export function daemonHandler(client, { origin, html }) {
             if (!turn.submitted || !['action', 'build-plan'].includes(frame.type) || action?.correlation_id !== turn.correlation) continue;
             if (action.capability === 'face.say') {
               const text = action.args?.text;
-              if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 4096 || chunk >= 63) throw Error('Invalid speech');
-              if (speech) emit({ type: 'speech_reply', text: speech, chunk: chunk++, final_chunk: false });
-              speech = text;
+              if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 4096 || chunk >= (v2 ? 64 : 63)) throw Error('Invalid speech');
+              if (v2) emit({ type: 'speech_reply', text, chunk: chunk++, final_chunk: false });
+              else {
+                if (speech) emit({ type: 'speech_reply', text: speech, chunk: chunk++, final_chunk: false });
+                speech = text;
+              }
             } else if (action.capability === 'face.mood') {
               const { name, intensity, duration_ms } = action.args ?? {};
               if (['neutral','listening','thinking','speaking','happy','concerned'].includes(name) && Number.isInteger(intensity) && intensity >= 0 && intensity <= 1000 && Number.isInteger(duration_ms) && duration_ms >= 0 && duration_ms <= 60000)
                 emit({ type: 'face_mood', name, intensity, duration_ms });
             } else if (action.capability === 'product.report' && ['done','answered','needs_help','uncertain','cancelled','failed'].includes(action.args?.status)) {
-              if (!speech) throw Error('No speech reply');
-              emit({ type: 'speech_reply', text: speech, chunk, final_chunk: true });
+              if (v2) {
+                if (chunk === 0) throw Error('No speech reply');
+                emit({ type: 'turn_done' });
+              } else {
+                if (!speech) throw Error('No speech reply');
+                emit({ type: 'speech_reply', text: speech, chunk, final_chunk: true });
+              }
               res.end(); return;
             }
           }
@@ -86,7 +95,7 @@ export function daemonHandler(client, { origin, html }) {
       return;
     }
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'].includes(path)) ||
-          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
+          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/voice/tts', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -146,7 +155,7 @@ export function daemonHandler(client, { origin, html }) {
       // Each SSE connection is a fresh daemon subscription, not a replay request.
       const upstream = await client.request(path, { method: req.method, headers, body, signal: abort.signal });
       res.writeHead(upstream.statusCode, { 'content-type': upstream.headers['content-type'] ?? 'application/json',
-        'cache-control': 'no-store', ...(path === '/api/stream' || path === '/api/voice/pcm' ? { 'x-accel-buffering': 'no' } : {}) });
+        'cache-control': 'no-store', ...(path === '/api/stream' || path === '/api/voice/pcm' || path === '/api/voice/tts' ? { 'x-accel-buffering': 'no' } : {}) });
       await pipeline(upstream, res);
     } catch (error) {
       if (!res.headersSent) {

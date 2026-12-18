@@ -24,7 +24,13 @@ test('native Softmax helper pairs with launcher and speaks Pip voice/text replie
       res.on('close',()=>streams.delete(res)); return;
     }
     let raw=''; for await(const c of req) raw+=c;
-    const body=JSON.parse(raw); posts.push(body);
+    const body=JSON.parse(raw);
+    if (req.url === '/api/voice/tts') {
+      assert.deepEqual(body, {text:'Hello, owner.',format:'pcm'});
+      res.writeHead(200, {'content-type':'audio/pcm;rate=24000;channels=1;format=s16le'});
+      res.end(Buffer.alloc(4800)); return;
+    }
+    assert.equal(req.url, '/api/chat'); posts.push(body);
     res.writeHead(200,{'content-type':'application/json'});res.end('{"ok":true,"accepted":true}');
     for(const stream of streams) for(const action of [
       {capability:'face.mood',args:{name:'happy',intensity:500,duration_ms:100}},
@@ -37,11 +43,16 @@ test('native Softmax helper pairs with launcher and speaks Pip voice/text replie
   const deck=await pairSoftmax({...process.env,SOFTMAX_DEVICE_ID:ready.device,COGLET_DAEMON_URL:`http://127.0.0.1:${daemon.address().port}`,COMMAND_DECK_PORT:'0'});
   t.after(deck.close);
   send({hub:deck.pairing.hub,addresses:deck.pairing.addresses});
-  const connected=await read(); assert.equal(connected.state,'connected');assert.equal(connected.conversation_version,1);
+  const connected=await read(); assert.equal(connected.state,'connected');assert.ok([1,2].includes(connected.conversation_version));
   for(const source of ['voice','text']) {
     send({type:'conversation_turn',turn_id:source,text:'Hello Pip',source});
     assert.deepEqual(await read(),{type:'face_mood',turn_id:source,name:'happy',intensity:500,duration_ms:100});
-    assert.deepEqual(await read(),{type:'speech_reply',turn_id:source,text:'Hello, owner.',chunk:0,final_chunk:true});
+    if (connected.conversation_version === 1) {
+      assert.deepEqual(await read(),{type:'speech_reply',turn_id:source,text:'Hello, owner.',chunk:0,final_chunk:true});
+    } else {
+      assert.deepEqual(await read(),{type:'speech_reply',turn_id:source,text:'Hello, owner.',chunk:0,final_chunk:false});
+      assert.deepEqual(await read(),{type:'turn_done',turn_id:source});
+    }
   }
   assert.equal(posts.length,2); assert.deepEqual(posts.map(p=>p.source),['voice','text']);
 });

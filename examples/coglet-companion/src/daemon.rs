@@ -21,6 +21,7 @@ mod ingress;
 mod obs_sync;
 mod pcm;
 pub(crate) mod settings;
+mod tts;
 
 #[path = "restore_control.rs"]
 mod restore_control;
@@ -337,34 +338,7 @@ async fn command(
     };
     response(result)
 }
-async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    match api
-        .telemetry
-        .lock()
-        .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.overview())
-    {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => response(Err(e)),
-    }
-}
-async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    match api
-        .telemetry
-        .lock()
-        .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.traces())
-    {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => response(Err(e)),
-    }
-}
+
 async fn health(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {
         return StatusCode::FORBIDDEN.into_response();
@@ -985,7 +959,8 @@ pub fn run(args: &[OsString]) -> Result<()> {
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/voice/tts",post(tts::stream))
+            .route("/api/overview",get(ingress::overview)).route("/api/trace",get(ingress::trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;

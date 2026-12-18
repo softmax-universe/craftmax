@@ -122,3 +122,36 @@ test('settings proxy preserves JSON, enforces 8192-byte cap, media and same orig
   assert.equal((await fetch(ui.origin + '/api/settings', { method: 'PUT', headers, body: '{}' })).status, 404);
   assert.equal(ui.requests.length, 2);
 });
+
+test('TTS proxy streams raw PCM before EOF and enforces JSON, origin and body bounds', async t => {
+  let finish;
+  const ui = await fixture(t, async (req, res, requests) => {
+    assert.equal(req.url, '/api/voice/tts');
+    let body = ''; for await (const c of req) body += c;
+    requests.push({body, headers:req.headers});
+    res.writeHead(200, {'content-type':'audio/pcm;rate=24000;channels=1;format=s16le', 'set-cookie':'private=1'});
+    res.write(Buffer.from([0,128,255,127]));
+    finish = () => res.end(Buffer.from([1,0]));
+  });
+  const headers = {'content-type':'application/json', authorization:'private'};
+  const body = '{ "text": "hello", "format": "pcm" }';
+  const response = await fetch(ui.origin+'/api/voice/tts', {method:'POST',headers,body});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('content-type'),'audio/pcm;rate=24000;channels=1;format=s16le');
+  assert.equal(response.headers.get('x-accel-buffering'),'no');
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.equal(response.headers.get('set-cookie'),null);
+  const reader = response.body.getReader();
+  assert.deepEqual(Buffer.from((await reader.read()).value),Buffer.from([0,128,255,127]));
+  finish();
+  assert.deepEqual(Buffer.from((await reader.read()).value),Buffer.from([1,0]));
+  assert.equal((await reader.read()).done,true);
+  assert.equal(ui.requests[0].body,body);
+  assert.equal(ui.requests[0].headers.authorization,undefined);
+  for (const [extra, raw, status] of [
+    [{'content-type':'application/jsonp'},'{}',415],
+    [{origin:'https://foreign.invalid'},'{}',403],
+    [{},' '.repeat(32769),413],
+  ]) assert.equal((await fetch(ui.origin+'/api/voice/tts',{method:'POST',headers:{...headers,...extra},body:raw})).status,status);
+  assert.equal(ui.requests.length,1);
+});
