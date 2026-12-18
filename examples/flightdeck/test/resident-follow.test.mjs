@@ -37,7 +37,9 @@ test('native follow_owner renews confirmed legs and never renews after Stop',
   }));
   let models = 0;
   const model = createServer(async (req, res) => {
-    for await (const _ of req) {} models++;
+    let raw = ''; for await (const c of req) raw += c;
+    if (raw.includes('Fast concierge')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: null }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } })); }
+    models++;
     const decision = { thought: null, reply: 'Following you.', action: { skill: 'follow_owner', args_json: '{"dist":2}' }, disposition: 'needs_help' };
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 100, completion_tokens: 30 } }));
@@ -123,6 +125,7 @@ test('non-additive steer interrupts active follow_owner with ordered mc.stop and
   const prompts = [];
   const model = createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
+    if (raw.includes('Fast concierge')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: null }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } })); }
     const body = JSON.parse(raw);
     const prompt = JSON.parse(body.messages.find(m => m.role === 'user').content);
     prompts.push(prompt);
