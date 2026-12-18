@@ -670,7 +670,7 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
         if cut || evidence.get("skipped").is_none() { receipt["truncated"] = json!(true); }
         h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
         let req = h.models.last().unwrap().id.clone();
-        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done","construction_required":true});
+        let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done","construction_required":true,"completion_requirements":[]});
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{evidence}");
