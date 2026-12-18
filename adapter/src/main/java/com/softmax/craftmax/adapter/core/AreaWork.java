@@ -348,7 +348,9 @@ public final class AreaWork {
                 fastSkips++; continue;
             }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
-            if(dig)args.put("naturalOnly",true);
+            // Only a creative, explicitly block-filtered clear may demolish crafted blocks;
+            // survival and unfiltered/level_area clears stay natural-only.
+            if(dig && !(creativeClear && action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty())) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;
