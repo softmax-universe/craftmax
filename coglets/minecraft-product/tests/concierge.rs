@@ -126,7 +126,7 @@ fn stop_and_steer_fence_pending_fast_reply() {
         if kind == "user.steer" {
             let slow = h.models.last().unwrap().id.clone();
             assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
-            h.event(PLANNER, "model.result", json!({"request_id":slow,"decision_json":json!({"thought":null,"reply":"Ready.","action":null,"disposition":"done"}).to_string()}), &"1".repeat(32)).unwrap();
+            h.event(PLANNER, "model.result", json!({"request_id":slow,"decision_json":json!({"thought":null,"reply":"Ready.","action":null,"disposition":"done","construction_required":false,"completion_requirements":[]}).to_string()}), &"1".repeat(32)).unwrap();
             assert!(h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("Ready.")));
         }
     }
