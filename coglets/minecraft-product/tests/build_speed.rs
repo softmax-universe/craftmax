@@ -282,7 +282,7 @@ fn christmas_tree_first_batch_is_bounded_so_first_action_meets_latency_budget() 
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let guidance = p["architecture_guidance"].as_str().unwrap();
     for rule in ["Model output time counts toward that budget", "at most 8 steps",
-        "follow-up batches after receipts", "never serialize the whole structure before the first dispatch"] {
+        "follow-up batches after receipts", "a bounded first batch for multi-layer builds", "never serialize the whole structure before the first dispatch"] {
         assert!(guidance.contains(rule), "missing first-batch latency guidance: {rule}");
     }
 }
