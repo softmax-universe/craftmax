@@ -65,6 +65,21 @@ class FabricSandboxTest {
         body.refreshOwner();
     }
 
+    @Test void creativeRestoreRefusesStalePlacementBeforeMutation() {
+        var args = new HashMap<>(place("minecraft:stone").args());
+        args.put("expectedBlock", "minecraft:air");
+        var restore = new Action("restore","mc.place",body.helper.id(),10,args);
+        assertNull(body.check(restore,null));
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.DIRT.defaultBlockState());
+        // Even a fresh action snapshot sees dirt. Only the ledger expects air.
+        assertNull(body.check(place("minecraft:stone"),null));
+        assertEquals("target_changed",body.check(restore,null));
+        var result = body.commit(restore,body.snapshot(restore),()->true);
+        assertEquals("interrupted",result.code());
+        assertEquals("target_changed",result.note());
+        verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+
     @Test void creativeStateExplicitlyObservesOnlyLoadedVisibleAirWithinBudget() {
         BlockPos hidden = new BlockPos(0,65,0), unloaded = new BlockPos(-1,64,0);
         doReturn(false).when(body).visible(any(),eq(hidden),anyDouble());

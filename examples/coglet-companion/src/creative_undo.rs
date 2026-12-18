@@ -124,33 +124,41 @@ impl Ledger {
             c.scope == *scope && c.key["job"] == job && c.key["task"] == task && c.terminal
         });
         (part.is_some() || terminal)
-            && self.plan(scope, job, task, part).iter().any(|row| {
-                row["conflict"] != true
-                    && row["attempted"] != true
-                    && row["prior_block"] != "unknown"
-            })
+            && self
+                .plan(scope, job, task, part)
+                .iter()
+                .any(Self::restorable)
+    }
+    fn restorable(row: &Value) -> bool {
+        row["conflict"] != true && row["attempted"] != true && row["prior_block"] != "unknown"
     }
     pub fn summary(&self, scope: &Value) -> Value {
-        let mut groups = BTreeMap::<String, Value>::new();
-        let mut latest = BTreeMap::new();
+        let mut groups = BTreeMap::new();
+        let mut tasks = BTreeMap::new();
         for c in self.cells.iter().filter(|c| c.scope == *scope) {
-            latest.insert(c.pos, &c.key);
-        }
-        for c in self.cells.iter().filter(|c| c.scope == *scope) {
-            let key = c.key.to_string();
-            let g = groups.entry(key).or_insert_with(
-                || json!({"key":c.key,"terminal":c.terminal,"restorable":0,"cells":0,"unknown":0,"attempted":0}),
-            );
-            g["cells"] = json!(g["cells"].as_u64().unwrap() + 1);
-            if c.prior.is_none() {
-                g["unknown"] = json!(g["unknown"].as_u64().unwrap() + 1);
-            }
-            if c.prior.is_some() && !c.attempted && latest[&c.pos] == &c.key {
-                g["restorable"] = json!(g["restorable"].as_u64().unwrap() + 1);
-            }
-            if c.attempted {
-                g["attempted"] = json!(g["attempted"].as_u64().unwrap() + 1);
-            }
+            let (Some(job), Some(task), Some(part)) = (
+                c.key["job"].as_str(),
+                c.key["task"].as_str(),
+                c.key["part"].as_str(),
+            ) else {
+                continue;
+            };
+            groups.entry(c.key.to_string()).or_insert_with(|| {
+                let rows = self.plan(scope, job, task, Some(part));
+                let task_restorable = tasks.entry((job, task)).or_insert_with(|| {
+                    self.plan(scope, job, task, None)
+                        .iter()
+                        .filter(|r| Self::restorable(r))
+                        .count()
+                });
+                json!({
+                    "key":c.key, "terminal":c.terminal, "cells":rows.len(),
+                    "restorable":rows.iter().filter(|r| Self::restorable(r)).count(),
+                    "task_restorable":*task_restorable,
+                    "unknown":rows.iter().filter(|r| r["prior_block"] == "unknown").count(),
+                    "attempted":rows.iter().filter(|r| r["attempted"] == true).count()
+                })
+            });
         }
         json!({"scope":"daemon_process","body":scope["body"],"limit":CAP,"cells":self.cells.len(),"overflow":self.overflow,"parts":groups.into_values().collect::<Vec<_>>()})
     }
@@ -158,23 +166,21 @@ impl Ledger {
     // A later unselected write is a conflict, never permission to undo another task.
     pub fn plan(&self, scope: &Value, job: &str, task: &str, part: Option<&str>) -> Vec<Value> {
         let selected = |c: &Cell| {
-            c.scope == *scope
-                && c.key["job"] == job
-                && c.key["task"] == task
-                && part.is_none_or(|p| c.key["part"] == p)
+            c.key["job"] == job && c.key["task"] == task && part.is_none_or(|p| c.key["part"] == p)
         };
         let mut cells = BTreeMap::<Pos, Value>::new();
-        for c in self.cells.iter().filter(|c| selected(c)) {
+        for c in self.cells.iter().filter(|c| c.scope == *scope) {
+            if !selected(c) {
+                if let Some(row) = cells.get_mut(&c.pos) {
+                    row["conflict"] = json!(true);
+                }
+                continue;
+            }
             let row = cells
                 .entry(c.pos)
-                .or_insert_with(|| json!({"pos":point(c.pos),"prior_block":c.prior.clone().unwrap_or_else(||"unknown".into())}));
+                .or_insert_with(|| json!({"conflict":false,"pos":point(c.pos),"prior_block":c.prior.clone().unwrap_or_else(||"unknown".into())}));
             row["expected_block"] = json!(c.written);
             row["attempted"] = json!(row["attempted"] == true || c.attempted);
-        }
-        for c in self.cells.iter().filter(|c| c.scope == *scope) {
-            if let Some(row) = cells.get_mut(&c.pos) {
-                row["conflict"] = json!(!selected(c));
-            }
         }
         cells.into_values().collect()
     }
@@ -215,6 +221,41 @@ mod tests {
         assert_eq!(rows[0]["prior_block"], "minecraft:stone");
         assert_eq!(rows[1]["prior_block"], "unknown");
         assert!(l.plan(&json!("other"), "j", "t", None).is_empty());
+    }
+    #[test]
+    fn intervening_part_blocks_revert_but_not_whole_task() {
+        let mut ledger = Ledger::default();
+        let scope = json!("s");
+        for (part, from, to) in [
+            ("A", "minecraft:air", "minecraft:stone"),
+            ("B", "minecraft:stone", "minecraft:dirt"),
+            ("A", "minecraft:dirt", "minecraft:glass"),
+        ] {
+            let scan = json!([{"pos":point((0,0,0)), "block":from}]);
+            let mut change = receipt(0, to);
+            change["result"]["result"]["evidence"]["changed"][0]["from"] = json!(from);
+            ledger.record(Capture::new(scope.clone(), key(part), &scan), &change);
+            if part == "B" {
+                // Earlier A writes do not block restoring B's own baseline.
+                let b = ledger.plan(&scope, "j", "t", Some("B"));
+                assert_eq!(b[0]["prior_block"], "minecraft:stone");
+                assert!(Ledger::restorable(&b[0]));
+            }
+        }
+        let rows = ledger.plan(&scope, "j", "t", Some("A"));
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["conflict"], true);
+        assert!(!ledger.available(&scope, "j", "t", Some("A")));
+        let preview = ledger.summary(&scope);
+        assert_eq!(preview["parts"][0]["cells"], 1);
+        assert_eq!(preview["parts"][0]["restorable"], 0);
+        assert_eq!(preview["parts"][0]["task_restorable"], 1);
+        let all = ledger.plan(&scope, "j", "t", None);
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0]["conflict"], false);
+        assert_eq!(all[0]["prior_block"], "minecraft:air");
+        assert_eq!(all[0]["expected_block"], "minecraft:glass");
+        assert!(!ledger.available(&scope, "j", "t", Some("B")));
     }
     #[test]
     fn cap_overlap_and_consumption() {

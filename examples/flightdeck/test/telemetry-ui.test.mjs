@@ -293,6 +293,20 @@ test('Creative undo controls consume only daemon ledger snapshots and never infe
   assert.equal(box.hidden, true);
 });
 
+test('overlapping parts can be blocked while the whole task remains restorable', () => {
+  const ui = browser();
+  const parts = ['A', 'B'].map(part => ({
+    key: { job: 'j', task: 't', part }, terminal: true, cells: 1,
+    restorable: 0, task_restorable: 1, unknown: 0, attempted: 0
+  }));
+  ui.snapshot(1);
+  ui.event('creative.undo', { creative_undo: { body: 'h_pip', cells: 3, limit: 4096, parts } });
+  const lines = ui.node('creative-undo').children;
+  assert.equal(lines[1].children[0].disabled, true);
+  assert.equal(lines[2].children[0].disabled, true);
+  assert.equal(ui.node('undo-tasks').children[0].children[0].disabled, false);
+});
+
 test('live Creative work, part request, confirmed voxel patch, task eligibility and capability loss', async () => {
   const ui = browser(() => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }));
   const box = ui.node('creative-undo');

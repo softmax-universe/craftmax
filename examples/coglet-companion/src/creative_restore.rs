@@ -16,13 +16,11 @@ fn args(row: &Value) -> Option<(&'static str, Value)> {
         return None;
     }
     let mut a = row["pos"].clone();
+    a["expectedBlock"] = json!(row["expected_block"].as_str()?);
     if matches!(
         block,
         "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
     ) {
-        if row["expected_block"].is_string() {
-            a["expectedBlock"] = row["expected_block"].clone();
-        }
         Some(("mc.dig", a))
     } else {
         a["block"] = json!(block);
@@ -110,7 +108,14 @@ pub async fn run(
                 return Err("restore fenced".into());
             }
         }
+        let result = inner(&receipt);
+        let stale = (result["status"] == "rejected" && result["code"] == "target_changed")
+            || (result["code"] == "interrupted" && result["note"] == "target_changed");
         receipts.push(receipt);
+        if stale {
+            skipped += 1;
+            continue;
+        }
         if !ok {
             break;
         }
@@ -128,17 +133,19 @@ mod tests {
         for prior in [Value::Null, json!("unknown")] {
             assert!(args(&json!({"prior_block":prior})).is_none());
         }
-        assert_eq!(
-            args(&json!({"pos":{"x":1,"y":2,"z":3},"prior_block":"minecraft:air"}))
-                .unwrap()
-                .0,
-            "mc.dig"
-        );
-        assert_eq!(
-            args(&json!({"pos":{"x":1,"y":2,"z":3},"prior_block":"minecraft:stone"}))
-                .unwrap()
-                .0,
-            "mc.place"
-        );
+        for (prior, expected, method) in [
+            ("minecraft:air", "minecraft:stone", "mc.dig"),
+            ("minecraft:stone", "minecraft:air", "mc.place"),
+        ] {
+            let mut row = json!({"pos":{"x":1,"y":2,"z":3},"prior_block":prior});
+            assert!(args(&row).is_none());
+            row["expected_block"] = json!(expected);
+            let (op, params) = args(&row).unwrap();
+            assert_eq!(op, method);
+            assert_eq!(params["expectedBlock"], expected);
+            if op == "mc.place" {
+                assert_eq!(params["block"], prior);
+            }
+        }
     }
 }

@@ -336,8 +336,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";
+        if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
         if (a.op().equals("mc.dig")) {
-            if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
             if (runtime.creativeHelper) {
                 if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {

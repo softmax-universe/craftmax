@@ -293,7 +293,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       box.append(line);
       if (group.terminal === true) {
         const id = JSON.stringify([key.job, key.task]);
-        tasks.set(id, { key, count: (tasks.get(id)?.count ?? 0) + count });
+        tasks.set(id, { key, count: group.task_restorable ?? ((tasks.get(id)?.count ?? 0) + count) });
       }
     }
     for (const { key, count } of tasks.values()) {
