@@ -236,6 +236,24 @@ fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base
         assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
     }
 }
+// #918: recovered receipts had five leaf fills at y=78 and a second site
+// clear erased the first trunk/canopy. Prompt-contract coverage, not live proof.
+#[test]
+fn christmas_tree_planner_keeps_tier_heights_and_repairs_without_reclearing() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "set BOTH y and y2 to that tier's height",
+        "base_y+1, base_y+2 and base_y+3",
+        "Multiple leaf fills at the same y are still only one tier",
+        "Do not rerun site clearing after trunk or foliage placement",
+        "repair only the missing cells",
+        "A structure query with found:false is not proof of a completed tree",
+    ] {
+        assert!(instruction.contains(rule), "missing tier recovery rule: {rule}");
+    }
+}
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {
     for intent in ["Build a Christmas tree at x=100 y=77 z=20, not where I am looking.",
