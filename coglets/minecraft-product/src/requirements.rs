@@ -73,8 +73,18 @@ pub(crate) fn missing(job: &Job) -> Vec<String> {
     };
     let blocks: Vec<String> = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .flat_map(|row| confirmed_blocks(&row)).collect();
-    requirements.iter().filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
-        .map(|requirement| requirement.name.clone()).collect()
+    let mut missing: Vec<String> = requirements.iter()
+        .filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
+        .map(|requirement| requirement.name.clone()).collect();
+    // Fountain containment is a Minecraft completion invariant, not an optional planner
+    // declaration. Empty/stone-only (or stone-or-water) declarations previously allowed
+    // the five successful floor/rim fills in #1151 to settle a dry fountain as answered.
+    if job.active_request.to_lowercase().contains("fountain")
+        && !blocks.iter().any(|block| block == "minecraft:water")
+        && !missing.iter().any(|name| name == "basin water") {
+        missing.push("basin water (confirmed minecraft:water placement)".into());
+    }
+    missing
 }
 
 #[cfg(test)]

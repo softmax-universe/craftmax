@@ -57,7 +57,7 @@ fn settle_classified(intent: &str, corr: &str, brief: bool, requirement: Option<
     for (i, (skill, args, result)) in receipts.iter().enumerate() {
         let id = h.models.last().unwrap().id.clone();
         let mut d = json!({"construction_required":requirement,"action":{"skill":skill,"args_json":args}});
-        if brief && i == 0 { d["build_brief"] = json!("round stone-brick fountain"); }
+        if brief && i == 0 { d["build_brief"] = json!(intent); }
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), corr).unwrap();
         let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
         h.event(BODY, "body.receipt", json!({"action_id":id,
@@ -65,7 +65,7 @@ fn settle_classified(intent: &str, corr: &str, brief: bool, requirement: Option<
     }
     // #1010: a no-placement done claim is bounced back to the planner a bounded number of times
     // before it settles, so the planner repeats the claim until a report appears.
-    for _ in 0..4 {
+    for _ in 0..6 {
         let id = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":id,
             "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":requirement.map(|_| false),"completion_requirements":[]}).to_string()}), corr).unwrap();
@@ -118,7 +118,7 @@ fn planned_build_zero_change_placement_needs_help() {
 
 #[test]
 fn planned_build_with_changed_placement_is_answered() {
-    assert_eq!(settle(FOUNTAIN, &"8".repeat(32), true, &[query(), place(json!([{"pos":{"x":1,"y":70,"z":0}}]))]), "answered");
+    assert_eq!(settle("Build a stone platform.", &"8".repeat(32), true, &[query(), place(json!([{"pos":{"x":1,"y":70,"z":0}}]))]), "answered");
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn compaction_preserves_positive_and_negative_construction_evidence() {
                 _ => "{\"what\":\"helpers\"}",
             }, json!({"status":"done","code":"queried"})));
         }
-        assert_eq!(settle(FOUNTAIN, &"8".repeat(32), true, &receipts), expected);
+        assert_eq!(settle("Build a stone platform.", &"8".repeat(32), true, &receipts), expected);
     }
 }
 
@@ -188,7 +188,7 @@ fn local_plan_makes_construction_sticky() {
     let d = json!({"construction_required":false,"action":{"skill":"expand_build_brief","args_json":"{}"}});
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), &corr).unwrap();
     // Allow the bounded construction correction loop before checking terminal settlement.
-    for _ in 0..4 {
+    for _ in 0..6 {
         let id = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":id,
             "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":false,"completion_requirements":[]}).to_string()}), &corr).unwrap();
