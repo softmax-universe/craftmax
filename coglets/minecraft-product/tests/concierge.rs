@@ -140,3 +140,27 @@ fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
     assert_eq!(h.models[0].model, "minecraft-planner");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
 }
+
+#[test]
+fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
+    for intent in ["do a little dance", "Jump up and down", "please come here", "build a fountain"] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        let instruction = prompt["instruction"].as_str().unwrap();
+        assert_eq!(prompt["owner_request"], intent);
+        assert!(instruction.contains("Requests to move or perform"));
+        assert!(instruction.contains("are never answers: choose plan"));
+        assert!(instruction.contains("'do a little dance' and 'could you jump?' need plan"));
+        assert!(instruction.contains("Questions ABOUT those activities"));
+        // Authored completion verifies the handoff, not live model adherence.
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: no spoken claim");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(!state["active"].is_null(), "{intent}: job stays active");
+    }
+}
