@@ -87,5 +87,8 @@ fn ceiling_area_lateral_stance_keeps_full_flight_allowance() {
         std::time::Duration::from_millis(1),
     );
     assert_eq!(out["result"]["status"], "done", "{calls:?}");
-    assert!(calls[1]["params"]["deadline_s"].as_u64().unwrap() > 1, "{calls:?}");
+    assert!(
+        calls[1]["params"]["deadline_s"].as_u64().unwrap() > 1,
+        "{calls:?}"
+    );
 }

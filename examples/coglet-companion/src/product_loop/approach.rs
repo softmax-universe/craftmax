@@ -498,10 +498,16 @@ async fn call_with_approach_budget(
     // `approach_target` already selects a lateral stance, which keeps its full
     // recovery allowance.
     let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
-        && candidates.first().and_then(|c| c["y"].as_i64()).is_some_and(|stance_y| {
-            let top = [args["y"].as_i64(), args["y2"].as_i64()].into_iter().flatten().max();
-            top.is_some_and(|top| stance_y > top)
-        });
+        && candidates
+            .first()
+            .and_then(|c| c["y"].as_i64())
+            .is_some_and(|stance_y| {
+                let top = [args["y"].as_i64(), args["y2"].as_i64()]
+                    .into_iter()
+                    .flatten()
+                    .max();
+                top.is_some_and(|top| stance_y > top)
+            });
     let short_probes = if reach && overhead_area {
         1
     } else {
