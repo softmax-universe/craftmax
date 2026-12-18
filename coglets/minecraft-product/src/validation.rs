@@ -43,7 +43,11 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
         let construction = if job.construction_required == Some(true) { Some(true) }
             else { decision.construction_required.or(job.construction_required) };
-        if let Some(gap) = crate::status::tree_foliage_gap(job, construction) {
+        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
+        // construction_missing (#1010) and settles needs_help once nudges are spent.
+        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .any(|row| crate::status::constructed(&row));
+        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
     }
