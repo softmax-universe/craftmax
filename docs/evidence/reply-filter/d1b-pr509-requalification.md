@@ -32,3 +32,8 @@ command rendering, layout/activation restore, component-loss recovery, owned
 real-world save/stop, or MBP deployment. The acceptance hold in
 ../craftmax-app-native-qualification.md remains unchanged. Do not merge until
 that acceptance and exact-head required CI/effective merge gates pass.
+
+Merge refresh (origin/main eca6a905 merged into the branch): source changed again
+(836 hashed files), so the same six-CLI capture was rerun on a fresh disposable Paper
+(d1b-pr509-merge-capture.mjs -> d1b-pr509-merge-product-stories.jsonl); all six passed
+on the first attempt and the output was promoted unmodified to d1b-product-stories.jsonl.
