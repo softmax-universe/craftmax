@@ -462,3 +462,26 @@ fn zero_cell_clear_cannot_reopen_a_completed_floor() {
         assert_eq!(acts(&h), acted, "zero-cell clear reopened fill, age={age}");
     }
 }
+
+#[test]
+fn undispatched_actor_steps_cannot_reopen_a_completed_fill() {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto","mc.place"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let steps = json!([
+            {"skill":"place","args_json":"{\"block\":\"minecraft:stone\",\"x\":500,\"y\":80,\"z\":500}"},
+            {"skill":"goto","args_json":"{\"x\":392,\"y\":81,\"z\":11,\"r\":1}"},
+            {"skill":"clear_area","args_json":"{\"x\":393,\"x2\":396,\"y\":81,\"y2\":81,\"z\":9,\"z2\":12,\"floor_y\":80}"}
+        ]);
+        decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+        assert_eq!(h.actions.last().unwrap().capability, "actor.assign_program");
+        let id = h.actions.last().unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"timed_out","evidence":{"completed_steps":1,"failed_step":1,"completed_cells":1}}}).to_string()}), &corr).unwrap();
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "undispatched clear reopened fill, age={age}");
+    }
+}

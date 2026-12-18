@@ -208,25 +208,36 @@ fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a
 pub(crate) fn fill_projection(row: &Value) -> Value {
     if let Some(saved) = row.get("fill_geometry") { return saved.clone(); }
     let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
-    let mut primitives = Vec::new();
     let op = row["op"].as_str().unwrap_or("");
-    primitive_calls(op, &args, &mut primitives);
     let complete = crate::receipts::receipt_complete(row);
-    let prefix = row["outcome"]["result"]["evidence"]["completed_steps"].as_u64().unwrap_or(0) as usize;
-    let mut confirmed = Vec::new();
-    if row["verified"] != false && row["outcome"]["source"] == "actor" && op == "actor.assign_program" {
-        if let Some(steps) = args["params"]["steps"].as_array() {
-            for step in steps.iter().take(prefix) {
-                if let Some(op) = step["op"].as_str() { primitive_calls(op, &step["args"], &mut confirmed); }
-            }
+    let evidence = &row["outcome"]["result"]["evidence"];
+    let steps = args["params"]["steps"].as_array();
+    // An incomplete Actor program ran its completed prefix and at most the one
+    // failed step; later steps were never dispatched, so they neither confirm a
+    // fill nor can they have removed anything.
+    let ran = match (op, steps, evidence["completed_steps"].as_u64()) {
+        ("actor.assign_program", Some(steps), Some(n)) if !complete && row["outcome"]["source"] == "actor" =>
+            Some((steps, n as usize)),
+        _ => None,
+    };
+    let mut primitives: Vec<(&str, &Value, bool)> = Vec::new();
+    if let Some((steps, prefix)) = ran {
+        for (i, step) in steps.iter().enumerate().take(prefix + 1) {
+            let mut found = Vec::new();
+            if let Some(sop) = step["op"].as_str() { primitive_calls(sop, &step["args"], &mut found); }
+            primitives.extend(found.into_iter().map(|(o, a)| (o, a, row["verified"] != false && i < prefix)));
         }
+    } else {
+        let mut found = Vec::new();
+        primitive_calls(op, &args, &mut found);
+        primitives.extend(found.into_iter().map(|(o, a)| (o, a, complete)));
     }
-    Value::Array(primitives.into_iter().filter(|(op, a)| mutation_bounds(op, a).is_some()).map(|(op, a)| {
+    Value::Array(primitives.into_iter().filter(|(op, a, _)| mutation_bounds(op, a).is_some()).map(|(op, a, confirmed)| {
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
-        serde_json::json!({"op":op,"args":geometry,"confirmed":complete || confirmed.iter().any(|(cop, ca)| *cop == op && std::ptr::eq(*ca, a))})
+        serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed})
     }).collect())
 }
 
