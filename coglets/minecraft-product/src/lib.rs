@@ -114,6 +114,8 @@ struct Job {
     #[serde(default)]
     build_plan: Option<Value>,
     #[serde(default)]
+    construction_required: Option<bool>,
+    #[serde(default)]
     finishing_plan: Option<Value>,
     /// Helper position observed when this request was admitted. Movement
     /// patterns (dance, bounce) anchor and return here across planner rounds,
@@ -164,6 +166,9 @@ pub struct Decision {
     /// Optional advisory design summary, persisted without a separate planning round.
     #[serde(default)]
     pub build_brief: Option<String>,
+    /// Minecraft completion requirement, independent of advisory design metadata.
+    #[serde(default)]
+    pub construction_required: Option<bool>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
@@ -309,7 +314,7 @@ fn request<H: Host>(
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. For example, a bench has four separate log supports at surface_y + 1, a continuous plank seat at surface_y + 2 and a raised backrest along one seat edge at surface_y + 3. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
-            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a Christmas tree, build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper. For the trunk and foliage: use at least four vertically contiguous spruce_log blocks and at least three distinct foliage heights within the trunk's height; each foliage layer must extend in all four cardinal directions and be face-connected to the trunk, not isolated diagonal leaves or a single flat canopy. Keep the lowest foliage radius at least two blocks and the uppermost foliage radius smaller than the lowest. For example, a four-block trunk can have filled 5x5 leaf layers on its second and third heights and a filled 3x3 layer on its fourth height, each with only the central log cell omitted (not a hollow perimeter); exclude the occupied central log from every leaf fill by splitting layers into non-overlapping strips. Place at least two separate blue_wool presents at the trunk base, on confirmed support at the same height as the lowest trunk block, before building the overhanging foliage; reserve their cells outside the trunk and leaf fills so later construction neither overwrites nor blocks access to them. Build from bottom to top without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper; place both red and yellow ornaments at least two blocks above the trunk base (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk; the presents were already placed before foliage). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. For each horizontal leaf fill, set BOTH y and y2 to that tier's height; with the lowest log at base_y, the three tiers are at base_y+1, base_y+2 and base_y+3. Multiple leaf fills at the same y are still only one tier. Do not rerun site clearing after trunk or foliage placement; preserve confirmed work and repair only the missing cells after a refusal or incomplete query. A structure query with found:false is not proof of a completed tree. Query the completed foliage layers before claiming completion and repair missing sides or heights; successful receipts for a few leaves do not prove a layered tree. Query the presents as well as the foliage, both ornament colors and the glowstone topper. A refused placement or timed-out approach leaves that part unfinished; repair it from an accessible stance or report the actual blocker, and do not claim the tree is complete while any requested part is missing or unverified. ",
+            "A request to build a new object requires fresh construction, not recognition, reuse or decoration of a preexisting object. For gaze-dependent requests such as build here, keep the trunk or central anchor at command_owner_snapshot.looking_at.x,z, not a nearby existing build. Honor explicit target coordinates over gaze; for an open-location request choose an observed suitable spot as instructed below. For a new tree request, a query or Stop receipt is not construction evidence; zero-change or skipped placements do not prove a fresh tree. After inspection, continue the same request with grounded trunk, foliage and decoration placements, not a completion claim based on an existing tree. Track actual changed blocks in successful adapter receipts across rounds and inspect the result before claiming completion. If existing blocks obstruct the tree footprint, report the obstruction; do not overwrite or relocate without permission. For a Christmas tree, build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper. For the trunk and foliage: use at least four vertically contiguous spruce_log blocks and at least three distinct foliage heights within the trunk's height; each foliage layer must extend in all four cardinal directions and be face-connected to the trunk, not isolated diagonal leaves or a single flat canopy. Keep the lowest foliage radius at least two blocks and the uppermost foliage radius smaller than the lowest. For example, a four-block trunk can have filled 5x5 leaf layers on its second and third heights and a filled 3x3 layer on its fourth height, each with only the central log cell omitted (not a hollow perimeter); exclude the occupied central log from every leaf fill by splitting layers into non-overlapping strips. Place at least two separate blue_wool presents at the trunk base, on confirmed support at the same height as the lowest trunk block, before building the overhanging foliage; reserve their cells outside the trunk and leaf fills so later construction neither overwrites nor blocks access to them. Build from bottom to top without overlapping already-placed leaf layers so foliage does not occlude upper tiers or ornaments, then visible decorations plus a topper; place both red and yellow ornaments at least two blocks above the trunk base (red_wool and yellow_wool ornaments placed adjacent just outside outer leaf faces—never overwriting occupied leaf cells—plus a glowstone star directly above the trunk; the presents were already placed before foliage). Existing blocks or remembered builds do not satisfy these placements; query clearance, and if occupied, report the obstruction rather than move the anchor, overwrite without permission or claim completion. Track receipt-confirmed new placements across rounds until all requested parts are built. For each horizontal leaf fill, set BOTH y and y2 to that tier's height; with the lowest log at base_y, the three tiers are at base_y+1, base_y+2 and base_y+3. Multiple leaf fills at the same y are still only one tier. Do not rerun site clearing after trunk or foliage placement; preserve confirmed work and repair only the missing cells after a refusal or incomplete query. A structure query with found:false is not proof of a completed tree. Query the completed foliage layers before claiming completion and repair missing sides or heights; successful receipts for a few leaves do not prove a layered tree. Query the presents as well as the foliage, both ornament colors and the glowstone topper. A refused placement or timed-out approach leaves that part unfinished; repair it from an accessible stance or report the actual blocker, and do not claim the tree is complete while any requested part is missing or unverified. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, do not ask a location or material questionnaire. Choose sensible materials when unspecified. If the owner left the location open or said figure it out, choose an observed suitable spot near them and start work. Only ask when a genuinely target-dependent request cannot be grounded. ",
@@ -340,6 +345,7 @@ fn request<H: Host>(
         "concierge_acked": job.concierge_reply.is_some(),
         "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
+        "construction_required": job.construction_required,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
         "active_request": job.active_request,
@@ -359,15 +365,16 @@ fn request<H: Host>(
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
+            "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": false, "disposition": "needs_help"
         },
-        "output_example_guidance": "This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -574,12 +581,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_done: None,
                 last_reply: None,
                 build_plan: None,
+                construction_required: None,
                 finishing_plan: None,
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
             world_memory::merge(&mut job.memory_context, &s.builds);
             if continuing {
+                job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
                 if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
                     job.intent = previous.intent;
                     job.active_request = previous.active_request;
@@ -648,6 +657,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return report(ctx, &job, "refused");
                 }
             };
+            if job.construction_required != Some(true) {
+                job.construction_required = decision.construction_required.or(job.construction_required);
+            }
             if let Some(brief) = &decision.build_brief {
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
@@ -798,7 +810,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if actor_done { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            // Construction and unclassified tasks still need a spoken planner claim
+            // checked against receipt truth; Actor success alone cannot settle them.
+            if actor_done && job.construction_required == Some(false) { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(
