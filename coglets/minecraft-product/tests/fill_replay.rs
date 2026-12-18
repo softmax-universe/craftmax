@@ -414,3 +414,16 @@ fn parcel_lookahead_rechecks_every_fill_after_live_program() {
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
     assert_eq!(acts(&h), acted, "a completed second parcel must fence the stale plan");
 }
+#[test]
+fn completed_secondary_parcel_cannot_be_replayed() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    h.event(USER, "user.request", json!({"intent":"Build two fresh upper stories", "advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"], "parcel_workers":true}), &corr).unwrap();
+    let mut b: Value = serde_json::from_str(FILL).unwrap();
+    b["x"] = json!(403); b["x2"] = json!(406);
+    decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":FILL},{"skill":"fill_area","args_json":b.to_string()}]));
+    let id = h.actions.last().unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"coordinator","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
+    let acted = acts(&h);
+    plan(&mut h, &corr, &b.to_string());
+    assert_eq!(acts(&h), acted, "secondary parcel completion must survive into history");
+}

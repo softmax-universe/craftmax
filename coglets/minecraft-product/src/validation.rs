@@ -196,7 +196,12 @@ fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a
                 if let Some(op) = step["op"].as_str() { primitive_calls(op, &step["args"], out); }
             }
         }
-    } else { out.push((op, args)); }
+    } else {
+        out.push((op, args));
+        if let Some(parcels) = args["parcels"].as_array() {
+            for parcel in parcels { out.push((op, parcel)); }
+        }
+    }
 }
 
 /// Preserve only mutation geometry through receipt compaction, not verbose Actor args.

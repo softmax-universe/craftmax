@@ -88,6 +88,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                     predictions.push(prediction);
                 }
                 args["parcels"] = json!(parcels);
+                // Retain the complete dispatched geometry in receipt history as well
+                // as on the coordinator wire. Prediction pins stay per parcel.
+                let mut historical: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+                historical["parcels"] = args["parcels"].clone();
+                next.args_json = historical.to_string();
             }
         }
         report(ctx, job, "working")?;

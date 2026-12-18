@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- #1167: completed-fill admission uses effective geometry and complete receipts, including Actor steps and every coordinator parcel. Recheck staged queues/parcels at dispatch; only overlapping removal reopens filled cells. Keep fill_geometry through compaction. `fill_replay` is offline regression proof, not live L2 acceptance.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
