@@ -523,6 +523,20 @@ class ParityModulesTest {
         assertTrue(w.get(ripe).isAir());assertEquals(3,w.get(young).getValue(CropBlock.AGE));
         assertEquals(1,done.evidence().get("harvested"));assertEquals(0,done.evidence().get("replanted"));
     }
+    @Test void doorwayFallbackNeverReadsUnloadedOrUnclaimedCells(){
+        var ahead=new BlockPos(1,64,0);
+        when(f.level.noCollision(any(),any(AABB.class))).thenReturn(false);
+        for(boolean unloaded:List.of(true,false)) {
+            when(f.level.hasChunkAt(ahead)).thenReturn(!unloaded);
+            var opened=new AtomicInteger();
+            var nav=new FabricGroundNavigation(f.entity,v->unloaded || v.x()<1,at->{opened.incrementAndGet();return true;});
+            clearInvocations(f.level,f.entity);
+            nav.tick(new Vec3(3.5,64,.5),.1,0,()->true);
+            verify(f.level,never()).getBlockState(ahead);
+            verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+            assertEquals(0,opened.get());
+        }
+    }
     @Test void navigationOpensClosedDoorwayThenWalksThrough(){
         var w=world();var door=new BlockPos(1,64,0);
         for(int x=0;x<=3;x++)w.put(new BlockPos(x,63,0),Blocks.STONE.defaultBlockState());
