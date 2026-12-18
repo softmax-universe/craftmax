@@ -1,13 +1,11 @@
 # CraftMax judge notes
-- Clear recovery tests use native-bounded regions and per-invocation evidence; require cumulative counts on failure/Stop/transport exits, malformed-skip rejection, and unchanged final receipts. Loopback tests are not physical Paper/Fabric proof.
-- Bench #917: missing rear seat blocks can coexist with successful placement receipts and a raised back. `bench_plan` checks generated cells; neither it nor `bench_layers` proves live inference. Require observed geometry for live claims.
+- Clear: native-bounded fixtures, per-invocation evidence, cumulative progress on failure/Stop/transport exits, malformed-skip rejection, unchanged final receipts. Loopback≠physical proof.
+- Bench #917: successful receipts/raised back can lack rear seats. `bench_plan`/`bench_layers`≠live inference; live claims require observed geometry.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
-Flightdeck JS orchestration is deleted; historical Deck notes below are not active
-commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
-Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+Flightdeck commands/limits: `examples/flightdeck/README.md`; JS orchestration deleted, historical commands inactive. Transport smoke≠model/world/acoustic/train proof.
 
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy JS fixtures deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
@@ -88,3 +86,4 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
 - Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.
 - Resident inspection acceptance must run resident-product.test.mjs with COGLET_BIN (default Node-only run skips it). Require native held-model/held-receipt busy, committed chat, contiguous durable trace, proxy byte equality and restart no-replay. This remains loopback evidence, not physical Fabric/live inference.
+- Tree #994: `cargo test -p craftmax-minecraft-product`; synthetic verifier scans (`craftmax-train@5bbbd4e6`) accept full tapered foliage, reject crosses/stone. Receipt fullness/symmetry≠current world, decorations or live inference.
