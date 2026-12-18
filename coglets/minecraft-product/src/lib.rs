@@ -14,7 +14,7 @@ mod bench;
 mod fountain;
 mod fast_policy;
 use dispatch::dispatch_next;
-use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, coglet};
+use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
 use coglet_types::Value as Cbor;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -34,7 +34,6 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 mod factory;
 mod geometry;
 use geometry::{AXES, integer, resource};
-use receipts::receipt_done;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -251,74 +250,13 @@ fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
 mod steering;
-use steering::{apply_steer, STEER_REPLACE};
+use steering::apply_steer;
 pub use geometry::skill;
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
 }
-fn emit<H: Host>(
-    ctx: &mut Context<'_, H>,
-    cap: &str,
-    args: Value,
-    corr: &str,
-) -> Result<String, HostError> {
-    let id = ctx.next_id()?;
-    // Action payloads here contain only strings, integers and maps. Minecraft
-    // receipts/observations remain opaque JSON, preserving fractional positions.
-    let action: Action = serde_json::from_value(json!({"id":id,"coglet":ID,
-        "capability":cap,"args":args,"correlation_id":corr,
-        "deadline":ctx.logical_time.checked_add(30_000_000).ok_or_else(bad)?}))
-    .map_err(|_| bad())?;
-    ctx.emit(&action)?;
-    Ok(id)
-}
-fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(), HostError> {
-    if !reply.is_empty() {
-        emit(ctx, "face.say", json!({"text":reply}), corr)?;
-    }
-    Ok(())
-}
-fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
-    report_with_goal(ctx, job, status, None, None)
-}
-fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str, goal_status: Option<&str>, reason: Option<&str>) -> Result<(), HostError> {
-    let (intent_status, phase) = intent_status(status);
-    let intent: String = job
-        .intent
-        .rsplit(STEER_REPLACE)
-        .next()
-        .unwrap_or(&job.intent)
-        .chars()
-        .take(256)
-        .collect();
-    let done = job
-        .receipts
-        .iter()
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(receipt_done)
-        .count();
-    // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
-    let total = job.rounds.max(job.receipts.len() as u64);
-    let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
-    let mut payload = json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
-        "mission":job.correlation,"intent":intent,"intent_status":intent_status,
-        "progress":{"done":done,"total":total,"unit":"steps","phase":phase}});
-    if let Some(value) = goal_status { payload["goal_status"] = json!(value); }
-    if let Some(value) = reason { payload["reason"] = json!(value); }
-    if status == "refused" {
-        if let Some(r) = job.validation_errors.last().and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
-    }
-    emit(
-        ctx,
-        "product.report",
-        payload,
-        &job.correlation,
-    )?;
-    Ok(())
-}
-fn is_world_state(wire: &str) -> bool {
-    serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
-}
+mod output;
+use output::{emit, is_world_state, report, report_with_goal, say};
 
 fn request<H: Host>(
     ctx: &mut Context<'_, H>,
