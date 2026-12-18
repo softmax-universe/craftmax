@@ -37,7 +37,7 @@ pub(super) fn start<H: Host>(ctx: &mut Context<'_, H>, s: &State, job: &mut Job,
         && job.concierge_reply.is_none() && !e.payload.contains_key("admission_reply") {
         request(ctx, job, &s.observation)?;
     } else {
-        super::request(ctx, job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+        super::request(ctx, job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
         if let Some(target) = concurrent::should_launch_survey(job, &s.observation) { concurrent::launch_survey(ctx, job, target)?; }
     }
     Ok(())
@@ -49,7 +49,7 @@ pub(super) fn finish<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: 
         report(ctx, &job, "done")?;
         s.settled = Some(job);
     } else {
-        super::request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+        super::request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
         if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
         s.active = Some(job);
     }
