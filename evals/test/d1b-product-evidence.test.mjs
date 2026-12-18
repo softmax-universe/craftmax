@@ -245,7 +245,9 @@ for(const [original,artifact,artifactRef] of [
 // Preserve main's actual captures before PR707's TaskRunner source change.
 ['c0e6ad7bc','d1b-product-stories.jsonl','c0e6ad7bc'],
 // Preserve main's #976 capture made before ReflexPolicy and TaskRunner source integration.
-['d843fafa','d1b-product-stories.jsonl','d843fafa']
+['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+// Preserve PR707's prior capture made before main's #539 protocol.d.ts source change.
+['11f34ed7d','d1b-product-stories.jsonl','11f34ed7d']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

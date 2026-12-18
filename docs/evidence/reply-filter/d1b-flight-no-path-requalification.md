@@ -27,3 +27,16 @@ verified unchanged after every invocation. Main's previous rows remain in Git at
 by a historical exact-source test entry. No assertion, threshold or safety gate
 changed. This is scripted native product-story qualification, not live-model or
 production acceptance.
+
+## Requalification at 99b6ed335 (main #539 protocol.d.ts change)
+
+After integrating main's #539, `driver/src/protocol.d.ts` changed, so the prior
+rows (exact-source 11f34ed7d, retained historically in Git) no longer matched
+the current manifest. The adapter was rebuilt from 99b6ed335 and the six public
+CLI commands above were re-executed serially against a fresh owned disposable
+loopback Paper 26.4 (`CRAFTMAX_FILL_AREA=true`) using
+`d1b-99b6ed33-capture.mjs`; all six exited 0 with empty stderr and passed
+`checkStoryExecution`, with the 827-file manifest verified unchanged around each
+invocation. A first attempt without `CRAFTMAX_FILL_AREA=true` failed US-OWN-05
+("roof requires advertised mc.fill_area") and was discarded as a fixture
+misconfiguration, not a product result.
