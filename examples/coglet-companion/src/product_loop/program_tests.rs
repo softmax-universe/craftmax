@@ -676,3 +676,46 @@ fn place_self_overlap_is_benign_only_inside_prior_cells() {
         &prior
     ));
 }
+
+fn change(i: i64, to: &str) -> Value {
+    json!({"pos": {"x": i, "y": 70, "z": 0}, "to": to})
+}
+
+#[test]
+fn changed_keeps_one_entry_per_distinct_material_before_filling() {
+    let mut entries: Vec<Value> = (0..20).map(|i| change(i, "minecraft:stone")).collect();
+    entries.push(change(20, "minecraft:oak_planks"));
+    entries.push(change(21, "minecraft:glass"));
+    let inner = json!({"evidence": {"changed": entries}});
+    let mut changed = Vec::new();
+    merge_changed(&mut changed, &inner);
+    assert_eq!(changed.len(), 12);
+    let tos: BTreeSet<_> = changed
+        .iter()
+        .map(|c| c["to"].as_str().unwrap().to_string())
+        .collect();
+    assert!(tos.contains("minecraft:oak_planks") && tos.contains("minecraft:glass"));
+    // A later step's new material displaces an earlier duplicate, never a unique one.
+    merge_changed(
+        &mut changed,
+        &json!({"evidence": {"changed": [change(99, "minecraft:dirt")]}}),
+    );
+    assert_eq!(changed.len(), 12);
+    assert!(changed.iter().any(|c| c["to"] == "minecraft:dirt"));
+    assert!(changed.iter().any(|c| c["to"] == "minecraft:glass"));
+}
+
+#[test]
+fn bound_actor_outcome_evicts_duplicates_and_note_before_unique_materials() {
+    let mut changed: Vec<Value> = (0..8).map(|i| change(i, "minecraft:stone")).collect();
+    changed.push(change(9, "minecraft:glass"));
+    changed.push(change(10, &format!("minecraft:{}", "m".repeat(120))));
+    let mut outcome = json!({"source": "actor", "result": {"status": "failed", "evidence": {
+        "last_note": "n".repeat(200), "changed": changed, "pad": "p".repeat(560)}}});
+    bound_actor_outcome(&mut outcome);
+    assert!(outcome.to_string().len() < 1024);
+    let kept = outcome["result"]["evidence"]["changed"].as_array().unwrap();
+    for to in ["minecraft:stone", "minecraft:glass"] {
+        assert_eq!(kept.iter().filter(|c| c["to"] == to).count(), 1, "{to}");
+    }
+}

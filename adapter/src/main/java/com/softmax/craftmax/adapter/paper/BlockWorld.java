@@ -227,10 +227,10 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
         if(a.op().equals("mc.dig") && griefs(b)) return "protected";
         if(original!=null && !snapshot(a).equals(original)) return "target_changed";
+        if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
         ItemStack h=hand();
         boolean creativeMode = creative();
         if(a.op().equals("mc.dig")) {
-            if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
             if(creativeMode) {
                 if(b.getType().isAir() || b.getType()==Material.BEDROCK || b.getState() instanceof TileState) return "unbreakable";
             } else if(survivalBreaking()) {

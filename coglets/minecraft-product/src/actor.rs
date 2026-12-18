@@ -1,6 +1,7 @@
 //! Minecraft Brain-to-Actor program contract. Adapter calls remain separately
 //! validated at final admission; assigning a program never grants world access.
 use super::*;
+use super::geometry::{is_air, AIR_FILL_HINT};
 
 pub(super) fn supports(job: &Job, args: &Value) -> bool {
     let required: &[&str] = match args["program"].as_str() {
@@ -55,7 +56,7 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
         return Err(bad());
     }
     validate_box_volume(m)?;
-    if !resource(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
+    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
         return Err(bad());
     }
     Ok(())
@@ -98,7 +99,8 @@ pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
         let reason = match nested_step(item) {
             Err(_) => Some("expected {skill, args_json: JSON string or object}".to_owned()),
             Ok(step) => compile_build_step(&step).err().map(|_| {
-                if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
+                if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| is_air(a.get("block"))) { AIR_FILL_HINT.into() }
+                else if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
                 else { format!("invalid arguments for {}; supported steps: clear_area, dig, place, fill_area, blueprint, goto", step.skill) }
             }),
         };
@@ -141,6 +143,11 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             let (radius, height, laps) = (get("radius", 4, 12, 2)?, get("height_offset", 2, 8, 0)?, get("laps", 3, 10, 1)?);
             return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
+        "build_plan" if m.contains_key("tree") => {
+            if m.len() != 1 { return Err(bad()); }
+            let steps = tree::steps(&m["tree"])?;
+            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
+        }
         "build_plan" if m.contains_key("fountain") => {
             if m.len() != 1 { return Err(bad()); }
             let steps = fountain::steps(&m["fountain"])?;
@@ -155,9 +162,19 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "steps") { return Err(bad()); }
             let steps = m["steps"].as_array().filter(|s| (1..=256).contains(&s.len())).ok_or_else(bad)?;
             let compiled: Result<Vec<Value>, HostError> = steps.iter().map(|item| {
-                let step = nested_step(item)?;
+                let mut primitive = item.clone();
+                let part = primitive.as_object_mut().ok_or_else(bad)?.remove("part_id");
+                let step = nested_step(&primitive)?;
                 let (op, step_args) = compile_build_step(&step)?;
-                Ok(json!({"op": op, "args": step_args}))
+                let mut compiled = json!({"op": op, "args": step_args});
+                if let Some(id) = part {
+                    let name = id.as_str().ok_or_else(bad)?;
+                    if name.trim().is_empty() || name.len() > 64 || name.chars().any(char::is_control) {
+                        return Err(bad());
+                    }
+                    compiled["part_id"] = json!(name.trim());
+                }
+                Ok(compiled)
             }).collect();
             return Ok(Some(json!({"program": name, "params": {"steps": compiled?}})));
         }
