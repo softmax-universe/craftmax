@@ -107,6 +107,8 @@ struct Job {
     memory_context: Option<Value>,
     #[serde(default)]
     concierge_reply: Option<String>,
+    #[serde(default)]
+    concierge_pending: bool,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     #[serde(default)]
@@ -218,6 +220,7 @@ pub struct Step {
 const RECENT_REQUESTS: usize = 4;
 const RECENT_REQUEST_CHARS: usize = 1024;
 
+mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
 fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
@@ -406,7 +409,7 @@ fn request<H: Host>(
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help", "resume_suspended": "true only to answer a question without changing the suspended goal, then resume priority 2. For an imperative edit/replacement use false. You may query read-only facts before answering; never resume after a cancel or edit.",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
-            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
+            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. For a fountain with a water basin, declare a separate water requirement with any_of:[\"minecraft:water\"] as well as the requested stone features; stone placements alone cannot satisfy the water feature. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
@@ -612,6 +615,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
+                concierge_pending: false,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
@@ -665,7 +669,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.concierge_reply = Some(reply.to_owned());
                 }
             }
-            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+            if matches!(e.payload.get("fast_concierge"), Some(Cbor::Bool(true)))
+                && job.concierge_reply.is_none() && !e.payload.contains_key("admission_reply") {
+                concierge::request(ctx, &mut job, &s.observation)?;
+            } else {
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+            }
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -681,6 +690,17 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model = None;
+            if job.concierge_pending {
+                job.concierge_pending = false;
+                if concierge::result(ctx, &mut job, e)? {
+                    report(ctx, &job, "done")?;
+                    s.settled = Some(job);
+                } else {
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+                    s.active = Some(job);
+                }
+                return Ok(());
+            }
             if e.payload.get("error").is_some() {
                 s.fast_policy.offline();
                 job.model_errors += 1;
@@ -707,6 +727,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
                         request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                         s.active = Some(job);
+                        return Ok(());
+                    }
+                    // Persistent unfinished-tree claims are an incomplete build needing help, not a
+                    // malformed plan (#1010 / #987 interplay).
+                    if reason.starts_with("tree_incomplete") {
+                        say(ctx, "The tree is still incomplete and I could not finish it.", &job.correlation)?;
+                        report(ctx, &job, "needs_help")?;
+                        s.settled = Some(job);
                         return Ok(());
                     }
                     say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
@@ -737,18 +765,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let mut reply = decision.reply.unwrap_or_default();
-            // Settle against the planner's own words: a substituted refusal line is not a completion claim.
+            // Settle against the planner's own words, not the substituted refusal line.
             let planner_reply = reply.clone();
+            let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
             if matches!(decision.disposition, Some(Disposition::Done))
                 && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
-                    // Pending actions have no receipts yet, regardless of the planner's classification.
                     || !call.is_empty()) {
-                // Never announce completion the receipts do not back; with pending actions stay silent.
                 reply = if call.is_empty() {
                     "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
                 } else { String::new() };
             }
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            // A claim being bounced back for construction must not be spoken.
+            if !construction_nudge && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -780,7 +808,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if job.guard_blocked {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 s.active = Some(job);
-            } else if status::needs_construction_nudge(&job, decision.disposition.as_ref()) {
+            } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
                 job.unbuilt_nudges += 1;

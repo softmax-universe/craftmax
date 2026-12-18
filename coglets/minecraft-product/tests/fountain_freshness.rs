@@ -78,6 +78,20 @@ fn settle_classified(intent: &str, corr: &str, brief: bool, requirement: Option<
     status.into()
 }
 
+#[test]
+fn fountain_prompt_requires_water_evidence_not_just_successful_stone_fill() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":FOUNTAIN}), &"3".repeat(32)).unwrap();
+    let p = prompt(&h);
+    let contract = p["output"]["completion_requirements"].as_str().unwrap();
+    assert!(contract.contains("water basin"));
+    assert!(contract.contains("minecraft:water"));
+    assert!(contract.contains("stone placements alone"));
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    assert!(guidance.contains("Declare a separate water feature"));
+    assert!(guidance.contains("If water placement is missing, refused, skipped or unconfirmed"));
+}
+
 const FOUNTAIN: &str = "Build a round stone-brick fountain here with a water basin.";
 fn query() -> (&'static str, &'static str, Value) { ("query", "{\"what\":\"ground\"}", json!({"status":"done","code":"queried"})) }
 fn place(changed: Value) -> (&'static str, &'static str, Value) {

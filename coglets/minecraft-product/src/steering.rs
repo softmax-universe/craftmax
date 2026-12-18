@@ -177,6 +177,7 @@ pub(super) fn apply_steer<H: Host>(
     job.queue.clear();
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
+    job.concierge_pending = false;
     job.last_reply = None;
     if job.flight.is_none() {
         request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
