@@ -278,3 +278,31 @@ fn foliage_tier_outside_trunk_height_is_not_connected_to_trunk() {
         assert_ne!(last_report(&h).as_deref(), Some("answered"), "tier at y={y} outside trunk 77..=80");
     }
 }
+
+// #1089: independent verification refused "tree trunk missing" after confirmed mc.dig receipts removed
+// trunk logs (the helper dug into its own tree after out_of_reach retries). A dig is not construction,
+// but it must invalidate earlier trunk/foliage evidence. Offline scripted receipts, not live Fabric proof.
+fn dig(h: &mut MemoryHost, at: [i64; 3]) {
+    plan(h, json!({"action":{"skill":"dig","args_json":json!({"x":at[0],"y":at[1],"z":at[2]}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":"done","code":"dug","evidence":{"changed":[{"pos":{"x":at[0],"y":at[1],"z":at[2]}}]}}}).to_string()}), CORR).unwrap();
+}
+#[test]
+fn confirmed_dig_of_a_trunk_log_is_not_a_four_log_trunk() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Build a Christmas tree.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.dig","mc.query"]}), CORR).unwrap();
+    full_tree(&mut h);
+    dig(&mut h, [344, 80, 8]);
+    let before = h.models.len();
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"), "dug trunk top must not settle as answered");
+    assert_eq!(h.models.len(), before + 1, "planner must receive tree_incomplete feedback");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"]["validation_errors"][0]["reason"].as_str().unwrap().contains("at least four"));
+    // Repair: replant the dug log; the claim is then accepted.
+    fill(&mut h, "minecraft:spruce_log", [344, 80, 8], [344, 80, 8]);
+    done(&mut h, true);
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}

@@ -118,8 +118,8 @@ pub(crate) fn tree_projection(row: &Value) -> Value {
     for step in steps.into_iter().flatten() {
         let op = step["op"].as_str().unwrap_or("");
         let a = &step["args"];
-        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { continue; }
-        if op != "mc.clear_area" && a["block"].as_str().is_none() { continue; }
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { continue; }
+        if !matches!(op, "mc.clear_area" | "mc.dig") && a["block"].as_str().is_none() { continue; }
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2"] {
             if let Some(n) = a[key].as_i64() { geometry.insert(key.into(), n.into()); }
@@ -143,7 +143,11 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
     let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        if !constructed(&row) { continue; }
+        // A confirmed dig is not construction, but it removes a trunk/foliage block the verifier
+        // would no longer see (#1089); it can only invalidate earlier evidence.
+        let dug = row["op"] == "mc.dig" && row["superseded"] != true
+            && row["verified"] == true && receipt_complete(&row);
+        if !constructed(&row) && !dug { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
         if row["op"] == "actor.assign_program" {
             let geometry = tree_projection(&row);
@@ -314,9 +318,10 @@ fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTr
 }
 
 fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cells) -> bool {
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { return true; }
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
+    if op == "mc.dig" { logs.remove(&[x, y, z]); leaves.remove(&[x, y, z]); return true; }
     let (x2,y2,z2) = if op == "mc.place" { (x,y,z) } else { (int("x2").unwrap_or(x),int("y2").unwrap_or(y),int("z2").unwrap_or(z)) };
     let (lo,hi) = ([x.min(x2),y.min(y2),z.min(z2)],[x.max(x2),y.max(y2),z.max(z2)]);
     if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
