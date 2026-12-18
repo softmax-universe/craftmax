@@ -22,6 +22,11 @@ public final class ActionLog {
         Map<String,Object> row = new LinkedHashMap<>();
         row.put("at", at); row.put("session", session); row.put("id", a.id()); row.put("helper", a.body());
         row.put("owner", owner); row.put("op", a.op()); row.put("args", a.args()); row.put("result", r);
+        append(row);
+    }
+    /** Separate server-event rows, distinguishable from terminal action records by type. */
+    public void event(Map<String,Object> row) { append(row); }
+    private void append(Map<String,Object> row) {
         try { Files.writeString(path, json.writeValueAsString(row) + "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND); }
         catch (IOException e) { throw new IllegalStateException("cannot append action audit", e); }
     }

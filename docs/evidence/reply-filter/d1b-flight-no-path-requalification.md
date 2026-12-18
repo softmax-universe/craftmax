@@ -87,3 +87,13 @@ the 827-file source manifest stayed unchanged. Elapsed seconds: 164.654,
 164.055, 12.600, 12.867, 2.361, 2.390. Fixture teardown succeeded.
 D1b evidence tests: 155/155 pass. Repopt doctor: 166 checks pass. Fast gate passes.
 No feature logic, thresholds, or safety gates changed; no repeat cold review.
+
+## Conflict-only integration of main 4a6035927 (run 59)
+
+Main advanced (#594 server-event evidence, #1086, #1101, #1105, #582) and conflicted again on
+`d1b-product-stories.jsonl` and its historical-entry list. Both prior captures remain at their
+original Git revisions (a46d9ac49 and bd840f2e4) via historical test entries. Rebuilt the
+integrated adapter and ran `d1b-run59-integration-capture.mjs` serially against an owned
+disposable loopback Paper 26.4 fixture with fill_area enabled. All six public CLI commands exited
+0, empty stderr, passed checkStoryExecution; the 829-file source manifest stayed unchanged.
+Fixture teardown succeeded. No feature logic, thresholds or safety gates changed; no repeat cold review.
