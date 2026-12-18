@@ -61,6 +61,44 @@ fn bench_done_claim_requires_all_four_supports_and_a_back() {
 }
 
 #[test]
+fn overwritten_bench_cells_do_not_count() {
+    for cell in [[247, 77, 7], [248, 78, 8], [248, 79, 9]] {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"Build a bench.",
+            "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+        supports(&mut h);
+        fill(&mut h, "oak_planks", [247, 78, 7], [249, 78, 9]);
+        fill(&mut h, "oak_planks", [247, 79, 9], [249, 79, 9]);
+        fill(&mut h, "stone", cell, cell);
+        plan(&mut h, json!({"reply":"Done.","disposition":"done"}));
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "overwritten {cell:?}");
+    }
+}
+
+#[test]
+fn distant_supports_do_not_expand_unbounded_footprints() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Build a bench.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+    supports(&mut h);
+    // Inject confirmed distant geometry at the persistence boundary: dispatch validation
+    // normally rejects such distant placements before a receipt can be produced.
+    let mut state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    for raw in state["active"]["receipts"].as_array_mut().unwrap() {
+        let mut row: Value = serde_json::from_str(raw.as_str().unwrap()).unwrap();
+        let mut args: Value = serde_json::from_str(row["args_json"].as_str().unwrap()).unwrap();
+        for key in ["x", "x2"] { args[key] = json!(if args[key] == 247 { 0 } else { 10000 }); }
+        for key in ["z", "z2"] { args[key] = json!(if args[key] == 7 { 0 } else { 10000 }); }
+        row["args_json"] = json!(args.to_string());
+        *raw = json!(row.to_string());
+    }
+    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&state).unwrap());
+    // Unknown oversized geometry abstains, without allocating a 10001x10001 seat.
+    plan(&mut h, json!({"reply":"Done.","disposition":"done"}));
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+
+#[test]
 fn bench_question_and_non_bench_builds_are_not_gated() {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({"intent":"What is a bench?",

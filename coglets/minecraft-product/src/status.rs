@@ -218,9 +218,10 @@ fn bench_block(args: &Value) -> bool {
 pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String> {
     let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
     if construction == Some(false) || !intent.split(|c: char| !c.is_alphanumeric()).any(|w| w == "bench") { return None; }
-    let (mut logs, mut planks) = (Cells::new(), Cells::new());
+    let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
+    let mut seen = false;
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        if !constructed(&row) { continue; }
+        if !constructed(&row) && !(row["op"] == "mc.clear_area" && row["verified"] == true && receipt_complete(&row)) { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
         let steps: Vec<(String, Value)> = match row["op"].as_str() {
             Some("actor.assign_program") => {
@@ -233,16 +234,27 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
             None => continue,
         };
         for (op, args) in steps {
-            if !collect_bench_cells(&op, &args, &mut logs, &mut planks) { return None; }
+            if !collect_bench_cells(&op, &args, &mut cells) { return None; }
+            seen |= !cells.is_empty();
         }
     }
-    if logs.is_empty() && planks.is_empty() { return None; }
+    if !seen { return None; }
+    let logs: Cells = cells.iter().filter(|(_, b)| b.ends_with("_log")).map(|(c, _)| *c).collect();
+    let planks: Cells = cells.iter().filter(|(_, b)| b.ends_with("_planks")).map(|(c, _)| *c).collect();
     let show = |cells: &[[i64; 3]]| cells.iter().take(4).map(|c| format!("({},{},{})", c[0], c[1], c[2])).collect::<Vec<_>>().join(" ");
     let mut best: Option<(usize, String)> = None;
+    let mut work = 0usize;
     for a in &logs {
-        for b in logs.iter().filter(|b| b[1] == a[1] && b[0] > a[0] && b[2] > a[2]) {
+        for b in &logs {
+            work += 1;
+            if work > 65536 { return None; }
+            if b[1] != a[1] || b[0] <= a[0] || b[2] <= a[2] { continue; }
             if !logs.contains(&[a[0], a[1], b[2]]) || !logs.contains(&[b[0], a[1], a[2]]) { continue; }
             let (y, x0, x1, z0, z1) = (a[1], a[0], b[0], a[2], b[2]);
+            let (Some(dx), Some(dz), Some(_)) = (x1.checked_sub(x0), z1.checked_sub(z0), y.checked_add(2)) else { return None; };
+            if dx > 32 || dz > 32 { return None; }
+            work += ((dx + 1) * (dz + 1) + 2 * (dx + dz + 2)) as usize;
+            if work > 65536 { return None; }
             let seat: Vec<[i64; 3]> = (x0..=x1).flat_map(|x| (z0..=z1).map(move |z| [x, y + 1, z]))
                 .filter(|c| !planks.contains(c)).collect();
             let edges: [Vec<[i64; 3]>; 4] = [
@@ -261,19 +273,31 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
     Some(best.map(|(_, gap)| gap).unwrap_or_else(|| "need four log supports at the corners of one rectangular footprint, a full plank seat one layer above them and a plank back along one full edge above the seat".into()))
 }
 
-fn collect_bench_cells(op: &str, args: &Value, logs: &mut Cells, planks: &mut Cells) -> bool {
-    if !bench_block(args) || !matches!(op, "mc.place" | "mc.fill_area") { return true; }
+fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>) -> bool {
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
-    let (x2, y2, z2) = if op == "mc.fill_area" { (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z)) } else { (x, y, z) };
+    let (x2, y2, z2) = if op != "mc.place" { (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z)) } else { (x, y, z) };
     let (lo, hi) = ([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
     if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
-    let is_log = args["block"].as_str().is_some_and(|b| b.ends_with("_log"));
+    let covered = |c: &[i64; 3]| (0..3).all(|i| c[i] >= lo[i] && c[i] <= hi[i])
+        && (args["hollow"] != true || (0..3).any(|i| c[i] == lo[i] || c[i] == hi[i]));
+    if op == "mc.clear_area" {
+        let floor = args["floor_y"].as_i64().unwrap_or(i64::MIN);
+        cells.retain(|c, block| !(covered(c) && c[1] > floor && args["blocks"].as_array().is_none_or(|list|
+            list.iter().any(|b| b.as_str().is_some_and(|b| b.trim_start_matches("minecraft:") == block)))));
+        return true;
+    }
+    // Apply replacements chronologically, including non-bench blocks. Keep the material so
+    // selective clears do not erase a surviving support of another wood species.
+    cells.retain(|c, _| !covered(c));
+    if !bench_block(args) { return true; }
+    let block = args["block"].as_str().unwrap_or("").trim_start_matches("minecraft:");
     for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
-        let edge = [cx, cy, cz].iter().enumerate().any(|(i, v)| *v == lo[i] || *v == hi[i]);
-        if args["hollow"] != true || edge {
-            if is_log { logs.insert([cx, cy, cz]); } else { planks.insert([cx, cy, cz]); }
-            if logs.len() + planks.len() > MAX_TREE_CELLS { return false; }
+        let cell = [cx, cy, cz];
+        if covered(&cell) {
+            cells.insert(cell, block.to_owned());
+            if cells.len() > MAX_TREE_CELLS { return false; }
         }
     } } }
     true
