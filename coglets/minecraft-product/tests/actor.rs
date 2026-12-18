@@ -1,5 +1,5 @@
 //! Offline Brain/Actor protocol tests; not live-model or Paper proof.
-use craftmax_minecraft_product::{BODY, USER, Step, skill};
+use craftmax_minecraft_product::{BODY, PLANNER, USER, Step, skill};
 use serde_json::{Value,json};
 mod common;
 use common::MemoryHost;
@@ -10,7 +10,7 @@ fn one_slow_decision_assigns_whole_volume_and_completion_never_replans() {
     h.event(USER,"user.request",json!({"intent":"Clear the whole site","advertised_ops":["mc.clear_area"]}),&corr).unwrap();
     let req=h.models[0].id.clone();
     let params=json!({"x":0,"y":1,"z":0,"x2":31,"y2":4,"z2":31,"floor_y":0});
-    h.plan(&req,json!({"skill":"clear_area","args_json":params.to_string()}));
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"construction_required":false,"action":{"skill":"clear_area","args_json":params.to_string()}}).to_string()}),&corr).unwrap();
     let a=h.actions.iter().find(|a| a.capability=="actor.assign_program").unwrap();
     let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
     assert_eq!(wire,json!({"program":"clear_area","params":params}));
@@ -63,4 +63,99 @@ fn clear_area_blocks_reject_duplicates_without_hashset() {
     assert!(skill(&step(json!(["minecraft:dirt","minecraft:dirt"]))).is_err());
     let src = include_str!("../src/actor.rs");
     assert!(!src.contains("std::collections::HashSet"), "HashSet pulls WASI random_get into the product guest");
+}
+#[test]
+fn messy_voice_actor_contract_routes_one_assignment() {
+    for (intent, name, args) in [
+        ("pip clear 50 x 50 area, make a flat spot", "level_area", json!({"x":0,"y":60,"z":0,"x2":49,"y2":80,"z2":49,"floor_y":64})),
+        ("clear a 20x20 area", "clear_area", json!({"x":0,"y":65,"z":0,"x2":19,"y2":80,"z2":19,"floor_y":64})),
+        ("follow me", "follow_owner", json!({"dist":2})),
+    ] {
+        let mut h=MemoryHost::default(); let corr="1".repeat(32);
+        h.event(USER,"user.request",json!({"intent":intent,"advertised_ops":["mc.clear_area","mc.fill_area","mc.follow"]}),&corr).unwrap();
+        let prompt:Value=serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["active_request"],intent);
+        assert!(prompt["instruction"].as_str().unwrap().contains("never 10-strip"));
+        let catalog=prompt["catalog"]["skills"].as_array().unwrap();
+        assert!(catalog.iter().any(|s|s["id"]==name&&s["op"]=="actor.assign_program"));
+        // Authored model decision tests the live prompt/schema dispatch contract;
+        // it is not evidence that a live model selected the correct program.
+        let req=h.models[0].id.clone(); h.plan(&req,json!({"skill":name,"args_json":args.to_string()}));
+        let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
+        let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+        assert_eq!(wire["program"],name); assert_eq!(wire["params"],args);
+        assert_eq!(h.models.len(),1);
+        assert!(!h.actions.iter().any(|a|a.capability=="minecraft.act"));
+    }
+}
+#[test]
+fn level_area_requires_both_primitives_and_valid_fill_bounds() {
+    let args=json!({"x":0,"y":60,"z":0,"x2":19,"y2":80,"z2":19,"floor_y":64});
+    for extra in [json!({"floor_y":90}),json!({"y":-2048}),json!({"fill_block":"minecraft:water"}),json!({"blocks":["minecraft:stone"]}),json!({"x2":30000000})] {
+        let mut invalid=args.clone(); invalid.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        assert!(skill(&Step{skill:"level_area".into(),args_json:invalid.to_string()}).is_err());
+    }
+    let mut h=MemoryHost::default();let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"level this pad","advertised_ops":["mc.clear_area"]}),&corr).unwrap();
+    let prompt:Value=serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert!(!prompt["catalog"]["skills"].as_array().unwrap().iter().any(|s|s["id"]=="level_area"));
+    let req=h.models[0].id.clone();h.plan(&req,json!({"skill":"level_area","args_json":args.to_string()}));
+    assert!(!h.actions.iter().any(|a|a.capability=="actor.assign_program"));
+}
+#[test]
+fn level_admission_counts_drain_and_fill_before_effects() {
+    let step = |z2| Step{skill:"level_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":0,"y2":2,"z2":z2,"floor_y":2}).to_string()};
+    assert!(skill(&step(50000)).is_err());
+    assert!(skill(&step(25000)).is_err());
+    assert!(skill(&step(24999)).is_ok());
+    let mixed = |y2| Step{skill:"level_area".into(),args_json:json!({"x":1,"y":y2,"z":9999,"x2":0,"y2":1,"z2":0,"floor_y":2}).to_string()};
+    assert!(skill(&mixed(6)).is_ok());
+    assert!(skill(&mixed(7)).is_err());
+}
+#[test]
+fn blueprint_dispatch_uses_actor_build_program() {
+    let mut h=MemoryHost::default();let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"build a pillar","advertised_ops":["mc.blueprint"]}),&corr).unwrap();
+    let req=h.models[0].id.clone();let args=json!({"x":0,"y":65,"z":0,"shape":"pillar","block":"minecraft:stone","size":{"x":1,"y":3,"z":1}});
+    h.plan(&req,json!({"skill":"blueprint","args_json":args.to_string()}));
+    let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
+    let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
+    assert_eq!(wire,json!({"program":"build_plan","params":{"steps":[{"op":"mc.blueprint","args":args}]}}));
+}
+#[test]
+fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating() {
+    let clear = json!({"x":-4,"y":65,"z":10,"x2":12,"y2":76,"z2":22,"floor_y":64});
+    let slab = json!({"x":-3,"y":65,"z":11,"x2":11,"y2":65,"z2":21,"block":"minecraft:stone_bricks"});
+    let steps = json!([
+        {"skill":"clear_area","args_json":clear.to_string()},
+        {"skill":"fill_area","args_json":slab.to_string()}
+    ]);
+    let (op, wire) = skill(&Step{skill:"build_plan".into(),args_json:json!({"steps":steps}).to_string()}).unwrap();
+    assert_eq!(op, "actor.assign_program");
+    assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[
+        {"op":"mc.clear_area","args":clear},
+        {"op":"mc.fill_area","args":slab}
+    ]}}));
+
+    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"Build a farmhouse","advertised_ops":["mc.fill_area","mc.place"]}),&corr).unwrap();
+    let req = h.models[0].id.clone();
+    h.plan(&req, json!({"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}));
+    assert!(!h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+    let prompt_err: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt_err["plan_validation_errors"].to_string().contains("unadvertised"));
+
+    // A 4097..=8192-byte build_plan surfaces the real schema error rather than a false byte-limit error.
+    let invalid_steps: Vec<Value> = (0..64).map(|i| json!({"skill":"place","args_json":json!({"x":i,"y":65,"z":0,"block":"minecraft:stone"}).to_string()}))
+        .chain(std::iter::once(json!({"skill":"stop","args_json":"{}"})))
+        .collect();
+    let invalid_payload = json!({"steps":invalid_steps}).to_string();
+    assert!(invalid_payload.len() > 4096 && invalid_payload.len() <= 8192);
+    let mut h2 = MemoryHost::default();
+    h2.event(USER,"user.request",json!({"intent":"Build","advertised_ops":["mc.place","mc.stop"]}),&corr).unwrap();
+    let req2 = h2.models[0].id.clone();
+    h2.plan(&req2, json!({"skill":"build_plan","args_json":invalid_payload}));
+    let prompt_err2: Value = serde_json::from_str(h2.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
+    assert!(!reason.contains("exceeds byte limit"), "{reason}");
 }

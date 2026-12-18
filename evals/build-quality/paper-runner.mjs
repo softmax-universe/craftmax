@@ -1,4 +1,5 @@
 import {performance} from 'node:perf_hooks';
+import {createTickGate,validateTickOptions} from '../tick-control.mjs';
 import {promptSet} from './prompts.mjs';
 import {axes,bounds,position,block,inside,key,scanToGrid,digest} from './scan.mjs';
 import {checkCapture} from './checks.mjs';
@@ -102,7 +103,12 @@ export function selectRunCases(catalog) {
  * checks, PNG capture and BQ-2 judge result. All scheduled slots get a result.
  */
 export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,panel=defaultPanel,
-  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000}) {
+  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000,
+  tickMode='realtime',freezeDuringLlm=false}) {
+  validateTickOptions({tickMode,freezeDuringLlm});
+  if((tickMode!=='realtime'||freezeDuringLlm)&&
+    (physicalPort?.ownsDisposableServer!==true||typeof physicalPort.tickCommand!=='function'||typeof physicalPort.configureTicks!=='function'))
+    throw new TypeError('tick control requires an owned disposable physical port with inference hooks');
   ({runId,scheduled,panel,helperModelIds,criticModelIds}=clone({runId,scheduled,panel,helperModelIds,criticModelIds}));
   milliseconds(caseTimeoutMs,'case timeout');milliseconds(operationTimeoutMs,'operation timeout');
   if(typeof runId!=='string'||!runId.trim()||!Array.isArray(scheduled)||!scheduled.length)throw new TypeError('invalid run inventory');
@@ -130,7 +136,7 @@ export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,pan
     }
     const caseSpec=cases.get(sample.caseId);
     const entry=catalogRun?getEntry(sample.caseId):undefined;
-    const physical=await captureCase({physicalPort,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs});
+    const physical=await captureCase({physicalPort,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs,tickMode,freezeDuringLlm});
     unsafeToContinue=physical.unsafeToContinue===true;
     if(physical.status==='errored') {results.push({...physical,...identity});continue;}
     let judged;
@@ -160,7 +166,8 @@ export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,pan
   return {calibration,results,report:{...report,contentDigest:digest(report)}};
 }
 
-async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs}) {
+async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs,tickMode,freezeDuringLlm}) {
+  let tickGate;
   let fixture,geometry,before,after,barrier,expected,completion='failed',failureReason=null,errorPhase=null;
   let targetConfirmed=false,phase='fixture',barrierAttempted=false,unsafeToContinue=false;
   const controller=new AbortController();
@@ -178,6 +185,12 @@ async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,c
       if(remaining<=0)throw new Deadline();
       return bounded(signal=>physical[method]({...args,signal}),remaining,controller);
     };
+    phase='ticks';
+    if(tickMode!=='realtime'||freezeDuringLlm){
+      tickGate=createTickGate({tickMode,freezeDuringLlm,owned:true,command:command=>op('tickCommand',{fixture,command})});
+      await op('configureTicks',{fixture,tickGate});
+      await tickGate.start();
+    }
     phase='chat';
     const origin=entry?` Origin x,y,z=(${geometry.region.min.x},${geometry.region.min.y},${geometry.region.min.z}).`:'';
     const text=caseSpec.request+origin;
@@ -208,7 +221,10 @@ async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,c
       errorPhase=phase;unsafeToContinue=error.undrained===true||(phase==='fixture'&&error instanceof AggregateError);
       console.error(`BQ physical ${phase}:`,error.message);
     }
-  } finally {controller.abort();}
+  } finally {
+    controller.abort();
+    if(tickGate)try{await tickGate.close();}catch{errorPhase??='ticks';unsafeToContinue=true;}
+  }
   // Never infer quiescence from a helper's "done", an abort or a socket close.
   if(fixture) {
     try {

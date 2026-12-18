@@ -439,4 +439,27 @@ class TaskRunnerTest {
         for (int i = 0; i < 65; i++) { now += 50; r.tick(); }
         assertTrue(cave.pos.distance(cave.owner) <= 2.0);
     }
+    @Test void cumulativeReflexSuspensionsCannotExtendDeadlinePastBoundedBudget() {
+        String[] hazard = {null};
+        World host = new World() {
+            public String reflex() { return hazard[0]; }
+            public void reflexStep(String reason, long time, java.util.function.BooleanSupplier active) {}
+        };
+        var r = new TaskRunner(host, () -> now, (id, pos) -> {});
+        r.submit(go("a", 15), results::add);
+        r.tick();
+        for (int cycle = 0; cycle < 15 && results.isEmpty(); cycle++) {
+            hazard[0] = "treadWater";
+            now += 500;
+            r.tick();
+            now += 1000;
+            r.tick();
+            hazard[0] = null;
+            r.tick();
+        }
+        assertEquals(1, results.size());
+        assertEquals("failed", results.getFirst().status());
+        assertEquals("interrupted", results.getFirst().code());
+        assertTrue(now <= 20000);
+    }
 }

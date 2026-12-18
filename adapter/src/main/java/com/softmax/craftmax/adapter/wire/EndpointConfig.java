@@ -39,7 +39,8 @@ public record EndpointConfig(
     }
 
 
-	public static final int MAX_FRAME_BYTES = 64 * 1024;
+	public static final int MAX_FRAME_BYTES = 64 * 1024; // Inbound requests and negotiated state.
+    public static final int MAX_RECEIPT_FRAME_BYTES = 1024 * 1024; // Outbound composite receipts.
 	public static final int OUTBOX = 1000;
 
 	public EndpointConfig {
