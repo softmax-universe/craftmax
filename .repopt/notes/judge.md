@@ -38,7 +38,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 ## Suggested verification
 
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem checks: `.repopt/repo-loop.yaml`. Require exact-head green PR CI + MERGED; no post-merge shard wait. Gotchas belong in subsystem docs.
 ## Review gotchas
 
 - Water grounding: require solid and fluid gaze evidence to stay distinct (64-block rays), and ground waterline to respect 128-block visibility, claims, loaded chunks and the 4,096-cell bound. Waterlogged solids occlude, not water surfaces; unavailable seabed stays absent. Verify `WaterSurfaceFabricTest`, `OwnerSnapshotLoadedOnlyTest` and Rust `water_grounding`; these are native mocks/prompt-shape proof, not live-model island completion.
