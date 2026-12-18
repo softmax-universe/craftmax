@@ -5,7 +5,7 @@ mod follow;
 mod level;
 mod model_route;
 mod orbit;
-mod program;
+pub(crate) mod program;
 mod survey;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,

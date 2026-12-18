@@ -201,6 +201,14 @@ test('validateResult checks a done result against its op', () => {
   assert.equal(validateResult('mc.place', { status: 'rejected', code: 'busy', note: '', evidence: {} }).ok, true);
 });
 
+test('mc.place accepts an optional expected block only as a resource ID', () => {
+  const message = structuredClone(valid.find(ex => ex.file === 'action.mc.place.json').message);
+  message.params.args.expectedBlock = 'minecraft:air';
+  assert.equal(validateMessage('to_adapter', message).ok, true);
+  message.params.args.expectedBlock = 42;
+  assert.equal(validateMessage('to_adapter', message).ok, false);
+});
+
 test('validateMessage rejects an unknown direction', () => {
   assert.throws(() => validateMessage('sideways', {}), /direction/);
 });

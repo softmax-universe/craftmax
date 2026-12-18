@@ -1,0 +1,49 @@
+{
+  "artifact_class": "code",
+  "dependencies": [],
+  "evidence": {
+    "baseline_verdict": null,
+    "blind_command": "npm --prefix driver test",
+    "evidence_hashes": {},
+    "judge_verdict": null,
+    "probes": [
+      "node --test examples/flightdeck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    ]
+  },
+  "mechanism": {
+    "summary": "softmax-universe/craftmax origin/main...HEAD:  9 files changed, 517 insertions(+), 7 deletions(-)",
+    "touched_paths": [
+      "examples/coglet-companion/src/creative_restore.rs",
+      "examples/coglet-companion/src/creative_undo.rs",
+      "examples/coglet-companion/src/daemon.rs",
+      "examples/coglet-companion/src/fabric.rs",
+      "examples/coglet-companion/src/main.rs",
+      "examples/coglet-companion/src/restore_control.rs",
+      "examples/coglet-companion/src/telemetry.rs",
+      "examples/flightdeck/coglet-router.mjs",
+      "examples/flightdeck/test/telemetry-ui.test.mjs"
+    ]
+  },
+  "provenance": {
+    "base_sha": "6a1234425e658673da91d301849974d8300d0c3d",
+    "commit_sha": "860e1df718e28c266b929bb7d2f8463a45886bd7",
+    "origin": "review-bundle:craftmax"
+  },
+  "risk": {
+    "blast_radius": 9,
+    "red_tier_flags": [],
+    "tier": "green"
+  },
+  "rollback": {
+    "command": "git revert --no-edit 6a1234425e658673da91d301849974d8300d0c3d..860e1df718e28c266b929bb7d2f8463a45886bd7",
+    "prior_blob_shas": {
+      "examples/coglet-companion/src/daemon.rs": "6d14ba59602cf36409faeda4f1f41a7cd3ef7007",
+      "examples/coglet-companion/src/fabric.rs": "b4ad062c2fdaf22a1793b8c88310ed72b82c0fde",
+      "examples/coglet-companion/src/main.rs": "33e376fec7778215f9fecebaa80b373ee4e070e6",
+      "examples/coglet-companion/src/telemetry.rs": "bb2333c4eee3ce1be9ad5d7c78d59adaa44f85d2",
+      "examples/flightdeck/coglet-router.mjs": "9bc9774e1bc7038cc2bb5677830b36b63723c012",
+      "examples/flightdeck/test/telemetry-ui.test.mjs": "069a095f99f25d1a20dd60b90209dd73974b76bb"
+    }
+  },
+  "schema_version": 1
+}
