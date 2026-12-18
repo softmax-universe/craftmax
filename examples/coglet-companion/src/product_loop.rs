@@ -3,6 +3,7 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
+mod model_route;
 mod orbit;
 mod program;
 mod survey;
@@ -55,7 +56,15 @@ fn model(
     paused: &AtomicBool,
     planner_model: String,
 ) -> Result<String> {
-    let explicit_model = Some(planner_model).filter(|m| !m.is_empty());
+    let fast = request["model"] == "minecraft-concierge";
+    // Runtime settings override only the Slow planner; Fast never inherits it.
+    let explicit_model = if fast {
+        model_route::explicit(true, nonempty_env)
+    } else {
+        Some(planner_model)
+            .filter(|m| !m.is_empty())
+            .or_else(|| model_route::explicit(false, nonempty_env))
+    };
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -65,8 +74,10 @@ fn model(
         && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
     let model = match explicit_model {
         Some(m) => m,
+        None if use_openrouter && fast => "anthropic/claude-haiku-5.5".into(),
         None if use_openrouter => "openai/gpt-6.2-sol".into(),
-        None => return Err("model unavailable".into()),
+        None if fast => "gpt-5.4-nano".into(),
+        None => "gpt-5.4".into(),
     };
     let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
         if use_openrouter {
@@ -86,11 +97,11 @@ fn model(
         endpoint,
         model,
         secret_name: "craftmax-model".into(),
-        max_output_tokens: 4096,
+        max_output_tokens: if fast { 512 } else { 4096 },
         max_prompt_bytes: 131072,
         input_micro_per_token: 1,
         output_micro_per_token: 1,
-        timeout: Duration::from_secs(60),
+        timeout: Duration::from_secs(if fast { 10 } else { 60 }),
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -111,7 +122,12 @@ fn model(
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            "minecraft-planner".into(),
+            if fast {
+                "minecraft-concierge"
+            } else {
+                "minecraft-planner"
+            }
+            .into(),
             Route {
                 provider: "configured".into(),
                 ceiling,

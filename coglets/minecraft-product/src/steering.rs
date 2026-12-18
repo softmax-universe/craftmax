@@ -171,6 +171,7 @@ pub(super) fn apply_steer<H: Host>(
     concurrent::clear_pending(&mut job);
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
+    job.concierge_pending = false;
     job.last_reply = None;
     let survey = job.flight.as_ref().is_some_and(|f| f.survey);
     if survey && !additive && !confirmation {

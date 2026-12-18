@@ -110,6 +110,8 @@ struct Job {
     memory_context: Option<Value>,
     #[serde(default)]
     concierge_reply: Option<String>,
+    #[serde(default)]
+    concierge_pending: bool,
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     #[serde(default)]
@@ -220,6 +222,7 @@ pub struct Step {
 const RECENT_REQUESTS: usize = 4;
 const RECENT_REQUEST_CHARS: usize = 1024;
 
+mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
 fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
@@ -610,6 +613,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
+                concierge_pending: false,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
                     let value: Value = serde_json::from_str(raw).map_err(|_| bad())?;
@@ -663,8 +667,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.concierge_reply = Some(reply.to_owned());
                 }
             }
-            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
-            if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
+            concierge::start(ctx, s, &mut job, e)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -680,6 +683,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model = None;
+            if job.concierge_pending { return concierge::finish(ctx, s, job, e); }
             if e.payload.get("error").is_some() {
                 s.fast_policy.offline();
                 job.model_errors += 1;
