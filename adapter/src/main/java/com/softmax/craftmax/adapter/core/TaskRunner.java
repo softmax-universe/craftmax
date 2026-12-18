@@ -1,6 +1,7 @@
 package com.softmax.craftmax.adapter.core;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -30,6 +31,7 @@ public final class TaskRunner {
         FlightStepper flight;
         BlockWork blocks;
         StepClear stepClear;
+        BlockApproach blockApproach;
         AreaWork area;
         SurvivalWork survival;
         RecipeWork recipe;
@@ -115,6 +117,10 @@ public final class TaskRunner {
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
+            if (body.autoApproachBlock() && needsApproach(a, gate)) {
+                // One owner for out_of_reach and self-overlap: a bounded BlockApproach, no StepClear.
+                task = newTask(a, done, generation); task.blockApproach = new BlockApproach(body); return;
+            }
             if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
                 Task pending = newTask(a, done, generation);
                 task = pending;
@@ -139,6 +145,39 @@ public final class TaskRunner {
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
         task = newTask(a, done, generation);
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
+    }
+    private boolean needsApproach(Action a, String gate) {
+        return "out_of_reach".equals(gate) || (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a));
+    }
+    private void failBlock(Task t, String note) {
+        t.blockApproach.stop(); body.stopNavigation();
+        task = null; owner++;
+        t.done.accept(new Result("failed", "interrupted", note, Map.of("pos", pos(body.position()))));
+    }
+    /** True once the single block is reachable and the ordinary BlockWork may start. */
+    private boolean blockApproachReady(Task t, long now, java.util.function.BooleanSupplier active) {
+        BlockApproach ap = t.blockApproach;
+        AreaWork.Cell cell = new AreaWork.Cell(((Number) t.action.args().get("x")).intValue(),
+            ((Number) t.action.args().get("y")).intValue(), ((Number) t.action.args().get("z")).intValue());
+        boolean dig = t.action.op().equals("mc.dig");
+        for (int pass = 0; pass < 2; pass++) {
+            String gate = body.blocks().check(t.action, null);
+            if (task != t || !permitted(t)) return false;
+            if (gate == null) {
+                ap.stop(); t.blockApproach = null;
+                t.blocks = new BlockWork(body.blocks(), t.action, now - t.paused);
+                return true;
+            }
+            if (!needsApproach(t.action, gate)) { failBlock(t, gate); return false; }
+            if (ap.active()) {
+                BlockApproach.Step moved = ap.step(now, active);
+                if (task != t || moved != BlockApproach.Step.DONE) return false;
+                continue;
+            }
+            if (ap.exhausted(now) || !ap.start(c -> t.action, cell, List.of(cell), dig, now)) { failBlock(t, "out_of_reach"); }
+            return false;
+        }
+        return false;
     }
     private Task newTask(Action a, Consumer<Result> done, long generation) {
         owner++;
@@ -181,6 +220,7 @@ public final class TaskRunner {
                 long extend = Math.min(pause, Math.max(0L, 12000L - task.paused));
                 task.deadline += extend; task.until += extend; task.paused += extend;
                 task.flight = null; task.leg = null;
+                if (task.blockApproach != null) task.blockApproach.reset();
                 Task resumed = task;
                 if (resumed.blocks != null) {
                     resumed.blocks.cancel();
@@ -237,10 +277,11 @@ public final class TaskRunner {
             }
             return;
         }
+        if (t.blockApproach != null && (!blockApproachReady(t, now, active) || task != t)) return;
         if (t.stepClear != null) {
             Result clear = t.stepClear.tick(now, active);
             if (clear == null || task != t) return;
-            if (!clear.status().equals("done")) {task=null;t.done.accept(clear);return;}
+            if (!clear.status().equals("done")) {body.stopNavigation();task=null;owner++;t.done.accept(clear);return;}
             String gate=body.blocks().check(t.action,null);
             if(task!=t || !permitted(t) || timeExpired(t,clock.getAsLong()))return;
             if(gate!=null) {task=null;t.done.accept(new Result("failed","interrupted",gate,Map.of()));return;}
@@ -379,6 +420,7 @@ public final class TaskRunner {
         Task t = task; task = null; owner++;
         body.stopNavigation();
         if (t.blocks != null) t.blocks.cancel();
+        if (t.blockApproach != null) t.blockApproach.stop();
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
         if (t.recipe != null) t.recipe.cancel();

@@ -136,6 +136,22 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     })
 }
 
+/// The bound body's `body.appeared` capability: the adapter owns single-block approach.
+fn body_auto_approaches_block(telemetry: &Shared) -> bool {
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
+    let Some(body_id) = t.binding["body"].as_str() else {
+        return false;
+    };
+    t.bodies
+        .as_array()
+        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
+        .and_then(|body| body.pointer("/data/capabilities/auto_approach_block"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
     let Ok(t) = telemetry.lock() else {
         return false;
@@ -392,6 +408,10 @@ async fn call_with_approach_budget(
     let mut progress = Progress::default();
     strip_self_occupied(&mut first_receipt, &progress.placed, prior_placed_cells);
     if !is_creative_sandbox(telemetry) {
+        return Ok(first_receipt);
+    }
+    if matches!(op, "mc.place" | "mc.dig") && body_auto_approaches_block(telemetry) {
+        // The adapter's BlockApproach already searched stances; a Rust retry would only repeat it.
         return Ok(first_receipt);
     }
     let mut self_pos = current_self_pos(telemetry);

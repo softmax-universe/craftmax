@@ -1,0 +1,128 @@
+package com.softmax.craftmax.adapter.core;
+
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+
+/**
+ * Single owner of "move into reach of one block": candidate stances, the in-flight approach and its bounded search
+ * budget. Shared by {@link AreaWork} (per cell) and {@link TaskRunner} (single mc.dig / mc.place).
+ */
+final class BlockApproach {
+    enum Step { MOVING, DONE, INACTIVE }
+    /** Single-block budget: at most this many completed flights that did not reach the block ... */
+    static final int MAX_FLIGHTS = 4;
+    /** ... or this many milliseconds since the first flight started. */
+    static final long MAX_MILLIS = 10_000;
+
+    private final BodyPort body;
+    private final Set<Vec3> attempted = new HashSet<>();
+    private FlightStepper flight;
+    private Vec3 walking;
+    private double walkingDistance;
+    private long walkingProgress;
+    private int flights;
+    private long started = -1;
+
+    BlockApproach(BodyPort body) { this.body = body; }
+
+    static boolean overlapsCell(Vec3 p, AreaWork.Cell cell) {
+        return p.x() > cell.x() - 0.5 && p.x() < cell.x() + 1.5
+            && p.y() > cell.y() - 0.8 && p.y() < cell.y() + 1.0
+            && p.z() > cell.z() - 0.5 && p.z() < cell.z() + 1.5;
+    }
+
+    boolean active() { return flight != null || walking != null; }
+    void stop() {
+        if (walking != null) body.stopNavigation();
+        flight = null; walking = null;
+    }
+    void clearAttempts() { attempted.clear(); }
+    /** Discard the in-progress flight and the budget; used when a reflex interrupts the task. */
+    void reset() { stop(); attempted.clear(); flights = 0; started = -1; }
+    /** True once the single-block search budget is spent. */
+    boolean exhausted(long now) {
+        return flights >= MAX_FLIGHTS || (started >= 0 && now - started >= MAX_MILLIS);
+    }
+
+    private static final int[][] WALK_OFFSETS = {
+        {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
+        {2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
+        {2,1,0},{-2,1,0},{0,1,2},{0,1,-2}
+    };
+    private static final int[][] FLY_OFFSETS = {
+        {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
+        // Adjacent level stances: reachable when a two-block side stance is inside a wall.
+        {1,0,0},{-1,0,0},{0,0,1},{0,0,-1},
+        {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
+        {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
+        // Enclosed upper floors may have no above/level hover. Include
+        // lower side stances when furniture blocks the centre underneath;
+        // all candidates still pass roam, collision and LOS checks below.
+        {0,-2,0},{2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
+        {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2},
+        // In a one-wide enclosed passage the two-block side stance is
+        // inside the opposite wall. Probe adjacent lower stances too;
+        // retain the same collision, roam, LOS and self-overlap guards.
+        {1,-1,0},{-1,-1,0},{0,-1,1},{0,-1,-1},
+        {1,-2,0},{-1,-2,0},{0,-2,1},{0,-2,-1}
+    };
+
+    /** Best untried stance for {@code cell}; {@code remaining} starts with the cell being approached. */
+    private Vec3 findSpot(Function<AreaWork.Cell,Action> probeOf, AreaWork.Cell cell, List<AreaWork.Cell> remaining, boolean dig) {
+        int[][] offsets = body.walks() ? WALK_OFFSETS : FLY_OFFSETS;
+        Vec3 best = null; int bestCount = -1; boolean bestClearOfBox = false; boolean bestElevated = false; double bestDistance = Double.MAX_VALUE;
+        for (int[] o : offsets) {
+            Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + (body.walks() ? 0 : 0.1) + o[1], cell.z() + 0.5 + o[2]);
+            if (attempted.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
+                || body.blocks().observeCheckFrom(probeOf.apply(cell), p) != null) continue;
+            int count = 0; boolean clearOfBox = true;
+            for (AreaWork.Cell r : remaining) {
+                if (!dig && overlapsCell(p, r)) clearOfBox = false;
+                if (body.claimedBlock(r) && body.blocks().observeCheckFrom(probeOf.apply(r), p) == null) count++;
+            }
+            boolean elevated = !body.walks() && p.y() > cell.y() + .5;
+            double distance = body.position().distance(p);
+            if ((!dig && clearOfBox && !bestClearOfBox)
+                || ((dig || clearOfBox == bestClearOfBox) && (count > bestCount || (count == bestCount && (elevated && !bestElevated
+                || elevated == bestElevated && distance < bestDistance))))) {
+                best = p; bestCount = count; bestClearOfBox = clearOfBox; bestElevated = elevated; bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /** Begin one finite flight to an untried stance; false when none remains. */
+    boolean start(Function<AreaWork.Cell,Action> probeOf, AreaWork.Cell cell, List<AreaWork.Cell> remaining, boolean dig, long now) {
+        Vec3 spot = findSpot(probeOf, cell, remaining, dig);
+        if (spot == null) return false;
+        attempted.add(spot);
+        flights++;
+        if (started < 0) started = now;
+        if (body.walks()) { walking = spot; walkingDistance = body.position().distance(spot); walkingProgress = now; }
+        else flight = new FlightStepper(spot, 0.8, 0.001, 40);
+        return true;
+    }
+
+    Step step(long now, BooleanSupplier active) {
+        if (walking != null) {
+            if (!active.getAsBoolean()) return Step.INACTIVE;
+            double distance = body.position().distance(walking);
+            if (distance < walkingDistance - .05) { walkingDistance = distance; walkingProgress = now; }
+            if (distance <= .2 || now - walkingProgress >= 3000) { stop(); return Step.DONE; }
+            body.navigate(walking, .2, now, active);
+            return Step.MOVING;
+        }
+        if (flight != null) {
+            Vec3 at = body.position();
+            Vec3 next = flight.step(at, p -> !body.canRoam(p) || body.blocked(p));
+            // Reach/collision probes may cross the deadline or cancel the
+            // task. Revalidate at the physical writer, not just tick entry.
+            if (!active.getAsBoolean()) return Step.INACTIVE;
+            if (!next.equals(at)) body.move(next, active);
+            if (flight.phase() == FlightStepper.Phase.MOVING) return Step.MOVING;
+            flight = null;
+        }
+        return Step.DONE;
+    }
+}

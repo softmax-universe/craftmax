@@ -145,6 +145,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public int maxAreaCells() { return runtime.areaMaxCells; }
     @Override public boolean creativeClear() { return runtime.creativeHelper; }
     @Override public boolean creativeAreaPlace() { return runtime.creativeHelper; }
+    @Override public boolean autoApproachBlock() { return runtime.creativeHelper; }
     @Override public String reflex() { return reflexes.observe(); }
     @Override public void reflexStep(String reason,long now,BooleanSupplier active) { reflexes.reflex(reason,now,active); }
     @Override public void recoverNavigation(String rung,Vec3 target,long now,BooleanSupplier active) { reflexes.start(rung,target,now,active); }
