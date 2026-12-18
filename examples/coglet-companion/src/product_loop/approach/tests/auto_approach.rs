@@ -29,7 +29,11 @@ fn auto_approach_block_skips_rust_single_block_retries() {
     for op in ["mc.place", "mc.dig"] {
         let (out, calls) = run_with_auto(true, op);
         assert_eq!(out["result"]["code"], "out_of_reach", "{op}");
-        assert_eq!(calls.len(), 1, "{op}: adapter already approached; no goto/retry");
+        assert_eq!(
+            calls.len(),
+            1,
+            "{op}: adapter already approached; no goto/retry"
+        );
         assert_eq!(calls[0]["method"], op);
     }
 }
@@ -39,7 +43,10 @@ fn without_auto_approach_block_rust_still_retries_candidates() {
     for op in ["mc.place", "mc.dig"] {
         let (out, calls) = run_with_auto(false, op);
         assert_eq!(out["result"]["code"], "out_of_reach", "{op}");
-        assert!(calls.iter().any(|c| c["method"] == "mc.goto"), "{op}: legacy retry preserved");
+        assert!(
+            calls.iter().any(|c| c["method"] == "mc.goto"),
+            "{op}: legacy retry preserved"
+        );
     }
 }
 

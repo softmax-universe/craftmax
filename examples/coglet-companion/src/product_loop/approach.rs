@@ -569,11 +569,19 @@ async fn call_with_approach_budget(
     // full-length flight. Lateral and lower fallbacks after it are bounded
     // too, so one blocked side flight cannot spend the shared allowance and
     // starve the opposite side or the room below (upper-story air cut).
+    // #1134: the same holds for area ops. After the (probed) overhead stance,
+    // the cardinal side stances can sit inside a neighbouring cottage wall
+    // (the L2 hallway clear_area box abuts the first cottage), so one blocked
+    // side must not spend the allowance and starve the open sides.
     let bounded_tail_from = if reach
         && matches!(op, "mc.place" | "mc.dig")
         && args["y"].as_i64().is_some_and(|y| y < 318)
     {
         Some(short_probes + 1)
+    } else if reach && matches!(op, "mc.fill_area" | "mc.clear_area") {
+        // The area's overhead stance is already a one-second probe, so the
+        // very first side flight is the first one to bound.
+        Some(short_probes)
     } else {
         None
     };
