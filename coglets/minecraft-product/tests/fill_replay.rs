@@ -283,3 +283,32 @@ fn thin_hollow_and_solid_fills_are_equivalent() {
         }
     }
 }
+#[test]
+fn filtered_clear_must_match_completed_material() {
+    for batch in [false, true] {
+        for matching in [false, true] {
+            let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+            h.event(USER, "user.request", json!({"intent":"Build floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"]}), &corr).unwrap();
+            plan(&mut h, &corr, FILL);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            let clear = json!({"skill":"clear_area","args_json":json!({"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80,"blocks":[if matching { "minecraft:oak_planks" } else { "minecraft:spruce_leaves" }]}).to_string()});
+            let acted;
+            if batch {
+                acted = acts(&h);
+                decision(&mut h, &corr, json!([clear,{"skill":"fill_area","args_json":FILL}]));
+                if matching {
+                    let id = h.actions.last().unwrap().id.clone();
+                    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done"}}).to_string()}), &corr).unwrap();
+                }
+            } else {
+                decision(&mut h, &corr, json!([clear]));
+                let id = h.actions.last().unwrap().id.clone();
+                h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
+                age_receipts(&mut h, &corr);
+                acted = acts(&h);
+                plan(&mut h, &corr, FILL);
+            }
+            assert_eq!(acts(&h) > acted, matching, "batch={batch}, matching={matching}");
+        }
+    }
+}

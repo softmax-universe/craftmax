@@ -207,7 +207,7 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
     primitive_calls(row["op"].as_str().unwrap_or(""), &args, &mut primitives);
     Value::Array(primitives.into_iter().filter(|(op, a)| mutation_bounds(op, a).is_some()).map(|(op, a)| {
         let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "hollow", "shape"] {
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         serde_json::json!({"op":op,"args":geometry})
@@ -230,7 +230,9 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
                 && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
             let inside_target_hollow = args["hollow"] == true
                 && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
-            intersects && !inside_hollow && !inside_target_hollow
+            let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
+                .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
+            intersects && !inside_hollow && !inside_target_hollow && !excludes_material
         });
         let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
             && a["block"] == args["block"]
