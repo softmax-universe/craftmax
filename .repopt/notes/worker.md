@@ -1,21 +1,36 @@
 # CraftMax worker notes
+- Bench #917: `bench_plan`≠live proof.
+- App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-Owner: evals/owner/helper-ui.README.md.
-Flightdeck JS orchestration deleted; historical Deck commands inactive.
-Commands/limits: `examples/flightdeck/README.md`; demo daemon:25801.
-Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
+Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 
-- Actors: pinned Rust daemon tests; partial receipts escalate, superseded receipts are history.
+Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
+
+Flightdeck: `examples/flightdeck/README.md`, daemon:25801. JS orchestration deleted; transport smoke≠world/acoustic/readiness.
+Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.README.md`.
+
+- Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
-- Planner: 32 sequential actions + advisory `build_brief`; valid plans reset invalid retries. Cargo/native-product/model/coworld tests. Retain core primitives/learned retirement on stalls; knowledge unknown≠air/support/permission. Mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
-- Coglet pins: Cargo.toml/Cargo.lock + mirrors; CONTRIBUTING.md (Wasm before host). Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
+- Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
+- Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof. Mixed slots, isolated harvest.
+- Planner: ≤32 actions; brief/blueprints/knowledge advisory; unknown≠air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo/native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
+- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
+- Azalea: azalea-owner README.
 
-- Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
-- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline tests).
-- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; owned Fabric `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+- Mood outranks HUD clear.
+- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
+- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
+- Model retries/Decision: `docs/runbooks/native-model-resilience.md`, `output_contract` tests (offline≠live latency).
+- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. `cargo test -p craftmax-minecraft-product --test output_contract`: offline parity.
+- `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
+- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
+- Placement rails/tests: `adapter/placement-rails.md`.
+- Legacy Fast JS deleted; generic Fast belongs in Coglet.
+- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
+- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
+- `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. native-check lower cardinal stances below foliage/bowls. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠live curriculum.
+
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
 - Pip suites and counts: `docs/skills/pip-curriculum/SKILL.md`. L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
@@ -24,7 +39,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builder failure: confirm its Stop before releasing regions; unknown Stop retains fences. Delegate walkers only nearby parcels. Creative replacement keeps break/use protection and excludes block entities/negative hardness.
+- Co-builders: confirm Stop before region release; unknown fences. Walkers: nearby parcels. Fabric creative clears block entities; hardness/protection intact. Registry state follows neighbor defaults; skills: geometry.rs.
 
 ## Required invariants
 
@@ -36,7 +51,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 
 ## References
 
-Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative paths unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. All instructions remain active.
+- Required: [worker reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`; all active.
 
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/crafting/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
@@ -54,6 +69,14 @@ Face waits (startup too) are bounded; timeout preserves original Slow handoff. N
 Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
 
 - Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
+- `minds/core/build.README.md`: frozen RGB/membership; survival intact. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`. Dry: zero `mc.*`/scans; absent/stale stock unknown.
+- Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
+- Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.
+
+## Minds and custody
+
+- Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
+- `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
 
 ## Physical, replay, operations and Deck acceptance
 
@@ -72,26 +95,35 @@ Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; co
 
 - Scan: rank air with stone; retain support at cap256.
 
+PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears session/roster/selection. `resident-steering.test.mjs`: guest supersede fence; loopback≠Fabric.
+
 ## Deck voice
 
 - Required: [Dec12 worker continuity](../../docs/runbooks/pr86-dec12-worker-continuity.md), all active.
 
 - Deck: counts≠ACKs; visible Errors only. UI checks/pins: Deck README. Retire native context on owner transfer. Publish after selection with inspector scope.
 
-- PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. 24kHz PCM≤100ms → `/api/voice/pcm` → server-only Realtime STT. Server VAD (no slicing), 4o-transcribe/en/build vocabulary; direct HUD partials bypass companion/debounce. Release flushes uncommitted tail, joins finals, admits once. Bounded same-turn WAV fallback on STT failure; no admission retry. Fence callbacks/focus/permission; no client keys. Compile/signals: macOS CI.
+- PTT: `examples/macos-ptt/README.md` defines PCM/STT, fallback, fencing and native acceptance; all instructions remain active. Smoke≠acoustics.
 - Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
-- Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
+- Homestead: `skills/cogent/README.md`; offline/Node tests≠Paper qualification.
+- Deck: retain drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
+- Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
+- Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
 
-- Team work: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels. Hollow/dependent steps stay sequential. Scoped Stop must confirm before replacement. Uncertain parcel regions fence overlapping native build dispatch across bodies and turns until the assigned body’s Stop confirms. Original wire receipts feed the registry and a parcel outcome feeds Slow.
+- Team: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels; hollow/dependent steps sequential. Confirm scoped Stop before replacement. Uncertain regions fence overlapping native builds across bodies/turns until assigned Stop confirms. Wire receipts→registry; parcel outcome→Slow.
 - Voice ASR: helper names only, <=64 chars. Rich scene stays post-STT; prompt echoes reject admission. `connector/voice/README.md`.
 - Required: `docs/runbooks/session-projections.md`.
-- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutation evidence, not old authority. Latest input wins. Reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
+- Fast `start` supersedes goals/queues/drafts/follow; `steer` adjusts. Retain late/superseded mutations, not authority. Latest input wins; reject repeated queries; follow≤5s. Goal/steering fixtures≠live/Paper.
 
-- NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
+- NUCR: 506 frozen negatives (75 instruction/replan, 12 Java DemoModerator). Local javac/java required; no Gradle/download/server. `node --test evals/test/nucr-lock.test.mjs`. Append only; validate pin; retain original 419-row byte hash.
 
-- Census: `node scripts/check-send-site-membership.mjs`; register non-test modules (offline too), then run full AST census.
-- Factory gate: `examples/coglet-companion/README.md`. Pin/tests; sandbox≠Paper.
+- Census: `node scripts/check-send-site-membership.mjs`; register all non-test modules (offline too); full AST census.
+- Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
+- Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
+
+- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
+

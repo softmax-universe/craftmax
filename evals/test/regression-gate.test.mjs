@@ -10,6 +10,7 @@ import {parse} from 'yaml';
 import {compare,validateBaseline} from '../gate/scorecard.mjs';
 import {catalog,jobMetrics,storyMetrics} from '../gate/measure.mjs';
 import {baseBaseline} from '../gate/run.mjs';
+import {scoreTask} from '../jobs/score.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const baseline=JSON.parse(await readFile(new URL('../baseline.json',import.meta.url),'utf8'));
 const c=await catalog(),clone=structuredClone;
@@ -74,11 +75,27 @@ test('unmeasured Paper tiers are explicit, never zero/default passes',()=>{
 });
 test('actual #231 observations regrade; corrupt world cannot be hidden by passed=true',async()=>{
   const evidence=JSON.parse(gunzipSync(await readFile(new URL('../evidence/job-suite-campaign.json.gz',import.meta.url))));
-  const report=evidence.default,m=jobMetrics(c,report);
-  assert.equal(Object.keys(m).length,Object.values(baseline.metrics).filter(m=>m.tier==='jobs').length);
-  const changed=clone(report);changed.tasks[0].runs[0].observation.noDrops=false;
-  assert.throws(()=>jobMetrics(c,changed),/forged\/stale score/);
-  const short=clone(report);short.tasks.pop();assert.throws(()=>jobMetrics(c,short),/membership/);
+  const report=evidence.default;
+  // Frozen campaign predates later catalog growth; regrade its exact membership and
+  // current diagnostic score fields. Observations stay the archived bytes.
+  const historical={...c,tasks:report.tasks.map(r=>{const t=c.tasks.find(x=>x.id===r.id);assert.ok(t,r.id);return t;})};
+  const regraded={...report,tasks:report.tasks.map((row,i)=>{
+    const task=historical.tasks[i];
+    return {...row,runs:row.runs.map(run=>{
+      const score=scoreTask(task,run.observation);
+      // Existing archived judgments must still agree; only new diagnostics are added.
+      for(const [key,value] of Object.entries(run.score))assert.deepEqual(score[key],value,`${task.id}: archived ${key}`);
+      assert.equal(score.passed,true,task.id);
+      return {...run,score};
+    })};
+  })};
+  const m=jobMetrics(historical,regraded);
+  const ids=new Set(historical.tasks.map(t=>t.id));
+  const expected=Object.entries(baseline.metrics).filter(([k,row])=>row.tier==='jobs'&&(k==='jobs.completed'||k==='jobs.passed'||[...ids].some(id=>k.startsWith(`jobs.${id}.`)))).length;
+  assert.equal(Object.keys(m).length,expected);
+  const changed=clone(regraded);changed.tasks[0].runs[0].observation.noDrops=false;
+  assert.throws(()=>jobMetrics(historical,changed),/forged\/stale score/);
+  const short=clone(regraded);short.tasks.pop();assert.throws(()=>jobMetrics(historical,short),/membership/);
 });
 test('story deferrals cannot become passes; executable failures name the exact story',()=>{
   // Comparator fixture, not a claimed Paper run.

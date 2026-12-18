@@ -125,7 +125,7 @@
       "items": {
         "$ref": "#/$defs/block_change"
       },
-      "maxItems": 96
+      "maxItems": 2000
     },
     "op_name": {
       "type": "string",
@@ -268,7 +268,7 @@
     },
     "skipped": {
       "type": "array",
-      "maxItems": 96,
+      "maxItems": 2000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -293,7 +293,7 @@
     "completed": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 96
+      "maximum": 2000
     },
     "delegation": {
       "description": "Trusted runtime attribution for delegated work. Bound to the current adapter-issued owner delegation epoch; omission retains owner authority. Never model-selected.",
@@ -538,6 +538,28 @@
                   "$ref": "#/$defs/resource_id"
                 }
               }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fluid_hit": {
+          "description": "First fluid-aware gaze hit, if fluid precedes solids. Optional on adapters without fluid observations.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "water_surface": {
+          "description": "Water gaze X/Z and placement waterline Y (top boundary of the first hit water voxel), not the seabed.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/precise_pos"
             },
             {
               "type": "null"

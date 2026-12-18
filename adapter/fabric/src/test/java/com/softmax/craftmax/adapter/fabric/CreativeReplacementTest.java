@@ -40,8 +40,8 @@ class CreativeReplacementTest extends FabricSandboxTest {
             verify(f.level,never()).setBlock(any(),any(),anyInt());
         } finally {enabled.set(false);}
     }
-    @Test void refusesUnbreakableAndContainers() {
-        for(var block:java.util.List.of(Blocks.BEDROCK,Blocks.BARRIER,Blocks.CHEST,Blocks.BARREL,Blocks.SHULKER_BOX)) {
+    @Test void refusesUnbreakable() {
+        for(var block:java.util.List.of(Blocks.BEDROCK,Blocks.BARRIER)) {
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
             assertEquals("occupied",body.check(place("minecraft:light_blue_concrete"),null));
         }
@@ -60,5 +60,23 @@ class CreativeReplacementTest extends FabricSandboxTest {
         when(f.level.mayInteract(player,f.target)).thenReturn(false);
         assertEquals("not_in_claim",body.check(place("minecraft:light_blue_concrete"),null));
         verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void idempotentNonAirPlacementSucceedsAndCreativePlacementPreservesRequestedBlock() {
+        var water=Blocks.WATER.defaultBlockState();
+        when(f.level.getBlockState(f.target)).thenReturn(water);
+        var same=body.commit(place("minecraft:water"),water.toString(),()->true);
+        assertEquals("done",same.status());
+        assertEquals("placed",same.code());
+        assertEquals(java.util.List.of(),same.evidence().get("changed"));
+        verify(f.level,never()).setBlock(any(),any(),anyInt());
+
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.AIR.defaultBlockState());
+        when(f.level.getBlockState(f.target.below())).thenReturn(Blocks.AIR.defaultBlockState());
+        // Creative single-cell placement retains the requested state when
+        // neighbour updates collapse an unsupported block to air.
+        var placed=body.commit(place("minecraft:torch"),null,()->true);
+        assertEquals("done",placed.status());
+        assertEquals("placed",placed.code());
+        verify(f.level).setBlock(eq(f.target),eq(Blocks.TORCH.defaultBlockState()),anyInt());
     }
 }

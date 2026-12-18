@@ -23,6 +23,14 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
+`mc.spawn_entity` is advertised only in creative-sandbox. It accepts the passive
+animal allowlist, count 1..8 and integer coordinates at a free grounded cell
+inside native protection/claim policy and within 64 horizontal / 32 vertical
+blocks of the helper. Receipts retain admitted entity IDs and positions; a partial
+admission is not proof that every requested animal spawned. Product skill
+`spawn_entity` routes through the native Minecraft catalog; retired Flightdeck JS
+orchestration is not restored.
+
 Claims are OFF by default (`enforce-claims=false`): helpers may work throughout
 the loaded world without `/helper claim`, subject to native world bounds, border,
 protection callbacks and any registered host claim policy. Only explicit
@@ -100,9 +108,15 @@ FabricContainerEvents veto phases; the adapter cannot emulate every mod's custom
 
 `creative-helper=true` advertises `capabilities.creative=true`: block placement
 uses valid non-air block IDs without consuming stock or requiring solid support,
-and digging completes on the next task tick without generating drops. Bedrock,
-air and block entities remain refused; native protections and callback custody
-still apply. Survival inventory/timing remains the default.
+and digging completes on the next task tick. Creative clearing/replacement includes
+block entities; air and negative-hardness blocks remain refused for digging. Native
+protections and callback custody still apply. Survival inventory/timing remains the default.
+`mc.place state` accepts native block property suffixes (`[facing=north,half=top]`)
+or matching full IDs (`minecraft:oak_stairs[facing=north]`), up to 512 characters.
+Unknown/duplicate properties, invalid values, mismatched IDs and NBT fail with
+`bad_args`; no command or block-entity data is accepted. Explicit properties
+override neighbor-derived defaults; this is single-cell placement, so door halves
+and bed parts must be placed separately.
 `require-owner-online=false` removes the online/away-budget work gate; it does not
 fabricate a native protection actor after a cold offline start, bypass kill/opening/
 transport policy, or deliver replies to absent owners.

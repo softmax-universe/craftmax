@@ -1,12 +1,18 @@
 # CraftMax project notes
+- Bench #917: build_plan bench compiles full seat/back layers; receipts alone do not prove geometry.
+- CraftMax.app native build/GUI acceptance uses authorized `daveey-mini-1` (Mini One), not another host-choice ask; `daveey-mini-0` remains excluded. Existing PR #509 owner is preserved. Current identity/health checks and TCC/login/world safeguards remain required: `docs/runbooks/craftmax-app-mini-one.md`.
+
+Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
 Flightdeck JS orchestration is deleted; historical Deck notes below are not active
 commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
 Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
 
-Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels have no history replay, costs remain unknown. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
+Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy launcher/router fixtures and their model tests are deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
 - Companion daemon is opt-in (`--daemon STATE_ROOT 127.0.0.1:PORT`); Flightdeck JSONL remains compatible. HTTP/SSE/Fabric transport is target embedding, not a new policy or automatic LLM scheduler. See companion README.
+- Azalea is an explicit scripted-owner subset via `driver/test-support/scripted-owner.mjs`, not a helper engine or full conformance replacement. Direct wire supports pinned 1.21.8 only, not current 26.4; #125 remains partial. Setup/evidence: `driver/test-clients/azalea-owner/README.md`.
+- Product Fast predictions/rollback: `coglets/minecraft-product/FAST_POLICY.md`; USER-only idle policy controls, persistent surprised-action bans. Receipt predicates are not physical proof.
 
 - Model routing/spend: `examples/flightdeck/session-spend.md`; OpenRouter Slow/Factory default to Sol. Priority routing is request-scoped to Fast/Face even on shared ports; token/cost unknowns remain explicit, cached input is part of prompt totals.
 
@@ -20,6 +26,10 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Deck README: Inspector scope. KB/Build Plan panels. Collaborators share owner/turn; body-scoped steering.
 - Fabric HUD owner subtitles require a current body and online owner, independent of `visible()` (health/kill/opening policy, not terrain LOS). In-world bubbles retain that gate. Rejections report exact reasons; Deck retries failed projections under custody fencing.
 - Deck ActionBar: staff RCON, pinned body/owner; PTT subtitles only, cursor/partials/final 3.5s/blank. No helper status fallback. Live TTL 3s; admission preserves final; cancelled turns never revive.
+- CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
+- Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
+- Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
+- Fabric water: solid gaze≠fluid/surface. Ground adds observed `water_surface_y`, `sea_level`, available `seabed_y`; hover Y−1 is not ground. Loaded/claimed/visible bounds/tests: worker/judge notes.
 
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
 - Required engine/target boundary, Delete-Before-Patch and shrink-only Flightdeck growth ratchet: [OPTIMIZE.md](../../OPTIMIZE.md#required-invariant-coglet-engine-vs-craftmax-thin-target-boundary). All requirements remain binding.
@@ -32,6 +42,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Enforce owner/claim/material/text-safety authority at final admission and after callbacks. Memory, drafts, scans, previews and receipts alone grant no world authority. Stop/custody/presence loss fences pending work; uncertain effects are never replayed.
 - Public repo identity, visibility and holds remain binding. Exact-head review/CI and landing policy: `OPTIMIZE.md`; setup/reconciliation: `session-gotchas.md`.
 
+Bench planner: `architecture.rs` / `bench_geometry.rs` require the rear seat row beneath the back. Prompt-contract tests are not live build acceptance. `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
+
 ## Task-local reference index
 
 Read applicable sections before changing a subsystem. All detailed invariants remain active, relocated without edits to [project reference](../../docs/runbooks/role-note-reference/project.md). Its links are repository-root-relative. Existing required continuity: `docs/runbooks/build-quality-note-continuity.md#project-relocated-2026-12-11`.
@@ -43,7 +55,7 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 ## Suggested commands
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid opt-in path smoke (`driver/flying-squid`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
 ## Runtime, recovery and product contracts
 
 - Slow confirmations keep the original goal; new goal/Stop retires it.
@@ -59,3 +71,5 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 - Flightdeck owner/world shares Concierge, profile/requests, timeline, world registry and native Coworld/Factory/Face. Per-body WALs/FSF leases isolate work. A verified retained body can provision missing owner services and merge legacy advisory history once. Fresh Decks require `CRAFTMAX_INIT=1`; bundled product revisions retain the fresh-root rule.
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
 - Factory is target-configured upstream; CraftMax owns only Minecraft profile/state, metadata registration and adapter binding. Code stays host-side; guest metadata carries digest/schema. Keep native TryPrediction installation promotion and legacy static recipes.
+- Resident inspection endpoints project native product commits and current Fabric observations; model/action pumping is Minecraft transport wiring over the pinned guest and coglet-llm gateway. Unknown memory stays null; inspection never resumes retained effects.
+- Fountain audit window (#983): `validation::fountain_window` rejects fountain-job placements outside the train verifier's window (gaze x/z -3..+10, y +1..+11) before dispatch; the verifier refuses any solid cell on the window's outer face. Offline contract test in `fountain_clearance.rs`, not live acceptance.

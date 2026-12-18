@@ -17,10 +17,13 @@ public final class AdapterPlugin extends JavaPlugin {
     private InteractionPulses interactionPulses;
 
     private ProvenanceLedger provenance;
+    private AgentBlockBroadcast agentBlocks;
     ProvenanceLedger provenance() { return provenance; }
     void startProvenance(java.util.function.Function<java.util.UUID, String> playerId) {
         provenance = new ProvenanceLedger(this, playerId);
         getServer().getPluginManager().registerEvents(provenance, this);
+        if (getConfig().getBoolean("provenance.broadcast", false))
+            agentBlocks = new AgentBlockBroadcast(this, provenance);
     }
 
     private ChunkTickets chunkTickets;
@@ -78,6 +81,10 @@ public final class AdapterPlugin extends JavaPlugin {
                 endpoint.secure(context, transport.equals("tls"), auth.equals("mtls"));
             } catch (Exception e) { throw new IllegalStateException("cannot initialize endpoint TLS", e); }
         }
+        endpoint.enableServerHealth();
+        var health = new ServerHealth(() -> getServer().getTPS()[0],
+            () -> getServer().getAverageTickTime(), System::nanoTime, System::currentTimeMillis, endpoint::serverHealth);
+        getServer().getScheduler().runTaskTimer(this, health::tick, 1L, 1L);
         helpers.start(endpoint);
         HelperCommand helperCommand = new HelperCommand(helpers, () -> getConfig().getStringList("names"),
             () -> getServer().getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName).sorted().toList());
@@ -103,6 +110,7 @@ public final class AdapterPlugin extends JavaPlugin {
 	}
 
 	@Override public void onDisable() {
+        if (agentBlocks != null) agentBlocks.close();
 		if (interactionPulses != null) interactionPulses.shutdown();
 		if (spike != null) spike.clear();
         if (helpers != null) helpers.shutdown();

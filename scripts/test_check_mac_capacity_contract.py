@@ -11,6 +11,10 @@ class MacCapacityGuardTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        canonical = ["OPTIMIZE.md", "docs/specs/active/2026-12-14-mac-capacity-discovery.md",
+                     "docs/runbooks/craftmax-app-mini-one.md"]
+        for name in canonical:
+            files.setdefault(name, (guard.ROOT / name).read_text(encoding="utf-8"))
         for name, text in files.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text, encoding="utf-8")
@@ -24,7 +28,7 @@ class MacCapacityGuardTest(unittest.TestCase):
 
     def test_hardcoded_target_fails(self):
         root = self.tree({
-            "OPTIMIZE.md": guard.INVARIANT,
+            "OPTIMIZE.md": (guard.ROOT / "OPTIMIZE.md").read_text(),
             "docs/specs/active/x.md": "Run native acceptance on daveey-mini-0.\n",
         })
         errs = guard.check(root)
@@ -33,13 +37,23 @@ class MacCapacityGuardTest(unittest.TestCase):
 
     def test_exclusion_statement_passes(self):
         root = self.tree({
-            "OPTIMIZE.md": guard.INVARIANT + "\ndaveey-mini-0 is excluded until restored.\n",
+            "OPTIMIZE.md": (guard.ROOT / "OPTIMIZE.md").read_text(),
             "docs/runbooks/r.md": "mini-0 unavailable; discover capacity.\n",
         })
         self.assertEqual(guard.check(root), [])
 
+    def test_each_contract_surface_requires_authorized_host_and_owner(self):
+        for rel in ("OPTIMIZE.md", "docs/specs/active/2026-12-14-mac-capacity-discovery.md",
+                    "docs/runbooks/craftmax-app-mini-one.md"):
+            for term in ("daveey-mini-1", "host-choice reconfirmation", "t_651a0891f3504052",
+                         "PR #509", "TCC", "Linux"):
+                with self.subTest(path=rel, term=term):
+                    text = (guard.ROOT / rel).read_text().replace(term, "REMOVED")
+                    errors = guard.check(self.tree({rel: text}))
+                    self.assertTrue(any(rel in e and term in e for e in errors))
+
     def test_workflow_hardcode_fails(self):
-        root = self.tree({"OPTIMIZE.md": guard.INVARIANT, ".github/workflows/w.yml": "runs-on: [daveey-mini-0]\n"})
+        root = self.tree({"OPTIMIZE.md": (guard.ROOT / "OPTIMIZE.md").read_text(), ".github/workflows/w.yml": "runs-on: [daveey-mini-0]\n"})
         self.assertEqual(len(guard.check(root)), 1)
 
 

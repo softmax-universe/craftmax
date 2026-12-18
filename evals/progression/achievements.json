@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "Frozen ObtainDiamond ladder. Rung i is worth 2^i. A rung unlocks at the first tick any one of its checks is true on RCON; the mind's own report never unlocks it. Survival achievements for the Crafter score are a later slice.",
+  "commandTemplate": "execute if items entity {body} container.* {item}",
+  "passPattern": "^Test passed",
+  "rungs": [
+    {"index": 0, "id": "log", "checks": ["#minecraft:logs"]},
+    {"index": 1, "id": "planks", "checks": ["#minecraft:planks"]},
+    {"index": 2, "id": "crafting_table", "checks": ["minecraft:crafting_table"]},
+    {"index": 3, "id": "wooden_pickaxe", "checks": ["minecraft:wooden_pickaxe"]},
+    {"index": 4, "id": "cobblestone", "checks": ["minecraft:cobblestone", "minecraft:cobbled_deepslate"]},
+    {"index": 5, "id": "stone_pickaxe", "checks": ["minecraft:stone_pickaxe"]},
+    {"index": 6, "id": "iron_ore", "checks": ["minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore"]},
+    {"index": 7, "id": "furnace", "checks": ["minecraft:furnace"]},
+    {"index": 8, "id": "iron_ingot", "checks": ["minecraft:iron_ingot"]},
+    {"index": 9, "id": "iron_pickaxe", "checks": ["minecraft:iron_pickaxe"]},
+    {"index": 10, "id": "diamond", "checks": ["minecraft:diamond"]}
+  ]
+}
