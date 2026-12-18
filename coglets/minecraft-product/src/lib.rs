@@ -744,14 +744,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
                 } else { String::new() };
             }
-<<<<<<< HEAD
             let factory_call = call.iter().any(|(op, _)| *op == "factory.request");
-            let deferred = concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
-            if !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
-=======
-            // A claim being bounced back for construction must not be spoken.
-            if !construction_nudge && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
->>>>>>> origin/main
+            let deferred = !construction_nudge && concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
+            if !construction_nudge && !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
