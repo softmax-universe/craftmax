@@ -76,6 +76,22 @@ fn overwritten_bench_cells_do_not_count() {
 }
 
 #[test]
+fn confirmed_dig_invalidates_support() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Build a bench.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.dig","mc.query"]}), CORR).unwrap();
+    supports(&mut h);
+    fill(&mut h, "oak_planks", [247, 78, 7], [249, 78, 9]);
+    fill(&mut h, "oak_planks", [247, 79, 9], [249, 79, 9]);
+    plan(&mut h, json!({"action":{"skill":"dig","args_json":json!({"x":247,"y":77,"z":7}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":"done","code":"dug","evidence":{"changed":[{"pos":{"x":247,"y":77,"z":7}}]}}}).to_string()}), CORR).unwrap();
+    plan(&mut h, json!({"reply":"Done.","disposition":"done"}));
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+}
+
+#[test]
 fn distant_supports_do_not_expand_unbounded_footprints() {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({"intent":"Build a bench.",

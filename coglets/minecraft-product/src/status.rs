@@ -221,7 +221,7 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
     let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
     let mut seen = false;
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        if !constructed(&row) && !(row["op"] == "mc.clear_area" && row["verified"] == true && receipt_complete(&row)) { continue; }
+        if !constructed(&row) && !(matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig")) && row["verified"] == true && receipt_complete(&row)) { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
         let steps: Vec<(String, Value)> = match row["op"].as_str() {
             Some("actor.assign_program") => {
@@ -274,9 +274,10 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
 }
 
 fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>) -> bool {
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { return true; }
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
+    if op == "mc.dig" { cells.remove(&[x, y, z]); return true; }
     let (x2, y2, z2) = if op != "mc.place" { (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z)) } else { (x, y, z) };
     let (lo, hi) = ([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
     if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
@@ -362,6 +363,9 @@ mod tests {
         assert_eq!(cells.len(), 1);
         clear["floor_y"] = json!(76);
         assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert!(cells.is_empty());
+        assert!(collect_bench_cells("mc.place", &json!({"x":0,"y":77,"z":0,"block":"oak_log"}), &mut cells));
+        assert!(collect_bench_cells("mc.dig", &json!({"x":0,"y":77,"z":0}), &mut cells));
         assert!(cells.is_empty());
     }
 
