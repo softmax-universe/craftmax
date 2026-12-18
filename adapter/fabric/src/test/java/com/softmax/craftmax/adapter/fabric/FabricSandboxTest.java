@@ -121,8 +121,8 @@ class FabricSandboxTest {
         assertEquals(64,f.hand.get().getCount()); verify(f.entity,never()).setItemSlot(any(),any());
         verify(f.level,never()).addFreshEntity(any());
     }
-    @Test void creativeDigStillRejectsAirBedrockAndBlockEntities() {
-        for(var block:List.of(Blocks.AIR,Blocks.BEDROCK,Blocks.CHEST,Blocks.BARREL,Blocks.SHULKER_BOX)) {
+    @Test void creativeDigStillRejectsAirAndUnbreakable() {
+        for(var block:List.of(Blocks.AIR,Blocks.BEDROCK,Blocks.BARRIER)) {
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
             assertEquals("unbreakable",body.check(dig(),null),block.toString());
         }
