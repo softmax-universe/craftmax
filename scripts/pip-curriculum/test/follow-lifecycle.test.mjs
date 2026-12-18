@@ -6,25 +6,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../runner.mjs';
 
-async function fixture(t, { episode = 'follow-me', failMove = false, refuseStop = false, changeBinding = false, sequence = false, refuseResume = false, throwStop = false } = {}) {
+async function fixture(t, { episode = 'follow-me', failMove = false, refuseStop = false, changeBinding = false, sequence = false, refuseResume = false, throwStop = false, lateAck = 0 } = {}) {
   const output = mkdtempSync(join(tmpdir(), 'follow-lifecycle-'));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const o = { server_session: 's', status: { connected: true, busy: false },
     state: { body: 'pip', data: { pos: { x: 0, y: 64, z: 0 }, owner: { pos: { x: 0, y: 64, z: 0 } } } }, chat: [] };
   const entries = [], posts = [], moves = [];
-  let paused = false;
+  let paused = false, ackPending = false, polls = 0;
   const deck = {
-    overview: async () => structuredClone(o),
+    overview: async () => {
+      // The Slow ack lands on the lateAck-th observation after the follow request,
+      // i.e. after the point where the old code sent Stop; Stop cancels it first.
+      if (ackPending && ++polls >= lateAck) { ackPending = false; o.chat.push({ id: 'late-ack', role: 'cogent', text: 'Following you.' }); }
+      return structuredClone(o);
+    },
     get: async () => ({ entries: structuredClone(entries) }),
     post: async (path, value) => {
       posts.push({ path, value, waypoints: moves.length });
       if (path === '/api/chat') {
         assert.equal(paused, false, 'daemon rejects chat while paused');
         o.status.busy = /^follow /.test(value.text); // standing Actor: busy until Stop
-        o.chat.push({ id: 'reply-' + posts.length, role: 'cogent', text: 'Following you.' });
+        if (lateAck) ackPending = true; else o.chat.push({ id: 'reply-' + posts.length, role: 'cogent', text: 'Following you.' });
         entries.push({ seq: entries.length + 1, kind: 'action', phase: 'dispatch-attempt', id: 'leg-' + posts.length, op: 'mc.follow' });
       } else if (path === '/api/command' && value.op === 'stop') {
-        paused = true;
+        paused = true; ackPending = false; // Stop cancels an unsent acknowledgement
         if (throwStop) throw new DOMException('uncertain Stop', 'TimeoutError');
         if (refuseStop) return { ok: true }; // admission is not completion
         o.status.busy = false;
@@ -119,4 +124,16 @@ test('follow-dot unconfirmed Stop fails without replaying chat or Stop', async t
   assert.equal(report.results[0].reason, 'Follow Stop unconfirmed');
   assert.equal(posts.filter(p => p.value.op === 'stop').length, 1);
   assert.equal(posts.filter(p => p.path === '/api/chat').length, 1);
+});
+
+test('follow Stop waits for the Slow acknowledgement instead of cancelling it into a timeout (#1117)', async t => {
+  const { report, posts } = await fixture(t, { lateAck: LATE_ME });
+  assert.equal(report.status, 'completed', JSON.stringify(report.results));
+  assert.equal(posts.filter(p => p.path === '/api/chat').length, 1, 'never replay the owner request');
+  assert.equal(posts.filter(p => p.value.op === 'stop').length, 1);
+});
+
+test('follow-standing Stop also waits for the acknowledgement (#1117)', async t => {
+  const { report } = await fixture(t, { lateAck: LATE_DOT, episode: 'follow-dot' });
+  assert.equal(report.status, 'completed', JSON.stringify(report.results));
 });
