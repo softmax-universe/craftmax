@@ -250,7 +250,11 @@ for(const [original,artifact,artifactRef] of [
  ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
  ['3a9180abb','d1b-product-stories.jsonl','3a9180abb'],
  // Preserve the real pre-AreaWork integration capture before refreshing assembled sources.
- ['0da518ff5','d1b-product-stories.jsonl','0da518ff5']
+ ['0da518ff5','d1b-product-stories.jsonl','0da518ff5'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
+ // Preserve main's real AreaWork-source capture before mesh port selection requalification.
+ ['506d25a0a','d1b-product-stories.jsonl','506d25a0a']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
