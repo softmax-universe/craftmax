@@ -139,6 +139,56 @@ class EndpointTest {
 		return c;
 	}
 
+    private String healthHello(String id) throws Exception {
+        var request = JSON.readTree(hello(id, "0.1", TOKEN));
+        ((ObjectNode) request.get("params")).putArray("capabilities").add("server.health");
+        return request.toString();
+    }
+
+    private BlockingQueue<Runnable> startHealthEndpoint() throws Exception {
+        EndpointConfig cfg = EndpointConfig.of("127.0.0.1", port, TOKEN, "health");
+        BlockingQueue<Runnable> serverThread = new LinkedBlockingQueue<>();
+        endpoint = new Endpoint(cfg, SpecExamplesTest.SCHEMAS, serverThread::add,
+            ActionHandler.NO_BODIES, Logger.getLogger("health"));
+        endpoint.enableServerHealth();
+        endpoint.start();
+        awaitListening();
+        return serverThread;
+    }
+
+    @Test void legacyHelloOmitsHealthAndCannotEnableItOnRepeatedHello() throws Exception {
+        var serverThread = startHealthEndpoint();
+        Client c = connect();
+        assertFalse(c.call(hello("h", "0.1", TOKEN)).get("result").has("capabilities"));
+        Runnable activate = serverThread.poll(5, TimeUnit.SECONDS);
+        assertNotNull(activate);
+        activate.run();
+        assertFalse(c.call(healthHello("repeat")).get("result").has("capabilities"));
+        endpoint.serverHealth(12.5, 70, 1234);
+        assertNull(c.in.poll(200, TimeUnit.MILLISECONDS));
+        c.closeBlocking();
+    }
+
+    @Test void optionalServerHealthAdvertisedAndSequencedWithoutHelper() throws Exception {
+        var serverThread = startHealthEndpoint();
+        Client c = connect();
+        var hello = c.call(healthHello("h"));
+        assertEquals("server.health", hello.at("/result/capabilities/0").asText());
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(hello, "hello"));
+        Runnable activate = serverThread.poll(5, TimeUnit.SECONDS);
+        assertNotNull(activate);
+        activate.run();
+        endpoint.serverHealth(12.5, 70, 1234);
+        var event = c.next();
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(event, null));
+        assertEquals(1, event.at("/params/seq").asInt());
+        assertEquals(70, event.at("/params/mspt").asDouble());
+        assertFalse(event.get("params").has("body"));
+        endpoint.serverHealth(19, 20, 1235);
+        assertEquals(2, c.next().at("/params/seq").asInt());
+        c.closeBlocking();
+    }
+
     @Test void configuredLimitsAreEnforcedAcrossBodiesAndRepeatedHelloCannotResetThem() throws Exception {
         EndpointConfig cfg=EndpointConfig.of("127.0.0.1",port,TOKEN,"limited").withLimits(2,1,4096,3);
         endpoint=new Endpoint(cfg,SpecExamplesTest.SCHEMAS,Runnable::run,ActionHandler.NO_BODIES,Logger.getLogger("limits"));

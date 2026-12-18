@@ -1,0 +1,17 @@
+version = "1.0"
+
+[metadata]
+name = "collect-killed-offline"
+description = "Offline trusted-observation grading only; no Paper or production qualification"
+
+[verifier]
+timeout_sec = 10.0
+
+[agent]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 120.0
+cpus = 1
+memory_mb = 256
+storage_mb = 1024

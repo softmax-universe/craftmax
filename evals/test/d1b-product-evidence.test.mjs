@@ -200,6 +200,10 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Retain main's reflex qualification before waterline protocol integration.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1ccdb5cf098784fe80261c265fd524063d0'],
+ // Keep waterline qualification before director evidence-isolation integration.
+ ['7c5db929','d1b-product-stories.jsonl','7c5db929'],
  // Preserve actual spawn-schema executions before integrating newer main sources.
  ['258f511e','d1b-product-stories.jsonl','258f511e'],
  // Preserve main's reflex integration qualification before the combined-source capture.
@@ -220,6 +224,22 @@ for(const [original,artifact,artifactRef] of [
  ['211e4598','d1b-product-stories.jsonl','211e4598'],
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
  ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
+ // Preserve provenance-overlay qualification before the world-tape schema addition.
+ ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
+ // Retain historical world-tape, waterline and pre-Fabric-parity executions.
+ ['7c359247','d1b-product-stories.jsonl','42a5605e'],
+ ['1f48d23f','d1b-product-stories.jsonl','fd4130de'],
+ ['1da9ac59','d1b-product-stories.jsonl','1da9ac59'],
+ ['70d71708','d1b-product-stories.jsonl','70d71708'],
+ ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
+ // Preserve #909's qualification before #512 added the server-health source/schema.
+ ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
+ // Preserve approved fountain qualification before clearAir batching integration.
+ ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
+ // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
+ ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
+ // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
+ ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
  // Preserve both pre-integration captures; only fresh combined-source executions are current.
  ['ec6b6723','d1b-product-stories.jsonl','ec6b6723'],
  ['474147fd','d1b-product-stories.jsonl','474147fd']

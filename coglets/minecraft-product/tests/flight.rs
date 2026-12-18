@@ -19,6 +19,38 @@ fn dance_guidance_requires_visible_horizontal_reversals_not_tolerance_sized_wayp
 }
 
 #[test]
+fn waypoint_goto_requires_a_target_while_come_keeps_owner_default() {
+    use craftmax_minecraft_product::{skill, Step};
+    for args in [json!({}), json!({"r":1})] {
+        assert!(skill(&Step { skill: "goto".into(), args_json: args.to_string() }).is_err(),
+            "targetless waypoint must not silently move to owner: {args}");
+    }
+    for args in [json!({"x":10,"y":74,"z":10,"r":1}), json!({"entity":"h_dot"}), json!({"player":"p_owner"})] {
+        assert!(skill(&Step { skill: "goto".into(), args_json: args.to_string() }).is_ok());
+    }
+    assert!(skill(&Step { skill: "come".into(), args_json: "{}".into() }).is_ok());
+}
+
+#[test]
+fn targetless_bounce_batch_is_replanned_without_dispatch_then_grounded_steps_run() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"fly away and bounce 5 times","advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":[
+        {"skill":"goto","args_json":"{\"x\":10,\"y\":74,\"z\":10}"},
+        {"skill":"goto","args_json":"{}"}
+    ]}).to_string()}), &corr).unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "invalid batch must be rejected atomically");
+    assert_eq!(h.models.len(), 2, "invalid waypoint returns to planner, not owner-directed flight");
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":
+        {"skill":"goto","args_json":"{\"x\":10,\"y\":74,\"z\":10}"}
+    }).to_string()}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+}
+
+#[test]
 fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
@@ -45,7 +77,7 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     assert_eq!(h.actions.iter().filter(|a|a.capability=="minecraft.act").count(),42);
     assert!(!h.actions.iter().any(|a|a.capability=="factory.request"));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
@@ -72,7 +104,7 @@ fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
     assert_eq!(receipts.len(), 7);
     assert!(receipts[..4].iter().all(|r| r.as_str().is_some_and(|s| s.starts_with("[summary]"))));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\"}"}), &corr).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\",\"construction_required\":false}"}), &corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
