@@ -75,7 +75,7 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
     if !matches!(
         op,
-        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
     ) {
         return None;
     }
@@ -91,7 +91,7 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     } else {
         clamp_xz(x + 2)
     };
-    if op == "mc.place" {
+    if matches!(op, "mc.place" | "mc.dig") {
         return Some(if y >= 318 {
             json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
         } else {
@@ -242,7 +242,7 @@ async fn call_with_approach_budget(
     }
     let mut candidates = Vec::new();
     if reach
-        && op == "mc.place"
+        && matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
         && y < 318
@@ -269,7 +269,7 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
-    if op == "mc.place"
+    if matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
@@ -295,12 +295,14 @@ async fn call_with_approach_budget(
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
-    let interior_probes =
-        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
-            candidates.len().min(5)
-        } else {
-            0
-        };
+    let interior_probes = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        candidates.len().min(5)
+    } else {
+        0
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.

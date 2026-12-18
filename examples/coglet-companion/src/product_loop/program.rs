@@ -590,7 +590,8 @@ fn slice_clear_area_parcels_with_cap(
             }
             row += 1;
             for (cz, ez) in z_tiles {
-                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1))).clamp(1, 6);
+                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1)))
+                    .clamp(1, if parcel_cap > MAX_PARCEL_CELLS { 32 } else { 6 });
                 let mut top_y = max_y;
                 while top_y >= min_y {
                     let bot_y = top_y.saturating_sub(slice_h - 1).max(min_y);

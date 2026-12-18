@@ -10,7 +10,10 @@ impl Progress {
         let inner = receipt_result(receipt);
         let evidence = &inner["evidence"];
         if op != "mc.clear_area" {
-            self.completed = evidence["completed"].as_u64().unwrap_or(0);
+            self.completed = evidence["completed"]
+                .as_u64()
+                .or_else(|| evidence["changed"].as_array().map(|cells| cells.len() as u64))
+                .unwrap_or(0);
             return;
         }
         let bounds: Option<Vec<_>> = ["x", "y", "z", "x2", "y2", "z2"]

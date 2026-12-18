@@ -65,10 +65,19 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
             while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
                 let req: Value = serde_json::from_str(&txt).unwrap();
                 let id = req["id"].clone();
+                let mut evidence = json!({"completed": 4, "changed": [{"pos":{"x":1,"y":77,"z":1},"from":"minecraft:air","to":"minecraft:oak_log"}]});
+                if req["method"] == "mc.dig" {
+                    evidence = json!({"changed": [{"pos":{"x":2,"y":77,"z":1},"from":"minecraft:oak_log","to":"minecraft:air"}]});
+                    match req["params"]["args"]["x"].as_i64().unwrap() {
+                        3 => evidence["completed"] = json!(2),
+                        4 => evidence["completed"] = json!(0),
+                        _ => {}
+                    }
+                }
                 tx_calls.send(req).unwrap();
                 ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                     "jsonrpc": "2.0", "id": id,
-                    "result": {"status": "done", "code": "placed", "evidence": {"completed": 4, "changed": [{"pos":{"x":1,"y":77,"z":1},"from":"minecraft:air","to":"minecraft:oak_log"}]}}
+                    "result": {"status": "done", "code": "ok", "evidence": evidence}
                 }).to_string().into())).await.unwrap();
             }
         });
@@ -89,15 +98,18 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
         let action = json!({"id": "act_1"});
         let program = json!({"program": "build_plan", "params": {"steps": [
             {"op": "mc.place", "args": {"x": 1, "y": 77, "z": 1, "block": "minecraft:oak_log"}},
-            {"op": "mc.fill_area", "args": {"x": 0, "y": 78, "z": 1, "x2": 2, "y2": 78, "z2": 1, "block": "minecraft:oak_planks"}}
+            {"op": "mc.fill_area", "args": {"x": 0, "y": 78, "z": 1, "x2": 2, "y2": 78, "z2": 1, "block": "minecraft:oak_planks"}},
+            {"op": "mc.dig", "args": {"x": 2, "y": 77, "z": 1}},
+            {"op": "mc.dig", "args": {"x": 3, "y": 77, "z": 1}},
+            {"op": "mc.dig", "args": {"x": 4, "y": 77, "z": 1}}
         ]}});
         let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric)).await;
         assert_eq!(outcome["source"], "actor");
         assert_eq!(outcome["result"]["status"], "done");
-        assert_eq!(outcome["result"]["evidence"]["completed_steps"], 2);
-        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 8);
+        assert_eq!(outcome["result"]["evidence"]["completed_steps"], 5);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 11);
         let changed = outcome["result"]["evidence"]["changed"].as_array().unwrap();
-        assert_eq!(changed.len(), 2);
+        assert_eq!(changed.len(), 2, "digging must never count as construction");
         assert_eq!(changed[0]["to"], "minecraft:oak_log");
         let c1 = rx_calls.recv().await.unwrap();
         let c2 = rx_calls.recv().await.unwrap();
@@ -426,31 +438,45 @@ fn multi_layer_clear_area_completes_localized_8x8_column_stacks_before_moving() 
         2000,
     )
     .unwrap();
-    // 16x16 splits into four 8x8 columns; y=80..95 (16 layers) splits into 6+6+4 per column = 12 parcels.
-    assert_eq!(parcels.len(), 12);
-    // First 3 parcels clear the entire first 8x8 column top-to-bottom before moving to column 2.
-    for p in &parcels[0..3] {
-        assert_eq!(
-            (&p.1["x"], &p.1["x2"], &p.1["z"], &p.1["z2"]),
-            (&json!(0), &json!(7), &json!(0), &json!(7))
-        );
+    // Four wide 8x8 columns, each spanning the full y=80..95 range.
+    assert_eq!(parcels.len(), 4);
+    for (p, (x, z)) in parcels.iter().zip([(0, 0), (0, 8), (8, 8), (8, 0)]) {
+        assert_eq!(p.1["x"], x);
+        assert_eq!(p.1["x2"], x + 7);
+        assert_eq!(p.1["z"], z);
+        assert_eq!(p.1["z2"], z + 7);
+        assert_eq!(p.1["y"], 80);
+        assert_eq!(p.1["y2"], 95);
     }
-    assert_eq!(
-        (&parcels[0].1["y"], &parcels[0].1["y2"]),
-        (&json!(90), &json!(95))
-    );
-    assert_eq!(
-        (&parcels[1].1["y"], &parcels[1].1["y2"]),
-        (&json!(84), &json!(89))
-    );
-    assert_eq!(
-        (&parcels[2].1["y"], &parcels[2].1["y2"]),
-        (&json!(80), &json!(83))
-    );
-    assert_eq!(
-        (&parcels[3].1["x"], &parcels[3].1["z"]),
-        (&json!(0), &json!(8))
-    );
+}
+
+#[test]
+fn clear_area_tall_columns_split_top_down_and_respect_caps() {
+    for (cap, width, height) in [(96, 1, 6), (2000, 1, 32), (625, 5, 25)] {
+        let parcels = slice_clear_area_parcels_with_cap(
+            &json!({"x": 0, "y": 80, "z": 0, "x2": width - 1, "y2": 149, "z2": width - 1, "floor_y": 79}),
+            cap,
+        ).unwrap();
+        let mut top = 149;
+        for (op, p) in parcels {
+            assert_eq!(op, "mc.clear_area");
+            let bottom = p["y"].as_i64().unwrap();
+            assert_eq!(p["y2"], top);
+            assert_eq!(bottom, (top - height + 1).max(80));
+            assert!(width * width * (top - bottom + 1) <= cap);
+            assert!(top - bottom < height);
+            top = bottom - 1;
+        }
+        assert_eq!(top, 79, "all layers covered exactly once");
+    }
+    let tree = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 80, "z": 0, "x2": 4, "y2": 104, "z2": 4, "floor_y": 79}),
+        625,
+    )
+    .unwrap();
+    assert_eq!(tree.len(), 1, "canopy and trunk must share one RPC");
+    assert_eq!(tree[0].1["y"], 80);
+    assert_eq!(tree[0].1["y2"], 104);
 }
 
 #[test]

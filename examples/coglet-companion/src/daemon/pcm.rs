@@ -37,6 +37,18 @@ fn realtime_ws_url() -> Option<String> {
     Some("wss://api.openai.com/v1/realtime?intent=transcription".into())
 }
 
+fn pcm_rms(pcm: &[u8]) -> f64 {
+    let samples = pcm.len() / 2;
+    if samples == 0 {
+        return 0.0;
+    }
+    let energy: f64 = pcm
+        .chunks_exact(2)
+        .map(|bytes| f64::from(i16::from_le_bytes([bytes[0], bytes[1]])).powi(2))
+        .sum();
+    (energy / samples as f64).sqrt()
+}
+
 pub(super) fn pcm_wav(pcm: &[u8]) -> Vec<u8> {
     let bytes = u32::try_from(pcm.len()).unwrap_or(0);
     let mut out = Vec::with_capacity(44 + pcm.len());
@@ -409,6 +421,14 @@ async fn handle_stream(
     }
 
     if transcript.trim().is_empty() {
+        if pcm_rms(&pcm_buf) < 180.0 {
+            emit_line(
+                &tx,
+                json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
+            )
+            .await;
+            return;
+        }
         let wav = Bytes::from(pcm_wav(&pcm_buf));
         transcript = match tokio::task::spawn_blocking(move || ingress::transcribe(wav)).await {
             Ok(Ok(t)) => t,

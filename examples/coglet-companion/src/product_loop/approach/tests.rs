@@ -89,11 +89,35 @@ pub(super) fn run_op_with_hook(
     op: &'static str,
     pos: Value,
     args: Value,
+    respond: impl FnMut(&Value) -> Value + Send + 'static,
+    budget: std::time::Duration,
+    movement_delay: std::time::Duration,
+    hook: impl FnMut(&Value, &Shared, &AtomicBool) + Send + 'static,
+    actor: bool,
+) -> (Value, Vec<Value>) {
+    run_op_with_hook_creative(
+        op,
+        pos,
+        args,
+        respond,
+        budget,
+        movement_delay,
+        hook,
+        actor,
+        true,
+    )
+}
+
+pub(super) fn run_op_with_hook_creative(
+    op: &'static str,
+    pos: Value,
+    args: Value,
     mut respond: impl FnMut(&Value) -> Value + Send + 'static,
     budget: std::time::Duration,
     movement_delay: std::time::Duration,
     mut hook: impl FnMut(&Value, &Shared, &AtomicBool) + Send + 'static,
     actor: bool,
+    creative: bool,
 ) -> (Value, Vec<Value>) {
     tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -110,7 +134,7 @@ pub(super) fn run_op_with_hook(
             let _ = ws.next().await.unwrap().unwrap();
             ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
                 "jsonrpc": "2.0", "id": "hello",
-                "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": true}}}]}
+                "result": {"session": "sess_1", "bodies": [{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]}
             }).to_string().into())).await.unwrap();
             while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
                 let req: Value = serde_json::from_str(&txt).unwrap();
@@ -142,7 +166,7 @@ pub(super) fn run_op_with_hook(
             let mut t = telemetry.lock().unwrap();
             t.connected = true;
             t.session = json!("sess_1");
-            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
             t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
             t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
             t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
@@ -558,3 +582,27 @@ fn approach_target_respects_ceiling_and_world_border() {
         }
     })));
 }
+
+fn run_op_responder(
+    op: &'static str,
+    creative: bool,
+    pos: Value,
+    args: Value,
+    respond: impl FnMut(&Value) -> Value + Send + 'static,
+    budget: std::time::Duration,
+    movement_delay: std::time::Duration,
+) -> (Value, Vec<Value>) {
+    run_op_with_hook_creative(
+        op,
+        pos,
+        args,
+        respond,
+        budget,
+        movement_delay,
+        |_, _, _| {},
+        false,
+        creative,
+    )
+}
+#[path = "tests/dig.rs"]
+mod dig_tests;
