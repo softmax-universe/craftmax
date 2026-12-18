@@ -1,7 +1,7 @@
-export function mountViews({ window = {}, document, queryRoute, scheduleFlush, palette = {} } = {}) {
+export function mountViews({ window = {}, document, queryRoute, scheduleFlush, palette = {}, onTabSelect } = {}) {
   const node = id => document?.getElementById?.(id);
   const canBuildDom = typeof document?.createElement === 'function';
-  const TABS = ['build', 'memory', 'events', 'kb', 'diagnostics'];
+  const TABS = ['build', 'memory', 'events', 'kb', 'diagnostics', 'settings'];
   const bodyStates = new Map();
   const chatEntries = [];
   const memoryEntries = [];
@@ -25,7 +25,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     if (saved) Object.assign(filters, JSON.parse(saved));
   } catch {}
   const savedTab = readStore('craftmax.deck.tab');
-  if (TABS.includes(savedTab)) activeTab = savedTab;
+  if (savedTab !== 'settings' && TABS.includes(savedTab)) activeTab = savedTab;
 
   let splitRatio = Number(readStore('craftmax.deck.split'));
   const workspace = node('workspace'), splitter = node('splitter');
@@ -73,14 +73,14 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   for (let i = 0; i < TABS.length; i++) {
     const t = TABS[i];
     const tab = node(`tab-${t}`);
-    tab?.addEventListener?.('click', () => selectTab(t));
+    tab?.addEventListener?.('click', () => { selectTab(t); return onTabSelect?.(t); });
     tab?.addEventListener?.('keydown', e => {
       let next = null;
       if (e.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
       else if (e.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
       else if (e.key === 'Home') next = TABS[0];
       else if (e.key === 'End') next = TABS[TABS.length - 1];
-      if (next) { e.preventDefault?.(); selectTab(next, { focus: true }); }
+      if (next) { e.preventDefault?.(); selectTab(next, { focus: true }); return onTabSelect?.(next); }
     });
   }
   selectTab(activeTab);

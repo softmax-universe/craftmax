@@ -24,7 +24,7 @@ fn actor_build_success_requires_actual_changes_and_infers_obligation() {
         let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
         h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
             "status":"done","evidence":evidence}}).to_string()}), CORR).unwrap();
-        plan(&mut h, json!({"construction_required":false,"reply":"Done.","disposition":"done"}));
+        plan(&mut h, json!({"construction_required":false,"completion_requirements":[],"reply":"Done.","disposition":"done"}));
         assert_eq!(h.actions.iter().rfind(|a| a.capability == "product.report").unwrap().args["status"].as_text(), Some(expected));
     }
 }
@@ -36,7 +36,7 @@ fn obligation_persists_and_resets_with_task_lifecycle() {
     assert_eq!(state(&h)["settled"]["construction_required"], true);
     h.event(USER, "user.steer", json!({"text":"Also add a spout."}), CORR).unwrap();
     assert_eq!(state(&h)["active"]["construction_required"], true);
-    plan(&mut h, json!({"construction_required":false,"reply":"Done.","disposition":"done"}));
+    plan(&mut h, json!({"construction_required":false,"completion_requirements":[],"reply":"Done.","disposition":"done"}));
     assert_eq!(state(&h)["settled"]["construction_required"], true);
     h.event(USER, "user.steer", json!({"text":"Move here instead.","supersede":true}), CORR).unwrap();
     assert!(state(&h)["active"]["construction_required"].is_null());
