@@ -2,9 +2,6 @@
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
-- TaskRunner pins authority; claim edits retire tasks; target/roam re-resolve at effects. Tests: fixtures≠Paper.
-
-- Actors: pinned companion source; `node --test examples/flightdeck/test/actor-*.test.mjs`. Partial receipts escalate; superseded receipts are history.
 Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 
 Pairing: `scripts/softmax-pip.mjs`, Deck README. `softmax*.test.mjs`: HTTP≠native QUIC/helper≠acoustics/Paper.
@@ -104,7 +101,6 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 - Deck: retain drafts across SSE/saves; sanitize IDs; rejoin never resumes work.
 - Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
-Merge groups require `changes.full_suite=true`, full story scope and `complete-story-baseline` regardless of paths; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
 ## Team
