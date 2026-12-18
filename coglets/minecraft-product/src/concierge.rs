@@ -10,6 +10,9 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observat
             "{\"route\":\"answer\" or \"plan\",\"concierge_reply\":string or null}. ",
             "Answer conversation, greetings, simple general questions, and status questions directly using only supplied evidence. ",
             "Requests to move or perform (dance, jump, bounce, spin, orbit, come, follow, build, ...) are never answers: choose plan. ",
+            "For example, 'do a little dance' and 'could you jump?' need plan even though a short acknowledgement is possible. ",
+            "Questions ABOUT those activities (for example 'what is a dance?' or 'how do I build a fountain?') may use answer ",
+            "when no helper action or fresh world evidence is requested. Classify meaning, not individual words. ",
             "Do not invent live world facts, progress, or action results. If fresh observation, Minecraft action, ",
             "inspection, planning, continuation or execution is needed, choose plan. Never claim an action happened. ",
             "For plan optionally give a short natural context-aware acknowledgement, not 'I'm checking that now.' ",
@@ -47,9 +50,6 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         _ => return Ok(false),
     };
     if route == Some("answer") && reply.is_none() { return Ok(false); }
-    // Deterministic guard: a Fast "answer" must never settle a physical request
-    // (the live L0 dance turn ended with no action). Fall through to Slow silently.
-    if route == Some("answer") && is_physical_request(&job.intent) { return Ok(false); }
     if let Some(reply) = reply {
         say(ctx, &reply, &job.correlation)?;
         job.concierge_reply = Some(reply.clone());
@@ -59,16 +59,4 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         job.concierge_reply = Some(String::new());
     }
     Ok(route == Some("answer"))
-}
-
-/// Imperative movement/performance cues that can only be satisfied by acting in
-/// the world. Whole-word match so "dancer" or "jumper" in chat does not trigger.
-fn is_physical_request(intent: &str) -> bool {
-    const CUES: [&str; 22] = [
-        "dance", "jump", "bounce", "hop", "spin", "twirl", "orbit", "circle", "come", "follow",
-        "fly", "walk", "run", "go", "build", "mine", "dig", "fetch", "bring", "collect", "clear", "bob",
-    ];
-    let norm = intent.to_lowercase().replace('\u{2019}', "'");
-    norm.split(|c: char| !(c.is_alphanumeric() || c == '\''))
-        .any(|w| CUES.contains(&w))
 }
