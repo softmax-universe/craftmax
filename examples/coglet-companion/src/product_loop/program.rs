@@ -54,17 +54,38 @@ fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
-            break;
-        };
-        if changed.pop().is_none() {
-            // A character-bounded note can still exceed the byte budget (UTF-8
-            // or JSON escaping). Drop optional diagnostics, not progress.
             outcome["result"]["evidence"]
                 .as_object_mut()
                 .map(|evidence| evidence.remove("last_note"));
             break;
+        };
+        // Evict redundant samples first: a later entry whose `to` already appeared.
+        if let Some(dup) = duplicate_to_index(changed) {
+            changed.remove(dup);
+            continue;
+        }
+        // A character-bounded note can still exceed the byte budget (UTF-8
+        // or JSON escaping). Drop optional diagnostics before unique materials.
+        let note = outcome["result"]["evidence"]
+            .as_object_mut()
+            .and_then(|evidence| evidence.remove("last_note"));
+        if note.is_some() {
+            continue;
+        }
+        if outcome["result"]["evidence"]["changed"]
+            .as_array_mut()
+            .is_none_or(|c| c.pop().is_none())
+        {
+            break;
         }
     }
+}
+
+/// Index of the last entry whose `to` block id already occurred earlier.
+fn duplicate_to_index(changed: &[Value]) -> Option<usize> {
+    (1..changed.len())
+        .rev()
+        .find(|&i| changed[..i].iter().any(|c| c["to"] == changed[i]["to"]))
 }
 
 fn incomplete_done_code(
@@ -151,14 +172,48 @@ fn step_failure_evidence(
 
 // Only receipt-backed block transitions; never infer built geometry from requested args.
 fn change_sample(inner: &Value) -> Vec<Value> {
+    select_changed(valid_changes(inner))
+}
+
+fn valid_changes(inner: &Value) -> Vec<Value> {
     inner["evidence"]["changed"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|c| c["pos"].is_object() && c["to"].as_str().is_some_and(|s| s.len() <= 128))
-        .take(12)
         .map(|c| json!({"pos":c["pos"],"to":c["to"]}))
         .collect()
+}
+
+const MAX_CHANGED: usize = 12;
+
+/// Keep one representative per distinct `to` block id first, then fill to 12 in order.
+fn select_changed(entries: Vec<Value>) -> Vec<Value> {
+    let mut keep = vec![false; entries.len()];
+    let mut seen: Vec<&Value> = Vec::new();
+    let mut kept = 0;
+    for (i, e) in entries.iter().enumerate() {
+        if kept < MAX_CHANGED && !seen.contains(&&e["to"]) {
+            seen.push(&e["to"]);
+            keep[i] = true;
+            kept += 1;
+        }
+    }
+    for flag in keep.iter_mut().filter(|f| !**f) {
+        if kept >= MAX_CHANGED {
+            break;
+        }
+        *flag = true;
+        kept += 1;
+    }
+    entries.into_iter().zip(keep).filter_map(|(e, k)| k.then_some(e)).collect()
+}
+
+/// Fold a completed step's receipt-backed changes into the program-wide sample.
+fn merge_changed(changed: &mut Vec<Value>, inner: &Value) {
+    let mut all = std::mem::take(changed);
+    all.extend(valid_changes(inner));
+    *changed = select_changed(all);
 }
 
 pub(super) async fn dispatch_checked_step(
@@ -321,18 +376,14 @@ async fn run_steps(
                     _ => {}
                 }
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
-                    changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
+                    merge_changed(&mut changed, &inner);
                 }
                 cells_changed = next_cells;
                 completed += 1;
             }
             Err(mut outcome) => {
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
-                    changed.extend(
-                        change_sample(&outcome["result"])
-                            .into_iter()
-                            .take(12 - changed.len()),
-                    );
+                    merge_changed(&mut changed, &outcome["result"]);
                 }
                 outcome["result"]["evidence"]["changed"] = json!(changed);
                 bound_actor_outcome(&mut outcome);

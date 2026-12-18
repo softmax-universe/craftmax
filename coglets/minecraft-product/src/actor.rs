@@ -1,6 +1,7 @@
 //! Minecraft Brain-to-Actor program contract. Adapter calls remain separately
 //! validated at final admission; assigning a program never grants world access.
 use super::*;
+use super::geometry::{is_air, AIR_FILL_HINT};
 
 pub(super) fn supports(job: &Job, args: &Value) -> bool {
     let required: &[&str] = match args["program"].as_str() {
@@ -55,7 +56,7 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
         return Err(bad());
     }
     validate_box_volume(m)?;
-    if !resource(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
+    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
         return Err(bad());
     }
     Ok(())
@@ -98,7 +99,8 @@ pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
         let reason = match nested_step(item) {
             Err(_) => Some("expected {skill, args_json: JSON string or object}".to_owned()),
             Ok(step) => compile_build_step(&step).err().map(|_| {
-                if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
+                if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| is_air(a.get("block"))) { AIR_FILL_HINT.into() }
+                else if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
                 else { format!("invalid arguments for {}; supported steps: clear_area, dig, place, fill_area, blueprint, goto", step.skill) }
             }),
         };

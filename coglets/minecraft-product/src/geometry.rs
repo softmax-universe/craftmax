@@ -148,6 +148,13 @@ impl Facing {
     }
 }
 
+pub(super) const AIR_FILL_HINT: &str = "mc.fill_area cannot place air; use clear_area to remove blocks (add `blocks` to clear only specific crafted blocks)";
+
+/// `mc.fill_area` with any air id is a no-op/erase that the adapter rejects late; reject it up front.
+pub(super) fn is_air(v: Option<&Value>) -> bool {
+    matches!(v.and_then(Value::as_str), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"))
+}
+
 pub(super) fn resource(v: Option<&Value>) -> bool {
     v.and_then(Value::as_str).is_some_and(|s| {
         let mut parts = s.split(':');
@@ -246,7 +253,9 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     }
     let valid = match skill {
         "fill_area" => {
-            resource(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
+            resource(args.get("block"))
+                && !is_air(args.get("block"))
+                && args.get("hollow").is_none_or(Value::is_boolean)
         }
         "clear_area" => {
             integer(args, "floor_y", -2048, 2047)?;

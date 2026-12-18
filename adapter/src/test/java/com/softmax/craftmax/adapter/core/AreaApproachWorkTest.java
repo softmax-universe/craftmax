@@ -141,11 +141,11 @@ class AreaApproachWorkTest {
             public String observeCheckFrom(Action a,Vec3 feet){return null;}
             public String check(Action a,String old){
                 int x=((Number)a.args().get("x")).intValue(), y=((Number)a.args().get("y")).intValue(), z=((Number)a.args().get("z")).intValue();
-                boolean inside = at.x()>=x-0.5 && at.x()<=x+1.5 && at.y()>=y-0.8 && at.y()<=y+1.2 && at.z()>=z-0.5 && at.z()<=z+1.5;
+                boolean inside = at.x()>x-0.5 && at.x()<x+1.5 && at.y()>y-0.8 && at.y()<y+1.0 && at.z()>z-0.5 && at.z()<z+1.5;
                 return inside ? "occupied" : null;
             }
         };
-        w.at = new Vec3(0.5, 1.1, 0.5);
+        w.at = new Vec3(0.5, 0.9, 0.5);
         Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,0,1,0));
         args.put("block","minecraft:blue_wool");
         w.submit(new Action("sidestep","mc.fill_area","h_one",10,args));w.tick(30);

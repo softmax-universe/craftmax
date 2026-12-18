@@ -3,6 +3,8 @@ use super::*;
 use crate::telemetry::Telemetry;
 use futures_util::{SinkExt, StreamExt};
 
+#[path = "approach/tests/auto_approach.rs"]
+mod auto_approach_tests;
 #[path = "approach/tests/dig.rs"]
 mod dig_tests;
 #[path = "approach/tests/upper_story_scenario.rs"]
@@ -226,7 +228,7 @@ fn run_op_controlled(
             let mut t = telemetry.lock().unwrap();
             t.connected = true;
             t.session = json!("sess_1");
-            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
+            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative, "auto_approach_block": auto_approach_tests::AUTO.get()}}}]);
             t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
             t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
             t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});

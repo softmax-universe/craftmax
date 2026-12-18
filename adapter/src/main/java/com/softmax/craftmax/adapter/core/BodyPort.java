@@ -37,6 +37,8 @@ public interface BodyPort {
     default boolean claimedBlock(AreaWork.Cell cell) { return false; }
     /** Maximum cells allowed in a single composite area action (default 96). */
     default int maxAreaCells() { return 96; }
+    /** True when the adapter owns single-block approach (BlockApproach); minds need not retry candidate stances. */
+    default boolean autoApproachBlock() { return false; }
     /** Host policy fence, rechecked after synchronous protection callbacks. */
     /** Host-owned revision; observations never supply task authority. */
     default long authorityGeneration() { return 0; }
