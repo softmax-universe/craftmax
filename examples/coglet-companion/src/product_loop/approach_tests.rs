@@ -2,6 +2,9 @@ use super::*;
 use crate::telemetry::Telemetry;
 use futures_util::{SinkExt, StreamExt};
 
+#[path = "approach/tests/dig.rs"]
+mod dig_tests;
+
 fn rej(code: &str) -> Value {
     json!({"status": "rejected", "code": code, "note": "block rule refused", "evidence": {}})
 }
@@ -95,8 +98,51 @@ fn run_creative_op_responder_with_budget(
     run_creative_op_controlled(op, pos, args, respond, budget, movement_delay, false)
 }
 
+fn run_op_responder(
+    op: &'static str,
+    creative: bool,
+    pos: Value,
+    args: Value,
+    respond: impl FnMut(&Value) -> Value + Send + 'static,
+    budget: std::time::Duration,
+    movement_delay: std::time::Duration,
+) -> (Value, Vec<Value>) {
+    run_op_controlled(
+        op,
+        creative,
+        pos,
+        args,
+        respond,
+        budget,
+        movement_delay,
+        false,
+    )
+}
+
 fn run_creative_op_controlled(
     op: &'static str,
+    pos: Value,
+    args: Value,
+    respond: impl FnMut(&Value) -> Value + Send + 'static,
+    budget: std::time::Duration,
+    movement_delay: std::time::Duration,
+    stop_during_backoff: bool,
+) -> (Value, Vec<Value>) {
+    run_op_controlled(
+        op,
+        true,
+        pos,
+        args,
+        respond,
+        budget,
+        movement_delay,
+        stop_during_backoff,
+    )
+}
+
+fn run_op_controlled(
+    op: &'static str,
+    creative: bool,
     pos: Value,
     args: Value,
     mut respond: impl FnMut(&Value) -> Value + Send + 'static,
@@ -149,7 +195,7 @@ fn run_creative_op_controlled(
             let mut t = telemetry.lock().unwrap();
             t.connected = true;
             t.session = json!("sess_1");
-            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
             t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
             t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
             t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});

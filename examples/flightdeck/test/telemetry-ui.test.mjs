@@ -4,18 +4,30 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser() {
+function browser({ dom = false } = {}) {
   const nodes = new Map(), spoken = [], requests = [];
   const node = id => {
     if (!nodes.has(id)) {
       const calls = [], handlers = {};
       const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
-      nodes.set(id, { textContent: '', value: '', width: 900, height: 420, calls, handlers,
+      nodes.set(id, { ...(dom ? element() : {}), textContent: '', value: '', width: 900, height: 420, calls, handlers,
         getContext: () => context, setPointerCapture() {},
         addEventListener(type, callback) { handlers[type] = callback; } });
     }
-    return nodes.get(id);
+    const result = nodes.get(id);
+    if (dom && !Object.getOwnPropertyDescriptor(result, 'textContent').get) {
+      Object.defineProperty(result, 'textContent', Object.getOwnPropertyDescriptor(element(), 'textContent'));
+    }
+    return result;
   };
+  const element = () => ({
+    children: [], style: { setProperty() {} }, attributes: {}, addEventListener() {},
+    setAttribute(key, value) { this.attributes[key] = value; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items; },
+    set textContent(value) { this.children = []; this.text = String(value); },
+    get textContent() { return (this.text ?? '') + this.children.map(c => c.textContent).join(''); }
+  });
   let stream;
   class EventSource {
     constructor() { stream = this; this.listeners = {}; }
@@ -27,7 +39,7 @@ function browser() {
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
     spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
+    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : {}) }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -36,6 +48,34 @@ function browser() {
     retention: { per_panel: 128, scope: 'daemon_process' }
   });
   return { node, stream, event, snapshot, spoken, requests, deck };
+}
+
+for (const type of ['action', 'build-plan']) {
+  for (const reason of ['  skill blocked: <script>unsafe</script>  ', undefined, '', '   ', 42]) {
+    test(`refused ${type} renders inline reason or default (${JSON.stringify(reason)})`, () => {
+      const ui = browser({ dom: true });
+      const args = { status: 'refused', intent: 'Build tower', reason };
+      const expected = 'Plan refused by safety/skill validator' +
+        (typeof reason === 'string' && reason.trim() ? `: ${reason.trim()}` : '');
+      ui.event(type, { capability: 'product.report', args }, 1);
+      assert.equal(ui.node('mission-phase').textContent, 'blocked');
+      assert.equal(ui.node('mission-thought').textContent, expected);
+      const row = ui.node('chat-feed').children[0];
+      assert.equal(row.attributes['data-tone'], 'error');
+      assert.equal(row.children[0].textContent, `◆ refused #1 · ${expected}`);
+      assert.ok(row.children[1].textContent.includes(expected));
+      assert.equal(ui.deck.projection.trouble.status, 'refused');
+      assert.equal(ui.deck.projection.trouble.intent, 'Build tower');
+      assert.equal(ui.deck.projection.trouble.reason, typeof reason === 'string' && reason.trim() || undefined);
+      ui.event(type, { capability: 'product.report', args: { status: 'refused' } }, 2);
+      assert.equal(ui.node('mission-thought').textContent, 'Plan refused by safety/skill validator');
+      assert.equal(ui.deck.projection.trouble.reason, undefined);
+      ui.snapshot(3);
+      assert.equal(ui.node('mission-thought').textContent, '');
+      assert.equal(ui.deck.projection.trouble, null);
+      assert.equal(ui.requests.length, 0);
+    });
+  }
 }
 
 test('served UI paints bounded spatial cubes, rotates and zooms without commands', () => {
