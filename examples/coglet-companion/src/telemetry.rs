@@ -374,7 +374,9 @@ fn memory_builds(product: &Value) -> Value {
         add(b.clone());
     }
     for b in product["recent_builds"].as_array().into_iter().flatten() {
-        add(json!({"goal":b["goal"],"bounds":b["bounds"],"floor_y":b["floor_y"],"materials":b["materials"]}));
+        add(
+            json!({"goal":b["goal"],"bounds":b["bounds"],"floor_y":b["floor_y"],"materials":b["materials"]}),
+        );
     }
     if out.is_empty() {
         return Value::Null;
