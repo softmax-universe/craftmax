@@ -2,6 +2,8 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod status;
+mod requirements;
+pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
 mod actor;
@@ -124,6 +126,11 @@ struct Job {
     #[serde(default)]
     unbuilt_nudges: u64,
     #[serde(default)]
+    completion_requirements: Option<Vec<requirements::BlockRequirement>>,
+    /// Completion claims bounced for requested building features never placed (#1017).
+    #[serde(default)]
+    feature_nudges: u64,
+    #[serde(default)]
     finishing_plan: Option<Value>,
     /// Helper position observed when this request was admitted. Movement
     /// patterns (dance, bounce) anchor and return here across planner rounds,
@@ -172,11 +179,13 @@ pub struct Decision {
     pub goal_title: Option<String>,
     pub reply: Option<String>,
     /// Optional advisory design summary, persisted without a separate planning round.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "validation::deserialize_build_brief")]
     pub build_brief: Option<String>,
     /// Minecraft completion requirement, independent of advisory design metadata.
     #[serde(default)]
     pub construction_required: Option<bool>,
+    #[serde(default)]
+    pub completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
@@ -359,6 +368,7 @@ fn request<H: Host>(
         "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
         "construction_required": job.construction_required,
+        "completion_requirements": job.completion_requirements,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
         "active_request": job.active_request,
@@ -379,15 +389,16 @@ fn request<H: Host>(
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
+            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "construction_required": false, "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": null, "completion_requirements": [], "disposition": "needs_help"
         },
-        "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -598,6 +609,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 construction_required: None,
+                completion_requirements: None,
+                feature_nudges: 0,
                 unbuilt_nudges: 0,
                 finishing_plan: None,
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
@@ -606,6 +619,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if continuing {
                 job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
+                job.completion_requirements = settled.as_ref().and_then(|job| job.completion_requirements.clone());
                 if let Some(previous) = settled.filter(|job| is_confirmation(intent) && job.model_errors > 0) {
                     job.intent = previous.intent;
                     job.active_request = previous.active_request;
@@ -677,7 +691,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if job.construction_required != Some(true) {
                 job.construction_required = decision.construction_required.or(job.construction_required);
             }
+            requirements::retain(&mut job, decision.completion_requirements);
             if let Some(brief) = &decision.build_brief {
+                // A declared build cannot be reclassified as inspection to bypass
+                // fresh-construction receipts. The brief itself proves no work.
+                job.construction_required = Some(true);
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
             }
@@ -689,13 +707,28 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            let reply = decision.reply.unwrap_or_default();
+            let mut reply = decision.reply.unwrap_or_default();
+            // Settle against the planner's own words: a substituted refusal line is not a completion claim.
+            let planner_reply = reply.clone();
+            if matches!(decision.disposition, Some(Disposition::Done))
+                && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
+                    // Pending actions have no receipts yet, regardless of the planner's classification.
+                    || !call.is_empty()) {
+                // Never announce completion the receipts do not back; with pending actions stay silent.
+                reply = if call.is_empty() {
+                    "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
+                } else { String::new() };
+            }
             if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
+                if name != "refine_build_details" {
+                    // A planned building is a construction obligation; the plan itself proves no work.
+                    job.construction_required = Some(true);
+                }
                 let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
                     // Scope-bound host projection is advisory, never current visibility.
@@ -726,8 +759,15 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
+            } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
+                job.feature_nudges += 1;
+                let missing = requirements::missing(&job).join(", ");
+                job.validation_errors.push(json!({"source":"local.validation","code":"building_features_missing",
+                    "reason":format!("Missing verified changed-block evidence or declaration for: {missing}. Declare requirements from active_request if unknown; otherwise finish the retained requirements or report a concrete obstruction before claiming done.")}));
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                report(ctx, &job, completion_status(&job, &planner_reply, decision.disposition))?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);

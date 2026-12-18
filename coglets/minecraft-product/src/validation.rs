@@ -8,6 +8,21 @@ fn skill_contract(id: &str) -> String {
         .unwrap_or_else(|| "an installed skill ID from the catalog".into())
 }
 
+/// Accepts a string, null, or the echoed `{"kind":"inline_build_brief","summary":..}` object.
+pub(crate) fn deserialize_build_brief<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(Value::Object(m)) => match m.get("summary") {
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            _ => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+        },
+        Some(_) => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+    }
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
@@ -18,6 +33,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         } else { "" };
         format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
     })?;
+    requirements::validate(job, &decision.completion_requirements)?;
     if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
         return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }
@@ -37,10 +53,16 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
     }
-    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done)) {
+    // A claim with no placement attempt is bounced by the construction nudge first (#1010).
+    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+        && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
         let construction = if job.construction_required == Some(true) { Some(true) }
             else { decision.construction_required.or(job.construction_required) };
-        if let Some(gap) = crate::status::tree_foliage_gap(job, construction) {
+        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
+        // construction_missing (#1010) and settles needs_help once nudges are spent.
+        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .any(|row| crate::status::constructed(&row));
+        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
     }
@@ -165,6 +187,19 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             else { n(key).unwrap_or(start) }
         };
         let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
+        // #1056: a floor lifted above the first build layer, or water set on the
+        // ground layer, leaves air beneath/around the basin. Water then spills
+        // down and floods the ground out to the audit window's outer face, which
+        // fails "build exceeds audit clearance" however good the basin is.
+        let water = a["block"].as_str() == Some("minecraft:water");
+        if water && ay.min(by) <= gy + 1 {
+            return Err(format!("fountain_water_on_ground: {op} places water at y {} but the basin floor is the first layer above looking_at.y {gy} (y {}), so basin water must be at y {} or higher inside a sealed rim; water on the ground floods outside the audit window",
+                ay.min(by), gy + 1, gy + 2));
+        }
+        if !water && op == "mc.fill_area" && ay == by && (bx - ax).abs() >= 2 && (bz - az).abs() >= 2 && ay != gy + 1 {
+            return Err(format!("fountain_floor_not_on_ground: solid platform fill at y {ay} but the single sealed basin floor must be the first layer above looking_at.y {gy} (y {}); never lift or stack a second solid floor (rim and pedestal go above it as one-cell strips), or basin water spills to the ground and fails the audit clearance",
+                gy + 1));
+        }
         let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
         if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
         Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
