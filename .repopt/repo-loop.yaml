@@ -19,10 +19,11 @@ manager:
 
 steering:
   mode: selective
-  objective: craftmax.move-block.v1
-  evaluator: move_block_v1
+  objective: craftmax.build-and-recall.v1
+  evaluator: build_and_recall_v1
   max_open_hypotheses: 1
   max_inconclusive_attempts: 2
+  refresh_command: "node scripts/build-and-recall-evaluator.mjs --json"
 
 # Named directory touch-sets used to serialize overlapping cards while running
 # orthogonal subsystems in parallel.
