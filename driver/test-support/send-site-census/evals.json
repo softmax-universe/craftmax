@@ -2757,6 +2757,14 @@
       }
     ]
   },
+  "evals/graders/index.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a7767719067672f43861429ad869879e90cd30e0e5430778addbb4fcb2345ac8",
+    "callsSignature": "3814f1d2e4ef863f0a04f73e25b8aabafccfbd76396768911919d982a3079fe4",
+    "callCount": 45,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/follow-stationary/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "205d3dd6c935d05349f061431255abd67401251e9ba190db530ba0d6ac985565",
