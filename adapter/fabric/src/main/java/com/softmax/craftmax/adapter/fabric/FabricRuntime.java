@@ -77,7 +77,7 @@ final class FabricRuntime implements ActionHandler {
         var ops=new ArrayList<>(OPS);ops.add("menu.open");
         if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
-        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down"));
+        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down","mc.vein_mine","mc.smelt"));
         operations=List.copyOf(ops);
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);

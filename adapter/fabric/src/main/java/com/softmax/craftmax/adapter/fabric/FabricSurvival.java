@@ -31,6 +31,7 @@ final class FabricSurvival implements SurvivalWork.Port {
     private final FabricBody body;
     private final Map<String,Progress> progress = new HashMap<>();
     private final Hazards hazards = new Hazards();
+    private FabricVeinWork veinWork;
     FabricSurvival(FabricBody body) { this.body = body; }
     /** Survival acts are optional and off unless the runtime advertises them. */
     boolean enabled() { return body.runtime.operations.contains("mc.interact"); }
@@ -97,6 +98,7 @@ final class FabricSurvival implements SurvivalWork.Port {
     @Override public boolean found(Action action, BooleanSupplier active) { return false; }
     @Override public HazardWork.Port hazards() { return hazards; }
     @Override public Map<String,Object> evidence(Action action) {
+        if (veinWork != null && veinWork.matches(action)) return veinWork.evidence();
         Progress p = progress.get(action.id());
         return p == null ? Map.of() : Map.of("harvested", p.harvested, "replanted", p.replanted, "changed", List.copyOf(p.changed));
     }
@@ -109,6 +111,16 @@ final class FabricSurvival implements SurvivalWork.Port {
             case "mc.harvest" -> harvest(action, active);
             default -> Result.rejected("unsupported", "operation not available");
         };
+    }
+
+    @Override public Result commit(Action action, long now, BooleanSupplier active) {
+        if (!action.op().equals("mc.vein_mine")) return commit(action, active);
+        if (!active.getAsBoolean()) return null;
+        if (veinWork == null || !veinWork.matches(action)) veinWork = new FabricVeinWork(body, action);
+        return veinWork.tick(now, active);
+    }
+    @Override public void cancel(Action action) {
+        if (veinWork != null && veinWork.matches(action)) veinWork.cancel();
     }
 
     private Result interact(Action a, BooleanSupplier active) {
