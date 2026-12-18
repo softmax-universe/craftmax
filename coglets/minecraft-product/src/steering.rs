@@ -66,6 +66,9 @@ pub(super) fn apply_steer<H: Host>(
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
     let nudge = confirmation::is_incomplete_nudge(adjustment);
+    if !additive && !confirmation && !nudge {
+        goal_memory::supersede_active(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref());
+    } else { goal_memory::modify_goal(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref()); }
     if job.flight.is_some() { job.steer_pending = true; }
     if additive && !nudge && job.construction_required != Some(true) {
         job.construction_required = None;
@@ -167,9 +170,10 @@ pub(super) fn apply_steer<H: Host>(
     job.queue.clear();
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
+    job.concierge_pending = false;
     job.last_reply = None;
     if job.flight.is_none() {
-        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
     }
     report(ctx, &job, "steering")?;
     s.active = Some(job);

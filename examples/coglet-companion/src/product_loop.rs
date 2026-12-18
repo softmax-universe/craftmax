@@ -3,6 +3,8 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
+mod model_route;
+mod orbit;
 mod program;
 mod survey;
 use coglet_llm::{
@@ -47,10 +49,22 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
-        .or_else(|| nonempty_env("LLM_MODEL"))
-        .or_else(|| nonempty_env("OPENAI_MODEL"));
+fn model(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+) -> Result<String> {
+    let fast = request["model"] == "minecraft-concierge";
+    // Runtime settings override only the Slow planner; Fast never inherits it.
+    let explicit_model = if fast {
+        model_route::explicit(true, nonempty_env)
+    } else {
+        Some(planner_model)
+            .filter(|m| !m.is_empty())
+            .or_else(|| model_route::explicit(false, nonempty_env))
+    };
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -60,8 +74,10 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
     let model = match explicit_model {
         Some(m) => m,
+        None if use_openrouter && fast => "anthropic/claude-haiku-5.5".into(),
         None if use_openrouter => "openai/gpt-6.2-sol".into(),
-        None => return Err("model unavailable".into()),
+        None if fast => "gpt-5.4-nano".into(),
+        None => "gpt-5.4".into(),
     };
     let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
         if use_openrouter {
@@ -81,11 +97,11 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         endpoint,
         model,
         secret_name: "craftmax-model".into(),
-        max_output_tokens: 4096,
+        max_output_tokens: if fast { 512 } else { 4096 },
         max_prompt_bytes: 131072,
         input_micro_per_token: 1,
         output_micro_per_token: 1,
-        timeout: Duration::from_secs(60),
+        timeout: Duration::from_secs(if fast { 10 } else { 60 }),
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -106,7 +122,12 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            "minecraft-planner".into(),
+            if fast {
+                "minecraft-concierge"
+            } else {
+                "minecraft-planner"
+            }
+            .into(),
             Route {
                 provider: "configured".into(),
                 ceiling,
@@ -242,7 +263,10 @@ pub(crate) async fn pump(
             );
             tokio::spawn(async move {
                 let req = request.clone();
-                let result = tokio::task::spawn_blocking(move || model(&r, &req, &t, &p)).await;
+                let planner_model = api.settings.active().planner_model;
+                let result =
+                    tokio::task::spawn_blocking(move || model(&r, &req, &t, &p, planner_model))
+                        .await;
                 let payload = match result {
                     Ok(Ok(text)) => json!({"request_id":request["id"],"decision_json":text}),
                     _ => {
@@ -317,6 +341,7 @@ pub(crate) async fn pump(
                         Some("follow_owner") => {
                             follow::run(&action, &args, &t, &p, f.as_ref()).await
                         }
+                        Some("orbit_owner") => orbit::run(&action, &args, &t, &p, f.as_ref()).await,
                         Some("survey_site") => {
                             survey::run(&action, &args, &t, &p, f.as_ref()).await
                         }

@@ -20,6 +20,7 @@ use tokio_stream::wrappers::BroadcastStream;
 mod ingress;
 mod obs_sync;
 mod pcm;
+pub(crate) mod settings;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -92,6 +93,7 @@ struct Work {
 }
 #[derive(Clone)]
 pub(crate) struct Api {
+    pub(crate) settings: settings::SettingsStore,
     telemetry: crate::telemetry::Shared,
     tx: crate::mailbox::OwnerTx<Work>,
     events: broadcast::Sender<Value>,
@@ -587,10 +589,20 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
+                        // Custom endpoints may not serve the default Fast model.
+                        // Opt them in only with an explicit Fast model override.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
                         (
                             turn,
                             "user.request",
-                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                            json!({"intent":text,"fast_concierge":fast}),
                         )
                     }
                     Command::Steer { turn, text } => {
@@ -946,10 +958,11 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let api=Api { settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
+            .route("/api/settings",get(settings::get_settings).post(settings::post_settings).layer(DefaultBodyLimit::max(8192)))
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
