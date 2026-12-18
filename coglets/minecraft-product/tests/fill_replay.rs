@@ -124,3 +124,16 @@ fn only_overlapping_clear_receipts_reopen_a_completed_fill() {
         assert_eq!(acts(&h), acted + usize::from(allowed), "clear at x={x}");
     }
 }
+#[test]
+fn completed_build_plan_fill_cannot_be_replayed() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    start(&mut h, &corr);
+    decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":[{"skill":"fill_area","args_json":FILL}]}).to_string()}]));
+    let a = h.actions.last().unwrap();
+    assert_eq!(a.capability, "actor.assign_program");
+    let id = a.id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
+    let acted = acts(&h);
+    plan(&mut h, &corr, FILL);
+    assert_eq!(acts(&h), acted, "completed Actor fill is not fresh progress");
+}

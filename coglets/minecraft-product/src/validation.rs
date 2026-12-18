@@ -218,13 +218,19 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let Some(row_op) = row["op"].as_str() else { continue; };
             let Some(a) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue; };
-            if row_op == "mc.fill_area" && same_fill(&a) && row["superseded"] != true && crate::receipts::receipt_complete(&row) {
-                return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
-            }
-            // Failed/superseded mutations may still have changed overlapping cells.
             let mut previous = Vec::new();
             primitive_calls(row_op, &a, &mut previous);
-            if previous.iter().any(|(op, a)| overlaps(op, a)) { break; }
+            let mut reopened = false;
+            // A completed program confirms its primitives; inspect backwards so a
+            // trailing clear reopens a fill, but clear-then-fill still confirms it.
+            for (prior_op, prior_args) in previous.into_iter().rev() {
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_complete(&row) {
+                    return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                }
+                // Failed/superseded mutations may still have changed overlapping cells.
+                if overlaps(prior_op, prior_args) { reopened = true; break; }
+            }
+            if reopened { break; }
         }
     }
     Ok(())
