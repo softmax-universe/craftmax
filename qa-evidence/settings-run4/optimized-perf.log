@@ -1,0 +1,40 @@
+    Blocking waiting for file lock on build directory
+warning: field `id` is never read
+   --> examples/coglet-companion/src/main.rs:172:9
+    |
+171 |     GateAdmit {
+    |     --------- field in this variant
+172 |         id: Value,
+    |         ^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `id` is never read
+   --> examples/coglet-companion/src/main.rs:178:9
+    |
+177 |     GateScore {
+    |     --------- field in this variant
+178 |         id: Value,
+    |         ^^
+
+warning: `craftmax-coglet-companion` (bin "craftmax-coglet-companion" test) generated 2 warnings
+warning: `craftmax-coglet-companion` (bin "craftmax-coglet-companion") generated 2 warnings (2 duplicates)
+    Finished `release` profile [optimized] target(s) in 1m 39s
+     Running unittests src/main.rs (examples/coglet-companion/target/release/build/craftmax-coglet-companion/e317ac9db07a036b/out/craftmax_coglet_companion-e317ac9db07a036b)
+
+running 1 test
+test guests::tests::product_observations_retain_one_runtime_without_reopening_history ... product observation ms: first median=117.01, overall median=110.51, last median=109.58
+
+thread 'guests::tests::product_observations_retain_one_runtime_without_reopening_history' (438264) panicked at examples/coglet-companion/src/guests.rs:670:9:
+typical product step exceeded 50ms: 110.51432199999999
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    guests::tests::product_observations_retain_one_runtime_without_reopening_history
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 14.48s
+
+error: test failed, to rerun pass `--bin craftmax-coglet-companion`

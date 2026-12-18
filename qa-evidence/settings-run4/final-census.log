@@ -1,0 +1,334 @@
+TAP version 13
+# Subtest: cached source analysis rechecks bytes, graph, filesystem and caller isolation
+ok 1 - cached source analysis rechecks bytes, graph, filesystem and caller isolation
+  ---
+  duration_ms: 5.205241
+  type: 'test'
+  ...
+# Subtest: package snapshots round-trip every reviewed identity and isolate package edits
+ok 2 - package snapshots round-trip every reviewed identity and isolate package edits
+  ---
+  duration_ms: 116.868246
+  type: 'test'
+  ...
+# Subtest: missing package, missing module and stale module remain audit failures
+ok 3 - missing package, missing module and stale module remain audit failures
+  ---
+  duration_ms: 156.393238
+  type: 'test'
+  ...
+# Subtest: snapshot loader rejects misplaced/duplicated modules, malformed JSON and symlinks
+ok 4 - snapshot loader rejects misplaced/duplicated modules, malformed JSON and symlinks
+  ---
+  duration_ms: 4.491848
+  type: 'test'
+  ...
+# Subtest: AST census admits only exact reviewed module, invocation and import identities
+ok 5 - AST census admits only exact reviewed module, invocation and import identities
+  ---
+  duration_ms: 68.259574
+  type: 'test'
+  ...
+# Subtest: offline roleplay evals stay exact-inventoried and product-unreachable
+ok 6 - offline roleplay evals stay exact-inventoried and product-unreachable
+  ---
+  duration_ms: 1625.015882
+  type: 'test'
+  ...
+# Subtest: offline audit stays exact-inventoried and product-unreachable: evals/replay/action-audit.mjs
+ok 7 - offline audit stays exact-inventoried and product-unreachable: evals/replay/action-audit.mjs
+  ---
+  duration_ms: 560.713826
+  type: 'test'
+  ...
+# Subtest: offline audit stays exact-inventoried and product-unreachable: evals/replay/goal-audit.mjs
+ok 8 - offline audit stays exact-inventoried and product-unreachable: evals/replay/goal-audit.mjs
+  ---
+  duration_ms: 538.379431
+  type: 'test'
+  ...
+# Subtest: retained Paper state-ingress collectors stay exact-inventoried and product-unreachable
+ok 9 - retained Paper state-ingress collectors stay exact-inventoried and product-unreachable
+  ---
+  duration_ms: 1686.447151
+  type: 'test'
+  ...
+# Subtest: cogent pack and exact vendored parser bytes stay inventoried without admitting new senders
+ok 10 - cogent pack and exact vendored parser bytes stay inventoried without admitting new senders
+  ---
+  duration_ms: 438.267689
+  type: 'test'
+  ...
+# Subtest: standalone cogent policy rejects privileged fixtures even after snapshot refresh
+ok 11 - standalone cogent policy rejects privileged fixtures even after snapshot refresh
+  ---
+  duration_ms: 1752.22009
+  type: 'test'
+  ...
+# Subtest: vendored parser digest distinguishes original bytes with identical UTF-8 decoding
+ok 12 - vendored parser digest distinguishes original bytes with identical UTF-8 decoding
+  ---
+  duration_ms: 0.873378
+  type: 'test'
+  ...
+# Subtest: vendored parser dependency edges retain fixture fences after snapshot refresh
+ok 13 - vendored parser dependency edges retain fixture fences after snapshot refresh
+  ---
+  duration_ms: 1202.961349
+  type: 'test'
+  ...
+# Subtest: retired relay gateway is absent from the product census
+ok 14 - retired relay gateway is absent from the product census
+  ---
+  duration_ms: 0.242817
+  type: 'test'
+  ...
+# Subtest: browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable
+ok 15 - browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable
+  ---
+  duration_ms: 0.10098
+  type: 'test'
+  ...
+# Subtest: village voice ingress is reviewed and cannot acquire disposable fixture capabilities
+ok 16 - village voice ingress is reviewed and cannot acquire disposable fixture capabilities
+  ---
+  duration_ms: 285.762564
+  type: 'test'
+  ...
+# Subtest: hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable
+ok 17 - hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable
+  ---
+  duration_ms: 0.190522
+  type: 'test'
+  ...
+# Subtest: product away host imports only the pure policy; legacy callback host remains unreachable
+ok 18 - product away host imports only the pure policy; legacy callback host remains unreachable
+  ---
+  duration_ms: 221.50616
+  type: 'test'
+  ...
+# Subtest: staff village builder remains fixture-only and product-unreachable
+ok 19 - staff village builder remains fixture-only and product-unreachable
+  ---
+  duration_ms: 0.148049
+  type: 'test'
+  ...
+# Subtest: Flying Squid opt-in smoke stays fixture-only, inventoried, and product-unreachable
+ok 20 - Flying Squid opt-in smoke stays fixture-only, inventoried, and product-unreachable
+  ---
+  duration_ms: 295.048473
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs
+ok 21 - disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs
+  ---
+  duration_ms: 303.904114
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs
+ok 22 - disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs
+  ---
+  duration_ms: 296.589933
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs
+ok 23 - disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs
+  ---
+  duration_ms: 301.736891
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/village-presence.mjs
+ok 24 - disposable village host is graph-fenced even after snapshot refresh: examples/village-presence.mjs
+  ---
+  duration_ms: 301.674966
+  type: 'test'
+  ...
+# Subtest: recorded Pi transport is fixture-only and cannot enter a product host
+ok 25 - recorded Pi transport is fixture-only and cannot enter a product host
+  ---
+  duration_ms: 308.995614
+  type: 'test'
+  ...
+# Subtest: Command Deck stays inventoried and product-unreachable even after snapshot refresh
+ok 26 - Command Deck stays inventoried and product-unreachable even after snapshot refresh
+  ---
+  duration_ms: 613.607552
+  type: 'test'
+  ...
+# Subtest: native PTT companion stays fixture-only and product-unreachable after snapshot refresh
+ok 27 - native PTT companion stays fixture-only and product-unreachable after snapshot refresh
+  ---
+  duration_ms: 1810.847746
+  type: 'test'
+  ...
+# Subtest: build-quality judge modules remain exact reviewed fixtures, never product capabilities
+ok 28 - build-quality judge modules remain exact reviewed fixtures, never product capabilities
+  ---
+  duration_ms: 517.625241
+  type: 'test'
+  ...
+# Subtest: native host and router remain inventoried while native smoke is product-unreachable
+ok 29 - native host and router remain inventoried while native smoke is product-unreachable
+  ---
+  duration_ms: 481.005802
+  type: 'test'
+  ...
+# Subtest: retired JavaScript orchestration is absent from the product census
+ok 30 - retired JavaScript orchestration is absent from the product census
+  ---
+  duration_ms: 0.172465
+  type: 'test'
+  ...
+# Subtest: load capture and stop-probe send sites remain fixture-only and product-unreachable
+ok 31 - load capture and stop-probe send sites remain fixture-only and product-unreachable
+  ---
+  duration_ms: 0.226035
+  type: 'test'
+  ...
+# Subtest: mutation: raw socket send added to existing concrete host is rejected
+ok 32 - mutation: raw socket send added to existing concrete host is rejected
+  ---
+  duration_ms: 225.122818
+  type: 'test'
+  ...
+# Subtest: mutation: raw send in a brand-new unimported product module is rejected
+ok 33 - mutation: raw send in a brand-new unimported product module is rejected
+  ---
+  duration_ms: 219.05872
+  type: 'test'
+  ...
+# Subtest: mutation: new raw callback with an innocuous alias is rejected
+ok 34 - mutation: new raw callback with an innocuous alias is rejected
+  ---
+  duration_ms: 257.150636
+  type: 'test'
+  ...
+# Subtest: mutation: computed and optional send are discovered, not hidden by spelling
+ok 35 - mutation: computed and optional send are discovered, not hidden by spelling
+  ---
+  duration_ms: 230.491344
+  type: 'test'
+  ...
+# Subtest: mutation: callback capability export without a new invocation is rejected
+ok 36 - mutation: callback capability export without a new invocation is rejected
+  ---
+  duration_ms: 233.174778
+  type: 'test'
+  ...
+# Subtest: mutation: a pure reducer acquires a send callback
+ok 37 - mutation: a pure reducer acquires a send callback
+  ---
+  duration_ms: 230.492435
+  type: 'test'
+  ...
+# Subtest: discovery stays a reachable pure reducer with no imports and fences new effects
+ok 38 - discovery stays a reachable pure reducer with no imports and fences new effects
+  ---
+  duration_ms: 262.395071
+  type: 'test'
+  ...
+# Subtest: mutation: duplicate of an existing invocation cannot reuse a reviewed signature
+ok 39 - mutation: duplicate of an existing invocation cannot reuse a reviewed signature
+  ---
+  duration_ms: 256.342498
+  type: 'test'
+  ...
+# Subtest: mutation: product static import into hostile fixture is graph-rejected
+ok 40 - mutation: product static import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 172.195039
+  type: 'test'
+  ...
+# Subtest: mutation: product dynamic literal import into hostile fixture is graph-rejected
+ok 41 - mutation: product dynamic literal import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 160.052291
+  type: 'test'
+  ...
+# Subtest: mutation: product dynamic folded-string import into hostile fixture is graph-rejected
+ok 42 - mutation: product dynamic folded-string import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 159.664916
+  type: 'test'
+  ...
+# Subtest: mutation: product export-all into hostile fixture is graph-rejected
+ok 43 - mutation: product export-all into hostile fixture is graph-rejected
+  ---
+  duration_ms: 158.692645
+  type: 'test'
+  ...
+# Subtest: mutation: product named re-export into hostile fixture is graph-rejected
+ok 44 - mutation: product named re-export into hostile fixture is graph-rejected
+  ---
+  duration_ms: 178.935446
+  type: 'test'
+  ...
+# Subtest: mutation: product require import into hostile fixture is graph-rejected
+ok 45 - mutation: product require import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 160.128659
+  type: 'test'
+  ...
+# Subtest: mutation: transitive new-module re-export route into fixture is graph-rejected
+ok 46 - mutation: transitive new-module re-export route into fixture is graph-rejected
+  ---
+  duration_ms: 162.551983
+  type: 'test'
+  ...
+# Subtest: mutation: non-literal dynamic import fails closed for product closure
+ok 47 - mutation: non-literal dynamic import fails closed for product closure
+  ---
+  duration_ms: 165.047772
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback villager/runtime.js fails independently of snapshot
+ok 48 - mutation: importing legacy callback villager/runtime.js fails independently of snapshot
+  ---
+  duration_ms: 163.375284
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot
+ok 49 - mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot
+  ---
+  duration_ms: 164.473077
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback away/runtime.js fails independently of snapshot
+ok 50 - mutation: importing legacy callback away/runtime.js fails independently of snapshot
+  ---
+  duration_ms: 178.541561
+  type: 'test'
+  ...
+# Subtest: mutation: unparseable source fails closed rather than disappearing
+ok 51 - mutation: unparseable source fails closed rather than disappearing
+  ---
+  duration_ms: 226.995197
+  type: 'test'
+  ...
+# Subtest: control: comments, whitespace and comment send/import decoys do not alter identities
+ok 52 - control: comments, whitespace and comment send/import decoys do not alter identities
+  ---
+  duration_ms: 308.347186
+  type: 'test'
+  ...
+# Subtest: scripted owner clients stay fixture-only and product-unreachable
+ok 53 - scripted owner clients stay fixture-only and product-unreachable
+  ---
+  duration_ms: 327.230721
+  type: 'test'
+  ...
+# Subtest: control: raw fixture sends still exist and are allowed in isolated fixture graph
+ok 54 - control: raw fixture sends still exist and are allowed in isolated fixture graph
+  ---
+  duration_ms: 0.229039
+  type: 'test'
+  ...
+1..54
+# tests 54
+# suites 0
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24351.112261

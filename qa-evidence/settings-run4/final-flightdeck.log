@@ -1,0 +1,328 @@
+TAP version 13
+# Subtest: native build, handshake, product and profiling pins stay on the central revision
+ok 1 - native build, handshake, product and profiling pins stay on the central revision
+  ---
+  duration_ms: 68.77375
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:37227","mode":"daemon-client"}
+# Subtest: served Flightdeck renders live daemon SSE only, forwards inputs once, and owns no work
+# {"url":"http://127.0.0.1:38779","mode":"daemon-client"}
+ok 2 - served Flightdeck renders live daemon SSE only, forwards inputs once, and owns no work
+  ---
+  duration_ms: 66.289472
+  type: 'test'
+  ...
+# Subtest: refused replacement preserves admitted steering turn and PTT captures release
+# {"url":"http://127.0.0.1:37339","mode":"daemon-client"}
+ok 3 - refused replacement preserves admitted steering turn and PTT captures release
+  ---
+  duration_ms: 26.730317
+  type: 'test'
+  ...
+# Subtest: transport rejects foreign origins, oversized commands and unsupported legacy routes
+ok 4 - transport rejects foreign origins, oversized commands and unsupported legacy routes
+  ---
+  duration_ms: 34.233664
+  type: 'test'
+  ...
+# Subtest: PTT/continuous voice forwards only final transcripts; cancel and late events do not dispatch
+ok 5 - PTT/continuous voice forwards only final transcripts; cancel and late events do not dispatch
+  ---
+  duration_ms: 0.53047
+  type: 'test'
+  ...
+# Subtest: voice capture forwards the admitted turn without Stop or body authority
+ok 6 - voice capture forwards the admitted turn without Stop or body authority
+  ---
+  duration_ms: 3.223927
+  type: 'test'
+  ...
+# Subtest: malformed request targets return 400 without escaping the handler
+ok 7 - malformed request targets return 400 without escaping the handler
+  ---
+  duration_ms: 0.269234
+  type: 'test'
+  ...
+# Subtest: reordered admissions cannot replace the latest accepted steering turn
+ok 8 - reordered admissions cannot replace the latest accepted steering turn
+  ---
+  duration_ms: 1.92928
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:37021","mode":"daemon-client"}
+# Subtest: proxy forwards only declared routes, methods, media and voice timing headers
+# {"url":"http://127.0.0.1:42393","mode":"daemon-client"}
+ok 9 - proxy forwards only declared routes, methods, media and voice timing headers
+  ---
+  duration_ms: 53.517292
+  type: 'test'
+  ...
+# Subtest: WAV proxy is byte preserving up to exact 24MB bound and rejects overflow before upstream
+# {"url":"http://127.0.0.1:32939","mode":"daemon-client"}
+ok 10 - WAV proxy is byte preserving up to exact 24MB bound and rejects overflow before upstream
+  ---
+  duration_ms: 270.511427
+  type: 'test'
+  ...
+# Subtest: daemon transport enforces method allowlist and independently strips private headers
+# {"url":"http://127.0.0.1:38521","mode":"daemon-client"}
+ok 11 - daemon transport enforces method allowlist and independently strips private headers
+  ---
+  duration_ms: 3.188711
+  type: 'test'
+  ...
+# Subtest: PCM proxy streams NDJSON partials live before request body completes
+# {"url":"http://127.0.0.1:35435","mode":"daemon-client"}
+ok 12 - PCM proxy streams NDJSON partials live before request body completes
+  ---
+  duration_ms: 5.105574
+  type: 'test'
+  ...
+# Subtest: settings proxy preserves JSON, enforces 8192-byte cap, media and same origin before forwarding
+ok 13 - settings proxy preserves JSON, enforces 8192-byte cap, media and same origin before forwarding
+  ---
+  duration_ms: 10.045353
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:45499","mode":"daemon-client"}
+# {"url":"http://127.0.0.1:39887","mode":"daemon-client"}
+# Subtest: native PTT routes use authenticated selection and one upstream WAV transport/admission
+ok 14 - native PTT routes use authenticated selection and one upstream WAV transport/admission
+  ---
+  duration_ms: 9728.551883
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:38235","mode":"daemon-client"}
+# Subtest: streaming /api/voice/pcm emits live partials via proxy, steers active work, and delivers RCON HUD
+ok 15 - streaming /api/voice/pcm emits live partials via proxy, steers active work, and delivers RCON HUD
+  ---
+  duration_ms: 8117.20646
+  type: 'test'
+  ...
+# Subtest: native chat and voice answer via Fast once without Slow or adapter work
+ok 16 - native chat and voice answer via Fast once without Slow or adapter work
+  ---
+  duration_ms: 7219.584628
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:32989","mode":"daemon-client"}
+# Subtest: native follow_owner renews confirmed legs and never renews after Stop
+ok 17 - native follow_owner renews confirmed legs and never renews after Stop
+  ---
+  duration_ms: 7286.008051
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:33787","mode":"daemon-client"}
+# Subtest: non-additive steer interrupts active follow_owner with ordered mc.stop and replaces Working On immediately
+ok 18 - non-additive steer interrupts active follow_owner with ordered mc.stop and replaces Working On immediately
+  ---
+  duration_ms: 6141.912264
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:42641","mode":"daemon-client"}
+# {"url":"http://127.0.0.1:41081","mode":"daemon-client"}
+# Subtest: resident overview/chat/trace execute native product and recover committed history through proxy
+ok 19 - resident overview/chat/trace execute native product and recover committed history through proxy
+  ---
+  duration_ms: 7564.027412
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:34689","mode":"daemon-client"}
+# Subtest: resident steering fences a native clear composite before the next parcel
+ok 20 - resident steering fences a native clear composite before the next parcel
+  ---
+  duration_ms: 5600.84761
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:39245","mode":"daemon-client"}
+# Subtest: resident steering preserves additive work
+ok 21 - resident steering preserves additive work
+  ---
+  duration_ms: 5468.134606
+  type: 'test'
+  ...
+# Subtest: native Softmax helper pairs with launcher and speaks Pip voice/text replies
+ok 22 - native Softmax helper pairs with launcher and speaks Pip voice/text replies # SKIP SOFTMAX_HELPER_BIN and SOFTMAX_BRIDGE_BIN required
+  ---
+  duration_ms: 0.634174
+  type: 'test'
+  ...
+# {"url":"http://127.0.0.1:44961","mode":"daemon-client"}
+# Subtest: Softmax voice/text companion HTTP contract maps correlated daemon speech and mood
+ok 23 - Softmax voice/text companion HTTP contract maps correlated daemon speech and mood
+  ---
+  duration_ms: 59.656697
+  type: 'test'
+  ...
+# Subtest: refused action renders inline reason or default ("  skill blocked: <script>unsafe</script>  ")
+ok 24 - refused action renders inline reason or default ("  skill blocked: <script>unsafe</script>  ")
+  ---
+  duration_ms: 8.773795
+  type: 'test'
+  ...
+# Subtest: refused action renders inline reason or default (undefined)
+ok 25 - refused action renders inline reason or default (undefined)
+  ---
+  duration_ms: 1.805529
+  type: 'test'
+  ...
+# Subtest: refused action renders inline reason or default ("")
+ok 26 - refused action renders inline reason or default ("")
+  ---
+  duration_ms: 1.88226
+  type: 'test'
+  ...
+# Subtest: refused action renders inline reason or default ("   ")
+ok 27 - refused action renders inline reason or default ("   ")
+  ---
+  duration_ms: 2.675603
+  type: 'test'
+  ...
+# Subtest: refused action renders inline reason or default (42)
+ok 28 - refused action renders inline reason or default (42)
+  ---
+  duration_ms: 1.825177
+  type: 'test'
+  ...
+# Subtest: refused build-plan renders inline reason or default ("  skill blocked: <script>unsafe</script>  ")
+ok 29 - refused build-plan renders inline reason or default ("  skill blocked: <script>unsafe</script>  ")
+  ---
+  duration_ms: 2.850752
+  type: 'test'
+  ...
+# Subtest: refused build-plan renders inline reason or default (undefined)
+ok 30 - refused build-plan renders inline reason or default (undefined)
+  ---
+  duration_ms: 1.748368
+  type: 'test'
+  ...
+# Subtest: refused build-plan renders inline reason or default ("")
+ok 31 - refused build-plan renders inline reason or default ("")
+  ---
+  duration_ms: 2.588353
+  type: 'test'
+  ...
+# Subtest: refused build-plan renders inline reason or default ("   ")
+ok 32 - refused build-plan renders inline reason or default ("   ")
+  ---
+  duration_ms: 2.332056
+  type: 'test'
+  ...
+# Subtest: refused build-plan renders inline reason or default (42)
+ok 33 - refused build-plan renders inline reason or default (42)
+  ---
+  duration_ms: 3.067586
+  type: 'test'
+  ...
+# Subtest: served UI paints bounded spatial cubes, rotates and zooms without commands
+ok 34 - served UI paints bounded spatial cubes, rotates and zooms without commands
+  ---
+  duration_ms: 303.233699
+  type: 'test'
+  ...
+# Subtest: full snapshot recovers all panels, fences sequences, resets process scope and never replays speech
+ok 35 - full snapshot recovers all panels, fences sequences, resets process scope and never replays speech
+  ---
+  duration_ms: 2.458851
+  type: 'test'
+  ...
+# Subtest: timeline zoom/pan changes retained window, recovery repaints and spend never infers prices
+ok 36 - timeline zoom/pan changes retained window, recovery repaints and spend never infers prices
+  ---
+  duration_ms: 2.211627
+  type: 'test'
+  ...
+# Subtest: interaction bounds, retention limits and malformed snapshots fail visibly without false recovery
+ok 37 - interaction bounds, retention limits and malformed snapshots fail visibly without false recovery
+  ---
+  duration_ms: 18.527724
+  type: 'test'
+  ...
+# Subtest: native action envelopes project spatial steps and preserve previews across prose reports
+ok 38 - native action envelopes project spatial steps and preserve previews across prose reports
+  ---
+  duration_ms: 3.54131
+  type: 'test'
+  ...
+# Subtest: large native solid and hollow fills expand only a bounded spatial projection
+ok 39 - large native solid and hollow fills expand only a bounded spatial projection
+  ---
+  duration_ms: 141.985134
+  type: 'test'
+  ...
+# Subtest: daemon voice HUD displays a scoped subtitle without speech or commands
+ok 40 - daemon voice HUD displays a scoped subtitle without speech or commands
+  ---
+  duration_ms: 1.613339
+  type: 'test'
+  ...
+# Subtest: retained HUD restores after reconnect without speech, commands or cross-process leakage
+ok 41 - retained HUD restores after reconnect without speech, commands or cross-process leakage
+  ---
+  duration_ms: 1.569719
+  type: 'test'
+  ...
+# Subtest: snapshot batches 128 build-plan and memory items into one flush and compacts noisy SSE events
+ok 42 - snapshot batches 128 build-plan and memory items into one flush and compacts noisy SSE events
+  ---
+  duration_ms: 2.99958
+  type: 'test'
+  ...
+# Subtest: settings loads only on explicit tab selection, renders presets and saves/resets all fields
+ok 43 - settings loads only on explicit tab selection, renders presets and saves/resets all fields
+  ---
+  duration_ms: 2.567349
+  type: 'test'
+  ...
+# Subtest: older daemon settings 404 renders cleanly ("")
+ok 44 - older daemon settings 404 renders cleanly ("")
+  ---
+  duration_ms: 1.255224
+  type: 'test'
+  ...
+# Subtest: older daemon settings 404 renders cleanly ("Not Found")
+ok 45 - older daemon settings 404 renders cleanly ("Not Found")
+  ---
+  duration_ms: 1.044037
+  type: 'test'
+  ...
+# Subtest: older daemon settings 404 renders cleanly ("<html>Not Found</html>")
+ok 46 - older daemon settings 404 renders cleanly ("<html>Not Found</html>")
+  ---
+  duration_ms: 1.075028
+  type: 'test'
+  ...
+# Subtest: settings query supports json-only mocks and surfaces daemon validation errors without losing drafts
+ok 47 - settings query supports json-only mocks and surfaces daemon validation errors without losing drafts
+  ---
+  duration_ms: 1.284357
+  type: 'test'
+  ...
+# Subtest: daemon replacement invalidates cached settings and fences late settings responses
+ok 48 - daemon replacement invalidates cached settings and fences late settings responses
+  ---
+  duration_ms: 1.838144
+  type: 'test'
+  ...
+# Subtest: successful malformed JSON remains an error instead of looking like empty diagnostics
+ok 49 - successful malformed JSON remains an error instead of looking like empty diagnostics
+  ---
+  duration_ms: 1.578268
+  type: 'test'
+  ...
+# Subtest: Flightdeck contains only daemon HTTP, SSE rendering and voice I/O
+ok 50 - Flightdeck contains only daemon HTTP, SSE rendering and voice I/O
+  ---
+  duration_ms: 1.673095
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 25132.280245

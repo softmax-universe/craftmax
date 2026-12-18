@@ -1,0 +1,10 @@
+{"initial_step":"committed","migration_digest":"82eab8ec825a6fe7ff551f389e2b455703792027d2a9d1b5a3f4ff0796faf8b4","owner":"coglet:b784ce0b0bcdf7750c8f4d0badb03e72b9c2c76137cb45086460a5980726f35d","revision":"12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a","state":"initialized","wasm_sha256":"b784ce0b0bcdf7750c8f4d0badb03e72b9c2c76137cb45086460a5980726f35d"}
+{"url":"http://127.0.0.1:46575","mode":"daemon-client"}
+PASS zero startup /api/settings requests
+PASS tab click lazily GETs settings once
+PASS browser save persists planner override
+PASS next Pip planner call uses override without daemon restart
+PASS reset persists null and next turn uses default on same daemon
+PASS canary absent from settings responses, DOM and persistence
+PASS no browser page errors
+REPORT /tmp/hermes-work/cf881f24-d015-4073-80ee-69f37b9b409d/tmp/settings-gate-olZgBK/report.json

@@ -1,0 +1,165 @@
+   Compiling craftmax-coglet-companion v0.1.0 (/tmp/hermes-work/cf881f24-d015-4073-80ee-69f37b9b409d/work/repo/examples/coglet-companion)
+warning: field `id` is never read
+   --> examples/coglet-companion/src/main.rs:172:9
+    |
+171 |     GateAdmit {
+    |     --------- field in this variant
+172 |         id: Value,
+    |         ^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `id` is never read
+   --> examples/coglet-companion/src/main.rs:178:9
+    |
+177 |     GateScore {
+    |     --------- field in this variant
+178 |         id: Value,
+    |         ^^
+
+warning: `craftmax-coglet-companion` (bin "craftmax-coglet-companion") generated 2 warnings
+warning: `craftmax-coglet-companion` (bin "craftmax-coglet-companion" test) generated 2 warnings (2 duplicates)
+    Finished `release` profile [optimized] target(s) in 2m 07s
+     Running unittests src/main.rs (examples/coglet-companion/target/release/build/craftmax-coglet-companion/e317ac9db07a036b/out/craftmax_coglet_companion-e317ac9db07a036b)
+
+running 123 tests
+test daemon::obs_sync::tests::queued_stale_observation_invalidates_receipt_flush_key ... ok
+test daemon::pcm::tests::normalize_timing_rounds_float_timestamps_to_profile_integers ... ok
+test daemon::pcm::tests::pcm_wav_wraps_24khz_mono_and_rt_segments_merge_with_empty_commit_tolerance ... ok
+test flight::tests::capture_fences_matching_voice_only_and_preserves_slow_lease ... ok
+test flight::tests::coalesced_interrupt_wake_replays_every_row_and_duplicate_wakes_are_inert ... ok
+test flight::tests::command_cancel_releases_turn_and_rejects_stale_reply ... ok
+test flight::tests::core_admission_and_stages ... ok
+test flight::tests::core_routes_and_suppresses_clarification_handoff ... ok
+test flight::tests::egress_applies_shared_policy_only_to_speech_effects ... ok
+test flight::tests::failed_wake_preserves_queued_interrupt_and_cursor_for_retry ... ok
+test flight::tests::fast_tier_hedges_at_1500ms_and_first_valid_reply_wins ... ok
+test flight::tests::host_clock_delivers_hedge_once_and_cancellation_disarms_deadline ... ok
+test flight::tests::minecraft_policy_reaches_initial_and_context_hop ... ok
+test flight::tests::partial_ack_retains_the_unacknowledged_suffix ... ok
+test flight::tests::physical_stop_fences_only_matching_turn_targets ... ok
+test flight::tests::retained_inbox_is_bounded_across_many_core_turns ... ok
+test flight::tests::stale_cancel_and_timer_cannot_interrupt_a_new_turn ... ok
+test flight::tests::voice_epoch_cancels_reply_without_stopping_body ... ok
+test gate::tests::missing_prediction_and_broken_recipe_never_admit ... ok
+test gate::tests::product_recipe_gate_executes_real_native_rehearsal ... ok
+test gate::tests::real_product_rollback_restores_replaced_recipe ... ok
+test guest_engine::tests::admits_once_preserves_deadline_and_initial_refusal_never_executes ... ok
+test guests::tests::current_product_reopens_without_redispatching_a_model_request ... ok
+test guests::tests::explicit_stop_archives_pending_product_without_replaying ... ok
+test guests::tests::failed_replacement_keeps_active_wal_and_allows_retry ... ok
+test guests::tests::fast_bootstrap_budget_does_not_relax_normal_events ... ok
+test guests::tests::product_observations_retain_one_runtime_without_reopening_history ... FAILED
+test guests::tests::recovered_unexecuted_event_is_fenced ... ok
+test guests::tests::retained_module_lease_preserves_replay_and_error_fences ... ok
+test guests::tests::routed_factory_trial_commits_with_user_authority ... ok
+test guests::tests::stale_product_refuses_without_writing_and_fresh_product_accepts ... ok
+test inbox::tests::admitted_unexecuted_inbox_is_not_rebound_after_restart ... ok
+test inbox::tests::authenticated_face_repeats_reopen_and_kill_fence ... ok
+test inbox::tests::expired_receivers_renew_on_open_and_live_refresh_without_losing_state ... ok
+test inbox::tests::journal_cursor_visits_only_new_records_and_resolves_old_receipts ... ok
+test inbox::tests::renewal_refuses_revoked_grants_and_missing_clock_without_partial_writes ... ok
+test mailbox::tests::deadline_times_out_without_closing_mailbox ... ok
+test mailbox::tests::last_sender_drop_wakes_receiver_and_queued_work_drains ... ok
+test mailbox::tests::normal_arrival_wakes_deadline_receive ... ok
+test mailbox::tests::urgent_priority_is_preserved_even_at_deadline ... ok
+test observation::tests::large_scan_is_bounded_without_altering_live_state ... ok
+test product_loop::approach::tests::approach_target_respects_ceiling_and_world_border ... ok
+test product_loop::approach::tests::christmas_tree_approach_deadline_does_not_start_four_more_flights ... ok
+test product_loop::approach::tests::christmas_tree_side_approach_retries_below_canopy ... ok
+test product_loop::approach::tests::clear_area_partial_failure_recovery_is_bounded_and_non_reach_never_replays ... ok
+test product_loop::approach::tests::clear_area_recovers_from_partial_progress_out_of_reach_failure ... ok
+test product_loop::approach::tests::cottage_reaches_interior_before_blocked_overhead_can_time_out ... ok
+test product_loop::approach::tests::cottage_recovery_does_not_renew_budget_after_late_arrival ... ok
+test product_loop::approach::tests::cottage_recovery_missing_receipt_surfaces_uncertainty_without_replay ... ok
+test product_loop::approach::tests::cottage_recovery_reduces_wire_deadlines_across_reach_refusals ... ok
+test product_loop::approach::tests::creative_sandbox_place_does_not_retry_occupied_when_not_self_overlapping ... ok
+test product_loop::approach::tests::creative_sandbox_place_never_revisits_clamped_targets ... ok
+test product_loop::approach::tests::creative_sandbox_place_retries_once_after_goto_on_out_of_reach ... ok
+test product_loop::approach::tests::creative_sandbox_place_steps_aside_on_self_overlap_occupied ... ok
+test product_loop::approach::tests::creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach ... ok
+test product_loop::approach::tests::dig_tests::approach_target_respects_ceiling_and_world_border ... ok
+test product_loop::approach::tests::dig_tests::dig_recovery_is_creative_only_and_never_replays_changed_cells ... ok
+test product_loop::approach::tests::dig_tests::dig_recovery_uses_target_height_and_lower_cardinal_stances ... ok
+test product_loop::approach::tests::enclosed_cottage_roof_recovers_from_interior_column_below_target ... ok
+test product_loop::approach::tests::fill_area_retries_partial_then_zero_change_then_done_with_merged_changes ... ok
+test product_loop::approach::tests::fountain_pedestal_recovers_below_completed_stone_bowl ... ok
+test product_loop::approach::tests::layered_foliage_retries_below_an_occluding_upper_tier ... ok
+test product_loop::approach::tests::partial_area_interruption_predicate_is_strict ... ok
+test product_loop::approach::tests::partial_reach_recovery_is_limited_to_clear_area ... ok
+test product_loop::approach::tests::persistent_rate_limit_keeps_original_refusal_and_shared_budget ... ok
+test product_loop::approach::tests::rate_limited_approach_waits_and_retries_same_stance ... ok
+test product_loop::approach::tests::self_occupied_skips_are_stripped_but_external_occupied_is_kept ... ok
+test product_loop::approach::tests::stop_during_rate_limit_backoff_prevents_retry ... ok
+test product_loop::approach::tests::upper_story_scenario::two_fresh_upper_floors_and_connected_stairs_survive_blocked_flights ... ok
+test product_loop::approach::tests::upper_story_tests::upper_story_place_stands_in_room_below_when_overhead_and_sides_are_occluded ... ok
+test product_loop::level::tests::level_area_bounds_and_50x50_hill_parcels ... ok
+test product_loop::level::tests::level_area_clears_hills_drains_water_fills_valleys_and_preserves_caves ... ok
+test product_loop::level::tests::level_area_redrains_water_inflow_and_surfaces_solid_occupied ... ok
+test product_loop::model_route::tests::legacy_slow_never_leaks_into_fast ... ok
+test product_loop::model_route::tests::role_overrides_are_independent ... ok
+test product_loop::orbit::tests::defaults_run_three_laps ... ok
+test product_loop::orbit::tests::disconnect_is_uncertain_not_superseded ... ok
+test product_loop::orbit::tests::failed_leg_stops_orbit ... ok
+test product_loop::orbit::tests::fenced_dispatch_is_cancelled ... ok
+test product_loop::orbit::tests::invalid_params_and_missing_fabric ... ok
+test product_loop::orbit::tests::moving_owner_shifts_subsequent_waypoints ... ok
+test product_loop::orbit::tests::static_owner_completes_all_laps_around_live_position ... ok
+test product_loop::orbit::tests::supersede_between_legs_cancels ... ok
+test product_loop::orbit::tests::walking_body_orbits_at_ground_level ... ok
+test product_loop::orbit::tests::waypoints_are_circular_and_clamped ... ok
+test product_loop::program::tests::build_plan_executes_all_steps_via_fabric_with_60s_deadline ... ok
+test product_loop::program::tests::build_plan_expands_clear_area_and_oversized_fill_area_parcels ... ok
+test product_loop::program::tests::build_plan_stops_on_step_failure_and_reports_partial_progress ... ok
+test product_loop::program::tests::clear_area_2000_cell_cap_reduces_50x50_layer_to_two_parcels ... ok
+test product_loop::program::tests::clear_area_parcels_sweep_top_down_within_96_cells ... ok
+test product_loop::program::tests::clear_area_tall_columns_split_top_down_and_respect_caps ... ok
+test product_loop::program::tests::dispatch_checked_step_retries_after_rate_limited_without_aborting ... ok
+test product_loop::program::tests::done_fill_ignores_self_overlap_occupied_but_not_external_or_protected ... ok
+test product_loop::program::tests::fenced_superseded_dispatch_returns_cancelled_without_wire_send ... ok
+test product_loop::program::tests::incomplete_done_code_and_failure_evidence_stay_bounded ... ok
+test product_loop::program::tests::multi_layer_clear_area_completes_localized_8x8_column_stacks_before_moving ... ok
+test product_loop::program::tests::place_self_overlap_is_benign_only_inside_prior_cells ... ok
+test product_loop::program::tests::slice_fill_area_parcels_hollow_large_box_is_disjoint_bottom_up_and_bounded ... ok
+test product_loop::program::tests::spatial_and_movement_ops_use_full_60s_deadline ... ok
+test product_loop::survey::tests::claim_refusal_ends_survey ... ok
+test product_loop::survey::tests::coordinate_clamping ... ok
+test product_loop::survey::tests::fenced_dispatch_is_cancelled ... ok
+test product_loop::survey::tests::flying_leg_zero_and_orbit ... ok
+test product_loop::survey::tests::invalid_coordinates_and_missing_fabric ... ok
+test product_loop::survey::tests::walking_body_never_dispatches ... ok
+test product_loop::tests::compact_fill_receipt_bounds_large_mutations_after_skipped_sentinel ... ok
+test product_loop::tests::compact_fill_receipt_keeps_confirmed_changes_for_world_memory ... ok
+test product_loop::tests::compact_receipt_caps_oversized_query_and_preserves_truncated_flag ... ok
+test product_loop::tests::normalized_observation_key_ignores_volatile_seq_at_captured_at ... ok
+test provision::tests::existing_state_is_never_removed_or_provisioned ... ok
+test provision::tests::failed_init_removes_partial_state_and_can_retry ... ok
+test rcon::tests::final_hud_displays_transcript_for_at_least_two_seconds_across_updates ... ok
+test rcon::tests::format_hud_sanitizes_mood_and_empty_fallbacks ... ok
+test rcon::tests::rcon_auth_and_hud_fencing_deliver_loopback_commands ... ok
+test telemetry::tests::disconnect_clears_connection_identity_and_roster ... ok
+test telemetry::tests::hud_snapshot_retains_only_latest_envelope_including_clear ... ok
+test telemetry::tests::overview_keeps_confirmed_builds_after_job_is_dropped_by_a_terminal_status ... ok
+test telemetry::tests::overview_keeps_session_builds_when_no_job_is_active_or_settled ... ok
+test telemetry::tests::restart_rebuilds_only_committed_history_without_restoring_authority ... ok
+test telemetry::tests::retained_panels_are_process_bounded_and_share_sequence ... ok
+test telemetry::tests::selection_owns_cached_state_and_invalidates_old_admission ... ok
+test telemetry::tests::vanishing_sibling_preserves_selected_state_and_roster ... ok
+test telemetry::tests::writer_fences_missing_roster_owner_and_superseded_action ... ok
+
+failures:
+
+---- guests::tests::product_observations_retain_one_runtime_without_reopening_history stdout ----
+product observation ms: first median=57.69, overall median=57.79, last median=64.31
+
+thread 'guests::tests::product_observations_retain_one_runtime_without_reopening_history' (500267) panicked at examples/coglet-companion/src/guests.rs:670:9:
+typical product step exceeded 50ms: 57.794618
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    guests::tests::product_observations_retain_one_runtime_without_reopening_history
+
+test result: FAILED. 122 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.20s
+
+error: test failed, to rerun pass `--bin craftmax-coglet-companion`

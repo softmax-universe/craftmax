@@ -1,0 +1,24 @@
+Model Settings terminal gate — NOT CLEARED (bounded run 4)
+Verified source tree: origin/main ebf1143c56d2d87977de391108bc19798aa3e5e8.
+Trial reverted: 2a3e4b8a03a8ec0278c7537eac2ba3acc634dee1; source diff against that main is empty.
+S1 6898d6920b3c81a79c8f107b366f9d074dcdf8cb and S2 cd33b4850a7f883c364c88115717d1ae5c9a298e are merged ancestors.
+
+Both Python ratchets PASS. Send-site census PASS (54 tests).
+Native release build PASS using pinned toolchain 1.100.0.
+Full release run FAILED: 121 passed / 2 failed. Observation median 76.17ms; independent fast-guest deadline failure 75182us.
+Final rebuilt baseline serial release run FAILED: 122 passed / 1 failed. guests.rs:670 observation median 57.794618ms, required <50ms. First median 57.69ms, last median 64.31ms. Lease-deadline test passes serially.
+Flightdeck final suite: 49 pass / 0 fail / 1 skip (50 total).
+
+Final local Chromium + real native daemon acceptance PASS:
+0 startup settings requests; exactly one lazy GET on Settings click;
+browser save persists planner_model; next Pip planner request uses override on same PID;
+Reset persists null and next turn uses default on same PID;
+secret canary absent from settings responses, DOM and persistence; no page errors.
+Loopback model and adapter used. This is NOT evidence of physical live-host deployment.
+Browser requires LD_LIBRARY_PATH=$TMPDIR/browser-libs/root/usr/lib/x86_64-linux-gnu.
+
+Bounded trial: release product guest opt-level=3 did not solve performance (110.51ms median).
+Trial commit 3145964 was reverted in 2a3e4b8 and pushed; PR #1100 CLOSED UNMERGED.
+No timing thresholds, runtime budgets, or acceptance gates weakened. No cold review run.
+Required invariant: do not clear terminal gate until required release tests pass.
+Suggested mechanism: owning-session triage of reproducible unchanged observation performance failure, keeping deadline flakiness separate.
