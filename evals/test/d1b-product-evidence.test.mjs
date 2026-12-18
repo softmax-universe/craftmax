@@ -323,7 +323,10 @@ for(const [original,artifact,artifactRef] of [
   // Preserve run-64's real executions before main's claims-mutation integration.
   ['8a683535f','d1b-product-stories.jsonl','8a683535f'],
   // Preserve run-65's capture before the final integration recapture.
-  ['995ae8eaa','d1b-product-stories.jsonl','995ae8eaa']
+  ['995ae8eaa','d1b-product-stories.jsonl','995ae8eaa'],
+  // Preserve PR707's run-66 capture and main's #1152 capture before this conflict-only integration recapture.
+  ['3153e8322','d1b-product-stories.jsonl','3153e8322'],
+  ['cc20f60c','d1b-product-stories.jsonl','be4250030']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
