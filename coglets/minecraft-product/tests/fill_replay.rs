@@ -66,3 +66,61 @@ fn clear_then_refill_batch_and_mutating_receipts_reopen_the_cells() {
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done"}}).to_string()}), &corr).unwrap();
     assert_eq!(acts(&h), acted + 1, "refill must dispatch after clear completes");
 }
+fn decision(h: &mut MemoryHost, corr: &str, actions: Value) {
+    let req = h.models.last().unwrap().id.clone();
+    let d = json!({"completion_requirements":[],"actions":actions});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":d.to_string()}), corr).unwrap();
+}
+
+#[test]
+fn equivalent_cuboids_and_nested_build_plans_cannot_replay_completed_fill() {
+    for nested in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let acted = h.actions.len();
+        let mut args: Value = serde_json::from_str(FILL).unwrap();
+        args["x"] = json!(396); args["x2"] = json!(393); args["hollow"] = json!(false);
+        let step = json!({"skill":"fill_area","args_json":args.to_string()});
+        let actions = if nested { json!([{"skill":"build_plan","args_json":json!({"steps":[step]}).to_string()}]) }
+            else { json!([step]) };
+        decision(&mut h, &corr, actions);
+        assert_eq!(h.actions.len(), acted, "equivalent replay (nested={nested}) must not dispatch");
+    }
+}
+
+#[test]
+fn disjoint_clear_cannot_license_replay_in_batch_or_build_plan() {
+    for nested in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild the floor","advertised_ops":["mc.fill_area","mc.clear_area"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let acted = h.actions.len();
+        let steps = json!([
+            {"skill":"clear_area","args_json":json!({"x":400,"x2":403,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()},
+            {"skill":"fill_area","args_json":FILL}
+        ]);
+        let actions = if nested { json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]) } else { steps };
+        decision(&mut h, &corr, actions);
+        assert_eq!(h.actions.len(), acted, "disjoint clear (nested={nested}) must not bypass replay guard");
+    }
+}
+#[test]
+fn only_overlapping_clear_receipts_reopen_a_completed_fill() {
+    for (x, allowed) in [(393, true), (400, false)] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild the floor","advertised_ops":["mc.fill_area","mc.clear_area"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        decision(&mut h, &corr, json!([{"skill":"clear_area","args_json":json!({"x":x,"x2":x+3,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()}]));
+        let a = h.actions.last().unwrap();
+        assert_eq!(a.capability, "actor.assign_program");
+        let id = a.id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done"}}).to_string()}), &corr).unwrap();
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted + usize::from(allowed), "clear at x={x}");
+    }
+}

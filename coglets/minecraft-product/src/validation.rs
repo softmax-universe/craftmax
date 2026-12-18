@@ -171,26 +171,60 @@ fn calls(
     Ok(calls)
 }
 
-/// A successful, complete area receipt is not another story. Bounce an immediate replay of the
-/// identical fill (same cuboid and block) so the planner builds the missing upper level/stairs
-/// instead of looping on the floor it already placed. Partial, uncertain, failed or superseded
-/// fills stay retryable, and a later clear/dig reopens the cells.
+/// Inclusive occupied bounds, normalized independently of endpoint order.
+fn mutation_bounds(op: &str, args: &Value) -> Option<[(i64, i64); 3]> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.dig" | "mc.place" | "mc.blueprint") { return None; }
+    let mut bounds = [(0, 0); 3];
+    for (i, (axis, far)) in [("x", "x2"), ("y", "y2"), ("z", "z2")].iter().enumerate() {
+        let a = args[*axis].as_i64()?;
+        let b = if op == "mc.blueprint" { a + args["size"][*axis].as_i64()? - 1 }
+            else { args[*far].as_i64().unwrap_or(a) };
+        bounds[i] = (a.min(b), a.max(b));
+    }
+    // clear_area preserves floor_y and everything below it.
+    if op == "mc.clear_area" { bounds[1].0 = bounds[1].0.max(args["floor_y"].as_i64()?.saturating_add(1)); }
+    Some(bounds)
+}
+
+fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a Value)>) {
+    if op == "actor.assign_program" {
+        if args["program"] == "clear_area" || args["program"] == "level_area" {
+            out.push(("mc.clear_area", &args["params"]));
+        }
+        if let Some(steps) = args["params"]["steps"].as_array() {
+            for step in steps {
+                if let Some(op) = step["op"].as_str() { primitive_calls(op, &step["args"], out); }
+            }
+        }
+    } else { out.push((op, args)); }
+}
+
+/// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
+/// inspect compiled build-plan steps in execution order. Only an overlapping mutation
+/// after a completed receipt (or earlier in this batch) reopens its cells.
 fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    const MUTATORS: [&str; 4] = ["mc.clear_area", "mc.dig", "mc.place", "actor.assign_program"];
-    for (i, (op, args)) in calls.iter().enumerate() {
-        // An earlier step in this batch may reopen the cells (clear-then-refill).
-        if calls[..i].iter().any(|(prior, _)| MUTATORS.contains(prior)) { break; }
+    let mut primitives = Vec::new();
+    for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
+    for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
+        let Some(target) = mutation_bounds(op, args) else { continue; };
+        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b|
+            (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1));
+        let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
+            && a["block"] == args["block"]
+            && a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false);
+        if primitives[..i].iter().any(|(op, a)| overlaps(op, a)) { continue; }
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let Some(row_op) = row["op"].as_str() else { continue; };
-            // Any later world mutation, even superseded or failed, may have reopened the cells: stay permissive.
-            if MUTATORS.contains(&row_op) { break; }
-            if row_op != "mc.fill_area" || row["superseded"] == true { continue; }
-            let same = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).as_ref() == Some(args);
-            if same && crate::receipts::receipt_complete(&row) {
+            let Some(a) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue; };
+            if row_op == "mc.fill_area" && same_fill(&a) && row["superseded"] != true && crate::receipts::receipt_complete(&row) {
                 return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
             }
+            // Failed/superseded mutations may still have changed overlapping cells.
+            let mut previous = Vec::new();
+            primitive_calls(row_op, &a, &mut previous);
+            if previous.iter().any(|(op, a)| overlaps(op, a)) { break; }
         }
     }
     Ok(())
