@@ -215,6 +215,23 @@ class CreativeAreaPlacementTest {
             }
         }
     }
+    @Test void creativeDemolitionAndOverwriteRefuseUnsupportedInventoriesWithoutInspection() {
+        for(var block:List.of(Blocks.DECORATED_POT,Blocks.CHISELED_BOOKSHELF)) {
+            var be=((net.minecraft.world.level.block.EntityBlock)block).newBlockEntity(f.target,block.defaultBlockState());
+            var inventory=(net.minecraft.world.Container)be;
+            when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
+            when(f.level.getBlockEntity(f.target)).thenReturn(be);
+            inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+            if(be instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity pot)
+                pot.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.Identifier.parse("minecraft:chests/simple_dungeon")));
+            for(String op:List.of("mc.dig","mc.place")) {
+                var action=new Action("unsupported-container",op,f.body.helper.id(),10,
+                    Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+                assertEquals("protected",f.body.check(action,null),block+op);
+            }
+        }
+    }
     @Test void doubleChestCustodyCallbacksFinishBeforeAnyInventoryInspection() {
         var left=f.target;var right=left.east();
         var s=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,

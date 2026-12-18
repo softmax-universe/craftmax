@@ -548,7 +548,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return level().getBlockEntity(p) instanceof BaseContainerBlockEntity c ? c : null;
     }
     String creativeContainerGuard(BlockPos p) {
-        if (creativeContainer(p) == null) return null;
+        // Inventory types without the native lock/open contract are unsupported: fail closed.
+        if (creativeContainer(p) == null)
+            return level().getBlockEntity(p) instanceof net.minecraft.world.Container ? "protected" : null;
         List<BlockPos> parts = containerPositions(p);
         // Phase 1: finish every callback-capable custody check before touching any inventory,
         // since a later half's policy may lock or add pending loot to an earlier half.
