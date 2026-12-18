@@ -251,6 +251,25 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // #1052: an upper story's cell sits above a finished room. Overhead and
+        // outside stances are occluded by the new shell, but the room below has
+        // a clear ray up to the cell. Try this as a bounded interior probe
+        // before any long overhead/side flight can exhaust the allowance.
+        let target = json!({
+            "x": x.clamp(-30_000_000, 30_000_000),
+            "y": y.saturating_sub(2).clamp(-64, 319),
+            "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+        });
+        if !candidates.contains(&target) {
+            candidates.push(target);
+        }
+    }
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
@@ -282,25 +301,6 @@ async fn call_with_approach_budget(
             }
         }
     }
-    if reach
-        && matches!(op, "mc.place" | "mc.dig")
-        && let (Some(x), Some(y), Some(z)) =
-            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
-        && y < 318
-    {
-        // #1052: an upper story's cell sits above a finished room. Overhead and
-        // outside stances are occluded by the new shell, but the room below has
-        // a clear ray up to the cell. Probe once from two cells under it, right
-        // as the last resort, after every established overhead/side stance.
-        let target = json!({
-            "x": x.clamp(-30_000_000, 30_000_000),
-            "y": y.saturating_sub(2).clamp(-64, 319),
-            "z": z.clamp(-30_000_000, 30_000_000), "r": 1
-        });
-        if !candidates.contains(&target) {
-            candidates.push(target);
-        }
-    }
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
@@ -308,7 +308,7 @@ async fn call_with_approach_budget(
         && matches!(op, "mc.place" | "mc.dig")
         && args["y"].as_i64().is_some_and(|y| y < 318)
     {
-        candidates.len().min(5)
+        candidates.len().min(6)
     } else {
         0
     };
@@ -547,6 +547,8 @@ mod tests {
     mod dig_tests;
     #[path = "upper_story.rs"]
     mod upper_story_tests;
+    #[path = "upper_story_scenario.rs"]
+    mod upper_story_scenario;
 
     #[test]
     fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {

@@ -80,15 +80,15 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":done.to_string()}), &corr).unwrap();
     assert_eq!(h.models.len(), before.0 + 1, "a no-construction done claim must re-plan");
     let p = prompt(&h);
-    // Either validation re-plans; #1039's tree_incomplete gate can fire before construction_missing.
+    // The tree-shape validation gate fires before the generic freshness gate.
     let errors = p["plan_validation_errors"].to_string();
-    assert!(errors.contains("construction_missing") || errors.contains("tree_incomplete"), "{errors}");
+    assert!(errors.contains("tree_incomplete"), "{errors}");
     // The planner now builds; the placement dispatches.
     let id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({
         "action":{"skill":"place","args_json":"{\"x\":344,\"y\":77,\"z\":8,\"block\":\"minecraft:spruce_log\"}"}}).to_string()}), &corr).unwrap();
     assert_eq!(h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().args["op"].as_text(), Some("mc.place"));
-    // Persistent refusal is bounded: after the nudges, the claim settles (needs_help or refused).
+    // Persistent tree-shape refusal is bounded: the claim settles as refused.
     for _ in 0..3 {
         let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
         h.event(BODY, "body.receipt", json!({"action_id":id,
@@ -98,7 +98,7 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
         if h.actions.iter().rev().find(|a| a.capability == "product.report").is_some_and(|a| a.args["status"].as_text() != Some("planning")) { break; }
     }
     let last = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
-    // #1039's tree_incomplete gate refuses an unbuilt tree outright; either way it settles.
-    assert!(matches!(last.args["status"].as_text(), Some("needs_help" | "refused")), "{:?}", last.args["status"]);
+    // #1039's tree_incomplete gate refuses an unbuilt tree outright.
+    assert_eq!(last.args["status"].as_text(), Some("refused"));
     assert!(reports(&h) > before.1);
 }

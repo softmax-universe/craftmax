@@ -12,7 +12,12 @@ fn upper_story_place_stands_in_room_below_when_overhead_and_sides_are_occluded()
     let (out, calls) = run_creative_place_responder(Value::Null, args.clone(), move |req| {
         if req["method"] == "mc.goto" {
             *seen.lock().unwrap() = req["params"]["args"].clone();
-            return json!({"status": "done", "code": "arrived"});
+            return if req["params"]["args"]["y"] == 79 {
+                json!({"status": "done", "code": "arrived"})
+            } else {
+                // Confirmed blocked flights must not starve the room below.
+                json!({"status": "timed_out", "code": "deadline"})
+            };
         }
         let at = seen.lock().unwrap().clone();
         if at["y"] == 79 && at["x"] == 390 && at["z"] == 8 {
