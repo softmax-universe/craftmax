@@ -98,8 +98,6 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
         if h.actions.iter().rev().find(|a| a.capability == "product.report").is_some_and(|a| a.args["status"].as_text() != Some("planning")) { break; }
     }
     let last = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
-    // The tree-foliage gate (#987) may refuse the unchanged claim before it settles as needs_help;
-    // either way it never settles as done.
-    assert!(matches!(last.args["status"].as_text(), Some("needs_help" | "refused")), "{:?}", last.args["status"]);
+    assert!(matches!(last.args["status"].as_text(), Some("needs_help" | "refused")), "unbuilt claim must never settle answered");
     assert!(reports(&h) > before.1);
 }
