@@ -175,7 +175,15 @@ pub(super) async fn dispatch_checked_step(
         break receipt;
     };
     let inner = receipt_result(&receipt);
-    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    let next_cells = cells_changed
+        + inner["evidence"]["completed"]
+            .as_u64()
+            .or_else(|| {
+                inner["evidence"]["changed"]
+                    .as_array()
+                    .map(|c| c.len() as u64)
+            })
+            .unwrap_or(0);
     match receipt_status(&receipt) {
         Some("done") => {
             if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
@@ -588,7 +596,8 @@ fn slice_clear_area_parcels_with_cap(
             }
             row += 1;
             for (cz, ez) in z_tiles {
-                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1))).clamp(1, 6);
+                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1)))
+                    .clamp(1, if parcel_cap > MAX_PARCEL_CELLS { 32 } else { 6 });
                 let mut top_y = max_y;
                 while top_y >= min_y {
                     let bot_y = top_y.saturating_sub(slice_h - 1).max(min_y);

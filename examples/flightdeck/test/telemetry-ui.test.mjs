@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser({ dom = false, respond } = {}) {
+function browser({ dom = false, response, savedTab } = {}) {
   const nodes = new Map(), spoken = [], requests = [];
   const node = id => {
     if (!nodes.has(id)) {
@@ -43,8 +43,9 @@ function browser({ dom = false, respond } = {}) {
   const html = daemonHTML(() => ({ start() {}, stop() {}, cancel() {}, reply(value) { spoken.push(value); } }));
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
-    spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : { createElement: () => node(randomUUID()) }) }, fetch: (...args) => { requests.push(args); if (respond) return respond(...args); throw Error('No telemetry requests allowed'); }
+    spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {},
+      localStorage: { getItem: key => key === 'craftmax.deck.tab' ? savedTab : null, setItem() {} } },
+    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : { createElement: () => node(randomUUID()) }) }, fetch: (...args) => { requests.push(args); if (response) return response(...args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -351,7 +352,7 @@ test('overlapping parts can be blocked while the whole task remains restorable',
 });
 
 test('live Creative work, part request, confirmed voxel patch, task eligibility and capability loss', async () => {
-  const ui = browser({ respond: () => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }) });
+  const ui = browser({ response: () => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }) });
   const box = ui.node('creative-undo');
   const pos = { x: 1, y: 67, z: 3 };
   const parts = ['Roof', 'Walls'].map(part => ({
@@ -397,4 +398,111 @@ test('live Creative work, part request, confirmed voxel patch, task eligibility 
   ui.event('fabric.disconnected', {});
   assert.equal(box.hidden, true);
   assert.equal(box.children.length, 0);
+});
+
+const settingsEnvelope = () => ({
+  ok: true,
+  active: { planner_model: 'planner-default', realtime_stt_model: 'realtime-custom', wav_stt_model: 'wav-default' },
+  defaults: { planner_model: 'planner-default', realtime_stt_model: 'realtime-default', wav_stt_model: 'wav-default' },
+  overrides: { planner_model: null, realtime_stt_model: 'realtime-custom', wav_stt_model: null },
+  providers: { openai: true, deepgram: false },
+  presets: { planner_model: [{ id: 'planner-default', available: true }, { id: 'unavailable', available: false }],
+    realtime_stt_model: [], wav_stt_model: [] }
+});
+
+test('settings loads only on explicit tab selection, renders presets and saves/resets all fields', async () => {
+  const envelope = settingsEnvelope();
+  const ui = browser({ dom: true, savedTab: 'settings', response: async () => ({ ok: true, status: 200,
+    text: async () => JSON.stringify(envelope) }) });
+  assert.equal(ui.requests.length, 0);
+  assert.equal(ui.node('tab-build').attributes['aria-selected'], 'true');
+  assert.equal(ui.node('settings-save').disabled, true);
+  await ui.node('tab-settings').handlers.click();
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.requests[0][0], '/api/settings');
+  assert.equal(ui.node('panel-settings').hidden, false);
+  assert.match(ui.node('settings-providers').textContent, /openai: available.*deepgram: unavailable/);
+  assert.match(ui.node('setting-planner-model-badge').textContent, /Default.*Active: planner-default/);
+  assert.match(ui.node('setting-realtime-stt-model-badge').textContent, /Override.*realtime-custom/);
+  assert.equal(ui.node('setting-planner-model').value, '');
+  const select = ui.node('setting-planner-model-preset');
+  assert.equal(select.children.find(option => option.value === 'unavailable').disabled, true);
+  select.value = 'planner-default'; select.handlers.change();
+  assert.equal(ui.node('setting-planner-model').value, 'planner-default');
+  select.value = '__custom__'; select.handlers.change();
+  ui.node('setting-planner-model').value = ' custom-planner ';
+  ui.node('setting-planner-model').handlers.input();
+  assert.equal(select.value, '__custom__');
+  ui.node('setting-realtime-stt-model').value = '';
+  ui.node('setting-wav-stt-model').value = 'custom-wav';
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.requests[1][1].method, 'POST');
+  assert.equal(ui.requests[1][1].headers['content-type'], 'application/json');
+  assert.deepEqual(JSON.parse(ui.requests[1][1].body), {
+    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'custom-wav'
+  });
+  assert.equal(ui.node('settings-status').textContent, 'Settings saved');
+  await ui.node('settings-reset').handlers.click();
+  assert.deepEqual(JSON.parse(ui.requests[2][1].body), {
+    planner_model: null, realtime_stt_model: null, wav_stt_model: null
+  });
+  assert.equal(ui.node('settings-status').textContent, 'Defaults restored');
+  await ui.node('tab-build').handlers.click(); await ui.node('tab-settings').handlers.click();
+  assert.equal(ui.requests.length, 3, 'cached settings never add startup or repeated fetches');
+});
+
+for (const text of ['', 'Not Found', '<html>Not Found</html>']) {
+  test(`older daemon settings 404 renders cleanly (${JSON.stringify(text)})`, async () => {
+    const ui = browser({ response: async () => ({ ok: false, status: 404, text: async () => text,
+      json: async () => { throw new SyntaxError('not JSON'); } }) });
+    assert.equal(ui.requests.length, 0);
+    await ui.node('tab-diagnostics').handlers.keydown({ key: 'ArrowRight', preventDefault() {} });
+    assert.equal(ui.requests.length, 1);
+    assert.equal(ui.node('settings-status').textContent, 'Settings unavailable on this daemon version');
+    assert.equal(ui.node('settings-save').disabled, true);
+    assert.equal(ui.node('settings-reset').disabled, true);
+  });
+}
+
+test('settings query supports json-only mocks and surfaces daemon validation errors without losing drafts', async () => {
+  const ui = browser({ response: async (_path, opts) => opts.method === 'GET'
+    ? { ok: true, status: 200, json: async () => settingsEnvelope() }
+    : { ok: false, status: 400, text: async () => JSON.stringify({ error: 'model unavailable' }) } });
+  await ui.node('tab-build').handlers.keydown({ key: 'End', preventDefault() {} });
+  ui.node('setting-planner-model').value = 'draft';
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.node('setting-planner-model').value, 'draft');
+  assert.equal(ui.node('settings-status').textContent, 'Settings error: model unavailable');
+  assert.equal(ui.node('settings-save').disabled, false);
+});
+test('daemon replacement invalidates cached settings and fences late settings responses', async () => {
+  let resolveOld;
+  const ui = browser({ response: () => new Promise(resolve => { resolveOld = resolve; }) });
+  ui.snapshot(1, {}, 10);
+  const oldLoad = ui.node('tab-settings').handlers.click();
+  ui.snapshot(1, {}, 11);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldLoad;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  const reload = ui.node('tab-settings').handlers.click();
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await reload;
+  assert.equal(ui.requests.length, 2);
+  assert.equal(ui.node('settings-save').disabled, false);
+  const oldSave = ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  ui.snapshot(1, {}, 12);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldSave;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.requests.length, 3, 'stale form cannot write without a fresh explicit load');
+});
+
+test('successful malformed JSON remains an error instead of looking like empty diagnostics', async () => {
+  const ui = browser({ response: async () => ({ ok: true, status: 200, text: async () => 'not-json' }) });
+  await ui.node('load-diagnostics').handlers.click();
+  assert.match(ui.node('trace-summary').textContent, /error|Unexpected|JSON/i);
+  assert.doesNotMatch(ui.node('trace-summary').textContent, /No trace entries returned/);
 });
