@@ -122,6 +122,9 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     construction_required: Option<bool>,
+    /// Planner claims of completion rejected locally for lack of construction evidence (#1010).
+    #[serde(default)]
+    unbuilt_nudges: u64,
     #[serde(default)]
     finishing_plan: Option<Value>,
     /// Helper position observed when this request was admitted. Movement
@@ -605,6 +608,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 construction_required: None,
+                unbuilt_nudges: 0,
                 finishing_plan: None,
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
@@ -723,6 +727,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
             } else if job.guard_blocked {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
+                s.active = Some(job);
+            } else if status::needs_construction_nudge(&job, decision.disposition.as_ref()) {
+                // A completion claim without a world-changing placement receipt cannot settle a
+                // build; ask the planner to continue instead of ending the run unbuilt (#1010).
+                job.unbuilt_nudges += 1;
+                job.validation_errors.push(json!({"source":"local.validation","code":"construction_missing",
+                    "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
                 let status = completion_status(&job, &reply, decision.disposition);
