@@ -2,6 +2,36 @@
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
 
+/// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
+/// Zero-change refusals are always safe. `mc.clear_area` is idempotent over its own
+/// bounds (cleared cells are skipped as `already_air`), so a receipt-backed
+/// `failed/interrupted:out_of_reach` that made partial progress may be re-issued too.
+/// Anything truncated, or a non-reach failure, is never replayed.
+fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
+    is_zero_change_reach_refusal(receipt)
+        || (op == "mc.clear_area" && is_partial_clear_reach_refusal(receipt))
+}
+
+fn is_partial_clear_reach_refusal(receipt: &Value) -> bool {
+    if receipt["truncated"] == true {
+        return false;
+    }
+    let inner = receipt_result(receipt);
+    let evidence = &inner["evidence"];
+    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
+    inner["status"].as_str() == Some("failed")
+        && (reach_code(inner["code"].as_str())
+            || (inner["code"].as_str() == Some("interrupted")
+                && reach_code(inner["note"].as_str())))
+        && evidence["truncated"] != true
+        && evidence["changed"].is_array()
+        && evidence["completed"].is_u64()
+        && evidence["skipped"].as_array().is_none_or(|a| {
+            a.iter()
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        })
+}
+
 fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     if receipt["truncated"] == true {
         return false;
@@ -195,24 +225,46 @@ async fn call_with_approach_budget(
         return first;
     }
     let mut self_pos = current_self_pos(telemetry);
-    let reach = is_zero_change_reach_refusal(receipt);
+    let reach = is_recoverable_reach_refusal(op, receipt);
     let self_overlap = is_self_overlap_occupied(op, args, receipt, self_pos);
     if !reach && !self_overlap {
         return first;
     }
     let mut candidates = Vec::new();
+    if reach
+        && op == "mc.place"
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A blocked overhead or wall flight can spend the entire budget.
+        // Try the room's center and adjacent cells first, one block above
+        // the placement so the helper's feet stay clear of the target.
+        for (dx, dz) in [(0i64, 0i64), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let target = json!({
+                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                "y": (y + 1).clamp(-64, 319),
+                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
         };
-        candidates.push(target);
+        if !candidates.contains(&target) {
+            candidates.push(target);
+        }
     }
     if op == "mc.place"
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
-        // A canopy can occlude elevated placement rays. Reach refusals try
-        // target-height sides first; self-overlap retains an elevated escape.
+        // A canopy can occlude elevated placement rays. Reach refusals fall
+        // back to target-height sides; self-overlap retains an elevated escape.
         // Preserve the lower-side fallback for completed upper tiers.
         for stance_y in [
             if reach { y } else { y.saturating_add(2) },
@@ -230,14 +282,27 @@ async fn call_with_approach_budget(
             }
         }
     }
+    // Interior probes must not starve the established overhead/lower-side
+    // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
+    // timeout is safe to move past; missing receipts still propagate uncertainty.
+    let interior_probes =
+        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
+            candidates.len().min(5)
+        } else {
+            0
+        };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for approach in candidates {
+    for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
-        let flight_seconds = remaining.as_secs_f64().ceil().min(15.0) as u64;
+        let probe = index < interior_probes;
+        let flight_seconds = remaining
+            .as_secs_f64()
+            .ceil()
+            .min(if probe { 1.0 } else { 15.0 }) as u64;
         if flight_seconds == 0 {
             break;
         }
@@ -253,6 +318,9 @@ async fn call_with_approach_budget(
             )
             .await?;
         if receipt_status(&moved) == Some("timed_out") {
+            if probe {
+                continue;
+            }
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
             // work refusal so Slow can replan without consuming the observer budget.
@@ -283,7 +351,7 @@ async fn call_with_approach_budget(
             .await
         {
             Ok(receipt)
-                if is_zero_change_reach_refusal(&receipt)
+                if is_recoverable_reach_refusal(op, &receipt)
                     || is_self_overlap_occupied(op, args, &receipt, self_pos) =>
             {
                 latest = Ok(receipt);
@@ -360,6 +428,24 @@ mod tests {
     fn run_creative_place_responder_with_budget(
         pos: Value,
         args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_creative_op_responder_with_budget(
+            "mc.place",
+            pos,
+            args,
+            respond,
+            budget,
+            movement_delay,
+        )
+    }
+
+    fn run_creative_op_responder_with_budget(
+        op: &'static str,
+        pos: Value,
+        args: Value,
         mut respond: impl FnMut(&Value) -> Value + Send + 'static,
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
@@ -413,7 +499,7 @@ mod tests {
             // A runnable task prevents Tokio auto-advance while waiting for I/O.
             tokio::time::pause();
             let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
-            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
+            let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
             clock_guard.abort();
@@ -446,9 +532,50 @@ mod tests {
         );
         assert_eq!(
             calls[1]["params"]["args"],
-            json!({"x": 248, "y": 79, "z": 8, "r": 1})
+            json!({"x": 248, "y": 78, "z": 8, "r": 1})
         );
-        assert_eq!(calls[1]["params"]["deadline_s"], 15);
+        assert_eq!(calls[1]["params"]["deadline_s"], 1);
+        assert_eq!(calls[2]["params"]["args"], args);
+    }
+
+    #[test]
+    fn cottage_reaches_interior_before_blocked_overhead_can_time_out() {
+        // Model a straight flight from outside through the east doorway at
+        // (390, 79, 8). This tests ordering, not Fabric pathfinding or raycasts.
+        let args = json!({"x": 388, "y": 78, "z": 8, "block": "minecraft:red_bed"});
+        let mut feet = (392, 79, 8);
+        let start = json!({"x": feet.0, "y": feet.1, "z": feet.2});
+        let (out, calls) = run_creative_place_responder(start, args.clone(), move |req| {
+            if req["method"] == "mc.goto" {
+                let t = &req["params"]["args"];
+                let destination = (
+                    t["x"].as_i64().unwrap(),
+                    t["y"].as_i64().unwrap(),
+                    t["z"].as_i64().unwrap(),
+                );
+                // A blocked flight can consume the entire recovery allowance.
+                // Only the open row below the roof is traversable in this fixture.
+                if !matches!(destination, (387..=389, 79, 8)) {
+                    return json!({"status": "timed_out", "code": "deadline"});
+                }
+                feet = destination;
+                return json!({"status": "done", "code": "arrived",
+                    "evidence": {"pos": {"x": feet.0, "y": feet.1, "z": feet.2}}});
+            }
+            if feet == (388, 79, 8) {
+                json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+            } else {
+                rej("out_of_reach")
+            }
+        });
+        assert_eq!(out["result"]["code"], "placed", "{calls:?}");
+        assert_eq!(calls.len(), 3);
+        assert_eq!(calls[1]["method"], "mc.goto");
+        assert_eq!(
+            calls[1]["params"]["args"],
+            json!({"x": 388, "y": 79, "z": 8, "r": 1})
+        );
+        assert_eq!(calls[2]["method"], "mc.place");
         assert_eq!(calls[2]["params"]["args"], args);
     }
 
@@ -456,29 +583,39 @@ mod tests {
     fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach() {
         let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
         let arrived = json!({"status": "done", "code": "arrived"});
-        let placed = json!({"status": "done", "code": "placed", "evidence": {"completed": 1}});
-        let (out, calls) = run_creative_place_case(
-            Value::Null,
-            args,
-            vec![
-                rej("out_of_reach"),
-                arrived.clone(),
-                rej("out_of_reach"),
-                arrived,
-                placed,
-            ],
-        );
-        assert_eq!(out["result"]["status"], "done");
-        assert_eq!(calls.len(), 5);
-        assert_eq!(
-            calls[1]["params"]["args"],
-            json!({"x": 343, "y": 80, "z": 8, "r": 1})
-        );
-        assert_eq!(
-            calls[3]["params"]["args"],
-            json!({"x": 345, "y": 78, "z": 8, "r": 1})
-        );
-        assert_eq!(calls[3]["params"]["deadline_s"], 15);
+        let mut replies = vec![rej("out_of_reach")];
+        for _ in 0..6 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 15);
+        for (pair, (x, y, z)) in calls[1..].chunks_exact(2).zip([
+            (343, 79, 8),
+            (344, 79, 8),
+            (342, 79, 8),
+            (343, 79, 9),
+            (343, 79, 7),
+            (343, 80, 8),
+            (345, 78, 8),
+        ]) {
+            assert_eq!(pair[0]["method"], "mc.goto");
+            assert_eq!(
+                pair[0]["params"]["args"],
+                json!({"x": x, "y": y, "z": z, "r": 1})
+            );
+            assert_eq!(
+                pair[0]["params"]["deadline_s"],
+                if pair[0]["params"]["args"]["y"] == 79 {
+                    1
+                } else {
+                    15
+                }
+            );
+            assert_eq!(pair[1]["method"], "mc.place");
+            assert_eq!(pair[1]["params"]["args"], args);
+        }
     }
 
     #[test]
@@ -504,12 +641,12 @@ mod tests {
             out["result"]["code"], "placed",
             "recovery must try a viewpoint below the canopy"
         );
-        assert_eq!(calls.len(), 5);
+        assert_eq!(calls.len(), 15);
         assert_eq!(
-            calls[3]["params"]["args"],
+            calls[13]["params"]["args"],
             json!({"x": 346, "y": 78, "z": 8, "r": 1})
         );
-        assert_eq!(calls[4]["params"]["args"], args);
+        assert_eq!(calls[14]["params"]["args"], args);
         assert!(calls.iter().all(|c| c["params"]["body"] == "h_1"));
     }
 
@@ -518,20 +655,20 @@ mod tests {
         let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
         let arrived = json!({"status": "done", "code": "arrived"});
         let mut replies = vec![rej("out_of_reach")];
-        // Real Fabric tree-approach.test.mjs proves that all five elevated
-        // stances are occluded by a completed upper tier, but a low side is not.
-        for _ in 0..5 {
+        // Refuse five interior stances, overhead, then four target-height
+        // sides before allowing the first lower side below the upper tier.
+        for _ in 0..10 {
             replies.extend([arrived.clone(), rej("out_of_reach")]);
         }
         replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
         let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
         assert_eq!(out["result"]["code"], "placed");
-        assert_eq!(calls.len(), 13);
+        assert_eq!(calls.len(), 23);
         assert_eq!(
-            calls[11]["params"]["args"],
+            calls[21]["params"]["args"],
             json!({"x": 345, "y": 77, "z": 8, "r": 1})
         );
-        assert_eq!(calls[12]["params"]["args"], args);
+        assert_eq!(calls[22]["params"]["args"], args);
     }
 
     #[test]
@@ -550,7 +687,7 @@ mod tests {
             std::time::Duration::from_millis(1000),
         );
         assert_eq!(calls.len(), 4);
-        assert_eq!(calls[1]["params"]["deadline_s"], 2);
+        assert_eq!(calls[1]["params"]["deadline_s"], 1);
         assert_eq!(calls[2]["params"]["deadline_s"], 1);
         assert_eq!(calls[3]["params"]["deadline_s"], 1);
     }
@@ -601,11 +738,19 @@ mod tests {
         let (out, calls) = run_creative_place_case(
             Value::Null,
             json!({"x": 344, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"}),
-            vec![rej("out_of_reach"), deadline],
+            vec![
+                rej("out_of_reach"),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline,
+            ],
         );
         assert_eq!(
             calls.len(),
-            2,
+            7,
             "an exhausted flight must return to the planner, not renew its deadline at every fallback"
         );
         // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
@@ -618,6 +763,9 @@ mod tests {
         let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
         let arrived = json!({"status": "done", "code": "arrived"});
         let mut replies = vec![rej("out_of_reach")];
+        for _ in 0..5 {
+            replies.push(json!({"status": "timed_out", "code": "deadline"}));
+        }
         // The owned Fabric fountain-approach test proves these elevated rays
         // are blocked by the completed bowl, while the lower side remains open.
         for _ in 0..5 {
@@ -626,12 +774,104 @@ mod tests {
         replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
         let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
         assert_eq!(out["result"]["code"], "placed");
-        assert_eq!(calls.len(), 13);
+        assert_eq!(calls.len(), 18);
         assert_eq!(
-            calls[11]["params"]["args"],
+            calls[16]["params"]["args"],
             json!({"x": 5, "y": 79, "z": 0, "r": 1})
         );
-        assert_eq!(calls[12]["params"]["args"], args);
+        assert_eq!(calls[17]["params"]["args"], args);
+    }
+
+    fn partial_clear_reach_failure(changed: usize) -> Value {
+        let rows: Vec<Value> = (0..changed)
+            .map(|i| json!({"pos": {"x": i, "y": 80, "z": 0}, "from": "minecraft:stone", "to": "minecraft:air"}))
+            .collect();
+        json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+               "evidence": {"changed": rows, "skipped": [], "completed": changed}})
+    }
+
+    fn run_clear_case(responses: Vec<Value>) -> (Value, Vec<Value>) {
+        let mut idx = 0usize;
+        run_creative_op_responder_with_budget(
+            "mc.clear_area",
+            Value::Null,
+            json!({"x": -61, "y": 79, "z": -3, "x2": -12, "y2": 109, "z2": 46, "floor_y": 79}),
+            move |_| {
+                let r = responses
+                    .get(idx)
+                    .or_else(|| responses.last())
+                    .cloned()
+                    .unwrap();
+                idx += 1;
+                r
+            },
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        )
+    }
+
+    #[test]
+    fn clear_area_recovers_from_partial_progress_out_of_reach_failure() {
+        // Regression (#993): a clear that cleared some cells and then drifted out of
+        // reach used to be returned as `failed`, stalling the level episode.
+        let done = json!({"status": "done", "code": "cleared", "evidence": {"changed": [], "skipped": [], "completed": 4}});
+        let (out, calls) = run_clear_case(vec![
+            partial_clear_reach_failure(3),
+            json!({"status": "done", "code": "arrived"}),
+            done,
+        ]);
+        assert_eq!(out["result"]["status"], "done");
+        let methods: Vec<_> = calls
+            .iter()
+            .map(|c| c["method"].as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(methods, ["mc.clear_area", "mc.goto", "mc.clear_area"]);
+        // Same bounds and floor are re-issued: nothing outside the owner's region.
+        assert_eq!(calls[2]["params"]["args"], calls[0]["params"]["args"]);
+    }
+
+    #[test]
+    fn clear_area_partial_failure_recovery_is_bounded_and_non_reach_never_replays() {
+        let mut responses = Vec::new();
+        for _ in 0..8 {
+            responses.push(partial_clear_reach_failure(3));
+            responses.push(json!({"status": "done", "code": "arrived"}));
+        }
+        responses.push(partial_clear_reach_failure(3));
+        let (out, calls) = run_clear_case(responses);
+        // Every retry stays out of reach: bounded candidate list, last refusal surfaces.
+        assert!(
+            calls.len() < 17,
+            "approach retries must be bounded: {}",
+            calls.len()
+        );
+        assert_eq!(out["result"]["status"], "failed");
+
+        let protected = json!({"status": "failed", "code": "interrupted", "note": "not_in_claim",
+            "evidence": {"changed": [{"pos": {"x": 1, "y": 80, "z": 0}}], "skipped": [], "completed": 1}});
+        let (_, calls) = run_clear_case(vec![protected]);
+        assert_eq!(
+            calls.len(),
+            1,
+            "non-reach partial failures are never replayed"
+        );
+
+        let truncated = json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+            "evidence": {"changed": [], "skipped": [], "completed": 2, "truncated": true}});
+        let (_, calls) = run_clear_case(vec![truncated]);
+        assert_eq!(
+            calls.len(),
+            1,
+            "truncated evidence is uncertain and never replayed"
+        );
+    }
+
+    #[test]
+    fn partial_reach_recovery_is_limited_to_clear_area() {
+        let receipt = json!({"result": partial_clear_reach_failure(2)});
+        assert!(is_recoverable_reach_refusal("mc.clear_area", &receipt));
+        assert!(!is_recoverable_reach_refusal("mc.place", &receipt));
+        assert!(!is_recoverable_reach_refusal("mc.fill_area", &receipt));
     }
 
     #[test]

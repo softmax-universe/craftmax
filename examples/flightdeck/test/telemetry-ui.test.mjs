@@ -4,20 +4,35 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser(respond) {
+function browser({ dom = false, respond } = {}) {
   const nodes = new Map(), spoken = [], requests = [];
   const node = id => {
     if (!nodes.has(id)) {
       const calls = [], handlers = {};
       const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
-      nodes.set(id, { get textContent() { return this.text ?? ''; },
-        set textContent(value) { this.text = value; this.children.length = 0; }, value: '', width: 900, height: 420, calls, handlers,
-        getContext: () => context, setPointerCapture() {}, children: [],
-        append(child) { this.children.push(child); },
+      nodes.set(id, { ...(dom ? element() : plain()), textContent: '', value: '', width: 900, height: 420, calls, handlers,
+        getContext: () => context, setPointerCapture() {},
         addEventListener(type, callback) { handlers[type] = callback; } });
     }
-    return nodes.get(id);
+    const result = nodes.get(id);
+    if (!Object.getOwnPropertyDescriptor(result, 'textContent').get) {
+      Object.defineProperty(result, 'textContent', Object.getOwnPropertyDescriptor(dom ? element() : plain(), 'textContent'));
+    }
+    return result;
   };
+  const plain = () => ({
+    children: [], append(child) { this.children.push(child); },
+    get textContent() { return this.text ?? ''; },
+    set textContent(value) { this.text = value; this.children.length = 0; }
+  });
+  const element = () => ({
+    children: [], style: { setProperty() {} }, attributes: {}, addEventListener() {},
+    setAttribute(key, value) { this.attributes[key] = value; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items; },
+    set textContent(value) { this.children = []; this.text = String(value); },
+    get textContent() { return (this.text ?? '') + this.children.map(c => c.textContent).join(''); }
+  });
   let stream;
   class EventSource {
     constructor() { stream = this; this.listeners = {}; }
@@ -29,7 +44,7 @@ function browser(respond) {
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
     spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node, createElement: () => node(randomUUID()) }, fetch: (...args) => { requests.push(args); if (respond) return respond(...args); throw Error('No telemetry requests allowed'); }
+    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : { createElement: () => node(randomUUID()) }) }, fetch: (...args) => { requests.push(args); if (respond) return respond(...args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -38,6 +53,34 @@ function browser(respond) {
     retention: { per_panel: 128, scope: 'daemon_process' }
   });
   return { node, stream, event, snapshot, spoken, requests, deck };
+}
+
+for (const type of ['action', 'build-plan']) {
+  for (const reason of ['  skill blocked: <script>unsafe</script>  ', undefined, '', '   ', 42]) {
+    test(`refused ${type} renders inline reason or default (${JSON.stringify(reason)})`, () => {
+      const ui = browser({ dom: true });
+      const args = { status: 'refused', intent: 'Build tower', reason };
+      const expected = 'Plan refused by safety/skill validator' +
+        (typeof reason === 'string' && reason.trim() ? `: ${reason.trim()}` : '');
+      ui.event(type, { capability: 'product.report', args }, 1);
+      assert.equal(ui.node('mission-phase').textContent, 'blocked');
+      assert.equal(ui.node('mission-thought').textContent, expected);
+      const row = ui.node('chat-feed').children[0];
+      assert.equal(row.attributes['data-tone'], 'error');
+      assert.equal(row.children[0].textContent, `◆ refused #1 · ${expected}`);
+      assert.ok(row.children[1].textContent.includes(expected));
+      assert.equal(ui.deck.projection.trouble.status, 'refused');
+      assert.equal(ui.deck.projection.trouble.intent, 'Build tower');
+      assert.equal(ui.deck.projection.trouble.reason, typeof reason === 'string' && reason.trim() || undefined);
+      ui.event(type, { capability: 'product.report', args: { status: 'refused' } }, 2);
+      assert.equal(ui.node('mission-thought').textContent, 'Plan refused by safety/skill validator');
+      assert.equal(ui.deck.projection.trouble.reason, undefined);
+      ui.snapshot(3);
+      assert.equal(ui.node('mission-thought').textContent, '');
+      assert.equal(ui.deck.projection.trouble, null);
+      assert.equal(ui.requests.length, 0);
+    });
+  }
 }
 
 test('served UI paints bounded spatial cubes, rotates and zooms without commands', () => {
@@ -308,7 +351,7 @@ test('overlapping parts can be blocked while the whole task remains restorable',
 });
 
 test('live Creative work, part request, confirmed voxel patch, task eligibility and capability loss', async () => {
-  const ui = browser(() => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }));
+  const ui = browser({ respond: () => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }) });
   const box = ui.node('creative-undo');
   const pos = { x: 1, y: 67, z: 3 };
   const parts = ['Roof', 'Walls'].map(part => ({

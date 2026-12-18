@@ -10,7 +10,9 @@ public final class StructureQuery {
     private static final Set<String> TERRAIN = Set.of("minecraft:grass_block", "minecraft:dirt",
         "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:podzol", "minecraft:mycelium",
         "minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:stone",
-        "minecraft:deepslate", "minecraft:bedrock", "minecraft:netherrack", "minecraft:end_stone");
+        "minecraft:deepslate", "minecraft:bedrock", "minecraft:netherrack", "minecraft:end_stone",
+        "minecraft:granite", "minecraft:diorite", "minecraft:andesite", "minecraft:tuff",
+        "minecraft:calcite", "minecraft:clay", "minecraft:mud", "minecraft:moss_block");
     private static final int[][] FACES = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
     private StructureQuery() {}
 
@@ -30,7 +32,7 @@ public final class StructureQuery {
     private static String read(Port port, Cell p) {
         return port.available(p.x,p.y,p.z) ? port.solidBlock(p.x,p.y,p.z) : null;
     }
-    /** One shared distinct-cell budget includes seed selection, floor search, air and boundaries. */
+    /** One shared distinct-cell budget includes seed selection, air and boundaries. */
     private static final class BoundedPort implements Port {
         private record Sample(boolean available, String block) {}
         private final Port source;
@@ -63,21 +65,9 @@ public final class StructureQuery {
             return empty(port.incomplete);
         String seedBlock = read(port,seed);
         if (seedBlock == null || heuristicFloor && TERRAIN.contains(seedBlock)) return empty(port.incomplete);
-        // Default is deliberately a terrain-material heuristic, not a natural-ground oracle.
-        // Callers must supply a confirmed floor for demolition, stone buildings or slopes.
-        boolean incomplete = port.incomplete;
-        if (floor == null) {
-            incomplete=true;
-            floor = (int)Math.max(Integer.MIN_VALUE,(long)seed.y-MAX_OFFSET);
-            for (long y=(long)seed.y-1; y>=floor; y--) {
-                Cell p = new Cell(seed.x,(int)y,seed.z);
-                if (!port.available(p.x,p.y,p.z)) { incomplete=true; break; }
-                if (TERRAIN.contains(Objects.toString(port.solidBlock(p.x,p.y,p.z),""))) {
-                    floor=(int)y; incomplete=port.incomplete; break;
-                }
-            }
-        }
-        return flood(seed, floor, port, incomplete, heuristicFloor);
+        // Default is a local terrain-material boundary, not a single horizontal floor.
+        // Callers must still supply a confirmed floor for demolition or stone buildings.
+        return flood(seed, floor, port, port.incomplete, heuristicFloor);
     }
     private static Cell nearest(Cell feet, Integer floor, Port port, boolean skipTerrain) {
         List<Cell> candidates = new ArrayList<>();
@@ -105,23 +95,28 @@ public final class StructureQuery {
         return Math.abs((long)a.x-b.x)<=radius && Math.abs((long)a.y-b.y)<=radius
             && Math.abs((long)a.z-b.z)<=radius;
     }
-    private static Map<String,Object> flood(Cell seed, int floor, Port port, boolean truncated, boolean skipTerrain) {
+    private static Map<String,Object> flood(Cell seed, Integer floor, Port port, boolean truncated, boolean heuristicFloor) {
         ArrayDeque<Cell> queue = new ArrayDeque<>(); Set<Cell> seen = new HashSet<>();
         queue.add(seed); seen.add(seed);
         int count=0, minX=seed.x,minY=seed.y,minZ=seed.z,maxX=seed.x,maxY=seed.y,maxZ=seed.z;
         Map<String,Integer> materials = new TreeMap<>();
+        boolean sawTerrain = false;
         while (!queue.isEmpty()) {
             Cell p=queue.removeFirst();
             if (!port.available(p.x,p.y,p.z)) { truncated=true; continue; }
             String block=port.solidBlock(p.x,p.y,p.z);
-            if (block==null || skipTerrain && TERRAIN.contains(block)) continue;
+            if (TERRAIN.contains(Objects.toString(block,""))) {
+                sawTerrain = true;
+                if (heuristicFloor) continue;
+            }
+            if (block==null) continue;
             count++; materials.merge(block,1,Integer::sum);
             minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);minZ=Math.min(minZ,p.z);
             maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);maxZ=Math.max(maxZ,p.z);
             for (int[] face:FACES) {
                 long x=(long)p.x+face[0],y=(long)p.y+face[1],z=(long)p.z+face[2];
-                if (y<=floor) continue; // Excluded plane is never checked or read.
-                if (x<Integer.MIN_VALUE || x>Integer.MAX_VALUE || y>Integer.MAX_VALUE
+                if (floor != null && y<=floor) continue; // Excluded plane is never checked or read.
+                if (x<Integer.MIN_VALUE || x>Integer.MAX_VALUE || y<Integer.MIN_VALUE || y>Integer.MAX_VALUE
                     || z<Integer.MIN_VALUE || z>Integer.MAX_VALUE) { truncated=true;continue; }
                 Cell next=new Cell((int)x,(int)y,(int)z);
                 if (!within(next,seed,MAX_OFFSET)) { truncated=true;continue; }
@@ -130,6 +125,7 @@ public final class StructureQuery {
                 seen.add(next);queue.addLast(next);
             }
         }
+        truncated |= (heuristicFloor && !sawTerrain);
         if(count==0) return empty(truncated);
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("what","structure");result.put("found",true);

@@ -270,6 +270,7 @@ pub(crate) async fn pump(
                             program::actor_outcome("rejected", Some("missing_program"), json!({}))
                         }
                     };
+                    await_post_result_state(&t, &outcome).await;
                     let _ = api
                         .product_event(
                             BODY,
@@ -298,6 +299,7 @@ pub(crate) async fn pump(
                     }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
+                await_post_result_state(&t, &outcome).await;
                 let _ = api
                     .product_event(
                         BODY,
@@ -307,6 +309,36 @@ pub(crate) async fn pump(
                     )
                     .await;
             });
+        }
+    }
+}
+/// After a `done` result, the Fabric `mc.state` that clears the body's task may still be
+/// in flight. Give it a short bounded window so the receipt's observation flush carries
+/// post-action coordinates. Fixtures without `seq` pay nothing.
+async fn await_post_result_state(t: &Shared, outcome: &Value) {
+    const STEP: Duration = Duration::from_millis(10);
+    const MAX_WAIT: Duration = Duration::from_millis(75);
+    if program::receipt_status(outcome) != Some("done") {
+        return;
+    }
+    let seq_at_result = t.lock().ok().and_then(|t| t.state["seq"].as_u64());
+    let has_active_task = t
+        .lock()
+        .ok()
+        .is_some_and(|t| t.state["data"]["task"].is_string());
+    let Some(seq_at_result) = seq_at_result.filter(|_| has_active_task) else {
+        return;
+    };
+    let mut waited = Duration::ZERO;
+    while waited < MAX_WAIT {
+        let step = STEP.min(MAX_WAIT - waited);
+        tokio::time::sleep(step).await;
+        waited += step;
+        if t.lock()
+            .ok()
+            .is_none_or(|t| t.state["seq"].as_u64() != Some(seq_at_result))
+        {
+            break;
         }
     }
 }
@@ -322,15 +354,18 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
     {
         evidence.insert("truncated".into(), json!(true));
         let keys = [
-            "blocks", "entities", "changed", "placed", "cleared", "items", "scan", "near",
-            "skipped",
+            // Prefer confirmed mutation evidence over redundant query/skip detail:
+            // world memory learns builds from changed/placed/cleared cells.
+            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
         ];
         while outcome.to_string().len() > MAX_RECEIPT_BYTES {
             let Some(target_key) = keys.iter().find(|&&k| {
                 outcome
                     .pointer(&format!("/result/evidence/{k}"))
                     .and_then(Value::as_array)
-                    .is_some_and(|a| !a.is_empty())
+                    .is_some_and(|a| {
+                        !a.is_empty() && !(k == "skipped" && a == &[json!({"code": "truncated"})])
+                    })
             }) else {
                 break;
             };
@@ -349,7 +384,6 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
             arr.truncate(keep);
             if *target_key == "skipped" && arr.is_empty() {
                 arr.push(json!({"code": "truncated"}));
-                break;
             }
         }
     }
@@ -462,6 +496,52 @@ mod tests {
         let compact = compact_receipt(outcome);
         assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
         assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["result"]["evidence"]["truncated"], true);
+    }
+    #[test]
+    fn compact_fill_receipt_keeps_confirmed_changes_for_world_memory() {
+        let changed = json!([{"pos":{"x":390,"y":78,"z":8},
+            "from":"minecraft:air","to":"minecraft:cobblestone"}]);
+        let skipped: Vec<Value> = (0..300)
+            .map(|x| json!({"pos":{"x":x,"y":78,"z":8},"code":"already_correct"}))
+            .collect();
+        let outcome = json!({"source":"adapter","result":{"status":"done",
+            "code":"area_filled","evidence":{"changed":changed,"skipped":skipped}}});
+        assert!(outcome.to_string().len() > MAX_RECEIPT_BYTES);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert_eq!(compact["result"]["evidence"]["changed"], changed);
+        assert_eq!(compact["truncated"], true);
+        assert_eq!(compact["result"]["evidence"]["truncated"], true);
+        assert!(
+            !compact["result"]["evidence"]["skipped"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+    #[test]
+    fn compact_fill_receipt_bounds_large_mutations_after_skipped_sentinel() {
+        let changed: Vec<Value> = (0..300)
+            .map(|x| {
+                json!({"pos":{"x":x,"y":78,"z":8},
+                "from":"minecraft:air","to":"minecraft:cobblestone"})
+            })
+            .collect();
+        let compact = compact_receipt(json!({"source":"adapter","result":{
+            "status":"done","code":"area_filled","evidence":{
+                "changed":changed,"skipped":[{"code":"already_correct"}]}}}));
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert!(
+            !compact["result"]["evidence"]["changed"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            compact["result"]["evidence"]["skipped"],
+            json!([{"code":"truncated"}])
+        );
         assert_eq!(compact["result"]["evidence"]["truncated"], true);
     }
     #[test]
