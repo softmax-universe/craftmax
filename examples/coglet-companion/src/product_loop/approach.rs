@@ -136,6 +136,22 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     })
 }
 
+/// The bound body's `body.appeared` capability: the adapter owns single-block approach.
+fn body_auto_approaches_block(telemetry: &Shared) -> bool {
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
+    let Some(body_id) = t.binding["body"].as_str() else {
+        return false;
+    };
+    t.bodies
+        .as_array()
+        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
+        .and_then(|body| body.pointer("/data/capabilities/auto_approach_block"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
     let Ok(t) = telemetry.lock() else {
         return false;
@@ -394,6 +410,10 @@ async fn call_with_approach_budget(
     if !is_creative_sandbox(telemetry) {
         return Ok(first_receipt);
     }
+    if matches!(op, "mc.place" | "mc.dig") && body_auto_approaches_block(telemetry) {
+        // The adapter's BlockApproach already searched stances; a Rust retry would only repeat it.
+        return Ok(first_receipt);
+    }
     let mut self_pos = current_self_pos(telemetry);
     let reach = is_recoverable_reach_refusal(op, &first_receipt);
     let self_overlap = is_self_overlap_occupied(op, args, &first_receipt, self_pos);
@@ -545,6 +565,18 @@ async fn call_with_approach_budget(
     } else {
         interior_probes
     };
+    // #1143: for a single-block placement the overhead stance is the last
+    // full-length flight. Lateral and lower fallbacks after it are bounded
+    // too, so one blocked side flight cannot spend the shared allowance and
+    // starve the opposite side or the room below (upper-story air cut).
+    let bounded_tail_from = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        Some(short_probes + 1)
+    } else {
+        None
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -553,10 +585,14 @@ async fn call_with_approach_budget(
     'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let probe = index < short_probes;
-        let flight_seconds = remaining
-            .as_secs_f64()
-            .ceil()
-            .min(if probe { 1.0 } else { 15.0 }) as u64;
+        let bounded_tail = bounded_tail_from.is_some_and(|from| index >= from);
+        let flight_seconds = remaining.as_secs_f64().ceil().min(if probe {
+            1.0
+        } else if bounded_tail {
+            3.0
+        } else {
+            15.0
+        }) as u64;
         if flight_seconds == 0 {
             break;
         }
@@ -596,7 +632,7 @@ async fn call_with_approach_budget(
             body = current;
         };
         if receipt_status(&moved) == Some("timed_out") {
-            if probe {
+            if probe || bounded_tail {
                 continue;
             }
             // A spent approach deadline is the end of this recovery attempt, not

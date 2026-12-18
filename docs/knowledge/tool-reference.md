@@ -2284,6 +2284,9 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
         "block": {
           "$ref": "../defs.json#/$defs/resource_id"
         },
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
         "face": {
           "enum": [
             "top",
