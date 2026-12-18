@@ -32,6 +32,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricState.Helper helper;
     final net.minecraft.world.entity.Mob entity;
     final FabricCargo cargo;
+    final FabricNaturalResources resources = new FabricNaturalResources(this);
     final FabricGroundNavigation navigation;
     final FabricReflexes reflexes;
     FabricGolemRig rig;
@@ -112,6 +113,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             return;
         }
         if(admitting) { done.accept(Result.rejected("busy","submission already in admission")); return; }
+        if(runner.activeId()==null)resources.reset();
         long admittedGeneration=generation;
         admitting=true; admissionCancellation=null;
         try {
@@ -307,11 +309,23 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             case "east" -> List.of(Direction.WEST); case "west" -> List.of(Direction.EAST);
             default -> List.of(Direction.values());
         };
+        BlockPos fallback = null;
         for (Direction d : directions) {
             BlockPos s = p.relative(d);
-            if (claimed(s) && level().getBlockState(s).isFaceSturdy(level(), s, d.getOpposite())) return s;
+            if (!claimed(s)) continue;
+            BlockState state = level().getBlockState(s);
+            if (!state.isFaceSturdy(level(), s, d.getOpposite())) continue;
+            if (!interactive(state)) return s;
+            if (fallback == null) fallback = s;
         }
-        return null;
+        return fallback;
+    }
+    static boolean interactive(BlockState state) {
+        String id = blockId(state);
+        return state.hasBlockEntity() || id.matches(".*(?:door|gate|button|lever|crafting_table|anvil|loom|grindstone|stonecutter|cartography_table|smithing_table|note_block|jukebox|bed)$");
+    }
+    @Override public boolean selfOverlap(Action a) {
+        return entity.getBoundingBox().intersects(new AABB(at(a)));
     }
     @Override public boolean clearAir(Action a) {
         BlockPos p = at(a);
@@ -338,6 +352,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (original != null && !current.toString().equals(original)) return "target_changed";
         if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
         if (a.op().equals("mc.dig")) {
+            if(Boolean.TRUE.equals(a.args().get("naturalOnly")) && !FabricNaturalResources.natural(current))return "protected";
+            String rail = resources.check(a.id(),p,current);
+            if (rail != null) return rail;
             if (runtime.creativeHelper) {
                 if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {
