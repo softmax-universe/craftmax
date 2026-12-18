@@ -3,6 +3,39 @@
 Pure Minecraft policy, architecture planning and receipt projection. The host
 and adapter retain all world-effect authority.
 
+## Planner-owned completion requirements
+
+Construction decisions declare `completion_requirements` from `active_request`,
+not a keyword interpreter: `[{"name":"door","any_of":["minecraft:spruce_door"]}]`.
+The planner interprets language, exclusions, materials and requested features
+(including roofs and furnishings); `[]` explicitly declares no separate feature
+requirements. Missing/null declarations block construction completion. This is
+independent of the advisory `build_brief`. Requirements are bounded (32 names,
+16 exact non-air registry IDs per name), append-only within a goal, retained on
+confirmation/continuation and additive steering, and reset on goal replacement.
+Old stored jobs with no declaration must declare requirements before completing.
+
+Only current, explicitly verified, complete placement receipts from the adapter,
+coordinator or actor supply evidence. Exact registry IDs come from
+`result.evidence.changed[].to` with integer `pos` coordinates, never planned
+arguments, notes or status prose. Compaction retains the validated
+`confirmed_blocks` fact separately from lossy arguments/prompt summaries; repeated
+compaction and continuation preserve it. Missing evidence on a `done` claim gets
+at most two corrective planner rounds, then `needs_help`; no builder or fallback
+recipe is dispatched by the gate.
+
+This necessary material-presence check does **not** prove quantities, geometry,
+placement location, usability or continued world presence after later edits.
+The planner must still inspect its work, and the independent build verifier is
+unchanged and authoritative for physical acceptance. Upstream Coglet's pinned
+`sdk/fast-loop/src/policy.rs` already owns generic prediction/receipt verification;
+this module adds only the Minecraft registry/changed-cell projection, not a new
+engine, memory system, or runtime. No Coglet pin change is needed.
+
+Offline regressions: `cargo test --locked -p craftmax-minecraft-product` (including
+`cottage_features` and `completion_requirements`). Authored decisions and receipts
+prove the contract, not live model planning or Fabric build quality.
+
 ## Deterministic blueprint and feasibility planning
 
 `architecture::Blueprint` compiles facing-rotated relative clear/place volumes,

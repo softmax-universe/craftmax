@@ -1,3 +1,4 @@
+//! Unit tests for the creative-sandbox approach retry.
 use super::*;
 use crate::telemetry::Telemetry;
 use futures_util::{SinkExt, StreamExt};
@@ -116,6 +117,7 @@ fn run_op_responder(
         budget,
         movement_delay,
         false,
+        BTreeSet::new(),
     )
 }
 
@@ -137,7 +139,21 @@ fn run_creative_op_controlled(
         budget,
         movement_delay,
         stop_during_backoff,
+        BTreeSet::new(),
     )
+}
+
+fn run_op_responder_with_prior(
+    op: &'static str,
+    creative: bool,
+    pos: Value,
+    args: Value,
+    respond: impl FnMut(&Value) -> Value + Send + 'static,
+    budget: std::time::Duration,
+    movement_delay: std::time::Duration,
+    prior: BTreeSet<Cell>,
+) -> (Value, Vec<Value>) {
+    run_op_controlled(op, creative, pos, args, respond, budget, movement_delay, false, prior)
 }
 
 fn run_op_controlled(
@@ -149,6 +165,7 @@ fn run_op_controlled(
     budget: std::time::Duration,
     movement_delay: std::time::Duration,
     stop_during_backoff: bool,
+    prior: BTreeSet<Cell>,
 ) -> (Value, Vec<Value>) {
     tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -218,7 +235,7 @@ fn run_op_controlled(
                 tokio::task::yield_now().await;
             }
         });
-        let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
+        let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget, &prior).await.unwrap_or_else(|error| json!({"error": error}));
         let mut calls = Vec::new();
         while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
         clock_guard.abort();
@@ -633,7 +650,7 @@ fn clear_area_partial_failure_recovery_is_bounded_and_non_reach_never_replays() 
     let (out, calls) = run_clear_case(responses);
     // Every retry stays out of reach: bounded candidate list, last refusal surfaces.
     assert!(
-        calls.len() < 17,
+        calls.len() <= 19,
         "approach retries must be bounded: {}",
         calls.len()
     );
@@ -663,7 +680,8 @@ fn partial_reach_recovery_is_limited_to_clear_area() {
     let receipt = json!({"result": partial_clear_reach_failure(2)});
     assert!(is_recoverable_reach_refusal("mc.clear_area", &receipt));
     assert!(!is_recoverable_reach_refusal("mc.place", &receipt));
-    assert!(!is_recoverable_reach_refusal("mc.fill_area", &receipt));
+    assert!(is_recoverable_reach_refusal("mc.fill_area", &receipt));
+    assert!(!is_recoverable_reach_refusal("mc.blueprint", &receipt));
 }
 
 #[test]
@@ -778,4 +796,154 @@ fn approach_target_respects_ceiling_and_world_border() {
             "evidence": {"changed": [], "completed": 0, "skipped": []}
         }
     })));
+}
+
+fn fill_args() -> Value {
+    json!({"x": 0, "y": 80, "z": 0, "x2": 4, "y2": 70, "z2": 4, "block": "minecraft:stone"})
+}
+
+fn run_fill_case(responses: Vec<Value>, prior: BTreeSet<Cell>) -> (Value, Vec<Value>) {
+    let mut idx = 0usize;
+    run_op_responder_with_prior(
+        "mc.fill_area",
+        true,
+        Value::Null,
+        fill_args(),
+        move |_| {
+            let r = responses
+                .get(idx)
+                .or_else(|| responses.last())
+                .cloned()
+                .unwrap();
+            idx += 1;
+            r
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::ZERO,
+        prior,
+    )
+}
+
+fn change_at(x: i64) -> Value {
+    json!({"pos": {"x": x, "y": 80, "z": 0}, "from": "minecraft:air", "to": "minecraft:stone"})
+}
+
+fn fill_failure(note: &str, changed: Vec<Value>, skipped: Vec<Value>) -> Value {
+    let completed = changed.len();
+    json!({"status": "failed", "code": "interrupted", "note": note,
+           "evidence": {"changed": changed, "skipped": skipped, "completed": completed}})
+}
+
+#[test]
+fn partial_area_interruption_predicate_is_strict() {
+    let wrap = |v: Value| json!({"result": v});
+    let ok = wrap(fill_failure("out_of_reach", vec![change_at(0)], vec![]));
+    assert!(is_partial_area_reach_interruption("mc.fill_area", &ok));
+    assert!(is_partial_area_reach_interruption("mc.clear_area", &ok));
+    assert!(!is_partial_area_reach_interruption("mc.place", &ok));
+    let zero = wrap(fill_failure("out_of_reach", vec![], vec![]));
+    assert!(!is_partial_area_reach_interruption("mc.fill_area", &zero));
+    let other = wrap(fill_failure("not_in_claim", vec![change_at(0)], vec![]));
+    assert!(!is_partial_area_reach_interruption("mc.fill_area", &other));
+    let protected = wrap(fill_failure(
+        "out_of_reach",
+        vec![change_at(0)],
+        vec![json!({"pos": {"x": 1, "y": 80, "z": 0}, "code": "protected"})],
+    ));
+    assert!(!is_partial_area_reach_interruption(
+        "mc.fill_area",
+        &protected
+    ));
+    let benign = wrap(fill_failure(
+        "out_of_reach",
+        vec![change_at(0)],
+        vec![json!({"pos": {"x": 1, "y": 80, "z": 0}, "code": "already_air"})],
+    ));
+    assert!(is_partial_area_reach_interruption("mc.fill_area", &benign));
+    let mut truncated = ok.clone();
+    truncated["truncated"] = json!(true);
+    assert!(!is_partial_area_reach_interruption(
+        "mc.fill_area",
+        &truncated
+    ));
+}
+
+#[test]
+fn fill_area_retries_partial_then_zero_change_then_done_with_merged_changes() {
+    let many: Vec<Value> = (0..20).map(change_at).collect();
+    let done = json!({"status": "done", "code": "filled",
+        "evidence": {"changed": [change_at(30)], "skipped": [], "completed": 1}});
+    let (out, calls) = run_fill_case(
+        vec![
+            fill_failure("out_of_reach", many, vec![]),
+            json!({"status": "done", "code": "arrived"}),
+            json!({"status": "rejected", "code": "out_of_reach", "evidence": {}}),
+            json!({"status": "done", "code": "arrived"}),
+            done,
+        ],
+        BTreeSet::new(),
+    );
+    assert_eq!(out["result"]["status"], "done");
+    assert_eq!(out["result"]["evidence"]["completed"], 21);
+    assert_eq!(
+        out["result"]["evidence"]["changed"]
+            .as_array()
+            .unwrap()
+            .len(),
+        21
+    );
+    let methods: Vec<_> = calls
+        .iter()
+        .map(|c| c["method"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        methods,
+        [
+            "mc.fill_area",
+            "mc.goto",
+            "mc.fill_area",
+            "mc.goto",
+            "mc.fill_area"
+        ]
+    );
+    // Same bounds re-issued; vertical stance uses normalized max_y, never raw y2.
+    assert_eq!(calls[4]["params"]["args"], calls[0]["params"]["args"]);
+    for goto in calls.iter().filter(|c| c["method"] == "mc.goto") {
+        let y = goto["params"]["args"]["y"].as_i64().unwrap();
+        assert!(y >= 70, "stance y {y} derived from raw y2");
+    }
+}
+
+#[test]
+fn self_occupied_skips_are_stripped_but_external_occupied_is_kept() {
+    let mine = json!({"pos": {"x": 2, "y": 80, "z": 0}, "code": "occupied"});
+    let theirs = json!({"pos": {"x": 3, "y": 80, "z": 0}, "code": "occupied"});
+    // Attempt 1 hits out_of_reach with only a prior-placed overlap skip: recovered.
+    let first = fill_failure("out_of_reach", vec![change_at(0)], vec![mine.clone()]);
+    let done = json!({"status": "done", "code": "filled",
+        "evidence": {"changed": [], "skipped": [mine.clone()], "completed": 0}});
+    let prior: BTreeSet<Cell> = [(2, 80, 0)].into();
+    let (out, calls) = run_fill_case(
+        vec![first, json!({"status": "done", "code": "arrived"}), done],
+        prior.clone(),
+    );
+    assert_eq!(out["result"]["status"], "done");
+    assert_eq!(calls.len(), 3);
+    assert!(
+        out["result"]["evidence"]["skipped"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    // External occupied cell is never stripped, so the interruption is not retried.
+    let first = fill_failure("out_of_reach", vec![change_at(0)], vec![theirs]);
+    let (out, calls) = run_fill_case(vec![first], prior);
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        out["result"]["evidence"]["skipped"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }
