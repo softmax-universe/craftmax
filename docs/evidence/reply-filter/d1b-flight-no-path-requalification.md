@@ -54,3 +54,12 @@ invocation. Main's #1049 rows remain in Git at
 `506d25a0a:docs/evidence/reply-filter/d1b-product-stories.jsonl` and are retained
 by a historical exact-source test entry. No assertion, threshold or safety gate
 changed.
+## Conflict-only integration of main 7c61708a5
+
+Both prior captures remain at their original Git revisions (20a654203 and
+7c61708a5), with historical tests. Rebuilt the integrated adapter and ran
+`d1b-7c61708a-integration-capture.mjs` serially against a fresh owned Paper
+26.4 fixture with `CRAFTMAX_FILL_AREA=true`. All six public CLI executions
+exited 0, empty stderr, and passed `checkStoryExecution`; the 827-file source
+manifest stayed unchanged. Elapsed seconds: 164.921, 162.928, 12.697, 12.302,
+2.195, 2.239. Fixture teardown succeeded. No feature logic or thresholds changed.

@@ -2,6 +2,7 @@
 //! columns descending to intact solids (preserving buried caves), and fills valleys bottom-up.
 use super::program::{actor_outcome, dispatch_checked_step, slice_clear_area_parcels};
 use super::{AtomicBool, Fabric, Shared, Value, json};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct LevelSpec {
@@ -203,6 +204,7 @@ pub(super) async fn run(
             total_steps,
             cells_changed,
             &["already_air", "filtered"],
+            &BTreeSet::new(),
             action,
             telemetry,
             paused,
@@ -245,6 +247,7 @@ pub(super) async fn run(
                 total_steps,
                 cells_changed,
                 &["already_air", "filtered"],
+                &BTreeSet::new(),
                 action,
                 telemetry,
                 paused,
@@ -306,6 +309,7 @@ pub(super) async fn run(
                     total_steps,
                     cells_changed,
                     &["occupied"],
+                    &BTreeSet::new(),
                     action,
                     telemetry,
                     paused,
@@ -366,6 +370,7 @@ pub(super) async fn run(
                     total_steps,
                     cells_changed,
                     &["already_air", "filtered"],
+                    &BTreeSet::new(),
                     action,
                     telemetry,
                     paused,
