@@ -153,4 +153,18 @@ class AreaApproachWorkTest {
         assertFalse(w.moves.isEmpty());
         assertEquals(1,w.results.getFirst().evidence().get("completed"));
     }
+    @Test void lowCeilingHallwayWallCellIsApproachedFromStanceBelowTarget() {
+        // An enclosed hallway can leave only a stance one block below a wall
+        // target with line of sight; it must be an approach candidate.
+        Vec3 below=new Vec3(2.5,.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public String observeCheckFrom(Action a,Vec3 feet){
+                return feet.distance(below)<.001?null:"out_of_reach";
+            }
+        };
+        w.at=new Vec3(2.5,.1,3.5);
+        w.submit(new Action("below","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        assertEquals("area_cleared",w.results.getFirst().code());
+        assertTrue(below.distance(w.moves.getLast())<.001);
+    }
 }
