@@ -172,6 +172,27 @@ class FabricPlacementRailsTest {
         resources.reset();
         assertEquals("protected",resources.check("pillar",f.target,world.get(f.target)));
     }
+    @Test void naturalOreDoesNotStopLevelingButCraftedMineralBlocksRemainProtected() {
+        for(var ore:List.of(Blocks.COAL_ORE,Blocks.IRON_ORE,Blocks.COPPER_ORE,Blocks.GOLD_ORE,
+            Blocks.REDSTONE_ORE,Blocks.EMERALD_ORE,Blocks.LAPIS_ORE,Blocks.DIAMOND_ORE,
+            Blocks.DEEPSLATE_COAL_ORE,Blocks.DEEPSLATE_IRON_ORE,Blocks.DEEPSLATE_COPPER_ORE,
+            Blocks.DEEPSLATE_GOLD_ORE,Blocks.DEEPSLATE_REDSTONE_ORE,Blocks.DEEPSLATE_EMERALD_ORE,
+            Blocks.DEEPSLATE_LAPIS_ORE,Blocks.DEEPSLATE_DIAMOND_ORE,
+            Blocks.NETHER_GOLD_ORE,Blocks.NETHER_QUARTZ_ORE,Blocks.ANCIENT_DEBRIS)) {
+            world.clear();world.put(f.target,ore.defaultBlockState());
+            var dig=new Action("ore","mc.dig","h_native",60,Map.of("x",f.target.getX(),
+                "y",f.target.getY(),"z",f.target.getZ(),"naturalOnly",true));
+            assertTrue(FabricNaturalResources.natural(world.get(f.target)),ore.toString());
+            assertNull(body.resources.check(dig.id(),f.target,world.get(f.target)),ore.toString());
+            world.put(f.target.above(),ore.defaultBlockState());
+            world.put(f.target,Blocks.STONE.defaultBlockState());
+            assertNull(body.resources.check(dig.id(),f.target,world.get(f.target)),"ore above: "+ore);
+        }
+        for(var crafted:List.of(Blocks.IRON_BLOCK,Blocks.GOLD_BLOCK,Blocks.DIAMOND_BLOCK)) {
+            world.clear();world.put(f.target,crafted.defaultBlockState());
+            assertFalse(FabricNaturalResources.natural(world.get(f.target)),crafted.toString());
+        }
+    }
     @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
         for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,
             Blocks.PINK_PETALS,Blocks.PEONY,Blocks.ROSE_BUSH,Blocks.LILAC,Blocks.SUNFLOWER,
