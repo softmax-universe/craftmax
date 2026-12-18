@@ -149,7 +149,7 @@ pub(super) async fn hud(
     }
 }
 
-pub(super) fn transcribe(wav: Bytes) -> Result<String> {
+pub(super) fn transcribe(wav: Bytes, model: String) -> Result<String> {
     let endpoint = if let Some(endpoint) = non_empty_env("CRAFTMAX_MODEL_URL") {
         let base = endpoint
             .strip_suffix("/chat/completions")
@@ -166,7 +166,7 @@ pub(super) fn transcribe(wav: Bytes) -> Result<String> {
     let mut transport = WavTranscriber::new(
         WavTranscriberConfig {
             endpoint,
-            model: "whisper-1".into(),
+            model,
             secret_name: "craftmax-model".into(),
             max_wav_bytes: 24_000_000,
             timeout: Duration::from_secs(50),
@@ -355,7 +355,8 @@ pub(super) async fn stt(State(api): State<Api>, headers: HeaderMap, wav: Bytes) 
     {
         return refusal(StatusCode::CONFLICT, error);
     }
-    let text = match tokio::task::spawn_blocking(move || transcribe(wav)).await {
+    let model = api.settings.active().wav_stt_model;
+    let text = match tokio::task::spawn_blocking(move || transcribe(wav, model)).await {
         Ok(Ok(text)) => text,
         Ok(Err(error)) => return refusal(StatusCode::SERVICE_UNAVAILABLE, error),
         Err(_) => {
