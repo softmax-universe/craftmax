@@ -6,6 +6,34 @@ mod common;
 use common::MemoryHost;
 
 #[test]
+fn admission_reply_precedes_held_planner_without_claiming_completion() {
+    let mut h = MemoryHost::default();
+    let corr = "3".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"come here", "admission_reply":"I'm checking that now."}), &corr).unwrap();
+    let replies: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(replies.len(), 1, "reply must not await model.result");
+    assert_eq!(replies[0].args["text"].as_text(), Some("I'm checking that now."));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true);
+    assert_eq!(prompt["concierge_reply"], "I'm checking that now.");
+    h.event(USER, "user.request", json!({"intent":"come here", "admission_reply":"I'm checking that now."}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "duplicate admission never repeats speech");
+    assert_eq!(h.models.len(), 1);
+    assert!(h.event(USER, "user.request", json!({"intent":"another request", "admission_reply":"I'm checking that now."}), &"4".repeat(32)).is_err());
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "busy rejection cannot speak");
+}
+
+#[test]
+fn already_spoken_concierge_reply_is_not_repeated_by_admission() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"come here", "concierge_reply":"Coming over.", "admission_reply":"I'm checking that now."}), &"5".repeat(32)).unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_reply"], "Coming over.");
+}
+
+#[test]
 fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
@@ -27,11 +55,88 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
         h.event(BODY,"body.receipt",json!({"action_id":a.id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"done\"}}"}),&corr).unwrap();
     }
     let req=h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let replies:Vec<_>=h.actions.iter().filter(|a|a.capability=="face.say").collect();
     assert_eq!(replies.len(),1);
     assert_eq!(replies[0].args["text"].as_text(),Some("Five jumps complete."));
     h.event(USER,"user.request",json!({"intent":"Come here"}),&"2".repeat(32)).unwrap();
     let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["concierge_acked"],false,"ack never leaks to next turn");
+}
+fn fast_request(h: &mut MemoryHost) -> String {
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"hello", "fast_concierge":true}), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    h.models.last().unwrap().id.clone()
+}
+
+#[test]
+fn fast_answer_speaks_once_without_slow_or_body() {
+    let mut h = MemoryHost::default();
+    let id = fast_request(&mut h);
+    let payload = json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Hello!"}).to_string()});
+    h.event(PLANNER, "model.result", payload.clone(), &"1".repeat(32)).unwrap();
+    h.event(PLANNER, "model.result", payload, &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"].is_null());
+}
+
+#[test]
+fn fast_handoff_acknowledges_once_then_requests_slow() {
+    for reply in [json!("I'll come over."), Value::Null] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], true);
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), if reply.is_null() { 0 } else { 1 });
+    }
+}
+
+#[test]
+fn fast_failure_or_malformed_response_falls_back_silently() {
+    for decision in [None, Some("not json"), Some(r#"{"route":"answer","concierge_reply":null}"#)] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        let payload = match decision {
+            Some(raw) => json!({"request_id":id,"decision_json":raw}),
+            None => json!({"request_id":id,"error":"unavailable","retryable":false}),
+        };
+        h.event(PLANNER, "model.result", payload, &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    }
+}
+#[test]
+fn stop_and_steer_fence_pending_fast_reply() {
+    for kind in ["host.cancel", "user.steer"] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        h.event(USER, kind, json!({"text":"come here", "supersede":true}), &"1".repeat(32)).unwrap();
+        let before = h.actions.len();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Stale hello"}).to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.actions.len(), before);
+        if kind == "user.steer" {
+            let slow = h.models.last().unwrap().id.clone();
+            assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+            h.event(PLANNER, "model.result", json!({"request_id":slow,"decision_json":json!({"thought":null,"reply":"Ready.","action":null,"disposition":"done","construction_required":false,"completion_requirements":[]}).to_string()}), &"1".repeat(32)).unwrap();
+            assert!(h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("Ready.")));
+        }
+    }
+}
+
+#[test]
+fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"come here", "fast_concierge":true,"admission_reply":"I'm checking that now."}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+    assert_eq!(h.models[0].model, "minecraft-planner");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
 }

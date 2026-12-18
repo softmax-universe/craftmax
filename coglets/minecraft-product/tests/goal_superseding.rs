@@ -23,7 +23,7 @@ fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
         let original = "Now add a beach. Instead of having the island be square, make it more organic looking.";
         h.event(USER,"user.request",json!({"intent":original}),CORR).unwrap();
         plan(&mut h,json!({"action":{"skill":"dig","args_json":"{\"x\":0,\"y\":70,\"z\":0}"}}));
-        h.event(USER,"user.steer",json!({"text":addition}),CORR).unwrap();
+        h.event(USER,"user.steer",json!({"text":addition,"supersede":true}),CORR).unwrap();
         receipt(&mut h,"done");
         let p = prompt(&h);
         let goal = p["active_request"].as_str().unwrap();
@@ -123,4 +123,76 @@ fn stale_follow_cannot_resume_after_build_work_but_new_owner_follow_can() {
     h.event(USER,"user.steer",json!({"text":"Follow me now instead", "supersede":true}),CORR).unwrap();
     plan(&mut h,json!({"action":follow}));
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(),2);
+}
+#[test]
+fn non_additive_steer_during_follow_owner_supersedes_reports_new_goal_and_speaks_admission_reply() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Follow me.","advertised_ops":["mc.follow","mc.stop","mc.place","mc.clear_area"]}),CORR).unwrap();
+    plan(&mut h, json!({"action":{"skill":"follow_owner","args_json":"{\"dist\":3}"}}));
+    let follow_id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(USER,"user.steer",json!({"text":"Build a large farmhouse.","admission_reply":"On it now."}),CORR).unwrap();
+    let say = h.actions.iter().rfind(|a| a.capability == "face.say").unwrap();
+    assert_eq!(say.args["text"].as_text(), Some("On it now."));
+    let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["intent"].as_text(), Some("Build a large farmhouse."));
+    assert_eq!(report.args["status"].as_text(), Some("steering"));
+    assert_eq!(craftmax_minecraft_product::intent_status("steering"), ("working", "steering"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(state["active"]["flight"]["superseded"], true);
+    h.event(BODY,"body.receipt",json!({"action_id":follow_id,"outcome_json":"{\"source\":\"actor\",\"result\":{\"status\":\"cancelled\"}}"}),CORR).unwrap();
+    let resumed_report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(resumed_report.args["intent"].as_text(), Some("Build a large farmhouse."));
+    assert_eq!(resumed_report.args["status"].as_text(), Some("planning"));
+    let p = prompt(&h);
+    assert_eq!(p["active_request"], "Build a large farmhouse.");
+    assert_eq!(p["owner_request"], "Build a large farmhouse.");
+    assert_eq!(p["adapter_receipts_json"], json!([]), "retired follow_owner receipt must stay out of replacement prompt");
+}
+#[test]
+fn superseded_cancelled_non_follow_receipt_does_not_block_done() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Cut down five trees.","advertised_ops":["mc.dig","mc.place","mc.stop"]}),CORR).unwrap();
+    plan(&mut h,json!({"action":{"skill":"dig","args_json":"{\"x\":0,\"y\":70,\"z\":0}"}}));
+    let dig_id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(USER,"user.steer",json!({"text":"Build a farmhouse.","admission_reply":"On it now."}),CORR).unwrap();
+    let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["intent"].as_text(), Some("Build a farmhouse."));
+    h.event(BODY,"body.receipt",json!({"action_id":dig_id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"cancelled\"}}"}),CORR).unwrap();
+    let retired_report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(retired_report.args["status"].as_text(), Some("planning"));
+    assert_eq!(prompt(&h)["adapter_receipts_json"], json!([]), "superseded cancelled action stays out of replacement prompt");
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":2,\"y\":70,\"z\":2,\"block\":\"minecraft:oak_planks\"}"}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"changed":[{"pos":{"x":2,"y":70,"z":2}}]}}}).to_string()}),CORR).unwrap();
+    plan(&mut h,json!({"action":null,"reply":"Built the farmhouse.","disposition":"done","completion_requirements":[]}));
+    let final_report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(final_report.args["status"].as_text(), Some("answered"));
+}
+#[test]
+fn report_uses_latest_segment_across_steer_replace() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Make a park"}),CORR).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Build a stone bench"}),CORR).unwrap();
+    let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["intent"].as_text(), Some("Build a stone bench"));
+    assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
+}
+#[test]
+fn incomplete_nudges_preserve_replacement_goal_and_wake_after_inflight_actor() {
+    let mut h=MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"old request","advertised_ops":["mc.clear_area"]}),CORR).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Clear this tree instead","supersede":true,"owner_snapshot_json":json!({"looking_at":{"x":0,"y":1,"z":0}}).to_string()}),CORR).unwrap();
+    plan(&mut h,json!({"action":{"skill":"clear_area","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"x2\":1,\"y2\":4,\"z2\":1,\"floor_y\":0}"}}));
+    let id=h.actions.iter().rev().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    let before=h.models.len();
+    for cue in ["You're not done", "You missed a spot"] {
+        h.event(USER,"user.steer",json!({"text":cue,"supersede":true,"owner_snapshot_json":json!({"looking_at":null}).to_string()}),CORR).unwrap();
+    }
+    assert_eq!(h.models.len(),before);
+    assert!(!h.actions.iter().any(|a|a.capability=="actor.cancel_program"));
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"completed_cells":4}}}).to_string()}),CORR).unwrap();
+    let p=prompt(&h);assert_eq!(h.models.len(),before+1);
+    assert_eq!(p["active_request"],"Clear this tree instead — owner follow-up: You missed a spot");
+    assert_eq!(p["command_owner_snapshot"]["looking_at"]["y"],1);
+    assert!(!p["adapter_receipts_json"].to_string().contains("superseded\":true"));
 }

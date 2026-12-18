@@ -9,7 +9,7 @@
   },
   "skills/cogent/adapter.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b7f4524d2dac3504068aea649b173b4a4923fa3fb82fe012fea02c08bdb1c727",
+    "executableSignature": "009786b3414a90c90162e5a5112618888da2e0e672c10fb96a0123f377db0fb5",
     "callsSignature": "ac9337e067bea7317e9faaa6f66763a9a7f47738c00b157cd346d584f37db9c3",
     "callCount": 54,
     "sendSites": [],
@@ -93,16 +93,16 @@
   },
   "skills/cogent/craft-tools.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7d3ccdd0713ff5930b86ffc7ab4421d2b19101ab0f72c846fc9fcba8e0a44e0e",
-    "callsSignature": "692597105812367d3976b41bace14ccc6947ba2f568167873ad05b51c75e43f3",
-    "callCount": 8,
+    "executableSignature": "4467fee4a99570654eb7636822616fe1df81d40f8d2fcbadbbfb0393e0b61076",
+    "callsSignature": "28c78a7a8f82d0d4f8dabad163c81e6f4bff651a7766006c429a934ac0eae726",
+    "callCount": 9,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./survival-toolbox.js",
         "target": "skills/cogent/survival-toolbox.js",
-        "signature": "08d70b1fef89c1d1bfb91c14776e24653ef89175752dffd0497a1f6ed295bbb3"
+        "signature": "6cd9a61327084391b2aaa1224697879c15164e9a407f582dbb7d2a44a7d09112"
       }
     ]
   },
@@ -234,9 +234,9 @@
   },
   "skills/cogent/gather-wood.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d3c3ba99668d83c8512bc1da92673ea5830e48c826ab810d9289860a4fe7f282",
-    "callsSignature": "d0124ac7b8e9e6147f46cddeee5af0c5687637b456252fb6ea2c968e21e2a764",
-    "callCount": 12,
+    "executableSignature": "965f8d24af55234dcee0359bb277b703351f10050cb8818b33cdd70ba994f764",
+    "callsSignature": "80af84914ee10bdf0e8718a0ea5dd390c0819202f01277bc56098bb8a87d0724",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -244,6 +244,12 @@
         "specifier": "./_toolbox.js",
         "target": "skills/cogent/_toolbox.js",
         "signature": "cd02fc5ba35243cf6066f34de088064c5f93efdf26ab1151353fda59c85581ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "6f8379d77ddbc5396950ff32c40cf5747e785fe48890142645b67fcd9b96f5b8"
       }
     ]
   },
@@ -332,8 +338,8 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1cbf6b5d5c6c042a0e4d31dcb350362c054ada6ac3ffd41de1ce2b162ac75b8e",
-    "callsSignature": "4dc8a612244529cd796994d6c8201170de5cf665a41c447834d1fb71159e8164",
+    "executableSignature": "27096a277662c4830446e5ec3bc932dae41622cf8881dbad8291c82d7c40978b",
+    "callsSignature": "f8170adcccc69682b126388580f59ecd553e1f01136af87eef6782431e83307b",
     "callCount": 100,
     "sendSites": [],
     "imports": [
@@ -402,6 +408,12 @@
         "specifier": "./return-route.js",
         "target": "skills/cogent/return-route.js",
         "signature": "c3e87fd08dbd4b1f9f3e397259e8f83bf9599d7af57e479e38ed292112ff0493"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./navigate-waypoints.js",
+        "target": "skills/cogent/navigate-waypoints.js",
+        "signature": "7e8b5a22d19cc12c7ec2541a579f677baf49ccf0ec015dcc9b93c2cd3d2dda9b"
       },
       {
         "kind": "ImportDeclaration",
@@ -625,6 +637,27 @@
       }
     ]
   },
+  "skills/cogent/navigate-waypoints.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "169441d9af1962b4e50b48590217e1bdf03ec08c63dc85936cde24a579caeeb3",
+    "callsSignature": "6da6521259581eaac6a36a52bd1f6bd9d43aaf3b7a5bf4bb8245591e9e445c86",
+    "callCount": 35,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "14bf55f52feb701966154cdee8b2afe6115046e2e92980165990167f96cb6d8a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./worksites.mjs",
+        "target": "skills/cogent/worksites.mjs",
+        "signature": "f8a43ef040911d4be80298e99849df38c63e8cec4142fb72198a8725da3445c3"
+      }
+    ]
+  },
   "skills/cogent/policy.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "ee66e757c3e57f0b4daf30d9bb4afa2aca26020ed28d9966d69b90e2b19d2bc1",
@@ -793,9 +826,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a8f096b6b93ec9c7f4f9ba0ef2e363f6a0cd2d1cb10be1d0c8da95671c951cf5",
-    "callsSignature": "98bbdeac20c9071dcb05f885f3f6bbfe5faf3b1e57870b0352fdd7ab4cb89461",
-    "callCount": 85,
+    "executableSignature": "1dc94557aab79e7841071178613a06db84c3a347fcd69b1557ecc225b9ab7b86",
+    "callsSignature": "f5fa1f9e02cea414eb38dd1f5b43f8624b06ca16bc3aed8de3bedf50869d022c",
+    "callCount": 91,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",

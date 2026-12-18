@@ -27,7 +27,7 @@ pub(crate) struct Telemetry {
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
         let db = Connection::open(root.join("inspection.sqlite")).map_err(|e| e.to_string())?;
-        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
             CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS trace(seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL);")
             .map_err(|e| e.to_string())?;
@@ -43,7 +43,7 @@ impl Telemetry {
             selected: Value::Null,
             states: Default::default(),
             selection_epoch: 0,
-            panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[]}),
+            panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[],"voice.hud":[]}),
             sequence: 0,
             voice_attempts: Default::default(),
         })))
@@ -165,7 +165,7 @@ impl Telemetry {
                 self.bodies = json!([wire["params"].clone()]);
             }
         }
-        if wire["method"] == "body.vanished" {
+        if matches!(wire["method"].as_str(), Some("body.gone" | "body.vanished")) {
             let body = &wire["params"]["body"];
             if let Some(body) = body.as_str() {
                 self.states.remove(body);
@@ -201,6 +201,9 @@ impl Telemetry {
         Ok(())
     }
     pub fn disconnected(&mut self) {
+        self.connected = false;
+        self.session = Value::Null;
+        self.bodies = Value::Null;
         self.selected = Value::Null;
         self.states.clear();
         self.state = Value::Null;
@@ -227,6 +230,11 @@ impl Telemetry {
             "owner":authority,"active":self.product["active"]["correlation"],"binding":self.binding}),
         )
     }
+    pub fn custody_matches(a: &Value, b: &Value) -> bool {
+        ["epoch", "body", "session", "owner"]
+            .iter()
+            .all(|k| a[*k] == b[*k])
+    }
     pub fn claim_voice(&mut self, turn: &str) -> Result<()> {
         if self.voice_attempts.len() >= 4096 || !self.voice_attempts.insert(turn.into()) {
             return Err(
@@ -248,6 +256,11 @@ impl Telemetry {
             kind
         };
         if let Some(rows) = self.panels.get_mut(panel).and_then(Value::as_array_mut) {
+            // HUD is current presentation, not a transcript. Retain clears too,
+            // so reconnect cannot resurrect a superseded partial/final subtitle.
+            if panel == "voice.hud" {
+                rows.clear();
+            }
             rows.push(frame.clone());
             if rows.len() > 128 {
                 rows.remove(0);
@@ -330,19 +343,46 @@ impl Telemetry {
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())?;
         let active = &self.product["active"];
-        let memory = active
-            .get("memory_context")
-            .or_else(|| self.product["settled"].get("memory_context"));
+        let builds = memory_builds(&self.product);
         Ok(
             json!({"server_session":self.session,"status":{"connected":self.connected,
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
-            "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
+            "memory":{"world":{"builds":builds}},
             "native":{"factory":{"tasks":self.factory_tasks()}}}),
         )
     }
+}
+
+/// Session build memory for the overview. A turn that ends without an active or
+/// settled job (bounded, uncertain, cancelled) still leaves the product's
+/// session-level build history, so read that instead of only the job's copy.
+fn memory_builds(product: &Value) -> Value {
+    let mut out: Vec<Value> = ["active", "settled"]
+        .iter()
+        .find_map(|k| product[*k]["memory_context"]["world"]["builds"].as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut add = |b: Value| {
+        if !out.contains(&b) {
+            out.push(b);
+        }
+    };
+    for b in product["builds"].as_array().into_iter().flatten() {
+        add(b.clone());
+    }
+    for b in product["recent_builds"].as_array().into_iter().flatten() {
+        add(
+            json!({"goal":b["goal"],"bounds":b["bounds"],"floor_y":b["floor_y"],"materials":b["materials"]}),
+        );
+    }
+    if out.is_empty() {
+        return Value::Null;
+    }
+    let skip = out.len().saturating_sub(24);
+    Value::Array(out.split_off(skip))
 }
 
 #[cfg(test)]
@@ -372,7 +412,15 @@ mod tests {
         assert_eq!(telemetry.state["data"]["hp"], 7);
         telemetry.select("h_pip").unwrap();
         assert_ne!(telemetry.ingress_fence().unwrap(), fence);
+        telemetry
+            .chat("reply", "cogent", "Committed reply")
+            .unwrap();
         telemetry.disconnected();
+        let overview = telemetry.overview().unwrap();
+        assert_eq!(overview["status"]["connected"], false);
+        assert!(overview["server_session"].is_null());
+        assert!(overview["bodies"].is_null());
+        assert_eq!(overview["chat"][0]["text"], "Committed reply");
         assert!(telemetry.selected.is_null());
         assert!(telemetry.state.is_null());
         assert!(telemetry.states.is_empty());
@@ -409,6 +457,67 @@ mod tests {
         assert_eq!(
             snapshot["retention"],
             json!({"per_panel":128,"scope":"daemon_process"})
+        );
+    }
+
+    #[test]
+    fn hud_snapshot_retains_only_latest_envelope_including_clear() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
+        for state in ["partial", "final", "clear"] {
+            let frame = t.retain(
+                "voice.hud",
+                json!({"body":"h_pip","state":state,
+                "text":if state == "clear" {""} else {"build here"},
+                "turn":"voice-turn","scope":"daemon_ui"}),
+            );
+            assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([frame]));
+        }
+        assert_eq!(t.snapshot()["sequence"], 3);
+        drop(t);
+        drop(shared);
+        // Presentation is process-local, never a durable transcript or admission.
+        let reopened = Telemetry::open(root.path()).unwrap();
+        let t = reopened.lock().unwrap();
+        assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
+        assert_eq!(t.snapshot()["sequence"], 0);
+    }
+
+    #[test]
+    fn overview_keeps_session_builds_when_no_job_is_active_or_settled() {
+        // Regression for #989: a bounded/uncertain turn drops both jobs, but the
+        // session still remembers builds; the overview must not report none.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.product = json!({"active":null,"settled":null,"builds":[{"materials":["minecraft:cobblestone"]}],
+            "recent_builds":[{"goal":"cottage","bounds":{"min":{"x":1}},"floor_y":69,"materials":["minecraft:oak_planks"],"correlation":"c"}]});
+        let builds = t.overview().unwrap()["memory"]["world"]["builds"].clone();
+        assert_eq!(builds.as_array().unwrap().len(), 2);
+        assert_eq!(builds[1]["goal"], "cottage");
+        assert!(builds[1].get("correlation").is_none());
+        t.product = json!({"active":null,"settled":null});
+        assert!(t.overview().unwrap()["memory"]["world"]["builds"].is_null());
+    }
+
+    #[test]
+    fn overview_keeps_confirmed_builds_after_job_is_dropped_by_a_terminal_status() {
+        // A bounded/refused/uncertain job is neither active nor settled, but its
+        // interrupted `mc.fill_area` changes stay in the state-level build memory.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let build =
+            json!({"source":"confirmed_block_changes","materials":["minecraft:oak_planks"]});
+        t.product = json!({"active":null,"settled":null,"builds":[build.clone()]});
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["memory"]["world"]["builds"], json!([build]));
+        t.product = json!({"active":null,"settled":null,"builds":[]});
+        assert_eq!(
+            t.overview().unwrap()["memory"]["world"]["builds"],
+            Value::Null
         );
     }
 
@@ -481,6 +590,30 @@ mod tests {
         t.bodies = json!([{"body":"h_pip"}]);
         t.product["active"]["correlation"] = json!("replacement");
         assert!(!t.action_authorized(&json!("action")));
+    }
+
+    #[test]
+    fn disconnect_clears_connection_identity_and_roster() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.connected = true;
+        t.session = json!("session");
+        t.bodies = json!([{"body":"h_pip"}]);
+        t.selected = json!("h_pip");
+        t.state = json!({"body":"h_pip"});
+        t.binding = json!({"body":"h_pip"});
+        let epoch = t.selection_epoch;
+        t.disconnected();
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["status"]["connected"], false);
+        assert!(overview["server_session"].is_null());
+        assert!(overview["bodies"].is_null());
+        assert!(overview["state"].is_null());
+        assert!(t.selected.is_null());
+        assert!(t.binding.is_null());
+        assert!(t.selection_epoch > epoch);
+        assert!(t.ingress_fence().is_err());
     }
 
     #[test]

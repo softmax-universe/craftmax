@@ -6,9 +6,10 @@ import { createHash } from 'node:crypto';
 import { launch } from '../run.mjs';
 import { CogletDaemon } from '../coglet-host.mjs';
 
-async function fixture(t) {
+async function fixture(t, customHandler) {
   const requests = [];
   const daemon = createServer(async (req, res) => {
+    if (customHandler) return customHandler(req, res, requests);
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = Buffer.concat(chunks);
@@ -43,7 +44,7 @@ test('proxy forwards only declared routes, methods, media and voice timing heade
   for (const [path, method, type, status] of [
     ['/api/helper', 'GET', null, 404], ['/api/overview', 'POST', 'application/json', 404],
     ['/api/voice/stt', 'POST', 'application/json', 415], ['/api/chat', 'POST', 'application/jsonp', 415],
-    ['/api/voice/pcm', 'POST', 'application/json', 404]
+    ['/api/voice/pcm', 'POST', 'application/json', 415]
   ]) assert.equal((await fetch(ui.origin + path, { method, headers: type ? { 'content-type': type } : {} })).status, status);
   assert.equal((await fetch(ui.origin + '/api/helper', { method: 'POST', headers: { ...headers, origin: 'https://foreign.test' }, body: '{}' })).status, 403);
   assert.equal(ui.requests.length, count);
@@ -79,4 +80,45 @@ test('daemon transport enforces method allowlist and independently strips privat
   assert.equal(ui.requests[0].headers.cookie, undefined);
   assert.equal(ui.requests[0].headers['content-length'], '2');
   assert.equal(ui.requests[0].headers['x-craftmax-voice-turn'], 'safe');
+});
+
+test('PCM proxy streams NDJSON partials live before request body completes', async t => {
+  const ui = await fixture(t, async (req, res) => {
+    assert.equal(req.url, '/api/voice/pcm');
+    assert.equal(req.headers['content-type'], 'application/x-ndjson');
+    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache' });
+    res.write('{"type":"partial","text":"hello"}\n');
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    res.write(JSON.stringify({ type: 'result', text: 'hello world', accepted: true, bytes: Buffer.concat(chunks).length }) + '\n');
+    res.end();
+  });
+  const ndjson = '{"type":"audio","audio":"AQID"}\n{"type":"commit"}\n';
+  const response = await fetch(ui.origin + '/api/voice/pcm', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-ndjson', 'x-craftmax-voice-turn': 'pcm-turn' },
+    body: ndjson,
+  });
+  assert.equal(response.status, 200);
+  const lines = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(lines, [
+    { type: 'partial', text: 'hello' },
+    { type: 'result', text: 'hello world', accepted: true, bytes: Buffer.byteLength(ndjson) },
+  ]);
+});
+test('settings proxy preserves JSON, enforces 8192-byte cap, media and same origin before forwarding', async t => {
+  const ui = await fixture(t);
+  assert.equal((await fetch(ui.origin + '/api/settings')).status, 202);
+  const body = JSON.stringify({ planner_model: 'a'.repeat(8172) });
+  assert.equal(Buffer.byteLength(body), 8192);
+  const headers = { 'content-type': 'application/json', origin: ui.origin };
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers, body })).status, 202);
+  assert.equal(ui.requests[1].body.toString(), body);
+  assert.equal(ui.requests[1].headers.origin, undefined);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers, body: body + ' ' })).status, 413);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: '{}' })).status, 415);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers: { ...headers, origin: 'https://foreign.test' }, body: '{}' })).status, 403);
+  assert.equal((await fetch(ui.origin + '/api/settings', { headers: { origin: 'https://foreign.test' } })).status, 403);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'PUT', headers, body: '{}' })).status, 404);
+  assert.equal(ui.requests.length, 2);
 });

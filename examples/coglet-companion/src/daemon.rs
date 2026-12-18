@@ -18,6 +18,9 @@ use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, ti
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
 mod ingress;
+mod obs_sync;
+mod pcm;
+pub(crate) mod settings;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -25,9 +28,11 @@ enum Command {
     #[serde(skip)]
     Ingress {
         turn: String,
+        steer_turn: Option<String>,
+        allow_new: bool,
+        allow_steer: bool,
         text: String,
         fence: Value,
-        steering: bool,
         source: Option<String>,
         timing: Option<Value>,
     },
@@ -45,6 +50,10 @@ enum Command {
     Voice {
         turn: String,
         text: String,
+    },
+    /// Capture/speech-start notification; not physical task cancellation.
+    VoiceCapture {
+        turn: String,
     },
     Steer {
         turn: String,
@@ -84,10 +93,15 @@ struct Work {
 }
 #[derive(Clone)]
 pub(crate) struct Api {
+    pub(crate) settings: settings::SettingsStore,
     telemetry: crate::telemetry::Shared,
-    tx: mpsc::Sender<Work>,
+    tx: crate::mailbox::OwnerTx<Work>,
     events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
+    rcon: Option<crate::rcon::RconHud>,
+    last_hud_partial: std::sync::Arc<
+        std::sync::Mutex<Option<(String, Option<String>, String, std::time::Instant)>>,
+    >,
     authority: String,
     paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
     control: std::sync::Arc<tokio::sync::Mutex<()>>,
@@ -101,27 +115,62 @@ impl Api {
         payload: Value,
     ) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .send(Work {
-                command: Command::ProductEvent {
-                    source: source.into(),
-                    kind: kind.into(),
-                    correlation,
-                    payload,
-                },
-                reply,
-            })
-            .await
-            .map_err(|_| "daemon owner unavailable")?;
+        let work = Work {
+            command: Command::ProductEvent {
+                source: source.into(),
+                kind: kind.into(),
+                correlation,
+                payload,
+            },
+            reply,
+        };
+        if kind == "world.observation" {
+            self.tx.send_latest_obs(work)?;
+        } else {
+            self.tx.send_outcome(work)?;
+        }
+        rx.await
+            .map_err(|_| "daemon owner exited; effects uncertain")?
+    }
+
+    pub(crate) async fn try_product_event(
+        &self,
+        source: &str,
+        kind: &str,
+        correlation: Value,
+        payload: Value,
+    ) -> Result<Value> {
+        let (reply, rx) = oneshot::channel();
+        let work = Work {
+            command: Command::ProductEvent {
+                source: source.into(),
+                kind: kind.into(),
+                correlation,
+                payload,
+            },
+            reply,
+        };
+        if kind == "world.observation" {
+            self.tx.send_latest_obs(work)?;
+        } else {
+            self.tx.send_outcome(work)?;
+        }
         rx.await
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
 
     async fn submit(&self, command: Command) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .try_send(Work { command, reply })
-            .map_err(|_| "daemon busy or unavailable")?;
+        let is_control = matches!(
+            &command,
+            Command::Pause { .. } | Command::Stop { .. } | Command::Resume { .. }
+        );
+        let work = Work { command, reply };
+        if is_control {
+            self.tx.send_control(work)?;
+        } else {
+            self.tx.try_send_work(work)?;
+        }
         rx.await
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
@@ -176,18 +225,51 @@ async fn command(
             telemetry.selection_epoch += 1;
         }
         let receipt = if let Some(fabric) = &api.fabric {
-            if let Some(body) = body
-                .as_deref()
-                .filter(|b| b.starts_with("h_") && b.len() <= 80)
-            {
-                fabric
-                    .call(
-                        "mc.stop".into(),
-                        json!({"body":body,"args":{},"deadline_s":5}),
-                    )
-                    .await
-            } else {
-                Err("body required to stop configured Fabric adapter".into())
+            let valid_body = |b: &str| b.starts_with("h_") && b.len() <= 80;
+            let resolved = match body.as_deref() {
+                Some(raw) => valid_body(raw)
+                    .then(|| Some(raw.to_owned()))
+                    .ok_or("body required to stop configured Fabric adapter"),
+                None => {
+                    let (target, roster_empty) = api
+                        .telemetry
+                        .lock()
+                        .map(|t| {
+                            let sole = t
+                                .bodies
+                                .as_array()
+                                .filter(|b| b.len() == 1)
+                                .and_then(|b| b[0]["body"].as_str());
+                            let candidate = t.binding["body"]
+                                .as_str()
+                                .or_else(|| t.selected.as_str())
+                                .or(sole)
+                                .filter(|b| valid_body(b))
+                                .map(str::to_owned);
+                            let empty = t.bodies.as_array().is_none_or(|b| b.is_empty());
+                            (candidate, empty)
+                        })
+                        .unwrap_or((None, false));
+                    if let Some(target) = target {
+                        Ok(Some(target))
+                    } else if roster_empty {
+                        Ok(None)
+                    } else {
+                        Err("body required to stop configured Fabric adapter")
+                    }
+                }
+            };
+            match resolved {
+                Ok(Some(target)) => {
+                    fabric
+                        .call(
+                            "mc.stop".into(),
+                            json!({"body":target,"args":{},"deadline_s":5}),
+                        )
+                        .await
+                }
+                Ok(None) => Ok(Value::Null),
+                Err(err) => Err(err.into()),
             }
         } else {
             Ok(Value::Null)
@@ -237,118 +319,6 @@ async fn command(
         api.submit(command).await
     };
     response(result)
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Chat {
-    text: String,
-    #[serde(default)]
-    steering: Option<bool>,
-    correlation_id: Option<String>,
-    source: Option<String>,
-    timing: Option<Value>,
-}
-async fn chat(State(api): State<Api>, headers: HeaderMap, Json(chat): Json<Chat>) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
-        return response(Err("paused; resume before submitting a new turn".into()));
-    }
-    if chat
-        .source
-        .as_ref()
-        .is_some_and(|source| !matches!(source.as_str(), "voice" | "text"))
-        || chat
-            .timing
-            .as_ref()
-            .is_some_and(|timing| !timing.is_object() || timing.to_string().len() > 2048)
-    {
-        return response(Err("invalid source or timing".into()));
-    }
-    let active = api.telemetry.lock().ok().and_then(|t| {
-        t.product["active"]["correlation"]
-            .as_str()
-            .map(str::to_owned)
-    });
-    let steering = chat.steering.unwrap_or(active.is_some());
-    let correlation = if !steering && headers.contains_key("x-craftmax-voice-turn") {
-        match ingress::voice_turn(&headers) {
-            Ok(turn) => Some(turn),
-            Err(error) => return response(Err(error)),
-        }
-    } else if steering {
-        chat.correlation_id.or_else(|| {
-            api.telemetry.lock().ok().and_then(|t| {
-                t.product["active"]["correlation"]
-                    .as_str()
-                    .map(str::to_owned)
-            })
-        })
-    } else {
-        chat.correlation_id.or_else(|| {
-            use std::io::Read;
-            let mut bytes = [0; 16];
-            std::fs::File::open("/dev/urandom")
-                .and_then(|mut f| f.read_exact(&mut bytes))
-                .ok()
-                .map(|_| hex::encode(bytes))
-        })
-    };
-    let Some(turn) = correlation else {
-        return response(Err("active correlation_id required for steering".into()));
-    };
-    let command = if chat.source.as_deref() == Some("voice") {
-        if headers.contains_key("x-craftmax-voice-turn") {
-            let voice_turn = match ingress::voice_turn(&headers) {
-                Ok(turn) => turn,
-                Err(error) => return response(Err(error)),
-            };
-            if let Err(error) = api
-                .telemetry
-                .lock()
-                .map_err(|_| "inspection poisoned".to_string())
-                .and_then(|mut telemetry| telemetry.claim_voice(&voice_turn))
-            {
-                return response(Err(error));
-            }
-        }
-        let fence = match api
-            .telemetry
-            .lock()
-            .map_err(|_| "inspection poisoned".to_string())
-            .and_then(|t| t.ingress_fence())
-        {
-            Ok(fence) => fence,
-            Err(error) => return response(Err(error)),
-        };
-        Command::Ingress {
-            turn: turn.clone(),
-            text: chat.text,
-            fence,
-            steering,
-            source: chat.source,
-            timing: chat.timing,
-        }
-    } else if steering {
-        Command::Steer {
-            turn: turn.clone(),
-            text: chat.text,
-        }
-    } else {
-        Command::Chat {
-            turn: turn.clone(),
-            text: chat.text,
-        }
-    };
-    match api.submit(command).await {
-        Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
-            Json(json!({"ok":true,"accepted":true,"steering":steering,"correlation_id":turn}))
-                .into_response()
-        }
-        Ok(_) => response(Err("owner did not commit admission; not retried".into())),
-        Err(e) => response(Err(e)),
-    }
 }
 async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {
@@ -428,30 +398,124 @@ struct Owner {
     paused: bool,
     admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
     telemetry: crate::telemetry::Shared,
+    obs_sync: obs_sync::Tracker,
 }
 impl Owner {
+    fn reopen_if_latched(&mut self) -> Result<()> {
+        if self.embedding.companion.is_none() {
+            self.obs_sync.reset();
+            self.embedding
+                .handle(Request::Reopen { _id: Value::Null })?;
+        }
+        Ok(())
+    }
+
+    fn dispatch_product_event(
+        &mut self,
+        source: &str,
+        kind: &str,
+        correlation: &Value,
+        payload: &Value,
+    ) -> Result<Value> {
+        if kind == "host.cancel" {
+            self.obs_sync.reset();
+        }
+        self.seq += 1;
+        let seq = self.seq;
+        self.embedding.handle(Request::Event {
+            _id: Value::Null,
+            guest: "product".into(),
+            event: json!({
+                "source": source,
+                "kind": kind,
+                "seq": seq,
+                "logical_time": seq,
+                "correlation_id": correlation,
+                "payload": payload,
+            }),
+        })
+    }
+
+    fn send_product_event_recoverable(
+        &mut self,
+        source: &str,
+        kind: &str,
+        correlation: &Value,
+        payload: &Value,
+        reset_on_error: bool,
+        reset_on_pending: bool,
+    ) -> Result<Value> {
+        self.reopen_if_latched()?;
+        match self.dispatch_product_event(source, kind, correlation, payload) {
+            Ok(v) => Ok(v),
+            Err(err)
+                if reset_on_error
+                    || (reset_on_pending
+                        && err
+                            .contains("pending guest events require explicit reconciliation")) =>
+            {
+                self.reopen_if_latched()?;
+                self.obs_sync.reset();
+                self.embedding
+                    .handle(Request::ResetProduct { _id: Value::Null })?;
+                self.dispatch_product_event(source, kind, correlation, payload)
+            }
+            Err(err) => {
+                if crate::guests::product_highwater(&self.embedding.root).is_ok() {
+                    let _ = self.reopen_if_latched();
+                }
+                Err(err)
+            }
+        }
+    }
+
     fn command(&mut self, command: Command) -> Result<Value> {
         let (command, fence, metadata) = match command {
             Command::Ingress {
                 turn,
+                steer_turn,
+                allow_new,
+                allow_steer,
                 text,
                 fence,
-                steering,
                 source,
                 timing,
-            } => (
-                if steering {
-                    Command::Steer { turn, text }
-                } else {
-                    Command::Voice { turn, text }
-                },
-                Some(fence),
-                json!({"source":source,"timing":timing}),
-            ),
+            } => {
+                let resolved = {
+                    let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                    let current = t.ingress_fence()?;
+                    if self.admission.load(std::sync::atomic::Ordering::SeqCst)
+                        || !crate::telemetry::Telemetry::custody_matches(&current, &fence)
+                    {
+                        return Err("voice selection or turn changed; not admitted".into());
+                    }
+                    if let Some(target) = steer_turn {
+                        Command::Steer { turn: target, text }
+                    } else if allow_steer
+                        && let Some(active) = current["active"].as_str().map(str::to_owned)
+                    {
+                        Command::Steer { turn: active, text }
+                    } else if allow_new {
+                        Command::Voice { turn, text }
+                    } else {
+                        return Err("active correlation_id required for steering".into());
+                    }
+                };
+                (
+                    resolved,
+                    Some(fence),
+                    json!({"source":source,"timing":timing}),
+                )
+            }
             command => (command, None, Value::Null),
         };
         match &command {
-            Command::Pause { turn, .. } | Command::Stop { turn, .. } => validate_turn(turn)?,
+            Command::Pause { turn, .. } | Command::Stop { turn, .. } => {
+                validate_turn(turn)?;
+                // The HTTP path has already attempted physical Stop. Fence the
+                // matching generation even if subsequent product cancel fails.
+                self.flight.stop_turn(turn)?;
+            }
             _ => (),
         }
         match command {
@@ -461,6 +525,9 @@ impl Owner {
                 correlation,
                 payload,
             } => {
+                if kind == "host.cancel" {
+                    self.obs_sync.reset();
+                }
                 if kind == "world.observation" {
                     if let Some(wire) = payload["wire_json"]
                         .as_str()
@@ -473,10 +540,24 @@ impl Owner {
                         {
                             return Ok(json!({"ignored":"nonselected observation"}));
                         }
+                        let (epoch, live) = (telemetry.selection_epoch, &telemetry.state);
+                        self.obs_sync.record_if_live(&wire, epoch, live);
                     }
                 }
-                self.seq += 1;
-                self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":source,"kind":kind,"seq":self.seq,"logical_time":self.seq,"correlation_id":correlation,"payload":payload})})
+                let result = self.reopen_if_latched().and_then(|()| {
+                    if kind == "body.receipt" {
+                        self.flush_before_receipt()?;
+                    }
+                    self.dispatch_product_event(&source, &kind, &correlation, &payload)
+                });
+                if result.is_err() && kind == "world.observation" {
+                    self.obs_sync.reset();
+                }
+                if result.is_err() && crate::guests::product_highwater(&self.embedding.root).is_ok()
+                {
+                    let _ = self.reopen_if_latched();
+                }
+                result
             }
             Command::Health => {
                 if self.embedding.companion.is_none() {
@@ -486,10 +567,21 @@ impl Owner {
                     json!({"revision":crate::REVISION,"state":"ready","pid":std::process::id(),"paused":self.paused}),
                 )
             }
+            Command::VoiceCapture { turn } => {
+                validate_turn(&turn)?;
+                Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
+            }
             Command::Flight { command } => self.flight.command(&command),
-            Command::Guest { request } => self
-                .embedding
-                .handle(serde_json::from_value(request).map_err(|e| e.to_string())?),
+            Command::Guest { request } => {
+                let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
+                if matches!(
+                    request,
+                    Request::ResetProduct { .. } | Request::Reopen { .. }
+                ) {
+                    self.obs_sync.reset();
+                }
+                self.embedding.handle(request)
+            }
             Command::FabricAction { .. } => Err("Fabric action requires async adapter".into()),
             command => {
                 let (turn, kind, payload) = match command {
@@ -497,9 +589,27 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
-                        (turn, "user.request", json!({"intent":text}))
+                        // Custom endpoints may not serve the default Fast model.
+                        // Opt them in only with an explicit Fast model override.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
+                        (
+                            turn,
+                            "user.request",
+                            json!({"intent":text,"fast_concierge":fast}),
+                        )
                     }
-                    Command::Steer { turn, text } => (turn, "user.steer", json!({"text":text})),
+                    Command::Steer { turn, text } => {
+                        // Resident steering replaces the current goal, including
+                        // any native composite still dispatching under its flight.
+                        (turn, "user.steer", json!({"text":text,"supersede":true}))
+                    }
                     Command::Pause { turn, .. } => {
                         self.paused = true;
                         (turn, "host.cancel", json!({}))
@@ -537,7 +647,10 @@ impl Owner {
                     let mut t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
                     if let Some(fence) = &fence {
                         if self.admission.load(std::sync::atomic::Ordering::SeqCst)
-                            || t.ingress_fence()? != *fence
+                            || !crate::telemetry::Telemetry::custody_matches(
+                                &t.ingress_fence()?,
+                                fence,
+                            )
                         {
                             return Err("voice selection or turn changed; not admitted".into());
                         }
@@ -568,6 +681,15 @@ impl Owner {
                         && t.product["settled"]["correlation"] != turn
                     {
                         return Err("steering correlation is not active or settled".into());
+                    } else if !self.paused
+                        && t.product["active"]["correlation"] == turn
+                        && t.product["active"]["flight"]["op"]
+                            .as_str()
+                            .is_some_and(|op| {
+                                !matches!(op, "mc.query" | "mc.stop" | "factory.request")
+                            })
+                    {
+                        payload["admission_reply"] = json!("On it now.");
                     }
                     if let Some(snapshot) = t
                         .state
@@ -576,37 +698,62 @@ impl Owner {
                     {
                         payload["owner_snapshot_json"] = json!(snapshot.to_string());
                     }
-                    if kind == "user.request" {
-                        if let Some(ops) = t
+                    if kind == "user.request" && t.connected && t.selected == t.state["body"] {
+                        if let Some(body) = t
                             .bodies
                             .as_array()
                             .and_then(|bodies| bodies.iter().find(|b| b["body"] == t.state["body"]))
-                            .and_then(|body| body.pointer("/data/capabilities/ops"))
-                            .filter(|s| s.is_array())
                         {
-                            payload["advertised_ops"] = ops.clone();
+                            if let Some(ops) = body
+                                .pointer("/data/capabilities/ops")
+                                .filter(|s| s.is_array())
+                            {
+                                payload["advertised_ops"] = ops.clone();
+                            }
+                            let profile = if body
+                                .pointer("/data/owner/data_class")
+                                .and_then(Value::as_str)
+                                != Some("adult")
+                            {
+                                "public-minor"
+                            } else if body.pointer("/data/capabilities/creative")
+                                == Some(&Value::Bool(true))
+                                || body.pointer("/data/capabilities/creative-helper")
+                                    == Some(&Value::Bool(true))
+                            {
+                                "creative-sandbox"
+                            } else {
+                                "survival"
+                            };
+                            payload["play_profile"] = json!(profile);
                         }
                     }
                 }
-                if kind == "user.request" {
-                    let state = self
-                        .telemetry
-                        .lock()
-                        .map_err(|_| "inspection poisoned")?
-                        .state
-                        .clone();
+                if matches!(kind, "user.request" | "user.steer") {
+                    let (epoch, state) = {
+                        let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                        (t.selection_epoch, t.state.clone())
+                    };
                     if !state.is_null() {
-                        self.seq += 1;
-                        self.embedding.handle(Request::Event{_id:Value::Null,guest:"product".into(),event:json!({"source":"surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","kind":"world.observation","seq":self.seq,"logical_time":self.seq,"correlation_id":turn,"payload":{"wire_json":crate::observation::wire(&state)}})})?;
+                        self.send_product_event_recoverable(
+                            crate::guests::WORLD,
+                            "world.observation",
+                            &json!(turn),
+                            &json!({"wire_json":crate::observation::wire(&state)}),
+                            false,
+                            kind == "user.request",
+                        )?;
+                        self.obs_sync.record(epoch, &state);
                     }
                 }
-                self.seq += 1;
-                self.embedding.handle(Request::Event {
-                    _id: Value::Null,
-                    guest: "product".into(),
-                    event: json!({"source":crate::guests::USER,"kind":kind,"seq":self.seq,
-                        "logical_time":self.seq,"correlation_id":turn,"payload":payload}),
-                })
+                self.send_product_event_recoverable(
+                    crate::guests::USER,
+                    kind,
+                    &json!(turn),
+                    &payload,
+                    kind == "host.cancel",
+                    matches!(kind, "host.cancel" | "user.request"),
+                )
             }
         }
     }
@@ -700,7 +847,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
     let owner_telemetry = telemetry.clone();
     let (effects_tx, effects_rx) = mpsc::unbounded_channel();
     let (events, _) = broadcast::channel(256);
-    let (tx, mut rx) = mpsc::channel::<Work>(32);
+    let (tx, mut rx) = crate::mailbox::channel::<Work>();
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel(1);
     let owner_events = events.clone();
     let paused = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -743,8 +890,26 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 paused: false,
                 admission,
                 telemetry: owner_telemetry.clone(),
+                obs_sync: Default::default(),
             };
-            while let Some(work) = rx.blocking_recv() {
+            loop {
+                for result in owner.flight.fire_timers() {
+                    publish(&owner_events, &owner_telemetry, &result);
+                    if result.is_err() {
+                        return; // Never spin or retry uncertain timer effects.
+                    }
+                }
+                let work = match owner.flight.next_timer_delay() {
+                    Some(delay) => {
+                        match rx.recv_deadline(Some(std::time::Instant::now() + delay)) {
+                            Ok(work) => Some(work),
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => None,
+                        }
+                    }
+                    None => rx.blocking_recv(), // Zero idle polling/inference.
+                };
+                let Some(work) = work else { break };
                 let result = owner.command(work.command);
                 let result = result.and_then(|v| {
                     let journal = &v["committed"]["journal"];
@@ -765,6 +930,8 @@ pub fn run(args: &[OsString]) -> Result<()> {
     ready_rx
         .recv()
         .map_err(|_| "owner failed during startup")??;
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     let result=rt.block_on(async move {
         let mut projection_events = events.subscribe();
@@ -788,15 +955,18 @@ pub fn run(args: &[OsString]) -> Result<()> {
             }
             Err(_)=>None,
         };
+        let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let api=Api { settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
+            .route("/api/settings",get(settings::get_settings).post(settings::post_settings).layer(DefaultBodyLimit::max(8192)))
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
+            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;

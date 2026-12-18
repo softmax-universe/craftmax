@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`83142345cccd6b5887812788216bbc9993b87dfe`. It does not launch `cogletd`, widen its
+`12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -111,12 +111,29 @@ It refuses non-loopback binding, mismatched Host/Origin and bodies over 32 KiB.
 Use the printed numeric listen address as the HTTP authority (port 0 selects a
 free port). This is a trusted-local API, not a remote authentication service.
 
+GET/POST `/api/settings` reads or patches daemon-local `planner_model`,
+`realtime_stt_model`, and `wav_stt_model` overrides (8 KiB request limit).
+The response contains `active`, environment-derived `defaults`, nullable
+`overrides`, boolean-only `providers` readiness and `{id, available}` `presets`.
+Unknown fields and invalid/unavailable model selections return 400; omitted
+fields remain unchanged, while null or whitespace-only values restore defaults.
+The daemon persists only model IDs in `model-settings.json` using an atomic
+private-file replacement. Missing/corrupt settings fall back to defaults.
+Updates affect the next planner/transcription request; an in-flight request or
+PCM stream keeps its captured selection. Credentials/endpoints stay in the
+process environment and never appear in the settings response or file.
+
 GET `/health` returns owner health, PID, revision and paused state. POST
 `/api/command` accepts a tagged, unknown-field-rejecting JSON command:
 
 - `chat`, `voice`, `steer`: `turn` (32 lowercase hex) and `text` (1..4096 bytes).
   Voice accepts final ASR text; existing voice session/cleaning RPCs are unchanged.
   Chat/voice commit a product request; steer targets the existing turn.
+- `voice_capture`: `turn` (32 lowercase hex). Capture/speech-start fences only
+  matching pending concierge voice generations through Coglet barge-in. It
+  does not pause admission, cancel the product, or call Fabric Stop; duplicate
+  or retired-turn notifications are no-ops. Flightdeck sends it at ASR start
+  and speech-start; external voice clients must send it themselves.
 - `pause`, `stop`: `turn` and optional `body`. With Fabric configured, `body`
   is required and `mc.stop` is sent directly before awaiting serialized guest
   cancellation. New direct Fabric actions are fenced until `resume` with `turn`.
@@ -298,7 +315,8 @@ fix. Advisory memory timeouts/queue isolation remain outside this pin update.
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
 trusted-local bootstrap provisions private random instance identities, exact
-method grants and signed delegation (24-hour expiry, no automatic renewal),
+method grants and signed delegation (24-hour expiry, renewed on open/live
+refresh through Coglet’s atomic retained receiver API without reviving revocation),
 a signed root code patch, and the explicit per-guest kill switch. The receiver
 validates source/event equality, materializes inbox rows/wakes, pauses, and runs
 one managed native step while preserving the guest step counter and WAL. It

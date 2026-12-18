@@ -54,7 +54,10 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     t.after(() => { provider.closeAllConnections(); provider.close(); });
     const init = spawn(binary, ['--init', '--approve-bootstrap', join(root, 'state')], { stdio: 'ignore' });
     assert.equal((await once(init, 'exit'))[0], 0);
-    const child = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...process.env,
+    const envBase = { ...process.env };
+    delete envBase.RCON_PORT; delete envBase.RCON_PASSWORD; delete envBase.MC_HOST;
+    delete envBase.VOICE_STT_WS_URL;
+    const child = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...envBase,
       CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
       CRAFTMAX_MODEL_URL: `http://127.0.0.1:${provider.address().port}/v1/chat/completions`,
       CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_MODEL_KEY: 'ptt-model-secret' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -74,10 +77,29 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     for (const socket of adapter.clients) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: state('h_dot') }));
     assert.equal((await client.roster()).state.body, 'h_pip');
     const hudResponse = await client.request('/api/voice/hud', { method: 'POST',
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'partial', text: 'Hello', turn: 'fixture' }) });
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'partial', text: 'Hello', turn: 'fixture', t_ptt_press: 1765871684123.456 }) });
     assert.equal(hudResponse.status, 200);
     assert.deepEqual(await hudResponse.json(), { ok: true, scope: 'daemon_ui', in_game: false });
     assert.equal(calls.some(frame => frame.method === 'mc.hud'), false, 'no invented adapter operation');
+    async function hudSnapshot() {
+      const stream = await fetch(ui.origin + '/api/stream');
+      const reader = stream.body.getReader();
+      const text = new TextDecoder().decode((await reader.read()).value);
+      await reader.cancel();
+      return JSON.parse(text.split('\n').find(line => line.startsWith('data:')).slice(5));
+    }
+    const hudFrame = (await hudSnapshot()).panels['voice.hud'];
+    assert.equal(hudFrame.length, 1);
+    assert.deepEqual(hudFrame[0].data, { body: 'h_pip', state: 'partial', text: 'Hello', turn: 'fixture', scope: 'daemon_ui' });
+    const cleared = await client.request('/api/voice/hud', { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: 'clear', text: '', turn: 'fixture' }) });
+    assert.equal(cleared.status, 200);
+    const clearFrame = (await hudSnapshot()).panels['voice.hud'];
+    assert.equal(clearFrame.length, 1);
+    assert.equal(clearFrame[0].data.state, 'clear');
+    assert.equal(clearFrame[0].data.text, '');
+    assert.equal(clearFrame[0].data.scope, 'daemon_ui');
+    assert.ok(clearFrame[0].sequence > hudFrame[0].sequence);
     const chat = await client.chat('Hello from native ASR', undefined, '11111111-1111-1111-1111-111111111111', { t_ptt_press: 1, t_ptt_release: 2 });
     assert.equal(chat.accepted, true);
     await until(async () => !(await client.roster()).status.busy);
@@ -123,7 +145,7 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     assert.equal(hud.status, 503);
     await ui.close(); child.kill(); await once(child, 'exit');
     accepting = true;
-    const unconfigured = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...process.env,
+    const unconfigured = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...envBase,
       CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
       CRAFTMAX_MODEL_KEY: '', OPENAI_API_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
     t.after(() => unconfigured.kill());
@@ -139,4 +161,106 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     assert.equal(unavailable.status, 503);
     assert.equal((await unavailable.json()).accepted, false);
     assert.equal(uploads, 3, 'missing provider never sends audio');
+  });
+
+test('streaming /api/voice/pcm emits live partials via proxy, steers active work, and delivers RCON HUD',
+  { skip: !binary && 'COGLET_BIN required; loopback proof only', timeout: 60000 }, async t => {
+    const root = await mkdtemp(join(tmpdir(), 'daemon-pcm-rcon-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const token = join(root, 'token'); await writeFile(token, 'pcm-secret');
+    const { WebSocketServer } = createRequire(resolve('driver/package.json'))('ws');
+    const adapter = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+    await once(adapter, 'listening');
+    t.after(() => { for (const s of adapter.clients) s.terminate(); adapter.close(); });
+    adapter.on('connection', socket => socket.on('message', raw => {
+      const f = JSON.parse(raw);
+      if (f.method === 'hello') {
+        socket.send(JSON.stringify({ jsonrpc: '2.0', id: f.id, result: { session: 's1', bodies: [{ body: 'h_pip' }] } }));
+        socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'mc.state', params: { body: 'h_pip', data: { hp: 20, owner: { player: 'p1', online: true }, capabilities: { ops: ['mc.goto'] } } } }));
+      } else {
+        socket.send(JSON.stringify({ jsonrpc: '2.0', id: f.id, result: { status: 'done', evidence: {} } }));
+      }
+    }));
+    const rtWs = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+    await once(rtWs, 'listening');
+    t.after(() => { for (const s of rtWs.clients) s.terminate(); rtWs.close(); });
+    rtWs.on('connection', ws => ws.on('message', raw => {
+      const m = JSON.parse(raw);
+      if (m.type === 'session.update') ws.send(JSON.stringify({ type: 'session.updated' }));
+      else if (m.type === 'input_audio_buffer.append') {
+        ws.send(JSON.stringify({ type: 'conversation.item.input_audio_transcription.delta', item_id: 'seg1', delta: 'Steer now' }));
+      } else if (m.type === 'input_audio_buffer.commit') {
+        ws.send(JSON.stringify({ type: 'input_audio_buffer.committed', item_id: 'seg1' }));
+        ws.send(JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'seg1', transcript: 'Steer now' }));
+      }
+    }));
+    const rconCmds = [];
+    const { createServer: netServer } = await import('node:net');
+    const rconSrv = netServer(sock => {
+      let buf = Buffer.alloc(0);
+      sock.on('data', chunk => {
+        buf = Buffer.concat([buf, chunk]);
+        while (buf.length >= 4) {
+          const len = buf.readInt32LE(0);
+          if (buf.length < 4 + len) break;
+          const id = buf.readInt32LE(4), kind = buf.readInt32LE(8);
+          const body = buf.subarray(12, 4 + len - 2).toString('utf8');
+          buf = buf.subarray(4 + len);
+          const reply = (rid, rkind, payload) => {
+            const p = Buffer.from(payload, 'utf8');
+            const out = Buffer.alloc(14 + p.length);
+            out.writeInt32LE(10 + p.length, 0); out.writeInt32LE(rid, 4); out.writeInt32LE(rkind, 8); p.copy(out, 12);
+            sock.write(out);
+          };
+          if (kind === 3) reply(id, 2, '');
+          else { rconCmds.push(body); reply(id, 0, 'helper: HUD updated'); }
+        }
+      });
+    });
+    await once(rconSrv.listen(0, '127.0.0.1'), 'listening');
+    t.after(() => rconSrv.close());
+    let releaseFirstPlan;
+    const modelSrv = createServer((req, res) => {
+      req.resume();
+      const respond = () => {
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ thought: null, reply: 'Ok.', action: null, disposition: 'done' }) } }], usage: { prompt_tokens: 5, completion_tokens: 5 } }));
+      };
+      if (!releaseFirstPlan) releaseFirstPlan = respond; else respond();
+    });
+    await once(modelSrv.listen(0, '127.0.0.1'), 'listening');
+    t.after(() => { modelSrv.closeAllConnections(); modelSrv.close(); });
+    const init = spawn(binary, ['--init', '--approve-bootstrap', join(root, 'state')], { stdio: 'ignore' });
+    assert.equal((await once(init, 'exit'))[0], 0);
+    const child = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], { env: { ...process.env,
+      CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
+      CRAFTMAX_MODEL_URL: `http://127.0.0.1:${modelSrv.address().port}/v1/chat/completions`,
+      CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_MODEL_KEY: 'sk-test',
+      VOICE_STT_WS_URL: `ws://127.0.0.1:${rtWs.address().port}`,
+      RCON_PORT: String(rconSrv.address().port), RCON_PASSWORD: 'pw', MC_HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    t.after(() => child.kill());
+    let ready = ''; for await (const c of child.stdout) { ready += c; if (ready.includes('\n')) break; }
+    const ui = await launch({ COGLET_DAEMON_URL: `http://${JSON.parse(ready.split('\n')[0]).listen}`, COMMAND_DECK_PORT: '0' });
+    t.after(() => ui.close());
+    const client = new DeckClient({ origin: ui.origin });
+    await client.selectHelper('h_pip');
+    await client.chat('Start working', undefined, '11111111-1111-1111-1111-111111111111');
+    const partials = [];
+    const cap = client.capture({ signal: new AbortController().signal, turn: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', onPartial: t => partials.push(t) });
+    cap.append(Buffer.alloc(4800, 1).toString('base64'));
+    for (let i = 0; i < 40 && !partials.length; i++) await new Promise(r => setTimeout(r, 25));
+    assert.deepEqual(partials, ['Steer now']);
+    const result = await cap.finish({ t_ptt_press: 1, t_ptt_release: 2 });
+    assert.equal(result.accepted, true);
+    assert.equal(result.steering, true);
+    assert.equal(result.text, 'Steer now');
+    releaseFirstPlan?.();
+    await new Promise(r => setTimeout(r, 80));
+    assert.ok(rconCmds.some(c => c.includes('helper hud h_pip --mood listening') && c.includes('Steer now')));
+    assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood working 🎙 Steer now'), `missing final HUD: ${rconCmds}`);
+    assert.ok(!rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'), `cleared prematurely: ${rconCmds}`);
+    for (let i = 0; i < 45 && !rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'); i++) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'));
   });

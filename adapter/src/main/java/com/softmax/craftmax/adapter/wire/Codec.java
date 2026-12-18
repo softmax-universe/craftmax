@@ -61,7 +61,8 @@ public final class Codec {
 			List<String> errors = schemas.validate("hello/params.json", params, "/params");
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
 			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
-					OWNER_SNAPSHOT_V1.equals(params.path("extensions").path(0).asText()));
+					OWNER_SNAPSHOT_V1.equals(params.path("extensions").path(0).asText()),
+                    "server.health".equals(params.path("capabilities").path(0).asText()));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);
@@ -222,6 +223,16 @@ public final class Codec {
                 if (bytes(n) <= cap) low = mid; else high = mid - 1;
             }
             entries.removeAll(); for (int i=0;i<low;i++) entries.add(original.get(i));
+            if (bytes(n) <= cap) return n;
+        }
+        // Trim oldest remembered containers before dropping bounded fresh perception.
+        if (d.get("container_memory") instanceof com.fasterxml.jackson.databind.node.ArrayNode memory) {
+            while (!memory.isEmpty() && bytes(n) > cap) memory.remove(0);
+            if (bytes(n) <= cap) return n;
+            d.remove("container_memory");
+        }
+        if (d.has("perception")) {
+            d.remove("perception");
             if (bytes(n) <= cap) return n;
         }
         if (d.get("owner") instanceof ObjectNode owner && owner.has("snapshot")) {

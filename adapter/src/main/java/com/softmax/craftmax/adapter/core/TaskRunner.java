@@ -29,6 +29,7 @@ public final class TaskRunner {
         Vec3 leg, legGoal;
         FlightStepper flight;
         BlockWork blocks;
+        StepClear stepClear;
         AreaWork area;
         SurvivalWork survival;
         RecipeWork recipe;
@@ -112,6 +113,13 @@ public final class TaskRunner {
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
+            if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
+                Task pending = newTask(a, done);
+                task = pending;
+                StepClear clear = new StepClear(body,a);
+                if(task==pending)pending.stepClear=clear;
+                return;
+            }
             if (gate != null) { done.accept(Result.rejected(gate, "block rule refused")); return; }
             BlockWork work = new BlockWork(body.blocks(), a, clock.getAsLong());
             String code = work.check();
@@ -157,7 +165,7 @@ public final class TaskRunner {
         if (hit != null) {
             if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
             reflex = hit;
-            if (task != null && now - Math.max(suspendedAt, task.created) >= 12000) {
+            if (task != null && task.paused + Math.max(0, now - Math.max(suspendedAt, task.created)) >= 12000) {
                 finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
@@ -168,7 +176,8 @@ public final class TaskRunner {
             owner++; reflex = null; unstuckUntil = 0; body.stopNavigation();
             if (task != null) {
                 long pause = Math.max(0, now - Math.max(suspendedAt, task.created));
-                task.deadline += pause; task.until += pause; task.paused += pause;
+                long extend = Math.min(pause, Math.max(0L, 12000L - task.paused));
+                task.deadline += extend; task.until += extend; task.paused += extend;
                 task.flight = null; task.leg = null;
                 Task resumed = task;
                 if (resumed.blocks != null) {
@@ -225,6 +234,15 @@ public final class TaskRunner {
                 else { task = null; owner++; t.done.accept(result); }
             }
             return;
+        }
+        if (t.stepClear != null) {
+            Result clear = t.stepClear.tick(now, active);
+            if (clear == null || task != t) return;
+            if (!clear.status().equals("done")) {task=null;t.done.accept(clear);return;}
+            String gate=body.blocks().check(t.action,null);
+            if(task!=t || !permitted(t) || timeExpired(t,clock.getAsLong()))return;
+            if(gate!=null) {task=null;t.done.accept(new Result("failed","interrupted",gate,Map.of()));return;}
+            t.stepClear=null; t.blocks=new BlockWork(body.blocks(),t.action,now - t.paused);
         }
         if (t.blocks != null) {
             Result result = t.blocks.tick(now - t.paused, active);

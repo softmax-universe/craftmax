@@ -10,6 +10,9 @@ const states = ['working', 'waiting', 'stuck', 'away', 'killed', 'disconnected']
 export const definitions = {
   scope_info: ['gauge', {}],
   connection_up: ['gauge', {}],
+  server_tps: ['gauge', {}],
+  server_mspt: ['gauge', {}],
+  server_health_at_seconds: ['gauge', {}],
   reconnects_total: ['counter', {}],
   helpers: ['gauge', {state: states}],
   idle_unfinished_helpers: ['gauge', {}],
@@ -88,7 +91,7 @@ export class Metrics {
       enable: name => { initialize(name); enabled.add(name); },
       unavailable: () => { this.#failed = true; },
       unset: name => {
-        if (name !== 'connection_up') throw new TypeError('only retired connection gauges can be removed');
+        if (!['connection_up','server_tps','server_mspt','server_health_at_seconds'].includes(name)) throw new TypeError('only retired connection gauges can be removed');
         this.#series.delete(`${name}{${labelText({server,kind})}}`);
       },
       add: (name, value = 1, extra) => update(name, value, extra),
@@ -166,6 +169,13 @@ export function observeConnector(connector, scopes, {localScope, kindFor = () =>
     catch { localScope.unavailable(); return localScope; }
   };
   const heard = new Map(), connections = new Map();
+  const resetHealth = scope => {
+    for (const name of ['server_tps','server_mspt','server_health_at_seconds']) scope.unset(name);
+  };
+  const transportClosed = ({server}) => {
+    const scope = getScope(server);
+    measure(scope, () => resetHealth(scope));
+  };
   const status = s => {
     const scope = getScope(s.server);
     measure(scope, () => { if (s.state === 'backoff') scope.add('reconnects_total'); });
@@ -176,6 +186,11 @@ export function observeConnector(connector, scopes, {localScope, kindFor = () =>
   const notification = ({server, message: m}) => {
     const scope = getScope(server,m.params.body);
     measure(scope, () => {
+      if (m.method === 'server.health') {
+        scope.set('server_tps', m.params.tps);
+        scope.set('server_mspt', m.params.mspt);
+        scope.set('server_health_at_seconds', m.params.at / 1000);
+      }
       if (Number.isFinite(m.params.at)) scope.observe('event_lag_seconds', Math.max(0,(epoch()-m.params.at)/1000));
       if (m.method === 'mc.heard' || m.method === 'villager.clicked') {
         // Keep only the newest receipt; older replies have unknown latency. Owner
@@ -190,16 +205,22 @@ export function observeConnector(connector, scopes, {localScope, kindFor = () =>
       if (m.method === 'body.gone' || m.method === 'body.appeared') heard.delete(m.params.body);
     });
   };
-  connector.on('status',status); connector.prependListener('notification',notification);
+  connector.on('status',status);
+  connector.prependListener('transport-closed',transportClosed);
+  connector.prependListener('notification',notification);
   return {
     refresh() {
       const health=connector.health(), present=new Set(health.map(s=>s.id));
       for (const [id,scope] of connections) if (!present.has(id)) {
-        measure(scope, () => scope.unset('connection_up')); connections.delete(id);
+        measure(scope, () => { scope.unset('connection_up'); resetHealth(scope); });
+        connections.delete(id);
       }
       for (const s of health) {
         const scope = getScope(s.id);connections.set(s.id,scope);
-        measure(scope, () => scope.set('connection_up',s.ready ? 1 : 0));
+        measure(scope, () => {
+          scope.set('connection_up',s.ready ? 1 : 0);
+          if (!s.ready) resetHealth(scope);
+        });
       }
       for (const [body,p] of heard) if (connector.routes.get(body) !== p.route) heard.delete(body);
     },
@@ -228,7 +249,12 @@ export function observeConnector(connector, scopes, {localScope, kindFor = () =>
       });
       return result;
     },
-    close() { connector.off('status',status); connector.off('notification',notification); heard.clear(); },
+    close() {
+      connector.off('status',status);
+      connector.off('transport-closed',transportClosed);
+      connector.off('notification',notification);
+      heard.clear();
+    },
   };
 }
 

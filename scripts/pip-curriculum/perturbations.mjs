@@ -68,7 +68,8 @@ const HOOKS = {
   async 'follow-to-build-preempt'(episode, ctx, before) {
     const { add } = ctx, start = ctx.episodeTraceSeq ?? 0;
     await ctx.say(episode.text);
-    const followOp = await ctx.wait(async () => pendingOps(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false);
+    // observe() each poll: it records latency.firstReplyAt when admission_reply lands, long before the slow mc.follow dispatch.
+    const followOp = await ctx.wait(async () => { await ctx.observe(); return pendingOps(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false; });
     add('perturbation', { hook: 'follow-active', id: followOp.id });
     const cutoff = maxSeq(await trace(ctx), start), t0 = nowOf(ctx);
     await ctx.say(episode.interrupt);
@@ -203,6 +204,23 @@ export async function perturb(episode, ctx, before) {
       await ctx.observe();
     }
     add('perturbation', { hook: 'movement', waypoints: 3 });
+    // follow_owner is a standing Actor, not a finite task. Once every waypoint
+    // has been independently observed, explicitly end it before awaiting idle.
+    // Never resend the follow request, including after ambiguous Stop admission.
+    await ctx.observe();
+    await ctx.stop();
+    return;
+  }
+  if (episode.perturb === 'follow-standing') {
+    // `follow <entity>` is a standing Actor with no terminal state: the helper
+    // stays busy until stopped, so settling without a Stop times out (#1093).
+    // Require evidence that this episode's follow was dispatched, then end it
+    // with the same confirmed daemon Stop as follow-me. Never resend the chat.
+    const start = ctx.episodeTraceSeq ?? 0;
+    const followOp = await ctx.wait(async () => { await ctx.observe(); return dispatches(actions(await trace(ctx), start), FOLLOW).at(-1) ?? false; });
+    add('perturbation', { hook: 'follow-standing', id: followOp.id });
+    await ctx.observe();
+    await ctx.stop();
     return;
   }
   if (episode.perturb === 'steering') {

@@ -4,7 +4,8 @@ use coglet_runtime::{NativeEngine, cbor, digest};
 
 pub(super) const USER: &str =
     "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+pub(super) const WORLD: &str =
+    "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
@@ -97,6 +98,12 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         put(
             "/code/fast-loop/work.json",
             json!({"catalog_sha256":"7deaacd8a9e63758a25a1a4c8ff47ec994ea104b826d734bd4419e9c12bbe346","router_source":WORLD,"owner":FAST,"executor":SLOW,"llm_sender":PLANNER,"route":"disabled-local"}),
+        )?;
+    }
+    if name == "face" {
+        put(
+            "/code/face/room.json",
+            json!({"names":["Pip"],"bots":["Dot"],"radius":96}),
         )?;
     }
     if name == "coworld" {
@@ -223,8 +230,12 @@ fn step(
         ));
     }
     let journal = &result["journal"];
+    let mut output_files = journal["output_files"].clone();
+    if let Some(map) = output_files.as_object_mut() {
+        map.retain(|k, _| !k.starts_with("/code/"));
+    }
     Ok(
-        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":journal["output_files"]}}}),
+        json!({"guest":name,"revision":REVISION,"committed":{"journal":{"status":journal["status"],"record_hash":journal["record_hash"],"actions":journal["actions"],"timers":journal["timers"],"llm_requests":journal["llm_requests"],"usage":journal["usage"],"events":journal["events"],"output_files":output_files}}}),
     )
 }
 /// Recover the host-assigned sequence without replaying any external effect.

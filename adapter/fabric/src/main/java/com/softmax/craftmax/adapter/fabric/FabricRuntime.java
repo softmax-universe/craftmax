@@ -62,7 +62,7 @@ final class FabricRuntime implements ActionHandler {
         awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
-        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
+        areaMaxCells=AreaWork.cellLimit(Integer.parseInt(config.getProperty("area-max-cells",Integer.toString(AreaWork.DEFAULT_CELLS))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
@@ -75,7 +75,9 @@ final class FabricRuntime implements ActionHandler {
         awayActions=Integer.parseInt(config.getProperty("away.max-actions","100"));
         if(awayMillis<=0 || awayMillis>86_400_000 || awayActions<1 || awayActions>10000) throw new IOException("invalid away caps");
         var ops=new ArrayList<>(OPS);ops.add("menu.open");
+        if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
+        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down"));
         operations=List.copyOf(ops);
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
@@ -245,7 +247,7 @@ final class FabricRuntime implements ActionHandler {
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
     }
     void state(FabricBody b) {
-        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.statePending = !b.cadence.publish(endpoint.statePerSMax(), () -> {
             Object origin=connection; long generation=b.generation();
             var snapshot=b.state(); // Host age-class callbacks can retire this body.
             if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
@@ -284,6 +286,7 @@ final class FabricRuntime implements ActionHandler {
             b.refreshOwner(); String refusal=requireOwnerOnline ? (a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit()) : null;
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
+        if(a.op().equals("mc.spawn_entity")) { terminal.accept(FabricEntitySpawn.spawn(b,a)); return; }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
             long originGeneration=b.generation();Object originSession=connection;
@@ -325,7 +328,7 @@ final class FabricRuntime implements ActionHandler {
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || current==null || !current.entity().equals(b.helper.entity())) continue;
             b.tickBody();
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
-            if(ticks%20==0 && connection!=null) state(b);
+            if((b.statePending || ticks%20==0) && connection!=null) state(b);
             if(!current(b)) continue;
             b.hud.tick(ticks);
             if(!current(b)) continue; // Cosmetic claim checks may synchronously retire the body too.

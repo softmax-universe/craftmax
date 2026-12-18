@@ -38,7 +38,12 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(timeoutMs)])});
   }
-  capture(options) {return capturePCM(this.origin,options);}
+  capture(options) {
+    return capturePCM(this.origin, {
+      ...options,
+      fallback: (audio, timing, signal) => this.transcribe(audio, signal ?? options?.signal, options?.turn, timing),
+    });
+  }
   async roster(signal) {
     const r=await this.request('/api/overview',{signal});
     return JSON.parse((await bounded(r,1_048_576)).toString());

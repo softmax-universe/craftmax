@@ -37,8 +37,10 @@ jobs:
       - name: Offline capacity arithmetic (no physical qualification)
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
+          python3 -m unittest discover -s ops -p test_token_cost.py
           python3 ops/capacity.py --help
-      - name: Mac capacity contract guard (no hardcoded Mac targets; mini-0 excluded)
+          python3 ops/token-cost.py --help
+      - name: Mac capacity contract guard (no hardcoded Mac targets)
         run: |
           python3 -m unittest discover -s scripts -p test_check_mac_capacity_contract.py
           python3 scripts/check_mac_capacity_contract.py
@@ -47,7 +49,9 @@ jobs:
       - name: Native companion source pin upgrade regression
         run: python3 examples/coglet-companion/test_build_source.py
       - name: Pip coach offline regression tests
-        run: node --test scripts/pip-curriculum/test/coach.test.mjs
+        run: |
+          node --test scripts/pip-curriculum/test/coach.test.mjs
+          node --test scripts/build-and-recall-evaluator.test.mjs
       - name: Install offline regression probe dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
       - name: Validate .repopt v2 manifest, partner boundary, ideas, notes & pop-quiz

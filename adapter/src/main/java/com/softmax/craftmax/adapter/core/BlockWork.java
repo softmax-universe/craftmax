@@ -7,6 +7,8 @@ public final class BlockWork {
     public interface Port {
         /** Null means allowed; otherwise a stable refusal code. */
         String check(Action action, String original);
+        /** True only for the body itself, never another entity or a solid target. */
+        default boolean selfOverlap(Action action) { return false; }
         /** Check claim/reach/visibility before a composite reads a block identity. */
         default String observeCheck(Action action) { return null; }
         /** Server-only clear no-op probe: true only for loaded, authorized air.

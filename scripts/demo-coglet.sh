@@ -5,9 +5,18 @@ set -euo pipefail
 export CRAFTMAX_ULTRA_FAST="${CRAFTMAX_ULTRA_FAST:-1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-case "${1:-}" in
-  --help|-h)
-    printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight|--smoke]' \
+isolated=0
+smoke=0
+with_softmax=0
+preflight_only=0
+for arg in "$@"; do
+  case "$arg" in
+    --isolated) isolated=1 ;;
+    --smoke) smoke=1 ;;
+    --with-softmax) with_softmax=1 ;;
+    --preflight) preflight_only=1 ;;
+    --help|-h)
+    printf '%s\n' 'Usage: scripts/demo-coglet.sh [--isolated] [--smoke] [--with-softmax] [--preflight] [--help]' \
       '--smoke boots a fresh Fabric + Deck, runs the live S0/S8 boot and UI gates headless, then exits non-zero on any failure.' \
       'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.2-sol) and CRAFTMAX_PLAYER (offline login name).' \
       'Settings model catalog: LLM_MODEL plus gpt-5.4, gpt-5.4-nano, gpt-5.4-mini, gpt-6.3-astra (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.3-astra, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-neon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
@@ -18,18 +27,73 @@ case "${1:-}" in
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
       'COGLET_DAEMON_PORT defaults to 25801 (loopback); a fresh resident daemon is initialized per run.' \
       'Ctrl-C stops the owned server, daemon and Deck; run evidence and world are retained.'
-    exit 0 ;;
-  ''|--preflight|--smoke) ;;
-  *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2 ;;
-esac
+      printf '%s\n' '--isolated allocates free loopback ports; --smoke also allocates unpinned ports.' \
+        '--with-softmax pairs the owned Deck through SOFTMAX_DEVICE_ID and SOFTMAX_BRIDGE_BIN (interactive only).'
+      exit 0 ;;
+    *) printf 'Unknown argument: %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
 case "${CRAFTMAX_SERVER_ADAPTER:-fabric}" in
   fabric) SERVER=demo/fabric-server.sh; ADAPTER=adapter/fabric; MAJOR=25 ;;
   paper) SERVER=demo/server.sh; ADAPTER=adapter; MAJOR=21 ;;
   *) echo 'CRAFTMAX_SERVER_ADAPTER must be fabric or paper' >&2; exit 2 ;;
 esac
+# Select all ports together before preflight or server startup. Keep reservations
+# open during selection so ephemeral allocations cannot collide with each other
+# or a pinned port. Like any port probe, release-to-start is not an OS lease.
+if [[ "$isolated" == 1 || "$smoke" == 1 ]]; then
+  port_exports="$(node --input-type=module <<'NODE'
+import { createServer } from 'node:net';
+const native = process.env.CRAFTMAX_SERVER_ADAPTER === 'paper' ? 'PAPER_MC_PORT' : 'FABRIC_MC_PORT';
+const names = ['COMMAND_DECK_PORT', 'COGLET_DAEMON_PORT', 'MC_PORT', native, 'RCON_PORT', 'ADAPTER_PORT'];
+const ports = new Map();
+const sockets = [];
+try {
+  for (const name of names) {
+    const value = process.env[name];
+    if (!value) continue;
+    if (!/^[0-9]{1,5}$/.test(value) || +value < 1024 || +value > 65535) throw Error(`${name} must be 1024..65535`);
+    if ([...ports.values()].includes(+value)) throw Error('Demo ports must be distinct');
+    ports.set(name, +value);
+  }
+  // Reserve pins first: an ephemeral choice must not steal a later pinned port.
+  for (const name of [...ports.keys(), ...names.filter(name => !ports.has(name))]) {
+    const server = createServer();
+    sockets.push(server);
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(ports.get(name) ?? 0, '127.0.0.1', resolve);
+    });
+    const port = server.address().port;
+    if (port < 1024) throw Error('Allocated demo port is below 1024');
+    ports.set(name, port);
+  }
+  console.log([...ports].map(([name, port]) => `export ${name}=${port}`).join('\n'));
+} catch (error) {
+  console.error(`Demo port allocation: ${error.message}`);
+  process.exitCode = 2;
+} finally {
+  for (const server of sockets) if (server.listening) await new Promise(resolve => server.close(resolve));
+}
+NODE
+)" || exit $?
+  eval "$port_exports"
+fi
+# softmax-pip owns its Flightdeck listener; never start a second one alongside it.
+if [[ "$smoke" == 0 && ( "$with_softmax" == 1 || ( -n "${SOFTMAX_DEVICE_ID:-}" && -n "${SOFTMAX_BRIDGE_BIN:-}" ) ) ]]; then
+  with_softmax=1
+  if [[ ! "${SOFTMAX_DEVICE_ID:-}" =~ ^[0-9a-f]{64}$ ]]; then
+    echo 'SOFTMAX_DEVICE_ID must be 64 lowercase hex characters' >&2; exit 2
+  fi
+  if [[ ! -f "${SOFTMAX_BRIDGE_BIN:-}" || ! -x "${SOFTMAX_BRIDGE_BIN:-}" ]]; then
+    echo 'SOFTMAX_BRIDGE_BIN must be an executable file' >&2; exit 2
+  fi
+else
+  with_softmax=0
+fi
 # Before downloads, builds, credentials on disk or server processes.
 node scripts/demo-coglet-preflight.mjs
-[[ "${1:-}" != --preflight ]] || exit 0
+[[ "$preflight_only" == 0 ]] || exit 0
 umask 077
 PARENT="${CRAFTMAX_DEMO_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/craftmax/coglet-demo}"
 mkdir -p "$PARENT"
@@ -38,7 +102,7 @@ export CRAFTMAX_STATE="$RUN/server" CRAFTMAX_STATE_ROOT="$RUN/deck"
 export CRAFTMAX_INIT=1 COMMAND_DECK_PORT="${COMMAND_DECK_PORT:-25800}"
 export COGLET_BIN="${COGLET_BIN:-$ROOT/examples/coglet-companion/target/release/craftmax-coglet-companion}"
 # Interactive Fabric demos explore normal terrain; smoke/CI retains the flat fixture.
-if [[ "${1:-}" == --smoke || -n "${CI:-}" || "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then default_preset=flat; else default_preset=populated; fi
+if [[ "$smoke" == 1 || -n "${CI:-}" || "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then default_preset=flat; else default_preset=populated; fi
 export CRAFTMAX_WORLD_PRESET="${CRAFTMAX_WORLD_PRESET:-$default_preset}"
 if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper && ( "$CRAFTMAX_WORLD_PRESET" != flat || -n "${CRAFTMAX_WORLD_SNAPSHOT:-}" ) ]]; then
   echo 'Populated/snapshot worlds require CRAFTMAX_SERVER_ADAPTER=fabric (use CRAFTMAX_WORLD_PRESET=flat for Paper).' >&2; exit 2
@@ -49,6 +113,7 @@ export CRAFTMAX_CLAIM_RADIUS="${CRAFTMAX_CLAIM_RADIUS:-64}"
 # Several helpers per player by default (Pip, Dot, ...); an explicit CRAFTMAX_MAX_HELPERS_PER_OWNER wins (e.g. =1).
 export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-8}"
 export CRAFTMAX_CREATIVE_HELPER=true CRAFTMAX_FILL_AREA=true CRAFTMAX_CLEAR_AREA=true
+export CRAFTMAX_AREA_MAX_CELLS="${CRAFTMAX_AREA_MAX_CELLS:-625}"
 export CRAFTMAX_AWAY_WORK="${CRAFTMAX_AWAY_WORK:-on}"
 export JAVA_HOME="$(demo/jdk.sh --major "$MAJOR" home)"
 export JAVA="$JAVA_HOME/bin/java"
@@ -64,7 +129,13 @@ cleanup() {
   local result=$?
   trap - EXIT INT TERM
   if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
-  if [[ -n "$deck" ]]; then kill -TERM "$deck" 2>/dev/null || true; wait "$deck" || true; fi
+  if [[ -n "$deck" ]]; then
+    # The paired wrapper may still be awaiting its first bridge response (before
+    # its own signal handlers exist). Its private job group owns the bridge too.
+    if [[ "$with_softmax" == 1 ]]; then kill -TERM -- "-$deck" 2>/dev/null || true; fi
+    kill -TERM "$deck" 2>/dev/null || true
+    wait "$deck" || true
+  fi
   if [[ -n "$daemon" ]]; then kill -TERM "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; fi
   if [[ "$owned" == 1 ]]; then bash "$SERVER" down || result=1; fi
   exit "$result"
@@ -88,7 +159,7 @@ if [[ ! "$COGLET_DAEMON_PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$COGLET_DAEMON_PORT < 
   echo 'COGLET_DAEMON_PORT must be 1..65535' >&2; exit 2
 fi
 export COGLET_DAEMON_URL="http://127.0.0.1:$((10#$COGLET_DAEMON_PORT))"
-export CRAFTMAX_FABRIC_URL="ws://127.0.0.1:$ADAPTER_PORT"
+export CRAFTMAX_FABRIC_URL="${CRAFTMAX_FABRIC_URL:-ws://127.0.0.1:$ADAPTER_PORT}"
 export ADAPTER_TOKEN_FILE
 "$COGLET_BIN" --init --approve-bootstrap "$CRAFTMAX_STATE_ROOT"
 "$COGLET_BIN" --daemon "$CRAFTMAX_STATE_ROOT" "${COGLET_DAEMON_URL#http://}" >"$RUN/daemon.log" 2>&1 &
@@ -108,7 +179,7 @@ while (Date.now() < deadline) {
 }
 throw Error('Coglet daemon health timed out; see daemon.log');
 NODE
-if [[ "${1:-}" == --smoke ]]; then
+if [[ "$smoke" == 1 ]]; then
   # Fresh isolated world + Deck; assertions in scripts/smoke-coglet-demo.mjs (live mode, no fake adapter).
   node examples/flightdeck/run.mjs &
   deck=$!
@@ -116,7 +187,32 @@ if [[ "${1:-}" == --smoke ]]; then
   CRAFTMAX_SMOKE_ORIGIN="http://127.0.0.1:$COMMAND_DECK_PORT" node scripts/smoke-coglet-demo.mjs --mode live --scenario s0-boot,s8-ui-hygiene || smoke_rc=$?
   exit "$smoke_rc"
 fi
-echo "Join Minecraft at 127.0.0.1:$MC_PORT, claim/spawn a helper, then open http://127.0.0.1:$COMMAND_DECK_PORT"
-node examples/flightdeck/run.mjs &
-deck=$!
-wait "$deck"
+native_mc_port="${FABRIC_MC_PORT:-$((MC_PORT + 1))}"
+if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then native_mc_port="${PAPER_MC_PORT:-$((MC_PORT + 1))}"; fi
+echo "Join Minecraft at 127.0.0.1:$native_mc_port (native), test-owner proxy 127.0.0.1:$MC_PORT; then open http://127.0.0.1:$COMMAND_DECK_PORT"
+if [[ "$with_softmax" == 1 ]]; then
+  # Bash 3.2 job control gives this owned wrapper + bridge a private process
+  # group without setsid (not shipped on macOS) or changes to softmax-pip.mjs.
+  set -m
+  node scripts/softmax-pip.mjs &
+  deck=$!
+  set +m
+else
+  node examples/flightdeck/run.mjs &
+  deck=$!
+fi
+# Bash 3.2 (macOS) has no wait -n. A daemon exit is always unexpected here,
+# including status 0; stop the Deck/bridge and owned server through cleanup.
+while kill -0 "$daemon" 2>/dev/null; do
+  if ! kill -0 "$deck" 2>/dev/null; then
+    wait "$deck"
+    if [[ "$with_softmax" == 1 ]]; then
+      echo 'Softmax presentation exited unexpectedly' >&2
+      exit 1
+    fi
+    exit 0
+  fi
+  sleep 0.2
+done
+echo 'Coglet daemon exited unexpectedly; see daemon.log' >&2
+exit 1

@@ -6,6 +6,18 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 
 class StateCapTest {
+    @Test void advisoryPerceptionAndContainerMemoryNeverOverflowMandatoryState() {
+        var d=scene(0);d.put("near",List.of());d.put("entities",List.of());
+        d.put("container_memory",List.of(Map.of("signLabel","x".repeat(4000))));
+        d.put("perception",Map.of("hazards",List.of("x".repeat(4000))));
+        var frame=codec.stateEvent(1,1,"h_a",d,2048);
+        assertTrue(codec.text(frame).getBytes(StandardCharsets.UTF_8).length<=2048);
+        var out=frame.path("params").path("data");assertTrue(out.path("truncated").asBoolean());
+        assertFalse(out.has("perception"));assertTrue(out.path("container_memory").isEmpty());
+        assertTrue(d.containsKey("perception"));assertTrue(d.containsKey("container_memory"));
+        assertTrue(Schemas.load().validate("events/mc.state.json",frame.get("params")).isEmpty());
+    }
+
     @Test void optionalOwnerSnapshotCannotDisplaceDelegationRosterAtMinimumCap() {
         var d=scene(0);d.put("near",List.of());d.put("entities",List.of());
         var owner=new LinkedHashMap<String,Object>();owner.put("online",true);
