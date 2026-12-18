@@ -49,6 +49,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     let call = calls(job, &decision, learned)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
+    dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
@@ -64,6 +65,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
             .any(|row| crate::status::constructed(&row));
         if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
+        }
+        if let Some(gap) = crate::status::bench_gap(job, construction) {
+            return Err(format!("bench_incomplete: a bench is not complete ({gap}); place the missing blocks (four corner log supports, a plank seat over the whole footprint including the row beneath the back, a plank back above it) and re-inspect before claiming done"));
         }
     }
     Ok((decision, call))
@@ -244,6 +248,27 @@ fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
                     if step["op"] == "mc.clear_area" { check_clear_floor_target(job,&step["args"])?; }
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+/// The independent dance rubric samples the helper against its admission origin: some
+/// excursion >= 0.5, none > 4, and a finish within 1. With goto's r:1 arrival tolerance
+/// that only holds for side waypoints 1.5..=3.5 blocks out and a return within 0.75 of the
+/// origin (goto coordinates are integers, the origin is block-centred), so reject anything else before dispatch (#1079).
+fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if !text.contains("dance") || ["fly", "away", "bounce", "come", "follow", "build", "jump"].iter().any(|w| text.contains(w)) {
+        return Ok(());
+    }
+    let Some(origin) = job.start_pos.as_ref().filter(|p| ["x", "y", "z"].iter().all(|k| p[*k].is_number())) else { return Ok(()); };
+    let at = |v: &Value, k: &str| v[k].as_f64().unwrap_or(f64::NAN);
+    for (op, args) in calls.iter().filter(|(op, _)| *op == "mc.goto") {
+        if !["x", "y", "z"].iter().all(|k| args[*k].is_number()) { continue; }
+        let d = ((at(args, "x") - at(origin, "x")).powi(2) + (at(args, "y") - at(origin, "y")).powi(2) + (at(args, "z") - at(origin, "z")).powi(2)).sqrt();
+        if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
+            return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
         }
     }
     Ok(())

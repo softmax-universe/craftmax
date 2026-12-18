@@ -133,3 +133,28 @@ fn dance_origin_is_pinned_at_admission_and_survives_helper_drift_across_rounds()
     // Live state drifted, but the planner still sees the original origin.
     assert_eq!(second["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
 }
+
+#[test]
+fn dance_waypoints_must_stay_anchored_to_admission_origin_for_the_verifier_rubric() {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let corr = "4".repeat(32);
+    h.event(WORLD, "world.observation", state(-5.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let step = |x: i64, z: i64| json!({"skill":"goto","args_json":json!({"x":x,"y":78,"z":z,"r":1}).to_string()});
+    let decide = |h: &mut MemoryHost, actions: Vec<Value>| {
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    };
+    // Waypoints anchored away from the admission origin push the helper past the rubric's 4-block cap: refused, replanned.
+    for bad in [step(-10, -1), step(-5, 5)] {
+        let bad: Value = bad;
+        let models = h.models.len();
+        decide(&mut h, vec![bad.clone()]);
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 0, "off-origin dance waypoint must not dispatch: {:?}", h.actions.last().map(|a| &a.args));
+        assert_eq!(h.models.len(), models + 1, "planner must be asked again for {bad:?}");
+        let p = h.models.last().unwrap().input["prompt"].as_text().unwrap().to_string(); let v: Value = serde_json::from_str(&p).unwrap(); assert!(p.contains("dance_waypoint_off_origin"), "{} {}", v["plan_validation_errors"], v["helper_start_position"]);
+    }
+    decide(&mut h, vec![step(-7, -1), step(-4, -1), step(-7, -1), step(-4, -1), step(-7, -1), step(-4, -1), step(-5, -1)]);
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "origin-anchored dance dispatches");
+}
