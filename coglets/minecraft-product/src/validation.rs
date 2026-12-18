@@ -29,8 +29,10 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
     }
     if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done)) {
-        if let Some(gap) = crate::status::tree_foliage_gap(job) {
-            return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (each extending in all four directions, tiers at distinct heights within the trunk) before claiming done"));
+        let construction = if job.construction_required == Some(true) { Some(true) }
+            else { decision.construction_required.or(job.construction_required) };
+        if let Some(gap) = crate::status::tree_foliage_gap(job, construction) {
+            return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
     }
     Ok((decision, call))

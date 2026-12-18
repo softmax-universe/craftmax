@@ -65,75 +65,148 @@ pub(crate) fn constructed(row: &Value) -> bool {
                 ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))))
 }
 
-/// #987: a spoken `done` for a Christmas tree is only accepted when verified construction receipts
-/// already contain a trunk and at least three foliage tiers reaching all four cardinal directions
-/// around it (the independent verifier's layered-foliage rule). Returns the missing-evidence reason.
-/// Conservative: unknown (summarized actor program) evidence never blocks.
-pub(crate) fn tree_foliage_gap(job: &Job) -> Option<String> {
-    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
-    if job.construction_required == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) {
-        return None;
+/// Minecraft-specific receipt geometry, not an independent observation of current world state.
+/// Unknown/summarized geometry supplies no evidence. Bound temporary expansion across all receipts.
+const MAX_TREE_CELLS: usize = 4096;
+type Cells = std::collections::BTreeSet<[i64; 3]>;
+
+/// Preserve only bounded primitive tree descriptors before actor arguments are summarized.
+/// No generic memory/compaction policy lives here; this is the Minecraft completion projection.
+pub(crate) fn tree_projection(row: &Value) -> Value {
+    if let Some(saved) = row.get("tree_geometry") { return saved.clone(); }
+    let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+    let steps = args["params"]["steps"].as_array();
+    if steps.is_some_and(|s| s.len() > crate::MAX_BATCH) { return Value::Null; }
+    let mut projected = Vec::new();
+    for step in steps.into_iter().flatten() {
+        let op = step["op"].as_str().unwrap_or("");
+        let a = &step["args"];
+        if !matches!(op, "mc.place" | "mc.fill_area") || !tree_block(a) { continue; }
+        let mut geometry = serde_json::Map::new();
+        for key in ["x", "y", "z", "x2", "y2", "z2"] {
+            if let Some(n) = a[key].as_i64() { geometry.insert(key.into(), n.into()); }
+        }
+        geometry.insert("block".into(), a["block"].clone());
+        geometry.insert("hollow".into(), Value::Bool(a["hollow"] == true));
+        projected.push(serde_json::json!({"op":op,"args":geometry}));
     }
-    let (mut logs, mut leaves): (Vec<[i64; 3]>, Vec<[i64; 3]>) = (vec![], vec![]);
+    Value::Array(projected)
+}
+fn tree_block(args: &Value) -> bool {
+    matches!(args["block"].as_str(), Some("spruce_log" | "minecraft:spruce_log" | "spruce_leaves" | "minecraft:spruce_leaves"))
+}
+
+pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
+    let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
         if !constructed(&row) { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
-        match row["op"].as_str() {
-            Some("actor.assign_program") => {
-                if args["summarized"] == true { return None; }
-                for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                    collect_tree_cells(step["op"].as_str().unwrap_or(""), &step["args"], &mut logs, &mut leaves);
+        if row["op"] == "actor.assign_program" {
+            let geometry = tree_projection(&row);
+            for step in geometry.as_array().into_iter().flatten() {
+                if !collect_tree_cells(step["op"].as_str().unwrap_or(""), &step["args"], &mut logs, &mut leaves) {
+                    return Some("tree geometry exceeds bounded evidence budget".into());
                 }
             }
-            Some(op) => collect_tree_cells(op, &args, &mut logs, &mut leaves),
-            None => {}
+        } else if !collect_tree_cells(row["op"].as_str().unwrap_or(""), &args, &mut logs, &mut leaves) {
+            return Some("tree geometry exceeds bounded evidence budget".into());
         }
     }
-    let Some(base) = logs.iter().min_by_key(|c| c[1]).copied() else {
-        return Some("no confirmed spruce_log trunk".into());
-    };
+    let Some(base) = logs.iter().min_by_key(|c| c[1]).copied() else { return Some("no confirmed spruce_log trunk".into()); };
     let (x, z) = (base[0], base[2]);
     let trunk: Vec<i64> = logs.iter().filter(|c| c[0] == x && c[2] == z).map(|c| c[1]).collect();
     let (bottom, top) = (*trunk.iter().min()?, *trunk.iter().max()?);
-    let mut tiers = 0;
-    let mut weak = Vec::new();
-    let mut levels: Vec<i64> = leaves.iter().map(|c| c[1]).filter(|y| (bottom..=top).contains(y)).collect();
-    levels.sort_unstable();
-    levels.dedup();
-    for y in levels {
-        let cells: Vec<&[i64; 3]> = leaves.iter().filter(|c| c[1] == y && !(c[0] == x && c[2] == z)).collect();
-        if cells.len() < 4 { continue; }
-        let reach = |dx: i64, dz: i64| cells.iter().any(|c| (c[0] - x).signum() == dx && (c[2] - z).signum() == dz);
-        if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().all(|&(dx, dz)| reach(dx, dz)) { tiers += 1; } else { weak.push(y); }
+    if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
+        return Some("trunk is not contiguous".into());
     }
-    (tiers < 3).then(|| format!("only {tiers} confirmed spruce_leaves tier(s) reach all four cardinal directions around the trunk at x={x},z={z} (y {bottom}..{top}); lopsided heights: {weak:?}"))
+    let mut radii = Vec::new();
+    for y in bottom..=top {
+        let layer: std::collections::BTreeSet<(i64, i64)> = leaves.iter().filter(|c| c[1] == y)
+            .filter_map(|c| Some((c[0].checked_sub(x)?, c[2].checked_sub(z)?)))
+            .filter(|p| *p != (0, 0)).collect();
+        if layer.is_empty() { continue; }
+        let radius = layer.iter().map(|(dx,dz)| dx.unsigned_abs().max(dz.unsigned_abs())).max().unwrap();
+        // Require a filled central ring (crosses fail), centered contiguous rows,
+        // and row widths which never widen toward an edge. Squares and diamonds work.
+        if radius > 32 || !(-1..=1).all(|dx| (-1..=1).all(|dz| (dx == 0 && dz == 0) || layer.contains(&(dx,dz)))) {
+            return Some(format!("sparse or disconnected foliage at y={y}"));
+        }
+        let r = radius as i64;
+        let mut previous = r;
+        for dz in 0..=r {
+            let width = (0..=r).rev().find(|dx| layer.contains(&(*dx,dz))).unwrap_or(-1);
+            if width < 0 || width > previous || (dz == 0 && width != r) {
+                return Some(format!("incomplete foliage row at y={y}"));
+            }
+            for sign in [-1, 1] {
+                for dx in -r..=r {
+                    if dx == 0 && dz == 0 { continue; }
+                    if layer.contains(&(dx,sign*dz)) != (dx.abs() <= width) {
+                        return Some(format!("foliage holes or disconnected cells at y={y}"));
+                    }
+                }
+            }
+            previous = width;
+        }
+        radii.push(r);
+    }
+    if radii.len() < 3 || radii.windows(2).any(|w| w[1] > w[0]) || radii.last() >= radii.first() {
+        return Some("need three full connected foliage tiers with a narrowing upper silhouette".into());
+    }
+    None
 }
 
-fn collect_tree_cells(op: &str, args: &Value, logs: &mut Vec<[i64; 3]>, leaves: &mut Vec<[i64; 3]>) {
+fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cells) -> bool {
+    if !tree_block(args) || !matches!(op, "mc.place" | "mc.fill_area") { return true; }
     let int = |k: &str| args[k].as_i64();
-    let block = args["block"].as_str().unwrap_or("");
-    let target = if block.ends_with("spruce_log") { logs } else if block.ends_with("spruce_leaves") { leaves } else { return };
-    let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return };
-    match op {
-        "mc.place" => target.push([x, y, z]),
-        "mc.fill_area" => {
-            let (x2, y2, z2) = (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z));
-            let (lo, hi) = ([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
-            if (0..3).any(|i| hi[i] - lo[i] > 32) { return; }
-            let hollow = args["hollow"] == true;
-            for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
-                let edge = [cx, cy, cz].iter().enumerate().any(|(i, v)| *v == lo[i] || *v == hi[i]);
-                if !hollow || edge { target.push([cx, cy, cz]); }
-            } } }
+    let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
+    let (x2,y2,z2) = if op == "mc.fill_area" { (int("x2").unwrap_or(x),int("y2").unwrap_or(y),int("z2").unwrap_or(z)) } else { (x,y,z) };
+    let (lo,hi) = ([x.min(x2),y.min(y2),z.min(z2)],[x.max(x2),y.max(y2),z.max(z2)]);
+    if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
+    for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
+        let edge = [cx,cy,cz].iter().enumerate().any(|(i,v)| *v == lo[i] || *v == hi[i]);
+        if args["hollow"] != true || edge {
+            if args["block"].as_str().unwrap().ends_with("spruce_log") { logs.insert([cx,cy,cz]); } else { leaves.insert([cx,cy,cz]); }
+            if logs.len() + leaves.len() > MAX_TREE_CELLS { return false; }
         }
-        _ => {}
-    }
+    } } }
+    true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn tree_geometry_budget_deduplicates_and_refuses_overflow() {
+        let (mut logs, mut leaves) = (Cells::new(), Cells::new());
+        let ring = json!({"block":"minecraft:spruce_leaves","x":0,"y":0,"z":0,"x2":15,"y2":15,"z2":15});
+        assert!(collect_tree_cells("mc.fill_area", &ring, &mut logs, &mut leaves));
+        assert_eq!(leaves.len(), MAX_TREE_CELLS);
+        for _ in 0..3 { assert!(collect_tree_cells("mc.fill_area", &ring, &mut logs, &mut leaves)); }
+        assert!(!collect_tree_cells("mc.place", &json!({"block":"spruce_log","x":20,"y":0,"z":0}), &mut logs, &mut leaves));
+        assert_eq!(logs.len() + leaves.len(), MAX_TREE_CELLS + 1);
+        assert!(!collect_tree_cells("mc.fill_area", &json!({"block":"spruce_log","x":i64::MIN,"x2":i64::MAX,"y":0,"z":0}), &mut Cells::new(), &mut Cells::new()));
+    }
+
+    #[test]
+    fn actor_tree_projection_is_bounded_and_idempotent() {
+        let mut args = json!({"params":{"steps":vec![json!({"op":"mc.fill_area","args":{
+            "block":"minecraft:spruce_leaves","x":0,"y":78,"z":0,"x2":4,"y2":78,"z2":4,
+            "irrelevant":"discard me"}}); crate::MAX_BATCH + 1]}});
+        assert!(tree_projection(&json!({"args_json":args.to_string()})).is_null());
+        args["params"]["steps"].as_array_mut().unwrap().pop();
+        let mut row = json!({"args_json":args.to_string()});
+        let projection = tree_projection(&row);
+        assert_eq!(projection.as_array().unwrap().len(), crate::MAX_BATCH);
+        assert!(projection[0]["args"]["irrelevant"].is_null());
+        row["tree_geometry"] = projection.clone();
+        row["args_json"] = json!("{\"summarized\":true}");
+        assert_eq!(tree_projection(&row), projection);
+    }
 
     #[test]
     fn only_verified_current_positive_changes_survive_repeated_compaction() {

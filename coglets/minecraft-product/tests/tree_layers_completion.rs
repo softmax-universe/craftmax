@@ -1,6 +1,5 @@
-//! #987: offline planner-contract regression (scripted receipts), not live Fabric/inference proof.
-//! A Christmas tree must not settle `answered` on a `done` claim while verified receipts hold only
-//! a lopsided canopy (the verifier's "tree layered foliage missing").
+//! #987/#994: offline completion regressions with scripted receipts, not live Fabric/inference proof.
+//! Require full connected narrowing foliage; preserve bounded actor geometry through compaction.
 mod common;
 use common::MemoryHost;
 use craftmax_minecraft_product::{BODY, PLANNER, USER};
@@ -52,4 +51,103 @@ fn christmas_tree_done_claim_requires_layered_foliage_in_all_four_directions() {
     leaf_tier(&mut h, 80, 1);
     plan(&mut h, json!({"reply":"The tree is done.","disposition":"done"}));
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+
+fn start(intent: &str) -> MemoryHost {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":intent,
+        "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+    h
+}
+fn done(h: &mut MemoryHost, classification: bool) {
+    plan(h, json!({"construction_required":classification,"reply":"Done.","disposition":"done"}));
+}
+#[test]
+fn nonconstruction_christmas_tree_question_can_finish_on_first_decision() {
+    let mut h = start("What is a Christmas tree?");
+    plan(&mut h, json!({"construction_required":false,"reply":"An evergreen decorated for Christmas.","disposition":"done"}));
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+#[test]
+fn construction_true_sticks_even_when_done_decision_declares_false() {
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h, "minecraft:spruce_log", [344,77,8], [344,80,8]);
+    done(&mut h, false);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+}
+#[test]
+fn sparse_cardinal_crosses_are_not_full_connected_tiers() {
+    for distance in [1, 2] {
+        let mut h = start("Build a Christmas tree.");
+        fill(&mut h, "minecraft:spruce_log", [344,77,8], [344,80,8]);
+        for y in 78..=80 {
+            for (dx,dz) in [(distance,0),(-distance,0),(0,distance),(0,-distance)] {
+                let pos = [344+dx,y,8+dz];
+                fill(&mut h,"minecraft:spruce_leaves",pos,pos);
+            }
+        }
+        done(&mut h,true);
+        assert_ne!(last_report(&h).as_deref(),Some("answered"),"sparse cross at distance {distance}");
+    }
+}
+#[test]
+fn full_identical_tiers_need_a_narrower_upper_silhouette() {
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h,"minecraft:spruce_log",[344,77,8],[344,80,8]);
+    for y in 78..=80 { leaf_tier(&mut h,y,2); }
+    done(&mut h,true);
+    assert_ne!(last_report(&h).as_deref(),Some("answered"));
+}
+fn actor(h: &mut MemoryHost, tree: bool) {
+    let mut steps = vec![];
+    let mut add = |block: &str, lo: [i64;3], hi: [i64;3]| steps.push(json!({"skill":"fill_area","args_json":json!({
+        "x":lo[0],"y":lo[1],"z":lo[2],"x2":hi[0],"y2":hi[1],"z2":hi[2],"block":block}).to_string()}));
+    if tree {
+        add("minecraft:spruce_log",[344,77,8],[344,80,8]);
+        for (y,r) in [(78,2),(79,2),(80,1)] {
+            for (lo,hi) in [([344-r,y,8-r],[344+r,y,7]),([344-r,y,9],[344+r,y,8+r]),
+                ([344-r,y,8],[343,y,8]),([345,y,8],[344+r,y,8])] { add("minecraft:spruce_leaves",lo,hi); }
+        }
+    } else {
+        for x in 0..8 { add("minecraft:stone",[x,77,0],[x,77,0]); }
+    }
+    plan(h,json!({"construction_required":true,"action":{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
+        "status":"done","evidence":{"changed":[{"pos":{"x":344,"y":77,"z":8}}]}}}).to_string()}),CORR).unwrap();
+}
+#[test]
+fn unrelated_compacted_stone_program_cannot_authorize_tree_completion() {
+    let mut h = start("Build a Christmas tree.");
+    actor(&mut h,false);
+    for x in 10..14 { fill(&mut h,"minecraft:stone",[x,77,0],[x,77,0]); }
+    done(&mut h,true);
+    assert_ne!(last_report(&h).as_deref(),Some("answered"));
+}
+#[test]
+fn valid_tree_actor_program_survives_repeated_compaction() {
+    let mut h = start("Build a Christmas tree.");
+    actor(&mut h,true);
+    for x in 10..16 { fill(&mut h,"minecraft:stone",[x,77,0],[x,77,0]); }
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let row: Value = serde_json::from_str(state["active"]["receipts"][0].as_str().unwrap()).unwrap();
+    let args: Value = serde_json::from_str(row["args_json"].as_str().unwrap()).unwrap();
+    assert_eq!(args["summarized"],true,"test must cross actor compaction");
+    assert_eq!(row["tree_geometry"].as_array().unwrap().len(),13, "retain trunk and all twelve tier strips");
+    done(&mut h,true);
+    assert_eq!(last_report(&h).as_deref(),Some("answered"));
+}
+
+#[test]
+fn legacy_actor_summary_without_geometry_is_not_completion_evidence() {
+    let mut h = start("Build a Christmas tree.");
+    actor(&mut h,true);
+    for x in 10..14 { fill(&mut h,"minecraft:stone",[x,77,0],[x,77,0]); }
+    let mut state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let mut row: Value = serde_json::from_str(state["active"]["receipts"][0].as_str().unwrap()).unwrap();
+    row.as_object_mut().unwrap().remove("tree_geometry");
+    state["active"]["receipts"][0] = json!(row.to_string());
+    h.files.insert("/data/minecraft-product.json".into(),serde_json::to_vec(&state).unwrap());
+    done(&mut h,true);
+    assert_ne!(last_report(&h).as_deref(),Some("answered"));
 }
