@@ -279,6 +279,19 @@ def ports():
 POPULATED_SEED = '8624896'
 
 
+CREATIVE_AREA_MAX_CELLS = '625'
+
+
+def area_max_cells_setting(creative):
+    """Per-call clear/fill cap. Creative runs default to 625 cells so a 50x50 L7 clear
+    needs ~4x fewer receipts than at 96 (it otherwise outlives the curriculum's observation
+    timeout, #821); an explicit CRAFTMAX_AREA_MAX_CELLS always wins."""
+    value = os.environ.get('CRAFTMAX_AREA_MAX_CELLS') or (CREATIVE_AREA_MAX_CELLS if creative else '96')
+    if not re.fullmatch(r'[1-9][0-9]*', value) or not 1 <= int(value) <= 2000:
+        raise RuntimeError('CRAFTMAX_AREA_MAX_CELLS must be an integer from 1 to 2000')
+    return value
+
+
 def world_properties():
     preset = os.environ.get('CRAFTMAX_WORLD_PRESET', 'flat')
     if preset not in ('flat', 'populated'):
@@ -419,9 +432,7 @@ def up():
     if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
         raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
     flightdeck_spawn = str(os.environ.get('CRAFTMAX_DECK_SPAWN') == '1').lower()
-    area_max_cells = os.environ.get('CRAFTMAX_AREA_MAX_CELLS', '96')
-    if not re.fullmatch(r'[1-9][0-9]*', area_max_cells) or not 1 <= int(area_max_cells) <= 2000:
-        raise RuntimeError('CRAFTMAX_AREA_MAX_CELLS must be an integer from 1 to 2000')
+    area_max_cells = area_max_cells_setting(creative)
     (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nprofile={profile}\nclaim-radius={claim_radius}\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\nflightdeck-spawn={flightdeck_spawn}\narea-max-cells={area_max_cells}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
@@ -493,7 +504,10 @@ def run_command():
         else:
             if not (STATE / 'rcon.secret').exists():
                 raise RuntimeError('run up first')
-            exports = dict(p, MC_HOST='127.0.0.1', RCON_PASSWORD=(STATE / 'rcon.secret').read_text(),
+            # The companion slices clear parcels from this env var; keep it equal to the adapter's cap.
+            props = SERVER / 'config/craftmax/adapter.properties'
+            cap = next((l.split('=', 1)[1] for l in props.read_text().splitlines() if l.startswith('area-max-cells=')), None) if props.exists() else None
+            exports = dict(p, **({'CRAFTMAX_AREA_MAX_CELLS': cap} if cap else {}), MC_HOST='127.0.0.1', RCON_PASSWORD=(STATE / 'rcon.secret').read_text(),
                            ADAPTER_TOKEN_FILE=str(STATE / 'adapter.token'), CRAFTMAX_STATE=str(STATE),
                            CRAFTMAX_ACTION_LOG=str(SERVER / 'config/craftmax/actions.jsonl'), CRAFTMAX_TRANSPORT='ws', ADAPTER_AUTH='token')
             print('export ' + ' '.join(f'{key}={shlex.quote(str(value))}' for key, value in exports.items()))
