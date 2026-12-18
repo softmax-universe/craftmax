@@ -145,3 +145,17 @@ stderr and unchanged 829-file manifests before/after each. Wall seconds
 (minor / adult): US-OWN-05 166.150 / 160.617; US-OWN-07 12.507 / 13.131;
 US-OWN-20 2.320 / 2.189. Fresh rows were promoted byte-for-byte. This
 reference-server evidence is not physical client qualification.
+## Conflict-only integration with main caf20ab9 (#991/#1138)
+
+Resolved only the integration hunks: main's workflow/SDK preparation plus the
+client-adapter offline test, and the reviewed frozen-corpus mc.vein_mine
+exclusion census signature. Both original captures retain exact source identity
+(PR head `4b743117`; main's capture from `b09fd36a` at source `8c264340`,
+not the later squash tree with the authority sources).
+Six genuine serial public CLI executions on the combined tree (fresh adapter,
+Java 25, disposable Paper 26.4 / ViaProxy 3.5.0 on isolated loopback
+28665/28666/28675/28680, fill-area enabled, no live models) exited 0 with empty
+stderr and unchanged 835-file manifests. Wall seconds (minor / adult):
+US-OWN-05 166.889 / 163.906; US-OWN-07 12.732 / 12.680;
+US-OWN-20 2.369 / 2.525. Rows promoted byte-for-byte. Paper/bridge stopped.
+This reference-server evidence is not physical client qualification.

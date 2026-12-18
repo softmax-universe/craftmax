@@ -28,6 +28,8 @@ Every new op is optional: a schema in `spec/v0.1/ops/`, a false-by-default `opti
 
 **PR C: survival.** `mc.fish {seconds}` (rod and visible water), `mc.defend {range}` (hostiles only, through the existing `mc.attack` target rail), `mc.shoot {mob}` (line-of-fire clearance: no player, pet, villager or golem within 2 of the line), `mc.equip {item, slot}` covering armour, offhand shield and `mc.shield {seconds}`, `mc.reclaim {x,y,z}` (only blocks this body placed; depends on [block-provenance-and-grief-guard](block-provenance-and-grief-guard.md)). Stash memory (`stash-memory.js`) stays a mind feature, not wire.
 
+**PR D: vein mining.** `mc.vein_mine {x,y,z,expectedBlock?,radius<=8,max<=64}` (Fabric only; sequential protected timed digs over a bounded 26-neighbour BFS of one block kind, visible reachable cells only).
+
 **Receipt vocabulary.** CraftMax `done` already needs per-op `$defs/done` evidence, which is stricter than coworld's `completion` ladder. Take only the mapping rule: upstream `settled` or `none` never becomes wire `done`; only `observed_effect` plus the op's own native evidence does. Add the five capability words (available, connected, acting, completed, reliable) to the conformance report in `driver/conformance/capabilities.mjs` so a report says which level each advertised op reached.
 
 ## What Not to Take / Non-Goals

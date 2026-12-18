@@ -38,7 +38,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 ## Suggested verification
 
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem checks: `.repopt/repo-loop.yaml`. Require exact-head green PR CI + MERGED; no post-merge shard wait. Gotchas belong in subsystem docs.
 ## Review gotchas
 
 - Water grounding: require solid and fluid gaze evidence to stay distinct (64-block rays), and ground waterline to respect 128-block visibility, claims, loaded chunks and the 4,096-cell bound. Waterlogged solids occlude, not water surfaces; unavailable seabed stays absent. Verify `WaterSurfaceFabricTest`, `OwnerSnapshotLoadedOnlyTest` and Rust `water_grounding`; these are native mocks/prompt-shape proof, not live-model island completion.
@@ -82,6 +82,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
+- `TaskAuthorityPaperTest`: stale/revoked admission; mocked Paper.
 - Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.
 - Resident inspection acceptance must run resident-product.test.mjs with COGLET_BIN (default Node-only run skips it). Require native held-model/held-receipt busy, committed chat, contiguous durable trace, proxy byte equality and restart no-replay. This remains loopback evidence, not physical Fabric/live inference.
 - Tree #994: `cargo test -p craftmax-minecraft-product`; synthetic verifier scans (`craftmax-train@5bbbd4e6`) accept full tapered foliage, reject crosses/stone. Receipt fullness/symmetry≠current world, decorations or live inference.

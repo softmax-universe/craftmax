@@ -147,6 +147,36 @@ fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
     assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
 }
 
+/// Prompt contract + authored handoff, not live-model latency proof (#1116).
+#[test]
+fn fresh_come_here_requires_fast_ack_before_slow_and_body() {
+    let mut h = MemoryHost::default();
+    let corr = "7".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"come here", "fast_concierge":true,
+        "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap();
+    let prompt: Value = serde_json::from_str(fast.input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("For a fresh plan request, give a brief nonempty acknowledgement now"));
+    assert!(instruction.contains("do not leave the first reply to the Slow planner or action completion"));
+    assert!(instruction.contains("'come here' -> plan with 'Coming over.'"));
+    assert!(instruction.contains("Skip the acknowledgement (null) only for quick follow-ups/confirmations"));
+    let id = fast.id.clone();
+    let response = json!({"request_id":id,"decision_json":
+        r#"{"route":"plan","concierge_reply":"Coming over."}"#});
+    h.event(PLANNER, "model.result", response.clone(), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let slow: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(slow["concierge_acked"], true);
+    assert_eq!(slow["concierge_reply"], "Coming over.");
+    // Duplicate Fast delivery cannot repeat speech or launch another Slow request.
+    h.event(PLANNER, "model.result", response, &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
 #[test]
 fn fast_failure_or_malformed_response_falls_back_silently() {
     for decision in [None, Some("not json"), Some(r#"{"route":"answer","concierge_reply":null}"#)] {

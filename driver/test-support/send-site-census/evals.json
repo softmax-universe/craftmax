@@ -551,8 +551,8 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "abfcef7cd18b0a3a82c7174b8b1e2ce42657f79769b863dfb70bc6b6b633c416",
-    "callsSignature": "a64c17e155e3181017a12dab5734cfc83023d40079c0be9e75464d94679bebe9",
+    "executableSignature": "cc8fea78706df3c43c54291ba5b4a792e68891c1d70ea12ca415ff56cf49afb5",
+    "callsSignature": "6dfb34143e8044f4dcd6517f5160992535349cdb8896986a4f7b13f7fa6d4f25",
     "callCount": 26,
     "sendSites": [
       {
@@ -3055,6 +3055,51 @@
         "specifier": "./grounding-regression.mjs",
         "target": "evals/instructions/grounding-regression.mjs",
         "signature": "59a75f68ffb84c00a53de055182a483177b3da1c509bac071e786e114f8a9069"
+      }
+    ]
+  },
+  "evals/harbor/mine-box/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "8f4d96f60ec754f64f867abe35ce7c29be27740d8b73f8552cb5d50dbf93f5bb",
+    "callsSignature": "363de769bf32d71c2d1a1d162dec2fce44989cedd17ae5a5df2e6c0bd16f6057",
+    "callCount": 59,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "c4f02879f5efd1b6894650c3a7365673ce200e1bba9db9d85f79a7af8a99d81f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/mine-score.mjs",
+        "target": "evals/jobs/mine-score.mjs",
+        "signature": "6d1e98910f3513e936d9550de8a74df388c7ad3a404104f18555412722a743c6"
       }
     ]
   },
