@@ -245,8 +245,8 @@ fn validation_and_provider_routing() {
         assert_eq!(d.get(), before);
     }
     assert_eq!(
-        d.post(json!({"planner_model":"custom.Model_v1:dev/test-1"}), 200)["active"]["planner_model"],
-        "custom.Model_v1:dev/test-1"
+        d.post(json!({"planner_model":"custom.Model_v1:dev-test-1"}), 200)["active"]["planner_model"],
+        "custom.Model_v1:dev-test-1"
     );
     drop(d);
     std::fs::remove_file(root.join("model-settings.json")).unwrap();
@@ -257,6 +257,7 @@ fn validation_and_provider_routing() {
     assert_eq!(settings["presets"]["planner_model"][0]["available"], false);
     assert_eq!(settings["presets"]["planner_model"][2]["available"], true);
     d.post(json!({"planner_model":"anthropic/claude-sonnet-5.5"}), 200);
+    d.post(json!({"planner_model":"custom.Model_v1:dev/test-1"}), 200);
     d.post(json!({"planner_model":"gpt-5.4"}), 400);
     drop(d);
     let d = Daemon::open(
