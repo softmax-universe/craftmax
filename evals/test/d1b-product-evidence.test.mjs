@@ -199,6 +199,10 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Retain main's reflex qualification before waterline protocol integration.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1ccdb5cf098784fe80261c265fd524063d0'],
+ // Keep waterline qualification before director evidence-isolation integration.
+ ['7c5db929','d1b-product-stories.jsonl','7c5db929'],
  // Preserve actual spawn-schema executions before integrating newer main sources.
  ['258f511e','d1b-product-stories.jsonl','258f511e'],
  // Preserve main's reflex integration qualification before the combined-source capture.
@@ -223,9 +227,12 @@ for(const [original,artifact,artifactRef] of [
  ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9'],
  ['77ce4832','d1b-product-stories.jsonl','77ce4832'],
  ['50c424951','d1b-product-stories.jsonl','50c424951'],
+ // Retain historical world-tape, waterline and pre-Fabric-parity executions.
+ ['7c359247','d1b-product-stories.jsonl','42a5605e'],
+ ['1f48d23f','d1b-product-stories.jsonl','fd4130de'],
  ['1da9ac59','d1b-product-stories.jsonl','1da9ac59'],
- // Preserve pre-Fabric-parity qualification; #565 changed the placement schema.
  ['70d71708','d1b-product-stories.jsonl','70d71708'],
+ ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
  // Preserve #909's qualification before #512 added the server-health source/schema.
  ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
  // Preserve main's #926 recapture before mesh port selection requalification.
@@ -238,7 +245,10 @@ for(const [original,artifact,artifactRef] of [
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
  // Preserve both prior real capture sets before the post-#979 mesh-port integration.
  ['a11bac646','d1b-product-stories.jsonl','a11bac646'],
- ['76112eea','d1b-product-stories.jsonl','76112eea']
+ ['76112eea','d1b-product-stories.jsonl','76112eea'],
+ // Preserve both exact-source capture sets before the latest main integration.
+ ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
+ ['3a9180abb','d1b-product-stories.jsonl','3a9180abb']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
