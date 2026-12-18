@@ -503,6 +503,25 @@ mod tests {
     }
 
     #[test]
+    fn overview_keeps_confirmed_builds_after_job_is_dropped_by_a_terminal_status() {
+        // A bounded/refused/uncertain job is neither active nor settled, but its
+        // interrupted `mc.fill_area` changes stay in the state-level build memory.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let build =
+            json!({"source":"confirmed_block_changes","materials":["minecraft:oak_planks"]});
+        t.product = json!({"active":null,"settled":null,"builds":[build.clone()]});
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["memory"]["world"]["builds"], json!([build]));
+        t.product = json!({"active":null,"settled":null,"builds":[]});
+        assert_eq!(
+            t.overview().unwrap()["memory"]["world"]["builds"],
+            Value::Null
+        );
+    }
+
+    #[test]
     fn restart_rebuilds_only_committed_history_without_restoring_authority() {
         let root = tempfile::tempdir().unwrap();
         let shared = Telemetry::open(root.path()).unwrap();
