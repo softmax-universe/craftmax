@@ -963,3 +963,35 @@ fn self_occupied_skips_are_stripped_but_external_occupied_is_kept() {
         1
     );
 }
+
+#[test]
+fn enclosed_cottage_roof_recovers_from_interior_column_below_target() {
+    // #1067: in a small enclosed cottage every cardinal side stance is inside
+    // a wall and every overhead stance is on the roof, so each flight arrives
+    // yet the roof placement stays out_of_reach. The helper must finally try
+    // the interior column below the target (feet 3 below a roof cell).
+    let args = json!({"x": 388, "y": 80, "z": 8, "block": "minecraft:oak_planks"});
+    let mut feet = json!({"x": 392, "y": 77, "z": 8});
+    let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
+        if req["method"] == "mc.goto" {
+            feet = req["params"]["args"].clone();
+            return json!({"status": "done", "code": "arrived", "evidence": {"pos": feet}});
+        }
+        if feet["x"] == 388 && feet["y"] == 77 && feet["z"] == 8 {
+            json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+        } else {
+            rej("out_of_reach")
+        }
+    });
+    assert_eq!(out["result"]["code"], "placed", "{calls:?}");
+    let last_goto = calls
+        .iter()
+        .rev()
+        .find(|c| c["method"] == "mc.goto")
+        .unwrap();
+    assert_eq!(
+        last_goto["params"]["args"],
+        json!({"x": 388, "y": 77, "z": 8, "r": 1})
+    );
+    assert_eq!(calls.last().unwrap()["params"]["args"], args);
+}
