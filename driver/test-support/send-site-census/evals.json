@@ -1,4 +1,12 @@
 {
+  "evals/arenas/glass-wall.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ddad38f0de4f5d542e184f3f0ea294186335e9e1523b9f2fd6f8c3a0a9a2ceff",
+    "callsSignature": "c87c3f68802517b4fe2af837b40b4448131e5e5670458af5526f8d6ad041587e",
+    "callCount": 76,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/collect-killed/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "6191aede57e018e44662e3df2b8823b415af0d2743bff8d03fcb8161a9b182f0",
@@ -6,13 +14,48 @@
     "callCount": 72,
     "sendSites": [],
     "imports": [
-      {"kind": "ImportDeclaration", "specifier": "node:assert/strict", "target": null, "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"},
-      {"kind": "ImportDeclaration", "specifier": "node:fs", "target": null, "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"},
-      {"kind": "ImportDeclaration", "specifier": "node:fs/promises", "target": null, "signature": "2f301bd3523007c3142f82eea87da89b023d5e9dee758c28d2223919676d3d66"},
-      {"kind": "ImportDeclaration", "specifier": "node:path", "target": null, "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"},
-      {"kind": "ImportDeclaration", "specifier": "node:url", "target": null, "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"},
-      {"kind": "ImportDeclaration", "specifier": "node:crypto", "target": null, "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"},
-      {"kind": "ImportDeclaration", "specifier": "../../jobs/small-saved-score.mjs", "target": "evals/jobs/small-saved-score.mjs", "signature": "259f79c3e25c37d5fac9a2b9c5bc0bf8289a4c162bd4148dd85b058b3514c045"}
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "2f301bd3523007c3142f82eea87da89b023d5e9dee758c28d2223919676d3d66"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/small-saved-score.mjs",
+        "target": "evals/jobs/small-saved-score.mjs",
+        "signature": "259f79c3e25c37d5fac9a2b9c5bc0bf8289a4c162bd4148dd85b058b3514c045"
+      }
     ]
   },
   "evals/colympics/maze-score.mjs": {
@@ -508,7 +551,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0c33913e69cf6e5c7d96e0f09327a461a8b677f4fe3c239a6b175279e46398e9",
+    "executableSignature": "99d4fa4397670383d9dd44d4e459bf28864684d247cb9414cbcc11e352e703c0",
     "callsSignature": "6dfb34143e8044f4dcd6517f5160992535349cdb8896986a4f7b13f7fa6d4f25",
     "callCount": 26,
     "sendSites": [
@@ -11910,5 +11953,13 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "evals/colympics/parkour-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a698540a99c045d9cd585a95c8c75e60182d2d58dd3812d08bd22013ca0d9baa",
+    "callsSignature": "dc217103014f3bd3b976bccea145793cf7e899263e1cffb379a4b14862131409",
+    "callCount": 75,
+    "sendSites": [],
+    "imports": []
   }
 }
