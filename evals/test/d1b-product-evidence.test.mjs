@@ -242,7 +242,9 @@ for(const [original,artifact,artifactRef] of [
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
  // Preserve both pre-integration captures; only fresh combined-source executions are current.
  ['ec6b6723','d1b-product-stories.jsonl','ec6b6723'],
- ['474147fd','d1b-product-stories.jsonl','474147fd']
+ ['474147fd','d1b-product-stories.jsonl','474147fd'],
+ // Preserve main's capture before the PR594 server-evidence (Hello policyRevision / AuditEvents) sources.
+ ['8673f5964','d1b-product-stories.jsonl','8673f5964']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
