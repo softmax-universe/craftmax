@@ -12,7 +12,8 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const gate='if(!claimed.test(b.getLocation())) return "not_in_claim";';
 // Scope to the mutation check: observeCheck independently protects read-only probes.
 const checkGate=`public String check(Action a,String original) {
-        if(!validHeight(a)) return "not_in_claim";
+        String access = LiveAccess.block(entity, a, claimed);
+        if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         ${gate}`;
 export function claimsOff(source) {
