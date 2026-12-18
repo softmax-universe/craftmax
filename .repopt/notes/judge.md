@@ -1,5 +1,4 @@
 # CraftMax judge notes
-- Fountain #1009: two 49-cell solid fills + pedestal (99 stone) are not a basin. `fountain_plan` proves generated floor/raised rim/water-last; not live Fabric flow or model selection.
 - Bench #917: missing rear seat blocks can coexist with successful placement receipts and a raised back. `bench_plan` checks generated cells; neither it nor `bench_layers` proves live inference. Require observed geometry for live claims.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
