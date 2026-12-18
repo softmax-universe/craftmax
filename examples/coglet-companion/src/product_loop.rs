@@ -4,6 +4,7 @@ mod approach;
 mod follow;
 mod level;
 mod model_route;
+mod orbit;
 mod program;
 mod survey;
 use coglet_llm::{
@@ -340,6 +341,7 @@ pub(crate) async fn pump(
                         Some("follow_owner") => {
                             follow::run(&action, &args, &t, &p, f.as_ref()).await
                         }
+                        Some("orbit_owner") => orbit::run(&action, &args, &t, &p, f.as_ref()).await,
                         Some("survey_site") => {
                             survey::run(&action, &args, &t, &p, f.as_ref()).await
                         }
