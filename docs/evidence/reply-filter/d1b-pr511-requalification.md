@@ -74,3 +74,17 @@ in the isolated guard suite and the complete serial client run.
 
 This is disposable reference Paper evidence for these three product stories,
 not physical client-adapter qualification, full product readiness, or launch proof.
+
+## Conflict integration with main 8673f596 (#539)
+
+Merging main `cb8008966` into this branch conflicted in the D1b evidence, so the
+current-source capture was repeated. Six serial public CLI executions of
+`d1b-pr511-capture.mjs` ran on a freshly built adapter, Java 25, and disposable
+Paper 26.4 behind ViaProxy 3.5.0 on loopback 28665/28666/28675/28680 with
+fill-area enabled; no live model. All six exited 0 with empty stderr, and the
+827-file manifest was unchanged before and after each. Wall seconds (minor /
+adult): US-OWN-05 166.976 / 164.912; US-OWN-07 13.447 / 12.365; US-OWN-20
+2.591 / 2.238. Rows were promoted unchanged to `d1b-product-stories.jsonl`; main's
+prior capture is retained from git as historical `8673f596`. A first attempt that
+pointed the driver at Paper instead of the ViaProxy port failed on protocol
+version, and its output was discarded, not qualification evidence.
