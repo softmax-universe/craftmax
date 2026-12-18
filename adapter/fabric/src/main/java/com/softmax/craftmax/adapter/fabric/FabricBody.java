@@ -50,6 +50,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     private BooleanSupplier tickCustody;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
+    final FabricState.Perception perception = new FabricState.Perception();
     boolean statePending;
     RegionSelection.Point corner;
     RegionSelection.Box region;
@@ -524,6 +525,42 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             default -> throw new IllegalArgumentException("unknown query");
         };
     }
+    Map<String,Object> perception() {
+        var feet=entity.blockPosition();
+        var scan=perception.scan(level().dimension().identifier().toString(),
+            new FabricState.Perception.Cell(feet.getX(),feet.getY(),feet.getZ()),level().getGameTime(),new FabricState.Perception.Port() {
+                public FabricState.Perception.Block block(FabricState.Perception.Cell cell) {
+                    BlockPos p=new BlockPos(cell.x(),cell.y(),cell.z());
+                    if(!level().isInWorldBounds(p))return null;
+                    var chunk=level().getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);if(chunk==null)return null;
+                    BlockState b=chunk.getBlockState(p);
+                    return new FabricState.Perception.Block(blockId(b),!b.getCollisionShape(level(),p).isEmpty(),
+                        b.getCollisionShape(level(),p).isEmpty() && b.getFluidState().isEmpty() && !FabricState.Perception.hazard(blockId(b)));
+                }
+                public boolean visible(FabricState.Perception.Cell cell) {
+                    BlockPos p=new BlockPos(cell.x(),cell.y(),cell.z());
+                    return level().hasChunkAt(p) && FabricBody.this.visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,12);
+                }
+            });
+        Map<String,Object> result=new LinkedHashMap<>(scan);
+        // Body sensations and moving mobs are fresh even while terrain candidates are cached.
+        result.put("mobs",level().getEntities(entity,entity.getBoundingBox().inflate(10),
+            e->e instanceof net.minecraft.world.entity.monster.Enemy && visible(e.getEyePosition(),null,10)).stream()
+            .limit(8).map(e->Map.of("pos",pos(e.blockPosition()),"kind",BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString())).toList());
+        if(level().hasChunkAt(feet)) {
+            result.put("light",level().getMaxLocalRawBrightness(feet));result.put("sky",level().canSeeSky(feet));
+        }
+        result.put("oxygen",Math.max(0,entity.getAirSupply()));return result;
+    }
+    void rememberContainer(List<BlockPos> cells,Container contents) {
+        try {
+            FabricContainerEvents.remember(runtime.state.containers,helper.owner(),level(),cells,contents,
+                p->visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,8));
+        } catch(RuntimeException failure) {
+            // Advisory observation failure cannot turn an already committed transfer into a failed receipt.
+            System.getLogger(FabricBody.class.getName()).log(System.Logger.Level.WARNING,"container observation failed",failure);
+        }
+    }
     Map<String,Object> state() {
         Map<String,Object> result = new LinkedHashMap<>(); result.put("pos",TaskRunner.pos(position())); result.put("hp",entity.getHealth()); result.put("inventory",inventory());
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
@@ -531,6 +568,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
         owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);owner.put("stop_epoch",stopEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
+        if(online) {
+            result.put("perception",perception());
+            result.put("container_memory",runtime.state.containers.all(helper.owner(),level().dimension().identifier().toString()));
+        }
         // One bounded visibility pass serves both state views. Do not raycast
         // the near region again, or build a huge snapshot only to truncate it.
         List<Map<String,Object>> observed=online?scan(BlockScan.RADIUS,BlockScan.MAX_BLOCKS):List.of();
@@ -678,6 +719,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(a.op().equals("mc.view_container")) {
             List<Map<String,Object>> items=new ArrayList<>();
             for(int i=0;i<c.getContainerSize();i++) { ItemStack s=c.getItem(i); if(!s.isEmpty()) items.add(Map.of("slot",i,"item",itemId(s),"count",s.getCount())); }
+            rememberContainer(original.positions(),c);
             return new Result("done","container_viewed","",Map.of("items",items));
         }
         boolean take=a.op().equals("mc.take"); String requested=(String)a.args().get("item");
@@ -719,6 +761,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // The final policy/snapshot pass is callback-capable, just like OPEN/TRANSFER.
         if(!active.getAsBoolean()) return interrupted("cancelled during validation");
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); cargo.write(nextCargo);
+        rememberContainer(original.positions(),c);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",requested); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);
     }
