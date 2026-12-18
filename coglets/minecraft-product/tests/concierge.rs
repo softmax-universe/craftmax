@@ -169,7 +169,7 @@ fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
 
 #[test]
 fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
-    for intent in ["do a little dance", "Jump up and down", "please come here", "build a fountain"] {
+    for intent in ["do a little dance", "Jump up and down", "please come here", "build a fountain", "follow Dot"] {
         let mut h = MemoryHost::default();
         let corr = "1".repeat(32);
         h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
@@ -181,6 +181,8 @@ fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
         assert!(instruction.contains("are never answers: choose plan"));
         assert!(instruction.contains("'do a little dance' and 'could you jump?' need plan"));
         assert!(instruction.contains("Questions ABOUT those activities"));
+        // #1103: a standing `follow Dot` answered as conversation never dispatches mc.follow.
+        assert!(instruction.contains("come, follow, build"), "follow must be named as a physical request");
         // Authored completion verifies the handoff, not live model adherence.
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
         assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
