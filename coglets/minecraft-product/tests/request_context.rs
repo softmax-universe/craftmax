@@ -67,7 +67,7 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
     let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &first).unwrap();
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &first).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"disposition\":\"needs_help\"}"}), &first).unwrap();
     for (i, intent) in ["Proceed.", "Please proceed", "Yes, please continue", "Build a new tower"].iter().enumerate() {
         let corr = format!("{:032x}", i + 2);
         h.event(USER, "user.request", json!({"intent":intent,"owner_snapshot_json":"{}"}), &corr).unwrap();
@@ -81,7 +81,7 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
             assert_eq!(p["adapter_receipts_json"], json!([]));
         }
         let req = h.models.last().unwrap().id.clone();
-        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &corr).unwrap();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"disposition\":\"needs_help\"}"}), &corr).unwrap();
     }
     h.event(USER, "host.cancel", json!({}), &first).unwrap();
     h.event(USER, "user.request", json!({"intent":"Yes"}), &"9".repeat(32)).unwrap();
@@ -178,4 +178,36 @@ fn l1_requires_clearing_obsolete_walls_before_expanding_a_footprint() {
     assert!(policy.contains("obsolete old walls and interior partitions before placing the expanded outer shell"));
     assert!(policy.contains("Never wrap a new shell around old walls"));
     assert!(policy.contains("preserve unrelated structures and retained floors"));
+}
+#[test]
+fn recent_builds_persist_across_subsequent_request_and_steer() {
+    let mut h = MemoryHost::default();
+    let c1 = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"pip build a house","advertised_ops":["mc.clear_area","mc.fill_area","mc.place"]}), &c1).unwrap();
+    let req1 = h.models[0].id.clone();
+    let plan = json!({"steps":[
+        {"skill":"clear_area","args_json":json!({"x":-20,"y":89,"z":21,"x2":-10,"y2":97,"z2":31,"floor_y":88}).to_string()},
+        {"skill":"fill_area","args_json":json!({"x":-18,"y":89,"z":23,"x2":-12,"y2":93,"z2":31,"block":"minecraft:oak_planks"}).to_string()},
+        {"skill":"place","args_json":json!({"x":-15,"y":94,"z":27,"block":"minecraft:oak_stairs"}).to_string()}
+    ]});
+    h.event(PLANNER, "model.result", json!({"request_id":req1,"decision_json":json!({"action":{"skill":"build_plan","args_json":plan.to_string()},"disposition":"needs_help"}).to_string()}), &c1).unwrap();
+    let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":3,"total_steps":3,"changed":[{"x":-15,"y":94,"z":27,"block":"minecraft:oak_stairs"}]}}}).to_string()}), &c1).unwrap();
+    // Construction completion returns to Slow for its receipt-grounded final claim.
+    let finish = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":finish,"decision_json":json!({"construction_required":true,"reply":"Built the house.","action":null,"disposition":"done"}).to_string()}), &c1).unwrap();
+
+    let c2 = "2".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"pip clear all the area around the house 50x50 make it all flat","advertised_ops":["mc.clear_area","mc.fill_area"]}), &c2).unwrap();
+    let p2 = prompt_json(&h, h.models.len() - 1);
+    let builds = p2["memory_context"]["world"]["builds"].as_array().unwrap();
+    assert_eq!(builds.len(), 1);
+    assert_eq!(builds[0]["bounds"], json!({"min":{"x":-18,"y":89,"z":23},"max":{"x":-12,"y":94,"z":31}}));
+    assert_eq!(builds[0]["floor_y"], 88);
+
+    h.event(USER, "user.steer", json!({"text":"pip change it to 20x20 around the house"}), &c2).unwrap();
+    let p3 = prompt_json(&h, h.models.len() - 1);
+    let steered_builds = p3["memory_context"]["world"]["builds"].as_array().unwrap();
+    assert_eq!(steered_builds.len(), 1);
+    assert_eq!(steered_builds[0]["bounds"], json!({"min":{"x":-18,"y":89,"z":23},"max":{"x":-12,"y":94,"z":31}}));
 }

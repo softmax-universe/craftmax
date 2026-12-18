@@ -40,7 +40,7 @@ fn missing_expected_result_surprises_and_cannot_repeat_or_claim_done() {
     plan(&mut h,json!([query("inventory")]));
     assert_eq!(acts(&h),1,"Slow cannot blindly repeat the failed operation");
     let id = h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"reply":"done","disposition":"done"}).to_string()}),CORR).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"reply":"done","disposition":"done","construction_required":false}).to_string()}),CORR).unwrap();
     let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(),Some("needs_help"));
 }

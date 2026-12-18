@@ -162,7 +162,8 @@ fn superseded_cancelled_non_follow_receipt_does_not_block_done() {
     assert_eq!(retired_report.args["status"].as_text(), Some("planning"));
     assert_eq!(prompt(&h)["adapter_receipts_json"], json!([]), "superseded cancelled action stays out of replacement prompt");
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":2,\"y\":70,\"z\":2,\"block\":\"minecraft:oak_planks\"}"}}));
-    receipt(&mut h,"done");
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"changed":[{"pos":{"x":2,"y":70,"z":2}}]}}}).to_string()}),CORR).unwrap();
     plan(&mut h,json!({"action":null,"reply":"Built the farmhouse.","disposition":"done"}));
     let final_report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
     assert_eq!(final_report.args["status"].as_text(), Some("answered"));
