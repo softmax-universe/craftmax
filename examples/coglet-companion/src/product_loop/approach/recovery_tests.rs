@@ -133,7 +133,10 @@ fn clear_actor_preserves_cumulative_progress_and_final_status() {
         ("failed", "interrupted", 2),
         ("cancelled", "stopped", 1),
     ] {
-        let final_receipt = clear_receipt(status, code, 3, count);
+        let mut final_receipt = clear_receipt(status, code, 3, count);
+        if status == "failed" {
+            final_receipt["note"] = json!("not_in_claim");
+        }
         let (out, calls) = run_actor_case(
             vec![
                 partial_clear_reach_failure(3),
@@ -270,7 +273,7 @@ fn clear_malformed_skips_fail_closed() {
 
 #[test]
 fn clear_progress_is_bounded_to_receipted_cells() {
-    let mut progress = Progress::default();
+    let mut progress = ConfirmedProgress::default();
     for start in [0, 0, 3, 20] {
         progress.observe(
             "mc.clear_area",
@@ -295,13 +298,13 @@ fn clear_progress_rejects_noop_invalid_and_filter_excluded_transitions() {
         args["blocks"] = json!(["minecraft:dirt"]);
         let mut receipt = clear_receipt("done", "area_cleared", 0, 1);
         receipt["evidence"]["changed"][0]["from"] = json!(from);
-        let mut progress = Progress::default();
+        let mut progress = ConfirmedProgress::default();
         progress.observe("mc.clear_area", &args, &json!({"result": receipt}));
         assert_eq!(progress.completed, 0, "invalid transition from {from}");
     }
     let mut args = clear_args();
     args["blocks"] = json!(["minecraft:stone"]);
-    let mut progress = Progress::default();
+    let mut progress = ConfirmedProgress::default();
     progress.observe(
         "mc.clear_area",
         &args,
@@ -344,9 +347,9 @@ fn clear_actor_keeps_recovery_progress_across_rate_limit_backoff() {
 }
 
 #[test]
-fn partial_reach_recovery_is_limited_to_clear_area() {
+fn partial_reach_recovery_is_limited_to_idempotent_area_ops() {
     let receipt = json!({"result": partial_clear_reach_failure(2)});
     assert!(is_recoverable_reach_refusal("mc.clear_area", &receipt));
     assert!(!is_recoverable_reach_refusal("mc.place", &receipt));
-    assert!(!is_recoverable_reach_refusal("mc.fill_area", &receipt));
+    assert!(is_recoverable_reach_refusal("mc.fill_area", &receipt));
 }

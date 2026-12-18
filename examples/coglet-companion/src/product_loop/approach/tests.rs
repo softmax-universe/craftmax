@@ -177,13 +177,13 @@ pub(super) fn run_op_with_hook_creative(
         let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
         let outcome = if actor {
             match super::super::program::dispatch_checked_step(op, &args, 0, 0, 1, 0,
-                &["already_air", "filtered"], &json!({"id": "act_1"}), &telemetry, &paused, &fabric).await {
+                &["already_air", "filtered"], &BTreeSet::new(), &json!({"id": "act_1"}), &telemetry, &paused, &fabric).await {
                 Ok((inner, cells)) => json!({"result": inner, "confirmed_cells": cells}),
                 Err(outcome) => outcome,
             }
         } else {
-            let mut progress = Progress::default();
-            let mut outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget, &mut progress).await.unwrap_or_else(|error| json!({"error": error}));
+            let mut progress = ConfirmedProgress::default();
+            let mut outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget, &BTreeSet::new(), &mut progress).await.unwrap_or_else(|error| json!({"error": error}));
             outcome["confirmed_cells"] = json!(progress.completed);
             outcome
         };

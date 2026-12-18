@@ -202,18 +202,38 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
 fn incomplete_done_code_and_failure_evidence_stay_bounded() {
     let benign = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "already_air"}, {"code": "filtered"}]}}});
     assert_eq!(
-        incomplete_done_code(&benign, &benign["result"], &["already_air", "filtered"]),
+        incomplete_done_code(
+            "mc.fill_area",
+            &benign,
+            &benign["result"],
+            &["already_air", "filtered"],
+            &BTreeSet::new()
+        ),
         None
     );
     let claimed =
         json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "not_in_claim"}]}}});
     assert_eq!(
-        incomplete_done_code(&claimed, &claimed["result"], &["already_air", "filtered"]).as_deref(),
+        incomplete_done_code(
+            "mc.fill_area",
+            &claimed,
+            &claimed["result"],
+            &["already_air", "filtered"],
+            &BTreeSet::new()
+        )
+        .as_deref(),
         Some("not_in_claim")
     );
     let trunc = json!({"truncated": true, "result": {"status": "done"}});
     assert_eq!(
-        incomplete_done_code(&trunc, &trunc["result"], &["already_air", "filtered"]).as_deref(),
+        incomplete_done_code(
+            "mc.fill_area",
+            &trunc,
+            &trunc["result"],
+            &["already_air", "filtered"],
+            &BTreeSet::new()
+        )
+        .as_deref(),
         Some("truncated")
     );
 
@@ -552,6 +572,7 @@ fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
             1,
             0,
             &["already_air", "filtered"],
+            &BTreeSet::new(),
             &json!({"id": "act_1"}),
             &telemetry,
             &paused,
@@ -564,4 +585,94 @@ fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
         drop(fabric);
         server.abort();
     });
+}
+
+#[test]
+fn done_fill_ignores_self_overlap_occupied_but_not_external_or_protected() {
+    let prior: BTreeSet<Cell> = [(1, 80, 0)].into();
+    let receipt = json!({});
+    let inner = |code: &str, x: i64| json!({"evidence": {"skipped": [{"pos": {"x": x, "y": 80, "z": 0}, "code": code}]}});
+    let benign = ["already_air", "filtered"];
+    for op in ["mc.fill_area", "mc.blueprint"] {
+        assert_eq!(
+            incomplete_done_code(op, &receipt, &inner("occupied", 1), &benign, &prior),
+            None
+        );
+        assert_eq!(
+            incomplete_done_code(op, &receipt, &inner("occupied", 9), &benign, &prior).as_deref(),
+            Some("occupied")
+        );
+        assert_eq!(
+            incomplete_done_code(op, &receipt, &inner("protected", 1), &benign, &prior).as_deref(),
+            Some("protected")
+        );
+        assert_eq!(
+            incomplete_done_code(op, &receipt, &inner("not_in_claim", 1), &benign, &prior)
+                .as_deref(),
+            Some("not_in_claim")
+        );
+    }
+    // Other ops never get the overlap exemption.
+    assert_eq!(
+        incomplete_done_code(
+            "mc.clear_area",
+            &receipt,
+            &inner("occupied", 1),
+            &benign,
+            &prior
+        )
+        .as_deref(),
+        Some("occupied")
+    );
+}
+
+#[test]
+fn place_self_overlap_is_benign_only_inside_prior_cells() {
+    let prior: BTreeSet<Cell> = [(1, 80, 0)].into();
+    let inside = json!({"x": 1, "y": 80, "z": 0});
+    let outside = json!({"x": 2, "y": 80, "z": 0});
+    let rejected = json!({"code": "occupied"});
+    let failed = json!({"code": "occupied"});
+    let interrupted = json!({"code": "interrupted", "note": "occupied"});
+    for (status, inner) in [
+        ("rejected", &rejected),
+        ("failed", &failed),
+        ("failed", &interrupted),
+    ] {
+        assert!(is_self_overlap_place(
+            "mc.place",
+            &inside,
+            Some(status),
+            inner,
+            &prior
+        ));
+        assert!(!is_self_overlap_place(
+            "mc.place",
+            &outside,
+            Some(status),
+            inner,
+            &prior
+        ));
+        assert!(!is_self_overlap_place(
+            "mc.fill_area",
+            &inside,
+            Some(status),
+            inner,
+            &prior
+        ));
+    }
+    assert!(!is_self_overlap_place(
+        "mc.place",
+        &inside,
+        Some("rejected"),
+        &json!({"code": "protected"}),
+        &prior
+    ));
+    assert!(!is_self_overlap_place(
+        "mc.place",
+        &inside,
+        Some("rejected"),
+        &json!({"code": "interrupted", "note": "occupied"}),
+        &prior
+    ));
 }

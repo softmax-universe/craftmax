@@ -1,37 +1,39 @@
 //! Bounded creative-sandbox approach retry for out-of-reach and self-overlap rejections.
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
+use std::collections::BTreeSet;
 mod progress;
-use progress::Progress;
+use progress::Progress as ConfirmedProgress;
 
 /// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
-/// Zero-change refusals are always safe. `mc.clear_area` is idempotent over its own
-/// bounds (cleared cells are skipped as `already_air`), so a receipt-backed
-/// `failed/interrupted:out_of_reach` that made partial progress may be re-issued too.
-/// Anything truncated, or a non-reach failure, is never replayed.
+/// Zero-change refusals are always safe. `mc.fill_area` / `mc.clear_area` are idempotent
+/// over their own bounds (finished cells are skipped as `already_air` or, for fills,
+/// self-placed `occupied`), so a receipt-backed `failed/interrupted:out_of_reach` that
+/// made partial progress may be re-issued too. Truncated or non-reach failures never are.
 fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
-    is_zero_change_reach_refusal(receipt)
-        || (op == "mc.clear_area" && is_partial_clear_reach_refusal(receipt))
+    is_zero_change_reach_refusal(receipt) || is_partial_area_reach_interruption(op, receipt)
 }
 
-fn is_partial_clear_reach_refusal(receipt: &Value) -> bool {
-    if receipt["truncated"] == true {
+fn reach_code(s: Option<&str>) -> bool {
+    matches!(s, Some("out_of_reach" | "too_far"))
+}
+
+fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area") || receipt["truncated"] == true {
         return false;
     }
     let inner = receipt_result(receipt);
     let evidence = &inner["evidence"];
-    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
     inner["status"].as_str() == Some("failed")
-        && (reach_code(inner["code"].as_str())
-            || (inner["code"].as_str() == Some("interrupted")
-                && reach_code(inner["note"].as_str())))
+        && inner["code"].as_str() == Some("interrupted")
+        && reach_code(inner["note"].as_str())
         && evidence["truncated"] != true
-        && evidence["changed"].is_array()
-        && evidence["completed"].is_u64()
+        && evidence["completed"].as_u64().is_some_and(|c| c > 0)
+        && (op != "mc.clear_area"
+            || (evidence["changed"].is_array() && evidence["completed"].is_u64()))
         && evidence.get("skipped").is_none_or(|skipped| {
-            skipped.as_array().is_some_and(|cells| {
-                cells
-                    .iter()
+            skipped.as_array().is_some_and(|a| {
+                a.iter()
                     .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
             })
         })
@@ -49,7 +51,6 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     if evidence["truncated"] == true {
         return false;
     }
-    let reach_code = |s: Option<&str>| matches!(s, Some("out_of_reach" | "too_far"));
     let no_changes = evidence
         .get("changed")
         .is_none_or(|c| c.as_array().is_some_and(|a| a.is_empty()));
@@ -196,7 +197,30 @@ pub(super) async fn call_with_approach(
     telemetry: &Shared,
     paused: &AtomicBool,
 ) -> (Result<Value>, u64) {
-    let mut progress = Progress::default();
+    call_with_approach_with_prior(
+        fabric,
+        op,
+        body,
+        args,
+        action_id,
+        telemetry,
+        paused,
+        &BTreeSet::new(),
+    )
+    .await
+}
+
+pub(super) async fn call_with_approach_with_prior(
+    fabric: &Fabric,
+    op: &str,
+    body: &Value,
+    args: &Value,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> (Result<Value>, u64) {
+    let mut confirmed = ConfirmedProgress::default();
     let result = call_with_approach_budget(
         fabric,
         op,
@@ -206,10 +230,116 @@ pub(super) async fn call_with_approach(
         telemetry,
         paused,
         std::time::Duration::from_secs(15),
-        &mut progress,
+        prior_placed_cells,
+        &mut confirmed,
     )
     .await;
-    (result, progress.completed)
+    (result, confirmed.completed)
+}
+
+pub(super) type Cell = (i64, i64, i64);
+
+pub(super) fn cell_key(pos: &Value) -> Option<Cell> {
+    Some((pos["x"].as_i64()?, pos["y"].as_i64()?, pos["z"].as_i64()?))
+}
+
+fn inner_mut(receipt: &mut Value) -> &mut Value {
+    if receipt.pointer("/result/result").is_some() {
+        &mut receipt["result"]["result"]
+    } else {
+        &mut receipt["result"]
+    }
+}
+
+/// Drop `occupied` skips on cells this program already placed itself: they are
+/// self-overlap, not an external obstruction.
+fn strip_self_occupied(receipt: &mut Value, placed: &BTreeSet<Cell>, prior: &BTreeSet<Cell>) {
+    if placed.is_empty() && prior.is_empty() {
+        return;
+    }
+    let Some(skipped) = inner_mut(receipt)
+        .get_mut("evidence")
+        .and_then(|e| e.get_mut("skipped"))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    skipped.retain(|cell| {
+        !(cell["code"].as_str() == Some("occupied")
+            && cell_key(&cell["pos"]).is_some_and(|k| placed.contains(&k) || prior.contains(&k)))
+    });
+}
+
+#[derive(Default)]
+struct Progress {
+    placed: BTreeSet<Cell>,
+    completed: u64,
+    changed: Vec<Value>,
+}
+
+impl Progress {
+    fn absorb(&mut self, op: &str, receipt: &Value) {
+        if op != "mc.fill_area" {
+            return;
+        }
+        let evidence = &receipt_result(receipt)["evidence"];
+        self.completed = self
+            .completed
+            .saturating_add(evidence["completed"].as_u64().unwrap_or(0));
+        for change in evidence["changed"].as_array().into_iter().flatten() {
+            if let Some(key) = cell_key(&change["pos"]) {
+                self.placed.insert(key);
+            }
+            self.changed.push(change.clone());
+        }
+    }
+
+    fn write_back(&self, receipt: &mut Value) {
+        if self.completed == 0 {
+            return;
+        }
+        let evidence = &mut inner_mut(receipt)["evidence"];
+        if !evidence.is_object() {
+            *evidence = json!({});
+        }
+        evidence["completed"] = json!(self.completed);
+        evidence["changed"] = json!(self.changed);
+    }
+}
+
+/// Cardinal stances around an area's bounds at its (normalized) top and middle height.
+fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    let (x2, y2, z2) = (
+        args["x2"].as_i64().unwrap_or(x),
+        args["y2"].as_i64().unwrap_or(y),
+        args["z2"].as_i64().unwrap_or(z),
+    );
+    let (min_x, max_x, min_z, max_z) = (x.min(x2), x.max(x2), z.min(z2), z.max(z2));
+    let (min_y, max_y) = (y.min(y2), y.max(y2));
+    let (mid_x, mid_z) = ((min_x + max_x).div_euclid(2), (min_z + max_z).div_euclid(2));
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let mut out = Vec::new();
+    for stance_y in [max_y, (min_y + max_y).div_euclid(2)] {
+        for (sx, sz) in [
+            (min_x.saturating_sub(2), mid_z),
+            (max_x.saturating_add(2), mid_z),
+            (mid_x, min_z.saturating_sub(2)),
+            (mid_x, max_z.saturating_add(2)),
+        ] {
+            let target = json!({"x": clamp_xz(sx), "y": stance_y.clamp(-64, 319), "z": clamp_xz(sz), "r": 1});
+            if !out.contains(&target) {
+                out.push(target);
+            }
+        }
+    }
+    out
 }
 
 async fn call_with_approach_budget(
@@ -221,7 +351,8 @@ async fn call_with_approach_budget(
     telemetry: &Shared,
     paused: &AtomicBool,
     budget: std::time::Duration,
-    progress: &mut Progress,
+    prior_placed_cells: &BTreeSet<Cell>,
+    confirmed: &mut ConfirmedProgress,
 ) -> Result<Value> {
     let first = fabric
         .call(
@@ -229,17 +360,28 @@ async fn call_with_approach_budget(
             json!({"body": body, "args": args, "deadline_s": deadline_s(op), "_product_action": action_id}),
         )
         .await;
-    let Ok(ref receipt) = first else { return first };
-    progress.observe(op, args, receipt);
-    if !is_creative_sandbox(telemetry) {
+    let Ok(mut first_receipt) = first else {
         return first;
+    };
+    confirmed.observe(op, args, &first_receipt);
+    let mut progress = Progress::default();
+    strip_self_occupied(&mut first_receipt, &progress.placed, prior_placed_cells);
+    if !is_creative_sandbox(telemetry) {
+        return Ok(first_receipt);
     }
     let mut self_pos = current_self_pos(telemetry);
-    let reach = is_recoverable_reach_refusal(op, receipt);
-    let self_overlap = is_self_overlap_occupied(op, args, receipt, self_pos);
+    let reach = is_recoverable_reach_refusal(op, &first_receipt);
+    let self_overlap = is_self_overlap_occupied(op, args, &first_receipt, self_pos);
     if !reach && !self_overlap {
-        return first;
+        return Ok(first_receipt);
     }
+    if is_partial_area_reach_interruption(op, &first_receipt) {
+        progress.absorb(op, &first_receipt);
+        if op == "mc.fill_area" {
+            confirmed.completed = progress.completed;
+        }
+    }
+    let first = Ok(first_receipt);
     let mut candidates = Vec::new();
     if reach
         && matches!(op, "mc.place" | "mc.dig")
@@ -267,6 +409,11 @@ async fn call_with_approach_budget(
         };
         if !candidates.contains(&target) {
             candidates.push(target);
+        }
+        for target in area_side_targets(op, args) {
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
         }
     }
     if matches!(op, "mc.place" | "mc.dig")
@@ -354,29 +501,40 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             return Err("product dispatch superseded".into());
         };
-        let retry = fabric
+        match fabric
             .call_until(
                 op.to_string(),
                 json!({"body": body, "args": args, "deadline_s": retry_seconds, "_product_action": action_id}),
                 recovery_end,
             )
-            .await;
-        if let Ok(receipt) = &retry {
-            progress.observe(op, args, receipt);
-        }
-        match retry {
-            Ok(receipt)
+            .await
+        {
+            Ok(mut receipt) => {
+                confirmed.observe(op, args, &receipt);
+                strip_self_occupied(&mut receipt, &progress.placed, prior_placed_cells);
+                progress.absorb(op, &receipt);
+                if op == "mc.fill_area" { confirmed.completed = progress.completed; }
                 if is_recoverable_reach_refusal(op, &receipt)
-                    || is_self_overlap_occupied(op, args, &receipt, self_pos) =>
-            {
-                latest = Ok(receipt);
+                    || is_self_overlap_occupied(op, args, &receipt, self_pos)
+                {
+                    latest = Ok(receipt);
+                } else {
+                    progress.write_back(&mut receipt);
+                    return Ok(receipt);
+                }
             }
             other => return other,
         }
     }
+    if let Ok(receipt) = latest.as_mut() {
+        progress.write_back(receipt);
+    }
     latest
 }
 
+#[cfg(test)]
+#[path = "approach_tests.rs"]
+mod area_integration_tests;
 #[cfg(test)]
 #[path = "approach/recovery_tests.rs"]
 mod recovery_tests;
