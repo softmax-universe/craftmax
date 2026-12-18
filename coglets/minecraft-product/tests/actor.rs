@@ -159,3 +159,51 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
     assert!(!reason.contains("exceeds byte limit"), "{reason}");
 }
+#[test]
+fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
+    let args=json!({"steps":[{"skill":"dig","args_json":{"x":0,"y":1,"z":0}},
+        {"skill":"place","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"block\":\"minecraft:stone\"}"}]});
+    let (_,wire)=skill(&Step{skill:"build_plan".into(),args_json:args.to_string()}).unwrap();
+    assert_eq!(wire["params"]["steps"][0]["op"],"mc.dig");
+    let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":2,"z2":1,"floor_y":2});
+    assert!(skill(&Step{skill:"clear_area".into(),args_json:clear.to_string()}).is_err());
+    let mut h=MemoryHost::default();let corr="1".repeat(32);h.request();
+    for action in [json!({"skill":"dig","args_json":{"x":0,"y":1,"z":0}}),json!({"actions":[]})] {
+        let id=h.models.last().unwrap().id.clone();
+        h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":action}).to_string()}),&corr).unwrap();
+        let p:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert!(p["plan_validation_errors"].to_string().contains("Decision root"));
+    }
+}
+#[test]
+fn clear_only_build_plan_does_not_require_construction_and_empty_clear_replans() {
+    for (program, evidence, expect_replan) in [("clear_area",json!({"completed_cells":0}),true),("build_plan",json!({"completed_cells":4}),false)] {
+        let mut h=MemoryHost::default();let corr="1".repeat(32);
+        h.event(USER,"user.request",json!({"intent":"clear this","advertised_ops":["mc.clear_area","mc.dig"]}),&corr).unwrap();
+        let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":2,"z2":1,"floor_y":0});
+        let args=if program=="build_plan" { json!({"steps":[{"skill":"clear_area","args_json":clear}]}) } else { clear };
+        let id=h.models[0].id.clone();
+        h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"construction_required":false,"action":{"skill":program,"args_json":args.to_string()}}).to_string()}),&corr).unwrap();
+        let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+        h.event(BODY,"body.receipt",json!({"action_id":a,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":evidence}}).to_string()}),&corr).unwrap();
+        assert_eq!(h.models.len(),if expect_replan {2} else {1});
+    }
+}
+#[test]
+fn deterministic_floor_guards_and_refusal_reason() {
+    for nested in [false,true] {
+        let mut h=MemoryHost::default();let corr="1".repeat(32);
+        h.event(USER,"user.request",json!({"intent":"clear this tree","advertised_ops":["mc.clear_area","mc.query"],"owner_snapshot_json":json!({"looking_at":{"x":0,"y":1,"z":0,"block":"minecraft:oak_log"}}).to_string()}),&corr).unwrap();
+        let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":5,"z2":1,"floor_y":1});
+        let action=if nested { json!({"skill":"build_plan","args_json":json!({"steps":[{"skill":"clear_area","args_json":clear}]}).to_string()}) }
+            else {json!({"skill":"clear_area","args_json":clear.to_string()})};
+        for _ in 0..3 { let id=h.models.last().unwrap().id.clone(); h.plan(&id,action.clone()); }
+        let report=h.actions.iter().rev().find(|a|a.capability=="product.report" && a.args["status"].as_text()==Some("refused")).unwrap();
+        assert!(report.args["reason"].as_text().unwrap().contains("clear_floor_excludes_target"));
+        assert!(!h.actions.iter().any(|a|a.capability=="actor.assign_program"));
+    }
+    let mut h=MemoryHost::default();h.request();let id=h.models[0].id.clone();
+    h.plan(&id,json!({"skill":"query","args_json":json!({"what":"structure","seed":{"x":0,"y":1,"z":0},"floor_y":1}).to_string()}));
+    let p:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p["plan_validation_errors"].to_string().contains("structure_floor_above_seed"));
+}
