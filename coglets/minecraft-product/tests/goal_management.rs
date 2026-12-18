@@ -92,7 +92,7 @@ fn checkpoint_completion_modification_cancellation_and_old_state() {
     // A legacy checkpoint still loads under deny_unknown_fields.
     h.event(USER, "host.cancel", json!({}), CORR).unwrap();
     h.event(USER, "user.request", json!({"intent":"Level the hill","advertised_ops":["mc.clear_area","mc.fill_area","mc.goto"]}), "22222222222222222222222222222222").unwrap();
-    let mut s = state(&h); s["active"]["correlation"] = json!(CORR); s["goals"][0]["id"] = json!(CORR); seed(&mut h, &s);
+    let mut s = state(&h); s["active"]["correlation"] = json!(CORR); s["goals"] = json!([s["goals"].as_array().unwrap().last().unwrap().clone()]); s["goals"][0]["id"] = json!(CORR); seed(&mut h, &s);
     plan(&mut h, json!({"construction_required":false,"action":level(0)}));
     let id = actor_id(&h); receipt(&mut h, &id, json!({"status":"done","completed":400}));
     assert_eq!(state(&h)["goals"][0]["status"], "completed");
@@ -129,6 +129,23 @@ fn third_failure_stalls_before_queued_dispatch_with_full_report_and_can_reopen()
     h.event(USER, "user.steer", json!({"text":"keep going"}), CORR).unwrap();
     assert_eq!(state(&h)["goals"][0]["status"], "modified");
     assert_eq!(state(&h)["goals"][0]["failed_attempts"], 0);
+}
+
+#[test]
+fn legacy_inflight_checkpoint_rehydrates_prior_failures_before_third_receipt() {
+    let mut h = MemoryHost::default(); request(&mut h);
+    for x in [0,30] {
+        plan(&mut h, json!({"construction_required":false,"action":level(x)}));
+        let id = actor_id(&h); receipt(&mut h, &id, json!({"status":"needs_help"}));
+    }
+    plan(&mut h, json!({"construction_required":false,"action":level(60)}));
+    let mut old = state(&h); old.as_object_mut().unwrap().remove("goals"); seed(&mut h, &old);
+    let id = actor_id(&h); receipt(&mut h, &id, json!({"status":"needs_help"}));
+    let s = state(&h);
+    assert!(s["active"].is_null(), "{s}");
+    assert_eq!(s["goals"][0]["status"], "stalled");
+    assert_eq!(s["goals"][0]["failed_attempts"], 3);
+    assert_eq!(s["goals"][0]["floor_y"], 64);
 }
 
 #[test]

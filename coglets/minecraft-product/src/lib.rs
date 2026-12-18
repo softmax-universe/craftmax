@@ -569,7 +569,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 (Some(goal), true) => if nudge { confirmation::append_nudge(goal, intent) } else { goal.clone() },
                 _ => intent.to_owned(),
             };
-            goal_memory::open_goal(&mut s.goals, &e.correlation_id, &active_request, command_owner_snapshot.as_ref(), continuing);
+            goal_memory::open_goal(&mut s.goals, &e.correlation_id, &active_request, if continuing { s.goal_snapshot.as_ref() } else { command_owner_snapshot.as_ref() }, continuing);
             s.goal = Some(active_request.clone());
             let recent_user_requests = s.recent_requests.clone();
             if s.recent_requests.len() >= RECENT_REQUESTS {
@@ -870,6 +870,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         None => State::default(),
     };
     world_memory::migrate(&mut s.builds, &mut s.recent_builds);
+    if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::migrate(&mut s.goals, &job.correlation, &job.active_request, job.command_owner_snapshot.as_ref(), &job.receipts); }
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {

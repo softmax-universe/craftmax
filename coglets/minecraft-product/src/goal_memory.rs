@@ -44,6 +44,17 @@ pub fn open_goal(goals: &mut Vec<GoalRecord>, id: &str, intent: &str, snapshot: 
         floor_y: prior.as_ref().and_then(|g| g.floor_y), bounds: prior.as_ref().and_then(|g| g.bounds),
         stall_reason: None, superseded_by: None, modified_from: None });
 }
+/// Rehydrate pre-ledger checkpoints before their next receipt or steering event.
+/// Replay only stored receipts, once; never count the in-flight action prematurely.
+pub fn migrate(goals: &mut Vec<GoalRecord>, id: &str, intent: &str, snapshot: Option<&Value>, receipts: &[String]) {
+    if current_status(goals, id).is_some() { return; }
+    open_goal(goals, id, intent, snapshot, false);
+    for raw in receipts {
+        let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+        record_receipt(goals, id, row["op"].as_str().unwrap_or(""), row["args_json"].as_str().unwrap_or(""),
+            row["superseded"] == true, crate::receipts::receipt_complete(&row), &row["outcome"]);
+    }
+}
 pub fn modify_goal(goals: &mut [GoalRecord], id: &str, new_intent: &str, snapshot: Option<&Value>) {
     if let Some(g) = goals.iter_mut().rev().find(|g| g.id == id && g.status != GoalStatus::Superseded) {
         if matches!(g.status, GoalStatus::Active | GoalStatus::Modified | GoalStatus::Stalled | GoalStatus::Completed) {
