@@ -283,7 +283,8 @@ fn foliage_tier_outside_trunk_height_is_not_connected_to_trunk() {
 // trunk logs (the helper dug into its own tree after out_of_reach retries). A dig is not construction,
 // but it must invalidate earlier trunk/foliage evidence. Offline scripted receipts, not live Fabric proof.
 fn dig(h: &mut MemoryHost, at: [i64; 3]) {
-    plan(h, json!({"action":{"skill":"dig","args_json":json!({"x":at[0],"y":at[1],"z":at[2]}).to_string()}}));
+    let args = json!({"x":at[0],"y":at[1],"z":at[2]});
+    plan(h, json!({"action":{"skill":"dig","args_json":args.to_string()}}));
     let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
         "status":"done","code":"dug","evidence":{"changed":[{"pos":{"x":at[0],"y":at[1],"z":at[2]}}]}}}).to_string()}), CORR).unwrap();

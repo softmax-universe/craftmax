@@ -149,7 +149,9 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
             && row["verified"] == true && receipt_complete(&row);
         if !constructed(&row) && !dug { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
-        if row["op"] == "actor.assign_program" {
+        if dug {
+            collect_tree_cells("mc.dig", &args, &mut logs, &mut leaves);
+        } else if row["op"] == "actor.assign_program" {
             let geometry = tree_projection(&row);
             for step in geometry.as_array().into_iter().flatten() {
                 if !collect_tree_cells(step["op"].as_str().unwrap_or(""), &step["args"], &mut logs, &mut leaves) {
