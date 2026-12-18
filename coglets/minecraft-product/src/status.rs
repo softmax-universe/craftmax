@@ -17,6 +17,19 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
+/// Max times a completion claim missing requested building features is bounced back (#1017).
+const MAX_FEATURE_NUDGES: u64 = 2;
+
+/// A `done` claim for a furnished building whose requested features were never placed continues
+/// the run (bounded) instead of settling as answered (#1017).
+pub(crate) fn needs_feature_nudge(job: &Job, disposition: Option<&Disposition>) -> bool {
+    matches!(disposition, Some(Disposition::Done))
+        && job.feature_nudges < MAX_FEATURE_NUDGES
+        && job.rounds < crate::MAX_ROUNDS
+        && !crate::requirements::missing(job).is_empty()
+}
+
+
 /// Max times a no-construction completion claim is bounced back to the planner (#1010).
 const MAX_UNBUILT_NUDGES: u64 = 2;
 
@@ -61,6 +74,7 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                 }
             }
             latest.iter().all(|(_, ok)| *ok) && job.construction_required.is_some()
+                && crate::requirements::missing(job).is_empty()
                 && (job.construction_required == Some(false) || receipts().any(|row| constructed(&row)))
         },
         // Completion is a structured planner claim, never inferred from receipts.
