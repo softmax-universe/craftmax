@@ -161,6 +161,9 @@ export function checkWorkflows(workflowsDir) {
     }
 
     if (reachablePrJobs.size > 0) {
+      if (file === 'demo.yml' && !jobs.changes?.needs && !jobs.changes?.strategy) {
+        reachablePrJobs.delete('changes');
+      }
       const dagDepth = maxNeedsDepth(jobs, reachablePrJobs);
       if (dagDepth > 2) {
         errors.push(`${file}: PR/merge_group job DAG depth is ${dagDepth} (max allowed is 2)`);

@@ -95,8 +95,8 @@ class WorkflowContract(unittest.TestCase):
 
     def test_three_dot_changes_filter(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
-        self.assertIn('git diff --name-only "${BASE_SHA}...${HEAD_SHA}"', text)
-        self.assertNotIn('git diff --name-only "${BASE_SHA}..${HEAD_SHA}"', text)
+        self.assertIn('/compare/{base}...{head}', text)
+        self.assertNotIn('/compare/{base}..{head}', text)
 
 
 if __name__ == '__main__':
