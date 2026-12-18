@@ -17,7 +17,7 @@
       "id": "goto",
       "version": 1,
       "op": "mc.goto",
-      "description": "Go to grounded x,y,z coordinates or an entity/player. For a flying allay such as Pip this is arbitrary 3D flight: compose away/return, vertical bounces, orbit and dance waypoints directly in batches, continuing counts across rounds instead of filing a capability ticket. args_json: {x,y,z,r?} or {entity,r?} or {player,r?}; never mix targets. Omit target for body owner. r integer 1..8 is arrival tolerance, NOT travel distance. Dance: separate arrival regions with repeated horizontal reversals two blocks left/right of the original observed helper position (r:1), then return. Creative-sandbox supports one long-range goto; resolve landmarks to observed coordinates. Host world/permission limits still apply."
+      "description": "Go to grounded x,y,z coordinates or an entity/player. For a flying allay such as Pip this is arbitrary 3D flight: compose away/return, vertical bounces, orbit and dance waypoints directly in batches, continuing counts across rounds instead of filing a capability ticket. args_json: {x,y,z,r?} or {entity,r?} or {player,r?}; never mix targets. A target is required; use come with {} to move to the body owner, never for a bounce waypoint. r integer 1..8 is arrival tolerance, NOT travel distance. Dance: separate arrival regions with repeated horizontal reversals two blocks left/right of the original observed helper position (r:1), then return. Creative-sandbox supports one long-range goto; resolve landmarks to observed coordinates. Host world/permission limits still apply."
     },
     {
       "id": "query",

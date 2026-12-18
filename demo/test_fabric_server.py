@@ -244,6 +244,40 @@ class WorldTests(unittest.TestCase):
                 fixture.import_world(source, Path(tmp) / 'server/world')
 
 
+class AreaCapTests(unittest.TestCase):
+    """#821: creative L7 clears of 50x50 must not be sliced into 96-cell receipts."""
+
+    def test_creative_defaults_to_625_cells_and_conformance_keeps_96(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('CRAFTMAX_AREA_MAX_CELLS', None)
+            self.assertEqual(fixture.area_max_cells_setting(True), '625')
+            self.assertEqual(fixture.area_max_cells_setting(False), '96')
+
+    def test_explicit_env_wins_and_is_validated(self):
+        with patch.dict(os.environ, {'CRAFTMAX_AREA_MAX_CELLS': '2000'}):
+            self.assertEqual(fixture.area_max_cells_setting(True), '2000')
+            self.assertEqual(fixture.area_max_cells_setting(False), '2000')
+        for bad in ('0', '2001', 'x', '-1'):
+            with patch.dict(os.environ, {'CRAFTMAX_AREA_MAX_CELLS': bad}):
+                with self.assertRaises(RuntimeError):
+                    fixture.area_max_cells_setting(True)
+
+    def test_env_command_exports_adapter_cap_for_companion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state, server = Path(tmp), Path(tmp) / 'server'
+            (server / 'config/craftmax').mkdir(parents=True)
+            (server / 'config/craftmax/adapter.properties').write_text('port=1\narea-max-cells=625\n')
+            (state / '.fabric-fixture').write_text('marker')
+            (state / 'rcon.secret').write_text('s')
+            (state / 'adapter.token').write_text('t')
+            (state / 'ports.json').write_text('{"ADAPTER_PORT": 1}')
+            out = io.StringIO()
+            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', server), \
+                 patch.object(fixture.sys, 'argv', ['fabric-server.py', 'env']), patch('sys.stdout', out):
+                fixture.run_command()
+            self.assertIn('CRAFTMAX_AREA_MAX_CELLS=625', out.getvalue())
+
+
 class FixtureTests(unittest.TestCase):
     def test_darwin_preflight_does_not_require_linux_pidfds(self):
         with patch.object(fixture.sys, 'platform', 'darwin'):

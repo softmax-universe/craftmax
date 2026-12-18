@@ -45,16 +45,25 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
         result["code"] = json!(code);
     }
     let mut outcome = json!({"source": "actor", "result": result});
+    bound_actor_outcome(&mut outcome);
+    outcome
+}
+
+fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
             break;
         };
         if changed.pop().is_none() {
+            // A character-bounded note can still exceed the byte budget (UTF-8
+            // or JSON escaping). Drop optional diagnostics, not progress.
+            outcome["result"]["evidence"]
+                .as_object_mut()
+                .map(|evidence| evidence.remove("last_note"));
             break;
         }
     }
-    outcome
 }
 
 fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
@@ -245,6 +254,7 @@ async fn run_steps(
                     );
                 }
                 outcome["result"]["evidence"]["changed"] = json!(changed);
+                bound_actor_outcome(&mut outcome);
                 return outcome;
             }
         }
@@ -521,24 +531,70 @@ fn slice_clear_area_parcels_with_cap(
     {
         return Err("invalid_region");
     }
-    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
     let mut parcels = Vec::new();
-    for y in (min_y..=max_y).rev() {
+    let push_parcel = |parcels: &mut Vec<(String, Value)>,
+                       x1: i64,
+                       y1: i64,
+                       z1: i64,
+                       x2: i64,
+                       y2: i64,
+                       z2: i64|
+     -> std::result::Result<(), &'static str> {
+        let mut args =
+            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y});
+        if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
+            args["blocks"] = filter.clone();
+        }
+        parcels.push(("mc.clear_area".to_string(), args));
+        if parcels.len() > MAX_AREA_PARCELS {
+            return Err("too_many_parcels");
+        }
+        Ok(())
+    };
+    if span_y <= 1 || (span_y == 2 && parcel_cap <= MAX_PARCEL_CELLS) {
+        let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
+        for y in (min_y..=max_y).rev() {
+            let mut cx = min_x;
+            while cx <= max_x {
+                let ex = (cx + chunk_x - 1).min(max_x);
+                let mut cz = min_z;
+                while cz <= max_z {
+                    let ez = (cz + chunk_z - 1).min(max_z);
+                    push_parcel(&mut parcels, cx, y, cz, ex, y, ez)?;
+                    cz = ez + 1;
+                }
+                cx = ex + 1;
+            }
+        }
+    } else {
+        // Multi-layer clears traverse localized serpentine column stacks top-to-bottom
+        // so trees and hills finish locally instead of level-by-level.
+        let tile_max = if parcel_cap > MAX_PARCEL_CELLS { 8 } else { 12 };
+        let (tile_x, tile_z) =
+            best_parcel_dims(span_x.min(tile_max), span_z.min(tile_max), parcel_cap);
+        let mut row = 0usize;
         let mut cx = min_x;
         while cx <= max_x {
-            let ex = (cx + chunk_x - 1).min(max_x);
+            let ex = (cx + tile_x - 1).min(max_x);
+            let mut z_tiles = Vec::new();
             let mut cz = min_z;
             while cz <= max_z {
-                let ez = (cz + chunk_z - 1).min(max_z);
-                let mut args = json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "floor_y": floor_y});
-                if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
-                    args["blocks"] = filter.clone();
-                }
-                parcels.push(("mc.clear_area".to_string(), args));
-                if parcels.len() > MAX_AREA_PARCELS {
-                    return Err("too_many_parcels");
-                }
+                let ez = (cz + tile_z - 1).min(max_z);
+                z_tiles.push((cz, ez));
                 cz = ez + 1;
+            }
+            if row % 2 == 1 {
+                z_tiles.reverse();
+            }
+            row += 1;
+            for (cz, ez) in z_tiles {
+                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1))).clamp(1, 6);
+                let mut top_y = max_y;
+                while top_y >= min_y {
+                    let bot_y = top_y.saturating_sub(slice_h - 1).max(min_y);
+                    push_parcel(&mut parcels, cx, bot_y, cz, ex, top_y, ez)?;
+                    top_y = bot_y - 1;
+                }
             }
             cx = ex + 1;
         }

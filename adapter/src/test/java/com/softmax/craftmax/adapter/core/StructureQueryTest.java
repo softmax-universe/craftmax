@@ -86,4 +86,14 @@ class StructureQueryTest {
         w.reads.clear();assertEquals(false,StructureQuery.observe(SEED,Map.of("seed",extreme.wire()),w).get("found"));
         assertTrue(w.reads.isEmpty());
     }
+    @Test void terrainSeedAndAdjacentHillsideExcludeTerrainWhenFloorOmitted() {
+        World w=new World();
+        for(int x=0;x<6;x++)for(int z=0;z<6;z++){w.put(x,64,z,"dirt");w.put(x,65,z,"grass_block");w.put(x,66,z,"stone");}
+        var terrainOnly=StructureQuery.observe(SEED,Map.of("seed",SEED.wire()),w);
+        assertEquals(false,terrainOnly.get("found"));assertEquals(0,terrainOnly.get("block_count"));
+        w.put(1,66,1,"oak_planks");w.put(2,66,1,"oak_planks");
+        var houseOnSlope=StructureQuery.observe(new StructureQuery.Cell(1,66,1),Map.of("seed",new StructureQuery.Cell(1,66,1).wire()),w);
+        assertEquals(true,houseOnSlope.get("found"));assertEquals(2,houseOnSlope.get("block_count"));
+        assertEquals(Map.of("min",new StructureQuery.Cell(1,66,1).wire(),"max",new StructureQuery.Cell(2,66,1).wire()),houseOnSlope.get("bounds"));
+    }
 }
