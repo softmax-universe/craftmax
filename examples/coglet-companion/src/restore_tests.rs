@@ -104,6 +104,7 @@ async fn exercise(cancel: &str) {
     assert_eq!(view["parts"][0]["unknown"], 1);
     let (tx, mut rx) = crate::mailbox::channel();
     let api = Api {
+        settings: crate::daemon::settings::SettingsStore::open(root.path()),
         telemetry,
         tx,
         events,
