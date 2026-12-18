@@ -40,7 +40,7 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
     if !matches!(
         op,
-        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
     ) {
         return None;
     }
@@ -56,7 +56,7 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     } else {
         clamp_xz(x + 2)
     };
-    if op == "mc.place" {
+    if matches!(op, "mc.place" | "mc.dig") {
         return Some(if y >= 318 {
             json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
         } else {
@@ -202,7 +202,7 @@ async fn call_with_approach_budget(
     }
     let mut candidates = Vec::new();
     if reach
-        && op == "mc.place"
+        && matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
         && y < 318
@@ -229,7 +229,7 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
-    if op == "mc.place"
+    if matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
@@ -255,12 +255,14 @@ async fn call_with_approach_budget(
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
-    let interior_probes =
-        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
-            candidates.len().min(5)
-        } else {
-            0
-        };
+    let interior_probes = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        candidates.len().min(5)
+    } else {
+        0
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -398,6 +400,18 @@ mod tests {
     fn run_creative_place_responder_with_budget(
         pos: Value,
         args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_op_responder("mc.place", true, pos, args, respond, budget, movement_delay)
+    }
+
+    fn run_op_responder(
+        op: &'static str,
+        creative: bool,
+        pos: Value,
+        args: Value,
         mut respond: impl FnMut(&Value) -> Value + Send + 'static,
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
@@ -442,7 +456,7 @@ mod tests {
                 let mut t = telemetry.lock().unwrap();
                 t.connected = true;
                 t.session = json!("sess_1");
-                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
                 t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
@@ -451,7 +465,7 @@ mod tests {
             // A runnable task prevents Tokio auto-advance while waiting for I/O.
             tokio::time::pause();
             let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
-            let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
+            let outcome = call_with_approach_budget(&fabric, op, &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
             clock_guard.abort();
@@ -460,6 +474,79 @@ mod tests {
             server.abort();
             (outcome, calls)
         })
+    }
+
+    #[test]
+    fn dig_recovery_uses_target_height_and_lower_cardinal_stances() {
+        let args = json!({"x": 10, "y": 80, "z": 5});
+        assert_eq!(
+            approach_target("mc.dig", &args),
+            Some(json!({"x": 10, "y": 82, "z": 5, "r": 1}))
+        );
+        let (out, calls) = run_op_responder(
+            "mc.dig",
+            true,
+            Value::Null,
+            args,
+            move |req| {
+                if req["method"] == "mc.goto" {
+                    json!({"status": "done", "code": "arrived"})
+                } else {
+                    rej("out_of_reach")
+                }
+            },
+            std::time::Duration::from_secs(15),
+            std::time::Duration::ZERO,
+        );
+        assert_eq!(out["result"]["code"], "out_of_reach");
+        let stances: Vec<Value> = calls
+            .iter()
+            .filter(|c| c["method"] == "mc.goto")
+            .map(|c| c["params"]["args"].clone())
+            .collect();
+        for y in [80, 79] {
+            assert!(
+                stances.contains(&json!({"x": 12, "y": y, "z": 5, "r": 1})),
+                "missing stance y={y}: {stances:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn dig_recovery_is_creative_only_and_never_replays_changed_cells() {
+        for (creative, refusal, expected) in [
+            (true, rej("out_of_reach"), 3),
+            (false, rej("out_of_reach"), 1),
+            (
+                true,
+                json!({"status":"failed", "code":"out_of_reach", "evidence":{"completed":1,"changed":[{"to":"minecraft:air"}]}}),
+                1,
+            ),
+            (true, rej("occupied"), 1),
+        ] {
+            let mut first = true;
+            let (_, calls) = run_op_responder(
+                "mc.dig",
+                creative,
+                Value::Null,
+                json!({"x": 10, "y": 80, "z": 5}),
+                move |_| {
+                    if first {
+                        first = false;
+                        refusal.clone()
+                    } else {
+                        json!({"status":"done", "code":"ok"})
+                    }
+                },
+                std::time::Duration::from_secs(15),
+                std::time::Duration::ZERO,
+            );
+            assert_eq!(calls.len(), expected);
+            if expected == 3 {
+                assert_eq!(calls[1]["method"], "mc.goto");
+                assert_eq!(calls[2]["method"], "mc.dig");
+            }
+        }
     }
 
     #[test]
