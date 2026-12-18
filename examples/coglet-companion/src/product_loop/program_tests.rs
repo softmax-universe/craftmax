@@ -139,7 +139,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
                 tx_calls.send(req).unwrap();
                 n += 1;
                 let result = if n == 1 {
-                    json!({"status": "done", "code": "placed", "evidence": {"completed": 2, "changed": [{"pos":{"x":1,"y":77,"z":1},"to":"minecraft:oak_log"}]}})
+                    json!({"status": "done", "code": "placed", "evidence": {"completed": 12, "changed": (0..12).map(|i| json!({"pos":{"x":1234567+i,"y":77,"z":-1234567},"to":"minecraft:polished_blackstone_bricks"})).collect::<Vec<_>>()}})
                 } else {
                     json!({"status": "timed_out", "code": "deadline", "evidence": {"completed": 0}})
                 };
@@ -175,8 +175,9 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
-        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 2);
-        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:oak_log");
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:polished_blackstone_bricks");
+        assert!(outcome.to_string().len() < 1024, "final failure must remain bounded after merging prior successful changes");
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.try_recv().is_err(), "step 3 must not dispatch after step 2 fails");
@@ -219,6 +220,17 @@ fn incomplete_done_code_and_failure_evidence_stay_bounded() {
         step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge),
     );
     assert!(outcome.to_string().len() < 1024);
+    for note in ["😀".repeat(200), "\u{0001}".repeat(200)] {
+        let inner = json!({"status": "timed_out", "code": "deadline", "note": note});
+        let outcome = actor_outcome(
+            "timed_out",
+            Some("deadline"),
+            step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &inner),
+        );
+        assert!(outcome.to_string().len() < 1024);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["status"], "timed_out");
+    }
 }
 
 #[test]

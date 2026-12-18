@@ -45,16 +45,25 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
         result["code"] = json!(code);
     }
     let mut outcome = json!({"source": "actor", "result": result});
+    bound_actor_outcome(&mut outcome);
+    outcome
+}
+
+fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
             break;
         };
         if changed.pop().is_none() {
+            // A character-bounded note can still exceed the byte budget (UTF-8
+            // or JSON escaping). Drop optional diagnostics, not progress.
+            outcome["result"]["evidence"]
+                .as_object_mut()
+                .map(|evidence| evidence.remove("last_note"));
             break;
         }
     }
-    outcome
 }
 
 fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
@@ -245,6 +254,7 @@ async fn run_steps(
                     );
                 }
                 outcome["result"]["evidence"]["changed"] = json!(changed);
+                bound_actor_outcome(&mut outcome);
                 return outcome;
             }
         }

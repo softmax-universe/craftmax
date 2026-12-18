@@ -23,7 +23,7 @@ fn compacted_failure_blocks_completion_and_blind_retry() {
         act(&mut h, &corr, 0, json!({"status":"failed"}));
         for x in 1..5 { act(&mut h, &corr, x, json!({"status":"done"})); }
         if retry { act(&mut h, &corr, 0, json!({"status":"done"})); }
-        plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done"}));
+        plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done","construction_required":false}));
         let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
         assert_eq!(report.args["status"].as_text(), Some("needs_help"));
     }
@@ -42,7 +42,7 @@ fn compacted_partial_or_truncated_area_never_becomes_complete() {
         } else { json!({"source":"adapter","result":{"status":"done","evidence":evidence}}) };
         h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome.to_string()}), &corr).unwrap();
         for x in 1..5 { act(&mut h, &corr, x, json!({"status":"done"})); }
-        plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done"}));
+        plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done","construction_required":false}));
         let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
         assert_eq!(report.args["status"].as_text(), Some("needs_help"));
     }
@@ -71,7 +71,7 @@ fn compacted_actor_program_preserves_failed_identity_and_forbids_blind_retry() {
             plan(&mut h, &corr, json!({"action":{"skill":"build_plan","args_json":build_args}}));
             assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), count);
         }
-        plan(&mut h, &corr, json!({"reply":"House built.","action":null,"disposition":"done"}));
+        plan(&mut h, &corr, json!({"reply":"House built.","action":null,"disposition":"done","construction_required":true}));
         let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
         assert_eq!(report.args["status"].as_text(), Some("needs_help"));
     }
