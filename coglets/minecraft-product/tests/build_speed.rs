@@ -224,7 +224,7 @@ fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base
     let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     let instruction = p["instruction"].as_str().unwrap();
     for rule in [
-        "build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper",
+        "build in this order: fresh spruce_log trunk above the confirmed surface, the glowstone star on top of the trunk's highest log, blue_wool presents, tiered spruce_leaves, then ornaments",
         "Place at least two separate blue_wool presents at the trunk base",
         "same height as the lowest trunk block",
         "before building the overhanging foliage",
@@ -234,6 +234,25 @@ fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base
         "do not claim the tree is complete while any requested part is missing or unverified",
     ] {
         assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
+    }
+}
+// #984: independent verification refused "tree glowing star missing" after the
+// star was left for last and hit out_of_reach under the finished canopy.
+// Prompt-contract coverage, not live-model/world evidence.
+#[test]
+fn christmas_tree_planner_places_glowstone_star_before_foliage_and_retries_refusals() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    let order = instruction.find("the glowstone star on top of the trunk's highest log, blue_wool presents, tiered spruce_leaves").expect("star must precede presents and foliage");
+    assert!(instruction[order..].contains("then ornaments. Place the glowstone star immediately after the trunk"));
+    for rule in [
+        "on the top face of its highest log from a stance beside the trunk",
+        "an unplaced star fails independent verification",
+        "goto a reachable stance beside the trunk and retry it before any foliage",
+        "never finish the tree without a receipt-confirmed glowstone star",
+    ] {
+        assert!(instruction.contains(rule), "missing star placement guidance: {rule}");
     }
 }
 // #918: recovered receipts had five leaf fills at y=78 and a second site
