@@ -136,6 +136,10 @@ canvas { display:block; border-radius:6px; background:#0b1219; border:1px solid 
 .repeat-pill { flex:none; font-size:11px; padding:0 6px; border-radius:999px; background:var(--raised); color:var(--accent); border:1px solid #2b5955 }
 .kb-grid { display:grid; gap:6px; margin-top:4px }
 .kb-card { padding:7px 9px; border-radius:6px; background:var(--base); border:1px solid var(--line); display:grid; gap:2px }
+#settings-form { display:grid; gap:14px; margin-top:14px }
+.setting-row { display:grid; gap:6px; min-width:0 }
+.setting-row input, .setting-row select { width:100%; min-width:0; box-sizing:border-box }
+#settings-status { min-height:1.5em }
 details summary { cursor:pointer; color:var(--muted); font-size:12px; font-weight:500 }
 details[open] summary { margin-bottom:6px; color:var(--text) }
 `;
