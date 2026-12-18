@@ -111,7 +111,7 @@ pub(crate) fn tree_projection(row: &Value) -> Value {
     for step in steps.into_iter().flatten() {
         let op = step["op"].as_str().unwrap_or("");
         let a = &step["args"];
-        if !matches!(op, "mc.place" | "mc.fill_area") || !tree_block(a) { continue; }
+        if !matches!(op, "mc.place" | "mc.fill_area") || !(tree_block(a) || bench_block(a)) { continue; }
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2"] {
             if let Some(n) = a[key].as_i64() { geometry.insert(key.into(), n.into()); }
@@ -193,6 +193,82 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
         return Some("need three full connected foliage tiers with a narrowing upper silhouette".into());
     }
     None
+}
+
+fn bench_block(args: &Value) -> bool {
+    args["block"].as_str().is_some_and(|b| {
+        let b = b.strip_prefix("minecraft:").unwrap_or(b);
+        b.ends_with("_log") || b.ends_with("_planks")
+    })
+}
+
+/// Independent-verifier bench contract (#1069): four log supports at the corners of one rectangular
+/// footprint, a plank seat over the WHOLE footprint one layer up (including the row beneath the back),
+/// and a plank back along one full edge another layer up. Judged from confirmed changed-cell geometry,
+/// never receipt counts or material presence. Unknown geometry (blueprints, oversized plans) grants no
+/// verdict either way, so it never blocks.
+pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if construction == Some(false) || !intent.split(|c: char| !c.is_alphanumeric()).any(|w| w == "bench") { return None; }
+    let (mut logs, mut planks) = (Cells::new(), Cells::new());
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        if !constructed(&row) { continue; }
+        let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+        let steps: Vec<(String, Value)> = match row["op"].as_str() {
+            Some("actor.assign_program") => {
+                let projection = tree_projection(&row);
+                let Some(list) = projection.as_array() else { return None; };
+                list.iter().map(|s| (s["op"].as_str().unwrap_or("").to_owned(), s["args"].clone())).collect()
+            }
+            Some("mc.blueprint") => return None,
+            Some(op) => vec![(op.to_owned(), args)],
+            None => continue,
+        };
+        for (op, args) in steps {
+            if !collect_bench_cells(&op, &args, &mut logs, &mut planks) { return None; }
+        }
+    }
+    if logs.is_empty() && planks.is_empty() { return None; }
+    let show = |cells: &[[i64; 3]]| cells.iter().take(4).map(|c| format!("({},{},{})", c[0], c[1], c[2])).collect::<Vec<_>>().join(" ");
+    let mut best: Option<(usize, String)> = None;
+    for a in &logs {
+        for b in logs.iter().filter(|b| b[1] == a[1] && b[0] > a[0] && b[2] > a[2]) {
+            if !logs.contains(&[a[0], a[1], b[2]]) || !logs.contains(&[b[0], a[1], a[2]]) { continue; }
+            let (y, x0, x1, z0, z1) = (a[1], a[0], b[0], a[2], b[2]);
+            let seat: Vec<[i64; 3]> = (x0..=x1).flat_map(|x| (z0..=z1).map(move |z| [x, y + 1, z]))
+                .filter(|c| !planks.contains(c)).collect();
+            let edges: [Vec<[i64; 3]>; 4] = [
+                (x0..=x1).map(|x| [x, y + 2, z0]).collect(), (x0..=x1).map(|x| [x, y + 2, z1]).collect(),
+                (z0..=z1).map(|z| [x0, y + 2, z]).collect(), (z0..=z1).map(|z| [x1, y + 2, z]).collect()];
+            let back = edges.into_iter().map(|e| e.into_iter().filter(|c| !planks.contains(c)).collect::<Vec<_>>())
+                .min_by_key(Vec::len).unwrap_or_default();
+            if seat.is_empty() && back.is_empty() { return None; }
+            let mut parts = Vec::new();
+            if !seat.is_empty() { parts.push(format!("seat planks missing at {}", show(&seat))); }
+            if !back.is_empty() { parts.push(format!("back planks missing at {}", show(&back))); }
+            let missing = seat.len() + back.len();
+            if best.as_ref().is_none_or(|(n, _)| missing < *n) { best = Some((missing, parts.join("; "))); }
+        }
+    }
+    Some(best.map(|(_, gap)| gap).unwrap_or_else(|| "need four log supports at the corners of one rectangular footprint, a full plank seat one layer above them and a plank back along one full edge above the seat".into()))
+}
+
+fn collect_bench_cells(op: &str, args: &Value, logs: &mut Cells, planks: &mut Cells) -> bool {
+    if !bench_block(args) || !matches!(op, "mc.place" | "mc.fill_area") { return true; }
+    let int = |k: &str| args[k].as_i64();
+    let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
+    let (x2, y2, z2) = if op == "mc.fill_area" { (int("x2").unwrap_or(x), int("y2").unwrap_or(y), int("z2").unwrap_or(z)) } else { (x, y, z) };
+    let (lo, hi) = ([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
+    if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
+    let is_log = args["block"].as_str().is_some_and(|b| b.ends_with("_log"));
+    for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
+        let edge = [cx, cy, cz].iter().enumerate().any(|(i, v)| *v == lo[i] || *v == hi[i]);
+        if args["hollow"] != true || edge {
+            if is_log { logs.insert([cx, cy, cz]); } else { planks.insert([cx, cy, cz]); }
+            if logs.len() + planks.len() > MAX_TREE_CELLS { return false; }
+        }
+    } } }
+    true
 }
 
 fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cells) -> bool {
