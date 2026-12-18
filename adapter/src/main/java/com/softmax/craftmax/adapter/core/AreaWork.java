@@ -199,8 +199,11 @@ public final class AreaWork {
             {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
             {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            // Low ceilings can leave only a stance below a wall target visible.
-            {2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},{0,-2,0}
+            // Enclosed upper floors may have no above/level hover. Include
+            // lower side stances when furniture blocks the centre underneath;
+            // all candidates still pass roam, collision and LOS checks below.
+            {0,-2,0},{2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
+            {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2}
         };
         // A visible endpoint need not have a traversable route. Try each finite
         // candidate at most once per cell; never retry the same failed flight.
@@ -349,7 +352,9 @@ public final class AreaWork {
                 fastSkips++; continue;
             }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
-            if(dig)args.put("naturalOnly",true);
+            // Only a creative, explicitly block-filtered clear may demolish crafted blocks;
+            // survival and unfiltered/level_area clears stay natural-only.
+            if(dig && !(creativeClear && action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty())) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;

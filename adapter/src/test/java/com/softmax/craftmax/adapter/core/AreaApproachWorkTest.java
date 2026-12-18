@@ -14,6 +14,19 @@ class AreaApproachWorkTest {
         public String observeCheck(Action a){return observeCheckFrom(a,at);}
         public String block(Action a){assertNull(observeCheck(a));return super.block(a);}
     }
+    // #1018: a furnished upper floor can leave no above/level/centre-below stance
+    // for roof work; the approach must also consider lower side stances.
+    @Test void approachesCeilingFromBelowAndBesideObstructedCentre() {
+        Vec3 side=new Vec3(2.5,4.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public boolean blocked(Vec3 p){return p.x()==.5 && p.z()==.5 && p.y()<5;}
+            public String observeCheckFrom(Action a,Vec3 feet){return feet.distance(side)<.001?null:"out_of_reach";}
+        };
+        w.at=new Vec3(-6,4.1,.5);
+        w.submit(new Action("ceiling","mc.clear_area","h_one",30,box(0,5,0,0,5,0)));w.tick(200);
+        assertEquals("area_cleared",w.results.getFirst().code());
+        assertTrue(w.moves.stream().anyMatch(p->side.distance(p)<.001));
+    }
     @Test void picksVantageWithMostRemainingReachableCellsAndStaysThere() {
         Vec3 near=new Vec3(.5,2.1,.5),cluster=new Vec3(2.5,2.1,.5);
         FlyingWorld w=new FlyingWorld(){
