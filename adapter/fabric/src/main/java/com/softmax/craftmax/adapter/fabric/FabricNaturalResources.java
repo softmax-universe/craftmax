@@ -124,10 +124,23 @@ final class FabricNaturalResources {
             }
             return s.equals(trunk.get(p)) && treeCellSafe(p)?null:"protected";
         }
-        if(s.hasProperty(BlockStateProperties.PERSISTENT) && FabricBody.blockId(s).endsWith("_leaves")
-            && !s.getValue(BlockStateProperties.PERSISTENT) && !builtAbove(p)) {
-            if(clearedLeaves.size()>=MEMORY_CAP)clearedLeaves.clear();
-            clearedLeaves.add(p.immutable());
+        // Capture the tree while canopy evidence still exists, including before
+        // a later clear_area parcel reaches its remaining logs.
+        if(s.hasProperty(BlockStateProperties.PERSISTENT)
+            && FabricBody.blockId(s).endsWith("_leaves") && natural(s)) {
+            for(Direction d:Direction.values()) {
+                BlockPos neighbor=p.relative(d);
+                BlockState next=read(neighbor);
+                if(next!=null && log(next) && !next.equals(trunk.get(neighbor))) {
+                    var tree=naturalTree(neighbor);
+                    trunk.putAll(tree);
+                    if(!tree.isEmpty())remember(tree);
+                }
+            }
+            if(!builtAbove(p)) {
+                if(clearedLeaves.size()>=MEMORY_CAP)clearedLeaves.clear();
+                clearedLeaves.add(p.immutable());
+            }
         }
         return builtAbove(p)?"protected":null;
     }

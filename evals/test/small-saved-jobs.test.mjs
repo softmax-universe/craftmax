@@ -133,6 +133,36 @@ test('kill-before-admission unit events preserve stopped status and exact five/t
     assert.equal(h.actions.length,kind==='collect'?5:2);
   }
 });
+test('saved host uses actual default/non-default wire bounds without enlarging authored cells',async()=>{
+  const {savedClaims,SavedHost}=await import('../jobs/small-saved-paper.mjs');
+  for(const radius of [8,16,30000000]){
+    const state={claim:{min:{x:-radius,y:-64,z:-radius},max:{x:radius-1,y:319,z:radius-1}}};
+    const task=clone(corpus.tasks[0]),before=clone(task);
+    const claims=savedClaims(state,task);
+    assert.deepEqual(claims,[state.claim]);assert.deepEqual(task,before);
+    state.claim.min.x=100;assert.equal(claims[0].min.x,-radius);
+    // Exercise the actual host constructor, not a duplicate radius formula.
+    const f={body:'h_unit',data:{owner:{player:'p_unit'},capabilities:{ops:['mc.query','mc.goto','mc.dig','mc.follow','mc.stop','mc.reply']}},
+      initialState:{claim:claims[0]},c:{hello:{limits:{deadline_s_max:10}},ws:{addEventListener(){},removeEventListener(){}}}};
+    const host=new SavedHost(f,task);host.stopped=true;await host.tail;
+    assert.deepEqual(host.memory.config.claim,claims);
+    f.claims=clone(claims);
+    const leased=new SavedHost(f,task);leased.stopped=true;await leased.tail;
+    assert.deepEqual(leased.memory.config.claim,claims);
+    f.claims[0].max.x--;assert.throws(()=>new SavedHost(f,task),/differs from actual wire claim/);
+    f.initialState={};assert.throws(()=>new SavedHost(f,task),/actual wire claim bounds/);
+  }
+});
+test('missing, malformed and displaced claims fail closed before saved job setup',async()=>{
+  const {savedClaims}=await import('../jobs/small-saved-paper.mjs');
+  for(const claim of [null,{}, {min:{x:0,y:0,z:0},max:{x:-1,y:319,z:7}},
+    {min:{x:0,y:0,z:0},max:{x:NaN,y:319,z:7}},
+    {min:{x:3,y:-64,z:-8},max:{x:18,y:319,z:7}},
+    {min:{x:-8,y:79,z:-8},max:{x:7,y:319,z:7}}]){
+    assert.throws(()=>savedClaims({claim},corpus.tasks[0]),/claim/);
+  }
+});
+
 test('Paper entry point rejects absent destructive authorization before connecting',async()=>{
   const {runSmallSaved}=await import('../jobs/small-saved-paper.mjs');
   const old=process.env.CRAFTMAX_JOBS_DISPOSABLE;delete process.env.CRAFTMAX_JOBS_DISPOSABLE;
