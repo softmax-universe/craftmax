@@ -56,6 +56,11 @@ fn bound_actor_outcome(outcome: &mut Value) {
             break;
         };
         if changed.pop().is_none() {
+            // A character-bounded note can still exceed the byte budget (UTF-8
+            // or JSON escaping). Drop optional diagnostics, not progress.
+            outcome["result"]["evidence"]
+                .as_object_mut()
+                .map(|evidence| evidence.remove("last_note"));
             break;
         }
     }
