@@ -198,6 +198,41 @@ class CreativeAreaPlacementTest {
             if(mode.equals("locked")||mode.equals("loot"))verify(chest,never()).isEmpty();
         }
     }
+    @Test void overwriteRechecksInventoryAfterFinalSupportCallback() {
+        for (boolean lock:List.of(false,true)) {
+            f.barrel.clearContent();
+            var inventory=spy(f.barrel);
+            var locked=new AtomicBoolean(false);
+            doAnswer(i->locked.get()).when(inventory).isLocked();
+            when(f.level.getBlockEntity(f.target)).thenReturn(inventory);
+            var action=new Action("support-mutation","mc.place",f.body.helper.id(),10,
+                Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+            var armed=new AtomicBoolean(false);
+            var checks=new java.util.concurrent.atomic.AtomicInteger();
+            var mutated=new AtomicBoolean(false);
+            // Arm only after the final check() returns: commit then makes one more
+            // native support-policy call before reaching the world writer.
+            doAnswer(i->{
+                Object result=i.callRealMethod();
+                if(checks.incrementAndGet()==3)armed.set(true);
+                return result;
+            }).when(f.body).check(eq(action),any());
+            doAnswer(i->{
+                if(armed.get() && mutated.compareAndSet(false,true)) {
+                    if(lock)locked.set(true);
+                    else inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+                }
+                return true;
+            }).when(f.body).nativeInteraction(f.target.below());
+            var result=f.body.commit(action,f.body.snapshot(action),()->true);
+            assertTrue(mutated.get());
+            assertEquals("failed",result.status(),result.toString());
+            verify(f.level,never()).setBlock(any(),any(),anyInt());
+            reset(f.body);
+            doReturn(null).when(f.body).workRefusal();
+            f.allowed(true);
+        }
+    }
     @Test void creativeDemolitionAndOverwriteProtectAllNativeContainerTypes() {
         for(var block:List.of(Blocks.FURNACE,Blocks.HOPPER,Blocks.DISPENSER,Blocks.DROPPER)) {
             var inventory=(net.minecraft.world.level.block.entity.BaseContainerBlockEntity)

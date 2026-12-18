@@ -378,13 +378,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             // gate and every authorization/protection check; only exempt water
             // from entity overlap, not arbitrary non-solid or survival blocks.
             boolean water = runtime.creativeHelper && b == Blocks.WATER;
-            if (runtime.creativeHelper && !current.isAir()) { String guard = creativeContainerGuard(p); if (guard != null) return guard; }
             if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
                 || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
                     || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
+            if (runtime.creativeHelper && !current.isAir()) { String guard = creativeContainerGuard(p); if (guard != null) return guard; }
         }
         return null;
     }
@@ -424,6 +424,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
+        if (runtime.creativeHelper && !before.isAir()) {
+            String guard = creativeContainerGuard(p);
+            if (guard != null) return interrupted(guard);
+        }
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = Blocks.AIR.defaultBlockState();
         if (!dig) {
