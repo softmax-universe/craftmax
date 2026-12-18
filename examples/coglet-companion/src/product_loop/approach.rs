@@ -198,18 +198,40 @@ async fn call_with_approach_budget(
         return first;
     }
     let mut candidates = Vec::new();
+    if reach
+        && op == "mc.place"
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A blocked overhead or wall flight can spend the entire budget.
+        // Try the room's center and adjacent cells first, one block above
+        // the placement so the helper's feet stay clear of the target.
+        for (dx, dz) in [(0i64, 0i64), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let target = json!({
+                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                "y": (y + 1).clamp(-64, 319),
+                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
         };
-        candidates.push(target);
+        if !candidates.contains(&target) {
+            candidates.push(target);
+        }
     }
     if op == "mc.place"
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
-        // A canopy can occlude elevated placement rays. Reach refusals try
-        // target-height sides first; self-overlap retains an elevated escape.
+        // A canopy can occlude elevated placement rays. Reach refusals fall
+        // back to target-height sides; self-overlap retains an elevated escape.
         // Preserve the lower-side fallback for completed upper tiers.
         for stance_y in [
             if reach { y } else { y.saturating_add(2) },
@@ -224,28 +246,6 @@ async fn call_with_approach_budget(
                 if !candidates.contains(&target) {
                     candidates.push(target);
                 }
-            }
-        }
-    }
-    if reach
-        && op == "mc.place"
-        && let (Some(x), Some(y), Some(z)) =
-            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
-        && y < 318
-    {
-        // A roofed shell puts the overhead stance (y + 2) inside or above the
-        // ceiling, so furnishing its interior stays out of reach. Stand one
-        // block above the cell, then in the adjacent interior cells, after
-        // the lateral fallbacks (which land in or outside the walls of a 3x3 room).
-        // Feet at y + 1 never overlap the target cell.
-        for (dx, dz) in [(0i64, 0i64), (1, 0), (-1, 0), (0, 1), (0, -1)] {
-            let target = json!({
-                "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
-                "y": (y + 1).clamp(-64, 319),
-                "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
-            });
-            if !candidates.contains(&target) {
-                candidates.push(target);
             }
         }
     }
@@ -465,79 +465,83 @@ mod tests {
         );
         assert_eq!(
             calls[1]["params"]["args"],
-            json!({"x": 248, "y": 79, "z": 8, "r": 1})
+            json!({"x": 248, "y": 78, "z": 8, "r": 1})
         );
         assert_eq!(calls[1]["params"]["deadline_s"], 15);
         assert_eq!(calls[2]["params"]["args"], args);
     }
 
     #[test]
-    fn creative_sandbox_place_furnishes_roofed_interior_from_inside_stance() {
-        // Loopback geometry fixture for the enclosed cottage (#947): floor y=77,
-        // roof y=81, walls at x/z +-2 around the 3x3 interior centred on
-        // (388, 8). The overhead stance (y+2) sits inside the roof and the
-        // lateral stances sit in the walls; only a stance inside the room, one
-        // block above the furniture cell, has an unobstructed ray.
+    fn cottage_reaches_interior_before_blocked_overhead_can_time_out() {
+        // Model a straight flight from outside through the east doorway at
+        // (390, 79, 8). This tests ordering, not Fabric pathfinding or raycasts.
         let args = json!({"x": 388, "y": 78, "z": 8, "block": "minecraft:red_bed"});
-        let mut feet = json!({"x": 392, "y": 77, "z": 8});
-        let (out, calls) = run_creative_place_responder(feet.clone(), args.clone(), move |req| {
+        let mut feet = (392, 79, 8);
+        let start = json!({"x": feet.0, "y": feet.1, "z": feet.2});
+        let (out, calls) = run_creative_place_responder(start, args.clone(), move |req| {
             if req["method"] == "mc.goto" {
-                let t = req["params"]["args"].clone();
-                let (x, y, z) = (
+                let t = &req["params"]["args"];
+                let destination = (
                     t["x"].as_i64().unwrap(),
                     t["y"].as_i64().unwrap(),
                     t["z"].as_i64().unwrap(),
                 );
-                let in_wall = (x - 388).abs() == 2 || (z - 8).abs() == 2;
-                if y >= 80 || in_wall {
-                    return json!({"status": "failed", "code": "unreachable"});
+                // A blocked flight can consume the entire recovery allowance.
+                // Only the open row below the roof is traversable in this fixture.
+                if !matches!(destination, (387..=389, 79, 8)) {
+                    return json!({"status": "timed_out", "code": "deadline"});
                 }
-                feet = t.clone();
-                return json!({"status": "done", "code": "arrived", "evidence": {"pos": feet}});
+                feet = destination;
+                return json!({"status": "done", "code": "arrived",
+                    "evidence": {"pos": {"x": feet.0, "y": feet.1, "z": feet.2}}});
             }
-            if feet["y"] == 79 && (feet["x"].as_i64().unwrap() - 388).abs() <= 1 {
+            if feet == (388, 79, 8) {
                 json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
             } else {
                 rej("out_of_reach")
             }
         });
         assert_eq!(out["result"]["code"], "placed", "{calls:?}");
-        let last = calls.last().unwrap();
-        assert_eq!(last["params"]["args"], args);
-        assert!(
-            calls
-                .iter()
-                .any(|c| c["params"]["args"] == json!({"x": 388, "y": 79, "z": 8, "r": 1}))
+        assert_eq!(calls.len(), 3);
+        assert_eq!(calls[1]["method"], "mc.goto");
+        assert_eq!(
+            calls[1]["params"]["args"],
+            json!({"x": 388, "y": 79, "z": 8, "r": 1})
         );
+        assert_eq!(calls[2]["method"], "mc.place");
+        assert_eq!(calls[2]["params"]["args"], args);
     }
 
     #[test]
     fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach() {
         let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
         let arrived = json!({"status": "done", "code": "arrived"});
-        let placed = json!({"status": "done", "code": "placed", "evidence": {"completed": 1}});
-        let (out, calls) = run_creative_place_case(
-            Value::Null,
-            args,
-            vec![
-                rej("out_of_reach"),
-                arrived.clone(),
-                rej("out_of_reach"),
-                arrived,
-                placed,
-            ],
-        );
-        assert_eq!(out["result"]["status"], "done");
-        assert_eq!(calls.len(), 5);
-        assert_eq!(
-            calls[1]["params"]["args"],
-            json!({"x": 343, "y": 80, "z": 8, "r": 1})
-        );
-        assert_eq!(
-            calls[3]["params"]["args"],
-            json!({"x": 345, "y": 78, "z": 8, "r": 1})
-        );
-        assert_eq!(calls[3]["params"]["deadline_s"], 15);
+        let mut replies = vec![rej("out_of_reach")];
+        for _ in 0..6 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 15);
+        for (pair, (x, y, z)) in calls[1..].chunks_exact(2).zip([
+            (343, 79, 8),
+            (344, 79, 8),
+            (342, 79, 8),
+            (343, 79, 9),
+            (343, 79, 7),
+            (343, 80, 8),
+            (345, 78, 8),
+        ]) {
+            assert_eq!(pair[0]["method"], "mc.goto");
+            assert_eq!(
+                pair[0]["params"]["args"],
+                json!({"x": x, "y": y, "z": z, "r": 1})
+            );
+            assert_eq!(pair[0]["params"]["deadline_s"], 15);
+            assert_eq!(pair[1]["method"], "mc.place");
+            assert_eq!(pair[1]["params"]["args"], args);
+        }
     }
 
     #[test]
@@ -563,12 +567,12 @@ mod tests {
             out["result"]["code"], "placed",
             "recovery must try a viewpoint below the canopy"
         );
-        assert_eq!(calls.len(), 5);
+        assert_eq!(calls.len(), 15);
         assert_eq!(
-            calls[3]["params"]["args"],
+            calls[13]["params"]["args"],
             json!({"x": 346, "y": 78, "z": 8, "r": 1})
         );
-        assert_eq!(calls[4]["params"]["args"], args);
+        assert_eq!(calls[14]["params"]["args"], args);
         assert!(calls.iter().all(|c| c["params"]["body"] == "h_1"));
     }
 
@@ -577,20 +581,20 @@ mod tests {
         let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
         let arrived = json!({"status": "done", "code": "arrived"});
         let mut replies = vec![rej("out_of_reach")];
-        // Real Fabric tree-approach.test.mjs proves that all five elevated
-        // stances are occluded by a completed upper tier, but a low side is not.
-        for _ in 0..5 {
+        // Refuse five interior stances, overhead, then four target-height
+        // sides before allowing the first lower side below the upper tier.
+        for _ in 0..10 {
             replies.extend([arrived.clone(), rej("out_of_reach")]);
         }
         replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
         let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
         assert_eq!(out["result"]["code"], "placed");
-        assert_eq!(calls.len(), 13);
+        assert_eq!(calls.len(), 23);
         assert_eq!(
-            calls[11]["params"]["args"],
+            calls[21]["params"]["args"],
             json!({"x": 345, "y": 77, "z": 8, "r": 1})
         );
-        assert_eq!(calls[12]["params"]["args"], args);
+        assert_eq!(calls[22]["params"]["args"], args);
     }
 
     #[test]
