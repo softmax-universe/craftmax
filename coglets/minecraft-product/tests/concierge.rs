@@ -140,3 +140,19 @@ fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
     assert_eq!(h.models[0].model, "minecraft-planner");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
 }
+
+#[test]
+fn fast_answer_never_settles_a_physical_request() {
+    for intent in ["do a little dance", "Jump up and down", "please come here", "build a fountain"] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Sure, dancing!"}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: no spoken claim");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(!state["active"].is_null(), "{intent}: job stays active");
+    }
+}
