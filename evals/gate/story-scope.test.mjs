@@ -74,7 +74,7 @@ test('PR full-story artifact command validates exact head and complete membershi
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('workflow selects smoke only for PR, retaining full for merge queue and main events',()=>{
- const yaml=readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
+ const yaml=readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8');
  const gate=yaml.split('- name: Gate recorded scores (PR smoke, full on main/dispatch)')[1].split('- name: Stop owned Paper')[0];
  const script=gate.split('run: |')[1].replace('eval "$(demo/server.sh env)"','')
   .replace('CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke','printf smoke')
