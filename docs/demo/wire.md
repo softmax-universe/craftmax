@@ -162,6 +162,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.seal_liquid` | `liquid`, `radius` 1..4, `block` dirt/stone/cobblestone | Optional visible reachable sources then flow; carried blocks, safe dry support, never digs (`sealed`) | `pos`, `changed`, `descended` |
 | `mc.escape_liquid` | none | Optional nearest visible dry standable cell within 8; no digging (`escaped`) | `pos`, `changed`, `descended` |
 | `mc.dig_down` | `dist` 1..16 | Optional descent; refuses liquid neighbours and requires immediate safe support, stricter than drop <=3 (`descended`) | `pos`, `changed`, `descended` |
+| `mc.vein_mine` | `x,y,z`, optional `expectedBlock`, `radius` 0..8, `max` 1..64 | Optional Fabric survival act: sequential protected timed digs of one connected block kind (26-neighbour BFS), visible reachable cells only (`vein_mined`) | Confirmed `changed` block rows, `held` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
@@ -445,7 +446,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended`, `vein_mined` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
