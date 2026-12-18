@@ -688,7 +688,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let reply = decision.reply.unwrap_or_default();
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            // Terminal success speech is subject to the same completion evidence as the report,
+            // including when the bounded correction budget is exhausted.
+            let rejected_completion = call.is_empty()
+                && matches!(decision.disposition.as_ref(), Some(Disposition::Done))
+                && completion_status(&job, &reply, Some(Disposition::Done)) != "answered";
+            if !rejected_completion && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }

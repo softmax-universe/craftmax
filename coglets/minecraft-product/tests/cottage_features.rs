@@ -57,6 +57,9 @@ fn cottage_done_claim_without_furnishings_replans_then_settles_after_placing_the
     assert!(errors.contains("building_features_missing"), "{errors}");
     for word in ["door", "window", "bed", "table", "chair", "roof"] { assert!(errors.contains(word), "{word} not named: {errors}"); }
     assert_ne!(last_status(&h), "answered");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"
+        && a.args["text"].as_text() == Some("The cottage is finished.")),
+        "a rejected completion claim must not reach owner chat");
     // Place every requested feature, then the claim settles.
     for block in ["spruce_door", "glass_pane", "red_bed", "crafting_table", "oak_stairs"] {
         decide(&mut h, &corr, act("place", json!({"x":2,"y":71,"z":2,"block":format!("minecraft:{block}")})));
@@ -70,6 +73,9 @@ fn cottage_done_claim_without_furnishings_replans_then_settles_after_placing_the
     receipt(&mut h, &corr);
     decide(&mut h, &corr, done);
     assert_eq!(last_status(&h), "answered");
+    assert!(h.actions.iter().any(|a| a.capability == "face.say"
+        && a.args["text"].as_text() == Some("The cottage is finished.")),
+        "accepted completion must still be spoken");
 }
 
 #[test]
@@ -80,8 +86,15 @@ fn persistent_unfurnished_cottage_claim_is_bounded_and_needs_help() {
     decide(&mut h, &corr, requirements(act("fill_area", json!({"x":0,"y":70,"z":0,"x2":6,"y2":70,"z2":6,"block":"minecraft:oak_planks"})), FEATURES));
     receipt(&mut h, &corr);
     let done = json!({"reply":"Done.","action":null,"disposition":"done","construction_required":true});
-    for _ in 0..4 { decide(&mut h, &corr, done.clone()); }
+    for index in 0..4 {
+        let mut claim = done.clone();
+        claim["reply"] = json!(format!("Finished cottage claim {index}"));
+        decide(&mut h, &corr, claim);
+    }
     assert_eq!(last_status(&h), "needs_help");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"
+        && a.args["text"].as_text().is_some_and(|text| text.starts_with("Finished cottage claim"))),
+        "rejected success must remain silent even after correction exhaustion");
 }
 
 #[test]
