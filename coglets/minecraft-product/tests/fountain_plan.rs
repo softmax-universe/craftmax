@@ -49,6 +49,13 @@ fn fountain_plan_has_sealed_floor_rim_pedestal_and_water_last() {
         assert!(order[0] > order[1], "all stone before any water");
         let (x0, z0, y) = (296, 8, 77);
         let (cx, cz) = (x0 + size / 2, z0 + size / 2);
+        let first_water = &steps[order[0]]["args"];
+        assert_eq!(first_water["x"], cx, "spout must precede basin fills");
+        assert_eq!(first_water["y"], y + 3, "spout must precede basin fills");
+        assert_eq!(first_water["z"], cz, "spout must precede basin fills");
+        assert_eq!(first_water["x2"], cx);
+        assert_eq!(first_water["y2"], y + 3);
+        assert_eq!(first_water["z2"], cz);
         let mut basin = 0;
         for x in x0..x0 + size { for z in z0..z0 + size {
             assert_eq!(c[&(x, y, z)], STONE, "sealed floor under every cell");

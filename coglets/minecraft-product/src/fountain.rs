@@ -1,8 +1,8 @@
 //! Compact stone fountain compiled to ordinary validated Actor steps (#1001).
 //! Coordinates are caller-grounded proposals; adapter authority remains unchanged.
 //! Layout (floor y, rim/water y+1): sealed floor, one-cell closed rim, central
-//! two-block pedestal, water in every basin cell around it, then the spout and a
-//! face-connected spillway. Water is always last.
+//! two-block pedestal, then the spout and face-connected spillway before basin
+//! filling. All water follows stone; spout-first survives interrupted basin fills.
 use super::*;
 
 const BLOCKS: [&str; 5] = ["minecraft:stone_bricks", "minecraft:stone", "minecraft:cobblestone",
@@ -35,14 +35,15 @@ pub(super) fn steps(args: &Value) -> Result<Vec<Value>, HostError> {
     fill((x2, r, z + 1), (x2, r, z2 - 1), block)?;
     // Pedestal at water level B=r and B+1; stone is placed before any water.
     fill((cx, r, cz), (cx, r + 1, cz), block)?;
-    // Basin interior strips around the pedestal; the pedestal cell is never filled.
+    // Spout first, so interrupted basin filling cannot omit the defining spout.
     let w = "minecraft:water";
+    fill((cx, r + 2, cz), (cx, r + 2, cz), w)?;
+    fill((cx + 1, r + 1, cz), (cx + 1, r + 2, cz), w)?;
+    // Basin interior strips around the pedestal; the pedestal cell is never filled.
     fill((x + 1, r, z + 1), (x2 - 1, r, cz - 1), w)?;
     fill((x + 1, r, cz + 1), (x2 - 1, r, z2 - 1), w)?;
     fill((x + 1, r, cz), (cx - 1, r, cz), w)?;
     fill((cx + 1, r, cz), (x2 - 1, r, cz), w)?;
-    // Spout at B+2, joined by a face-connected spillway column down into the basin.
-    fill((cx, r + 2, cz), (cx, r + 2, cz), w)?;
-    fill((cx + 1, r + 1, cz), (cx + 1, r + 2, cz), w)?;
+
     Ok(steps)
 }
