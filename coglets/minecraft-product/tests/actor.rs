@@ -207,3 +207,16 @@ fn deterministic_floor_guards_and_refusal_reason() {
     let p:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert!(p["plan_validation_errors"].to_string().contains("structure_floor_above_seed"));
 }
+
+#[test]
+fn orbit_owner_compiles_defaults_and_rejects_bad_args() {
+    let orbit = |args: Value| skill(&Step { skill: "orbit_owner".into(), args_json: args.to_string() });
+    let (op, wire) = orbit(json!({})).unwrap();
+    assert_eq!(op, "actor.assign_program");
+    assert_eq!(wire, json!({"program":"orbit_owner","params":{"radius":4,"height_offset":2,"laps":3}}));
+    let (_, wire) = orbit(json!({"radius":12,"height_offset":0,"laps":10})).unwrap();
+    assert_eq!(wire["params"], json!({"radius":12,"height_offset":0,"laps":10}));
+    for bad in [json!({"radius":1}), json!({"radius":13}), json!({"height_offset":9}), json!({"laps":0}), json!({"laps":11}), json!({"dist":3}), json!({"radius":"4"})] {
+        assert!(orbit(bad.clone()).is_err(), "{bad}");
+    }
+}
