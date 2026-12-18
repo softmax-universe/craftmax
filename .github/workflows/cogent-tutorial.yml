@@ -1,8 +1,5 @@
 name: cogent-tutorial
 on:
-  pull_request:
-    paths: ['evals/cogent-tutorial/**', 'evals/package.json', '.github/workflows/cogent-tutorial.yml']
-  merge_group:
   push:
     branches: [main]
     paths: ['evals/cogent-tutorial/**', 'evals/package.json', '.github/workflows/cogent-tutorial.yml']

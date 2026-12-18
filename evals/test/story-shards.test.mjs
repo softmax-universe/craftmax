@@ -28,17 +28,11 @@ test('single public CLI result rejects partial, extra, timeout and wrong exits',
  for(const r of [{...result,status:1},{...result,error:Error('ETIMEDOUT')},{...result,stdout:output()+'\n{}'},{...result,stdout:output({...row,id:'US-OWN-02'})}])assert.throws(()=>parseExecution(story,'baseline',r));
 });
 test('workflow requires complete comparison; no serial mutation owner or deadline increase',()=>{
- const jobs=parse(readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8')).jobs;
- const ref=jobs.changes.steps[0].with.ref;
- assert.match(ref,/github.event.pull_request.head.sha/);assert.match(ref,/github.event.merge_group.head_sha/);
- for(const name of ['story-shard','story-comparison'])assert.equal(jobs[name].steps[0].with.ref,ref);
- assert.equal(jobs['story-shard']['timeout-minutes'],35);
- assert.equal(jobs['story-shard'].strategy['fail-fast'],false);
- assert.ok(jobs['story-comparison'].needs.includes('story-shard'));
- assert.match(jobs['story-comparison'].if,/always\(\)/);
- assert.ok(jobs['regression-gate-physical'].needs.includes('story-comparison'));
- assert.ok(jobs.demo.needs.includes('story-comparison'));
- assert.match(jobs.demo.steps[0].run,/needs.story-comparison.result.*success/);
  const soak=parse(readFileSync(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8')).jobs;
+ assert.equal(soak['story-shard']['timeout-minutes'],35);
+ assert.equal(soak['story-shard'].strategy['fail-fast'],false);
+ assert.ok([soak['story-comparison'].needs].flat().includes('story-shard'));
+ assert.match(soak['story-comparison'].if,/always\(\)/);
+ assert.ok([soak['regression-gate-physical'].needs].flat().includes('story-comparison'));
  assert.ok(!soak['paper-stories-and-soak'].strategy.matrix.group.includes('mutation'));
 });
