@@ -1,4 +1,12 @@
 {
+  "evals/arenas/glass-wall.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ddad38f0de4f5d542e184f3f0ea294186335e9e1523b9f2fd6f8c3a0a9a2ceff",
+    "callsSignature": "c87c3f68802517b4fe2af837b40b4448131e5e5670458af5526f8d6ad041587e",
+    "callCount": 76,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/collect-killed/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "6191aede57e018e44662e3df2b8823b415af0d2743bff8d03fcb8161a9b182f0",
