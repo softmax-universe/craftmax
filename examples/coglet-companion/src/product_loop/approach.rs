@@ -21,9 +21,12 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     let no_completed = evidence
         .get("completed")
         .is_none_or(|c| c.as_u64() == Some(0));
-    let no_skips = evidence
-        .get("skipped")
-        .is_none_or(|s| s.as_array().is_some_and(|a| a.is_empty()));
+    let no_skips = evidence.get("skipped").is_none_or(|s| {
+        s.as_array().is_some_and(|a| {
+            a.iter()
+                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        })
+    });
     if status == Some("rejected") && reach_code(code) {
         return no_changes && no_completed && no_skips;
     }
@@ -608,6 +611,27 @@ mod tests {
         // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
         assert_eq!(out["result"]["status"], "rejected");
         assert_eq!(out["result"]["code"], "out_of_reach");
+    }
+
+    #[test]
+    fn fountain_pedestal_recovers_below_completed_stone_bowl() {
+        let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
+        let arrived = json!({"status": "done", "code": "arrived"});
+        let mut replies = vec![rej("out_of_reach")];
+        // The owned Fabric fountain-approach test proves these elevated rays
+        // are blocked by the completed bowl, while the lower side remains open.
+        for _ in 0..5 {
+            replies.extend([arrived.clone(), rej("out_of_reach")]);
+        }
+        replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
+        let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 13);
+        assert_eq!(
+            calls[11]["params"]["args"],
+            json!({"x": 5, "y": 79, "z": 0, "r": 1})
+        );
+        assert_eq!(calls[12]["params"]["args"], args);
     }
 
     #[test]
