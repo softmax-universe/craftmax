@@ -70,7 +70,7 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
 fn approach_target(op: &str, args: &Value) -> Option<Value> {
     if !matches!(
         op,
-        "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
     ) {
         return None;
     }
@@ -86,7 +86,7 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     } else {
         clamp_xz(x + 2)
     };
-    if op == "mc.place" {
+    if matches!(op, "mc.place" | "mc.dig") {
         return Some(if y >= 318 {
             json!({"x": side_x, "y": clamp_y(y), "z": clamp_xz(z), "r": 1})
         } else {
@@ -232,7 +232,7 @@ async fn call_with_approach_budget(
     }
     let mut candidates = Vec::new();
     if reach
-        && op == "mc.place"
+        && matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
         && y < 318
@@ -259,7 +259,7 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
-    if op == "mc.place"
+    if matches!(op, "mc.place" | "mc.dig")
         && let (Some(x), Some(y), Some(z)) =
             (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
     {
@@ -285,12 +285,14 @@ async fn call_with_approach_budget(
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
-    let interior_probes =
-        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
-            candidates.len().min(5)
-        } else {
-            0
-        };
+    let interior_probes = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        candidates.len().min(5)
+    } else {
+        0
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -446,6 +448,18 @@ mod tests {
         op: &'static str,
         pos: Value,
         args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_op_responder(op, true, pos, args, respond, budget, movement_delay)
+    }
+
+    fn run_op_responder(
+        op: &'static str,
+        creative: bool,
+        pos: Value,
+        args: Value,
         mut respond: impl FnMut(&Value) -> Value + Send + 'static,
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
@@ -490,7 +504,7 @@ mod tests {
                 let mut t = telemetry.lock().unwrap();
                 t.connected = true;
                 t.session = json!("sess_1");
-                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": true}}}]);
+                t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
                 t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
                 t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
                 t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
@@ -509,6 +523,9 @@ mod tests {
             (outcome, calls)
         })
     }
+
+    #[path = "dig.rs"]
+    mod dig_tests;
 
     #[test]
     fn creative_sandbox_place_retries_once_after_goto_on_out_of_reach() {
@@ -937,54 +954,5 @@ mod tests {
         );
         assert_eq!(out["result"]["status"], "rejected");
         assert_eq!(calls.len(), 3);
-    }
-
-    #[test]
-    fn approach_target_respects_ceiling_and_world_border() {
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": 10, "y": 318, "z": 5})),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target("mc.place", &json!({"x": -30_000_000, "y": 319, "z": 5})),
-            Some(json!({"x": -29_999_998, "y": 319, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.blueprint",
-                &json!({"x": 10, "y": 318, "z": 5, "size": {"x": 3, "y": 1, "z": 3}})
-            ),
-            Some(json!({"x": 8, "y": 318, "z": 5, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.fill_area",
-                &json!({"x": 341, "y": 78, "z": 5, "x2": 347, "y2": 80, "z2": 11})
-            ),
-            Some(json!({"x": 344, "y": 82, "z": 8, "r": 1}))
-        );
-        assert_eq!(
-            approach_target(
-                "mc.fill_area",
-                &json!({"x": 15, "y": 318, "z": 5, "x2": 10, "y2": 319, "z2": 9})
-            ),
-            Some(json!({"x": 8, "y": 319, "z": 7, "r": 1}))
-        );
-        assert!(!is_zero_change_reach_refusal(&json!({
-            "result": {
-                "status": "failed",
-                "code": "interrupted",
-                "note": "out_of_reach",
-                "evidence": {"changed": [], "completed": 0, "skipped": [{"code": "occupied", "pos": {"x": 341, "y": 78, "z": 5}}]}
-            }
-        })));
-        assert!(is_zero_change_reach_refusal(&json!({
-            "result": {
-                "status": "failed",
-                "code": "interrupted",
-                "note": "out_of_reach",
-                "evidence": {"changed": [], "completed": 0, "skipped": []}
-            }
-        })));
     }
 }
