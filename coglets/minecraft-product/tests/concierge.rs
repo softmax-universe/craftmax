@@ -100,6 +100,24 @@ fn fast_handoff_acknowledges_once_then_requests_slow() {
     }
 }
 
+// #1107: Fast chose plan with a silent reply for a fresh physical request ("do a little
+// dance"); Slow must still acknowledge on Round 1 so the first spoken reply is not
+// deferred to job completion (submit_to_first_reply_ms live gate).
+#[test]
+fn silent_fast_plan_for_fresh_physical_request_leaves_slow_to_acknowledge() {
+    for intent in ["do a little dance", "fly away and bounce 5 times", "hello"] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner", "{intent}");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], false, "{intent}: Slow must acknowledge on Round 1");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: Fast stays silent");
+    }
+}
+
 #[test]
 fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
     let mut h = MemoryHost::default();
