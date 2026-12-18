@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../runner.mjs';
 
-async function fixture(t, { failMove = false, refuseStop = false, changeBinding = false, sequence = false, refuseResume = false, throwStop = false } = {}) {
+async function fixture(t, { episode = 'follow-me', failMove = false, refuseStop = false, changeBinding = false, sequence = false, refuseResume = false, throwStop = false } = {}) {
   const output = mkdtempSync(join(tmpdir(), 'follow-lifecycle-'));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const o = { server_session: 's', status: { connected: true, busy: false },
@@ -20,7 +20,7 @@ async function fixture(t, { failMove = false, refuseStop = false, changeBinding 
       posts.push({ path, value, waypoints: moves.length });
       if (path === '/api/chat') {
         assert.equal(paused, false, 'daemon rejects chat while paused');
-        o.status.busy = value.text === 'follow me';
+        o.status.busy = /^follow /.test(value.text); // standing Actor: busy until Stop
         o.chat.push({ id: 'reply-' + posts.length, role: 'cogent', text: 'Following you.' });
         entries.push({ seq: entries.length + 1, kind: 'action', phase: 'dispatch-attempt', id: 'leg-' + posts.length, op: 'mc.follow' });
       } else if (path === '/api/command' && value.op === 'stop') {
@@ -38,7 +38,7 @@ async function fixture(t, { failMove = false, refuseStop = false, changeBinding 
       return { accepted: true };
     },
   };
-  const report = await run({ ...(sequence ? { level: 'L0' } : { episode: 'follow-me' }), output, timeoutMs: 50 }, {
+  const report = await run({ ...(sequence ? { level: 'L0' } : { episode }), output, timeoutMs: 50 }, {
     ownedFixture: true, deck,
     player: { requireHelper: async () => {}, move: async delta => {
       moves.push(delta);
@@ -102,4 +102,21 @@ test('changed binding cannot receive the curriculum Stop', async t => {
   assert.equal(report.status, 'failed');
   assert.match(report.results[0].reason, /binding lost/);
   assert.equal(posts.filter(p => p.path === '/api/command' && p.value.op === 'stop').length, 0);
+});
+
+test('follow-dot is a standing Actor: stopped after observed follow dispatch, never left to time out (#1093)', async t => {
+  const { report, posts } = await fixture(t, { episode: 'follow-dot' });
+  assert.equal(report.status, 'completed', JSON.stringify(report.results));
+  assert.equal(posts.filter(p => p.path === '/api/chat').length, 1, 'never replay the owner request');
+  assert.equal(posts.filter(p => p.value.op === 'stop').length, 1, 'confirmed Stop is not repeated in cleanup');
+  assert.equal(posts[1].value.op, 'stop');
+  assert.equal(posts[1].value.turn, posts[0].value.correlation_id);
+});
+
+test('follow-dot unconfirmed Stop fails without replaying chat or Stop', async t => {
+  const { report, posts } = await fixture(t, { episode: 'follow-dot', refuseStop: true });
+  assert.equal(report.status, 'failed');
+  assert.equal(report.results[0].reason, 'Follow Stop unconfirmed');
+  assert.equal(posts.filter(p => p.value.op === 'stop').length, 1);
+  assert.equal(posts.filter(p => p.path === '/api/chat').length, 1);
 });
