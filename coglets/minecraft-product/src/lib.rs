@@ -696,6 +696,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                         s.active = Some(job);
                         return Ok(());
                     }
+                    // Persistent unfinished-tree claims are an incomplete build needing help, not a
+                    // malformed plan (#1010 / #987 interplay).
+                    if reason.starts_with("tree_incomplete") {
+                        say(ctx, "The tree is still incomplete and I could not finish it.", &job.correlation)?;
+                        report(ctx, &job, "needs_help")?;
+                        s.settled = Some(job);
+                        return Ok(());
+                    }
                     say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
                     return report(ctx, &job, "refused");
                 }
@@ -720,18 +728,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let mut reply = decision.reply.unwrap_or_default();
-            // Settle against the planner's own words: a substituted refusal line is not a completion claim.
+            // Settle against the planner's own words, not the substituted refusal line.
             let planner_reply = reply.clone();
+            let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
             if matches!(decision.disposition, Some(Disposition::Done))
                 && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
-                    // Pending actions have no receipts yet, regardless of the planner's classification.
                     || !call.is_empty()) {
-                // Never announce completion the receipts do not back; with pending actions stay silent.
                 reply = if call.is_empty() {
                     "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
                 } else { String::new() };
             }
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            // A claim being bounced back for construction must not be spoken.
+            if !construction_nudge && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -763,7 +771,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if job.guard_blocked {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                 s.active = Some(job);
-            } else if status::needs_construction_nudge(&job, decision.disposition.as_ref()) {
+            } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
                 job.unbuilt_nudges += 1;

@@ -152,6 +152,47 @@ fn legacy_actor_summary_without_geometry_is_not_completion_evidence() {
     assert_ne!(last_report(&h).as_deref(),Some("answered"));
 }
 
+// #1051: independent verification refused "tree trunk discontinuous" after a leaf fill
+// covered a trunk log. Offline scripted receipts, not live Fabric/inference proof.
+#[test]
+fn leaf_fill_overwriting_a_trunk_log_is_not_a_contiguous_trunk() {
+    let mut h = start("Build a Christmas tree here with layered spruce leaves, ornaments, a star and presents.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    leaf_tier(&mut h, 78, 2);
+    leaf_tier(&mut h, 79, 2);
+    leaf_tier(&mut h, 80, 1);
+    // Observed failure: an overlapping leaf fill included the central trunk cell at y=79.
+    fill(&mut h, "minecraft:spruce_leaves", [342, 79, 8], [346, 79, 8]);
+    let reports = h.actions.iter().filter(|a| a.capability == "product.report").count();
+    let before = h.models.len();
+    done(&mut h, true);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "product.report").count(), reports);
+    assert_eq!(h.models.len(), before + 1, "planner must receive tree_incomplete feedback");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"]["validation_errors"][0]["reason"].as_str().unwrap().contains("trunk is not contiguous"));
+    // Repair: re-place the overwritten log, then the claim is accepted.
+    fill(&mut h, "minecraft:spruce_log", [344, 79, 8], [344, 79, 8]);
+    done(&mut h, true);
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+
+#[test]
+fn overwritten_trunk_endpoints_cannot_shorten_below_four_logs() {
+    for y in [77, 80] {
+        let mut h = start("Build a Christmas tree.");
+        fill(&mut h, "minecraft:spruce_log", [344,77,8], [344,80,8]);
+        for (tier, radius) in [(78,2), (79,2), (80,1)] { leaf_tier(&mut h, tier, radius); }
+        fill(&mut h, "minecraft:spruce_leaves", [344,y,8], [344,y,8]);
+        let before = h.models.len();
+        done(&mut h, true);
+        assert_eq!(h.models.len(), before + 1, "missing trunk endpoint at y={y} must re-plan");
+        assert_ne!(last_report(&h).as_deref(), Some("answered"));
+        fill(&mut h, "minecraft:spruce_log", [344,y,8], [344,y,8]);
+        done(&mut h, true);
+        assert_eq!(last_report(&h).as_deref(), Some("answered"));
+    }
+}
+
 // #1066: independent verification refused "tree trunk missing" (<4 spruce_log) after the top trunk
 // placement was rejected out_of_reach and a three-log trunk plus three tiers was claimed done.
 // Offline scripted receipts, not live Fabric/inference proof.
