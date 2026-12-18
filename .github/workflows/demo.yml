@@ -428,7 +428,13 @@ jobs:
             elif [ "${{ matrix.shard }}" = "d1" ]; then
               (cd evals && node --test --test-concurrency=2 test/d1-product-evidence.test.mjs test/product-min03-composition.test.mjs)
             elif [ "${{ matrix.shard }}" = "counterfactual" ]; then
-              (cd evals && node --test test/counterfactual-trials.test.mjs)
+              (
+                cd evals
+                node --test --test-name-pattern="^independent expected worlds" test/counterfactual-trials.test.mjs & p1=$!
+                node --test --test-name-pattern="^(full trial mutations|missing, corrupt and schema-invalid)" test/counterfactual-trials.test.mjs & p2=$!
+                node --test --test-skip-pattern="^(independent expected worlds|full trial mutations|missing, corrupt and schema-invalid)" test/counterfactual-trials.test.mjs & p3=$!
+                wait $p1 && wait $p2 && wait $p3
+              )
             else
               (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1-product-evidence.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs|test/regression-gate.test.mjs|test/physical-paths.test.mjs|test/counterfactual-trials.test.mjs|test/product-min03-composition.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
               if [ "${{ matrix.shard }}" = "1" ]; then
