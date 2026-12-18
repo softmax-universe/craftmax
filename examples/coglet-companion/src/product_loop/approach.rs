@@ -425,6 +425,28 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A small enclosed cottage leaves no open cell at the two-block side
+        // stances (they fall inside the opposite wall) and the cells above a
+        // roof are not an interior view. The last resort is the helper's own
+        // interior column directly beneath the target: roof, lintel and
+        // ceiling cells are all reachable from the floor/standing cell below.
+        for stance_y in [y.saturating_sub(3), y.saturating_sub(2)] {
+            let target = json!({
+                "x": x.clamp(-30_000_000, 30_000_000),
+                "y": stance_y.clamp(-64, 319),
+                "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
