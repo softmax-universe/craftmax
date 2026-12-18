@@ -235,8 +235,10 @@ for(const [original,artifact,artifactRef] of [
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
  // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
- // Preserve the real capture made before mc.vein_mine added its op spec, examples and adapter source.
- ['95aec5f74','d1b-product-stories.jsonl','95aec5f74']
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
+ // Preserve the real capture made before mc.vein_mine/seal/escape/smelt adapter sources and specs landed.
+ ['506d25a0a','d1b-product-stories.jsonl','506d25a0a']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

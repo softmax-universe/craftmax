@@ -18,6 +18,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         } else { "" };
         format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
     })?;
+    requirements::validate(job, &decision.completion_requirements)?;
     if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
         return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }
@@ -37,10 +38,16 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
     }
-    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done)) {
+    // A claim with no placement attempt is bounced by the construction nudge first (#1010).
+    if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+        && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
         let construction = if job.construction_required == Some(true) { Some(true) }
             else { decision.construction_required.or(job.construction_required) };
-        if let Some(gap) = crate::status::tree_foliage_gap(job, construction) {
+        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
+        // construction_missing (#1010) and settles needs_help once nudges are spent.
+        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .any(|row| crate::status::constructed(&row));
+        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
     }
