@@ -82,6 +82,13 @@ fn planned_build_done_after_query_only_needs_help() {
 }
 
 #[test]
+fn build_brief_cannot_be_downgraded_to_inspection_after_query() {
+    // #1007: recognizing a fountain after querying is not new construction,
+    // even when the planner incorrectly copies the nonconstruction example.
+    assert_eq!(settle_classified(FOUNTAIN, &"8".repeat(32), true, Some(false), &[query()]), "needs_help");
+}
+
+#[test]
 fn planned_build_zero_change_placement_needs_help() {
     assert_eq!(settle(FOUNTAIN, &"8".repeat(32), true, &[query(), place(json!([]))]), "needs_help");
 }
