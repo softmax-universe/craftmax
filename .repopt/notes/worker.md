@@ -21,8 +21,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Mood outranks HUD clear.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
-- Model retries/Decision: `docs/runbooks/native-model-resilience.md`, `output_contract` tests (offline≠live latency).
-- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. `cargo test -p craftmax-minecraft-product --test output_contract`: offline parity.
+- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. Product `output_contract` tests: offline parity≠live latency.
 - `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
 - `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - Placement rails/tests: `adapter/placement-rails.md`.
@@ -116,6 +115,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
-- Completion speech: pending actions cannot announce Done before receipts, including false-classified placement; `fountain_freshness` covers query/place under both classifications.
-- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
+- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. Pending actions cannot speak Done before receipts, even false-classified placement. Tests: `completion_contract`/`fountain_freshness` (query/place × classifications)≠live geometry.
 
