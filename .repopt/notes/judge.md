@@ -44,8 +44,8 @@ Linked requirements remain active; paths are repo-root-relative.
 ## Delivery
 
 - Deck: Flightdeck README; run.mjs requires COGLET_DAEMON_URL. SSE snapshots process-local, not durable; unreported costs unknown; cached input included in prompt totals (session-spend.md). Deleted JS orchestration is inactive.
-- Pairing: scripts/softmax-pip.mjs, upstream native bridge only; HTTP is not QUIC/helper/acoustics. Settings: Flightdeck model-settings.md; Inspector/Pip: .github/workflows/pip-observer.yml. Unavailable Memory stays unhealthy; scope changes clear retained data.
+- Pairing: scripts/softmax-pip.mjs, upstream native bridge only; HTTP is not QUIC/helper/acoustics. Settings: Flightdeck model-settings.md; Inspector/Pip: .github/workflows/pip-observer.yml. Unavailable Memory stays unhealthy.
 - Voice ACK <250ms with delayed model; thought != PTT HUD; missing stages null. Deck/voice/FSF: Flightdeck README/tests.
 - App Mini One: host auth != TCC/login/world bypass; static != scheduler/native/window-switch/install acceptance. Preserve #509 ownership/exact-head gates (docs/runbooks/craftmax-app-mini-one.md).
 - Image: ops/image/PRODUCT.md; real config-only backend/Paper, matching image IDs/hashes both placements; inventory/owner/claim/audit/receipts. Startup Stop != mid-job/rollback/no-lost-job. Recovery product-unreachable.
-- Checks: repopt doctor . --run-probes --quiz; exact-base scripts/check.sh fast; manifest subsystem commands. Require exact-head green PR CI and merge, not post-merge shards. NUCR: local JDK (evals/redteam/README.md).
+- Checks: repopt doctor . --run-probes --quiz; exact-base scripts/check.sh fast; manifest subsystem commands. Require exact-head green PR CI and merge. NUCR: local JDK (evals/redteam/README.md).
