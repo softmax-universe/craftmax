@@ -88,3 +88,19 @@ adult): US-OWN-05 166.976 / 164.912; US-OWN-07 13.447 / 12.365; US-OWN-20
 prior capture is retained from git as historical `8673f596`. A first attempt that
 pointed the driver at Paper instead of the ViaProxy port failed on protocol
 version, and its output was discarded, not qualification evidence.
+
+## Conflict integration with main 51c5d6d1
+
+Resolved only integration conflicts, retaining main's protocol additions and
+regenerating declarations/census identities. Repeated the six serial public CLI
+executions against a freshly built disposable Paper adapter on isolated loopback
+28665/28666/28675/28680 (Java 25, ViaProxy, fill-area enabled; no live models).
+All six exited 0 with empty stderr and unchanged 827-file source manifests:
+US-OWN-05 minor/adult 164.744/163.835 s; US-OWN-07 12.380/12.181 s;
+US-OWN-20 2.166/2.131 s. Promoted fresh rows unchanged. Initial setup attempts
+failed for missing yaml/ajv dependencies, not product qualification; failed rows
+are retained outside the source tree. Client block-truth 8/8, current-source D1b
+1/1, and send-site census 54/54 pass. Full historical D1b verification locally
+cannot resolve old unmerged commit objects even after fetching main history;
+CI remains authoritative for that historical-object check. This capture is not
+client-native physical qualification or live-model evidence.

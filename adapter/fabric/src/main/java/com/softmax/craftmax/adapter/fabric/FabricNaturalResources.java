@@ -93,6 +93,19 @@ final class FabricNaturalResources {
             if(!s.equals(trunk.get(p)))trunk.putAll(naturalTree(p));
             return s.equals(trunk.get(p)) && treeCellSafe(p)?null:"protected";
         }
+        // Area clears visit the canopy before the trunk. Preserve the same bounded
+        // tree witness while its attached leaves still exist, not only at the first
+        // log. This grants no write authority: logs still recheck state and live
+        // neighbor safety above, and a new submission resets the witness.
+        if(s.hasProperty(BlockStateProperties.PERSISTENT)
+            && FabricBody.blockId(s).endsWith("_leaves") && natural(s)) {
+            for(Direction d:Direction.values()) {
+                BlockPos neighbor=p.relative(d);
+                BlockState next=read(neighbor);
+                if(next!=null && log(next) && !next.equals(trunk.get(neighbor)))
+                    trunk.putAll(naturalTree(neighbor));
+            }
+        }
         return builtAbove(p)?"protected":null;
     }
 }

@@ -345,6 +345,40 @@ fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_bu
     }
 }
 
+// #996: L1 stone-fountain admitted the prompt, then dispatched no action before
+// the 20s first-action gate (four retained runs, gate failed 22-26s after the
+// prompt). The guidance asked for a "complete" build_plan before the first
+// dispatch, so the whole fountain was serialized as model output first. Like
+// #960/#988/#999, bound the first response. Prompt-contract coverage only; not
+// live inference or Fabric latency proof.
+#[test]
+fn fountain_first_response_is_bounded_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["A fountain is multi-layer too (#996)", "at most 2 steps dispatched directly with no ground query round",
+        "build_brief omitted or under 240 bytes", "follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing fountain first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("in the complete build_plan, with water last"), "stale whole-fountain-before-first-dispatch instruction");
+}
+
+// #1042: after #1005 the L1 stone-fountain still missed the 20s first-action
+// gate (no action dispatched; only mc.stop at teardown). With a grounded gaze the
+// first response must skip the ground-query round trip and carry only the site
+// clear and sealed floor. Prompt-contract coverage only, not live latency proof.
+#[test]
+fn grounded_fountain_first_response_skips_query_round_and_stays_two_steps() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["when command_owner_snapshot.looking_at grounds the site (#1042)", "at most 2 steps dispatched directly with no ground query round",
+        "the site clear and the sealed stone basin floor", "the first rim course, remaining rim, pedestal, spout and water follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing grounded fountain first-action guidance: {rule}");
+    }
+    assert!(!guidance.contains("at most 4 steps covering only the site clear, the sealed stone basin floor and the first rim course"), "stale 4-step fountain first batch");
+}
+
 // #999: with an 8-step first batch plus a full inline brief the live first action
 // still took 21,201ms (> 20,000ms). Output-token volume before the first dispatch
 // must be bounded in both guidance and the output schema.
