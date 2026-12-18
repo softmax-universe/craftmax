@@ -249,14 +249,27 @@ async fn call_with_approach_budget(
             }
         }
     }
+    // Interior probes must not starve the established overhead/lower-side
+    // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
+    // timeout is safe to move past; missing receipts still propagate uncertainty.
+    let interior_probes =
+        if reach && op == "mc.place" && args["y"].as_i64().is_some_and(|y| y < 318) {
+            candidates.len().min(5)
+        } else {
+            0
+        };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for approach in candidates {
+    for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
-        let flight_seconds = remaining.as_secs_f64().ceil().min(15.0) as u64;
+        let probe = index < interior_probes;
+        let flight_seconds = remaining
+            .as_secs_f64()
+            .ceil()
+            .min(if probe { 1.0 } else { 15.0 }) as u64;
         if flight_seconds == 0 {
             break;
         }
@@ -272,6 +285,9 @@ async fn call_with_approach_budget(
             )
             .await?;
         if receipt_status(&moved) == Some("timed_out") {
+            if probe {
+                continue;
+            }
             // A spent approach deadline is the end of this recovery attempt, not
             // a fresh 15s allowance for every cardinal fallback. Return the actual
             // work refusal so Slow can replan without consuming the observer budget.
@@ -467,7 +483,7 @@ mod tests {
             calls[1]["params"]["args"],
             json!({"x": 248, "y": 78, "z": 8, "r": 1})
         );
-        assert_eq!(calls[1]["params"]["deadline_s"], 15);
+        assert_eq!(calls[1]["params"]["deadline_s"], 1);
         assert_eq!(calls[2]["params"]["args"], args);
     }
 
@@ -538,7 +554,14 @@ mod tests {
                 pair[0]["params"]["args"],
                 json!({"x": x, "y": y, "z": z, "r": 1})
             );
-            assert_eq!(pair[0]["params"]["deadline_s"], 15);
+            assert_eq!(
+                pair[0]["params"]["deadline_s"],
+                if pair[0]["params"]["args"]["y"] == 79 {
+                    1
+                } else {
+                    15
+                }
+            );
             assert_eq!(pair[1]["method"], "mc.place");
             assert_eq!(pair[1]["params"]["args"], args);
         }
@@ -613,7 +636,7 @@ mod tests {
             std::time::Duration::from_millis(1000),
         );
         assert_eq!(calls.len(), 4);
-        assert_eq!(calls[1]["params"]["deadline_s"], 2);
+        assert_eq!(calls[1]["params"]["deadline_s"], 1);
         assert_eq!(calls[2]["params"]["deadline_s"], 1);
         assert_eq!(calls[3]["params"]["deadline_s"], 1);
     }
@@ -664,11 +687,19 @@ mod tests {
         let (out, calls) = run_creative_place_case(
             Value::Null,
             json!({"x": 344, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"}),
-            vec![rej("out_of_reach"), deadline],
+            vec![
+                rej("out_of_reach"),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline.clone(),
+                deadline,
+            ],
         );
         assert_eq!(
             calls.len(),
-            2,
+            7,
             "an exhausted flight must return to the planner, not renew its deadline at every fallback"
         );
         // Keep the original operation's receipt, not a goto receipt mislabeled as placement.
@@ -681,6 +712,9 @@ mod tests {
         let args = json!({"x": 3, "y": 80, "z": 0, "block": "minecraft:stone_bricks"});
         let arrived = json!({"status": "done", "code": "arrived"});
         let mut replies = vec![rej("out_of_reach")];
+        for _ in 0..5 {
+            replies.push(json!({"status": "timed_out", "code": "deadline"}));
+        }
         // The owned Fabric fountain-approach test proves these elevated rays
         // are blocked by the completed bowl, while the lower side remains open.
         for _ in 0..5 {
@@ -689,12 +723,12 @@ mod tests {
         replies.extend([arrived, json!({"status": "done", "code": "placed"})]);
         let (out, calls) = run_creative_place_case(Value::Null, args.clone(), replies);
         assert_eq!(out["result"]["code"], "placed");
-        assert_eq!(calls.len(), 13);
+        assert_eq!(calls.len(), 18);
         assert_eq!(
-            calls[11]["params"]["args"],
+            calls[16]["params"]["args"],
             json!({"x": 5, "y": 79, "z": 0, "r": 1})
         );
-        assert_eq!(calls[12]["params"]["args"], args);
+        assert_eq!(calls[17]["params"]["args"], args);
     }
 
     #[test]
