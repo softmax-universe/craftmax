@@ -47,6 +47,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_su
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
     dance_waypoints(job, &call)?;
@@ -168,6 +169,30 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// A successful, complete area receipt is not another story. Bounce an immediate replay of the
+/// identical fill (same cuboid and block) so the planner builds the missing upper level/stairs
+/// instead of looping on the floor it already placed. Partial, uncertain, failed or superseded
+/// fills stay retryable, and a later clear/dig reopens the cells.
+fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    for (op, args) in calls.iter().filter(|(op, _)| *op == "mc.fill_area") {
+        for raw in job.receipts.iter().rev() {
+            let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+            if row["superseded"] == true { continue; }
+            match row["op"].as_str() {
+                Some("mc.clear_area" | "mc.dig" | "actor.assign_program") => break,
+                Some("mc.fill_area") => {
+                    let same = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).as_ref() == Some(args);
+                    if same && crate::receipts::receipt_complete(&row) {
+                        return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The independent small-build audit refuses any solid cell on the outer face of
