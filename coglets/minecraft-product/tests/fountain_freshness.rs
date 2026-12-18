@@ -177,12 +177,15 @@ fn local_plan_makes_construction_sticky() {
 
 #[test]
 fn done_claim_alongside_an_action_is_not_spoken() {
-    let mut h = MemoryHost::default();
-    let corr = "4".repeat(32);
-    h.event(USER, "user.request", json!({"intent":FOUNTAIN,"play_profile":"creative-sandbox"}), &corr).unwrap();
-    let id = h.models.last().unwrap().id.clone();
-    let d = json!({"reply":"All finished!","disposition":"done","construction_required":true,
-        "action":{"skill":"query","args_json":"{\"what\":\"ground\"}"}});
-    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), &corr).unwrap();
-    assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("All finished!")));
+    for required in [true] {
+        let mut h = MemoryHost::default();
+        let corr = "4".repeat(32);
+        h.event(USER, "user.request", json!({"intent":FOUNTAIN,"play_profile":"creative-sandbox"}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        let d = json!({"reply":"All finished!","disposition":"done","construction_required":required,
+            "action":{"skill":"query","args_json":"{\"what\":\"ground\"}"}});
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), &corr).unwrap();
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("All finished!")),
+            "premature completion spoken with construction_required={required}");
+    }
 }
