@@ -195,6 +195,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     roster.replaceChildren(...buttons);
   }
 
+  const isRefused = data => (data?.capability ?? data?.op) === 'product.report' && (data?.args ?? data)?.status === 'refused';
   const refusalText = args => {
     const reason = typeof args?.reason === 'string' ? args.reason.trim() : '';
     return `Plan refused by safety/skill validator${reason ? `: ${reason}` : ''}`;
@@ -205,8 +206,8 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const args = data?.args ?? data;
     const card = node('mission-card');
     if (cap === 'product.report' || args?.intent != null || args?.progress != null) {
-      const phase = args?.status === 'refused' ? 'blocked' : args?.progress?.phase ?? args?.phase ?? 'working';
-      if (node('mission-thought')) node('mission-thought').textContent = args?.status === 'refused' ? refusalText(args) : '';
+      const phase = isRefused(data) ? 'blocked' : args?.progress?.phase ?? args?.phase ?? 'working';
+      if (node('mission-thought')) node('mission-thought').textContent = isRefused(data) ? refusalText(args).slice(0, 240) : '';
       const done = args?.progress?.done, total = args?.progress?.total;
       const unit = args?.progress?.unit ?? 'steps';
       if (args?.intent && node('mission-intent')) node('mission-intent').textContent = String(args.intent);
@@ -252,7 +253,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   function toFeedEntry(type, data, sequence) {
     const cap = data?.capability;
     const args = data?.args ?? data ?? {};
-    if (['action', 'build-plan'].includes(type) && cap === 'product.report' && args.status === 'refused') {
+    if (['action', 'build-plan'].includes(type) && isRefused(data)) {
       return { seq: sequence, layer: 'ops', tone: 'error', label: 'refused', text: refusalText(args) };
     }
     if (type === 'chat' && (typeof data?.text === 'string' || typeof data === 'string')) {
@@ -321,7 +322,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         det.className = 'receipt';
         det.setAttribute('data-tone', e.tone);
         const sum = document.createElement('summary');
-        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.tone === 'error' ? e.text : e.text.slice(0, 72)}`;
+        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.label === 'refused' ? e.text.slice(0, 240) : e.text.slice(0, 72)}`;
         const body = document.createElement('div');
         renderMarkdown(body, e.text);
         det.append(sum, body);
@@ -658,7 +659,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       if (type === 'build-plan' || type === 'action') updateMission(data);
       if (type === 'memory') { memoryEntries.push(data); if (memoryEntries.length > 128) memoryEntries.shift(); }
       const chat = toFeedEntry(type, data, sequence);
-      if (chat) { chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift(); }
+      if (chat) {
+        chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift();
+        if (chat.label === 'refused') scheduleFlush?.(renderChatFeed);
+      }
       const cat = type === 'build-plan' ? 'plans' : type === 'action' ? 'actions'
         : (type === 'stream.gap' || data?.status === 'failed' || data?.error) ? 'errors' : 'state';
       const bus = summarizeBus(type, data, summaryObj);

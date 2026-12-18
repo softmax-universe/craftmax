@@ -60,7 +60,6 @@ for (const type of ['action', 'build-plan']) {
       ui.event(type, { capability: 'product.report', args }, 1);
       assert.equal(ui.node('mission-phase').textContent, 'blocked');
       assert.equal(ui.node('mission-thought').textContent, expected);
-      ui.event('event', {}); // Paint the queued view projection on the next ingress.
       const row = ui.node('chat-feed').children[0];
       assert.equal(row.attributes['data-tone'], 'error');
       assert.equal(row.children[0].textContent, `◆ refused #1 · ${expected}`);
