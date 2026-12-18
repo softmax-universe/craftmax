@@ -34,6 +34,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricCargo cargo;
     final FabricNaturalResources resources = new FabricNaturalResources(this);
     final FabricGroundNavigation navigation;
+    final FabricSurvival survivalPort;
     final FabricReflexes reflexes;
     FabricGolemRig rig;
     final FabricHud hud;
@@ -55,7 +56,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, net.minecraft.world.entity.Mob entity) {
         this.runtime = runtime; this.helper = helper; this.entity = entity;
         cargo=new FabricCargo(entity,helper.kind().equals("golem"));
-        navigation=new FabricGroundNavigation(entity,this::canRoam);
+        survivalPort=new FabricSurvival(this);
+        navigation=new FabricGroundNavigation(entity,this::canRoam,survivalPort::autoOpen);
         protectionActor=owner();
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),runtime.awayWorkDefault),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
@@ -255,6 +257,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     private void orient(float yaw,float pitch) {
         entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setYBodyRot(yaw); entity.setXRot(pitch);
     }
+    @Override public SurvivalWork.Port survival() { return survivalPort.enabled() ? survivalPort : null; }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
     @Override public void stopNavigation() { navigation.stop(); if(reflexes!=null)reflexes.clear(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
