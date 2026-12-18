@@ -65,7 +65,9 @@ pub(super) fn apply_steer<H: Host>(
     }
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
-    if additive && job.construction_required != Some(true) {
+    let nudge = confirmation::is_incomplete_nudge(adjustment);
+    if job.flight.is_some() { job.steer_pending = true; }
+    if additive && !nudge && job.construction_required != Some(true) {
         job.construction_required = None;
     }
     let explicit_supersede = matches!(e.payload.get("supersede"), Some(Cbor::Bool(true)));
@@ -89,7 +91,11 @@ pub(super) fn apply_steer<H: Host>(
                 .as_ref()
                 .is_some_and(|(op, args)| receipts::is_follow_op(op, args)));
     let mut superseded_cancellable_flight = false;
-    if (explicit_supersede || follow_active) && !additive && !confirmation {
+    if nudge {
+        let base = if !job.active_request.is_empty() { &job.active_request } else { &job.intent };
+        job.active_request = confirmation::append_nudge(base, adjustment);
+        job.intent = job.active_request.clone();
+    } else if (explicit_supersede || follow_active) && !additive && !confirmation {
         if adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);
         }
@@ -142,10 +148,10 @@ pub(super) fn apply_steer<H: Host>(
         job.active_request = job.intent.clone();
     }
     s.goal = Some(job.active_request.clone());
-    s.goal_snapshot = snapshot.clone();
+    if !nudge || snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { s.goal_snapshot = snapshot.clone(); }
     s.goal_receipts = job.receipts.clone();
-    job.memory_context = receipts::attach_recent_builds(job.memory_context.take(), &s.recent_builds);
-    job.command_owner_snapshot = snapshot;
+    world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
+    if !nudge || snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { job.command_owner_snapshot = snapshot; }
     job.concierge_reply = concierge_reply(e)?;
     if job.concierge_reply.is_none() && !additive && !confirmation && superseded_cancellable_flight
     {
