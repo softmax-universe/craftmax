@@ -59,8 +59,9 @@ capabilities, serve the Deck, or change `run.mjs`..
 Deck endpoint. Authentication, scheduling, durable delivery/reconciliation and
 native Face output wiring remain with the parent integration.
 
+Current companion pin: `12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`.
 Schema reference inspected: `softmax-universe/coglet` commit
-`e61ebd7a3d48cd133d584e3faa5dcb7a2e430854`,
+`12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`,
 `coglets/fast-loop-work/src/mission.rs` (`IntentReport`) and
 `coglets/face/src/projection.rs` (`Focus`, `IntentReport`, native Deck shape).
 The implementation is a conservative subset: JS-unsafe u64 counters refuse,

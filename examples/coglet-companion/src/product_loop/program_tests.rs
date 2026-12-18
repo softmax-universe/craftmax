@@ -1,0 +1,560 @@
+//! Unit tests for native actor program runners (`build_plan`, `clear_area`, `fill_area`).
+use super::*;
+use crate::telemetry::Telemetry;
+use futures_util::{SinkExt, StreamExt};
+
+#[test]
+fn spatial_and_movement_ops_use_full_60s_deadline() {
+    for op in [
+        "mc.fill_area",
+        "mc.clear_area",
+        "mc.blueprint",
+        "mc.collect",
+        "mc.goto",
+        "mc.place",
+        "mc.dig",
+    ] {
+        assert_eq!(deadline_s(op), 60, "expected 60s deadline for {op}");
+    }
+    for op in ["mc.query", "mc.stop", "mc.follow"] {
+        assert_eq!(deadline_s(op), 10, "expected 10s deadline for {op}");
+    }
+}
+
+#[test]
+fn clear_area_parcels_sweep_top_down_within_96_cells() {
+    let parcels = slice_clear_area_parcels(&json!({
+        "x": 0, "y": 63, "z": 0, "x2": 15, "y2": 66, "z2": 15, "floor_y": 64
+    }))
+    .unwrap();
+    // Only y=66 then y=65 are above floor_y=64; 16x16 = 256 cells -> 3 parcels per layer (16x6, 16x6, 16x4).
+    assert_eq!(parcels.len(), 6);
+    assert_eq!(parcels[0].1["y"], 66);
+    assert_eq!(parcels[3].1["y"], 65);
+    for (op, args) in &parcels {
+        assert_eq!(op, "mc.clear_area");
+        let dx = (args["x2"].as_i64().unwrap() - args["x"].as_i64().unwrap()).abs() + 1;
+        let dy = (args["y2"].as_i64().unwrap() - args["y"].as_i64().unwrap()).abs() + 1;
+        let dz = (args["z2"].as_i64().unwrap() - args["z"].as_i64().unwrap()).abs() + 1;
+        assert!(dx * dy * dz <= 96);
+    }
+    assert!(
+        slice_clear_area_parcels(
+            &json!({"x": 0, "y": 64, "z": 0, "x2": 5, "y2": 64, "z2": 5, "floor_y": 64})
+        )
+        .unwrap()
+        .is_empty()
+    );
+}
+
+#[test]
+fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _ = ws.next().await.unwrap().unwrap();
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                "jsonrpc": "2.0", "id": "hello",
+                "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+            }).to_string().into())).await.unwrap();
+            while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                let id = req["id"].clone();
+                let mut evidence = json!({"completed": 4, "changed": [{"pos":{"x":1,"y":77,"z":1},"from":"minecraft:air","to":"minecraft:oak_log"}]});
+                if req["method"] == "mc.dig" {
+                    evidence = json!({"changed": [{"pos":{"x":2,"y":77,"z":1},"from":"minecraft:oak_log","to":"minecraft:air"}]});
+                    match req["params"]["args"]["x"].as_i64().unwrap() {
+                        3 => evidence["completed"] = json!(2),
+                        4 => evidence["completed"] = json!(0),
+                        _ => {}
+                    }
+                }
+                tx_calls.send(req).unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": id,
+                    "result": {"status": "done", "code": "ok", "evidence": evidence}
+                }).to_string().into())).await.unwrap();
+            }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let telemetry = Telemetry::open(tmp.path()).unwrap();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (events_tx, _) = tokio::sync::broadcast::channel(16);
+        let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+        {
+            let mut t = telemetry.lock().unwrap();
+            t.connected = true;
+            t.session = json!("sess_1");
+            t.bodies = json!([{"body": "h_1"}]);
+            t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+            t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+            t.product = json!({"active": {"correlation": "corr_1", "intent": "Build bench", "flight": {"id": "act_1", "superseded": false}}});
+        }
+        let action = json!({"id": "act_1"});
+        let program = json!({"program": "build_plan", "params": {"steps": [
+            {"op": "mc.place", "args": {"x": 1, "y": 77, "z": 1, "block": "minecraft:oak_log"}},
+            {"op": "mc.fill_area", "args": {"x": 0, "y": 78, "z": 1, "x2": 2, "y2": 78, "z2": 1, "block": "minecraft:oak_planks"}},
+            {"op": "mc.dig", "args": {"x": 2, "y": 77, "z": 1}},
+            {"op": "mc.dig", "args": {"x": 3, "y": 77, "z": 1}},
+            {"op": "mc.dig", "args": {"x": 4, "y": 77, "z": 1}}
+        ]}});
+        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric)).await;
+        assert_eq!(outcome["source"], "actor");
+        assert_eq!(outcome["result"]["status"], "done");
+        assert_eq!(outcome["result"]["evidence"]["completed_steps"], 5);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 11);
+        let changed = outcome["result"]["evidence"]["changed"].as_array().unwrap();
+        assert_eq!(changed.len(), 2, "digging must never count as construction");
+        assert_eq!(changed[0]["to"], "minecraft:oak_log");
+        let c1 = rx_calls.recv().await.unwrap();
+        let c2 = rx_calls.recv().await.unwrap();
+        assert_eq!(c1["method"], "mc.place");
+        assert_eq!(c1["params"]["deadline_s"], 60);
+        assert_eq!(c2["method"], "mc.fill_area");
+        assert_eq!(c2["params"]["deadline_s"], 60);
+
+        // Unsupported actor program returns structured actor rejection instead of transport uncertain.
+        let rejected = run("unknown_program", &action, &json!({"program":"unknown_program","params":{}}), &telemetry, &paused, Some(&fabric)).await;
+        assert_eq!(rejected["source"], "actor");
+        assert_eq!(rejected["result"]["status"], "rejected");
+        assert_eq!(rejected["result"]["code"], "unsupported_program");
+
+        drop(fabric);
+        server.abort();
+    });
+}
+
+#[test]
+fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _ = ws.next().await.unwrap().unwrap();
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                "jsonrpc": "2.0", "id": "hello",
+                "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+            }).to_string().into())).await.unwrap();
+            let mut n = 0usize;
+            while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                let id = req["id"].clone();
+                tx_calls.send(req).unwrap();
+                n += 1;
+                let result = if n == 1 {
+                    json!({"status": "done", "code": "placed", "evidence": {"completed": 12, "changed": (0..12).map(|i| json!({"pos":{"x":1234567+i,"y":77,"z":-1234567},"to":"minecraft:polished_blackstone_bricks"})).collect::<Vec<_>>()}})
+                } else {
+                    json!({"status": "timed_out", "code": "deadline", "evidence": {"completed": 0}})
+                };
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": id, "result": result
+                }).to_string().into())).await.unwrap();
+            }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let telemetry = Telemetry::open(tmp.path()).unwrap();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (events_tx, _) = tokio::sync::broadcast::channel(16);
+        let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+        {
+            let mut t = telemetry.lock().unwrap();
+            t.connected = true;
+            t.session = json!("sess_1");
+            t.bodies = json!([{"body": "h_1"}]);
+            t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+            t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+            t.product = json!({"active": {"correlation": "corr_1", "intent": "Build bench", "flight": {"id": "act_1", "superseded": false}}});
+        }
+        let action = json!({"id": "act_1"});
+        let program = json!({"program": "build_plan", "params": {"steps": [
+            {"op": "mc.place", "args": {"x": 1, "y": 77, "z": 1, "block": "minecraft:oak_log"}},
+            {"op": "mc.fill_area", "args": {"x": 0, "y": 78, "z": 1, "x2": 2, "y2": 78, "z2": 1, "block": "minecraft:oak_planks"}},
+            {"op": "mc.place", "args": {"x": 0, "y": 79, "z": 1, "block": "minecraft:oak_planks"}}
+        ]}});
+        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric)).await;
+        assert_eq!(outcome["source"], "actor");
+        assert_eq!(outcome["result"]["status"], "timed_out");
+        assert_eq!(outcome["result"]["code"], "deadline");
+        assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
+        assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
+        assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:polished_blackstone_bricks");
+        assert!(outcome.to_string().len() < 1024, "final failure must remain bounded after merging prior successful changes");
+        assert!(rx_calls.recv().await.is_some());
+        assert!(rx_calls.recv().await.is_some());
+        assert!(rx_calls.try_recv().is_err(), "step 3 must not dispatch after step 2 fails");
+        drop(fabric);
+        server.abort();
+    });
+}
+
+#[test]
+fn incomplete_done_code_and_failure_evidence_stay_bounded() {
+    let benign = json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "already_air"}, {"code": "filtered"}]}}});
+    assert_eq!(
+        incomplete_done_code(&benign, &benign["result"], &["already_air", "filtered"]),
+        None
+    );
+    let claimed =
+        json!({"result": {"status": "done", "evidence": {"skipped": [{"code": "not_in_claim"}]}}});
+    assert_eq!(
+        incomplete_done_code(&claimed, &claimed["result"], &["already_air", "filtered"]).as_deref(),
+        Some("not_in_claim")
+    );
+    let trunc = json!({"truncated": true, "result": {"status": "done"}});
+    assert_eq!(
+        incomplete_done_code(&trunc, &trunc["result"], &["already_air", "filtered"]).as_deref(),
+        Some("truncated")
+    );
+
+    let huge = json!({
+        "status": "timed_out",
+        "code": "deadline",
+        "note": "n".repeat(10_000),
+        "evidence": {
+            "completed": 12,
+            "changed": (0..96).map(|i| json!({"pos": {"x": i, "y": 70, "z": 0}, "to": "minecraft:stone"})).collect::<Vec<_>>()
+        }
+    });
+    let outcome = actor_outcome(
+        "timed_out",
+        Some("deadline"),
+        step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge),
+    );
+    assert!(outcome.to_string().len() < 1024);
+    for note in ["😀".repeat(200), "\u{0001}".repeat(200)] {
+        let inner = json!({"status": "timed_out", "code": "deadline", "note": note});
+        let outcome = actor_outcome(
+            "timed_out",
+            Some("deadline"),
+            step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &inner),
+        );
+        assert!(outcome.to_string().len() < 1024);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["status"], "timed_out");
+    }
+}
+
+#[test]
+fn slice_fill_area_parcels_hollow_large_box_is_disjoint_bottom_up_and_bounded() {
+    let params = json!({"x": -3, "y": 90, "z": 20, "x2": 11, "y2": 94, "z2": 30, "block": "minecraft:oak_planks", "hollow": true});
+    let parcels = slice_fill_area_parcels(&params).unwrap();
+    let mut counts = std::collections::BTreeMap::<(i64, i64, i64), usize>::new();
+    let mut prev_min_y = i64::MIN;
+    for (op, p) in &parcels {
+        assert_eq!(op, "mc.fill_area");
+        assert!(p.get("hollow").is_none());
+        let (x0, x1) = (p["x"].as_i64().unwrap(), p["x2"].as_i64().unwrap());
+        let (y0, y1) = (p["y"].as_i64().unwrap(), p["y2"].as_i64().unwrap());
+        let (z0, z1) = (p["z"].as_i64().unwrap(), p["z2"].as_i64().unwrap());
+        assert!(y0 >= prev_min_y, "must stay bottom-up: {y0} < {prev_min_y}");
+        prev_min_y = y0;
+        assert!((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) <= 96);
+        for x in x0..=x1 {
+            for y in y0..=y1 {
+                for z in z0..=z1 {
+                    *counts.entry((x, y, z)).or_default() += 1;
+                }
+            }
+        }
+    }
+    for x in -3..=11 {
+        for y in 90..=94 {
+            for z in 20..=30 {
+                let on_shell = x == -3 || x == 11 || y == 90 || y == 94 || z == 20 || z == 30;
+                assert_eq!(
+                    counts.get(&(x, y, z)).copied().unwrap_or(0),
+                    usize::from(on_shell),
+                    "({x},{y},{z})"
+                );
+            }
+        }
+    }
+    // Degenerate 2-thick hollow box (span == 2 on every axis >96 only if larger, test 2x2x30).
+    let thin = slice_fill_area_parcels(&json!({"x": 0, "y": 64, "z": 0, "x2": 1, "y2": 66, "z2": 29, "block": "minecraft:stone", "hollow": true})).unwrap();
+    let mut thin_seen = std::collections::BTreeSet::new();
+    for (_, p) in &thin {
+        for x in p["x"].as_i64().unwrap()..=p["x2"].as_i64().unwrap() {
+            for y in p["y"].as_i64().unwrap()..=p["y2"].as_i64().unwrap() {
+                for z in p["z"].as_i64().unwrap()..=p["z2"].as_i64().unwrap() {
+                    assert!(thin_seen.insert((x, y, z)));
+                }
+            }
+        }
+    }
+    assert_eq!(thin_seen.len(), 2 * 3 * 30);
+}
+
+#[test]
+fn build_plan_expands_clear_area_and_oversized_fill_area_parcels() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _ = ws.next().await.unwrap().unwrap();
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                "jsonrpc": "2.0", "id": "hello",
+                "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+            }).to_string().into())).await.unwrap();
+            while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) = ws.next().await {
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                let id = req["id"].clone();
+                tx_calls.send(req).unwrap();
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(json!({
+                    "jsonrpc": "2.0", "id": id,
+                    "result": {"status": "done", "code": "ok", "evidence": {"completed": 1}}
+                }).to_string().into())).await.unwrap();
+            }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let telemetry = Telemetry::open(tmp.path()).unwrap();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (events_tx, _) = tokio::sync::broadcast::channel(16);
+        let fabric = Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone()).await.unwrap();
+        {
+            let mut t = telemetry.lock().unwrap();
+            t.connected = true;
+            t.session = json!("sess_1");
+            t.bodies = json!([{"body": "h_1"}]);
+            t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+            t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+            t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
+        }
+        let program = json!({"program": "build_plan", "params": {"steps": [
+            {"op": "mc.clear_area", "args": {"x": 0, "y": 64, "z": 0, "x2": 14, "y2": 65, "z2": 10, "floor_y": 64}},
+            {"op": "mc.fill_area", "args": {"x": 0, "y": 65, "z": 0, "x2": 14, "y2": 65, "z2": 10, "block": "minecraft:stone_bricks"}}
+        ]}});
+        let outcome = run("build_plan", &json!({"id": "act_1"}), &program, &telemetry, &paused, Some(&fabric)).await;
+        assert_eq!(outcome["result"]["status"], "done");
+        let mut ops = Vec::new();
+        while let Ok(c) = rx_calls.try_recv() { ops.push(c["method"].as_str().unwrap().to_string()); }
+        assert_eq!(ops.len(), 4, "2 clear parcels + 2 fill parcels for 15x11");
+        assert_eq!(ops[0], "mc.clear_area");
+        assert_eq!(ops[1], "mc.clear_area");
+        assert_eq!(ops[2], "mc.fill_area");
+        assert_eq!(ops[3], "mc.fill_area");
+        drop(fabric);
+        server.abort();
+    });
+}
+
+#[test]
+fn fenced_superseded_dispatch_returns_cancelled_without_wire_send() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _ = ws.next().await.unwrap().unwrap();
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                json!({
+                    "jsonrpc": "2.0", "id": "hello",
+                    "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+                })
+                .to_string()
+                .into(),
+            ))
+            .await
+            .unwrap();
+            while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) =
+                ws.next().await
+            {
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                tx_calls.send(req).unwrap();
+            }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let telemetry = Telemetry::open(tmp.path()).unwrap();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (events_tx, _) = tokio::sync::broadcast::channel(16);
+        let fabric =
+            Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone())
+                .await
+                .unwrap();
+        {
+            let mut t = telemetry.lock().unwrap();
+            t.connected = true;
+            t.session = json!("sess_1");
+            t.bodies = json!([{"body": "h_1"}]);
+            t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+            t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+            t.product = json!({"active": {"correlation": "corr_1", "intent": "Follow me.", "flight": {"id": "act_1", "superseded": true}}});
+        }
+        let err = fabric
+            .call(
+                "mc.place".into(),
+                json!({"body": "h_1", "args": {"x": 0, "y": 70, "z": 0, "block": "minecraft:stone"}, "_product_action": "act_1"}),
+            )
+            .await
+            .unwrap_err();
+        assert!(super::super::is_superseded_dispatch(&err));
+        assert!(
+            rx_calls.try_recv().is_err(),
+            "superseded dispatch must fence before sending a websocket frame"
+        );
+        drop(fabric);
+        server.abort();
+    });
+}
+
+#[test]
+fn clear_area_2000_cell_cap_reduces_50x50_layer_to_two_parcels() {
+    let parcels = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 86, "z": 0, "x2": 49, "y2": 87, "z2": 49, "floor_y": 86}),
+        2000,
+    )
+    .unwrap();
+    assert_eq!(parcels.len(), 2);
+    for (_, args) in &parcels {
+        let dx = (args["x2"].as_i64().unwrap() - args["x"].as_i64().unwrap()).abs() + 1;
+        let dz = (args["z2"].as_i64().unwrap() - args["z"].as_i64().unwrap()).abs() + 1;
+        assert!(dx * dz <= 2000, "parcel cells={} > 2000", dx * dz);
+    }
+    let (fill_x, fill_z) = best_parcel_dims(50, 50, MAX_PARCEL_CELLS);
+    assert!(fill_x * fill_z <= MAX_PARCEL_CELLS);
+}
+
+#[test]
+fn multi_layer_clear_area_completes_localized_8x8_column_stacks_before_moving() {
+    let parcels = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 80, "z": 0, "x2": 15, "y2": 95, "z2": 15, "floor_y": 79}),
+        2000,
+    )
+    .unwrap();
+    // Four wide 8x8 columns, each spanning the full y=80..95 range.
+    assert_eq!(parcels.len(), 4);
+    for (p, (x, z)) in parcels.iter().zip([(0, 0), (0, 8), (8, 8), (8, 0)]) {
+        assert_eq!(p.1["x"], x);
+        assert_eq!(p.1["x2"], x + 7);
+        assert_eq!(p.1["z"], z);
+        assert_eq!(p.1["z2"], z + 7);
+        assert_eq!(p.1["y"], 80);
+        assert_eq!(p.1["y2"], 95);
+    }
+}
+
+#[test]
+fn clear_area_tall_columns_split_top_down_and_respect_caps() {
+    for (cap, width, height) in [(96, 1, 6), (2000, 1, 32), (625, 5, 25)] {
+        let parcels = slice_clear_area_parcels_with_cap(
+            &json!({"x": 0, "y": 80, "z": 0, "x2": width - 1, "y2": 149, "z2": width - 1, "floor_y": 79}),
+            cap,
+        ).unwrap();
+        let mut top = 149;
+        for (op, p) in parcels {
+            assert_eq!(op, "mc.clear_area");
+            let bottom = p["y"].as_i64().unwrap();
+            assert_eq!(p["y2"], top);
+            assert_eq!(bottom, (top - height + 1).max(80));
+            assert!(width * width * (top - bottom + 1) <= cap);
+            assert!(top - bottom < height);
+            top = bottom - 1;
+        }
+        assert_eq!(top, 79, "all layers covered exactly once");
+    }
+    let tree = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 80, "z": 0, "x2": 4, "y2": 104, "z2": 4, "floor_y": 79}),
+        625,
+    )
+    .unwrap();
+    assert_eq!(tree.len(), 1, "canopy and trunk must share one RPC");
+    assert_eq!(tree[0].1["y"], 80);
+    assert_eq!(tree[0].1["y2"], 104);
+}
+
+#[test]
+fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _ = ws.next().await.unwrap().unwrap();
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                json!({
+                    "jsonrpc": "2.0", "id": "hello",
+                    "result": {"session": "sess_1", "bodies": [{"body": "h_1"}]}
+                })
+                .to_string()
+                .into(),
+            ))
+            .await
+            .unwrap();
+            let mut calls = 0usize;
+            while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(txt))) =
+                ws.next().await
+            {
+                calls += 1;
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                let id = req["id"].clone();
+                let result = if calls == 1 {
+                    json!({"status": "rejected", "code": "rate_limited", "evidence": {"retry_after_ms": 10}})
+                } else {
+                    json!({"status": "done", "code": "area_cleared", "evidence": {"completed": 3}})
+                };
+                ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                    json!({"jsonrpc": "2.0", "id": id, "result": result})
+                        .to_string()
+                        .into(),
+                ))
+                .await
+                .unwrap();
+            }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let telemetry = Telemetry::open(tmp.path()).unwrap();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (events_tx, _) = tokio::sync::broadcast::channel(16);
+        let fabric =
+            Fabric::connect(&url, "secret".into(), events_tx, telemetry.clone(), paused.clone())
+                .await
+                .unwrap();
+        {
+            let mut t = telemetry.lock().unwrap();
+            t.connected = true;
+            t.session = json!("sess_1");
+            t.bodies = json!([{"body": "h_1"}]);
+            t.state = json!({"body": "h_1", "data": {"owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
+            t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": {"player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}});
+            t.product = json!({"active": {"correlation": "corr_1", "intent": "Clear.", "flight": {"id": "act_1", "superseded": false}}});
+        }
+        let (inner, cells) = dispatch_checked_step(
+            "mc.clear_area",
+            &json!({"x": 0, "y": 86, "z": 0, "x2": 1, "y2": 86, "z2": 1, "floor_y": 85}),
+            0,
+            0,
+            1,
+            0,
+            &["already_air", "filtered"],
+            &json!({"id": "act_1"}),
+            &telemetry,
+            &paused,
+            &fabric,
+        )
+        .await
+        .expect("rate_limited should backoff and succeed");
+        assert_eq!(inner["code"], "area_cleared");
+        assert_eq!(cells, 3);
+        drop(fabric);
+        server.abort();
+    });
+}
