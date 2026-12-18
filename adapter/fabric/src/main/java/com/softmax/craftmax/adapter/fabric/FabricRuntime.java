@@ -57,12 +57,12 @@ final class FabricRuntime implements ActionHandler {
         catch(NumberFormatException e) { throw new IOException("max-helpers-per-owner must be a positive integer",e); }
         if(maxHelpersPerOwner<1) throw new IOException("max-helpers-per-owner must be positive");
         flightdeckSpawn=Boolean.parseBoolean(config.getProperty("flightdeck-spawn","false"));
-        state=new FabricState(dir);
+        state=new FabricState(dir,config);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
         awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
-        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
+        areaMaxCells=AreaWork.cellLimit(Integer.parseInt(config.getProperty("area-max-cells",Integer.toString(AreaWork.DEFAULT_CELLS))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
@@ -75,7 +75,9 @@ final class FabricRuntime implements ActionHandler {
         awayActions=Integer.parseInt(config.getProperty("away.max-actions","100"));
         if(awayMillis<=0 || awayMillis>86_400_000 || awayActions<1 || awayActions>10000) throw new IOException("invalid away caps");
         var ops=new ArrayList<>(OPS);ops.add("menu.open");
+        if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
+        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down","mc.vein_mine","mc.smelt"));
         operations=List.copyOf(ops);
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
@@ -237,6 +239,7 @@ final class FabricRuntime implements ActionHandler {
         caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
         caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
         if(creativeHelper) caps.put("creative",true);
+        if(b.autoApproachBlock()) caps.put("auto_approach_block",true);
         if(flightdeckSpawn) caps.put("max_helpers_per_owner",maxHelpersPerOwner);
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }
@@ -245,7 +248,7 @@ final class FabricRuntime implements ActionHandler {
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
     }
     void state(FabricBody b) {
-        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.statePending = !b.cadence.publish(endpoint.statePerSMax(), () -> {
             Object origin=connection; long generation=b.generation();
             var snapshot=b.state(); // Host age-class callbacks can retire this body.
             if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
@@ -284,6 +287,7 @@ final class FabricRuntime implements ActionHandler {
             b.refreshOwner(); String refusal=requireOwnerOnline ? (a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit()) : null;
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
+        if(a.op().equals("mc.spawn_entity")) { terminal.accept(FabricEntitySpawn.spawn(b,a)); return; }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
             long originGeneration=b.generation();Object originSession=connection;
@@ -325,7 +329,7 @@ final class FabricRuntime implements ActionHandler {
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || current==null || !current.entity().equals(b.helper.entity())) continue;
             b.tickBody();
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
-            if(ticks%20==0 && connection!=null) state(b);
+            if((b.statePending || ticks%20==0) && connection!=null) state(b);
             if(!current(b)) continue;
             b.hud.tick(ticks);
             if(!current(b)) continue; // Cosmetic claim checks may synchronously retire the body too.
@@ -399,7 +403,7 @@ final class FabricRuntime implements ActionHandler {
             var c=state.claims.get(player.getUUID()); if(c==null)return false;
             var point=new RegionSelection.Point(pos.getX(),pos.getY(),pos.getZ());
             if(b.corner==null) {b.region=null;b.corner=point;player.sendSystemMessage(Component.literal("helper: first corner selected"));}
-            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY(),c.z()+7)));b.corner=null;
+            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-state.claimRadius,b.level().getMinY(),c.z()-state.claimRadius),new RegionSelection.Point(c.x()+state.claimRadius-1,b.level().getMaxY(),c.z()+state.claimRadius-1)));b.corner=null;
                 player.sendSystemMessage(Component.literal(b.region==null?"helper: region empty or exceeds 96 blocks":"helper: region selected"));}
             return true;
         }

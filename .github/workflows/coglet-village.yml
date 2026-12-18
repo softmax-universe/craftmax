@@ -1,16 +1,11 @@
 name: coglet-village
 on:
-  pull_request:
-    paths:
-      - 'coglets/**'
-      - 'driver/**'
-      - 'connector/**'
-      - 'minds/**'
-      - 'spec/**'
-      - '.github/workflows/coglet-village.yml'
   push:
     branches: [main]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/coglet_pin.py'
       - 'coglets/**'
       - 'driver/**'
       - 'connector/**'
@@ -31,10 +26,13 @@ jobs:
       CARGO_BUILD_JOBS: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Read central Coglet pin
+        id: coglet
+        run: echo "revision=$(python3 scripts/coglet_pin.py)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: softmax-universe/coglet
-          ref: abeac8bf5bf3289170d76f4d5ff3d33e44a7046e
+          ref: ${{ steps.coglet.outputs.revision }}
           path: .coglet-source
       - uses: actions/setup-node@v4
         with:

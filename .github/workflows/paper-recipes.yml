@@ -1,6 +1,7 @@
 name: Paper recipes
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths: ['adapter/**', 'spec/**', 'demo/server.sh', 'driver/smoke/recipes-paper.test.mjs', '.github/workflows/paper-recipes.yml']
   workflow_dispatch:
 permissions:

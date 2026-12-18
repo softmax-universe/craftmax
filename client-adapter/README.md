@@ -204,6 +204,13 @@ and never printed or saved. Fixture RCON sets/reads the world but does not perfo
 the actions under test. This is NOT config.client.json conformance, guard proof or
 the unchanged dual-adapter fetch-a-block example. Suite reporting is implemented separately below.
 
+## Optional independent dig view
+
+`secondView: observerBot` adds fresh, exact-cell/dimension confirmation by a
+separate client after all existing local dig checks. Defaults and wire are
+unchanged. See [contract and owned disposable probe](second-view.md). This is
+only the dig subset of #131, not placement custody or full conformance.
+
 ## Checked-in suite report (reporting only)
 
 From the repository root:
@@ -492,6 +499,38 @@ the unsupported container/component/protection profiles described above.
 
 Current evidence and remaining acceptance: `docs/ideas/client-adapter.md` and
 `docs/evidence/client-adapter/`. A passing example is not six-suite acceptance.
+
+## Block truth (offline slice)
+
+`mc.dig` and `mc.place` always require raw inbound target block confirmation,
+including when `protection` is unset. Mineflayer's predicted air and a settled
+body receipt are not evidence. A corrective non-air target update after an
+optimistic dig yields `failed/interrupted`; silence stays pending to the original
+deadline. Guard message parsing remains opt-in. This is a single-client server
+packet check, not an independent observer or audit proof.
+
+Admission checks eye-to-target-centre distance (4.5 blocks) and collision-shape
+line of sight; glass occludes. Placement also requires the pinned support's
+actual face to be the first raycast hit within reach. The four-block feet limit
+and existing inventory, policy and stationary checks remain in force.
+
+Optional `mc.state.data.evidence` reports `blocks_placed` (confirmed body task
+placements), `placed_blocks_present` and `last_placement` (`dimension`, `pos`,
+`block`, initially null). The body-local ledger survives wire reconnects, retains
+up to 4096 distinct dimension/cell entries and counts each present cell once.
+Every report re-reads loaded cells only in their recorded dimension; unloaded,
+evicted or other-dimension cells contribute zero, never stale cross-world truth.
+The cumulative count and last placement are history, not current presence or
+modification authority. The ledger is not persisted across actor recreation.
+
+`npm --prefix driver ci` then `npm --prefix client-adapter test` runs the offline
+slice using the real Prismarine collision-shape raycaster and injected inbound
+protocol/body events. The existing driver-unit CI job runs it without a new heavy
+job. It proves corrective dig failure, glass refusal, support-face reach, removal,
+unload and dimension handling through schema-validated wire results/state. It is
+not a physical server rejection test, six-suite client qualification, observer
+second-view proof, or live-model evidence. Independent observer item 2 remains
+out of scope.
 
 ## Optional survival profile (partial)
 

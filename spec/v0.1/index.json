@@ -130,6 +130,11 @@
       "kind": "task",
       "done_code": "lit"
     },
+    "mc.vein_mine": {
+      "file": "ops/mc.vein_mine.json",
+      "kind": "task",
+      "done_code": "vein_mined"
+    },
     "mc.harvest": {
       "file": "ops/mc.harvest.json",
       "kind": "task",
@@ -190,10 +195,30 @@
       "kind": "task",
       "done_code": "ignited"
     },
+    "mc.spawn_entity": {
+      "file": "ops/mc.spawn_entity.json",
+      "kind": "instant",
+      "done_code": "spawned"
+    },
     "mc.preview": {
       "file": "ops/mc.preview.json",
       "kind": "instant",
       "done_code": "previewed"
+    },
+    "mc.seal_liquid": {
+      "file": "ops/mc.seal_liquid.json",
+      "kind": "task",
+      "done_code": "sealed"
+    },
+    "mc.escape_liquid": {
+      "file": "ops/mc.escape_liquid.json",
+      "kind": "task",
+      "done_code": "escaped"
+    },
+    "mc.dig_down": {
+      "file": "ops/mc.dig_down.json",
+      "kind": "task",
+      "done_code": "descended"
     }
   },
   "events": {
@@ -229,6 +254,9 @@
     },
     "body.stopped": {
       "file": "events/body.stopped.json"
+    },
+    "server.health": {
+      "file": "events/server.health.json"
     }
   }
 }

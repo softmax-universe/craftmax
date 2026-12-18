@@ -1,0 +1,48 @@
+name: CraftMax Rust workspace
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', 'Cargo.lock', '**/Cargo.lock', '**/*.rs', '**/Cargo.toml', 'scripts/coglet_pin.py', 'scripts/test_coglet_pin.py', '.github/workflows/rust.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust-workspace:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1,wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a
+      - name: Dependency drift guard and negative controls
+        run: |
+          python3 scripts/coglet_pin.py
+          python3 -m unittest discover -s scripts -p test_coglet_pin.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install loopback test dependencies
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Check and test all non-embedded-host Rust crates
+        run: |
+          cargo check --locked --workspace --exclude craftmax-coglet-companion
+          RUSTFLAGS="-C link-arg=--max-memory=16777216" cargo build --locked --release --target wasm32-wasip1 -p craftmax-minecraft-villager
+          cargo run --locked -p craftmax-village-host --example qualify_guest -- "$PWD/target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm"
+          CRAFTMAX_VILLAGER_WASM="$PWD/target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm" \
+          CRAFTMAX_VILLAGER_FIXTURE="$PWD/connector/runtime/guest-fixture/abi-setup.json" \
+            cargo test --locked --workspace --exclude craftmax-coglet-companion
+      # The companion's real embedded guests and host tests run in factory-companion.yml.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2025-09-28
+      - name: Check and test independent Azalea client
+        run: |
+          cargo +nightly-2025-09-28 check --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml
+          cargo +nightly-2025-09-28 test --locked --manifest-path driver/test-clients/azalea-owner/Cargo.toml

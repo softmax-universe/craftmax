@@ -1,0 +1,20 @@
+name: world-tape
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  world-tape:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+      - run: node --test connector/test/world-tape.test.mjs

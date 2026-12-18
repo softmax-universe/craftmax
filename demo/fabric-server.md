@@ -20,6 +20,47 @@ processes/ports without credentials. `wipe` stops both owned processes before
 deleting only marked fixture server/proxy directories. Downloads and secrets are
 retained; use `wipe` before `up` when a fresh world is required.
 
+## Advisory perception and container memory
+
+Fabric `mc.state` may include `perception`: visible terrain hazards and POIs
+within ten blocks (cached for 30 ticks, invalidated after a two-block move or
+dimension change), up to three nearby cliff columns with at least three blocks
+of drop, and fresh visible hostile mobs, light, sky access and oxygen. Unloaded
+or failed terrain reads set `failed`; an empty list is not a safety guarantee.
+These optional fields may be omitted to preserve the negotiated frame cap.
+
+`container_memory` is last-observed, owner/dimension-scoped inventory information,
+not live stock or permission to access a container. It updates only after a
+validated view or committed transfer, deduplicates the two halves of a chest,
+and attaches up to 40 characters of adjacent visible standing/wall sign text as
+`signLabel`. It persists atomically in the adapter state directory's
+`containers.json`, capped at 128 records per owner and 1,024 overall. It does not
+read unopened inventories or bypass current protection, reach or visibility.
+Unit/native-port mock tests cover these observations; they are not physical-world
+acceptance evidence.
+
+## Verified installation cache
+
+Fresh fixture directories are seeded from `~/.cache/craftmax/fabric-downloads`
+(or `$XDG_CACHE_HOME/craftmax/fabric-downloads`). Minecraft 26.4 `server.jar`,
+`fabric-server-launch.jar`, and every Fabric loader library have source-controlled
+SHA-256 pins. A warm cache skips the installer and all installation network I/O;
+API and ViaProxy downloads also reuse their existing verified cache entries.
+The JDK and adapter builds must already be available for an entirely offline demo.
+This removes installation latency, not JVM/world-generation startup time.
+
+On a cold/incomplete cache, a shared lock serializes the pinned installer in a
+private staging directory. All output is verified before publication; only JARs
+are cached, never worlds, secrets or fixture configuration. The generated launcher
+has its ZIP metadata normalized to fixed timestamps/order before checking its pin
+(the installer embeds the current time). Fixtures receive independent file copies.
+A checksum mismatch fails closed without redownloading or starting the server.
+Inspect and remove only the exact corrupt cache file named in the error before
+retrying with network access. Updating Minecraft/loader requires updating the
+complete `FABRIC_FILES` graph, not trusting a generated checksum manifest.
+
+Offline regressions: `python3 demo/test_fabric_server.py InstallCacheTests`.
+
 ## Local demo
 
 The AIDE Harness V4 Deck loop was removed. Run the native Coglet demo with `scripts/demo-coglet.sh` (see the root README).

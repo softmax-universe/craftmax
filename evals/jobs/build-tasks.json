@@ -771,6 +771,533 @@
         "wallMs": 60000,
         "modelRequests": 0
       }
+    },
+    {
+      "id": "build-tudor-distractors",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:bricks",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:oak_planks",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:dark_oak_planks",
+            "count": 64
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:white_concrete",
+            "count": 64
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:stone_bricks",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:glass",
+            "count": 64
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "placements": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 78,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 79,
+              "z": 1,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 2,
+              "y": 79,
+              "z": 1,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 0,
+              "y": 79,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 79,
+              "z": 2,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 2,
+              "y": 79,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 80,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 80,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 80,
+              "z": 1,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 2,
+              "y": 80,
+              "z": 1,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 0,
+              "y": 80,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 80,
+              "z": 2,
+              "block": "minecraft:white_concrete"
+            },
+            {
+              "x": 2,
+              "y": 80,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 81,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 82,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 81,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 81,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 82,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 81,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 0,
+              "y": 81,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 82,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 2,
+              "y": 81,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 0,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 1,
+              "block": "minecraft:dark_oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 81,
+              "z": 2,
+              "block": "minecraft:dark_oak_planks"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:bricks",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:oak_planks",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:dark_oak_planks",
+            "count": 35
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:white_concrete",
+            "count": 58
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:stone_bricks",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:glass",
+            "count": 64
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 1,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 1,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 1,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 1,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:white_concrete"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 81,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 82,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 81,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 81,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 82,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 81,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 81,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 82,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 81,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 0,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 1,
+            "block": "minecraft:dark_oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 81,
+            "z": 2,
+            "block": "minecraft:dark_oak_planks"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 35,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
     }
   ]
 }

@@ -8,6 +8,9 @@ import { WebSocket } from 'ws';
 import { readFileSync } from 'node:fs';
 import { validateTransport } from './schema.mjs';
 
+// Adapter receipts may exceed requests/state (64 KiB), but remain bounded.
+const MAX_RECEIPT_FRAME_BYTES = 1024 * 1024;
+
 export const PING = '{"jsonrpc":"2.0","method":"transport.ping","params":{}}';
 export const PONG = '{"jsonrpc":"2.0","method":"transport.pong","params":{}}';
 export function tlsOptions(config = {}) {
@@ -43,8 +46,8 @@ export class TlsSocket extends EventEmitter {
       this.buffer = Buffer.concat([this.buffer, data]);
       while (true) {
         const end = this.buffer.indexOf(10);
-        if (end < 0) { if (this.buffer.length > 65536) this.#fail(1009); return; }
-        if (end > 65536) { this.#fail(1009); return; }
+        if (end < 0) { if (this.buffer.length > MAX_RECEIPT_FRAME_BYTES) this.#fail(1009); return; }
+        if (end > MAX_RECEIPT_FRAME_BYTES) { this.#fail(1009); return; }
         let text;
         try { text = new TextDecoder('utf-8', { fatal: true }).decode(this.buffer.subarray(0, end)); }
         catch { this.#fail(1007); return; }

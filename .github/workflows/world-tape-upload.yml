@@ -1,0 +1,27 @@
+name: world-tape-upload
+on:
+  pull_request:
+    paths:
+      - 'connector/world-tape-upload.mjs'
+      - 'connector/test/world-tape-upload.test.mjs'
+      - '.github/workflows/world-tape-upload.yml'
+  merge_group:
+  push:
+    branches: [main]
+    paths:
+      - 'connector/world-tape-upload.mjs'
+      - 'connector/test/world-tape-upload.test.mjs'
+      - '.github/workflows/world-tape-upload.yml'
+permissions:
+  contents: read
+jobs:
+  offline-upload:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Synthetic bytes and loopback transport only (no remote upload)
+        run: node --test connector/test/world-tape-upload.test.mjs

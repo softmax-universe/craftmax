@@ -24,6 +24,7 @@
       "smelted",
       "lit",
       "harvested",
+      "vein_mined",
       "sown",
       "explored",
       "attacked",
@@ -35,7 +36,11 @@
       "traded",
       "interacted",
       "ignited",
-      "previewed"
+      "previewed",
+      "spawned",
+      "sealed",
+      "escaped",
+      "descended"
     ],
     "rejected": [
       "bad_args",
@@ -70,7 +75,11 @@
       "not_night",
       "hostile_near",
       "already_satisfied",
-      "authority_revoked"
+      "authority_revoked",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "hazard"
     ],
     "failed": [
       "no_path",
@@ -118,6 +127,7 @@
     "mc.smelt": "smelted",
     "mc.torch": "lit",
     "mc.harvest": "harvested",
+    "mc.vein_mine": "vein_mined",
     "mc.till_sow": "sown",
     "mc.explore": "explored",
     "mc.attack": "attacked",
@@ -129,7 +139,11 @@
     "mc.trade": "traded",
     "mc.interact": "interacted",
     "mc.ignite": "ignited",
-    "mc.preview": "previewed"
+    "mc.preview": "previewed",
+    "mc.spawn_entity": "spawned",
+    "mc.seal_liquid": "sealed",
+    "mc.escape_liquid": "escaped",
+    "mc.dig_down": "descended"
   },
   "jsonrpc_errors": [
     {

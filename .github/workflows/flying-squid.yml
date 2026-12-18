@@ -1,0 +1,50 @@
+name: Flying Squid path-only (advisory)
+
+on:
+  pull_request:
+    paths:
+      - 'driver/flying-squid/**'
+      - '.github/workflows/flying-squid.yml'
+      - 'docs/ideas/alternate-test-clients.md'
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flying-squid-path-only:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 1
+    # Advisory only: never a Paper/fidelity or regression-gate score source.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install only the isolated lockfile
+        run: npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
+      - name: Test and smoke with bounded execution and retained timing
+        shell: bash
+        run: |
+          mkdir -p flying-squid-evidence
+          printf 'evidence=flying-squid-path-only\nhead=%s\n' "$GITHUB_SHA" > flying-squid-evidence/timing.txt
+          # GNU timeout signals the whole process group on a hang. The runner
+          # normally closes the client, reaps its child and checks the port itself.
+          set -o pipefail
+          /usr/bin/time -a -o flying-squid-evidence/timing.txt -f 'tests_and_smoke_seconds=%e exit=%x' \
+            timeout --signal=TERM --kill-after=10s 40s bash -eo pipefail -c '
+              npm --prefix driver/flying-squid test 2>&1 | tee flying-squid-evidence/tests.tap
+              npm --prefix driver/flying-squid run smoke 2>&1 | tee flying-squid-evidence/smoke.log
+            '
+      - name: Retain path-only evidence (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flying-squid-path-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: flying-squid-evidence/
+          retention-days: 7
+          if-no-files-found: warn

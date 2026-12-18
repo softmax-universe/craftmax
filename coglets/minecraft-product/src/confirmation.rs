@@ -22,3 +22,12 @@ pub fn is_confirmation(intent: &str) -> bool {
             | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed" | "continue"
             | "good" | "great" | "fine" | "perfect" | "alright"))
 }
+/// Only short owner continuation cues; never turn a replacement into a nudge.
+pub(super) fn is_incomplete_nudge(text: &str) -> bool {
+    let t = text.trim().trim_end_matches(['.', '!', '?']).to_lowercase().replace('’', "'");
+    matches!(t.as_str(), "you're not done" | "not done" | "you missed a spot" | "missed a spot" | "keep going" | "finish it" | "keep clearing")
+}
+pub(super) fn append_nudge(base: &str, nudge: &str) -> String {
+    let base = base.split_once(" — owner follow-up: ").map_or(base, |(base, _)| base);
+    format!("{base} — owner follow-up: {nudge}")
+}

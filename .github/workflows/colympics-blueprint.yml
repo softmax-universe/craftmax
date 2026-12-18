@@ -1,0 +1,23 @@
+name: Colympics blueprint offline
+on:
+  pull_request:
+    paths:
+      - 'evals/colympics/blueprint-score*'
+      - '.github/workflows/colympics-blueprint.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/colympics/blueprint-score*'
+      - '.github/workflows/colympics-blueprint.yml'
+permissions:
+  contents: read
+jobs:
+  blueprint-offline:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test evals/colympics/blueprint-score.test.mjs

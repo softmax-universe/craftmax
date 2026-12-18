@@ -1,0 +1,53 @@
+name: cogent-tutorial
+on:
+  push:
+    branches: [main]
+    paths: ['evals/cogent-tutorial/**', 'evals/package.json', '.github/workflows/cogent-tutorial.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recorded-tutorial:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: tutorial-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle') }}
+      - name: Install driver and build reference adapter
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          ./adapter/gradlew -p adapter --no-daemon jar
+      - name: Offline unit contracts, including real HTTP secret-filter control
+        run: node --test evals/cogent-tutorial/test/*.test.mjs
+      - name: Four real RCON-checked tasks, no models
+        run: node evals/cogent-tutorial/run.mjs --offline
+      - name: Speech-only craft must fail against Paper
+        run: |
+          if EVAL_WORK_DIR=evals/out/cogent-tutorial-negative node evals/cogent-tutorial/run.mjs --offline --speech-only; then
+            echo 'speech-only cogent incorrectly passed'; exit 1
+          fi
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const r=JSON.parse(fs.readFileSync('evals/out/cogent-tutorial-negative/results.json')); assert.equal(r.error,null); assert.deepEqual(r.tasks.map(t=>t.status),['passed','passed','passed','failed']);"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cogent-tutorial-${{ github.sha }}
+          # Explicit allowlist; no Paper config/password/log directory.
+          path: |
+            evals/out/cogent-tutorial/results.json
+            evals/out/cogent-tutorial/events.json
+            evals/out/cogent-tutorial/recording.jsonl
+            evals/out/cogent-tutorial-negative/results.json
+          if-no-files-found: error

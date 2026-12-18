@@ -27,8 +27,13 @@ export const oakTreeCustom=()=>{
 };
 // ---- Tier 2
 export const stoneFountain=()=>union(
-  ring(3,3,3,1,sb,2),disc(3,3,2,1,B('water')),box(3,1,3,1,3,1,B('chiseled_stone_bricks')),
-  ring(3,3,1,4,B('stone_brick_slab')),box(3,4,3,1,2,1,B('water')));
+  // First placed layer above ground: a solid sealed floor, not water on terrain.
+  disc(3,3,3,1,sb),ring(3,3,3,2,sb),
+  box(3,2,3,1,2,1,B('chiseled_stone_bricks')),
+  ring(3,3,1,4,B('stone_brick_slab')).filter(c=>!(c.x===4&&c.z===3)),
+  // Water last; a face-connected spillway joins the spout to the filled basin.
+  disc(3,3,2,2,B('water')).filter(c=>!(c.x===3&&c.z===3)),
+  box(3,4,3,1,3,1,B('water')),box(4,3,3,1,2,1,B('water')));
 export const christmasTree=()=>{
   const g=B('spruce_leaves'),radii=[4,3,3,2,2,1];
   let cells=union(box(4,1,4,1,2,1,slog),...radii.map((r,i)=>disc(4,4,r,i+2,g)));

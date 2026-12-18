@@ -100,6 +100,14 @@ function checkRequiredActs(required, acts, exceptions = CK_ONLY_NON_ACTS) {
 }
 
 const documented = interfaceNames(read('docs/interface.md'));
+// coworld-act-parity deliberately extends the wire without editing the frozen interface.
+// Keep the extension explicit and require its public wire documentation and owning idea.
+const hazardExtensions = ['mc.seal_liquid', 'mc.escape_liquid', 'mc.dig_down', 'mc.vein_mine'];
+for (const name of hazardExtensions) {
+  assert.ok(read('docs/demo/wire.md').includes(`\`${name}\``), `${name}: missing wire documentation`);
+  assert.ok(read('docs/ideas/coworld-act-parity.md').includes(`\`${name}`), `${name}: missing owning idea`);
+  documented.actions.add(name);
+}
 
 test('T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas', () => {
   const index = JSON.parse(read('spec/v0.1/index.json'));
@@ -132,7 +140,7 @@ test('names checker distinguishes events and actions across all Operations group
   const changed = interfaceNames(read('docs/interface.md')
     .replaceAll('\n|', '\n  |').replaceAll('\n', '\r\n')
     .replace('`mc.take`, `mc.store` | `item`', '`mc.take`, `mc.store` | `item|count`'));
-  assert.deepEqual(sorted(changed.actions), sorted(documented.actions));
+  assert.deepEqual(sorted([...changed.actions, ...hazardExtensions]), sorted(documented.actions));
   assert.deepEqual(sorted(changed.required), sorted(documented.required));
   assert.deepEqual(cells('| `x|y` | escaped \\| pipe |'), ['`x|y`', 'escaped \\| pipe']);
 });

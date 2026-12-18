@@ -4,6 +4,26 @@ import { T } from './_toolbox.js';
 export function policy(obs, mem) {
   const P = T.P(obs);
   if (!P.source || !P.destination || !P.item || !P.count) return { failed: 'haul requires source, destination, item and count' };
+  const endpoints = [P.source, P.destination];
+  if (endpoints.some(p => !['x', 'y', 'z'].every(k => Number.isSafeInteger(p[k])))) return { failed: 'haul endpoints require finite integer coordinates' };
+  const same = (a, b) => ['x', 'y', 'z'].every(k => a[k] === b[k]);
+  if (same(P.source, P.destination)) return { failed: 'haul endpoints must be distinct: endpoints share one inventory' };
+  // Raw observations retain scan/near/query contradictions. Remember endpoint
+  // identities across approaches, but never infer identity from inventory totals.
+  mem.endpointNames ??= [null, null];
+  for (const block of obs.observedBlocks ?? T.blocks(obs)) {
+    for (let i = 0; i < endpoints.length; i++) {
+      if (!block.pos || !same(block.pos, endpoints[i])) continue;
+      if (mem.endpointNames[i] && mem.endpointNames[i] !== block.name) return { failed: 'contradictory haul endpoint observations' };
+      mem.endpointNames[i] = block.name;
+    }
+  }
+  const [sourceName, destinationName] = mem.endpointNames;
+  const adjacent = P.source.y === P.destination.y && Math.abs(P.source.x - P.destination.x) + Math.abs(P.source.z - P.destination.z) === 1;
+  if (adjacent && (!sourceName || !destinationName)) return { failed: 'haul adjacent endpoint identities must be observed before transfer' };
+  // Block observations do not expose chest facing/half state. Adjacent matching
+  // chest types may share one inventory, so refuse rather than claim delivery.
+  if (adjacent && /^(minecraft:chest|minecraft:trapped_chest)$/.test(sourceName) && sourceName === destinationName) return { failed: 'haul endpoints may share one inventory' };
   mem.delivered ??= 0;
   if (mem.delivered >= P.count) return { done: true };
   mem.stage ??= 'source';

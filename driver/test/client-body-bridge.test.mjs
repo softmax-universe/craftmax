@@ -89,7 +89,7 @@ test('target inspection projects real vector geometry and every upstream support
   const upstream = { attachToolkit: async () => ({ pf: {} }),
     observe: () => ({ connected: true, own: { dead: false } }),
     createBody: () => ({ running: false, unwound: true }),
-    placementSupport: (_bot, p) => { assert.equal(_bot, bot); assert.ok(p instanceof Vec3); return face ? { face } : null; } };
+    placementSupport: (_bot, p) => { assert.equal(_bot, bot); assert.ok(p instanceof Vec3); return face ? { face, ref: { position: p.minus(face) } } : null; } };
   const bridge = await createBodyBridge(bot, upstream, { events: {} }, { sessionId: 'geometry' });
   t.after(() => bridge.close());
   const p = { x: 2, y: 78, z: 0 };

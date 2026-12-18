@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 priority: medium
 issue: 134
 source: cocraft-coworld-factory harbor/README.md, harbor/tasks/{gold_pickaxe_rush,redstone_blackbox_deduction,glass_wall_architect,market_harvest_coop}/ (task.toml, instruction.md, environment/Dockerfile, tests/test.sh), tools/eval-cocraft/graders.mjs
@@ -59,9 +59,28 @@ build-by-description and two-agent farm work.
 - Live models by default. Tasks run on recorded replies; live is opt-in and the
   model is David's call.
 
+## Build-floor subset
+
+The single saved `build-floor` exam is packaged in `evals/harbor/build_floor/`
+with the existing scorer and scripted public reducer (no live models). Its local
+owned-Paper acceptance and wrapper regression evidence are recorded in that
+package's `EVIDENCE.md`. This ships only the build-floor packaging subset;
+Harbor container execution, progression/gold-pickaxe and all criteria below
+remain outstanding. Issue #134 stays open and overall status remains `idea`.
+
 ## Acceptance Criteria
 
 - [ ] `harbor run -p evals/harbor/gold_pickaxe_rush` (or `bash evals/harbor/gold_pickaxe_rush/tests/test.sh` against a running fixture) writes a `reward.json` with `reward` and `subRewards`.
 - [ ] `node --test evals/arenas/graders.test.mjs` passes: `"go to x=5, y=-60"` counts one coordinate leak; world fail + chat pass gives `<= 0.85`; a sculpture rotated 90 degrees scores IoU 1.0; a missing glass block fails `glass_wall_architect`.
 - [ ] A scripted baseline completes `market_harvest_coop` on Paper and scores `1.0`; an idle run scores `< 0.5`.
-- [ ] `node evals/arenas/report.mjs evals/out/arenas/*.json --html out.html` writes one file with no external requests.
+- [x] `node evals/arenas/report.mjs evals/out/arenas/*.json --html out.html` writes one file with no external requests.
+  Reporting leaf only (`evals/arenas/report.mjs`): reads persisted arena JSON, fails closed on malformed input, preserves null/absent as unknown/absent, and renders splits, chat metrics and subRewards without recomputing or upgrading scores. Tests are synthetic temporary scorecards plus the real CLI (`node --test evals/arenas/report.test.mjs`); this is not physical, Harbor, or grader success. Remaining Harbor packaging and arena grader criteria stay open.
+
+## Narrow offline slice
+
+`evals/arenas/README.md` documents pure trusted-input glass geometry, intact-glass,
+chat hygiene and reward graders, tested by `node --test evals/arenas/graders.test.mjs`.
+This is synthetic offline regression evidence, not a live observation collector or
+Paper/model cooperation proof. The full idea remains open: progression/gold
+milestones, Harbor packaging, other arena tasks and Paper cooperative trials
+are deferred. This independent slice does not depend on progression scoring.

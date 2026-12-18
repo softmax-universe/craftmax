@@ -32,6 +32,21 @@ Every spec in `docs/specs/{proposed,active}/` must contain:
 
 When decomposing a slice that adds `.mjs` modules, include the corresponding `driver/test-support/send-site-census/*.json` shard in its touch-set. Generic shared census/registry edit bans must carry the [new-module census exception](../AGENTS.md#send-site-census-scope): builders are pre-authorized to add only their own newly added files' minimal exact entries without a `shared_wall` human ask. Require independent cold review of modules/entries and `node --test driver/test/send-site-census.test.mjs`; preserve every enforcement check and all unrelated entries. This is not permission to refresh existing module identities or broaden the feature scope.
 
+## Completed-spec hygiene
+
+After auditing every acceptance clause against source, tests and merged provenance,
+move only the delivered spec to `docs/specs/implemented/` with `status: shipped`.
+Retain unknown/failed clauses as active residual work; never infer delivery of an
+umbrella idea from a completed subset. Update incoming local Markdown links.
+
+`python3 scripts/check_spec_delivery.py` checks status/location, duplicate spec
+filenames and local Markdown links to specs. Its fixture controls run via
+`python3 -m unittest discover -s scripts -p test_check_spec_delivery.py`; both are
+part of `bash scripts/check.sh fast` (and thus existing CI/doctor probes). This
+structural guard does not judge acceptance or parse prose/source hashes. Existing
+active/proposed records without frontmatter status remain outside its status
+check; it does not migrate or reclassify unrelated specs.
+
 ## 3. Three-Altitude Git Memory (`.repopt/notes/`)
 
 - **`.repopt/notes/project.md`** — Verified build/test commands, architecture boundaries, and cross-module invariants.

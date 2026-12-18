@@ -3,10 +3,150 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { preflight, schemaParity } from './demo-coglet-preflight.mjs';
 import { demoOwner } from './demo-coglet-owner.mjs';
 import { createHmac } from 'node:crypto';
+// Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
+test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
+  const execute = promisify(execFile);
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired-daemon-crash', 'auto-paired-daemon-crash', 'isolated-smoke', 'paired-pending-daemon-crash', 'paired-bridge-crash', 'paper-deck-failure']) {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
+    const put = (path, text) => {
+      const file = join(dir, path);
+      mkdirSync(join(file, '..'), { recursive: true });
+      writeFileSync(file, text, { mode: 0o755 });
+    };
+    put('scripts/demo-coglet.sh', readFileSync('scripts/demo-coglet.sh', 'utf8'));
+    put('scripts/softmax-pip.mjs', readFileSync('scripts/softmax-pip.mjs', 'utf8'));
+    put('scripts/demo-coglet-preflight.mjs', '');
+    put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
+    put('adapter/gradlew', '#!/usr/bin/env bash\nexit 0\n');
+    put('scripts/demo-coglet-setup.mjs', '');
+    put('demo/jdk.sh', '#!/usr/bin/env bash\necho /unused/jdk\n');
+    put('adapter/fabric/gradlew', '#!/usr/bin/env bash\nexit 0\n');
+    put('demo/fabric-server.sh', `#!/usr/bin/env bash
+case "$1" in
+  up|down) echo "server-$1" >> "$TEST_EVENTS" ;;
+  env) printf 'export ADAPTER_PORT=29880 ADAPTER_TOKEN_FILE=%q MC_PORT=29865\\n' "$TEST_TOKEN" ;;
+esac
+`);
+    put('demo/server.sh', readFileSync(join(dir, 'demo/fabric-server.sh'), 'utf8'));
+    put('companion', `#!/usr/bin/env node
+import { appendFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+const log = value => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(value) + '\\n');
+const args = process.argv.slice(2);
+log({ args, fabric: process.env.CRAFTMAX_FABRIC_URL, token: process.env.ADAPTER_TOKEN_FILE });
+if (args[0] === '--init') {
+  if (process.env.TEST_MODE === 'init-failure') process.exit(7);
+  if (args[1] !== '--approve-bootstrap' || existsSync(args[2])) process.exit(8);
+  mkdirSync(args[2]);
+} else {
+  if (!existsSync(args[1])) process.exit(9);
+  if (process.env.TEST_MODE === 'daemon-failure') process.exit(10);
+  const [host, port] = args[2].split(':');
+  let healthy = false;
+  const server = createServer((req, res) => {
+    log({ health: req.url, healthy });
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ ok: true, result: { pid: process.pid, state: healthy ? 'ready' : 'starting' } }));
+    healthy = true;
+  }).listen(Number(port), host);
+  process.on('SIGTERM', () => { log({ stopped: process.pid }); server.close(() => process.exit(0)); });
+}
+`);
+    // .mjs is unnecessary for this executable; Node detects module syntax on supported Node22+.
+    put('examples/flightdeck/run.mjs', `import { appendFileSync } from 'node:fs';
+const response = await fetch(process.env.COGLET_DAEMON_URL + '/health');
+const health = await response.json();
+if (health.result.state !== 'ready') process.exit(11);
+appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deck: process.env.COGLET_DAEMON_URL, pid: health.result.pid }) + '\\n');
+if (process.env.TEST_MODE.endsWith('deck-failure')) process.exit(17);
+export async function launch() {
+  return { origin: 'http://127.0.0.1:' + process.env.COMMAND_DECK_PORT,
+    close: async () => appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deckClosed: true }) + '\\n') };
+}
+`);
+    put('bridge', `#!/usr/bin/env node
+import { appendFileSync, readFileSync } from 'node:fs';
+const log = row => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(row) + '\\n');
+log({ bridge: process.pid, args: process.argv.slice(2) });
+if (!process.env.TEST_MODE.includes('pending')) console.log(JSON.stringify({ hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] }));
+setTimeout(() => {
+  const rows = readFileSync(process.env.TEST_EVENTS, 'utf8').split('\\n');
+  const deck = JSON.parse(rows.find(row => row.includes('"deck":')));
+  if (process.env.TEST_MODE === 'paired-bridge-crash') process.exit(23);
+  process.kill(deck.pid, 'SIGTERM');
+}, 150);
+const timer = setInterval(() => {}, 1000);
+process.on('SIGTERM', () => { log({ bridgeStopped: process.pid }); clearInterval(timer); });
+`);
+    put('scripts/smoke-coglet-demo.mjs', `import { readFileSync } from 'node:fs';
+if (!process.env.COGLET_DAEMON_URL) process.exit(12);
+const deadline = Date.now() + 5000;
+while (!readFileSync(process.env.TEST_EVENTS, 'utf8').includes('"deck":')) {
+  if (Date.now() > deadline) process.exit(14);
+  await new Promise(r => setTimeout(r, 10));
+}
+process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
+    try {
+      // Reserve a free test port; the owned child must serve its own PID before UI launch.
+      const { createServer } = await import('node:net');
+      const reservation = createServer();
+      await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
+      const port = reservation.address().port;
+      await new Promise(resolve => reservation.close(resolve));
+      const events = join(dir, 'events');
+      let status = 0;
+      let output = '';
+      try {
+        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired-daemon-crash' ? ['--with-softmax'] : [])], {
+          cwd: dir, timeout: 10_000, env: { ...process.env,
+            CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
+            CRAFTMAX_SERVER_ADAPTER: mode.startsWith('paper') ? 'paper' : 'fabric', FABRIC_MC_PORT: '31001', PAPER_MC_PORT: '31002',
+            SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : '', SOFTMAX_BRIDGE_BIN: mode.includes('paired') ? join(dir, 'bridge') : '',
+            COGLET_DAEMON_PORT: String(port), TEST_EVENTS: events, TEST_TOKEN: join(dir, 'adapter.token'), TEST_MODE: mode },
+        });
+        output = result.stdout;
+      } catch (error) { status = error.code; output = error.stdout; }
+      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode.endsWith('deck-failure') ? 17 : mode.includes('daemon-crash') || mode === 'paired-bridge-crash' ? 1 : 0);
+      if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
+        assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
+      }
+      const lines = readFileSync(events, 'utf8').trim().split('\n');
+      assert.equal(lines[0], 'server-up');
+      assert.equal(lines.at(-1), 'server-down');
+      const rows = lines.slice(1, -1).map(line => JSON.parse(line));
+      assert.equal(rows[0].args[0], '--init');
+      assert.equal(rows[0].fabric, 'ws://127.0.0.1:29880');
+      assert.equal(rows[0].token, join(dir, 'adapter.token'));
+      if (!['init-failure', 'daemon-failure'].includes(mode)) {
+        assert.deepEqual(rows[1].args, ['--daemon', rows[0].args[2], `127.0.0.1:${port}`]);
+        const ui = rows.findIndex(row => row.deck);
+        assert.ok(ui > 1);
+        assert.equal(rows[ui].deck, `http://127.0.0.1:${port}`);
+        assert.ok(rows.slice(0, ui).some(row => row.health === '/health' && !row.healthy), 'waits through non-ready health');
+        assert.ok(rows.some(row => row.stopped === rows[ui].pid));
+        assert.equal(rows.filter(row => row.deck).length, 1, 'only one Flightdeck listener');
+        if (mode.includes('paired')) {
+          const bridge = rows.find(row => row.bridge);
+          assert.equal(bridge.args[0], 'b'.repeat(64));
+          assert.match(bridge.args[1], /^http:\/\/127\.0\.0\.1:/);
+          if (mode !== 'paired-bridge-crash') assert.ok(rows.some(row => row.bridgeStopped === bridge.bridge));
+          if (!mode.includes('pending')) assert.ok(rows.some(row => row.deckClosed));
+          assert.throws(() => process.kill(bridge.bridge, 0), { code: 'ESRCH' });
+        }
+        assert.throws(() => process.kill(rows[ui].pid, 0), { code: 'ESRCH' });
+        await assert.rejects(fetch(`http://127.0.0.1:${port}/health`));
+      } else {
+        assert.ok(!rows.some(row => row.deck), 'never launches UI after native startup failure');
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
 test('offline owner derivation matches Java offline UUID and adapter lengths', () => {
   const key = Buffer.alloc(32, 7);
   // Java UUID.nameUUIDFromBytes for OfflinePlayer:Notch.
@@ -17,7 +157,10 @@ test('offline owner derivation matches Java offline UUID and adapter lengths', (
 });
 test('missing inference/voice credentials fail before SDK or native initialization', async () => {
   await assert.rejects(preflight({}), /OPENAI_API_KEY/);
-  const result = spawnSync('bash', ['scripts/demo-coglet.sh', '--preflight'], { env: { ...process.env, OPENAI_API_KEY: '' }, encoding: 'utf8' });
+  const result = spawnSync('bash', ['scripts/demo-coglet.sh', '--preflight'], {
+    env: { ...process.env, OPENAI_API_KEY: '', OPENROUTER_API_KEY: '', CRAFTMAX_MODEL_KEY: '' },
+    encoding: 'utf8',
+  });
   assert.equal(result.status, 1); assert.match(result.stderr, /OPENAI_API_KEY/);
 });
 test('schema preflight rejects changed, extra and missing installed files', () => {
@@ -136,10 +279,10 @@ test('nonflat helper clearance rejects obstructions without editing them or hidi
 
 test('launcher world defaults keep smoke, CI and Paper flat, and respect explicit selection', () => {
   const source = readFileSync('scripts/demo-coglet.sh', 'utf8');
-  const selection = source.slice(source.indexOf('if [[ "${1:-}" == --smoke ||'), source.indexOf('export BIND='));
+  const selection = source.slice(source.indexOf('if [[ "$smoke" == 1 ||'), source.indexOf('export BIND='));
   for (const [arg, env, expected] of [['', {}, 'populated'], ['--smoke', {}, 'flat'], ['', { CI: 'true' }, 'flat'],
     ['', { CRAFTMAX_SERVER_ADAPTER: 'paper' }, 'flat'], ['--smoke', { CRAFTMAX_WORLD_PRESET: 'populated' }, 'populated']]) {
-    const result = spawnSync('bash', ['-c', `${selection}\necho "$CRAFTMAX_WORLD_PRESET"`, 'test', arg],
+    const result = spawnSync('bash', ['-c', `smoke=0; [[ "$1" != --smoke ]] || smoke=1; ${selection}\necho "$CRAFTMAX_WORLD_PRESET"`, 'test', arg],
       { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr); assert.equal(result.stdout.trim(), expected);
   }
@@ -159,4 +302,61 @@ test('demo launcher defaults to eight helpers per player but respects an explici
     { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }).stdout.trim();
   assert.equal(run({}), '8');
   assert.equal(run({ CRAFTMAX_MAX_HELPERS_PER_OWNER: '1' }), '1');
+});
+// Stop at preflight: proves the actual parser/allocator runs before any build or server.
+test('composed flags allocate distinct ports before preflight for Fabric and Paper', async () => {
+  const execute = promisify(execFile);
+  const { createServer } = await import('node:net');
+  const dir = mkdtempSync(join(tmpdir(), 'demo-ports-'));
+  const pin = createServer();
+  await new Promise(resolve => pin.listen(0, '127.0.0.1', resolve));
+  const port = String(pin.address().port);
+  try {
+    mkdirSync(join(dir, 'scripts'));
+    writeFileSync(join(dir, 'scripts/demo-coglet.sh'), readFileSync('scripts/demo-coglet.sh'));
+    writeFileSync(join(dir, 'scripts/demo-coglet-preflight.mjs'), `
+      import { createServer } from 'node:net';
+      const keys = ['COMMAND_DECK_PORT', 'COGLET_DAEMON_PORT', 'MC_PORT',
+        process.env.CRAFTMAX_SERVER_ADAPTER === 'paper' ? 'PAPER_MC_PORT' : 'FABRIC_MC_PORT', 'RCON_PORT', 'ADAPTER_PORT'];
+      const values = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+      const servers = [];
+      for (const value of Object.values(values)) {
+        const server = createServer(); servers.push(server);
+        await new Promise((resolve, reject) => { server.once('error', reject); server.listen(+value, '127.0.0.1', resolve); });
+      }
+      console.log(JSON.stringify(values));
+      for (const server of servers) await new Promise(resolve => server.close(resolve));
+    `);
+    const env = { ...process.env, SOFTMAX_DEVICE_ID: '', SOFTMAX_BRIDGE_BIN: '' };
+    for (const key of ['COMMAND_DECK_PORT', 'COGLET_DAEMON_PORT', 'MC_PORT', 'FABRIC_MC_PORT', 'PAPER_MC_PORT', 'RCON_PORT', 'ADAPTER_PORT']) delete env[key];
+    for (const adapter of ['fabric', 'paper']) {
+      for (const args of [['--isolated', '--smoke'], ['--smoke', '--isolated'], ['--smoke'], ['--isolated']]) {
+        const { stdout } = await execute('bash', ['scripts/demo-coglet.sh', ...args, '--preflight'], { cwd: dir, env: { ...env, CRAFTMAX_SERVER_ADAPTER: adapter } });
+        const ports = Object.values(JSON.parse(stdout));
+        assert.equal(new Set(ports).size, 6);
+        assert.ok(ports.every(p => +p >= 1024 && +p <= 65535));
+      }
+    }
+    await new Promise(resolve => pin.close(resolve));
+    const pinned = await execute('bash', ['scripts/demo-coglet.sh', '--preflight', '--isolated'], { cwd: dir, env: { ...env, MC_PORT: port } });
+    assert.equal(JSON.parse(pinned.stdout).MC_PORT, port);
+    for (const pins of [{ MC_PORT: '0' }, { MC_PORT: '1023' }, { MC_PORT: port, RCON_PORT: port }]) {
+      await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--preflight'], { cwd: dir, env: { ...env, ...pins } }), error => error.code === 2);
+    }
+    await new Promise(resolve => pin.listen(+port, '127.0.0.1', resolve));
+    await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--preflight'], { cwd: dir, env: { ...env, MC_PORT: port } }), /Demo port allocation/);
+    for (const args of [['--isolated', '--help'], ['--smoke', '--help']]) {
+      const { stdout } = await execute('bash', ['scripts/demo-coglet.sh', ...args], { cwd: dir, env });
+      assert.match(stdout, /Usage:/);
+    }
+    await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--bogus'], { cwd: dir, env }), /Unknown argument/);
+    for (const settings of [{}, { SOFTMAX_DEVICE_ID: 'x'.repeat(64) }, { SOFTMAX_DEVICE_ID: 'a'.repeat(64), SOFTMAX_BRIDGE_BIN: join(dir, 'scripts/demo-coglet.sh') }]) {
+      await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--with-softmax', '--preflight'], { cwd: dir, env: { ...env, ...settings } }), error => error.code === 2 && /SOFTMAX_/.test(error.stderr));
+    }
+    // Smoke never starts or validates the optional interactive presentation bridge.
+    await execute('bash', ['scripts/demo-coglet.sh', '--with-softmax', '--smoke', '--preflight'], { cwd: dir, env });
+  } finally {
+    if (pin.listening) await new Promise(resolve => pin.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
