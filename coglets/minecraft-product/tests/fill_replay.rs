@@ -47,3 +47,22 @@ fn partially_skipped_fill_remains_retryable() {
         assert_eq!(acts(&h), acted + 1, "{status} fill must stay retryable");
     }
 }
+
+#[test]
+fn clear_then_refill_batch_and_mutating_receipts_reopen_the_cells() {
+    let clear = json!({"skill":"clear_area","args_json":json!({"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()});
+    let fill = json!({"skill":"fill_area","args_json":FILL});
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    h.event(USER, "user.request", json!({"intent":"Rebuild the floor","advertised_ops":["mc.fill_area","mc.clear_area"]}), &corr).unwrap();
+    plan(&mut h, &corr, FILL);
+    receipt(&mut h, &corr, json!({"status":"done","code":"area_filled","evidence":{"skipped":[]}}));
+    let acted = acts(&h);
+    let req = h.models.last().unwrap().id.clone();
+    let d = json!({"completion_requirements":[],"action":null,"actions":[clear, fill]});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":d.to_string()}), &corr).unwrap();
+    let clear_action = h.actions.last().unwrap();
+    assert_eq!(clear_action.capability, "actor.assign_program");
+    let id = clear_action.id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done"}}).to_string()}), &corr).unwrap();
+    assert_eq!(acts(&h), acted + 1, "refill must dispatch after clear completes");
+}

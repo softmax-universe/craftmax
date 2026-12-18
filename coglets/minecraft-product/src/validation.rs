@@ -176,19 +176,20 @@ fn calls(
 /// instead of looping on the floor it already placed. Partial, uncertain, failed or superseded
 /// fills stay retryable, and a later clear/dig reopens the cells.
 fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    for (op, args) in calls.iter().filter(|(op, _)| *op == "mc.fill_area") {
+    const MUTATORS: [&str; 4] = ["mc.clear_area", "mc.dig", "mc.place", "actor.assign_program"];
+    for (i, (op, args)) in calls.iter().enumerate() {
+        // An earlier step in this batch may reopen the cells (clear-then-refill).
+        if calls[..i].iter().any(|(prior, _)| MUTATORS.contains(prior)) { break; }
+        if *op != "mc.fill_area" { continue; }
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
-            if row["superseded"] == true { continue; }
-            match row["op"].as_str() {
-                Some("mc.clear_area" | "mc.dig" | "actor.assign_program") => break,
-                Some("mc.fill_area") => {
-                    let same = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).as_ref() == Some(args);
-                    if same && crate::receipts::receipt_complete(&row) {
-                        return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
-                    }
-                }
-                _ => {}
+            let Some(row_op) = row["op"].as_str() else { continue; };
+            // Any later world mutation, even superseded or failed, may have reopened the cells: stay permissive.
+            if MUTATORS.contains(&row_op) { break; }
+            if row_op != "mc.fill_area" || row["superseded"] == true { continue; }
+            let same = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).as_ref() == Some(args);
+            if same && crate::receipts::receipt_complete(&row) {
+                return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
             }
         }
     }
