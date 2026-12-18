@@ -7,6 +7,14 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/arenas/glass-wall.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ddad38f0de4f5d542e184f3f0ea294186335e9e1523b9f2fd6f8c3a0a9a2ceff",
+    "callsSignature": "c87c3f68802517b4fe2af837b40b4448131e5e5670458af5526f8d6ad041587e",
+    "callCount": 76,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/harbor/collect-killed/verify.mjs": {
     "classification": "fixture-only",
     "executableSignature": "6191aede57e018e44662e3df2b8823b415af0d2743bff8d03fcb8161a9b182f0",
@@ -516,7 +524,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "32be5176ddc98afc4b5e424132cbc1964d0abd26be5681d46ca488b6e14bb8fb",
+    "executableSignature": "e924fd04198f2fddaaa82bddb7783489cbe1840310b6f1521283cf2d5d54b282",
     "callsSignature": "a64c17e155e3181017a12dab5734cfc83023d40079c0be9e75464d94679bebe9",
     "callCount": 26,
     "sendSites": [
@@ -4089,9 +4097,9 @@
   },
   "evals/jobs/small-saved-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7eba2201f069ea01eb1c2bfcd9cf336386d40c731e472014b07f56e0f3133ef6",
-    "callsSignature": "12fd116dbae68604da992833f33853895b1c03380aee307cdb1e3bb848c1adac",
-    "callCount": 137,
+    "executableSignature": "035122340ae53b6f6e2954eeba8397e87807a7b2c40729d31b5606a4b8cf8776",
+    "callsSignature": "e35a5db08585e752a0a5c4e201fec7d56a241526350e8a14fe97b2d9e0563c72",
+    "callCount": 146,
     "sendSites": [
       {
         "context": "<module>/SavedHost/execute/r",
@@ -11918,5 +11926,13 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "evals/colympics/parkour-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a698540a99c045d9cd585a95c8c75e60182d2d58dd3812d08bd22013ca0d9baa",
+    "callsSignature": "dc217103014f3bd3b976bccea145793cf7e899263e1cffb379a4b14862131409",
+    "callCount": 75,
+    "sendSites": [],
+    "imports": []
   }
 }

@@ -31,3 +31,23 @@ fn planner_example_is_a_dispatchable_decision_without_format_retries() {
     assert_eq!(action.args["op"].as_text(), Some("mc.query"));
     assert_eq!(h.models.len(), 1, "a valid copied example needs no format-repair model call");
 }
+
+#[test]
+fn build_brief_accepts_string_null_and_echoed_inline_object() {
+    let base = |b: Value| serde_json::from_value::<Decision>(json!({"thought":null,"reply":null,"build_brief":b}));
+    assert_eq!(base(json!("a cozy fireplace")).unwrap().build_brief.as_deref(), Some("a cozy fireplace"));
+    assert_eq!(base(Value::Null).unwrap().build_brief, None);
+    let echoed = json!({"kind":"inline_build_brief","advisory":true,"summary":"stone hearth"});
+    assert_eq!(base(echoed).unwrap().build_brief.as_deref(), Some("stone hearth"));
+    let absent: Decision = serde_json::from_value(json!({"thought":null,"reply":null})).unwrap();
+    assert_eq!(absent.build_brief, None);
+}
+
+#[test]
+fn build_brief_rejects_malformed_objects_with_field_named_error() {
+    for bad in [json!({"kind":"inline_build_brief"}), json!({"summary":7}), json!({"summary":null}), json!(7), json!([1])] {
+        let err = serde_json::from_value::<Decision>(json!({"thought":null,"reply":null,"build_brief":bad}))
+            .expect_err("malformed build_brief must be rejected").to_string();
+        assert!(err.contains("build_brief"), "error must name build_brief: {err}");
+    }
+}
