@@ -25,9 +25,8 @@ pub(crate) fn validate(job: &Job, proposed: &Option<Vec<BlockRequirement>>) -> R
             || !requirement.any_of.iter().all(|block| registry_id(block)) {
             return Err("completion_requirements: use a nonempty name (<=80 bytes) and 1..16 exact non-air minecraft registry IDs in any_of".into());
         }
-        if requirement.any_of.iter().any(|block| block == "minecraft:water")
-            && requirement.any_of.iter().any(|block| block != "minecraft:water" && !block.ends_with("ice")) {
-            return Err("completion_requirements: minecraft:water must be its own requirement; a solid-or-water alternative lets stone settle a water feature".into());
+        if requirement.any_of.len() > 1 && requirement.any_of.iter().any(|block| block == "minecraft:water") {
+            return Err("completion_requirements: minecraft:water must be its own requirement; any other alternative (stone, ice) could settle a water feature without water".into());
         }
         if let Some(previous) = merged.iter().find(|previous| previous.name == requirement.name) {
             if previous != requirement {

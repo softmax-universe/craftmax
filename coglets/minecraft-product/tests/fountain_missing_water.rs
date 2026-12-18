@@ -48,11 +48,15 @@ fn guidance_requires_water_for_every_fountain_as_its_own_requirement() {
 }
 
 #[test]
-fn water_or_ice_alternative_is_still_accepted() {
+fn water_with_ice_alternative_is_rejected_and_water_alone_accepted() {
     let mut h = MemoryHost::default();
-    h.event(USER, "user.request", json!({"intent":"Fill the trench with water or ice.",
+    h.event(USER, "user.request", json!({"intent":"Fill the trench with water.",
         "advertised_ops":["mc.fill_area"]}), CORR).unwrap();
-    fill(&mut h, [1, 70, 1], [3, 70, 3], "minecraft:ice",
-        json!([{"name":"trench fill","any_of":["minecraft:water","minecraft:ice"]}]));
+    let before = h.actions.len();
+    fill(&mut h, [1, 70, 1], [3, 70, 3], "minecraft:packed_ice",
+        json!([{"name":"fill","any_of":["minecraft:water","minecraft:packed_ice"]}]));
+    assert_eq!(h.actions.len(), before);
+    fill(&mut h, [1, 70, 1], [3, 70, 3], "minecraft:water",
+        json!([{"name":"fill","any_of":["minecraft:water"]}]));
     assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"));
 }
