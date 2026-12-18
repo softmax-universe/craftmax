@@ -15,7 +15,10 @@ test('historical blocker schema projection never mutates production long-range g
   };
   const current=()=>registration({routes:new Map()}).sensors.find(s=>s.name==='mc_state');
   assert.deepEqual(limits(current()),[64,64]);
-  assert.deepEqual(limits(JSON.parse(request(cases[0]).prompt).state_sensor),[6,6]);
+  const historical=JSON.parse(request(cases[0]).prompt).state_sensor;
+  assert.deepEqual(limits(historical),[6,6]);
+  assert.ok(!('water_surface' in historical.value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties));
+  assert.ok('water_surface' in current().value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties);
   assert.deepEqual(limits(current()),[64,64]);
 });
 
@@ -29,7 +32,7 @@ test('historical blocker operation enum excludes optional hazard ops without cha
     assert.ok(before.includes(op),op);
     assert.ok(!projected.includes(op),op);
   }
-  assert.deepEqual(projected,before.filter(op=>!hazardOps.includes(op)));
+  assert.deepEqual(projected,before.filter(op=>!hazardOps.includes(op) && op!=='mc.spawn_entity'));
   const saved=JSON.parse(await readFile(new URL(`${recordingKey(request(cases[0]))}.json`,directory),'utf8'));
   assert.deepEqual(projected,operations(JSON.parse(saved.request.prompt).state_sensor));
   assert.deepEqual(current(),before);

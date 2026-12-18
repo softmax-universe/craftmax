@@ -32,6 +32,8 @@ export function request(c) {
   // limits; production registration and canonical schemas stay unchanged.
   const snapshot=sensor.value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties;
   for(const field of ['looking_at','entity']) snapshot[field].oneOf[0].properties.distance.maximum=6;
+  // This frozen corpus predates optional water-surface observations.
+  delete snapshot.fluid_hit; delete snapshot.water_surface;
   return {purpose:'owner-blocker-regression',schema,prompt:JSON.stringify({
     guide:app.guide,state_sensor:app.sensors.find(s=>s.name==='mc_state'),
     state:c.state,owner_line:c.line,
