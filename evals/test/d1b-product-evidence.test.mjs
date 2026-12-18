@@ -231,7 +231,14 @@ for(const [original,artifact,artifactRef] of [
  // Preserve main's #926 recapture before mesh port selection requalification.
  ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve approved fountain qualification before clearAir batching integration.
- ['566e6b38','d1b-product-stories.jsonl','566e6b38']
+ ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
+ // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
+ ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
+ // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
+ ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve both prior real capture sets before the post-#979 mesh-port integration.
+ ['a11bac646','d1b-product-stories.jsonl','a11bac646'],
+ ['76112eea','d1b-product-stories.jsonl','76112eea']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
