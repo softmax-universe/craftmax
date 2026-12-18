@@ -333,3 +333,24 @@ fn same_material_subset_does_not_reopen_completed_fill() {
         }
     }
 }
+#[test]
+fn different_material_overlay_cannot_reopen_occupied_floor() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let overlay = FILL.replace("oak_planks", "stone");
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":overlay},{"skill":"fill_area","args_json":FILL}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            plan(&mut h, &corr, &overlay);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[{"code":"occupied"}]}}));
+            let acted = acts(&h);
+            plan(&mut h, &corr, FILL);
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}
