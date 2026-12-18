@@ -1113,7 +1113,7 @@ jobs:
       - name: Minds SIGKILL durable process recovery soak
         run: |
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
-          node --test minds/test-slow/recovery-runtime.test.js
+          node --test minds/test/recovery-runtime.test.js
 
   evals-evidence:
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -1128,9 +1128,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: evals/package-lock.json
-      - name: D1b exact-source Paper evidence verification
+      - name: D1b exact-source Paper evidence and bounded-reader stall tests
         run: |
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           npm --prefix evals ci --no-audit --no-fund
-          node --test evals/test/d1b-product-evidence.test.mjs
+          node --test evals/test/d1b-product-evidence.test.mjs evals/test/action-stalls.test.mjs
