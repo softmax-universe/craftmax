@@ -138,7 +138,7 @@ jobs:
               npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
               node --test ops/timeline/*.test.mjs ops/inspector/*.test.mjs ops/report/report.test.mjs ops/oncall/docs.test.mjs
             else
-              (cd driver && node --test --test-shard=${{ matrix.shard }}/6 "test/**/*.test.mjs")
+              (cd driver && mapfile -t files < <(find test -type f -name "*.test.mjs" ! -path "test/product-hosts.test.mjs" | sort); node --test --test-shard=${{ matrix.shard }}/6 "${files[@]}")
             fi
           '
 
@@ -204,7 +204,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unittest, conformance]
+        suite: [binding, other]
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -268,9 +268,12 @@ jobs:
         if: steps.filter.outputs.run == 'true'
         run: |
           timeout 45s bash -euo pipefail -c '
-            if [ "${{ matrix.suite }}" = "unittest" ]; then
-              python3 -m unittest discover -s connector/runtime -p "test_*.py" -v
+            if [ "${{ matrix.suite }}" = "binding" ]; then
+              python3 -m unittest discover -s connector/runtime -p "test_binding.py" -v
             else
+              python3 -m unittest discover -s connector/runtime -p "test_adapter_kill.py" -v
+              python3 -m unittest discover -s connector/runtime -p "test_event_numbers.py" -v
+              python3 -m unittest discover -s connector/runtime -p "test_host_turn.py" -v
               python3 connector/runtime/run_conformance.py
             fi
           '
@@ -406,7 +409,7 @@ jobs:
             if [ "${{ matrix.shard }}" = "replay" ]; then
               (cd evals && node --test test/replay.test.mjs)
             else
-              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1b-product-evidence.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/6 "${files[@]}")
+              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/6 "${files[@]}")
               if [ "${{ matrix.shard }}" = "1" ]; then
                 node evals/stories/run.mjs --check-coverage
               fi

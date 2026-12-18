@@ -9,7 +9,7 @@ const install='npm --prefix minds ci --ignore-scripts --no-audit --no-fund';
 
 test('same-job minds dependencies are installed once before their first consumer',()=>{
   for(const [name,consumer] of [
-    ['driver-unit','test/**/*.test.mjs'],
+    ['driver-unit','--test-shard='],
     ['paper-smoke','CRAFTMAX_REPLY_PAPER=1'],
     ['paper-stories-and-soak','CRAFTMAX_REPLY_PAPER=1'],
   ]) {

@@ -1089,8 +1089,8 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           npm --prefix driver ci --no-audit --no-fund
-      - name: Real-timer transport ping-drop conformance test
-        run: node --test driver/test-slow/client-endpoint-ping.test.mjs
+      - name: Real-timer transport ping-drop conformance and product-hosts subprocess tests
+        run: node --test driver/test-slow/client-endpoint-ping.test.mjs driver/test/product-hosts.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
         run: ops/load/run.sh --scenario alerts
       - name: Bounded wire load harness checks (no physical capacity claim)
@@ -1133,4 +1133,4 @@ jobs:
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           npm --prefix evals ci --no-audit --no-fund
-          node --test evals/test/d1b-product-evidence.test.mjs evals/test/action-stalls.test.mjs
+          node --test evals/test/d1b-product-evidence.test.mjs evals/test/action-stalls.test.mjs evals/build-quality/test/paper-runner.test.mjs
