@@ -121,6 +121,8 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
+    // A live world flight is intervening work for look-ahead planning.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
@@ -130,6 +132,7 @@ fn calls(
             let mut call = skill(step).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
+                    else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
                     else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
                         .and_then(|args| actor::diagnose_build_plan(&args)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };

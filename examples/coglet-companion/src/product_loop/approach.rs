@@ -136,6 +136,22 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     })
 }
 
+/// The bound body's `body.appeared` capability: the adapter owns single-block approach.
+fn body_auto_approaches_block(telemetry: &Shared) -> bool {
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
+    let Some(body_id) = t.binding["body"].as_str() else {
+        return false;
+    };
+    t.bodies
+        .as_array()
+        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
+        .and_then(|body| body.pointer("/data/capabilities/auto_approach_block"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
     let Ok(t) = telemetry.lock() else {
         return false;
@@ -307,6 +323,31 @@ impl Progress {
     }
 }
 
+/// Interior stances beneath the centre of a single-layer `mc.fill_area` /
+/// `mc.clear_area` (a roof or ceiling), three then two cells below the layer.
+fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    if args["y2"].as_i64().is_some_and(|y2| y2 != y) || y >= 318 {
+        return Vec::new();
+    }
+    let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let (mid_x, mid_z) = (
+        clamp_xz(mid(x, args["x2"].as_i64())),
+        clamp_xz(mid(z, args["z2"].as_i64())),
+    );
+    [y.saturating_sub(3), y.saturating_sub(2)]
+        .into_iter()
+        .map(|sy| json!({"x": mid_x, "y": sy.clamp(-64, 319), "z": mid_z, "r": 1}))
+        .collect()
+}
+
 /// Cardinal stances around an area's bounds at its (normalized) top and middle height.
 fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
@@ -369,6 +410,10 @@ async fn call_with_approach_budget(
     if !is_creative_sandbox(telemetry) {
         return Ok(first_receipt);
     }
+    if matches!(op, "mc.place" | "mc.dig") && body_auto_approaches_block(telemetry) {
+        // The adapter's BlockApproach already searched stances; a Rust retry would only repeat it.
+        return Ok(first_receipt);
+    }
     let mut self_pos = current_self_pos(telemetry);
     let reach = is_recoverable_reach_refusal(op, &first_receipt);
     let self_overlap = is_self_overlap_occupied(op, args, &first_receipt, self_pos);
@@ -422,6 +467,18 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
+    // #1125: a flat area layer (the roof of a small enclosed cottage) has no
+    // open overhead or side stance, and a blocked overhead flight spends the
+    // whole recovery allowance before the interior is tried. Probe the
+    // interior column beneath the layer's centre first, with the same bounded
+    // one-second probes used for placements.
+    let thin_area_probes = if reach {
+        thin_area_interior_targets(op, args)
+    } else {
+        Vec::new()
+    };
+    let thin_area_probe_count = thin_area_probes.len();
+    candidates.extend(thin_area_probes);
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
@@ -489,7 +546,36 @@ async fn call_with_approach_budget(
     {
         candidates.len().min(6)
     } else {
-        0
+        thin_area_probe_count
+    };
+    // #1122: the area's overhead center can be occluded by existing foliage.
+    // Bound that first flight too, so a confirmed timeout leaves the cardinal
+    // tier-height stances reachable under the same recovery allowance.
+    // Ceiling areas already start from a lateral stance; keep their full flight.
+    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+        && approach_target(op, args).is_some_and(|t| {
+            let top = [args["y"].as_i64(), args["y2"].as_i64()]
+                .into_iter()
+                .flatten()
+                .max();
+            t["y"].as_i64() > top
+        });
+    let short_probes = if reach && overhead_area {
+        interior_probes + 1
+    } else {
+        interior_probes
+    };
+    // #1143: for a single-block placement the overhead stance is the last
+    // full-length flight. Lateral and lower fallbacks after it are bounded
+    // too, so one blocked side flight cannot spend the shared allowance and
+    // starve the opposite side or the room below (upper-story air cut).
+    let bounded_tail_from = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        Some(short_probes + 1)
+    } else {
+        None
     };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
@@ -498,11 +584,15 @@ async fn call_with_approach_budget(
     let mut latest = first;
     'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
-        let probe = index < interior_probes;
-        let flight_seconds = remaining
-            .as_secs_f64()
-            .ceil()
-            .min(if probe { 1.0 } else { 15.0 }) as u64;
+        let probe = index < short_probes;
+        let bounded_tail = bounded_tail_from.is_some_and(|from| index >= from);
+        let flight_seconds = remaining.as_secs_f64().ceil().min(if probe {
+            1.0
+        } else if bounded_tail {
+            3.0
+        } else {
+            15.0
+        }) as u64;
         if flight_seconds == 0 {
             break;
         }
@@ -542,7 +632,7 @@ async fn call_with_approach_budget(
             body = current;
         };
         if receipt_status(&moved) == Some("timed_out") {
-            if probe {
+            if probe || bounded_tail {
                 continue;
             }
             // A spent approach deadline is the end of this recovery attempt, not
@@ -600,6 +690,9 @@ async fn call_with_approach_budget(
 #[cfg(test)]
 #[path = "approach_tests.rs"]
 mod area_integration_tests;
+#[cfg(test)]
+#[path = "approach/tests/foliage_area.rs"]
+mod foliage_area_tests;
 #[cfg(test)]
 #[path = "approach/recovery_tests.rs"]
 mod recovery_tests;

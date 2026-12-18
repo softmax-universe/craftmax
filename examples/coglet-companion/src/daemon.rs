@@ -22,6 +22,9 @@ mod obs_sync;
 mod pcm;
 pub(crate) mod settings;
 
+#[path = "restore_control.rs"]
+mod restore_control;
+
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
@@ -72,6 +75,12 @@ enum Command {
     },
     #[serde(skip)]
     Health,
+    CreativeRestore {
+        turn: String,
+        job_id: String,
+        task_id: String,
+        part_id: Option<String>,
+    },
     /// Existing typed JSONL envelope, same source/kind/commit validation.
     Guest {
         request: Value,
@@ -287,7 +296,15 @@ async fn command(
         }
         return response(result);
     }
-    let result = if let Command::FabricAction {
+    let result = if let Command::CreativeRestore {
+        turn,
+        job_id,
+        task_id,
+        part_id,
+    } = &command
+    {
+        restore_control::run(&api, turn, job_id, task_id, part_id).await
+    } else if let Command::FabricAction {
         method,
         body,
         args,
@@ -593,6 +610,7 @@ impl Owner {
                 Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
+            Command::CreativeRestore { .. } => Err("restore must use the control endpoint".into()),
             Command::Guest { request } => {
                 let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
                 if matches!(
@@ -846,6 +864,7 @@ fn publish(
                 }
                 emit(kind, projection);
             }
+            projection.publish_undo_if_report(events, journal);
         }
     }
 }

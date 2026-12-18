@@ -87,6 +87,25 @@ pub(super) fn prompt_context(stack: &[SuspendedGoal]) -> Value {
         "goal_uid":p.goal_uid,"active_request":p.active_request,"build_plan":p.build_plan,
         "adapter_receipts_json":p.receipts.iter().skip(p.receipts.len().saturating_sub(3)).collect::<Vec<_>>() })).collect::<Vec<_>>())
 }
+pub(super) fn migrate_checkpoint(s: &mut State) {
+    world_memory::migrate(&mut s.builds, &mut s.recent_builds);
+    if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::migrate(&mut s.goals, &job.correlation, if job.active_request.is_empty() { &job.intent } else { &job.active_request }, job.command_owner_snapshot.as_ref(), &job.receipts); }
+    goal_stack::backfill_uids(s);
+    // Old checkpoints predate the pinned goal fields. Repair from the active
+    // job before processing a receipt or model continuation.
+    if let Some(job) = &mut s.active {
+        if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
+        if s.goal.is_none() {
+            s.goal = Some(job.active_request.clone());
+            s.goal_snapshot = job.command_owner_snapshot.clone();
+        }
+        // The running job owns the receipt history; restore the standing copy
+        // so it survives the job's end without being persisted twice.
+        if s.goal_receipts.is_empty() {
+            s.goal_receipts = job.receipts.clone();
+        }
+    }
+}
 pub(super) fn backfill_uids(s: &mut State) {
     s.next_goal_uid = s.next_goal_uid.max(s.goals.iter().map(|g| g.uid).max().unwrap_or(0))
         .max(s.goal_stack.iter().map(|g| g.goal_uid).max().unwrap_or(0));

@@ -187,6 +187,30 @@
         "task": {
           "$ref": "../defs.json#/$defs/action_id_or_null"
         },
+        "evidence": {
+          "description": "Optional client-body placement evidence, not a second-view audit or modification authority. Presence counts only retained cells freshly readable in their recorded dimension; other dimensions and unloaded/evicted cells are not counted.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["blocks_placed", "placed_blocks_present", "last_placement"],
+          "properties": {
+            "blocks_placed": { "type": "integer", "minimum": 0 },
+            "placed_blocks_present": { "type": "integer", "minimum": 0, "maximum": 4096 },
+            "last_placement": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["dimension", "pos", "block"],
+                  "properties": {
+                    "dimension": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "pos": { "$ref": "../defs.json#/$defs/pos" },
+                    "block": { "$ref": "../defs.json#/$defs/resource_id" }
+                  }
+                }
+              ]
+            }
+          }
+        },
         "truncated": {
           "type": "boolean",
           "description": "True when observations were omitted to fit the full UTF-8 notification cap."

@@ -78,7 +78,7 @@ final class FabricRuntime implements ActionHandler {
         var ops=new ArrayList<>(OPS);ops.add("menu.open");
         if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
-        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down"));
+        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down","mc.vein_mine","mc.smelt"));
         operations=List.copyOf(ops);
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
@@ -248,6 +248,7 @@ final class FabricRuntime implements ActionHandler {
         caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
         caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
         if(creativeHelper) caps.put("creative",true);
+        if(b.autoApproachBlock()) caps.put("auto_approach_block",true);
         if(flightdeckSpawn) caps.put("max_helpers_per_owner",maxHelpersPerOwner);
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }

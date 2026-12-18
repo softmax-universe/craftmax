@@ -9,6 +9,8 @@ class TaskRunnerTest {
         Vec3 pos = new Vec3(0,80,0), owner = new Vec3(10,80,0);
         boolean blocked, refuse, allowed = true;
         int moves;
+        long generation;
+        public long authorityGeneration() { return generation; }
         public Vec3 position() { return pos; }
         public void move(Vec3 p) { if (!refuse) pos = p; moves++; }
         public boolean blocked(Vec3 p) { return blocked; }
@@ -23,6 +25,13 @@ class TaskRunnerTest {
     final TaskRunner runner = new TaskRunner(world, () -> now, (id, pos) -> stuck.add(id));
     Action go(String id, int deadline) { return new Action(id,"mc.goto","h_1",deadline,Map.of("x",10,"y",80,"z",0)); }
     void tick(int n) { for (int i=0;i<n;i++) { now += 50; runner.tick(); } }
+    @Test void supersededGenerationCannotMoveEvenWhenPolicyIsAllowedAgain() {
+        runner.submit(go("old",5),results::add);
+        world.generation += 2; // revoke + restore is still a different authority
+        runner.tick();
+        assertEquals(0,world.moves);
+        assertEquals("authority_revoked",results.getFirst().code());
+    }
     @Test void idleCancelOnlyStopsNavigationWhenAReflexOwnsIt() {
         int[] stops = {0}; String[] hazard = {null};
         World body = new World() {
@@ -169,7 +178,8 @@ class TaskRunnerTest {
         assertEquals("timed_out",results.getFirst().status()); assertEquals(0,world.moves);
     }
     @Test void stuckIsANotificationNotAFinalResultAndCanRecover() {
-        world.blocked=true; runner.submit(go("a",10),results::add); tick(70);
+        world.blocked=true; runner.submit(go("a",10),results::add);
+        now=3000; runner.tick();
         assertEquals(List.of("a"),stuck); assertTrue(results.isEmpty());
         world.blocked=false; tick(50);
         assertEquals("arrived",results.getFirst().code());
@@ -311,13 +321,24 @@ class TaskRunnerTest {
         assertTrue(results.isEmpty()); tick(10);
         assertEquals("timed_out",results.getFirst().status());
     }
-    @Test void catchUpTicksCannotReportStuckBeforeThreeMonotonicSeconds() {
+    @Test void exhaustedFlightReturnsNoPathWithoutWaitingForDeadlineOrInventingStuckTime() {
         world.blocked=true; runner.submit(go("a",10),results::add);
-        // A busy server may run many catch-up ticks in far less than three seconds.
-        for(int i=0;i<200;i++) runner.tick();
-        assertTrue(stuck.isEmpty()); assertTrue(results.isEmpty());
-        now=2999;runner.tick();assertTrue(stuck.isEmpty());
-        now=3000;runner.tick();assertEquals(List.of("a"),stuck);assertTrue(results.isEmpty());
+        long token=runner.movementOwner();
+        // Catch-up ticks can exhaust the search before any monotonic time passes.
+        for(int i=0;i<60;i++) runner.tick();
+        assertTrue(results.isEmpty()); assertEquals("a",runner.activeId());
+        runner.tick();
+        assertEquals(0,now); assertTrue(stuck.isEmpty());
+        assertEquals(1,results.size());
+        assertEquals("failed",results.getFirst().status());
+        assertEquals("no_path",results.getFirst().code());
+        assertEquals(TaskRunner.pos(world.pos),results.getFirst().evidence().get("pos"));
+        assertNull(runner.activeId()); assertFalse(runner.ownsMovement(token));
+        int moves=world.moves;
+        tick(250);
+        assertEquals(1,results.size()); assertEquals(moves,world.moves);
+        world.blocked=false; runner.submit(go("next",10),results::add); tick(50);
+        assertEquals(2,results.size()); assertEquals("arrived",results.getLast().code());
     }
     @Test void negativeBlockCoordinatesUseFloor() {
         assertEquals(Map.of("x",-1,"y",80,"z",-2),TaskRunner.pos(new Vec3(-.2,80,-1.1)));

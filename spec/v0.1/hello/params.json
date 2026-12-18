@@ -35,6 +35,13 @@
       "items": {
         "enum": ["owner_snapshot_v1", "world_identity_v1"]
       }
+    },
+    "policyRevision": {
+      "description": "Optional policy identity for trusted server-event grading. A policy swap requires a new connection/hello; omitted revisions are not gradeable.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
     }
   }
 }

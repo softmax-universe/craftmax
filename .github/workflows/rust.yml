@@ -1,7 +1,5 @@
 name: CraftMax Rust workspace
 on:
-  pull_request:
-    paths: ['Cargo.toml', 'Cargo.lock', '**/Cargo.lock', '**/*.rs', '**/Cargo.toml', 'scripts/coglet_pin.py', 'scripts/test_coglet_pin.py', '.github/workflows/rust.yml']
   push:
     branches: [main]
     paths: ['Cargo.toml', 'Cargo.lock', '**/Cargo.lock', '**/*.rs', '**/Cargo.toml', 'scripts/coglet_pin.py', 'scripts/test_coglet_pin.py', '.github/workflows/rust.yml']

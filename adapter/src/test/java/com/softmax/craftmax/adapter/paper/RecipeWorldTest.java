@@ -112,6 +112,16 @@ class RecipeWorldTest {
     Result craft() { return start("mc.craft").tick(clock.get(), active::get); }
     void noWrites() { verify(helper, never()).write(any()); }
 
+    @Test void serverEvidenceIsEmittedOnlyAfterSuccessfulCraftCommit() {
+        ServerEvidence evidence = mock(ServerEvidence.class);
+        var binding = new com.softmax.craftmax.adapter.core.AuditEvents.Binding("h_pip", "conn", "rev");
+        port = new RecipeWorld(body, helper, () -> owner, l -> true, evidence, () -> binding);
+        assertEquals("crafted", craft().code());
+        var order = inOrder(helper, evidence);
+        order.verify(helper).write(same(after));
+        order.verify(evidence).craft(binding, station, "minecraft:planks", 1);
+        reset(evidence); active.set(false); craft(); verifyNoInteractions(evidence);
+    }
     @Test void craftOffersBothProtectionEventsThenWritesExactlyThePlannedSlots() {
         Result result = craft();
         assertEquals("crafted", result.code());

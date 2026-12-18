@@ -38,7 +38,9 @@ pub(super) async fn helper(
         .map_err(|_| "inspection poisoned".to_string())
         .and_then(|mut telemetry| {
             old_body = telemetry.selected.as_str().map(str::to_owned);
-            telemetry.select(&selection.body)
+            telemetry.select(&selection.body)?;
+            telemetry.publish_undo(&api.events);
+            Ok(())
         });
     match result {
         Ok(()) => {

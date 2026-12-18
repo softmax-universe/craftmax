@@ -62,7 +62,7 @@ public final class Codec {
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
 			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
 					hasExtension(params, OWNER_SNAPSHOT_V1), hasExtension(params, "world_identity_v1"),
-					"server.health".equals(params.path("capabilities").path(0).asText()));
+					"server.health".equals(params.path("capabilities").path(0).asText()), params.path("policyRevision").asText(""));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);

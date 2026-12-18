@@ -21,6 +21,7 @@ pub(crate) struct Telemetry {
     pub selected: Value,
     states: std::collections::BTreeMap<String, Value>,
     pub selection_epoch: u64,
+    pub undo: crate::creative_undo::Ledger,
     panels: Value,
     sequence: u64,
     voice_attempts: std::collections::BTreeSet<String>,
@@ -45,6 +46,7 @@ impl Telemetry {
             selected: Value::Null,
             states: Default::default(),
             selection_epoch: 0,
+            undo: Default::default(),
             panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[],"voice.hud":[]}),
             sequence: 0,
             voice_attempts: Default::default(),
@@ -101,6 +103,13 @@ impl Telemetry {
             }
         }
         for a in journal["actions"].as_array().into_iter().flatten() {
+            if a["capability"] == "product.report" {
+                let terminal = matches!(
+                    a["args"]["status"].as_str(),
+                    Some("done" | "answered" | "cancelled")
+                );
+                self.undo.set_terminal(&a["args"]["mission"], terminal);
+            }
             if a["capability"] == "face.say" {
                 if let (Some(id), Some(text)) = (a["id"].as_str(), a["args"]["text"].as_str()) {
                     self.chat(id, "cogent", text)?;
@@ -132,6 +141,23 @@ impl Telemetry {
                 .all(|k| owner[k] == self.binding["owner"][k])
     }
     pub fn wire(&mut self, wire: &Value) {
+        if wire["method"] == "body.stopped" {
+            let body = &wire["params"]["body"];
+            if *body == self.selected {
+                self.selection_epoch += 1;
+                if self.binding["body"] == *body {
+                    self.undo.set_terminal(&self.binding["turn"], true);
+                }
+            }
+            if let Some(epoch) = wire["params"]["data"]["stop_epoch"].as_str() {
+                if let Some(state) = body.as_str().and_then(|id| self.states.get_mut(id)) {
+                    state["data"]["owner"]["stop_epoch"] = json!(epoch);
+                }
+                if self.state["body"] == *body {
+                    self.state["data"]["owner"]["stop_epoch"] = json!(epoch);
+                }
+            }
+        }
         if wire["method"] == "mc.state" {
             if let Some(body) = wire["params"]["body"].as_str() {
                 if !self.connected
@@ -159,6 +185,12 @@ impl Telemetry {
             // A state is authenticated by this connection, but cannot establish a roster.
         }
         if wire["method"] == "body.appeared" {
+            if self.selected == wire["params"]["body"]
+                && wire["params"]["data"]["capabilities"]["creative"] != true
+                && crate::creative_undo::creative(self, &self.selected)
+            {
+                self.selection_epoch += 1;
+            }
             if let Some(bodies) = self.bodies.as_array_mut() {
                 bodies.retain(|b| b["body"] != wire["params"]["body"]);
                 bodies.push(wire["params"].clone());
@@ -283,9 +315,31 @@ impl Telemetry {
             json!({"world":world,"version":value["version"],"session":self.session});
         value
     }
+    pub fn publish_undo(&mut self, events: &tokio::sync::broadcast::Sender<Value>) {
+        let data = json!({"creative_undo":self.undo_view()});
+        let _ = events.send(self.retain("creative.undo", data));
+    }
+    pub fn publish_undo_if_report(
+        &mut self,
+        events: &tokio::sync::broadcast::Sender<Value>,
+        journal: &Value,
+    ) {
+        let report = journal["actions"].as_array();
+        if report.is_some_and(|a| a.iter().any(|a| a["capability"] == "product.report")) {
+            self.publish_undo(events);
+        }
+    }
+    pub fn undo_view(&self) -> Value {
+        if crate::creative_undo::eligible(self) {
+            self.undo
+                .summary(&crate::creative_undo::scope(self, &self.selected))
+        } else {
+            Value::Null
+        }
+    }
     pub fn snapshot(&self) -> Value {
         json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
-            "sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"},"overview":self.overview().ok()})
+            "creative_undo":self.undo_view(),"sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"},"overview":self.overview().ok()})
     }
     pub fn trace(
         &mut self,
@@ -296,7 +350,39 @@ impl Telemetry {
         source: &str,
         receipt: Value,
     ) -> Result<()> {
-        let entry = json!({"kind":"action","phase":phase,"id":id,"op":op,"status":status,"source":source,"receipt":receipt});
+        self.trace_call(
+            phase,
+            id,
+            op,
+            status,
+            source,
+            receipt,
+            &Value::Null,
+            &Value::Null,
+        )
+    }
+    /// Like `trace`, but also records the target `body` and call `args` so the
+    /// observer can tell distinct calls (e.g. different `mc.query` targets) from
+    /// true repeats. Oversized args are omitted rather than bloating the trace.
+    #[allow(clippy::too_many_arguments)]
+    pub fn trace_call(
+        &mut self,
+        phase: &str,
+        id: &Value,
+        op: &Value,
+        status: Value,
+        source: &str,
+        receipt: Value,
+        body: &Value,
+        args: &Value,
+    ) -> Result<()> {
+        let mut entry = json!({"kind":"action","phase":phase,"id":id,"op":op,"status":status,"source":source,"receipt":receipt});
+        if !body.is_null() {
+            entry["body"] = body.clone();
+        }
+        if !args.is_null() && args.to_string().len() <= 4096 {
+            entry["args"] = args.clone();
+        }
         self.db
             .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
             .map_err(|e| e.to_string())?;
@@ -360,7 +446,7 @@ impl Telemetry {
         let active = &self.product["active"];
         let builds = memory_builds(&self.product);
         Ok(
-            json!({"workspace":self.workspace(),"server_session":self.session,"status":{"connected":self.connected,
+            json!({"workspace":self.workspace(),"creative_undo":self.undo_view(),"server_session":self.session,"status":{"connected":self.connected,
             "body":self.selected,"mode":"coglet",
             "runtime_ready":!self.product.is_null(),
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
@@ -584,6 +670,70 @@ mod tests {
         )
         .unwrap();
         assert_eq!(t.traces().unwrap()["entries"][1]["seq"], 2);
+    }
+
+    #[test]
+    fn trace_records_body_and_args_so_distinct_queries_are_not_spin() {
+        // #1127: traces without args made every mc.query look identical, so the
+        // observer's mc-query-spin gate failed legitimate distinct queries.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        for (i, what) in ["blocks", "inventory"].iter().enumerate() {
+            let id = json!(format!("q{i}"));
+            let (body, args) = (json!("h_pip"), json!({"what": what}));
+            t.trace_call(
+                "dispatch-attempt",
+                &id,
+                &json!("mc.query"),
+                Value::Null,
+                "daemon",
+                Value::Null,
+                &body,
+                &args,
+            )
+            .unwrap();
+            t.trace_call(
+                "result",
+                &id,
+                &json!("mc.query"),
+                json!("done"),
+                "adapter",
+                json!({}),
+                &body,
+                &args,
+            )
+            .unwrap();
+        }
+        t.trace(
+            "dispatch-attempt",
+            &json!("legacy"),
+            &json!("mc.stop"),
+            Value::Null,
+            "daemon",
+            Value::Null,
+        )
+        .unwrap();
+        let entries = t.traces().unwrap()["entries"].clone();
+        let entries = entries.as_array().unwrap();
+        assert_eq!(entries[0]["args"], json!({"what": "blocks"}));
+        assert_eq!(entries[1]["args"], json!({"what": "blocks"}));
+        assert_eq!(entries[2]["args"], json!({"what": "inventory"}));
+        assert_eq!(entries[0]["body"], "h_pip");
+        assert!(entries[4].get("args").is_none() && entries[4].get("body").is_none());
+        let huge = json!({"blob": "x".repeat(5000)});
+        t.trace_call(
+            "dispatch-attempt",
+            &json!("big"),
+            &json!("mc.query"),
+            Value::Null,
+            "daemon",
+            Value::Null,
+            &json!("h_pip"),
+            &huge,
+        )
+        .unwrap();
+        assert!(t.traces().unwrap()["entries"][5].get("args").is_none());
     }
 
     #[test]
