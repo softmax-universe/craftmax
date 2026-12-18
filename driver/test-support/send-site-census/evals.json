@@ -423,6 +423,57 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/harbor/mixed-collect-follow/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "74601643dd46e7d4e91620195ca659767524ec8d04a4d52f959afd939bae99fd",
+    "callsSignature": "ed6bf16ba94f2dcc8af8dd387e78226f76722d4b4bcd4ea6710d375c0fdaa3ac",
+    "callCount": 74,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "f24f7f4aceea2835dd812fde6c8d6805b8b64d3a3569ab7b1e8a350a20fdbbc4"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "fd79e4b3e0e0e30af523a0b0188d93a3a95454e22f8a51443abea9e7ea5a049e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "2ac4d47c3d966a74c4366832dd2ffc8007034e174eddc64125fb6e86fa216652"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/small-saved-score.mjs",
+        "target": "evals/jobs/small-saved-score.mjs",
+        "signature": "ed52f743ada55016835a1d5f34380d1160eeb3a40b3e4decc0af8d77a55e0bef"
+      }
+    ]
+  },
   "evals/audits/action-stalls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "5a80700b1dfde2561182586bc4e57db492158b9f72271f15d3c7a1cd27a58095",

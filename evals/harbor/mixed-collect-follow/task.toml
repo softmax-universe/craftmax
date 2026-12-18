@@ -1,0 +1,16 @@
+version = "1.0"
+
+[metadata]
+name = "mixed-collect-follow"
+description = "Host-attached saved mixed collect/follow observation verifier; not standalone Harbor or Paper qualification"
+
+[verifier]
+timeout_sec = 10.0
+
+[agent]
+timeout_sec = 120.0
+
+[environment]
+cpus = 1
+memory_mb = 256
+storage_mb = 64
