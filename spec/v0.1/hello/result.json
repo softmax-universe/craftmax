@@ -94,6 +94,16 @@
       "items": {
         "enum": ["owner_snapshot_v1", "world_identity_v1"]
       }
+    },
+    "capabilities": {
+      "description": "Optional server-wide telemetry capabilities. Absence means unavailable, not healthy.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "server.health"
+        ]
+      }
     }
   }
 }

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline token usage and explicit dated tariff input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requests", "provenance"],
+  "properties": {
+    "provenance": {"$ref": "#/$defs/provenance"},
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "response_cache_hit"],
+        "properties": {
+          "id": {"type": "string", "pattern": "\\S"},
+          "response_cache_hit": {"type": "boolean"},
+          "input_tokens": {"$ref": "#/$defs/count"},
+          "output_tokens": {"$ref": "#/$defs/count"},
+          "cache_read_tokens": {"$ref": "#/$defs/count"},
+          "cache_write_tokens": {"$ref": "#/$defs/count"}
+        }
+      }
+    },
+    "tariff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effective_date", "provenance"],
+      "properties": {
+        "effective_date": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "input_usd_per_million": {"$ref": "#/$defs/price"},
+        "output_usd_per_million": {"$ref": "#/$defs/price"},
+        "cache_read_usd_per_million": {"$ref": "#/$defs/price"},
+        "cache_write_usd_per_million": {"$ref": "#/$defs/price"},
+        "response_cache_hit_usd": {"$ref": "#/$defs/price"}
+      }
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "price": {"type": "number", "minimum": 0},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "environment", "source"],
+      "properties": {
+        "kind": {"enum": ["measured", "synthetic", "quote"]},
+        "environment": {"enum": ["physical-paper", "offline", "fake-wire", "billing"]},
+        "source": {"type": "string", "pattern": "\\S"}
+      }
+    }
+  },
+  "$comment": "Runtime also enforces finite numbers, unique request IDs, disjoint cache reads/writes contained in input total, and no model tokens on whole-response cache hits. Omitted counts/tariffs are unknown, not zero."
+}

@@ -6,7 +6,12 @@ use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_tungstenite::tungstenite::{Message, protocol::WebSocketConfig};
 
-type Call = (String, Value, oneshot::Sender<Result<Value>>);
+type Call = (
+    String,
+    Value,
+    oneshot::Sender<Result<Value>>,
+    tokio::time::Instant,
+);
 #[derive(Clone)]
 pub(crate) struct Fabric {
     tx: mpsc::Sender<Call>,
@@ -93,15 +98,32 @@ impl Fabric {
                             c = rx.recv() => c,
                         }
                     } => {
-                        let Some((method, mut params, reply)) = call else { break };
+                        let Some((method, mut params, reply, deadline)) = call else { break };
+                        // A caller whose absolute deadline expired must not leave
+                        // queued work that dispatches later with fresh authority.
+                        if reply.is_closed() || tokio::time::Instant::now() >= deadline { continue; }
                         if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                         let follow_intent = params.as_object_mut().and_then(|p| p.remove("_follow_intent"));
                         if let Some(action)=params.as_object_mut().and_then(|p|p.remove("_product_action")) {
-                            let valid=telemetry.lock().map(|t| t.action_authorized(&action)
-                                && follow_intent.as_ref().is_none_or(|intent|
-                                    t.product["active"]["intent"] == *intent
-                                    && t.product["active"]["flight"]["superseded"] != true)).unwrap_or(false);
-                            if !valid || paused.load(std::sync::atomic::Ordering::SeqCst) {let _=reply.send(Err("product dispatch fenced".into()));continue;}
+                            let (authorized, superseded) = telemetry
+                                .lock()
+                                .map(|t| {
+                                    let sup = t.product["active"]["flight"]["superseded"] == true;
+                                    let ok = t.action_authorized(&action)
+                                        && follow_intent.as_ref().is_none_or(|intent| {
+                                            t.product["active"]["intent"] == *intent
+                                        });
+                                    (ok, sup)
+                                })
+                                .unwrap_or((false, false));
+                            if superseded {
+                                let _ = reply.send(Err("product dispatch superseded".into()));
+                                continue;
+                            }
+                            if !authorized || paused.load(std::sync::atomic::Ordering::SeqCst) {
+                                let _ = reply.send(Err("product dispatch fenced".into()));
+                                continue;
+                            }
                         }
                         n += 1;
                         let id = format!("daemon-{}-{n}",std::process::id());
@@ -109,6 +131,7 @@ impl Fabric {
                         // Sync the dispatch attempt before crossing the adapter boundary.
                         let recorded=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("dispatch-attempt",&json!(id),&json!(method),Value::Null,"daemon",Value::Null));
                         if recorded.is_err() {let _=reply.send(Err("trace unavailable; not dispatched".into()));continue;}
+                        if reply.is_closed() || tokio::time::Instant::now() >= deadline { continue; }
                         operations.insert(id.clone(),method);
                         if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                             let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
@@ -154,6 +177,19 @@ impl Fabric {
         Ok(Self { tx, controls })
     }
     pub async fn call(&self, method: String, params: Value) -> Result<Value> {
+        self.call_until(
+            method,
+            params,
+            tokio::time::Instant::now() + Duration::from_secs(65),
+        )
+        .await
+    }
+    pub async fn call_until(
+        &self,
+        method: String,
+        params: Value,
+        deadline: tokio::time::Instant,
+    ) -> Result<Value> {
         let (tx, rx) = oneshot::channel();
         let queue = if method == "mc.stop" {
             &self.controls
@@ -161,9 +197,9 @@ impl Fabric {
             &self.tx
         };
         queue
-            .try_send((method, params, tx))
+            .try_send((method, params, tx, deadline))
             .map_err(|_| "Fabric unavailable or queue full")?;
-        tokio::time::timeout(Duration::from_secs(65), rx)
+        tokio::time::timeout_at(deadline, rx)
             .await
             .map_err(|_| "Fabric deadline; effects uncertain (not retried)")?
             .map_err(|_| "Fabric disconnected; effects uncertain")?

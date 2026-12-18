@@ -19,6 +19,14 @@
       "minLength": 1,
       "maxLength": 512
     },
+    "capabilities": {
+      "description": "Requested optional server telemetry capabilities.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["server.health"]
+      }
+    },
     "extensions": {
       "description": "Requested session extensions. Omit for legacy event payloads.",
       "type": "array",

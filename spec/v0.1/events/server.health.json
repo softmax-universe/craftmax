@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/server.health.json",
+  "title": "Optional server.health event params",
+  "description": "Server-wide observation, no body. Advertised by hello capabilities server.health; TPS is the one-minute average, MSPT the average tick execution time in milliseconds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "tps",
+    "mspt"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "tps": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "mspt": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

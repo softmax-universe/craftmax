@@ -7,11 +7,14 @@ export function rules(p) {
     || p.fallbackShare >= 1 || p.replySeconds >= 60) throw new TypeError('Supply explicit positive alert policy thresholds');
   const sum = metric => `sum by(server,kind) (increase(craftmax_${metric}[5m]))`;
   const hist = metric => `histogram_quantile(0.95, sum by(server,kind,surface,le) (rate(craftmax_${metric}_bucket[5m])))`;
+  // Only fresh server observations suppress helper latency; stale/absent data is unknown.
+  const lag = '(max by(server) (craftmax_server_mspt) > 50) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) < 30) and on(server) (time() - max by(server) (craftmax_server_health_at_seconds) >= 0)';
   const specs = [
+    ['ServerLagging', lag, 'warning', 'server-lagging'],
     ['ConnectionDown', 'craftmax_connection_up == 0', 'critical', 'connection-down'],
     ['RejectSpike', `${sum('actions_total{source="adapter",status="rejected"}')} > ${p.rejects}`, 'warning', 'reject-spike'],
     ['StuckRate', `${sum('escalations_total')} > ${p.escalations}`, 'warning', 'stuck-rate'],
-    ['ReplyLatency', `${hist('reply_latency_seconds')} > ${p.replySeconds}`, 'warning', 'reply-latency'],
+    ['ReplyLatency', `(${hist('reply_latency_seconds')} > ${p.replySeconds}) unless on(server) (${lag})`, 'warning', 'reply-latency'],
     ['VillagerFallback', `${sum('villager_answers_total{outcome="fallback"}')} / ${sum('villager_answers_total')} > ${p.fallbackShare}`, 'warning', 'villager-fallback'],
     ['ModelErrors', `${sum('model_requests_total{outcome="error"}')} > ${p.modelErrors}`, 'warning', 'model-errors'],
     ['SpendRate', `${sum('model_spend_usd_total')} > ${p.spendUsd}`, 'warning', 'spend-rate'],
@@ -23,7 +26,7 @@ export function rules(p) {
     expr: `(craftmax_model_spend_usd_total * 0 + 1) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_${denom})) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_scope_info)) and on(server,kind) (time() - timestamp(craftmax_scope_info) < 15)`
   }));
   return {groups:[{name:'craftmax', interval:'15s', rules:[...coverage,...specs.map(([name,expr,severity,section]) => ({
-    alert:`Craftmax${name}`, expr, for: name === 'MinorFilterHit' ? '0s' : '30s',
+    alert:`Craftmax${name}`, expr, for: name === 'ServerLagging' ? '2m' : name === 'MinorFilterHit' ? '0s' : '30s',
     labels:{severity}, annotations:{summary:`Craftmax ${section}`,runbook_url:`ops/metrics/README.md#${section}`}
   }))]}]};
 }

@@ -37,7 +37,9 @@ jobs:
       - name: Offline capacity arithmetic (no physical qualification)
         run: |
           python3 -m unittest discover -s ops -p test_capacity.py
+          python3 -m unittest discover -s ops -p test_token_cost.py
           python3 ops/capacity.py --help
+          python3 ops/token-cost.py --help
       - name: Mac capacity contract guard (no hardcoded Mac targets)
         run: |
           python3 -m unittest discover -s scripts -p test_check_mac_capacity_contract.py

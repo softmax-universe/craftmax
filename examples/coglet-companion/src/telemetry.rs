@@ -28,7 +28,7 @@ pub(crate) struct Telemetry {
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
         let db = Connection::open(root.join("inspection.sqlite")).map_err(|e| e.to_string())?;
-        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
             CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS trace(seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL);")
             .map_err(|e| e.to_string())?;
@@ -358,9 +358,7 @@ impl Telemetry {
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())?;
         let active = &self.product["active"];
-        let memory = active
-            .get("memory_context")
-            .or_else(|| self.product["settled"].get("memory_context"));
+        let builds = memory_builds(&self.product);
         Ok(
             json!({"workspace":self.workspace(),"server_session":self.session,"status":{"connected":self.connected,
             "body":self.selected,"mode":"coglet",
@@ -369,10 +367,39 @@ impl Telemetry {
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
-            "memory":{"world":{"builds":memory.map(|m|m["world"]["builds"].clone()).unwrap_or(Value::Null)}},
+            "memory":{"world":{"builds":builds}},
             "native":{"factory":{"tasks":self.factory_tasks()}}}),
         )
     }
+}
+
+/// Session build memory for the overview. A turn that ends without an active or
+/// settled job (bounded, uncertain, cancelled) still leaves the product's
+/// session-level build history, so read that instead of only the job's copy.
+fn memory_builds(product: &Value) -> Value {
+    let mut out: Vec<Value> = ["active", "settled"]
+        .iter()
+        .find_map(|k| product[*k]["memory_context"]["world"]["builds"].as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut add = |b: Value| {
+        if !out.contains(&b) {
+            out.push(b);
+        }
+    };
+    for b in product["builds"].as_array().into_iter().flatten() {
+        add(b.clone());
+    }
+    for b in product["recent_builds"].as_array().into_iter().flatten() {
+        add(
+            json!({"goal":b["goal"],"bounds":b["bounds"],"floor_y":b["floor_y"],"materials":b["materials"]}),
+        );
+    }
+    if out.is_empty() {
+        return Value::Null;
+    }
+    let skip = out.len().saturating_sub(24);
+    Value::Array(out.split_off(skip))
 }
 
 #[cfg(test)]
@@ -473,6 +500,42 @@ mod tests {
         let t = reopened.lock().unwrap();
         assert_eq!(t.snapshot()["panels"]["voice.hud"], json!([]));
         assert_eq!(t.snapshot()["sequence"], 0);
+    }
+
+    #[test]
+    fn overview_keeps_session_builds_when_no_job_is_active_or_settled() {
+        // Regression for #989: a bounded/uncertain turn drops both jobs, but the
+        // session still remembers builds; the overview must not report none.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        t.product = json!({"active":null,"settled":null,"builds":[{"materials":["minecraft:cobblestone"]}],
+            "recent_builds":[{"goal":"cottage","bounds":{"min":{"x":1}},"floor_y":69,"materials":["minecraft:oak_planks"],"correlation":"c"}]});
+        let builds = t.overview().unwrap()["memory"]["world"]["builds"].clone();
+        assert_eq!(builds.as_array().unwrap().len(), 2);
+        assert_eq!(builds[1]["goal"], "cottage");
+        assert!(builds[1].get("correlation").is_none());
+        t.product = json!({"active":null,"settled":null});
+        assert!(t.overview().unwrap()["memory"]["world"]["builds"].is_null());
+    }
+
+    #[test]
+    fn overview_keeps_confirmed_builds_after_job_is_dropped_by_a_terminal_status() {
+        // A bounded/refused/uncertain job is neither active nor settled, but its
+        // interrupted `mc.fill_area` changes stay in the state-level build memory.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let build =
+            json!({"source":"confirmed_block_changes","materials":["minecraft:oak_planks"]});
+        t.product = json!({"active":null,"settled":null,"builds":[build.clone()]});
+        let overview = t.overview().unwrap();
+        assert_eq!(overview["memory"]["world"]["builds"], json!([build]));
+        t.product = json!({"active":null,"settled":null,"builds":[]});
+        assert_eq!(
+            t.overview().unwrap()["memory"]["world"]["builds"],
+            Value::Null
+        );
     }
 
     #[test]

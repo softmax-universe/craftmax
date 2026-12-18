@@ -111,11 +111,12 @@ export class Connector extends EventEmitter {
     const wanted = new Map();
     for (const entry of servers) {
       if (!entry || typeof entry !== 'object') throw new Error('invalid server config');
-      const { id, url, socketPath, token, credential, tls, maxAuthRetries = 3 } = entry;
+      const { id, url, socketPath, token, credential, tls, maxAuthRetries = 3, serverHealth = false } = entry;
       if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || wanted.has(id)) {
         throw new Error('invalid server config');
       }
       if (!Number.isSafeInteger(maxAuthRetries) || maxAuthRetries < 0) throw new Error('invalid server config');
+      if (typeof serverHealth !== 'boolean') throw new Error('invalid server config');
       if (credential !== undefined && typeof credential !== 'function') throw new Error('invalid server config');
       if (credential !== undefined && token !== undefined) throw new Error('invalid server config');
       if (tls !== undefined && (typeof tls !== 'object' || tls === null || Array.isArray(tls) || tls.rejectUnauthorized === false)) {
@@ -160,6 +161,7 @@ export class Connector extends EventEmitter {
         credential: credential ?? null,
         tls: safeTls ? { ...safeTls, rejectUnauthorized: true } : null,
         maxAuthRetries,
+        serverHealth,
       });
     }
     this.wireLog?.bindConnector(this);
@@ -169,7 +171,7 @@ export class Connector extends EventEmitter {
     for (const [id, s] of this.servers) {
       const next = wanted.get(id);
       if (next && next.url === s.url && next.token === s.token && next.credential === s.credential
-          && next.maxAuthRetries === s.maxAuthRetries && sameTlsConfig(next.tls, s.tls)) {
+          && next.maxAuthRetries === s.maxAuthRetries && next.serverHealth === s.serverHealth && sameTlsConfig(next.tls, s.tls)) {
         const withdrawing = s.draining || s.rotating;
         s.draining = false; s.rotating = false; s.replacement = null;
         // A withdrawn removal may have cancelled the only pending retry.
@@ -370,7 +372,7 @@ export class Connector extends EventEmitter {
     });
     ws.on('open', () => {
       if (!current()) return;
-      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: helloToken, extensions: this.options.worldIdentity ? ['owner_snapshot_v1','world_identity_v1'] : ['owner_snapshot_v1'] } }); }
+      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: helloToken, extensions: this.options.worldIdentity ? ['owner_snapshot_v1','world_identity_v1'] : ['owner_snapshot_v1'], ...(s.serverHealth ? { capabilities: ['server.health'] } : {}) } }); }
       catch { this.#disconnect(s, true, ws); }
     });
     ws.on('message', (data, binary) => {
@@ -422,6 +424,10 @@ export class Connector extends EventEmitter {
           return;
         }
         if (msg.method) {
+          if (msg.method === 'server.health' &&
+              !(s.serverHealth && s.poseHello && s.hello.capabilities?.includes('server.health'))) {
+            throw new Error('server health was not negotiated');
+          }
           if (msg.params.seq !== s.seq + 1) throw new Error('event sequence gap or regression');
           s.seq = msg.params.seq;
           const body = msg.params.body;
@@ -447,7 +453,7 @@ export class Connector extends EventEmitter {
             notify({ id: taskId, source: 'observation', status: 'started',
               body, state: structuredClone(msg.params) });
           }
-          if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
+          if (ownsRoute || msg.method === 'server.health') this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
           const receiptSequence = s.seq; // Capture before reentrant log hooks.
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);

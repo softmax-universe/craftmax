@@ -278,7 +278,11 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   });
   const voice = mountVoice({ window, display: text => { $('voice-status').textContent = text; },
-    onTranscript: text => submit('voice', text) });
+    onTranscript: text => submit('voice', text),
+    onCapture: async () => {
+      try { await command({ op: 'voice_capture', turn: activeTurn }); }
+      catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+    } });
   $('ptt').addEventListener('pointerdown', event => {
     $('ptt').setPointerCapture(event.pointerId);
     voice.start();
@@ -291,6 +295,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   let incomplete = false;
   let sequence = -1, pid;
   const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
+  const showHud = data => {
+    if (data?.scope === 'daemon_ui' && typeof data.text === 'string')
+      $('voice-subtitle').textContent = data.text;
+  };
   const clear = ({ paint = true } = {}) => {
     renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
     for (const key of Object.keys(panels)) panels[key].length = 0;
@@ -319,7 +327,9 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
         Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
         snapshot.retention?.scope === 'daemon_process' && snapshot.retention.per_panel === 128 &&
-        panelKeys.every(key => Array.isArray(snapshot.panels?.[key]) && snapshot.panels[key].length <= 128);
+        panelKeys.every(key => Array.isArray(snapshot.panels?.[key]) && snapshot.panels[key].length <= 128) &&
+        (snapshot.panels['voice.hud'] === undefined ||
+          (Array.isArray(snapshot.panels['voice.hud']) && snapshot.panels['voice.hud'].length <= 128));
       if (!complete) {
         gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
@@ -329,6 +339,8 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
         const data = entry?.data ?? entry;
         ingest(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data, { render: false, raw: data });
       }
+      // Optional on older daemons. Restore presentation only, never speech or admission.
+      for (const entry of snapshot.panels['voice.hud'] ?? []) showHud(entry?.data ?? entry);
       viewDeck.ingestSnapshot(snapshot.panels);
       for (const key of Object.keys(panels)) show(key);
       projection.flush({ sync: true, force: true });
@@ -361,9 +373,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       ingest('events', evSummary, { raw: { type, data } });
       if (['memory', 'build-plan', 'spend'].includes(type)) ingest(type, data);
       viewDeck.ingestEvent(type, data, envelope.sequence, evSummary);
-      if (type === 'voice.hud' && data.scope === 'daemon_ui' && typeof data.text === 'string') {
-        $('voice-subtitle').textContent = data.text;
-      }
+      if (type === 'voice.hud') showHud(data);
       if (type === 'fabric.disconnected') bridge.lost();
       if (type === 'chat') {
         bridge.admitted({ accepted: data?.role === 'user', id: data?.id, text: data?.text });
