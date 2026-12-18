@@ -12,6 +12,7 @@ Actor fixtures: `node --test examples/flightdeck/test/actor-*.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007: shared journal payloads; 50ms gate.
 - Planner: 32 sequential acts/advisory `build_brief`; valid resets invalid retries. Cargo/native-product/model/coworld. Stalls retain core/learned retirement. Unknown knowledge≠air/support/permission. Fountain: confirm closed rim before water; partial fills≠closure; `build_speed`≠live fluid proof. Mixed slots/isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
+- #1028: Cargo `cottage_features`/`completion_requirements`; unknown blocks done; offline≠live. Completion: `construction_required` independent of `build_brief`; true sticks; build dispatch=true; verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. `completion_contract`/`fountain_freshness`≠live geometry. Fountain #1009: `build_plan.fountain` floor/rim/pedestal/water last.
 - Pins: Cargo.toml/lock, `scripts/coglet_pin.py`; CONTRIBUTING.md: R3 Wasm before host.
 Azalea: azalea-owner README.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`; separate verifySteer/verifyPivot, adapter-confirmed redirect/continue, role repairs, timed idle/terminal Stop, follow cancel. Recall exempts latency; order survives cancelled-ID reuse.
@@ -27,11 +28,6 @@ Azalea: azalea-owner README.
 - Required: [main continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), active.
 - Recovery: above cell/west Y>=318; area stance unchanged. Offline `bench-approach.test.mjs`; physical `driver/conformance/bench-approach.test.mjs`≠curriculum.
 - Mood outranks HUD clear.
-- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
-- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
-- Model retries: `docs/runbooks/native-model-resilience.md`. Strict `Decision`: object action, encoded args_json. `cargo test -p craftmax-minecraft-product --test output_contract`: offline parity.
-- `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
-- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - Placement rails/tests: `adapter/placement-rails.md`.
 - Legacy Fast JS deleted; generic Fast belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
@@ -90,4 +86,3 @@ Merge group: full scope/`complete-story-baseline`, `changes.full_suite=true` for
 - Factory: companion README/pin/tests; sandbox≠Paper.
 - Resident: `examples/coglet-companion/README.md`, `test/resident-product.test.mjs`. WAL rebuilds verified chat/product≠authority/outbox; durable trace. Writers fence roster/online owner; vanished binding clears. Fixture≠physical.
 - Membership≠AST; no-refresh scope/guards: `session-gotchas.md`.
-- Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.

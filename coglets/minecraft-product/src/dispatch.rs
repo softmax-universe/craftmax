@@ -34,6 +34,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
     job.guard_blocked = false;
     while !job.queue.is_empty() {
         let mut next = job.queue.remove(0);
+        if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
+            || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
+                .is_ok_and(|args| args["program"] == "build_plan" && args["params"]["steps"].as_array().is_some_and(|steps|
+                    steps.iter().any(|s| matches!(s["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint"))))))
+        { job.construction_required = Some(true); }
         // Even a single validated blueprint is a Body program. The host Actor
         // owns continuous execution/approach; no planner strip loop is involved.
         if next.op == "mc.blueprint" {

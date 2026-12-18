@@ -192,7 +192,10 @@ fn recent_builds_persist_across_subsequent_request_and_steer() {
     ]});
     h.event(PLANNER, "model.result", json!({"request_id":req1,"decision_json":json!({"action":{"skill":"build_plan","args_json":plan.to_string()},"disposition":"needs_help"}).to_string()}), &c1).unwrap();
     let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
-    h.event(BODY, "body.receipt", json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":3,"total_steps":3}}}).to_string()}), &c1).unwrap();
+    h.event(BODY, "body.receipt", json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":3,"total_steps":3,"changed":[{"x":-15,"y":94,"z":27,"block":"minecraft:oak_stairs"}]}}}).to_string()}), &c1).unwrap();
+    // Construction completion returns to Slow for its receipt-grounded final claim.
+    let finish = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":finish,"decision_json":json!({"construction_required":true,"completion_requirements":[],"reply":"Built the house.","action":null,"disposition":"done"}).to_string()}), &c1).unwrap();
 
     let c2 = "2".repeat(32);
     h.event(USER, "user.request", json!({"intent":"pip clear all the area around the house 50x50 make it all flat","advertised_ops":["mc.clear_area","mc.fill_area"]}), &c2).unwrap();
@@ -207,4 +210,87 @@ fn recent_builds_persist_across_subsequent_request_and_steer() {
     let steered_builds = p3["memory_context"]["world"]["builds"].as_array().unwrap();
     assert_eq!(steered_builds.len(), 1);
     assert_eq!(steered_builds[0]["bounds"], json!({"min":{"x":-18,"y":89,"z":23},"max":{"x":-12,"y":94,"z":31}}));
+}
+fn memory_build(h: &mut MemoryHost, block: &str) {
+    let corr="1".repeat(32);
+    h.event(USER,"user.request",json!({"intent":"Build a platform","advertised_ops":["mc.fill_area","mc.place","mc.clear_area"]}),&corr).unwrap();
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":{"skill":"fill_area","args_json":json!({"x":0,"y":1,"z":0,"x2":3,"y2":3,"z2":3,"block":block}).to_string()}}).to_string()}),&corr).unwrap();
+    let id=h.actions.iter().rev().find(|a|a.capability=="minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"changed":[{"pos":{"x":0,"y":1,"z":0},"from":"minecraft:air","to":block}]}}}).to_string()}),&corr).unwrap();
+}
+fn settle_memory(h: &mut MemoryHost, corr: &str) {
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":null,"disposition":"needs_help","reply":"Need owner input."}).to_string()}),corr).unwrap();
+}
+fn memory_clear(h: &mut MemoryHost, corr: &str, args: Value, evidence: Value) {
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let previous=state["active"]["correlation"].as_str().unwrap().to_owned();
+    settle_memory(h,&previous);
+    h.event(USER,"user.request",json!({"intent":"Demolish that","advertised_ops":["mc.clear_area","mc.place"],"memory_context_json":json!({"world":{"builds":[{"bounds":{"min":{"x":0,"y":1,"z":0},"max":{"x":3,"y":3,"z":3}},"materials":["minecraft:oak_planks"],"historical":true}]}}).to_string()}),corr).unwrap();
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":{"skill":"clear_area","args_json":args.to_string()}}).to_string()}),corr).unwrap();
+    let id=h.actions.iter().rev().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":evidence}}).to_string()}),corr).unwrap();
+}
+#[test]
+fn demolition_requires_base_material_evidence_and_accumulates_split_footprints() {
+    let mut h=MemoryHost::default();memory_build(&mut h,"minecraft:oak_planks");
+    let base=json!({"x":0,"y":1,"z":0,"x2":0,"y2":4,"z2":3,"floor_y":0,"blocks":["minecraft:oak_planks"]});
+    memory_clear(&mut h,&"2".repeat(32),base.clone(),json!({"completed_cells":0}));
+    assert_eq!(prompt_json(&h,h.models.len()-1)["memory_context"]["world"]["builds"].as_array().unwrap().len(),1);
+    memory_clear(&mut h,&"3".repeat(32),base.clone(),json!({"completed_cells":12}));
+    assert_eq!(prompt_json(&h,h.models.len()-1)["memory_context"]["world"]["builds"].as_array().unwrap().len(),1);
+    let mut roof=base.clone();roof["x2"]=json!(3);roof["floor_y"]=json!(2);
+    memory_clear(&mut h,&"4".repeat(32),roof,json!({"completed_cells":16}));
+    assert_eq!(prompt_json(&h,h.models.len()-1)["memory_context"]["world"]["builds"].as_array().unwrap().len(),1);
+    let mut second=base;second["x"]=json!(1);second["x2"]=json!(1);
+    memory_clear(&mut h,&"5".repeat(32),second,json!({"completed_cells":12}));
+    let p=prompt_json(&h,h.models.len()-1);
+    assert_eq!(p["memory_context"]["world"]["builds"],json!([]));
+    // Caller-supplied stale memory is still filtered on a later wake with no surviving builds.
+    settle_memory(&mut h,&"5".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"what remains?","memory_context_json":json!({"world":{"builds":[{"bounds":{"min":{"x":0,"y":1,"z":0},"max":{"x":3,"y":3,"z":3}}},{"note":"unkeyed"}]}}).to_string()}),&"6".repeat(32)).unwrap();
+    assert_eq!(prompt_json(&h,h.models.len()-1)["memory_context"]["world"]["builds"],json!([{"note":"unkeyed"}]));
+}
+#[test]
+fn natural_tree_demolition_and_observed_material_to_air_evict() {
+    for (block, evidence) in [("minecraft:oak_log",json!({"completed_cells":48})),
+        ("minecraft:oak_planks",json!({"changed":[{"pos":{"x":0,"y":1,"z":0},"from":"minecraft:oak_planks","to":"minecraft:air"}]}))] {
+        let mut h=MemoryHost::default();memory_build(&mut h,block);
+        memory_clear(&mut h,&"2".repeat(32),json!({"x":0,"y":1,"z":0,"x2":3,"y2":4,"z2":3,"floor_y":0}),evidence);
+        assert_eq!(prompt_json(&h,h.models.len()-1)["memory_context"]["world"]["builds"],json!([]));
+    }
+}
+#[test]
+fn legacy_recent_builds_migrate_and_new_placements_prune_tombstones() {
+    let mut h=MemoryHost::default();memory_build(&mut h,"minecraft:oak_planks");
+    let mut state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    state["recent_builds"]=state["builds"].clone();state["builds"]=json!([]);
+    state["evicted_builds"]=json!([[0,3,1,3,0,3]]);
+    h.files.insert("/data/minecraft-product.json".into(),serde_json::to_vec(&state).unwrap());
+    settle_memory(&mut h,&"1".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"inspect"}),&"2".repeat(32)).unwrap();
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state.get("recent_builds").is_none());assert_eq!(state["builds"].as_array().unwrap().len(),1);
+    // A confirmed replacement at the tombstoned location revalidates that footprint.
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"block\":\"minecraft:stone\"}"}}).to_string()}),&"2".repeat(32)).unwrap();
+    let id=h.actions.iter().rev().find(|a|a.capability=="minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done"}}).to_string()}),&"2".repeat(32)).unwrap();
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();assert_eq!(state["evicted_builds"],json!([]));
+}
+#[test]
+fn request_nudge_retains_receipts_construction_and_gaze_without_model_error_restore() {
+    let mut h=MemoryHost::default();memory_build(&mut h,"minecraft:oak_planks");
+    let id=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":"invalid"}),&"1".repeat(32)).unwrap();
+    settle_memory(&mut h,&"1".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"You're not done","owner_snapshot_json":json!({"looking_at":{"x":0,"y":1,"z":0}}).to_string()}),&"2".repeat(32)).unwrap();
+    let p=prompt_json(&h,h.models.len()-1);assert_eq!(p["active_request"],"Build a platform — owner follow-up: You're not done");
+    assert_eq!(p["construction_required"],true);assert_eq!(p["adapter_receipts_json"].as_array().unwrap().len(),1);
+    settle_memory(&mut h,&"2".repeat(32));
+    h.event(USER,"user.request",json!({"intent":"keep going","owner_snapshot_json":json!({"looking_at":null}).to_string()}),&"3".repeat(32)).unwrap();
+    let p=prompt_json(&h,h.models.len()-1);assert_eq!(p["active_request"],"Build a platform — owner follow-up: keep going");
+    assert_eq!(p["command_owner_snapshot"]["looking_at"]["y"],1);
 }
