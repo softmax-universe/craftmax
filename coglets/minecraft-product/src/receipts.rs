@@ -119,6 +119,11 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
+        for key in ["completed_cells", "completed", "completed_steps"] {
+            if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {
+                result["evidence"][key] = n.clone();
+            }
+        }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
         let (compact_args, args_hash) = if v["op"] == "actor.assign_program" && raw_args.len() > 512 {

@@ -209,13 +209,24 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
     if let Some(saved) = row.get("fill_geometry") { return saved.clone(); }
     let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
     let mut primitives = Vec::new();
-    primitive_calls(row["op"].as_str().unwrap_or(""), &args, &mut primitives);
+    let op = row["op"].as_str().unwrap_or("");
+    primitive_calls(op, &args, &mut primitives);
+    let complete = crate::receipts::receipt_complete(row);
+    let prefix = row["outcome"]["result"]["evidence"]["completed_steps"].as_u64().unwrap_or(0) as usize;
+    let mut confirmed = Vec::new();
+    if row["verified"] != false && row["outcome"]["source"] == "actor" && op == "actor.assign_program" {
+        if let Some(steps) = args["params"]["steps"].as_array() {
+            for step in steps.iter().take(prefix) {
+                if let Some(op) = step["op"].as_str() { primitive_calls(op, &step["args"], &mut confirmed); }
+            }
+        }
+    }
     Value::Array(primitives.into_iter().filter(|(op, a)| mutation_bounds(op, a).is_some()).map(|(op, a)| {
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
-        serde_json::json!({"op":op,"args":geometry})
+        serde_json::json!({"op":op,"args":geometry,"confirmed":complete || confirmed.iter().any(|(cop, ca)| *cop == op && std::ptr::eq(*ca, a))})
     }).collect())
 }
 
@@ -266,16 +277,19 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
             let previous: Vec<_> = geometry.as_array().into_iter().flatten()
-                .filter_map(|p| p["op"].as_str().map(|op| (op, &p["args"]))).collect();
+                .filter_map(|p| p["op"].as_str().map(|op| (op, &p["args"], p["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row))))).collect();
+            let evidence = &row["outcome"]["result"]["evidence"];
+            let removed_nothing = matches!(row["outcome"]["source"].as_str(), Some("actor" | "adapter")) && row["outcome"]["truncated"] != true
+                && evidence["completed_cells"].as_u64().or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
-            for (prior_op, prior_args) in previous.into_iter().rev() {
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_complete(&row) {
+            for (prior_op, prior_args, confirmed) in previous.into_iter().rev() {
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                if overlaps(prior_op, prior_args) { reopened = true; break; }
+                if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
             }
             if reopened { break; }
         }

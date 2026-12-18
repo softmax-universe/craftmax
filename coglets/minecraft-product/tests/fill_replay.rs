@@ -427,3 +427,38 @@ fn completed_secondary_parcel_cannot_be_replayed() {
     plan(&mut h, &corr, &b.to_string());
     assert_eq!(acts(&h), acted, "secondary parcel completion must survive into history");
 }
+#[test]
+fn completed_actor_prefix_remains_confirmed_after_later_failure() {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        decision(&mut h, &corr, json!([
+            {"skill":"fill_area","args_json":FILL},
+            {"skill":"goto","args_json":"{\"x\":392,\"y\":81,\"z\":11,\"r\":1}"}
+        ]));
+        let id = h.actions.last().unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"timed_out","evidence":{"completed_steps":1,"failed_step":1}}}).to_string()}), &corr).unwrap();
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "completed prefix replayed, age={age}");
+    }
+}
+
+#[test]
+fn zero_cell_clear_cannot_reopen_a_completed_floor() {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        decision(&mut h, &corr, json!([{"skill":"clear_area","args_json":"{\"x\":393,\"x2\":396,\"y\":81,\"y2\":81,\"z\":9,\"z2\":12,\"floor_y\":80}"}]));
+        assert_eq!(h.actions.last().unwrap().capability, "actor.assign_program");
+        let id = h.actions.last().unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"needs_help","evidence":{"completed_cells":0,"completed_steps":0,"skipped":[{"code":"out_of_reach"}]}}}).to_string()}), &corr).unwrap();
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "zero-cell clear reopened fill, age={age}");
+    }
+}
