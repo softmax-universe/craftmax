@@ -89,7 +89,8 @@ class FabricSandboxTest {
         var scan = (List<?>)state.get("scan");
         assertFalse(scan.isEmpty());
         assertTrue(scan.size() <= BlockScan.MAX_BLOCKS);
-        assertTrue(scan.contains(Map.of("pos",FabricBody.pos(f.target),"block","minecraft:air")));
+        // Assert a nearest cell: f.target can fall outside the bounded air window.
+        assertTrue(scan.contains(Map.of("pos",FabricBody.pos(new BlockPos(0,64,0)),"block","minecraft:air")));
         for (var row : scan) {
             var cell = (Map<?,?>)row;
             assertEquals("minecraft:air",cell.get("block"));
