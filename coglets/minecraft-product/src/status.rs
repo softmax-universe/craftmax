@@ -143,11 +143,13 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
     let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        // A confirmed dig is not construction, but it removes a trunk/foliage block the verifier
-        // would no longer see (#1089); it can only invalidate earlier evidence.
+        // A confirmed dig or standalone clear is not construction, but it removes trunk/foliage blocks the
+        // verifier would no longer see (#1089); it can only invalidate earlier evidence, never satisfy it.
         let dug = row["op"] == "mc.dig" && row["superseded"] != true
             && row["verified"] == true && receipt_complete(&row);
-        if !constructed(&row) && !dug { continue; }
+        let cleared = row["op"] == "mc.clear_area" && row["superseded"] != true
+            && row["verified"] == true && receipt_complete(&row);
+        if !constructed(&row) && !dug && !cleared { continue; }
         let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
         if dug {
             collect_tree_cells("mc.dig", &args, &mut logs, &mut leaves);
