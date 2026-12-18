@@ -186,3 +186,18 @@ fn overwritten_foliage_is_not_counted_toward_a_done_claim() {
     done(&mut h, true);
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
 }
+
+#[test]
+fn foliage_tier_outside_trunk_height_is_not_connected_to_trunk() {
+    // #1038: verifier refuses "tree foliage disconnected from trunk" for a tier above/below the trunk span.
+    for y in [81, 76] {
+        let mut h = start("Build a Christmas tree.");
+        fill(&mut h, "minecraft:spruce_log", [344,77,8], [344,80,8]);
+        leaf_tier(&mut h, 78, 2);
+        leaf_tier(&mut h, 79, 2);
+        leaf_tier(&mut h, 80, 1);
+        leaf_tier(&mut h, y, 1);
+        done(&mut h, true);
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "tier at y={y} outside trunk 77..=80");
+    }
+}
