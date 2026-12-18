@@ -55,6 +55,11 @@
       "minLength": 1,
       "maxLength": 128
     },
+    "correlation_id": {
+      "description": "Optional 32 lowercase hex chars (128-bit trace id) that links an action, its evidence and its Memory provenance. Same value as Coglet's correlation_id. Grants no permissions.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
     "action_id_or_null": {
       "oneOf": [
         {

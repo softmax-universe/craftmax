@@ -21,7 +21,9 @@ public final class ActionLog {
     public void record(long at, String session, Action a, String owner, Result r) {
         Map<String,Object> row = new LinkedHashMap<>();
         row.put("at", at); row.put("session", session); row.put("id", a.id()); row.put("helper", a.body());
-        row.put("owner", owner); row.put("op", a.op()); row.put("args", a.args()); row.put("result", r);
+        row.put("owner", owner); row.put("op", a.op());
+        if (!a.correlationId().isEmpty()) row.put("correlation_id", a.correlationId());
+        row.put("args", a.args()); row.put("result", r);
         append(row);
     }
     /** Separate server-event rows, distinguishable from terminal action records by type. */

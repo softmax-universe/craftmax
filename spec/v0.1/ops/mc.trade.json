@@ -17,6 +17,9 @@
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
     },
+    "correlation_id": {
+      "$ref": "../defs.json#/$defs/correlation_id"
+    },
     "args": {
       "oneOf": [
         {
