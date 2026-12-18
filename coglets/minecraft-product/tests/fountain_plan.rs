@@ -57,6 +57,15 @@ fn captured_two_solid_platforms_do_not_prove_water_containment() {
     assert!(!sealed(&cells,299,78,11));
 }
 #[test]
+fn recipe_guidance_preserves_requested_shape() {
+    let guidance = include_str!("../src/architecture.rs");
+    assert!(guidance.contains("For a square fountain (or when shape is unspecified)"));
+    assert!(guidance.contains("round or otherwise incompatible requests require custom geometry"));
+    let catalog = include_str!("../catalog.json");
+    assert!(catalog.contains("sealed square 7x7"));
+    assert!(catalog.contains("round or incompatible requests require custom geometry"));
+}
+#[test]
 fn invalid_or_mixed_fountain_recipe_is_rejected() {
     for a in [json!({"x":299,"y":2046,"z":11}),json!({"x":30000000,"y":77,"z":11}),
         json!({"x":299,"y":77,"z":11,"hollow":true}),json!({"x":299,"z":11})] {
