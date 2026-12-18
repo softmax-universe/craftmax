@@ -1,7 +1,9 @@
 # Issue 959: missing first fountain action (diagnostic only)
 
-Product fix, regression reproduction, CI, independent review and landing remain
-unfinished. No gate relaxation or speculative product change has been made.
+The original live turn's root cause remains unconfirmed. A source-level missing-action
+path is now reproduced and repaired offline: silent empty planner decisions used to
+settle without dispatch or a corrective model round. This is not proof that the
+historical fountain turn took that path. No latency or world gate is relaxed.
 
 ## Observed evidence
 
@@ -54,4 +56,16 @@ queries and action dispatch, then implement and red/green-test the actual fault.
 
 `node --test scripts/pip-curriculum/test/latency-gates.test.mjs`: 6 passed, 0 failed.
 These existing tests verify gate semantics only, not a fix for issue 959.
-No inline cold review was run, so no verdict telemetry was due. No PR is open.
+
+`cargo test -p craftmax-minecraft-product --test empty_plan` was run against the
+unmodified validator: both tests failed (one model round instead of two for recovery,
+one instead of three for bounded exhaustion). With the guard, both pass, as does
+the full product crate suite. Empty `{}`, null action, empty actions, thought-only
+and blank-reply drafts now use the existing three-error retry bound. Nonblank
+reply-only responses and explicit done/needs_help dispositions remain compatible.
+Older fixtures that meant to settle now explicitly request needs_help.
+
+This proves planner-contract recovery and action dispatch through MemoryHost, not
+live inference timing or Fabric geometry. Same-run raw events remain necessary to
+attribute the original latency failure. CI and independent review are recorded on
+the PR rather than inferred from these offline results.
