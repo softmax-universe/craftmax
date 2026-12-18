@@ -1,6 +1,7 @@
 //! Native actor program runners (`build_plan`, `clear_area`, `level_area`) and bounded Fabric step execution.
-use super::approach::call_with_approach;
+use super::approach::{Cell, call_with_approach_with_prior, cell_key};
 use super::*;
+use std::collections::BTreeSet;
 
 pub(super) fn deadline_s(op: &str) -> u64 {
     match op {
@@ -45,29 +46,80 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
         result["code"] = json!(code);
     }
     let mut outcome = json!({"source": "actor", "result": result});
+    bound_actor_outcome(&mut outcome);
+    outcome
+}
+
+fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
             break;
         };
         if changed.pop().is_none() {
+            // A character-bounded note can still exceed the byte budget (UTF-8
+            // or JSON escaping). Drop optional diagnostics, not progress.
+            outcome["result"]["evidence"]
+                .as_object_mut()
+                .map(|evidence| evidence.remove("last_note"));
             break;
         }
     }
-    outcome
 }
 
-fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
+fn incomplete_done_code(
+    op: &str,
+    receipt: &Value,
+    inner: &Value,
+    benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> Option<String> {
     if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
         return Some("truncated".into());
     }
+    // A fill/blueprint overlapping cells this program already placed is a
+    // self-overlap; `occupied` on any other cell is a real obstruction.
+    let self_overlap = |cell: &Value| {
+        matches!(op, "mc.fill_area" | "mc.blueprint")
+            && cell["code"].as_str() == Some("occupied")
+            && cell_key(&cell["pos"]).is_some_and(|k| prior_placed_cells.contains(&k))
+    };
     inner["evidence"]["skipped"].as_array().and_then(|skipped| {
         skipped
             .iter()
+            .filter(|cell| !self_overlap(cell))
             .filter_map(|cell| cell["code"].as_str())
             .find(|code| !benign_skips.contains(code))
             .map(str::to_owned)
     })
+}
+
+/// A `mc.place` onto a cell this program already placed is benign self-overlap.
+fn is_self_overlap_place(
+    op: &str,
+    args: &Value,
+    status: Option<&str>,
+    inner: &Value,
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> bool {
+    let occupied = match status {
+        Some("rejected") => inner["code"].as_str() == Some("occupied"),
+        Some("failed") => {
+            inner["code"].as_str() == Some("occupied")
+                || (inner["code"].as_str() == Some("interrupted")
+                    && inner["note"].as_str() == Some("occupied"))
+        }
+        _ => false,
+    };
+    occupied && op == "mc.place" && cell_key(args).is_some_and(|k| prior_placed_cells.contains(&k))
+}
+
+fn changed_cells(inner: &Value) -> impl Iterator<Item = Cell> + '_ {
+    inner["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| cell_key(&c["pos"]))
 }
 
 fn step_failure_evidence(
@@ -117,6 +169,7 @@ pub(super) async fn dispatch_checked_step(
     total_steps: usize,
     cells_changed: u64,
     benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
     action: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
@@ -131,8 +184,17 @@ pub(super) async fn dispatch_checked_step(
                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
             ));
         };
-        let result =
-            call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        let result = call_with_approach_with_prior(
+            fabric,
+            op,
+            &body,
+            args,
+            &action["id"],
+            telemetry,
+            paused,
+            prior_placed_cells,
+        )
+        .await;
         let receipt = match result {
             Ok(v) => v,
             Err(ref err) if super::is_superseded_dispatch(err) => {
@@ -166,10 +228,29 @@ pub(super) async fn dispatch_checked_step(
         break receipt;
     };
     let inner = receipt_result(&receipt);
-    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    let next_cells = cells_changed
+        + inner["evidence"]["completed"]
+            .as_u64()
+            .or_else(|| {
+                inner["evidence"]["changed"]
+                    .as_array()
+                    .map(|c| c.len() as u64)
+            })
+            .unwrap_or(0);
+    if is_self_overlap_place(
+        op,
+        args,
+        receipt_status(&receipt),
+        &inner,
+        prior_placed_cells,
+    ) {
+        return Ok((inner, cells_changed));
+    }
     match receipt_status(&receipt) {
         Some("done") => {
-            if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
+            if let Some(skip_code) =
+                incomplete_done_code(op, &receipt, &inner, benign_skips, prior_placed_cells)
+            {
                 return Err(actor_outcome(
                     "needs_help",
                     Some(&skip_code),
@@ -213,6 +294,7 @@ async fn run_steps(
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
     let mut changed = Vec::new();
+    let mut prior_placed_cells = BTreeSet::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         match dispatch_checked_step(
             &op,
@@ -222,6 +304,7 @@ async fn run_steps(
             total,
             cells_changed,
             &["already_air", "filtered"],
+            &prior_placed_cells,
             action,
             telemetry,
             paused,
@@ -230,6 +313,17 @@ async fn run_steps(
         .await
         {
             Ok((inner, next_cells)) => {
+                match op.as_str() {
+                    "mc.place" | "mc.fill_area" | "mc.blueprint" => {
+                        prior_placed_cells.extend(changed_cells(&inner));
+                    }
+                    "mc.clear_area" => {
+                        for cell in changed_cells(&inner) {
+                            prior_placed_cells.remove(&cell);
+                        }
+                    }
+                    _ => {}
+                }
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
                 }
@@ -245,6 +339,7 @@ async fn run_steps(
                     );
                 }
                 outcome["result"]["evidence"]["changed"] = json!(changed);
+                bound_actor_outcome(&mut outcome);
                 return outcome;
             }
         }
@@ -521,24 +616,71 @@ fn slice_clear_area_parcels_with_cap(
     {
         return Err("invalid_region");
     }
-    let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
     let mut parcels = Vec::new();
-    for y in (min_y..=max_y).rev() {
+    let push_parcel = |parcels: &mut Vec<(String, Value)>,
+                       x1: i64,
+                       y1: i64,
+                       z1: i64,
+                       x2: i64,
+                       y2: i64,
+                       z2: i64|
+     -> std::result::Result<(), &'static str> {
+        let mut args =
+            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y});
+        if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
+            args["blocks"] = filter.clone();
+        }
+        parcels.push(("mc.clear_area".to_string(), args));
+        if parcels.len() > MAX_AREA_PARCELS {
+            return Err("too_many_parcels");
+        }
+        Ok(())
+    };
+    if span_y <= 1 || (span_y == 2 && parcel_cap <= MAX_PARCEL_CELLS) {
+        let (chunk_x, chunk_z) = best_parcel_dims(span_x, span_z, parcel_cap);
+        for y in (min_y..=max_y).rev() {
+            let mut cx = min_x;
+            while cx <= max_x {
+                let ex = (cx + chunk_x - 1).min(max_x);
+                let mut cz = min_z;
+                while cz <= max_z {
+                    let ez = (cz + chunk_z - 1).min(max_z);
+                    push_parcel(&mut parcels, cx, y, cz, ex, y, ez)?;
+                    cz = ez + 1;
+                }
+                cx = ex + 1;
+            }
+        }
+    } else {
+        // Multi-layer clears traverse localized serpentine column stacks top-to-bottom
+        // so trees and hills finish locally instead of level-by-level.
+        let tile_max = if parcel_cap > MAX_PARCEL_CELLS { 8 } else { 12 };
+        let (tile_x, tile_z) =
+            best_parcel_dims(span_x.min(tile_max), span_z.min(tile_max), parcel_cap);
+        let mut row = 0usize;
         let mut cx = min_x;
         while cx <= max_x {
-            let ex = (cx + chunk_x - 1).min(max_x);
+            let ex = (cx + tile_x - 1).min(max_x);
+            let mut z_tiles = Vec::new();
             let mut cz = min_z;
             while cz <= max_z {
-                let ez = (cz + chunk_z - 1).min(max_z);
-                let mut args = json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "floor_y": floor_y});
-                if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
-                    args["blocks"] = filter.clone();
-                }
-                parcels.push(("mc.clear_area".to_string(), args));
-                if parcels.len() > MAX_AREA_PARCELS {
-                    return Err("too_many_parcels");
-                }
+                let ez = (cz + tile_z - 1).min(max_z);
+                z_tiles.push((cz, ez));
                 cz = ez + 1;
+            }
+            if row % 2 == 1 {
+                z_tiles.reverse();
+            }
+            row += 1;
+            for (cz, ez) in z_tiles {
+                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1)))
+                    .clamp(1, if parcel_cap > MAX_PARCEL_CELLS { 32 } else { 6 });
+                let mut top_y = max_y;
+                while top_y >= min_y {
+                    let bot_y = top_y.saturating_sub(slice_h - 1).max(min_y);
+                    push_parcel(&mut parcels, cx, bot_y, cz, ex, top_y, ez)?;
+                    top_y = bot_y - 1;
+                }
             }
             cx = ex + 1;
         }

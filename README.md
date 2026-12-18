@@ -94,6 +94,21 @@ model/owner, installed SDK schema parity or native executable are missing.
 billing, network access or native guest execution. No key is printed or passed
 in argv. Set `CRAFTMAX_SERVER_ADAPTER=paper` for Paper compatibility.
 
+Flags compose: `scripts/demo-coglet.sh --isolated --smoke` runs the headless
+gates with free loopback ports. `--isolated` (and `--smoke`) allocates all unpinned
+Deck, daemon, test-owner proxy, native Minecraft, RCON and adapter ports before
+preflight; explicit pins must be distinct, free and in 1024..65535. Port probes
+are not OS leases: another process can still claim a port between selection and
+startup. Join the printed native Minecraft endpoint, not the test-owner proxy.
+
+Interactive `--with-softmax` requires a 64-lowercase-hex `SOFTMAX_DEVICE_ID` and
+an executable file at `SOFTMAX_BRIDGE_BIN`; setting both also enables pairing.
+Validation runs before building or starting the server. The launcher owns one
+Deck/bridge process group and tears it down with the daemon and server, including
+when pairing is still pending. An unexpected daemon or paired presentation exit
+fails the run. `--smoke` ignores Softmax pairing. `--preflight` validates only;
+`--help` prints usage without starting processes.
+
 Each run creates a new private local world under
 `~/.cache/craftmax/coglet-demo/` (override `CRAFTMAX_DEMO_ROOT`), starts the native
 Command Deck at `http://127.0.0.1:25800`, and retains world/state after Ctrl-C
