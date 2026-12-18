@@ -544,8 +544,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return (BaseContainerBlockEntity)be;
     }
     /** Creative overwrite/demolition guard: a populated, locked, loot or foreign-half container is never destroyed. */
+    private BaseContainerBlockEntity creativeContainer(BlockPos p) {
+        return level().getBlockEntity(p) instanceof BaseContainerBlockEntity c ? c : null;
+    }
     String creativeContainerGuard(BlockPos p) {
-        if (container(p) == null) return null;
+        if (creativeContainer(p) == null) return null;
         List<BlockPos> parts = containerPositions(p);
         // Phase 1: finish every callback-capable custody check before touching any inventory,
         // since a later half's policy may lock or add pending loot to an earlier half.
@@ -553,13 +556,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         for (BlockPos part : parts) if (!nativeInteraction(part)) return "protected";
         // Phase 2: fail-closed inspection; emptiness last because isEmpty can unpack loot.
         for (BlockPos part : parts) {
-            BaseContainerBlockEntity c = container(part);
+            BaseContainerBlockEntity c = creativeContainer(part);
             if (c == null) return "protected";
             if (c instanceof RandomizableContainerBlockEntity random && random.getLootTable() != null) return "protected";
             if (c.isLocked() || actor() == null || !c.canOpen(actor())) return "protected";
         }
         for (BlockPos part : parts) {
-            BaseContainerBlockEntity c = container(part);
+            BaseContainerBlockEntity c = creativeContainer(part);
             if (c == null || !c.isEmpty()) return "protected";
         }
         return null;

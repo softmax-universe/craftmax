@@ -198,6 +198,23 @@ class CreativeAreaPlacementTest {
             if(mode.equals("locked")||mode.equals("loot"))verify(chest,never()).isEmpty();
         }
     }
+    @Test void creativeDemolitionAndOverwriteProtectAllNativeContainerTypes() {
+        for(var block:List.of(Blocks.FURNACE,Blocks.HOPPER,Blocks.DISPENSER,Blocks.DROPPER)) {
+            var inventory=(net.minecraft.world.level.block.entity.BaseContainerBlockEntity)
+                ((net.minecraft.world.level.block.EntityBlock)block).newBlockEntity(f.target,block.defaultBlockState());
+            when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
+            when(f.level.getBlockEntity(f.target)).thenReturn(inventory);
+            inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            for(String op:List.of("mc.dig","mc.place")) {
+                var action=new Action("native-container",op,f.body.helper.id(),10,
+                    Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt"));
+                assertEquals("protected",f.body.check(action,null),block+op);
+                inventory.clearContent();
+                assertNull(f.body.check(action,null),"empty "+block+op);
+                inventory.setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            }
+        }
+    }
     @Test void doubleChestCustodyCallbacksFinishBeforeAnyInventoryInspection() {
         var left=f.target;var right=left.east();
         var s=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,
