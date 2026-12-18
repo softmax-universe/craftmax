@@ -36,6 +36,13 @@ final class FabricNaturalResources {
     private final FabricBody body;
     private String task;
     private final Map<BlockPos,BlockState> trunk = new HashMap<>();
+    // Evidence that outlives a single action: large clears are sliced into separate
+    // parcels (one action id each), so a tree validated and partly cleared by an earlier
+    // parcel no longer looks like a tree (canopy gone, <2 logs) when a later parcel
+    // reaches its stump. Remember the validated logs and the natural leaves we cleared.
+    private static final int MEMORY_CAP = 8192;
+    private final Map<BlockPos,BlockState> validatedLogs = new HashMap<>();
+    private final Set<BlockPos> clearedLeaves = new HashSet<>();
     FabricNaturalResources(FabricBody body) {this.body=body;}
     // Never load or inspect a foreign cell. Unknown evidence denies harvesting.
     private BlockState read(BlockPos p) {
@@ -64,7 +71,7 @@ final class FabricNaturalResources {
         // This admits 2x2 trunks and branches without turning nearby buildings into trees.
         Map<BlockPos,BlockState> found=new HashMap<>();
         Deque<BlockPos> pending=new ArrayDeque<>();pending.add(target);
-        boolean leaves=false, grounded=false;
+        boolean leaves=false, grounded=false, persistentLeaf=false, remembered=false;
         while(!pending.isEmpty()) {
             BlockPos p=pending.removeFirst();
             if(found.containsKey(p))continue;
@@ -73,6 +80,7 @@ final class FabricNaturalResources {
             BlockState s=read(p);
             if(s==null || !log(s) || !treeCellSafe(p))return Map.of();
             found.put(p,s);
+            if(s.equals(validatedLogs.get(p)))remembered=true;
             BlockState below=read(p.below());
             if(below!=null && GROUND.contains(FabricBody.blockId(below).replace("minecraft:",""))
                 && s.hasProperty(BlockStateProperties.AXIS) && s.getValue(BlockStateProperties.AXIS)==Direction.Axis.Y)grounded=true;
@@ -80,18 +88,46 @@ final class FabricNaturalResources {
                 BlockPos neighbor=p.relative(d);BlockState next=read(neighbor);
                 if(next==null)return Map.of();
                 if(log(next) && !found.containsKey(neighbor))pending.addLast(neighbor);
-                if(next.hasProperty(BlockStateProperties.PERSISTENT)
-                    && FabricBody.blockId(next).endsWith("_leaves") && !next.getValue(BlockStateProperties.PERSISTENT))leaves=true;
+                if(next.hasProperty(BlockStateProperties.PERSISTENT) && FabricBody.blockId(next).endsWith("_leaves")) {
+                    if(next.getValue(BlockStateProperties.PERSISTENT))persistentLeaf=true; else leaves=true;
+                }
+                else if(next.isAir() && clearedLeaves.contains(neighbor))leaves=true;
             }
         }
-        return found.size()>=2 && grounded && leaves?found:Map.of();
+        // A tree an earlier parcel already validated may have lost its canopy/top logs
+        // since; its remembered logs stand in for the missing leaves and log count.
+        // Persistent (player-placed) leaves always veto.
+        if(persistentLeaf || !grounded)return Map.of();
+        return remembered || found.size()>=2 && leaves?found:Map.of();
     }
     void reset() {task=null;trunk.clear();}
+    private static final long MEMORY_TTL_NANOS = 10L*60*1_000_000_000L;
+    private long memoryAt;
+    void forget() {validatedLogs.clear();clearedLeaves.clear();}
+    private void expire() {
+        long now=System.nanoTime();
+        if(now-memoryAt>MEMORY_TTL_NANOS)forget();
+        memoryAt=now;
+    }
+    private void remember(Map<BlockPos,BlockState> tree) {
+        if(validatedLogs.size()+tree.size()>MEMORY_CAP)validatedLogs.clear();
+        validatedLogs.putAll(tree);
+    }
     String check(String actionId, BlockPos p, BlockState s) {
         if(!Objects.equals(task,actionId)) {task=actionId;trunk.clear();}
+        expire();
         if(log(s)) {
-            if(!s.equals(trunk.get(p)))trunk.putAll(naturalTree(p));
+            if(!s.equals(trunk.get(p))) {
+                var tree=naturalTree(p);
+                trunk.putAll(tree);
+                if(!tree.isEmpty())remember(tree);
+            }
             return s.equals(trunk.get(p)) && treeCellSafe(p)?null:"protected";
+        }
+        if(s.hasProperty(BlockStateProperties.PERSISTENT) && FabricBody.blockId(s).endsWith("_leaves")
+            && !s.getValue(BlockStateProperties.PERSISTENT) && !builtAbove(p)) {
+            if(clearedLeaves.size()>=MEMORY_CAP)clearedLeaves.clear();
+            clearedLeaves.add(p.immutable());
         }
         return builtAbove(p)?"protected":null;
     }

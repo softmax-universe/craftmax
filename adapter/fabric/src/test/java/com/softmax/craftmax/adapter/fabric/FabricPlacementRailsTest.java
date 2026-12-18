@@ -89,7 +89,7 @@ class FabricPlacementRailsTest {
             assertEquals("broken",result.code(),result.toString());
         }
         for(String kind:List.of("cabin","persistent","horizontal","guarded")) {
-            world.clear();tree();
+            world.clear();body.resources.forget();tree();
             switch(kind) {
                 case "cabin" -> world.put(f.target.east(),Blocks.OAK_PLANKS.defaultBlockState());
                 case "persistent" -> world.put(f.target.above(2).east(),Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT,true));
@@ -99,6 +99,37 @@ class FabricPlacementRailsTest {
             assertEquals("protected",body.check(action(kind,"mc.dig",f.target),null),kind);
             assertEquals(Blocks.OAK_LOG,world.get(f.target).getBlock());
         }
+    }
+    /** Leaves are not survival-diggable; the creative clear path checks them, then removes them. */
+    void clearLeaf(String id,BlockPos p) {
+        body.check(action(id,"mc.dig",p),null);
+        world.remove(p);
+    }
+    @Test void treePartlyClearedByEarlierParcelRemainsClearableByLaterParcel() {
+        f.hand.set(ItemStack.EMPTY);tree();
+        // Parcel 1 (own action id) takes the canopy and top log; the idle runner then resets.
+        clearLeaf("parcel-1",f.target.above(2).east());
+        assertEquals("broken",body.commit(action("parcel-1","mc.dig",f.target.above(2)),null,()->true).code());
+        body.resources.reset();
+        // Parcel 2 reaches a bare two-log stump with no leaves: previously "protected".
+        for(int y=1;y>=0;y--) {
+            var result=body.commit(action("parcel-2","mc.dig",f.target.above(y)),null,()->true);
+            assertEquals("broken",result.code(),result.toString());
+        }
+        // Canopy-only first parcel, then the bare trunk.
+        world.clear();tree();body.resources.forget();
+        clearLeaf("leaves-1",f.target.above(2).east());
+        body.resources.reset();
+        for(int y=2;y>=0;y--)
+            assertEquals("broken",body.commit(action("trunk-2","mc.dig",f.target.above(y)),null,()->true).code());
+        // Memory never overrides protection: a bare unvalidated trunk, or a built neighbor, stays protected.
+        world.clear();tree();body.resources.forget();world.remove(f.target.above(2).east());
+        assertEquals("protected",body.check(action("bare","mc.dig",f.target),null));
+        world.clear();tree();body.resources.forget();
+        assertEquals("broken",body.commit(action("p1","mc.dig",f.target.above(2)),null,()->true).code());
+        body.resources.reset();
+        world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
+        assertEquals("protected",body.check(action("p2","mc.dig",f.target.above(1)),null));
     }
     @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
         for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,
