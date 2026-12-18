@@ -236,8 +236,10 @@ for(const [original,artifact,artifactRef] of [
  ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
- // Preserve main's #976 fresh capture before perception/container-memory integration.
- ['d843fafa9','d1b-product-stories.jsonl','d843fafa9']
+ // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
+ ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve main's #979 fresh capture before perception/container-memory integration.
+ ['95aec5f7','d1b-product-stories.jsonl','95aec5f7']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
