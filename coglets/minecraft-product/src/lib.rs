@@ -678,9 +678,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let mut reply = decision.reply.unwrap_or_default();
             // Settle against the planner's own words: a substituted refusal line is not a completion claim.
             let planner_reply = reply.clone();
-            if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+            if matches!(decision.disposition, Some(Disposition::Done))
                 && completion_status(&job, &reply, Some(Disposition::Done)) != "answered" {
-                reply = "I cannot confirm completion from the available receipts. More work or evidence is needed.".into();
+                // Never announce completion the receipts do not back; with pending actions stay silent.
+                reply = if call.is_empty() {
+                    "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
+                } else { String::new() };
             }
             if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
@@ -688,6 +691,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
+                if name != "refine_build_details" {
+                    // A planned building is a construction obligation; the plan itself proves no work.
+                    job.construction_required = Some(true);
+                }
                 let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
                     // Scope-bound host projection is advisory, never current visibility.

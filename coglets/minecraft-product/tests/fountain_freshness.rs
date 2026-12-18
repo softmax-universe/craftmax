@@ -158,3 +158,31 @@ fn movement_needs_no_construction_evidence() {
 fn placement_dispatch_upgrades_false_obligation() {
     assert_eq!(settle_classified(FOUNTAIN, &"6".repeat(32), false, Some(false), &[place(json!([]))]), "needs_help");
 }
+
+#[test]
+fn local_plan_makes_construction_sticky() {
+    // Cold review: a plan from expand_build_brief must not let the planner later classify the build as false.
+    let mut h = MemoryHost::default();
+    let corr = "5".repeat(32);
+    h.event(USER, "user.request", json!({"intent":FOUNTAIN,"play_profile":"creative-sandbox"}), &corr).unwrap();
+    let id = h.models.last().unwrap().id.clone();
+    let d = json!({"construction_required":false,"action":{"skill":"expand_build_brief","args_json":"{}"}});
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), &corr).unwrap();
+    let id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":id,
+        "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":false}).to_string()}), &corr).unwrap();
+    let status = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap().args["status"].as_text().unwrap();
+    assert_eq!(status, "needs_help");
+}
+
+#[test]
+fn done_claim_alongside_an_action_is_not_spoken() {
+    let mut h = MemoryHost::default();
+    let corr = "4".repeat(32);
+    h.event(USER, "user.request", json!({"intent":FOUNTAIN,"play_profile":"creative-sandbox"}), &corr).unwrap();
+    let id = h.models.last().unwrap().id.clone();
+    let d = json!({"reply":"All finished!","disposition":"done","construction_required":true,
+        "action":{"skill":"query","args_json":"{\"what\":\"ground\"}"}});
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":d.to_string()}), &corr).unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("All finished!")));
+}
