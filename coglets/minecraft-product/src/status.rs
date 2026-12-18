@@ -17,6 +17,22 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
         _ => ("failed", "stopped"),
     }
 }
+/// Max times a no-construction completion claim is bounced back to the planner (#1010).
+const MAX_UNBUILT_NUDGES: u64 = 2;
+
+/// True when the planner claims completion of a construction request after only inspection
+/// (query, Stop, move receipts) and never attempted a placement. The run continues instead of
+/// settling unbuilt (#1010); attempted-but-unchanged placements keep settling as `needs_help`.
+pub(crate) fn needs_construction_nudge(job: &Job, disposition: Option<&Disposition>) -> bool {
+    let rows: Vec<Value> = job.receipts.iter().filter_map(|raw| serde_json::from_str(raw).ok()).collect();
+    job.construction_required == Some(true)
+        && !matches!(disposition, Some(Disposition::NeedsHelp))
+        && job.unbuilt_nudges < MAX_UNBUILT_NUDGES
+        && job.rounds < crate::MAX_ROUNDS
+        && !rows.is_empty()
+        && !rows.iter().any(|row| matches!(row["op"].as_str(),
+            Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")))
+}
 pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
         job.receipts
