@@ -203,7 +203,11 @@ public final class AreaWork {
             // lower side stances when furniture blocks the centre underneath;
             // all candidates still pass roam, collision and LOS checks below.
             {0,-2,0},{2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
-            {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2}
+            {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2},
+            // Narrow furnished rooms can block the centre and every two-block
+            // side stance. Adjacent lower stances remain clear of the target
+            // and still require the same collision, claim and LOS preflight.
+            {1,-2,0},{-1,-2,0},{0,-2,1},{0,-2,-1}
         };
         // A visible endpoint need not have a traversable route. Try each finite
         // candidate at most once per cell; never retry the same failed flight.
