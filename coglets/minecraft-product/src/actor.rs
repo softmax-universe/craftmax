@@ -104,6 +104,11 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
             if m.keys().any(|k| k != "dist") { return Err(bad()); }
             integer(m, "dist", 2, 8)?;
         }
+        "build_plan" if m.contains_key("fountain") => {
+            if m.len() != 1 { return Err(bad()); }
+            let steps = fountain::steps(&m["fountain"])?;
+            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
+        }
         "build_plan" if m.contains_key("bench") => {
             if m.len() != 1 { return Err(bad()); }
             let steps = bench::steps(&m["bench"])?;
