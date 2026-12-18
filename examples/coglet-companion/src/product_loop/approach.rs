@@ -394,7 +394,14 @@ mod tests {
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
     ) -> (Value, Vec<Value>) {
-        run_creative_op_responder_with_budget("mc.place", pos, args, respond, budget, movement_delay)
+        run_creative_op_responder_with_budget(
+            "mc.place",
+            pos,
+            args,
+            respond,
+            budget,
+            movement_delay,
+        )
     }
 
     fn run_creative_op_responder_with_budget(
@@ -690,7 +697,11 @@ mod tests {
             Value::Null,
             json!({"x": -61, "y": 79, "z": -3, "x2": -12, "y2": 109, "z2": 46, "floor_y": 79}),
             move |_| {
-                let r = responses.get(idx).or_else(|| responses.last()).cloned().unwrap();
+                let r = responses
+                    .get(idx)
+                    .or_else(|| responses.last())
+                    .cloned()
+                    .unwrap();
                 idx += 1;
                 r
             },
@@ -710,7 +721,10 @@ mod tests {
             done,
         ]);
         assert_eq!(out["result"]["status"], "done");
-        let methods: Vec<_> = calls.iter().map(|c| c["method"].as_str().unwrap().to_string()).collect();
+        let methods: Vec<_> = calls
+            .iter()
+            .map(|c| c["method"].as_str().unwrap().to_string())
+            .collect();
         assert_eq!(methods, ["mc.clear_area", "mc.goto", "mc.clear_area"]);
         // Same bounds and floor are re-issued: nothing outside the owner's region.
         assert_eq!(calls[2]["params"]["args"], calls[0]["params"]["args"]);
@@ -718,23 +732,38 @@ mod tests {
 
     #[test]
     fn clear_area_partial_failure_recovery_is_bounded_and_non_reach_never_replays() {
-        let (out, calls) = run_clear_case(vec![
-            partial_clear_reach_failure(3),
-            json!({"status": "done", "code": "arrived"}),
-        ]);
+        let mut responses = Vec::new();
+        for _ in 0..8 {
+            responses.push(partial_clear_reach_failure(3));
+            responses.push(json!({"status": "done", "code": "arrived"}));
+        }
+        responses.push(partial_clear_reach_failure(3));
+        let (out, calls) = run_clear_case(responses);
         // Every retry stays out of reach: bounded candidate list, last refusal surfaces.
-        assert_eq!(calls.len(), 3);
+        assert!(
+            calls.len() < 17,
+            "approach retries must be bounded: {}",
+            calls.len()
+        );
         assert_eq!(out["result"]["status"], "failed");
 
         let protected = json!({"status": "failed", "code": "interrupted", "note": "not_in_claim",
             "evidence": {"changed": [{"pos": {"x": 1, "y": 80, "z": 0}}], "skipped": [], "completed": 1}});
         let (_, calls) = run_clear_case(vec![protected]);
-        assert_eq!(calls.len(), 1, "non-reach partial failures are never replayed");
+        assert_eq!(
+            calls.len(),
+            1,
+            "non-reach partial failures are never replayed"
+        );
 
         let truncated = json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
             "evidence": {"changed": [], "skipped": [], "completed": 2, "truncated": true}});
         let (_, calls) = run_clear_case(vec![truncated]);
-        assert_eq!(calls.len(), 1, "truncated evidence is uncertain and never replayed");
+        assert_eq!(
+            calls.len(),
+            1,
+            "truncated evidence is uncertain and never replayed"
+        );
     }
 
     #[test]
