@@ -68,14 +68,14 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
     for (skill, args, code) in [("stop", "{}", "stopped"), ("query", "{\"what\":\"ground\"}", "queried")] {
         let id = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({
-            "construction_required":true,"action":{"skill":skill,"args_json":args}}).to_string()}), &corr).unwrap();
+            "construction_required":true,"completion_requirements":[],"action":{"skill":skill,"args_json":args}}).to_string()}), &corr).unwrap();
         let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
         h.event(BODY, "body.receipt", json!({"action_id":id,
             "outcome_json":json!({"source":"adapter","result":{"status":"done","code":code}}).to_string()}), &corr).unwrap();
     }
     let reports = |h: &MemoryHost| h.actions.iter().filter(|a| a.capability == "product.report").count();
     let before = (h.models.len(), reports(&h));
-    let done = json!({"reply":"The tree is already there.","action":null,"disposition":"done","construction_required":true});
+    let done = json!({"reply":"The tree is already there.","action":null,"disposition":"done","construction_required":true,"completion_requirements":[]});
     let id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":done.to_string()}), &corr).unwrap();
     assert_eq!(h.models.len(), before.0 + 1, "a no-construction done claim must re-plan");
@@ -98,7 +98,8 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
         if h.actions.iter().rev().find(|a| a.capability == "product.report").is_some_and(|a| a.args["status"].as_text() != Some("planning")) { break; }
     }
     let last = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
-    // The tree gate (#987) refuses a done claim with no confirmed trunk; either way it is not `done`.
+    // The tree-foliage gate (#987) may refuse the unchanged claim before it settles as needs_help;
+    // either way it never settles as done.
     assert!(matches!(last.args["status"].as_text(), Some("needs_help" | "refused")), "{:?}", last.args["status"]);
     assert!(reports(&h) > before.1);
 }
