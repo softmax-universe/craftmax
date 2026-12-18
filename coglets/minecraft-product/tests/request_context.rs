@@ -67,7 +67,7 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
     let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &first).unwrap();
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &first).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"disposition\":\"needs_help\"}"}), &first).unwrap();
     for (i, intent) in ["Proceed.", "Please proceed", "Yes, please continue", "Build a new tower"].iter().enumerate() {
         let corr = format!("{:032x}", i + 2);
         h.event(USER, "user.request", json!({"intent":intent,"owner_snapshot_json":"{}"}), &corr).unwrap();
@@ -81,7 +81,7 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
             assert_eq!(p["adapter_receipts_json"], json!([]));
         }
         let req = h.models.last().unwrap().id.clone();
-        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &corr).unwrap();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"disposition\":\"needs_help\"}"}), &corr).unwrap();
     }
     h.event(USER, "host.cancel", json!({}), &first).unwrap();
     h.event(USER, "user.request", json!({"intent":"Yes"}), &"9".repeat(32)).unwrap();

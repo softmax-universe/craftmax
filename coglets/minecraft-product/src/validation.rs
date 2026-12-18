@@ -24,6 +24,10 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    if call.is_empty() && decision.disposition.is_none()
+        && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
+        return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
+    }
     Ok((decision, call))
 }
 
