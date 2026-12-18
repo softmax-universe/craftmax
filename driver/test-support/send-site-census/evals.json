@@ -4299,6 +4299,14 @@
       }
     ]
   },
+  "evals/graders/server-events.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a8b82712ac62f662d1502bf3c44936cdcf8f99dedf1fdb5af90e8c16758e51e8",
+    "callsSignature": "d7050d3317a670a0e68bb8cda24227abb8f5f92fcbb7cac2442b07067ff58d58",
+    "callCount": 52,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/jobs/spawn-position.mjs": {
     "classification": "fixture-only",
     "executableSignature": "bf8c712b654d1534fbebdfb1b200949fbf2c78822d546420ac69b48cf27f4d6a",
