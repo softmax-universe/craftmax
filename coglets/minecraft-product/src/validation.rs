@@ -24,6 +24,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    fountain_window(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
@@ -121,4 +122,37 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// The independent small-build audit refuses any solid cell on the outer face of
+/// its window around the grounded gaze: x/z from gaze-4 to gaze+11, and y at
+/// gaze+12. A fountain that touches that face fails verification no matter how
+/// good the basin is, so reject such placements before dispatch (#983).
+fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let coord = |k: &str| gaze[k].as_i64();
+    let (Some(gx), Some(gy), Some(gz)) = (coord("x"), coord("y"), coord("z")) else { return Ok(()); };
+    if !text.contains("fountain") { return Ok(()); }
+    let (x, y, z) = ((gx - 3, gx + 10), (gy + 1, gy + 11), (gz - 3, gz + 10));
+    let solid = |a: &Value| !matches!(a["block"].as_str(), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"));
+    let check = |op: &str, a: &Value| -> Result<(), String> {
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
+        let n = |k: &str| a[k].as_i64();
+        let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
+        let (bx, by, bz) = (n("x2").unwrap_or(ax), n("y2").unwrap_or(ay), n("z2").unwrap_or(az));
+        let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
+        if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
+        Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
+            (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
+            ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
+    };
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                check(step["op"].as_str().unwrap_or(""), &step["args"])?;
+            }
+        } else { check(op, args)?; }
+    }
+    Ok(())
 }
