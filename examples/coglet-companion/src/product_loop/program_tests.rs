@@ -483,7 +483,14 @@ fn dispatch_checked_step_retries_after_rate_limited_without_aborting() {
                 let result = if calls == 1 {
                     json!({"status": "rejected", "code": "rate_limited", "evidence": {"retry_after_ms": 10}})
                 } else {
-                    json!({"status": "done", "code": "area_cleared", "evidence": {"completed": 3}})
+                    json!({"status": "done", "code": "area_cleared", "evidence": {
+                        "completed": 3,
+                        "changed": ([(0, 0), (0, 1), (1, 0)].map(|(cell_x, cell_z)| json!({
+                            "pos": {"x": cell_x, "y": 86, "z": cell_z},
+                            "from": "minecraft:stone", "to": "minecraft:air"
+                        }))),
+                        "skipped": [{"pos": {"x": 1, "y": 86, "z": 1}, "code": "already_air"}]
+                    }})
                 };
                 ws.send(tokio_tungstenite::tungstenite::Message::Text(
                     json!({"jsonrpc": "2.0", "id": id, "result": result})

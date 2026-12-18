@@ -132,6 +132,7 @@ pub(super) async fn dispatch_checked_step(
     fabric: &Fabric,
 ) -> std::result::Result<(Value, u64), Value> {
     let mut attempt = 0u8;
+    let mut cells_changed = cells_changed;
     let receipt = loop {
         let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
             return Err(actor_outcome(
@@ -140,8 +141,9 @@ pub(super) async fn dispatch_checked_step(
                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
             ));
         };
-        let result =
+        let (result, confirmed_cells) =
             call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        cells_changed = cells_changed.saturating_add(confirmed_cells);
         let receipt = match result {
             Ok(v) => v,
             Err(ref err) if super::is_superseded_dispatch(err) => {
@@ -175,7 +177,7 @@ pub(super) async fn dispatch_checked_step(
         break receipt;
     };
     let inner = receipt_result(&receipt);
-    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    let next_cells = cells_changed;
     match receipt_status(&receipt) {
         Some("done") => {
             if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {

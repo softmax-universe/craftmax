@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- Companion recovery regressions: `cargo test --release --locked -p craftmax-coglet-companion product_loop::approach`; build real pinned guests with `examples/coglet-companion/build.sh` first, and avoid overlapping Cargo commands on one target directory.
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
