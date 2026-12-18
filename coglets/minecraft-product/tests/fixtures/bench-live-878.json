@@ -1,0 +1,494 @@
+{
+  "headSha": "0a8ab2ba9dd3ee56bb6c3b5ee651e50676f5a1d1",
+  "trainSha": "01e9b71d4a2ecc81de9722757d7d93cfeb6b513f",
+  "runId": "2026-12-17T10-57-11.651Z",
+  "observation": {
+    "identity": {
+      "worldId": "file:///home/ubuntu/bench-878-evidence/live-runs/2026-12-17T10-57-11.651Z/server",
+      "episode": "park-bench",
+      "runId": "3210ef37-43fb-4d30-96b7-38cb4cb14521",
+      "body": "h_bdfd452e12f24486977339756d86403d",
+      "serverSession": "30b04077-7c0c-40bf-94bf-5e4651ee62c5",
+      "sceneId": "live-park-bench-geometry"
+    },
+    "at": 1797505064555,
+    "scans": [
+      {
+        "at": 1797505053641,
+        "cellCount": 550,
+        "nonAir": []
+      },
+      {
+        "at": 1797505064553,
+        "cellCount": 550,
+        "nonAir": [
+          {
+            "pos": {
+              "x": 247,
+              "y": 77,
+              "z": 7
+            },
+            "block": "minecraft:oak_log"
+          },
+          {
+            "pos": {
+              "x": 247,
+              "y": 77,
+              "z": 8
+            },
+            "block": "minecraft:oak_log"
+          },
+          {
+            "pos": {
+              "x": 247,
+              "y": 78,
+              "z": 7
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 247,
+              "y": 78,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 247,
+              "y": 79,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 248,
+              "y": 78,
+              "z": 7
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 248,
+              "y": 78,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 248,
+              "y": 79,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 249,
+              "y": 78,
+              "z": 7
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 249,
+              "y": 78,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 249,
+              "y": 79,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 250,
+              "y": 77,
+              "z": 7
+            },
+            "block": "minecraft:oak_log"
+          },
+          {
+            "pos": {
+              "x": 250,
+              "y": 77,
+              "z": 8
+            },
+            "block": "minecraft:oak_log"
+          },
+          {
+            "pos": {
+              "x": 250,
+              "y": 78,
+              "z": 7
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 250,
+              "y": 78,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "pos": {
+              "x": 250,
+              "y": 79,
+              "z": 8
+            },
+            "block": "minecraft:oak_planks"
+          }
+        ]
+      }
+    ]
+  },
+  "gates": {
+    "passed": true,
+    "latency": {
+      "submit_to_first_reply_ms": 379,
+      "submit_to_first_action_ms": 2991
+    },
+    "spin": {
+      "redundant": 1,
+      "longestRun": 1
+    },
+    "zombieGoalResurrections": 0,
+    "budget": {
+      "submit_to_first_reply_ms": 8000,
+      "submit_to_first_action_ms": 20000,
+      "maxRedundantQuerySpin": 2
+    },
+    "defects": []
+  },
+  "receipts": [
+    {
+      "seq": 52,
+      "op": "mc.query",
+      "result": {
+        "code": "queried",
+        "evidence": {
+          "clear": false,
+          "what": "clear_path"
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 76,
+      "op": "mc.query",
+      "result": {
+        "code": "queried",
+        "evidence": {
+          "ground": {
+            "block": "minecraft:stone",
+            "pos": {
+              "x": 0,
+              "y": 76,
+              "z": 2
+            }
+          },
+          "what": "ground"
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 118,
+      "op": "mc.place",
+      "result": {
+        "code": "out_of_reach",
+        "evidence": {},
+        "note": "block rule refused",
+        "status": "rejected"
+      }
+    },
+    {
+      "seq": 120,
+      "op": "mc.goto",
+      "result": {
+        "code": "arrived",
+        "evidence": {
+          "pos": {
+            "x": 247,
+            "y": 80,
+            "z": 7
+          }
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 123,
+      "op": "mc.place",
+      "result": {
+        "code": "placed",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 247,
+                "y": 77,
+                "z": 7
+              },
+              "to": "minecraft:oak_log"
+            }
+          ],
+          "held": null
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 125,
+      "op": "mc.place",
+      "result": {
+        "code": "out_of_reach",
+        "evidence": {},
+        "note": "block rule refused",
+        "status": "rejected"
+      }
+    },
+    {
+      "seq": 130,
+      "op": "mc.goto",
+      "result": {
+        "code": "arrived",
+        "evidence": {
+          "pos": {
+            "x": 249,
+            "y": 79,
+            "z": 7
+          }
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 132,
+      "op": "mc.place",
+      "result": {
+        "code": "placed",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 250,
+                "y": 77,
+                "z": 7
+              },
+              "to": "minecraft:oak_log"
+            }
+          ],
+          "held": null
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 135,
+      "op": "mc.place",
+      "result": {
+        "code": "placed",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 247,
+                "y": 77,
+                "z": 8
+              },
+              "to": "minecraft:oak_log"
+            }
+          ],
+          "held": null
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 137,
+      "op": "mc.place",
+      "result": {
+        "code": "placed",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 250,
+                "y": 77,
+                "z": 8
+              },
+              "to": "minecraft:oak_log"
+            }
+          ],
+          "held": null
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 143,
+      "op": "mc.fill_area",
+      "result": {
+        "code": "area_filled",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 250,
+                "y": 78,
+                "z": 7
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 249,
+                "y": 78,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 249,
+                "y": 78,
+                "z": 7
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 248,
+                "y": 78,
+                "z": 7
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 250,
+                "y": 78,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 248,
+                "y": 78,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 247,
+                "y": 78,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 247,
+                "y": 78,
+                "z": 7
+              },
+              "to": "minecraft:oak_planks"
+            }
+          ],
+          "completed": 8,
+          "held": null,
+          "skipped": []
+        },
+        "note": "",
+        "status": "done"
+      }
+    },
+    {
+      "seq": 148,
+      "op": "mc.fill_area",
+      "result": {
+        "code": "area_filled",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 247,
+                "y": 79,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 248,
+                "y": 79,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 249,
+                "y": 79,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            },
+            {
+              "from": "minecraft:air",
+              "pos": {
+                "x": 250,
+                "y": 79,
+                "z": 8
+              },
+              "to": "minecraft:oak_planks"
+            }
+          ],
+          "completed": 4,
+          "held": null,
+          "skipped": []
+        },
+        "note": "",
+        "status": "done"
+      }
+    }
+  ]
+}

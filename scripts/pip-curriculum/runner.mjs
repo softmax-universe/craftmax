@@ -5,8 +5,16 @@ import { selectEpisodes } from './curriculum.mjs';
 import { liveGates } from './scorecard.mjs';
 import { perturb, validateConfig, gazeFor, OWNS_TURN, verifyCoordination } from './perturbations.mjs';
 
-export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
-  const end = Date.now() + timeoutMs;
+// `progress` (optional) returns a token that changes whenever the observed work
+// advances (e.g. a new action receipt). While the token keeps changing the
+// deadline slides forward by `timeoutMs`, so a long but actively progressing
+// build is not failed as a stall; `maxMs` is the absolute cap from the start.
+// A progressing build may outlast the stall budget many times over (L2 hallway clears and
+// fills in 96-cell parcels), so the absolute cap is generous; stalls still fail at `timeoutMs`.
+export const PROGRESS_CAP_FACTOR = 10;
+export async function until(fn, { signal, timeoutMs = 180000, progress, maxMs = timeoutMs * (progress ? PROGRESS_CAP_FACTOR : 3) } = {}) {
+  const begin = Date.now();
+  let end = begin + timeoutMs, seen = progress?.();
   let first = true;
   const expired = () => Error('Observation timed out; action not retried');
   for (;;) {
@@ -21,6 +29,10 @@ export async function until(fn, { signal, timeoutMs = 180000 } = {}) {
       if (error.name !== 'TimeoutError' && error.code !== 'ETIMEDOUT') throw error;
     }
     signal?.throwIfAborted();
+    if (!value && progress) {
+      const token = progress();
+      if (token !== seen) { seen = token; end = Math.max(end, Math.min(begin + maxMs, Date.now() + timeoutMs)); }
+    }
     if (timeoutMs > 0 && Date.now() >= end) throw expired();
     if (value) return value;
     const remaining = end - Date.now();
@@ -131,11 +143,13 @@ export async function run(options, config = {}) {
       return admission;
     },
     async settle(before) {
-      return ctx.wait(async () => {
+      // A helper that is still busy and keeps emitting action receipts is working,
+      // not stalled: slide the observation deadline (bounded by PROGRESS_CAP_FACTOR x the budget).
+      return until(async () => {
         const o = await ctx.observe();
         const replies = o.chat?.filter(m => m.role === 'cogent' && !before.has(m.id));
         return !o.status.busy && replies?.length ? { overview: o, replies } : false;
-      });
+      }, { signal, timeoutMs: options.timeoutMs, progress: () => episodeActions.length });
     },
   };
   let status = 'completed';
