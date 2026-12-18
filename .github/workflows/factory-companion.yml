@@ -1,26 +1,5 @@
 name: Native Factory companion
 on:
-  merge_group:
-  pull_request:
-    paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'scripts/coglet_pin.py'
-      - 'examples/flightdeck/**'
-      - 'scripts/softmax-pip.mjs'
-      - 'examples/coglet-companion/**'
-      - 'examples/voice-companion/**'
-      - 'coglets/**'
-      - 'connector/**'
-      - 'driver/**'
-      - 'adapter/**'
-      - 'spec/**'
-      - 'minds/**'
-      - 'skills/**'
-      - 'demo/jdk.sh'
-      - 'demo/server.sh'
-      - 'demo/validate-bind.py'
-      - '.github/workflows/factory-companion.yml'
   push:
     branches: [main]
     paths:

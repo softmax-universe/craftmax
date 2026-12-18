@@ -65,6 +65,7 @@ export interface OpArgsMap {
   "mc.till_sow": { "seed": string; "x": number; "y": number; "z": number; };
   "mc.torch": { "force"?: boolean; };
   "mc.trade": ({ "mode": "list"; } | { "expected": { "get": { "count": number; "item": string; }; "give": Array<{ "count": number; "item": string; }>; "index": number; "remaining": number; }; "index": number; "mode": "buy"; "times": 1; });
+  "mc.vein_mine": { "expectedBlock"?: string; "max"?: number; "radius"?: number; "x": number; "y": number; "z": number; };
   "mc.view_container": { "x": number; "y": number; "z": number; };
   "menu.open": Omit<WireMenuArgs, "title" | "items"> & { title: ApprovedMenuTitle; items: ApprovedMenuItem[] };
   "villager.look": { "target": (string | string); };
@@ -108,6 +109,7 @@ export interface OpDoneEvidenceMap {
   "mc.till_sow": { "pos": { "x": number; "y": number; "z": number; }; "seed": string; };
   "mc.torch": ({ "placed": true; "pos": { "x": number; "y": number; "z": number; }; } | { "placed": false; "pos"?: { "x": number; "y": number; "z": number; }; });
   "mc.trade": { "delta": Array<{ "count": (number | number); "item": string; }>; "mode": "list" | "buy"; "offers": Array<{ "get": { "count": number; "item": string; }; "give": Array<{ "count": number; "item": string; }>; "index": number; "remaining": number; }>; };
+  "mc.vein_mine": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "held": ({ "count": number; "item": string; } | null); };
   "mc.view_container": { "items": Array<{ "count": number; "item": string; "slot": number; }>; };
   "menu.open": { "slots": number; };
   "villager.look": Record<string, never>;
@@ -151,6 +153,7 @@ export interface OpDoneCodeMap {
   "mc.till_sow": "sown";
   "mc.torch": "lit";
   "mc.trade": "traded";
+  "mc.vein_mine": "vein_mined";
   "mc.view_container": "container_viewed";
   "menu.open": "menu_opened";
   "villager.look": "looked";
@@ -168,7 +171,7 @@ export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
   | { status: "timed_out"; code: "deadline"; note: string; evidence: ResultEvidence }
   : never;
 
-export type HelloParams = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "token"?: string; "version": string; };
+export type HelloParams = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "policyRevision"?: string; "token"?: string; "version": string; };
 export type HelloResult = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "limits": { "actions_per_s_body": number; "actions_per_s_connection": number; "deadline_s_max": number; "reply_chars": { "adult": number; "minor": number; }; "scan_radius_max": number; "state_bytes_max": number; "state_per_s_max": number; }; "server": string; "session"?: string; "version": "0.1"; };
 export interface EventDataMap {
   "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "creative"?: boolean; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "max_helpers_per_owner"?: number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; "presence_epoch"?: string; "stop_epoch"?: string; }; "pos": { "x": number; "y": number; "z": number; }; };

@@ -11,8 +11,10 @@ test('CI evals checkout retains original objects for historical evidence, withou
  const workflow=parse(fs.readFileSync(new URL('.github/workflows/demo.yml',root),'utf8'));
  const checkout=workflow.jobs['evals-unit'].steps.find(s=>s.uses?.startsWith('actions/checkout@'));
  assert.equal(checkout.with['fetch-depth'],0);
- const filter=workflow.jobs.changes.steps.find(s=>s.id==='filter').run;
- assert.match(filter,/full_suite=\$\(has_match '\^demo\/story-shards/,'only scheduler edits opt PRs into full Paper phases');
+ for(const heavy of ['paper-smoke','paper-conformance-shard','story-shard','story-comparison','regression-gate-physical','fabric-26-4-smoke'])
+  assert.equal(workflow.jobs[heavy],undefined,`PR demo.yml must stay Paper-free: ${heavy}`);
+ const soak=parse(fs.readFileSync(new URL('.github/workflows/paper-soak.yml',root),'utf8'));
+ assert.equal(soak.on.pull_request,undefined);assert.equal(soak.on.merge_group,undefined);
 });
 test('D1 retains main quickstart requalification separately with its actual source identity',()=>{
  const path='docs/evidence/reply-filter/d1-main-3458af5-product-stories.jsonl';

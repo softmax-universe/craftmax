@@ -260,6 +260,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setYBodyRot(yaw); entity.setXRot(pitch);
     }
     @Override public SurvivalWork.Port survival() { return survivalPort.enabled() ? survivalPort : null; }
+    @Override public RecipeWork.Port recipes() { return runtime.operations.contains("mc.smelt") ? new FabricSmelting(this) : null; }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
     @Override public void stopNavigation() { navigation.stop(); if(reflexes!=null)reflexes.clear(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }

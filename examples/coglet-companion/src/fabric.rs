@@ -99,7 +99,8 @@ impl Fabric {
             let mut n = 0u64;
             let mut pending = std::collections::BTreeMap::new();
             let mut captures = std::collections::BTreeMap::new();
-            let mut operations = std::collections::BTreeMap::<String, String>::new();
+            let mut operations =
+                std::collections::BTreeMap::<String, (String, Value, Value)>::new();
             loop {
                 tokio::select! {
                     call = async {
@@ -163,11 +164,12 @@ impl Fabric {
                         let id = format!("daemon-{}-{n}",std::process::id());
                         let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
                         // Sync the dispatch attempt before crossing the adapter boundary.
-                        let recorded=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("dispatch-attempt",&json!(id),&json!(method),Value::Null,"daemon",Value::Null));
+                        let (call_body, call_args) = (params["body"].clone(), params["args"].clone());
+                        let recorded=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace_call("dispatch-attempt",&json!(id),&json!(method),Value::Null,"daemon",Value::Null,&call_body,&call_args));
                         if recorded.is_err() {let _=reply.send(Err("trace unavailable; not dispatched".into()));continue;}
                         if reply.is_closed() || tokio::time::Instant::now() >= deadline { continue; }
                         if let Some(capture)=capture { captures.insert(id.clone(),capture); }
-                        operations.insert(id.clone(),method);
+                        operations.insert(id.clone(),(method,call_body,call_args));
                         if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                             let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
                         }
@@ -186,9 +188,9 @@ impl Fabric {
                                                 t.publish_undo(&events);
                                             }
                                         }
-                                        let op=operations.remove(id).unwrap_or_default();
+                                        let (op,call_body,call_args)=operations.remove(id).unwrap_or((String::new(),Value::Null,Value::Null));
                                         let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
-                                        let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace("result",&json!(id),&json!(op),status,"adapter",v.clone()));
+                                        let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace_call("result",&json!(id),&json!(op),status,"adapter",v.clone(),&call_body,&call_args));
                                         let _ = reply.send(saved.map(|_|v));
                                     }
                                 } else {

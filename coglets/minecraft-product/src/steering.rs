@@ -157,10 +157,11 @@ pub(super) fn apply_steer<H: Host>(
         job.active_request = job.intent.clone();
     }
     s.goal = Some(job.active_request.clone());
-    if !nudge || snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { s.goal_snapshot = snapshot.clone(); }
+    let adopt_gaze = !nudge || adopt_nudge_gaze(s.goal_snapshot.as_ref(), snapshot.as_ref());
+    if adopt_gaze { s.goal_snapshot = snapshot.clone(); }
     s.goal_receipts = job.receipts.clone();
     world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
-    if !nudge || snapshot.as_ref().is_some_and(|s| !s["looking_at"].is_null()) { job.command_owner_snapshot = snapshot; }
+    if adopt_gaze { job.command_owner_snapshot = snapshot; }
     job.concierge_reply = concierge_reply(e)?;
     if job.concierge_reply.is_none() && !additive && !confirmation && superseded_cancellable_flight
         && !(tentative_push && goal_stack::looks_like_question(adjustment))
@@ -175,11 +176,17 @@ pub(super) fn apply_steer<H: Host>(
         }
     }
     job.queue.clear();
+    concurrent::clear_pending(&mut job);
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
     job.concierge_pending = false;
     job.last_reply = None;
-    if job.flight.is_none() {
+    let survey = job.flight.as_ref().is_some_and(|f| f.survey);
+    if survey && !additive && !confirmation {
+        if let Some(f) = job.flight.as_mut() { f.superseded = true; }
+        if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
+    }
+    if job.flight.as_ref().is_none_or(|f| f.survey || (f.op == "actor.assign_program" && !f.from_suspended && !nudge)) {
         request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
     }
     report(ctx, &job, "steering")?;
@@ -211,4 +218,13 @@ mod additive_steering_tests {
             assert!(!additive_steering(text), "{text}");
         }
     }
+}
+/// A follow-up nudge ("You're not done") must not re-anchor the build on a new gaze:
+/// by then the owner is usually looking at the half-built structure itself, so adopting
+/// that gaze shifts the fountain audit window away from the grounded gaze the independent
+/// small-build audit measures and the rim lands on its outer face ("build exceeds audit
+/// clearance"). Only adopt a nudge gaze when no grounded gaze was retained yet.
+pub(super) fn adopt_nudge_gaze(current: Option<&Value>, incoming: Option<&Value>) -> bool {
+    let grounded = |v: Option<&Value>| v.is_some_and(|s| !s["looking_at"].is_null());
+    grounded(incoming) && !grounded(current)
 }

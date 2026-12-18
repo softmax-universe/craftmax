@@ -73,6 +73,55 @@ class RoofClearTest {
     }
     static net.minecraft.world.phys.Vec3 nativePos(Vec3 p){return new net.minecraft.world.phys.Vec3(p.x(),p.y(),p.z());}
     @AfterEach void cleanup() throws Exception {f.cleanup();}
+    @Test void fillsLastCeilingCellBesideFurnitureInNarrowRoom() {
+        // #1090: completed shell occludes upper/level stances, furniture
+        // blocks the center below, and two-block side offsets hit the walls.
+        for (int x=388;x<=392;x++) for (int z=6;z<=10;z++) {
+            blocks.put(new BlockPos(x,74,z),Blocks.OAK_PLANKS.defaultBlockState());
+            blocks.put(new BlockPos(x,77,z),Blocks.OAK_PLANKS.defaultBlockState());
+            blocks.put(new BlockPos(x,78,z),Blocks.OAK_PLANKS.defaultBlockState());
+            if (x==388 || x==392 || z==6 || z==10)
+                for (int y=75;y<=76;y++) blocks.put(new BlockPos(x,y,z),Blocks.OAK_PLANKS.defaultBlockState());
+        }
+        blocks.remove(new BlockPos(390,77,8));
+        blocks.put(new BlockPos(390,75,8),Blocks.OAK_PLANKS.defaultBlockState());
+        blocks.remove(new BlockPos(389,75,6));
+        blocks.remove(new BlockPos(389,76,6));
+        pose.set(new Vec3(387.5,79,8.5));
+        var work=new AreaWork(f.body,new Action("ceiling","mc.fill_area",f.body.helper.id(),60,
+            Map.of("x",390,"y",77,"z",8,"x2",390,"y2",77,"z2",8,"block","minecraft:oak_planks")));
+        Result result=null;
+        for (int tick=0;tick<1200 && result==null;tick++) {
+            result=work.tick(tick*50L,()->true);
+            clearInvocations(f.f.entity,f.f.level,f.runtime,f.player);
+        }
+        assertNotNull(result);
+        assertEquals("area_filled",result.code(),result.toString());
+        assertEquals(1,result.evidence().get("completed"));
+    }
+    @Test void fillsTwoEnclosedUpperStoriesFromInsideTheRoomBelow() {
+        // #1090: exercise production reach/collision and AreaWork, not a
+        // predicate that simply declares one selected endpoint reachable.
+        for (int y : List.of(73,81))
+            for (int x=386;x<=394;x++) for (int z=6;z<=10;z++)
+                blocks.put(new BlockPos(x,y,z),Blocks.OAK_PLANKS.defaultBlockState());
+        for (int y=74;y<=80;y++) for (int x=386;x<=394;x++) for (int z=6;z<=10;z++)
+            if (x==386 || x==394 || z==6 || z==10)
+                blocks.put(new BlockPos(x,y,z),Blocks.OAK_PLANKS.defaultBlockState());
+        pose.set(new Vec3(388.5,77,8.5));
+        for (int y : List.of(77,80)) {
+            var work=new AreaWork(f.body,new Action("story-"+y,"mc.fill_area",f.body.helper.id(),60,
+                Map.of("x",388,"y",y,"z",7,"x2",392,"y2",y,"z2",9,"block","minecraft:oak_planks")));
+            Result result=null;
+            for (int tick=0;tick<1200 && result==null;tick++) {
+                result=work.tick(tick*50L,()->true);
+                clearInvocations(f.f.entity,f.f.level,f.runtime,f.player);
+            }
+            assertNotNull(result);
+            assertEquals("area_filled",result.code(),result.toString());
+            assertEquals(15,result.evidence().get("completed"));
+        }
+    }
     @Test void hypotheticalAndActualReachShareEyeHeightAndFirstHitChecks() {
         blocks.put(new BlockPos(0,68,0),Blocks.SPRUCE_PLANKS.defaultBlockState());
         var dig=new Action("eye","mc.dig",f.body.helper.id(),60,Map.of("x",0,"y",68,"z",0));

@@ -434,9 +434,9 @@
   },
   "driver/conformance/claim-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "701a70088639a18d82ba0a202f4b9627114aa8e6279b9b53060b70fba1916716",
-    "callsSignature": "3e422238bd1a40ef5b9c24473670f4e387e28541ccc47a55b0269d2eabe40786",
-    "callCount": 11,
+    "executableSignature": "91529204b24abc5648fb4f10acb09b04953b5bc86718560d1b78bddb8dbdb69c",
+    "callsSignature": "214adbaef37f50c2a7ff8f88edf2199c9dbf5e1440a8f5268d4b37792a1eecef",
+    "callCount": 15,
     "sendSites": [],
     "imports": [
       {
