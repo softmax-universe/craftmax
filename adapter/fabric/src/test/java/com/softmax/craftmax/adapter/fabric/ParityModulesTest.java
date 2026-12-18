@@ -16,6 +16,9 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -398,5 +401,81 @@ class ParityModulesTest {
     @Test void mobileVillagerTasksCancelOnDisconnectAndKill() throws Exception {
         villager(true);assertNull(villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)));var w=r.villagers.villagers.get("h_villager");assertEquals("v",w.runner.activeId());
         r.closed(session);assertNull(w.runner.activeId());r.connection=session;assertNull(villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)));r.kill("all",true);assertNull(w.runner.activeId());assertEquals("killed",villagerAct("villager.say_local",Map.of("text","No")).code());
+    }
+
+    /** Mutable world over the mocked level; unset cells read as air. */
+    Map<BlockPos,BlockState> world(){
+        var w=new HashMap<BlockPos,BlockState>();
+        when(f.level.getBlockState(any())).thenAnswer(i->w.getOrDefault((BlockPos)i.getArgument(0),Blocks.AIR.defaultBlockState()));
+        when(f.level.setBlock(any(),any(),anyInt())).thenAnswer(i->{w.put(((BlockPos)i.getArgument(0)).immutable(),i.getArgument(1));return true;});
+        return w;
+    }
+    Action survival(String op,Map<String,Object> args){return new Action("surv",op,b.helper.id(),30,args);}
+    @Test void veinBfsIsBoundedByRadiusAndCountAndConnectivity(){
+        var ore=new HashSet<BlockPos>();
+        for(int i=0;i<20;i++)ore.add(new BlockPos(i,64,0));          // a line leaving the radius
+        ore.add(new BlockPos(2,65,1));ore.add(new BlockPos(30,64,30)); // diagonal join; disconnected
+        var origin=new BlockPos(0,64,0);
+        var all=FabricSurvival.vein(origin,ore::contains,5,64);
+        assertEquals(7,all.size());                                   // x0..5 plus the diagonal-joined (2,65,1)
+        assertTrue(all.contains(new BlockPos(2,65,1)));assertFalse(all.contains(new BlockPos(6,64,0)));assertFalse(all.contains(new BlockPos(30,64,30)));
+        assertEquals(3,FabricSurvival.vein(origin,ore::contains,5,3).size());
+        assertTrue(FabricSurvival.vein(new BlockPos(9,9,9),ore::contains,5,64).isEmpty());
+        assertTrue(FabricSurvival.vein(origin,ore::contains,5,0).isEmpty());
+    }
+    @Test void interactSetsExactDoorStateAndIsIdempotent(){
+        var w=world();var low=new BlockPos(1,64,0);var door=Blocks.OAK_DOOR.defaultBlockState();
+        w.put(low,door);w.put(low.above(),door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        var at=Map.<String,Object>of("x",1,"y",64,"z",0);
+        Map<String,Object> open=new HashMap<>(at);open.put("open",true);
+        var first=b.survivalPort.commit(survival("mc.interact",open),()->true);
+        assertEquals("done",first.status());assertTrue(w.get(low).getValue(BlockStateProperties.OPEN));assertTrue(w.get(low.above()).getValue(BlockStateProperties.OPEN));
+        verify(f.level,times(2)).setBlock(any(),any(),anyInt());
+        // Exact set, not toggle: opening an open door changes nothing.
+        assertEquals("done",b.survivalPort.commit(survival("mc.interact",open),()->true).status());
+        verify(f.level,times(2)).setBlock(any(),any(),anyInt());
+        Map<String,Object> close=new HashMap<>(at);close.put("open",false);
+        assertEquals("done",b.survivalPort.commit(survival("mc.interact",close),()->true).status());
+        assertFalse(w.get(low).getValue(BlockStateProperties.OPEN));assertFalse(w.get(low.above()).getValue(BlockStateProperties.OPEN));
+        // Iron doors need redstone; a hand never sets them.
+        w.put(low,Blocks.IRON_DOOR.defaultBlockState());
+        assertEquals("not_interactable",b.survivalPort.commit(survival("mc.interact",open),()->true).code());
+        // open and action are mutually exclusive.
+        Map<String,Object> both=new HashMap<>(open);both.put("action","toggle");
+        assertEquals("bad_args",b.survivalPort.commit(survival("mc.interact",both),()->true).code());
+    }
+    @Test void harvestBreaksOnlyRipeCropsAndNeverImmatureOnes(){
+        var w=world();var young=new BlockPos(1,64,0);var ripe=new BlockPos(0,64,1);
+        w.put(young,Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE,3));
+        var args=Map.<String,Object>of("crop","wheat","count",1,"replant",false);
+        var none=b.survivalPort.commit(survival("mc.harvest",args),()->true);
+        assertEquals("none_found",none.code());assertEquals(3,w.get(young).getValue(CropBlock.AGE));
+        verify(f.level,never()).setBlock(any(),any(),anyInt());
+        w.put(ripe,Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE,7));
+        var done=b.survivalPort.commit(survival("mc.harvest",args),()->true);
+        assertNull(done==null?null:done.status().equals("done")?null:done.code(),String.valueOf(done));
+        assertTrue(w.get(ripe).isAir());assertEquals(3,w.get(young).getValue(CropBlock.AGE));
+        assertEquals(1,done.evidence().get("harvested"));assertEquals(0,done.evidence().get("replanted"));
+    }
+    @Test void navigationOpensClosedDoorwayThenWalksThrough(){
+        var w=world();var door=new BlockPos(1,64,0);
+        for(int x=0;x<=3;x++)w.put(new BlockPos(x,63,0),Blocks.STONE.defaultBlockState());
+        w.put(door,Blocks.OAK_DOOR.defaultBlockState());
+        when(f.entity.getBoundingBox()).thenReturn(new AABB(.2,64,.2,.8,64.6,.8));
+        // Only a closed door blocks the bounding box.
+        when(f.level.noCollision(any(Entity.class),any(AABB.class))).thenAnswer(i->{
+            AABB box=i.getArgument(1);BlockState s=w.get(door);
+            return !(s!=null && !s.getValue(BlockStateProperties.OPEN) && box.intersects(new AABB(door)));
+        });
+        var opened=new ArrayList<BlockPos>();
+        var nav=new FabricGroundNavigation(f.entity,v->true,p->{opened.add(p);w.put(p,w.get(p).setValue(BlockStateProperties.OPEN,true));return true;});
+        var goal=new com.softmax.craftmax.adapter.core.Vec3(3.5,64,.5);
+        nav.tick(goal,.4,1000,()->true);
+        assertEquals(List.of(door),opened);verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        nav.tick(goal,.4,1300,()->true);
+        verify(f.entity).snapTo(1.5,64,.5);assertEquals(1,opened.size());
+        // A revoked custody opens nothing.
+        w.put(door,Blocks.OAK_DOOR.defaultBlockState());nav.stop();
+        nav.tick(goal,.4,5000,()->false);assertEquals(1,opened.size());
     }
 }

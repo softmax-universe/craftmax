@@ -7,6 +7,37 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/harbor/collect-killed/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6191aede57e018e44662e3df2b8823b415af0d2743bff8d03fcb8161a9b182f0",
+    "callsSignature": "039f3301f2341d0df3f3bdaecbc140732524d12f521fb3c67abd52d69ddc8fc2",
+    "callCount": 72,
+    "sendSites": [],
+    "imports": [
+      {"kind": "ImportDeclaration", "specifier": "node:assert/strict", "target": null, "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"},
+      {"kind": "ImportDeclaration", "specifier": "node:fs", "target": null, "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"},
+      {"kind": "ImportDeclaration", "specifier": "node:fs/promises", "target": null, "signature": "2f301bd3523007c3142f82eea87da89b023d5e9dee758c28d2223919676d3d66"},
+      {"kind": "ImportDeclaration", "specifier": "node:path", "target": null, "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"},
+      {"kind": "ImportDeclaration", "specifier": "node:url", "target": null, "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"},
+      {"kind": "ImportDeclaration", "specifier": "node:crypto", "target": null, "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"},
+      {"kind": "ImportDeclaration", "specifier": "../../jobs/small-saved-score.mjs", "target": "evals/jobs/small-saved-score.mjs", "signature": "259f79c3e25c37d5fac9a2b9c5bc0bf8289a4c162bd4148dd85b058b3514c045"}
+    ]
+  },
+  "evals/colympics/maze-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e09de5b14f0d39db6b0f6a71a3b6acac68f2e4c1544b1a78c566a4f44a668064",
+    "callsSignature": "6a9775beab8a674e24258f398d01b01102b582bfd9f2fc82e935e298f47dc415",
+    "callCount": 93,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/replay/fork-probe.mjs": {
     "classification": "fixture-only",
     "executableSignature": "ea4d6a31e3007757412bed25d32edd3e03cf1df4298958f3059a6b22a6ac0d05",
@@ -485,7 +516,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f4b488ce2e73cc622957b8f78b0701a83419333ab9232b22d5c83e9b49db2b39",
+    "executableSignature": "32be5176ddc98afc4b5e424132cbc1964d0abd26be5681d46ca488b6e14bb8fb",
     "callsSignature": "a64c17e155e3181017a12dab5734cfc83023d40079c0be9e75464d94679bebe9",
     "callCount": 26,
     "sendSites": [
@@ -4355,6 +4386,164 @@
         "specifier": "../../minds/core/index.js",
         "target": "minds/core/index.js",
         "signature": "de3fd31c05f9aae1b75300b011ec2bf63c66229cf94186cda8856486b8d1361b"
+      }
+    ]
+  },
+  "evals/no-reset/paper-host.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "aaef0ea685d49d1b741d7131c9b17c348f89283849a90f37a0fa2499cdcdc8f3",
+    "callsSignature": "e247b2000fe818683eb969e855ac4591f7e79ab555a2c2b7e924da2e60e6d31b",
+    "callCount": 63,
+    "sendSites": [
+      {
+        "context": "<module>/openPaperHost/r",
+        "callee": "f.c.act",
+        "type": "CallExpression",
+        "signature": "8a294e24eec00b5b5ee004d159c63f205f83f35033d31a9920b9f37cbed8f274"
+      },
+      {
+        "context": "<module>/openPaperHost/q",
+        "callee": "f.c.act",
+        "type": "CallExpression",
+        "signature": "195238bdb8bf3f0e6d02f1b4710305d6391dfb7e8a22ef53ba5ca31384f36a4c"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../jobs/safety.mjs",
+        "target": "evals/jobs/safety.mjs",
+        "signature": "81ad665930ee6445d1259560f0c81efcde883140179037215702b33028717345"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./run.mjs",
+        "target": "evals/no-reset/run.mjs",
+        "signature": "d7897e7c569895900aaf85809acf227093dc7361429b8f57996b363fc2cba329"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../driver/conformance/fixture.mjs",
+        "target": "driver/conformance/fixture.mjs",
+        "signature": "c70b137233ca04d4e1b940a847c8b6d81c0ec2d7f7a076ad7edd6b96039b78d9"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../driver/conformance/blocks-fixture.mjs",
+        "target": "driver/conformance/blocks-fixture.mjs",
+        "signature": "ff32b9411e7f00436aa10b7fe9e6f21588dc89960800667011b54558712daf90"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../driver/conformance/haul-owner-fixture.mjs",
+        "target": "driver/conformance/haul-owner-fixture.mjs",
+        "signature": "005d1532b2fcd6e3f5edd0edaa795c2878909713bcd3bb8c25d24c4e1bc0d3a0"
+      }
+    ]
+  },
+  "evals/no-reset/run.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "5d72d846afdb74b3d050e60db82b4608d5e08538c21a9a0051944500e05c8bee",
+    "callsSignature": "f737081c059bc8e5c3cefd33ad34b0364c3bf3cdffb21073cfdfa9be78aeaaae",
+    "callCount": 144,
+    "sendSites": [
+      {
+        "context": "<module>/runSequence/deliver",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "608fd6805588ce283a0ca9fabd50ddf890a24b226b78f11b26804f9aef86487f"
+      },
+      {
+        "context": "<module>/runSequence/deliver",
+        "callee": "host.act",
+        "type": "CallExpression",
+        "signature": "7e897c2da305631bbb0d289aa291987ee928b69c4bbd561f001f4f95880708f8"
+      },
+      {
+        "context": "<module>/runSequence/feedStorage",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "ea935bc70e6d28f49e09d3f2078f675891755cd031885fb638568322d99155a5"
+      },
+      {
+        "context": "<module>/runSequence/build",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "f4fa13dc28d7044d19a4ff429962b200bfb044ff000c58eb929f31fa1d39a4ba"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "e15c243f08c650fd3bb38aef517cc09e3a21646fc3c3e084b68e8458a19c7d99"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "8aa1978264bdcc42ad894321da905865878101ea7aa07de825a1346b397fb087"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "543c7d66dfa95707db56897afdbc054110d72d6609255d1e5c91ed1784e49f09"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/memory/index.js",
+        "target": "minds/memory/index.js",
+        "signature": "50a8697b43154b8b0bb8095e3f223efec80f871be12cc3e60654c366501acd4b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/core/index.js",
+        "target": "minds/core/index.js",
+        "signature": "de3fd31c05f9aae1b75300b011ec2bf63c66229cf94186cda8856486b8d1361b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/memory/storage.js",
+        "target": "minds/memory/storage.js",
+        "signature": "b99a79d7357623861baed8e04b464d1e08653604ba14bd8f1670132dfdf3bd80"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "3bd614b326d6c54f83d90ec644adf813e96e8cfbc30bfbfdde7f05233ce71345"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/core/storage-network.js",
+        "target": "minds/core/storage-network.js",
+        "signature": "6c0f3cf95ca70d5d6898013791b968082904f58ae160d181329bfca848d793b4"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./paper-host.mjs",
+        "target": "evals/no-reset/paper-host.mjs",
+        "signature": "91ad534b854349a69153aa0d8147d5a9c98a91bbbe6f310d3cc015c903f8d3e9"
       }
     ]
   },
@@ -11702,5 +11891,32 @@
       }
     ],
     "imports": []
+  },
+  "evals/progression/seed-suitability.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "502896d51e3c77fe6ba2e56e641a469372bdec49c203ef7cb099504385e68b5a",
+    "callsSignature": "f3bb774edbc71fb7956ad94462ed1d86a61cdc81237c7f7675d1464488250772",
+    "callCount": 124,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "4652eac794057f2219feabd2dc250cabbd5ee579d0d29825981aac05adf2f7f7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
   }
 }
