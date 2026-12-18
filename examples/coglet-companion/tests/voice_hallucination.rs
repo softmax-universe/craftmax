@@ -167,6 +167,7 @@ impl Fixture {
                 .status()
                 .is_success()
         );
+        fixture.until(|| fixture.get("/api/overview")["state"]["data"]["owner"]["online"] == true);
         fixture
     }
     fn get(&self, path: &str) -> Value {
@@ -202,7 +203,12 @@ impl Fixture {
             .body(body)
             .send()
             .unwrap();
-        assert!(response.status().is_success());
+        assert!(
+            response.status().is_success(),
+            "PCM status {}: {}",
+            response.status(),
+            response.text().unwrap()
+        );
         response
             .text()
             .unwrap()
@@ -240,7 +246,7 @@ fn whisper_artifacts_return_422_without_steering_or_cancelling_active_mission() 
     let response: Value = f
         .client
         .post(format!("{}/api/chat", f.url))
-        .json(&json!({"turn":mission,"text":"Build a small house"}))
+        .json(&json!({"correlation_id":mission,"text":"Build a small house"}))
         .send()
         .unwrap()
         .json()
