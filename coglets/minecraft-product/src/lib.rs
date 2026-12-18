@@ -2,6 +2,7 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod status;
+pub mod goal_memory;
 pub use status::intent_status;
 use status::completion_status;
 mod actor;
@@ -63,6 +64,8 @@ struct State {
     goal_snapshot: Option<Value>,
     #[serde(default)]
     goal_receipts: Vec<String>,
+    #[serde(default)]
+    goals: Vec<goal_memory::GoalRecord>,
     #[serde(default)]
     builds: Vec<Value>,
     /// Rolling window of the most recent owner turns, oldest first.
@@ -244,6 +247,9 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     Ok(())
 }
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
+    report_with_goal(ctx, job, status, None, None)
+}
+fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str, goal_status: Option<&str>, reason: Option<&str>) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
     let intent: String = job
         .intent
@@ -265,6 +271,8 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
     let mut payload = json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
         "mission":job.correlation,"intent":intent,"intent_status":intent_status,
         "progress":{"done":done,"total":total,"unit":"steps","phase":phase}});
+    if let Some(value) = goal_status { payload["goal_status"] = json!(value); }
+    if let Some(value) = reason { payload["reason"] = json!(value); }
     if status == "refused" {
         if let Some(r) = job.validation_errors.last().and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
     }
@@ -285,7 +293,7 @@ fn request<H: Host>(
     job: &mut Job,
     observation: &Option<String>,
     learned: &[learned::Recipe],
-    surprises: &[String],
+    surprises: &[String], goals: &[goal_memory::GoalRecord],
 ) -> Result<(), HostError> {
     if job.rounds >= MAX_ROUNDS {
         return Err(HostError::ResourceExhausted);
@@ -330,6 +338,7 @@ fn request<H: Host>(
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
             "For a furnished building, every furnishing is a real registry block id, never an invented name: bed is minecraft:red_bed (any colour variant such as minecraft:blue_bed), table is minecraft:crafting_table or a plank/slab top on fence supports, a chair is a stairs block (e.g. minecraft:oak_stairs) facing the table, plus minecraft:spruce_door or another door and glass_pane windows. Never request minecraft:bed, minecraft:table, minecraft:chair or minecraft:door. In the creative-sandbox profile, a mc.place rejected with code no_item means the block id is not a real placeable block: retry that cell once with a valid registry id from the adapter creative palette before reporting the blocker. For other profiles, no_item can also mean missing or unsupported stock: query inventory and confirm available stock and adapter support before planning any replacement; do not assume a registry id grants materials or permission. Finish only after all requested building features and furnishings have receipt-confirmed completion; respect explicit exclusions such as no roof or no bed, and report unfinished requested work rather than claiming success. ",
             "If concierge_acked is true, Fast already spoke concierge_reply: do NOT repeat a preamble (I will check/build/shuffle). Jump directly to actions with reply:null; speak only on receipt-confirmed completion, real questions or blockers. Otherwise on Round 1 include a brief immediate acknowledgement alongside your first action/query, never a completion claim. On later rounds query missing facts silently with reply:null, then use the receipt to start work in this same turn. ",
+            "Hill leveling: anchor floor_y to prior goal_ledger floor_y, else command_owner_snapshot.under_feet.y ONLY if under_feet is non-null and its block is not minecraft:air, minecraft:cave_air or minecraft:void_air; otherwise mc.query {what:ground}. Size level_area to cover the visible hill (e.g. 20x20) in one call. Enclosed castles, houses and towers need hollow:true or separate wall shells for an interior. To add an interior to a solid existing build, carve only inner volume [min+1..max-1] with clear_area blocks:[observed materials]; preserve the exterior, do not demolish and rebuild it. ",
             "Ground/island 'here'/'where I'm looking': use command_owner_snapshot.water_surface, else gaze/ground; never owner.y - 1 unless explicitly floating. Missing: query ground water_surface_y (voxel top), sea_level (metadata), seabed_y (not top); no diving/Y questions. Keep command target. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. When asked to clear or level AROUND an existing house or build (not destroy it), inspect memory_context.world.builds first (or mc.query {what:structure} on a non-terrain wall/roof block), match its floor_y (or surrounding ground), split into disjoint level_area boxes around the build's [min.x..max.x, min.z..max.z] footprint so the structure itself is never cleared above floor_y, and set y2 above nearby slopes and treetops (>= floor_y + 30 on hills) so cliffs do not leave cave ceilings. ",
             "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
@@ -359,7 +368,7 @@ fn request<H: Host>(
         "owner_request": job.intent,
         "active_request": job.active_request,
         "recent_user_requests": job.recent_user_requests,
-        "command_owner_snapshot": job.command_owner_snapshot,
+        "command_owner_snapshot": job.command_owner_snapshot, "goal_ledger": goal_memory::prompt_ledger(goals),
         "helper_start_position": job.start_pos,
         "play_profile": job.play_profile,
         "catalog": catalog,
@@ -485,6 +494,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             s.observation = None;
             s.surprises.clear();
+            if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::mark_cancelled(&mut s.goals, &job.correlation); }
             s.settled = None;
             s.goal = None;
             s.goal_snapshot = None;
@@ -559,6 +569,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 (Some(goal), true) => if nudge { confirmation::append_nudge(goal, intent) } else { goal.clone() },
                 _ => intent.to_owned(),
             };
+            goal_memory::open_goal(&mut s.goals, &e.correlation_id, &active_request, command_owner_snapshot.as_ref(), continuing);
             s.goal = Some(active_request.clone());
             let recent_user_requests = s.recent_requests.clone();
             if s.recent_requests.len() >= RECENT_REQUESTS {
@@ -622,7 +633,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.concierge_reply = Some(reply.to_owned());
                 }
             }
-            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -645,7 +656,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // budget. Legacy hosts still receive two bounded policy retries.
                 if !matches!(e.payload.get("retryable"), Some(Cbor::Bool(false)))
                     && job.model_errors <= 2 && job.rounds < MAX_ROUNDS {
-                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                     s.active = Some(job);
                     return Ok(());
                 }
@@ -661,7 +672,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 Err(reason) => {
                     job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
-                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                         s.active = Some(job);
                         return Ok(());
                     }
@@ -702,7 +713,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
                 emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
                 if job.rounds >= MAX_ROUNDS { report(ctx, &job, "bounded")?; }
-                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; s.active = Some(job); }
+                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?; s.active = Some(job); }
                 return Ok(());
             }
             job.queue = call.into_iter()
@@ -711,10 +722,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 s.active = Some(job);
             } else if job.guard_blocked {
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                let status = completion_status(&job, &reply, decision.disposition);
+                if status == "answered" { goal_memory::mark_completed(&mut s.goals, &job.correlation); }
+                report(ctx, &job, status)?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
@@ -728,7 +741,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // This is not an adapter receipt and never counts as completion.
                 job.flight = None;
                 job.queue.clear();
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
             }
             s.active = Some(job);
         }
@@ -754,7 +767,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     || (flight.op == "mc.goto" && matches!(status_str, Some("done"))));
             if retire_superseded {
                 job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                 report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
@@ -812,10 +825,16 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let actor_done = verified && !empty_clear && !job.steer_pending && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
+            goal_memory::record_receipt(&mut s.goals, &job.correlation, &flight.op, &flight.args_json, flight.superseded, receipts::receipt_complete(&row), &receipt);
             job.receipts.push(row.to_string());
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
+            if let Some(reason) = goal_memory::should_stall(&s.goals, &job.correlation) {
+                job.queue.clear(); goal_memory::mark_stalled(&mut s.goals, &job.correlation, &reason);
+                say(ctx, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
+                s.settled = Some(job); return Ok(());
+            }
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
             if verified && receipt["result"]["status"] == "done" && dispatch_next(ctx, &mut job, &s.fast_policy)? {
@@ -824,7 +843,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             // Construction and unclassified tasks still need a spoken planner claim
             // checked against receipt truth; Actor success alone cannot settle them.
-            if actor_done && job.construction_required == Some(false) { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed(&mut s.goals, &job.correlation); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(
@@ -834,7 +853,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 report(ctx, &job, "bounded")?;
             } else {
-                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals)?;
                 report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }
