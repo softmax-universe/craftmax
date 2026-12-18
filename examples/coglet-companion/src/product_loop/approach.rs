@@ -491,6 +491,14 @@ async fn call_with_approach_budget(
     } else {
         0
     };
+    // #1122: the area's overhead center can be occluded by existing foliage.
+    // Bound that first flight too, so a confirmed timeout leaves the cardinal
+    // tier-height stances reachable under the same recovery allowance.
+    let short_probes = if reach && matches!(op, "mc.fill_area" | "mc.clear_area") {
+        1
+    } else {
+        interior_probes
+    };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
@@ -498,7 +506,7 @@ async fn call_with_approach_budget(
     let mut latest = first;
     'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
-        let probe = index < interior_probes;
+        let probe = index < short_probes;
         let flight_seconds = remaining
             .as_secs_f64()
             .ceil()
@@ -600,6 +608,9 @@ async fn call_with_approach_budget(
 #[cfg(test)]
 #[path = "approach_tests.rs"]
 mod area_integration_tests;
+#[cfg(test)]
+#[path = "approach/tests/foliage_area.rs"]
+mod foliage_area_tests;
 #[cfg(test)]
 #[path = "approach/recovery_tests.rs"]
 mod recovery_tests;
