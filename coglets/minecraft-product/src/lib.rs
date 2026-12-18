@@ -314,6 +314,7 @@ fn request<H: Host>(
             Some("clear_area") => job.supports("mc.clear_area"),
             Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
             Some("follow_owner") => job.supports("mc.follow"),
+            Some("orbit_owner") => job.supports("mc.goto"),
             Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint", "mc.dig"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
         });
@@ -326,7 +327,7 @@ fn request<H: Host>(
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
-            "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me. For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
+            "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me, orbit_owner for fly circles around me / orbit me (tracks the live owner position). For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; nearest_blocks and ground scan within 16 blocks of mc.state.pos; structure accepts seed: looking_at up to 64 blocks. When command_owner_snapshot.looking_at is >12 blocks away, dispatch clear_area directly around looking_at or emit one Fast-Loop actions batch [goto(looking_at, r:2), query(nearest_blocks)]. To demolish or recolor a crafted structure in creative-sandbox, query structure first and pass its observed materials in clear_area with floor_y: bounds.min.y - 1 and blocks: [...]. When resuming/repairing a partially-built structure after receipts, NEVER re-emit step-0 clear_area over already-placed build voxels; only place remaining missing steps. for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
@@ -396,9 +397,9 @@ fn request<H: Host>(
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "construction_required": false, "completion_requirements": [], "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": null, "completion_requirements": [], "disposition": "needs_help"
         },
-        "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -693,6 +694,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             requirements::retain(&mut job, decision.completion_requirements);
             if let Some(brief) = &decision.build_brief {
+                // A declared build cannot be reclassified as inspection to bypass
+                // fresh-construction receipts. The brief itself proves no work.
+                job.construction_required = Some(true);
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
             }
@@ -704,18 +708,28 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            let reply = decision.reply.unwrap_or_default();
-            // Terminal success speech is subject to the same completion evidence as the report,
-            // including when the bounded correction budget is exhausted.
-            let rejected_completion = call.is_empty()
-                && matches!(decision.disposition.as_ref(), Some(Disposition::Done))
-                && completion_status(&job, &reply, Some(Disposition::Done)) != "answered";
-            if !rejected_completion && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            let mut reply = decision.reply.unwrap_or_default();
+            // Settle against the planner's own words: a substituted refusal line is not a completion claim.
+            let planner_reply = reply.clone();
+            if matches!(decision.disposition, Some(Disposition::Done))
+                && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
+                    // Pending actions have no receipts yet, regardless of the planner's classification.
+                    || !call.is_empty()) {
+                // Never announce completion the receipts do not back; with pending actions stay silent.
+                reply = if call.is_empty() {
+                    "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
+                } else { String::new() };
+            }
+            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
+                if name != "refine_build_details" {
+                    // A planned building is a construction obligation; the plan itself proves no work.
+                    job.construction_required = Some(true);
+                }
                 let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
                     // Scope-bound host projection is advisory, never current visibility.
@@ -754,7 +768,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                report(ctx, &job, completion_status(&job, &planner_reply, decision.disposition))?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
