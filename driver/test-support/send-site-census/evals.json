@@ -11884,6 +11884,14 @@
     ],
     "imports": []
   },
+  "evals/robustness/wording-report.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e715f8400909a9b595673c4866d5bbf4b62bed6969f0cb31fa1e5dcc56083639",
+    "callsSignature": "e6831fce3b3064c6f291ce854167aeeb028cd4e48d2a05236a64721e77cda4f8",
+    "callCount": 71,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/progression/seed-suitability.mjs": {
     "classification": "fixture-only",
     "executableSignature": "502896d51e3c77fe6ba2e56e641a469372bdec49c203ef7cb099504385e68b5a",
@@ -11910,5 +11918,6 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+
   }
 }
