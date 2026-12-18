@@ -397,3 +397,49 @@ fn enclosed_cottage_roof_fill_recovers_from_interior_before_blocked_overhead() {
     );
     assert_eq!(calls.last().unwrap()["params"]["args"], args);
 }
+
+#[test]
+fn enclosed_hallway_roof_fill_recovers_from_interior_before_blocked_overhead() {
+    // #1134: the one-wide hallway roof between two cottages is refused
+    // out_of_reach; overhead and side stances are sealed, so the goto times
+    // out. The interior column under the roof centre is the only reachable
+    // stance and must be tried first, otherwise L2 hallway verification
+    // refuses (two furnished buildings with an enclosed connected hallway).
+    let args = json!({"x": 392, "y": 81, "z": 8, "x2": 396, "y2": 81, "z2": 8, "block": "minecraft:oak_planks"});
+    let mut feet = (0, 0, 0);
+    let (out, calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        json!({"x": 388, "y": 77, "z": 8}),
+        args.clone(),
+        move |req| {
+            if req["method"] == "mc.goto" {
+                let t = &req["params"]["args"];
+                feet = (
+                    t["x"].as_i64().unwrap(),
+                    t["y"].as_i64().unwrap(),
+                    t["z"].as_i64().unwrap(),
+                );
+                return if feet == (394, 78, 8) {
+                    json!({"status": "done", "code": "arrived"})
+                } else {
+                    json!({"status": "timed_out", "code": "deadline"})
+                };
+            }
+            if feet == (394, 78, 8) {
+                json!({"status": "done", "code": "area_filled", "evidence": {"completed": 5}})
+            } else {
+                json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+                    "evidence": {"changed": [], "skipped": [], "completed": 0}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::ZERO,
+    );
+    assert_eq!(out["result"]["code"], "area_filled", "{calls:?}");
+    let gotos: Vec<_> = calls.iter().filter(|c| c["method"] == "mc.goto").collect();
+    assert_eq!(
+        gotos[0]["params"]["args"],
+        json!({"x": 394, "y": 78, "z": 8, "r": 1})
+    );
+    assert_eq!(calls.last().unwrap()["params"]["args"], args);
+}
