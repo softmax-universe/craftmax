@@ -21,7 +21,14 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
         move |req| {
             if req["method"] == "mc.goto" {
                 let target = &req["params"]["args"];
-                if target["y"] == 80 {
+                // Overhead (y=80) is occluded by upper canopy and the center
+                // column beneath (x=344, z=8, y<78) holds the trunk; both
+                // must time out as 1s probes so side stances remain reachable.
+                if target["y"] == 80
+                    || (target["x"] == 344
+                        && target["z"] == 8
+                        && target["y"].as_i64().is_some_and(|y| y < 78))
+                {
                     return json!({"status": "timed_out", "code": "deadline"});
                 }
                 side = true;
@@ -54,9 +61,11 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
             .len(),
         2
     );
-    assert_eq!(calls.len(), 4);
-    assert_eq!(calls[1]["params"]["deadline_s"], 1);
-    assert_eq!(calls[2]["params"]["args"]["y"], 78);
+    assert_eq!(calls.len(), 6, "{calls:?}");
+    for i in 1..=3 {
+        assert_eq!(calls[i]["params"]["deadline_s"], 1, "{calls:?}");
+    }
+    assert_eq!(calls[4]["params"]["args"]["y"], 78, "{calls:?}");
 }
 
 #[test]

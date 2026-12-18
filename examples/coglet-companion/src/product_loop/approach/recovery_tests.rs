@@ -443,3 +443,47 @@ fn enclosed_hallway_roof_fill_recovers_from_interior_before_blocked_overhead() {
     );
     assert_eq!(calls.last().unwrap()["params"]["args"], args);
 }
+
+#[test]
+fn thin_area_keeps_short_probes_for_second_interior_and_overhead_flights() {
+    // Regression: when thin_area_interior_targets prepends 2 interior probes
+    // before an overhead approach_target, all 3 probes must keep deadline_s=1
+    // so a blocked first probe does not burn the budget on the second probe.
+    let args = json!({"x": 388, "y": 81, "z": 6, "x2": 392, "y2": 81, "z2": 10, "block": "minecraft:oak_planks"});
+    let mut arrived_side = false;
+    let (out, calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        json!({"x": 392, "y": 77, "z": 8}),
+        args.clone(),
+        move |req| {
+            if req["method"] == "mc.goto" {
+                let y = req["params"]["args"]["y"].as_i64().unwrap();
+                if matches!(y, 78 | 79 | 83) {
+                    return json!({"status": "timed_out", "code": "deadline"});
+                }
+                arrived_side = true;
+                return json!({"status": "done", "code": "arrived"});
+            }
+            if arrived_side {
+                json!({"status": "done", "code": "area_filled", "evidence": {"completed": 25}})
+            } else {
+                json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+                    "evidence": {"changed": [], "skipped": [], "completed": 0}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::ZERO,
+    );
+    assert_eq!(out["result"]["code"], "area_filled", "{calls:?}");
+    let gotos: Vec<_> = calls.iter().filter(|c| c["method"] == "mc.goto").collect();
+    assert_eq!(gotos.len(), 4, "{gotos:?}");
+    for (idx, expected_y) in [(0, 78), (1, 79), (2, 83)] {
+        assert_eq!(gotos[idx]["params"]["args"]["y"], expected_y, "{gotos:?}");
+        assert_eq!(gotos[idx]["params"]["deadline_s"], 1, "{gotos:?}");
+    }
+    assert_eq!(gotos[3]["params"]["args"]["y"], 81, "{gotos:?}");
+    assert!(
+        gotos[3]["params"]["deadline_s"].as_u64() > Some(1),
+        "{gotos:?}"
+    );
+}
